@@ -210,6 +210,15 @@ def _server_name(tool: Tool) -> str:
     return clean(str(getattr(tool, 'server_name', None) or tool.server_id))
 
 
+def outside_of(tools: Optional[ToolSet], name: str) -> Optional[dict]:
+    """What the record keeps of a call of `name` when it names an outside server's tool of `tools`: `{serverId,
+    server, tool}`, the tool by its own name on its server; else None."""
+    tool = tools.get(tools.repaired(name)) if tools is not None else None
+    if tool is None or tool.server_id is None:
+        return None
+    return {'serverId': tool.server_id, 'server': _server_name(tool), 'tool': clean(_own_name(tool))}
+
+
 def outside_off(tool_context: ToolContext, name: str) -> bool:
     """Whether a run of an outside client (the `mcp` profile) calls a tool the user switched off for outside
     clients (`mcp_server.tools`, as the run started with it): the policy refuses it as switched off, whatever path
@@ -775,16 +784,19 @@ class Executor:
         `{'id'?, 'function': {'name', 'arguments'}}`; `parent` is the reply's message id; `caller` the model that made
         them, which each tool is handed (`ToolContext.caller`), when the kind knows it. Raises `Stopped` when the
         run is stopped meanwhile: the engine then gives each call left open its result."""
-        return self.settle(context, tools, self.write_calls(context, calls, parent), caller)
+        return self.settle(context, tools, self.write_calls(context, calls, parent, tools=tools), caller)
 
     # Writing the calls.
 
-    def write_calls(self, context, calls: Iterable[Any], parent: Optional[str] = None, filled: bool = False) -> list:
+    def write_calls(self, context, calls: Iterable[Any], parent: Optional[str] = None, filled: bool = False,
+                    tools: Optional[ToolSet] = None) -> list:
         """Write each call into the run's log, in order; the `Written` calls. Each gets a new id of the log's own,
         whatever id the model gave, and keeps the model's call under Tureen's key as `call` (the chat's way) and the
         reply's mark as `round`. A call with no name is written with the name ''. With `filled`, calls whose arguments
         their writer filled already, handles in text among them (a recipe's steps): marked so (`filled`), no
-        `{{handle}}` in their text is read again when they are checked; a `{"ref": handle}` still is."""
+        `{{handle}}` in their text is read again when they are checked; a `{"ref": handle}` still is. A call of an
+        outside server's tool of `tools` (the run's set) keeps, as `outside`, its server's id and name and the
+        tool's own name, so that the record says where it came from whatever becomes of the server later."""
         written = []
         round_id = str(uuid.uuid4())
         for call in calls:
@@ -796,7 +808,8 @@ class Executor:
             model_id = given if isinstance(given, str) and given else None
             call_id = context.tool_call(name, text, parent=parent,
                                         metadata=ev.tureen_metadata(call=_model_call(call), round=round_id,
-                                                                    filled=True if filled else None))
+                                                                    filled=True if filled else None,
+                                                                    outside=outside_of(tools, name)))
             written.append(Written(call_id, name, text, model_id, round_id, filled))
         return written
 

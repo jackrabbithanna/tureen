@@ -1880,6 +1880,16 @@ msgstr "Jibu kabla ya {0}"
 msgid "Question"
 msgstr "Swali"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "It may take up to {0} seconds."
+msgstr "Inaweza kuchukua hadi sekunde {0}."
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Starting the MCP server {0}"
+msgstr "Inaanzisha seva ya MCP {0}"
+
 #: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "Kikomo kimefikiwa"
@@ -2005,6 +2015,50 @@ msgstr "Maliza hapa"
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "Hakuna zana inayoitwa {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
+msgstr "Zana {0} inatoka kwenye seva ya nje ya MCP {1}, ambayo haiiweki alama ya kusoma tu, kwa hivyo inaweza kubadilisha mambo, jambo ambalo gumzo halifanyi. Zana kama hizo huendeshwa katika uendeshaji wa wakala, katika sehemu ya Mawakala, si katika gumzo."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is switched off in Preferences."
+msgstr "Zana ya nje {0} imezimwa katika Mapendeleo."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in Preferences."
+msgstr "Zana ya nje {0} haijakubaliwa: ni mpya au imebadilika, na inasubiri kuangaliwa katika Mapendeleo."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is off: its server {1} is switched off."
+msgstr "Zana ya nje {0} imezimwa: seva yake {1} imezimwa."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: its server {1} no longer lists it."
+msgstr "Zana ya nje {0} imeondoka: seva yake {1} haiiorodheshi tena."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: no outside server is named {1}."
+msgstr "Zana ya nje {0} imeondoka: hakuna seva ya nje inayoitwa {1}."
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run: its server does not mark it read-only."
+msgstr "Katika uendeshaji wa wakala tu: seva yake haiiweki alama ya kusoma tu."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "{on} of {total} chosen"
+msgstr "{on} kati ya {total} zimechaguliwa"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Every tool of {0}"
+msgstr "Kila zana ya {0}"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -6024,7 +6078,8 @@ msgstr "Aina: {0}"
 msgid "Address: {0}"
 msgstr "Anwani: {0}"
 
-#: src/cli/approver.py src/widgets/approval_card.py
+#: src/cli/approver.py src/widgets/approval_card.py src/cli/history.py src/widgets/agent_view.py
+#: src/widgets/chat_view.py
 #, python-brace-format
 msgid "From outside Tureen: the server {0}, its tool {1}"
 msgstr "Kutoka nje ya Tureen: seva {0}, zana yake {1}"
@@ -8595,6 +8650,38 @@ msgstr "Seva {name} haikuweza kuanzishwa: {reason}"
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "Seva {name} iliandika mistari ambayo si ujumbe wa JSON-RPC pekee, na haikumaliza kuanza ndani ya sekunde {seconds}."
 
+#: src/tools/starting.py src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
+msgstr "Zana za seva za nje zilizochaguliwa: {0}. Uendeshaji mmoja unaweza kuwa na zisizozidi {1}."
+
+#: src/tools/starting.py
+msgid "Go On Without Its Tools"
+msgstr "Endelea Bila Zana Zake"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "Try Again With {0} Seconds"
+msgstr "Jaribu Tena kwa Sekunde {0}"
+
+#: src/tools/starting.py
+msgid "It was not tried again."
+msgstr "Haikujaribiwa tena."
+
+#: src/tools/starting.py
+msgid "The start was cancelled."
+msgstr "Kuanza kumeghairiwa."
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} did not start, so its tools are left out of this run: {1}"
+msgstr "Seva ya MCP {0} haikuanza, kwa hivyo zana zake zimeachwa nje ya uendeshaji huu: {1}"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} is required, and it did not start: {1}"
+msgstr "Seva ya MCP {0} inahitajika, na haikuanza: {1}"
+
 #: src/mcp/client.py
 #, python-brace-format
 msgid "The server {name} did not finish starting within {seconds} seconds."
@@ -9101,6 +9188,11 @@ msgstr "Mapishi haya yamebadilika tangu yalipoonyeshwa. Yanaonyeshwa tena kama y
 #, python-brace-format
 msgid "This recipe needs tools that are switched off: {0}"
 msgstr "Mapishi haya yanahitaji zana ambazo zimezimwa: {0}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are not available: {0}"
+msgstr "Mapishi haya yanahitaji zana ambazo hazipatikani: {0}"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

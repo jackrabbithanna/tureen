@@ -282,8 +282,15 @@ class RecipeForm(Gtk.Box):
             return
         self.session_tools = list(names)
         self.missing = [name for name in run_tools(self.document) or () if name not in self.session_tools]
-        self.switched_off.set_text(_('This recipe needs tools that are switched off: {0}').format(
-            tools_words(self.missing, self.directory)) if self.missing else '')
+        # A tool the window lists is switched off in the session; one it does not (an outside server's switched off,
+        # not accepted or gone) is not available, and what the checks found says which.
+        off = [name for name in self.missing if self.directory.tool(name) is not None]
+        gone = [name for name in self.missing if name not in off]
+        said = [_('This recipe needs tools that are switched off: {0}').format(tools_words(off, self.directory))
+                if off else '',
+                _('This recipe needs tools that are not available: {0}').format(tools_words(gone, self.directory))
+                if gone else '']
+        self.switched_off.set_text('\n'.join(line for line in said if line))
         self.switched_off.set_visible(bool(self.missing))
         self._tightens()
         self._told()

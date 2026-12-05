@@ -1791,6 +1791,16 @@ msgstr "{0}까지 응답"
 msgid "Question"
 msgstr "질문"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "It may take up to {0} seconds."
+msgstr "최대 {0}초가 걸릴 수 있습니다."
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Starting the MCP server {0}"
+msgstr "MCP 서버 {0} 시작 중"
+
 #: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "한도에 도달함"
@@ -1915,6 +1925,50 @@ msgstr "여기서 마치기"
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "{0}(이)라는 도구가 없습니다."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
+msgstr "도구 {0}은(는) 외부 MCP 서버 {1}의 도구로, 읽기 전용으로 표시되지 않아 무언가를 바꿀 수 있으며, 이는 채팅이 하지 않는 일입니다. 이런 도구는 채팅이 아니라 에이전트 섹션의 에이전트 실행에서 실행됩니다."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is switched off in Preferences."
+msgstr "외부 도구 {0}이(가) 환경설정에서 꺼져 있습니다."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in Preferences."
+msgstr "외부 도구 {0}이(가) 수락되지 않았습니다: 새롭거나 바뀌었으며, 환경설정에서 검토를 기다립니다."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is off: its server {1} is switched off."
+msgstr "외부 도구 {0}이(가) 꺼져 있습니다: 서버 {1}이(가) 꺼져 있습니다."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: its server {1} no longer lists it."
+msgstr "외부 도구 {0}이(가) 없어졌습니다: 서버 {1}이(가) 더 이상 목록에 넣지 않습니다."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: no outside server is named {1}."
+msgstr "외부 도구 {0}이(가) 없어졌습니다: {1}(이)라는 외부 서버가 없습니다."
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run: its server does not mark it read-only."
+msgstr "에이전트 실행에서만: 서버가 읽기 전용으로 표시하지 않습니다."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "{on} of {total} chosen"
+msgstr "{total}개 중 {on}개 선택됨"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Every tool of {0}"
+msgstr "{0}의 모든 도구"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -5856,7 +5910,8 @@ msgstr "클래스: {0}"
 msgid "Address: {0}"
 msgstr "주소: {0}"
 
-#: src/cli/approver.py src/widgets/approval_card.py
+#: src/cli/approver.py src/widgets/approval_card.py src/cli/history.py src/widgets/agent_view.py
+#: src/widgets/chat_view.py
 #, python-brace-format
 msgid "From outside Tureen: the server {0}, its tool {1}"
 msgstr "Tureen 외부에서: 서버 {0}, 그 도구 {1}"
@@ -8400,6 +8455,38 @@ msgstr "서버 {name}을(를) 시작할 수 없습니다: {reason}"
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "서버 {name}이(가) JSON-RPC 메시지가 아닌 줄만 썼고 {seconds}초 안에 시작을 마치지 못했습니다."
 
+#: src/tools/starting.py src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
+msgstr "선택한 외부 서버 도구: {0}개. 한 실행에는 최대 {1}개까지 가능합니다."
+
+#: src/tools/starting.py
+msgid "Go On Without Its Tools"
+msgstr "그 도구 없이 계속"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "Try Again With {0} Seconds"
+msgstr "{0}초로 다시 시도"
+
+#: src/tools/starting.py
+msgid "It was not tried again."
+msgstr "다시 시도하지 않았습니다."
+
+#: src/tools/starting.py
+msgid "The start was cancelled."
+msgstr "시작이 취소되었습니다."
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} did not start, so its tools are left out of this run: {1}"
+msgstr "MCP 서버 {0}이(가) 시작되지 않아 그 도구는 이번 실행에서 빠집니다: {1}"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} is required, and it did not start: {1}"
+msgstr "MCP 서버 {0}은(는) 필수이지만 시작되지 않았습니다: {1}"
+
 #: src/mcp/client.py
 #, python-brace-format
 msgid "The server {name} did not finish starting within {seconds} seconds."
@@ -8906,6 +8993,11 @@ msgstr "이 레시피는 표시된 후 변경되었습니다. 현재 상태로 �
 #, python-brace-format
 msgid "This recipe needs tools that are switched off: {0}"
 msgstr "이 레시피에는 꺼져 있는 도구가 필요합니다: {0}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are not available: {0}"
+msgstr "이 레시피에는 사용할 수 없는 도구가 필요합니다: {0}"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

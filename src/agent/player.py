@@ -62,7 +62,7 @@ from ..engine import records as rec
 from ..engine.run import Begun, Finish, RunKind
 from ..structured import validate_response
 from ..tool_run import code_of
-from ..tools import handles
+from ..tools import handles, starting
 from ..tools.executor import ATTACHMENT, can_ask, lookup, spent_by
 from . import presets
 from . import recipe as recipes
@@ -292,6 +292,10 @@ class RecipeKind(RunKind):
         parts = [rec.text_part(text), *(part for part in message['parts'] if 'text' not in part)]
         return Begun(made, {**message, 'parts': parts}, layer or None)
 
+    def refuse(self, record, settings):
+        # The most outside tools a run may have (`mcp_client.max_tools`), among the tools it has once narrowed.
+        return starting.over_limit(record.get('tools') or [], self.app.tools, settings)
+
     @staticmethod
     def _file_name(value: str, files: list) -> str:
         """A file variable as a prompt reads it: its file's name, else its handle."""
@@ -307,6 +311,9 @@ class RecipeKind(RunKind):
         if isinstance(document, dict) and recipes.form(document) == recipes.PROMPT:
             return self.loop.tools(record)
         return None
+
+    def left_out(self, record, events):
+        return self.loop.left_out(record, events)
 
     def title(self, record, message):
         named = record.get('recipe') or {}
@@ -328,7 +335,7 @@ class _Steps:
     """One stretch of a steps recipe's run, with the run's tools."""
 
     def __init__(self, app, context, tools):
-        self.context, self.tools, self.executor = context, tools, app.executor
+        self.app, self.context, self.tools, self.executor = app, context, tools, app.executor
         self.document = context.request['document']
         self.steps = self.document['steps']
         self.spent = Spent()
@@ -346,13 +353,22 @@ class _Steps:
 
     def run(self):
         context = self.context
+        question = starting.answered(context)
         if context.first:
             on = self.tools.names()
             for number, step in enumerate(self.steps, 1):
                 if step['tool'] not in on:
                     return context.fail(_('Step {0} ({1}) cannot run: its tool is not among the tools this run may '
                                           'use.').format(number, recipes.shown(step['tool'])), names.REFUSED)
+        if context.first or question is not None:
+            # The outside servers its steps' tools need, started before the first step, as an agent's run starts
+            # them before its host is asked (`tools.starting`); a step of a tool left out fails at its call.
+            tools, started = starting.start(self.app, context, self.tools, question)
+            if started is not None:
+                return started
+            self.tools = tools
         else:
+            self.tools = starting.without(self.tools, starting.left_out(context))
             number = self.written()
             if number and any(item.get('reason') != ev.PAUSED for item in context.asked()):
                 # The step whose call waited on the executor: its answer taken up in the same step, opened again.
@@ -412,7 +428,7 @@ class _Steps:
         if error is not None:
             return self.failed(number, error, names.INVALID)
         written = self.executor.write_calls(self.context, [{'function': {'name': name, 'arguments': arguments}}],
-                                            filled=True)
+                                            filled=True, tools=self.tools)
         return self.settled(self.executor.settle(self.context, self.tools, written), number)
 
     def made(self) -> dict:

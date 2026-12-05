@@ -1894,6 +1894,16 @@ msgstr "Απαντήστε έως τις {0}"
 msgid "Question"
 msgstr "Ερώτηση"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "It may take up to {0} seconds."
+msgstr "Μπορεί να διαρκέσει έως {0} δευτερόλεπτα."
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Starting the MCP server {0}"
+msgstr "Εκκίνηση του διακομιστή MCP {0}"
+
 #: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "Συμπληρώθηκε το όριο"
@@ -2019,6 +2029,50 @@ msgstr "Τερματισμός εδώ"
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "Δεν υπάρχει εργαλείο με το όνομα {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
+msgstr "Το εργαλείο {0} προέρχεται από τον εξωτερικό διακομιστή MCP {1}, που δεν το σημειώνει ως μόνο για ανάγνωση, οπότε μπορεί να αλλάξει πράγματα, κάτι που μια συνομιλία δεν κάνει. Τέτοια εργαλεία εκτελούνται σε εκτέλεση πράκτορα, στην ενότητα Πράκτορες, όχι σε συνομιλία."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is switched off in Preferences."
+msgstr "Το εξωτερικό εργαλείο {0} είναι απενεργοποιημένο στις Προτιμήσεις."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in Preferences."
+msgstr "Το εξωτερικό εργαλείο {0} δεν έχει γίνει αποδεκτό: είναι νέο ή άλλαξε και περιμένει να εξεταστεί στις Προτιμήσεις."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is off: its server {1} is switched off."
+msgstr "Το εξωτερικό εργαλείο {0} είναι ανενεργό: ο διακομιστής του {1} είναι απενεργοποιημένος."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: its server {1} no longer lists it."
+msgstr "Το εξωτερικό εργαλείο {0} δεν υπάρχει πια: ο διακομιστής του {1} δεν το παραθέτει πλέον."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: no outside server is named {1}."
+msgstr "Το εξωτερικό εργαλείο {0} δεν υπάρχει πια: κανένας εξωτερικός διακομιστής δεν ονομάζεται {1}."
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run: its server does not mark it read-only."
+msgstr "Μόνο σε εκτέλεση πράκτορα: ο διακομιστής του δεν το σημειώνει ως μόνο για ανάγνωση."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "{on} of {total} chosen"
+msgstr "{on} από {total} επιλεγμένα"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Every tool of {0}"
+msgstr "Όλα τα εργαλεία του {0}"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -6051,7 +6105,8 @@ msgstr "Κατηγορία: {0}"
 msgid "Address: {0}"
 msgstr "Διεύθυνση: {0}"
 
-#: src/cli/approver.py src/widgets/approval_card.py
+#: src/cli/approver.py src/widgets/approval_card.py src/cli/history.py src/widgets/agent_view.py
+#: src/widgets/chat_view.py
 #, python-brace-format
 msgid "From outside Tureen: the server {0}, its tool {1}"
 msgstr "Από έξω από το Tureen: ο διακομιστής {0}, το εργαλείο του {1}"
@@ -8632,6 +8687,38 @@ msgstr "Ο διακομιστής {name} δεν ήταν δυνατό να ξε�
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "Ο διακομιστής {name} έγραψε μόνο γραμμές που δεν είναι μηνύματα JSON-RPC και δεν ολοκλήρωσε την εκκίνηση μέσα σε {seconds} δευτερόλεπτα."
 
+#: src/tools/starting.py src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
+msgstr "Επιλεγμένα εργαλεία εξωτερικών διακομιστών: {0}. Μια εκτέλεση μπορεί να έχει το πολύ {1}."
+
+#: src/tools/starting.py
+msgid "Go On Without Its Tools"
+msgstr "Συνέχεια χωρίς τα εργαλεία του"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "Try Again With {0} Seconds"
+msgstr "Νέα προσπάθεια με {0} δευτερόλεπτα"
+
+#: src/tools/starting.py
+msgid "It was not tried again."
+msgstr "Δεν έγινε νέα προσπάθεια."
+
+#: src/tools/starting.py
+msgid "The start was cancelled."
+msgstr "Η εκκίνηση ακυρώθηκε."
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} did not start, so its tools are left out of this run: {1}"
+msgstr "Ο διακομιστής MCP {0} δεν ξεκίνησε, οπότε τα εργαλεία του μένουν εκτός αυτής της εκτέλεσης: {1}"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} is required, and it did not start: {1}"
+msgstr "Ο διακομιστής MCP {0} απαιτείται και δεν ξεκίνησε: {1}"
+
 #: src/mcp/client.py
 #, python-brace-format
 msgid "The server {name} did not finish starting within {seconds} seconds."
@@ -9138,6 +9225,11 @@ msgstr "Αυτή η συνταγή άλλαξε από τότε που εμφα�
 #, python-brace-format
 msgid "This recipe needs tools that are switched off: {0}"
 msgstr "Αυτή η συνταγή χρειάζεται εργαλεία που είναι απενεργοποιημένα: {0}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are not available: {0}"
+msgstr "Αυτή η συνταγή χρειάζεται εργαλεία που δεν είναι διαθέσιμα: {0}"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

@@ -136,12 +136,22 @@ class ToolSet:
         """The tools offered: those switched on."""
         return [name for name in self._tools if name not in self._off]
 
+    def every(self) -> list:
+        """Every tool of the set, on or off."""
+        return list(self._tools)
+
     def is_off(self, name: str) -> bool:
         """Whether `name` is a tool of the set switched off."""
         return name in self._off
 
     def get(self, name: str) -> Optional[Tool]:
         return self._tools.get(name)
+
+    def without(self, names: Iterable[str]) -> 'ToolSet':
+        """This set with the tools `names` left out, on or off: a call of one is then an unknown tool's."""
+        gone = set(names)
+        kept = [tool for name, tool in self._tools.items() if name not in gone]
+        return ToolSet(kept, {tool.name: self._validators[tool.name] for tool in kept}, self._off - gone)
 
     def repaired(self, name: Any) -> Any:
         """The name a model meant (C19, after goose): an outside tool's `server.tool`, where the set holds no tool
@@ -198,6 +208,8 @@ class ToolRegistry:
         self._sources: dict = {}  # source -> [tool name]
         self._tools: dict = {}
         self._validators: dict = {}
+        # What says why a name is not registered (`explain`): each a function of the name, giving words or None.
+        self.explainers: list = []
 
     def register(self, source: str, tools: Iterable[Tool]):
         """Add the tools of `source`. A tool that is unfit, or a name already taken, refuses the whole source."""
@@ -265,6 +277,15 @@ class ToolRegistry:
         """The tool registered as `name`, or None."""
         with self._lock:
             return self._tools.get(name)
+
+    def explain(self, name: str) -> Optional[str]:
+        """Why `name` is not registered, in a person's words, where a source can say (an outside server's tool
+        switched off, not accepted or gone, `tools.mcp`); else None."""
+        for explainer in list(self.explainers):
+            said = explainer(name)
+            if said is not None:
+                return said
+        return None
 
     def names(self, source: Optional[str] = None) -> list:
         """The names of the tools of `source`, or of every source; to choose a tool set from."""

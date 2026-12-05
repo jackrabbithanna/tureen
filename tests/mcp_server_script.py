@@ -23,6 +23,9 @@ it starts ends by itself at its own deadline too. What the script may hold, each
 - `tools`: what `tools/list` gives, in `page`s of that many (a `nextCursor` between them): a list of tools, or a
   list of such lists, the next one taken at each read from the first page (the last kept); with `notify`, the
   server says its list changed (`notifications/tools/list_changed`) once a read of one that is not the last ends.
+- `tools_from`: a path to a JSON file holding such a list of tools, read again at each read of the list from its
+  first page in place of `tools`: a tool changed by editing the file is what the server gives from then on (between
+  two runs, say, with `ttl` 0 in the second form or with the server ended between them in the first).
 - `calls`: a tool's name → how a `tools/call` of it is answered, as `answers` says (`{"result": …}`, `{"hang":
   true}`, with `progress`…), in the second form with `resultType` and the server in `_meta`; `answers["tools/call"]`,
   where given, answers every call. With `"shift": true`, once the call is answered the list moves on to its next
@@ -85,6 +88,7 @@ class Script:
         self.versions = tools if tools and all(isinstance(each, list) for each in tools) else [tools]
         self.reads = 0  # reads of the tool list from its first page
         self.shifts = 0  # versions the list moved on by a call (`shift`)
+        self.read_from = None  # the list `tools_from` gave at the latest read from the first page
 
     def take(self, message: dict) -> dict:
         """`{"send": [messages], "raw": [lines], "delay": seconds, "then": None | ("exit", code) | ("hang", None) |
@@ -193,6 +197,11 @@ class Script:
         if cursor is None:
             self.reads += 1
         tools = self.versions[min(self.reads + self.shifts, len(self.versions)) - 1] if self.reads else []
+        if self.script.get('tools_from'):
+            if cursor is None or self.read_from is None:
+                with open(self.script['tools_from'], encoding='utf-8') as file:
+                    self.read_from = json.load(file)
+            tools = self.read_from
         start = int(cursor) if isinstance(cursor, str) and cursor.isdigit() else 0
         size = int(self.script.get('page', 0)) or max(len(tools), 1)
         result: dict = {'tools': tools[start:start + size]}

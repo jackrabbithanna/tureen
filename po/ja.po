@@ -1792,6 +1792,16 @@ msgstr "{0} までに回答"
 msgid "Question"
 msgstr "質問"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "It may take up to {0} seconds."
+msgstr "最大 {0} 秒かかる場合があります。"
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Starting the MCP server {0}"
+msgstr "MCP サーバー {0} を起動しています"
+
 #: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "上限に達しました"
@@ -1916,6 +1926,50 @@ msgstr "ここで終了"
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "{0} という名前のツールはありません。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
+msgstr "ツール {0} は外部 MCP サーバー {1} のもので、読み取り専用と示されていないため、変更を加える可能性があります。チャットはそれを行いません。このようなツールはチャットではなく、エージェントセクションのエージェントの実行で動作します。"
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is switched off in Preferences."
+msgstr "外部ツール {0} は設定でオフになっています。"
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in Preferences."
+msgstr "外部ツール {0} は承認されていません: 新しいか変更されたもので、設定で確認されるのを待っています。"
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is off: its server {1} is switched off."
+msgstr "外部ツール {0} はオフです: そのサーバー {1} はオフになっています。"
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: its server {1} no longer lists it."
+msgstr "外部ツール {0} はもうありません: そのサーバー {1} はもう一覧に載せていません。"
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: no outside server is named {1}."
+msgstr "外部ツール {0} はもうありません: {1} という名前の外部サーバーはありません。"
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run: its server does not mark it read-only."
+msgstr "エージェントの実行でのみ: そのサーバーは読み取り専用と示していません。"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "{on} of {total} chosen"
+msgstr "{total} 個中 {on} 個を選択"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Every tool of {0}"
+msgstr "{0} のすべてのツール"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -5855,7 +5909,8 @@ msgstr "クラス: {0}"
 msgid "Address: {0}"
 msgstr "アドレス: {0}"
 
-#: src/cli/approver.py src/widgets/approval_card.py
+#: src/cli/approver.py src/widgets/approval_card.py src/cli/history.py src/widgets/agent_view.py
+#: src/widgets/chat_view.py
 #, python-brace-format
 msgid "From outside Tureen: the server {0}, its tool {1}"
 msgstr "Tureen の外部から: サーバー {0}、そのツール {1}"
@@ -8399,6 +8454,38 @@ msgstr "サーバー {name} を起動できませんでした: {reason}"
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "サーバー {name} は JSON-RPC メッセージではない行しか書かず、{seconds} 秒以内に起動を完了しませんでした。"
 
+#: src/tools/starting.py src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
+msgstr "選択した外部サーバーのツール: {0}。1 回の実行で使えるのは最大 {1} 個です。"
+
+#: src/tools/starting.py
+msgid "Go On Without Its Tools"
+msgstr "そのツールなしで続行"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "Try Again With {0} Seconds"
+msgstr "{0} 秒で再試行"
+
+#: src/tools/starting.py
+msgid "It was not tried again."
+msgstr "再試行されませんでした。"
+
+#: src/tools/starting.py
+msgid "The start was cancelled."
+msgstr "起動はキャンセルされました。"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} did not start, so its tools are left out of this run: {1}"
+msgstr "MCP サーバー {0} が起動しなかったため、そのツールはこの実行から除外されます: {1}"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} is required, and it did not start: {1}"
+msgstr "MCP サーバー {0} は必須ですが、起動しませんでした: {1}"
+
 #: src/mcp/client.py
 #, python-brace-format
 msgid "The server {name} did not finish starting within {seconds} seconds."
@@ -8905,6 +8992,11 @@ msgstr "このレシピは表示された後に変更されました。現在の
 #, python-brace-format
 msgid "This recipe needs tools that are switched off: {0}"
 msgstr "このレシピにはオフになっているツールが必要です: {0}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are not available: {0}"
+msgstr "このレシピには利用できないツールが必要です: {0}"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

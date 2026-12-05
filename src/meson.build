@@ -283,6 +283,7 @@ tureen_tools_sources = [
   'tools/mcp.py',
   'tools/policy.py',
   'tools/registry.py',
+  'tools/starting.py',
   'tools/target.py',
   'tools/tureen.py',
   'tools/types.py',

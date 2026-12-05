@@ -1849,6 +1849,16 @@ msgstr "{0} तक उत्तर दें"
 msgid "Question"
 msgstr "प्रश्न"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "It may take up to {0} seconds."
+msgstr "इसमें {0} सेकंड तक लग सकते हैं।"
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Starting the MCP server {0}"
+msgstr "MCP सर्वर {0} शुरू हो रहा है"
+
 #: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "सीमा पूरी हुई"
@@ -1974,6 +1984,50 @@ msgstr "यहीं समाप्त करें"
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "{0} नाम का कोई टूल नहीं है।"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
+msgstr "टूल {0} बाहरी MCP सर्वर {1} का है, जो इसे केवल-पढ़ने वाला चिह्नित नहीं करता, इसलिए यह चीज़ें बदल सकता है, जो चैट नहीं करती। ऐसे टूल एजेंट रन में, एजेंट अनुभाग में चलते हैं, चैट में नहीं।"
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is switched off in Preferences."
+msgstr "बाहरी टूल {0} प्राथमिकताओं में बंद है।"
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in Preferences."
+msgstr "बाहरी टूल {0} स्वीकृत नहीं है: यह नया है या बदला है, और प्राथमिकताओं में देखे जाने की प्रतीक्षा में है।"
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is off: its server {1} is switched off."
+msgstr "बाहरी टूल {0} बंद है: उसका सर्वर {1} बंद है।"
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: its server {1} no longer lists it."
+msgstr "बाहरी टूल {0} अब नहीं है: उसका सर्वर {1} अब इसे सूचीबद्ध नहीं करता।"
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: no outside server is named {1}."
+msgstr "बाहरी टूल {0} अब नहीं है: {1} नाम का कोई बाहरी सर्वर नहीं है।"
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run: its server does not mark it read-only."
+msgstr "केवल एजेंट रन में: उसका सर्वर इसे केवल-पढ़ने वाला चिह्नित नहीं करता।"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "{on} of {total} chosen"
+msgstr "{total} में से {on} चुने गए"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Every tool of {0}"
+msgstr "{0} के सभी टूल"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -5971,7 +6025,8 @@ msgstr "वर्ग: {0}"
 msgid "Address: {0}"
 msgstr "पता: {0}"
 
-#: src/cli/approver.py src/widgets/approval_card.py
+#: src/cli/approver.py src/widgets/approval_card.py src/cli/history.py src/widgets/agent_view.py
+#: src/widgets/chat_view.py
 #, python-brace-format
 msgid "From outside Tureen: the server {0}, its tool {1}"
 msgstr "Tureen के बाहर से: सर्वर {0}, उसका टूल {1}"
@@ -8537,6 +8592,38 @@ msgstr "सर्वर {name} शुरू नहीं किया जा स
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "सर्वर {name} ने केवल ऐसी पंक्तियाँ लिखीं जो JSON-RPC संदेश नहीं हैं, और {seconds} सेकंड में शुरू होना पूरा नहीं किया।"
 
+#: src/tools/starting.py src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
+msgstr "चुने गए बाहरी सर्वरों के टूल: {0}। एक रन में अधिकतम {1} हो सकते हैं।"
+
+#: src/tools/starting.py
+msgid "Go On Without Its Tools"
+msgstr "उसके टूल के बिना जारी रखें"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "Try Again With {0} Seconds"
+msgstr "{0} सेकंड के साथ फिर से प्रयास करें"
+
+#: src/tools/starting.py
+msgid "It was not tried again."
+msgstr "फिर से प्रयास नहीं किया गया।"
+
+#: src/tools/starting.py
+msgid "The start was cancelled."
+msgstr "शुरुआत रद्द कर दी गई।"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} did not start, so its tools are left out of this run: {1}"
+msgstr "MCP सर्वर {0} शुरू नहीं हुआ, इसलिए उसके टूल इस रन से बाहर रखे गए हैं: {1}"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} is required, and it did not start: {1}"
+msgstr "MCP सर्वर {0} आवश्यक है, और वह शुरू नहीं हुआ: {1}"
+
 #: src/mcp/client.py
 #, python-brace-format
 msgid "The server {name} did not finish starting within {seconds} seconds."
@@ -9043,6 +9130,11 @@ msgstr "दिखाए जाने के बाद से यह रेसि
 #, python-brace-format
 msgid "This recipe needs tools that are switched off: {0}"
 msgstr "इस रेसिपी को ऐसे टूल चाहिए जो बंद हैं: {0}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are not available: {0}"
+msgstr "इस रेसिपी को ऐसे टूल चाहिए जो उपलब्ध नहीं हैं: {0}"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

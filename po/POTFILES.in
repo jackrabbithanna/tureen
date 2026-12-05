@@ -113,6 +113,8 @@ src/tab.ui
 src/tool_calling.py
 src/tool_run.py
 src/tools/executor.py
+src/tools/mcp.py
+src/tools/starting.py
 src/tools/tureen.py
 src/tools/web.py
 src/vectors.py
@@ -139,6 +141,7 @@ src/widgets/options_panel.ui
 src/widgets/setting_rows.py
 src/widgets/source_views.py
 src/widgets/timeline.py
+src/widgets/tool_switches.py
 src/widgets/tool_view.py
 src/widgets/url_import.py
 src/window.py

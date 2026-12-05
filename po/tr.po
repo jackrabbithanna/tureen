@@ -1861,6 +1861,16 @@ msgstr "{0} saatine kadar yanıtla"
 msgid "Question"
 msgstr "Soru"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "It may take up to {0} seconds."
+msgstr "{0} saniyeye kadar sürebilir."
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Starting the MCP server {0}"
+msgstr "MCP sunucusu {0} başlatılıyor"
+
 #: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "Sınıra ulaşıldı"
@@ -1986,6 +1996,50 @@ msgstr "Burada bitir"
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "{0} adlı bir araç yok."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
+msgstr "{0} aracı, onu salt okunur olarak işaretlemeyen harici MCP sunucusu {1} kaynaklıdır; bu yüzden bir şeyleri değiştirebilir, bu da bir sohbetin yapmadığı bir şeydir. Bu tür araçlar sohbette değil, Ajanlar bölümündeki bir ajan çalıştırmasında çalışır."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is switched off in Preferences."
+msgstr "Harici araç {0} Tercihler’de kapatılmış."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in Preferences."
+msgstr "Harici araç {0} kabul edilmedi: yeni ya da değişmiş, Tercihler’de incelenmeyi bekliyor."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is off: its server {1} is switched off."
+msgstr "Harici araç {0} kapalı: sunucusu {1} kapatılmış."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: its server {1} no longer lists it."
+msgstr "Harici araç {0} artık yok: sunucusu {1} onu artık listelemiyor."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: no outside server is named {1}."
+msgstr "Harici araç {0} artık yok: {1} adında harici sunucu yok."
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run: its server does not mark it read-only."
+msgstr "Yalnızca bir ajan çalıştırmasında: sunucusu onu salt okunur olarak işaretlemiyor."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "{on} of {total} chosen"
+msgstr "{total} araçtan {on} tanesi seçildi"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Every tool of {0}"
+msgstr "{0} sunucusunun tüm araçları"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -5990,7 +6044,8 @@ msgstr "Sınıf: {0}"
 msgid "Address: {0}"
 msgstr "Adres: {0}"
 
-#: src/cli/approver.py src/widgets/approval_card.py
+#: src/cli/approver.py src/widgets/approval_card.py src/cli/history.py src/widgets/agent_view.py
+#: src/widgets/chat_view.py
 #, python-brace-format
 msgid "From outside Tureen: the server {0}, its tool {1}"
 msgstr "Tureen dışından: sunucu {0}, aracı {1}"
@@ -8556,6 +8611,38 @@ msgstr "{name} sunucusu başlatılamadı: {reason}"
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "{name} sunucusu yalnızca JSON-RPC iletisi olmayan satırlar yazdı ve {seconds} saniye içinde başlamayı bitirmedi."
 
+#: src/tools/starting.py src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
+msgstr "Seçilen harici sunucu araçları: {0}. Bir çalıştırmada en fazla {1} olabilir."
+
+#: src/tools/starting.py
+msgid "Go On Without Its Tools"
+msgstr "Araçları Olmadan Devam Et"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "Try Again With {0} Seconds"
+msgstr "{0} Saniyeyle Yeniden Dene"
+
+#: src/tools/starting.py
+msgid "It was not tried again."
+msgstr "Yeniden denenmedi."
+
+#: src/tools/starting.py
+msgid "The start was cancelled."
+msgstr "Başlatma iptal edildi."
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} did not start, so its tools are left out of this run: {1}"
+msgstr "MCP sunucusu {0} başlamadı, bu yüzden araçları bu çalıştırmanın dışında bırakıldı: {1}"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} is required, and it did not start: {1}"
+msgstr "MCP sunucusu {0} gerekli ve başlamadı: {1}"
+
 #: src/mcp/client.py
 #, python-brace-format
 msgid "The server {name} did not finish starting within {seconds} seconds."
@@ -9062,6 +9149,11 @@ msgstr "Bu tarif gösterildiğinden beri değişti. Şimdiki haliyle yeniden gö
 #, python-brace-format
 msgid "This recipe needs tools that are switched off: {0}"
 msgstr "Bu tarifin kapalı olan araçlara ihtiyacı var: {0}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are not available: {0}"
+msgstr "Bu tarif kullanılamayan araçlara ihtiyaç duyuyor: {0}"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

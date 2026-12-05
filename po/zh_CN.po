@@ -1787,6 +1787,16 @@ msgstr "请在 {0} 前回答"
 msgid "Question"
 msgstr "问题"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "It may take up to {0} seconds."
+msgstr "最多可能需要 {0} 秒。"
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Starting the MCP server {0}"
+msgstr "正在启动 MCP 服务器 {0}"
+
 #: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "已达上限"
@@ -1911,6 +1921,50 @@ msgstr "在此结束"
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "没有名为 {0} 的工具。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
+msgstr "工具 {0} 来自外部 MCP 服务器 {1}，该服务器未将其标记为只读，因此它可能更改内容，而聊天不会这样做。此类工具在“智能体”部分的智能体运行中运行，而不是在聊天中。"
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is switched off in Preferences."
+msgstr "外部工具 {0} 已在首选项中关闭。"
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in Preferences."
+msgstr "外部工具 {0} 未被接受：它是新的或已更改，等待在首选项中查看。"
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is off: its server {1} is switched off."
+msgstr "外部工具 {0} 已关闭：其服务器 {1} 已关闭。"
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: its server {1} no longer lists it."
+msgstr "外部工具 {0} 已不存在：其服务器 {1} 不再列出它。"
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: no outside server is named {1}."
+msgstr "外部工具 {0} 已不存在：没有名为 {1} 的外部服务器。"
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run: its server does not mark it read-only."
+msgstr "仅限智能体运行：其服务器未将其标记为只读。"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "{on} of {total} chosen"
+msgstr "已选择 {on}/{total}"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Every tool of {0}"
+msgstr "{0} 的所有工具"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -5848,7 +5902,8 @@ msgstr "类别：{0}"
 msgid "Address: {0}"
 msgstr "地址：{0}"
 
-#: src/cli/approver.py src/widgets/approval_card.py
+#: src/cli/approver.py src/widgets/approval_card.py src/cli/history.py src/widgets/agent_view.py
+#: src/widgets/chat_view.py
 #, python-brace-format
 msgid "From outside Tureen: the server {0}, its tool {1}"
 msgstr "来自 Tureen 之外：服务器 {0}，其工具 {1}"
@@ -8385,6 +8440,38 @@ msgstr "无法启动服务器 {name}：{reason}"
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "服务器 {name} 只写出了不是 JSON-RPC 消息的行，并且未在 {seconds} 秒内完成启动。"
 
+#: src/tools/starting.py src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
+msgstr "已选择的外部服务器工具：{0} 个。一次运行最多可有 {1} 个。"
+
+#: src/tools/starting.py
+msgid "Go On Without Its Tools"
+msgstr "不使用其工具继续"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "Try Again With {0} Seconds"
+msgstr "以 {0} 秒重试"
+
+#: src/tools/starting.py
+msgid "It was not tried again."
+msgstr "没有重试。"
+
+#: src/tools/starting.py
+msgid "The start was cancelled."
+msgstr "启动已取消。"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} did not start, so its tools are left out of this run: {1}"
+msgstr "MCP 服务器 {0} 没有启动，因此其工具不纳入本次运行：{1}"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} is required, and it did not start: {1}"
+msgstr "MCP 服务器 {0} 是必需的，但它没有启动：{1}"
+
 #: src/mcp/client.py
 #, python-brace-format
 msgid "The server {name} did not finish starting within {seconds} seconds."
@@ -8891,6 +8978,11 @@ msgstr "此配方在显示后已更改。现已按当前内容重新显示：请
 #, python-brace-format
 msgid "This recipe needs tools that are switched off: {0}"
 msgstr "此配方需要已关闭的工具：{0}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are not available: {0}"
+msgstr "此配方需要不可用的工具：{0}"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

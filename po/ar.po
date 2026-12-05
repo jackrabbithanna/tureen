@@ -1847,6 +1847,16 @@ msgstr "أجب قبل {0}"
 msgid "Question"
 msgstr "سؤال"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "It may take up to {0} seconds."
+msgstr "قد يستغرق حتى {0} ثانية."
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Starting the MCP server {0}"
+msgstr "بدء خادم MCP {0}"
+
 #: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "تم بلوغ الحد"
@@ -1976,6 +1986,50 @@ msgstr "الإنهاء هنا"
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "لا توجد أداة باسم {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
+msgstr "الأداة {0} من خادم MCP الخارجي {1}، الذي لا يصفها بأنها للقراءة فقط، لذا قد تغيّر أشياء، وهذا ما لا تفعله المحادثة. تعمل هذه الأدوات في تشغيل وكيل، في قسم الوكلاء، لا في محادثة."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is switched off in Preferences."
+msgstr "الأداة الخارجية {0} متوقفة في التفضيلات."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in Preferences."
+msgstr "الأداة الخارجية {0} غير مقبولة: إنها جديدة أو تغيّرت، وتنتظر أن تُراجع في التفضيلات."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is off: its server {1} is switched off."
+msgstr "الأداة الخارجية {0} متوقفة: خادمها {1} متوقف."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: its server {1} no longer lists it."
+msgstr "الأداة الخارجية {0} لم تعد موجودة: خادمها {1} لم يعد يدرجها."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: no outside server is named {1}."
+msgstr "الأداة الخارجية {0} لم تعد موجودة: لا يوجد خادم خارجي باسم {1}."
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run: its server does not mark it read-only."
+msgstr "في تشغيل وكيل فقط: خادمها لا يصفها بأنها للقراءة فقط."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "{on} of {total} chosen"
+msgstr "{on} من {total} مختارة"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Every tool of {0}"
+msgstr "كل أدوات {0}"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -5957,7 +6011,8 @@ msgstr "الفئة: {0}"
 msgid "Address: {0}"
 msgstr "العنوان: {0}"
 
-#: src/cli/approver.py src/widgets/approval_card.py
+#: src/cli/approver.py src/widgets/approval_card.py src/cli/history.py src/widgets/agent_view.py
+#: src/widgets/chat_view.py
 #, python-brace-format
 msgid "From outside Tureen: the server {0}, its tool {1}"
 msgstr "من خارج Tureen: الخادم {0}، أداته {1}"
@@ -8527,6 +8582,38 @@ msgstr "تعذّر تشغيل الخادم {name}: {reason}"
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "كتب الخادم {name} أسطرًا ليست رسائل JSON-RPC فقط، ولم يُكمل بدء التشغيل خلال {seconds} ثانية."
 
+#: src/tools/starting.py src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
+msgstr "أدوات الخوادم الخارجية المختارة: {0}. يمكن أن يكون للتشغيل {1} على الأكثر."
+
+#: src/tools/starting.py
+msgid "Go On Without Its Tools"
+msgstr "تابع دون أدواته"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "Try Again With {0} Seconds"
+msgstr "أعد المحاولة بمهلة {0} ثانية"
+
+#: src/tools/starting.py
+msgid "It was not tried again."
+msgstr "لم تُعَد المحاولة."
+
+#: src/tools/starting.py
+msgid "The start was cancelled."
+msgstr "أُلغي البدء."
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} did not start, so its tools are left out of this run: {1}"
+msgstr "لم يبدأ خادم MCP {0}، لذا تُركت أدواته خارج هذا التشغيل: {1}"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} is required, and it did not start: {1}"
+msgstr "خادم MCP {0} مطلوب، ولم يبدأ: {1}"
+
 #: src/mcp/client.py
 #, python-brace-format
 msgid "The server {name} did not finish starting within {seconds} seconds."
@@ -9033,6 +9120,11 @@ msgstr "تغيّرت هذه الوصفة منذ عرضها. تُعرض الآن 
 #, python-brace-format
 msgid "This recipe needs tools that are switched off: {0}"
 msgstr "تحتاج هذه الوصفة إلى أدوات مطفأة: {0}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are not available: {0}"
+msgstr "تحتاج هذه الوصفة إلى أدوات غير متاحة: {0}"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

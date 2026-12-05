@@ -350,8 +350,18 @@ class _Run:
         return row, self.run_store.read_events(task_id), message
 
     def tools(self):
-        """What the kind offers the model in this stretch. Called before any lock is taken."""
-        return self.kind.tools(self.request) if self.kind is not None else None
+        """What the kind offers the model in this stretch. Called before any lock is taken. A kind that leaves
+        tools out as the run goes (`left_out(record, events)`: an outside server that did not start) has them taken
+        from what it says."""
+        if self.kind is None:
+            return None
+        offered = self.kind.tools(self.request)
+        left_out = getattr(self.kind, 'left_out', None)
+        if offered and left_out is not None:
+            gone = left_out(self.request, [row['event'] for row in self.read_events()])
+            if gone:
+                offered = [tool for tool in offered if tool.get('name') not in gone] or None
+        return offered
 
     def tools_or_error(self):
         """`tools()`, and what it raised: (None, the error) when the kind failed to say."""

@@ -16,9 +16,10 @@ class ToolCalls(own.Part):
     """The engine's call on tools (`Engine` is made of this)."""
 
     def list_tools(self, params: Any = None) -> dict:
-        """`tools/list`: `{tools: [{name, title, description, inputSchema, outputSchema?, annotations?}]}` (the
-        annotations of a tool that only looks things up: `readOnlyHint`), in the order the
-        tools were registered. With `contextId`, an agent session's tools switched on, in the order its settings name
+        """`tools/list`: `{tools: [{name, title, description, inputSchema, outputSchema?, annotations?, outside?}]}`
+        (the annotations of a tool that only looks things up: `readOnlyHint`; for an outside MCP server's tool,
+        `outside`: its server's id and name, its own name there, and whether the server marks it read-only), in the
+        order the tools were registered. With `contextId`, an agent session's tools switched on, in the order its settings name
         them: their request's `tools`, else its preset's default (`agent.presets.session_tools`), each still
         registered; a session of another kind has every tool, and a session there is not is refused. With `preset`, the
         tools that preset has on by default (`agent.presets.default_tools`), what a new agent session starts with; a
@@ -37,4 +38,9 @@ class ToolCalls(own.Part):
             if registry is not None and session['kind'] == AGENT:
                 names = [name for name in presets.session_tools(session['settings'], registry) if name in names]
         tools = registry.tool_set(names).mcp_tools() if registry is not None else []
+        for tool in tools:
+            found: Any = registry.get(tool['name']) if registry is not None else None
+            if getattr(found, 'server_id', None) is not None:
+                tool['outside'] = {'serverId': found.server_id, 'server': found.server_name,
+                                   'tool': found.real_name, 'readOnly': bool(found.read_only_hint)}
         return self._out({'tools': tools})

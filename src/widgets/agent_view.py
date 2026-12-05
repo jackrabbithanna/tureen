@@ -334,6 +334,10 @@ class AgentRows:
         host = (self.host_name(ours['host']) or ours['host']) if isinstance(ours.get('host'), str) else model.get('host')
         used = ours.get('model') if isinstance(ours.get('model'), str) else model.get('name')
         parts += [str(each) for each in (host, used) if each]
+        came = ours.get('outside') if isinstance(ours.get('outside'), dict) else None
+        if came is not None:  # an outside server's tool: said so, by its server, as the record kept it
+            parts.insert(0, _('From outside Tureen: the server {0}, its tool {1}').format(
+                came.get('server') or '', came.get('tool') or ''))
         run = reader.root.fields
         said = {'title': tool['title'] if tool else name, 'line': ' · '.join(parts), 'note': self.note_of(row),
                 'working': run.get('state') in (rd.NEW, rd.WORKING) and not run.get('truncated')}
@@ -450,6 +454,9 @@ class AgentTab(Gtk.Box):
         self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
                               self.answers.answered(task_id, interrupt_id, payload))
         self.timeline.connect('stop', lambda *args: self.stop())
+        # An outside server's start for a run, cancelled alone (`runs/stopSubagent`).
+        self.timeline.connect('stop-subagent', lambda _timeline, task_id, subagent: self._call(
+            lambda: engine.stop_subagent({'taskId': task_id, 'subagentRunId': subagent})))
         self.append(self.timeline)
 
         self.notice = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True,
@@ -743,10 +750,9 @@ class AgentTab(Gtk.Box):
         """A switch for each of Tureen's tools, as the directory lists them, on as `_tools` says, or as the
         preset's default does while it is None."""
         listed = self.context.directory.tools
-        shown = self.switches.tools
-        if (listed is None) != (shown is None) or [tool['name'] for tool in listed or ()] != [
-                tool['name'] for tool in shown or ()]:
-            self.switches.set_tool_list(listed)
+        limit = getattr(self.context.directory, 'tool_limit', None)
+        if listed != self.switches.tools or limit != self.switches.limit:
+            self.switches.set_tool_list(listed, limit)
         self.switches.set_names(self._tools if self._tools is not None else self._default or [])
         self.tools_expander.set_visible(bool(self.switches.switches))
         self._label_tools()
@@ -1511,7 +1517,8 @@ class AgentTab(Gtk.Box):
         self.tools_list.set_sensitive(not sending and not self.tools_unread())
         self._label_tools()
         self.run_button.set_sensitive(editing and not sending and not running and not waiting and not reading
-                                      and self._unanswered is None and self._ready())
+                                      and self._unanswered is None and self._ready()
+                                      and (self.recipe is not None or self.switches.over() is None))
         self.stop_button.set_visible(sending or running or waiting)
         self.stop_button.set_sensitive(not self._stopping)
         self.discard_button.set_sensitive(not sending)

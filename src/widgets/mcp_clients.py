@@ -156,7 +156,9 @@ class McpTools(_Read):
     def _tools(self) -> None:
         if self.closed:
             return
-        self.switches.set_tool_list(self.directory.tools)
+        tools = self.directory.tools
+        # Tureen's own tools: its MCP server never offers an outside server's (step 6).
+        self.switches.set_tool_list(None if tools is None else [tool for tool in tools if 'outside' not in tool])
         self._draw()
 
     def _show(self, off) -> None:

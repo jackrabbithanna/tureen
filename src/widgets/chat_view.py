@@ -350,7 +350,8 @@ class SearchQuestionRow(tl.InterruptRow):
     def _draw_options(self, fields):
         said = self.said()
         waiting = fields.get('state') == rd.OPEN and not fields.get('ended')
-        title = _('Limit reached') if fields.get('reason') == ev.LIMIT else _('Approval needed')
+        title = (_('Limit reached') if fields.get('reason') == ev.LIMIT else _('Question')
+                 if fields.get('reason') == ev.QUESTION else _('Approval needed'))
         self.title.set_text(title)
         self.card.update_property([Gtk.AccessibleProperty.LABEL], [title])
         words = tl.plain(fields.get('message'))
@@ -388,7 +389,7 @@ class SearchQuestionRow(tl.InterruptRow):
         self.card.set_visible(True)
         if self.large is not None:
             self.large.set_visible(False)
-        if executors(fields):
+        if executors(fields) or tl.server_start(fields):
             self._draw_options(fields)
             return
         self.footnote(None)
@@ -496,6 +497,9 @@ class ChatTab(Gtk.Box):
         self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
                               self._card_answered(task_id, interrupt_id, payload))
         self.timeline.connect('stop', lambda *args: self.stop())
+        # An outside server's start for a turn, cancelled alone (`runs/stopSubagent`).
+        self.timeline.connect('stop-subagent', lambda _timeline, task_id, subagent: self._call(
+            lambda: self.engine.stop_subagent({'taskId': task_id, 'subagentRunId': subagent})))
         # A role question's picker, kept while its question waits.
         self.role_pickers = Pickers(self._role_picker)
         self.timeline.pickers = self.role_pickers.get
@@ -953,14 +957,20 @@ class ChatTab(Gtk.Box):
     # A failed search, an approval and a limit.
 
     def _card_answered(self, task_id, interrupt_id, payload):
-        """A card's button: an approval or a limit of the executor's is collected (`_choose`), a failed search
-        answered as it always was."""
+        """A card's button: an approval or a limit of the executor's is collected (`_choose`), an outside server's
+        start out of time answered with the option chosen, a failed search answered as it always was."""
         session = self.timeline.session
         reader = session.runs.get(task_id) if session is not None else None
         asked = next((item for _s, item in _items(reader) if item.kind == rd.INTERRUPT
                       and item.fields.get('interruptId') == interrupt_id), None) if reader is not None else None
         if asked is not None and _executors(asked):
             self._choose(reader, interrupt_id, payload)
+        elif asked is not None and tl.server_start(asked.fields) is not None:
+            # An outside server's start ran out of time: try again with longer, or go on without its tools.
+            choice = (payload or {}).get('optionId') if isinstance(payload, dict) else None
+            if isinstance(choice, str):
+                self._answer(task_id, lambda generation: chat_run.search_answer_params(
+                    task_id, interrupt_id, choice, generation), stale=_('Not answered'))
         else:
             self._search_answered(task_id, interrupt_id, payload)
 
@@ -1149,9 +1159,14 @@ class ChatTab(Gtk.Box):
             return None
         tool = self.context.directory.tool(row.fields.get('name'))
         state = reader.root.fields.get('state')
+        came = _ours(row.fields).get('outside')
+        # An outside server's tool says so, by its server, as the record kept it.
+        note = '\n'.join(filter(None, (_('From outside Tureen: the server {0}, its tool {1}').format(
+            came.get('server') or '', came.get('tool') or '') if isinstance(came, dict) else None,
+            self._note_of(row))))
         said = {'title': tool['title'] if tool else row.fields.get('name'),
                 'working': state in (rd.NEW, rd.WORKING) and not reader.root.fields.get('truncated')
-                and self.timeline.followed(row.task_id), 'note': self._note_of(row)}
+                and self.timeline.followed(row.task_id), 'note': note or None}
         asked = reader.item(row.fields['interrupt']) if row.fields.get('interrupt') else None
         if asked is not None and asked.fields.get('state') == rd.OPEN:
             interrupt_id = asked.fields.get('interruptId')

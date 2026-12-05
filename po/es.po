@@ -1893,6 +1893,16 @@ msgstr "Responder antes de las {0}"
 msgid "Question"
 msgstr "Pregunta"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "It may take up to {0} seconds."
+msgstr "Puede tardar hasta {0} segundos."
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Starting the MCP server {0}"
+msgstr "Iniciando el servidor MCP {0}"
+
 #: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "Límite alcanzado"
@@ -2018,6 +2028,50 @@ msgstr "Terminar aquí"
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "No hay ninguna herramienta llamada {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
+msgstr "La herramienta {0} es del servidor MCP externo {1}, que no la marca como de solo lectura, así que puede cambiar cosas, algo que un chat no hace. Esas herramientas se ejecutan en una ejecución de agente, en la sección Agentes, no en un chat."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is switched off in Preferences."
+msgstr "La herramienta externa {0} está desactivada en Preferencias."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in Preferences."
+msgstr "La herramienta externa {0} no está aceptada: es nueva o cambió, y espera a revisarse en Preferencias."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is off: its server {1} is switched off."
+msgstr "La herramienta externa {0} está desactivada: su servidor {1} está desactivado."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: its server {1} no longer lists it."
+msgstr "La herramienta externa {0} ya no existe: su servidor {1} ya no la incluye."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: no outside server is named {1}."
+msgstr "La herramienta externa {0} ya no existe: ningún servidor externo se llama {1}."
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run: its server does not mark it read-only."
+msgstr "Solo en una ejecución de agente: su servidor no la marca como de solo lectura."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "{on} of {total} chosen"
+msgstr "{on} de {total} elegidas"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Every tool of {0}"
+msgstr "Todas las herramientas de {0}"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -6042,7 +6096,8 @@ msgstr "Clase: {0}"
 msgid "Address: {0}"
 msgstr "Dirección: {0}"
 
-#: src/cli/approver.py src/widgets/approval_card.py
+#: src/cli/approver.py src/widgets/approval_card.py src/cli/history.py src/widgets/agent_view.py
+#: src/widgets/chat_view.py
 #, python-brace-format
 msgid "From outside Tureen: the server {0}, its tool {1}"
 msgstr "De fuera de Tureen: el servidor {0}, su herramienta {1}"
@@ -8609,6 +8664,38 @@ msgstr "No se pudo iniciar el servidor {name}: {reason}"
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "El servidor {name} solo escribió líneas que no son mensajes JSON-RPC y no terminó de iniciarse en {seconds} segundos."
 
+#: src/tools/starting.py src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
+msgstr "Herramientas de servidores externos elegidas: {0}. Una ejecución puede tener como máximo {1}."
+
+#: src/tools/starting.py
+msgid "Go On Without Its Tools"
+msgstr "Seguir sin sus herramientas"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "Try Again With {0} Seconds"
+msgstr "Reintentar con {0} segundos"
+
+#: src/tools/starting.py
+msgid "It was not tried again."
+msgstr "No se volvió a intentar."
+
+#: src/tools/starting.py
+msgid "The start was cancelled."
+msgstr "Se canceló el inicio."
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} did not start, so its tools are left out of this run: {1}"
+msgstr "El servidor MCP {0} no se inició, así que sus herramientas quedan fuera de esta ejecución: {1}"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} is required, and it did not start: {1}"
+msgstr "El servidor MCP {0} es obligatorio y no se inició: {1}"
+
 #: src/mcp/client.py
 #, python-brace-format
 msgid "The server {name} did not finish starting within {seconds} seconds."
@@ -9115,6 +9202,11 @@ msgstr "Esta receta cambió desde que se mostró. Se muestra de nuevo tal como e
 #, python-brace-format
 msgid "This recipe needs tools that are switched off: {0}"
 msgstr "Esta receta necesita herramientas que están desactivadas: {0}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are not available: {0}"
+msgstr "Esta receta necesita herramientas que no están disponibles: {0}"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

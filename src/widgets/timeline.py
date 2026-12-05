@@ -628,8 +628,20 @@ def _subagent_state(state: Optional[str], ended: Optional[str] = None) -> str:
             rd.SUSPENDED: _('Paused')}.get(state or '', state or '')
 
 
+def server_start(fields: dict) -> Optional[dict]:
+    """What an outside MCP server's start for a run keeps (`tools.starting.START`: its server's id and name, its
+    seconds, whether it is required), on its subagent or on the question after it ran out of time; else None.
+    An interrupt's fields hold Tureen's block as their metadata, a subagent's the event's whole."""
+    metadata = fields.get('metadata') or {}
+    found = (metadata.get(ev.TUREEN) or {}).get('serverStart') if isinstance(metadata.get(ev.TUREEN), dict) \
+        else metadata.get('serverStart')
+    return found if isinstance(found, dict) else None
+
+
 class SubagentRow(RowWidget):
-    """The heading of a subagent, with its state; its items follow, one level in."""
+    """The heading of a subagent, with its state; its items follow, one level in. An outside server's start for a run
+    (`server_start`) is said as one, with the time it may take and, while it runs, Cancel, which the timeline's
+    `stop-subagent` signal carries."""
     KIND = SUBAGENT
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -639,17 +651,39 @@ class SubagentRow(RowWidget):
         self.name = _caption('', 'heading')
         self.name.set_hexpand(True)
         self.state = _caption('', 'dim-label')
+        self.cancel = Gtk.Button(label=_('Cancel'), visible=False, valign=Gtk.Align.CENTER)
+        self.cancel.connect('clicked', lambda *args: self._cancel())
         top.append(self.name)
         top.append(self.state)
+        top.append(self.cancel)
+        self.time = _label(css_classes=['dim-label'], visible=False)
         self.error = _label(css_classes=['error'])
         self.append(top)
+        self.append(self.time)
         self.append(self.error)
 
+    def _cancel(self):
+        timeline, row = self.timeline, self.row
+        if timeline is not None and row is not None and row.fields.get('subagentRunId'):
+            self.cancel.set_sensitive(False)  # at once: one press asks; the row is drawn again as it ends
+            timeline.emit('stop-subagent', row.task_id or '', row.fields['subagentRunId'])
+
     def draw(self, fields):
+        start = server_start(fields)
         name = fields.get('name') or fields.get('subagentRunId') or ''
+        if start is not None:
+            name = _('Starting the MCP server {0}').format(plain(start.get('server') or name))
         self.name.set_text(name)
         self.top.update_property([Gtk.AccessibleProperty.LABEL], [name])
         self.state.set_text(_subagent_state(fields.get('state'), fields.get('ended')))
+        running = start is not None and fields.get('state') in (rd.ACTIVE, rd.UNANNOUNCED) and not fields.get('ended')
+        seconds = start.get('seconds') if start is not None else None
+        self.time.set_text(_('It may take up to {0} seconds.').format(f'{seconds:g}')
+                           if running and isinstance(seconds, (int, float)) else '')
+        self.time.set_visible(bool(self.time.get_text()))
+        if running and not self.cancel.get_visible():
+            self.cancel.set_sensitive(True)
+        self.cancel.set_visible(running)
         self.error.set_text(fields.get('error') or '')
         self.error.set_visible(bool(fields.get('error')))
 
@@ -971,6 +1005,7 @@ class Timeline(Gtk.Overlay):
     __gsignals__ = {
         'answer': (GObject.SignalFlags.RUN_LAST, None, (str, str, object)),
         'stop': (GObject.SignalFlags.RUN_LAST, None, (str,)),
+        'stop-subagent': (GObject.SignalFlags.RUN_LAST, None, (str, str)),
         'loaded': (GObject.SignalFlags.RUN_LAST, None, ()),
         'run-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),
     }

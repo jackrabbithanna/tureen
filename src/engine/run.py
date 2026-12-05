@@ -229,7 +229,8 @@ class Streamed:
 
 
 class Subagent:
-    """A model of a comparison, or a sub-recipe: its events carry `id` as their `subagentRunId`."""
+    """A model of a comparison, a sub-recipe, or an outside MCP server started for a run (`tools.starting`): its
+    events carry `id` as their `subagentRunId`."""
 
     def __init__(self, context, subagent_run_id):
         self.id = subagent_run_id
@@ -422,9 +423,9 @@ class RunContext:
         yield
         self.emit(ev.step_finished(name, subagent))
 
-    def subagent(self, name: str, subagent_run_id=None, **parents) -> Subagent:
+    def subagent(self, name: str, subagent_run_id=None, metadata=None, **parents) -> Subagent:
         subagent_run_id = subagent_run_id or self.new_id()
-        self.emit(ev.subagent_started(subagent_run_id, name, **parents))
+        self.emit(ev.subagent_started(subagent_run_id, name, metadata=metadata, **parents))
         return Subagent(self, subagent_run_id)
 
     # Control. None of these waits.

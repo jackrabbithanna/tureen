@@ -51,6 +51,7 @@ Tureen's MCP server never offers these tools to its own clients, nor runs a call
 import base64
 import binascii
 import contextlib
+from gettext import gettext as _
 import json
 import logging
 import re
@@ -174,6 +175,7 @@ class OutsideTools:
         self._uses: dict = {}  # server id -> _Use
         self._closed = threading.Event()
         self._watching: Optional[threading.Thread] = None
+        registry.explainers.append(self.absent)
 
     # The registry.
 
@@ -224,6 +226,40 @@ class OutsideTools:
                 self._mark(server_id, kept['tool'], code)
         return self.registry.names(source(server_id))
 
+    def shown(self, server_id: str) -> list:
+        """What a window lists of a server's registered tools, to tell whether a refresh changed it: each tool's name,
+        title, description and whether its server marks it read-only."""
+        try:
+            names = self.registry.names(source(server_id))
+        except ValueError:
+            return []
+        found = [self.registry.get(name) for name in names]
+        return [(tool.name, tool.title, tool.description, tool.read_only_hint) for tool in found
+                if isinstance(tool, OutsideTool)]
+
+    def absent(self, name: str) -> Optional[str]:
+        """Why `name`, an outside tool's registered name (`server__part`), is not registered, in words: its server is
+        switched off, the tool is switched off, it is new or changed and not accepted, or no server lists it; None
+        for a name that is no outside tool's, or one that is registered."""
+        if not isinstance(name, str) or OUTSIDE_JOIN not in name or self.registry.get(name) is not None:
+            return None
+        server, _join, part = name.partition(OUTSIDE_JOIN)
+        row = self.store.named(server) if server else None
+        if row is None:
+            return _('The outside tool {0} is gone: no outside server is named {1}.').format(name, server)
+        kept = next((kept for kept in self.store.tool_list(row['id']) if kept.get('registered') == part), None)
+        if kept is None:
+            return _('The outside tool {0} is gone: its server {1} no longer lists it.').format(name, server)
+        if not row['is_enabled']:
+            return _('The outside tool {0} is off: its server {1} is switched off.').format(name, server)
+        if kept['mark'] is not None:
+            return _('The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in '
+                     'Preferences.').format(name)
+        if any(switch['tool'] == kept['tool'] and not switch['is_enabled']
+               for switch in self.store.tool_switches(row['id'])):
+            return _('The outside tool {0} is switched off in Preferences.').format(name)
+        return None
+
     def _mark(self, server_id: str, tool: str, code: Optional[str]):
         try:
             self.write(lambda: self.store.leave_out(server_id, tool, code))
@@ -249,6 +285,17 @@ class OutsideTools:
                 servers.end(server_id, wait=wait, tell=tell)
             except Exception:
                 log.exception('The connection to the MCP server %s could not be ended', server_id)
+
+    def abandon(self, server_id: str, started: bool = True) -> bool:
+        """A run's start of the server was cancelled: its connection is ended where nothing else uses it or waits on
+        it, the start itself aside where it is `started` (counted in use, as `start`'s `entered` says); otherwise it
+        is left to whoever uses it, and ended when idle (the connection is shared, C18). Whether it was ended."""
+        with self._lock:
+            use = self._uses.get(server_id)
+            alone = use is None or use.busy <= (1 if started else 0)
+        if alone:
+            self.end(server_id, wait=False, tell=True)
+        return alone
 
     # The connections.
 
@@ -331,6 +378,20 @@ class OutsideTools:
             raise client.ClientError(f'The MCP server {row["name"]} is reached only by Tureen\'s daemon.')
         with self._using(row['id']) as use:
             return self._connection(servers, row, use).tools(seconds)
+
+    def start(self, row: dict, seconds: Optional[float] = None, entered: Optional[Callable[[], None]] = None) -> None:
+        """Start the server's connection now, where it is not running, under its start's time limit, or `seconds`
+        for this start alone (a run's start tried again with longer, `tools.starting`); ended when idle as a call's
+        is. `entered` is called once the start is counted as a use of the server. ClientError as
+        `Servers.connection` raises it, `client.StartTimedOut` for a start out of time."""
+        servers = self.servers
+        if servers is None:
+            raise client.ClientError(f'The MCP server {row["name"]} is reached only by Tureen\'s daemon.')
+        given = dict(row, start_seconds=seconds) if seconds else row
+        with self._using(row['id']) as use:
+            if entered is not None:
+                entered()
+            self._connection(servers, given, use)
 
     # A call.
 

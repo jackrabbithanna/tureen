@@ -73,6 +73,7 @@ from ..providers import ProviderError, RequestCancelled, thinking_values, too_lo
 from ..records import WireOptions
 from ..settings_registry import DEFAULT_AGENT_PROMPT, DEFAULT_MAX_OUTPUT, MAX_OUTPUT
 from ..settings_store import ORCHESTRATOR
+from ..tools import starting
 from ..tools import target as targets
 from ..tools.executor import spent_by
 from ..tools.types import Caller
@@ -456,11 +457,15 @@ class AgentKind(RunKind):
         for name in record.get('tools') or []:
             if name not in registered:
                 return _('There is no tool named {0}.').format(name)
-        return None
+        return starting.over_limit(record.get('tools') or [], self.app.tools, settings)
 
     def tools(self, record):
         """The tools the run offers the model: those its record switches on."""
         return agui_tools(self.tool_set(record).wire_tools()) or None
+
+    def left_out(self, record, events):
+        """The names of the tools of the outside servers this run left out (`tools.starting`): no longer offered."""
+        return starting.left_out_names(self.app.tools, events)
 
     def title(self, record, message):
         return chat_title(''.join(part['text'] for part in message.get('parts', []) if 'text' in part))
@@ -558,12 +563,19 @@ class AgentKind(RunKind):
     def _run(self, context, target):
         app = self.app
         tools = self.tool_set(context.request)
+        # The outside servers the run's tools need are started before the host is asked, once its target is checked:
+        # on its first stretch, and on one that answers a start's question, which has not asked the host either
+        # (`tools.starting`).
+        question = starting.answered(context)
+        fresh = context.first or question is not None
         if context.first:
             context.spent(None, ev.tureen_metadata(asked=False))  # a stop before the host is asked says so
+        if not fresh:
+            tools = starting.without(tools, starting.left_out(context))
         wire = self._wire(context, tools)
         turn = turns(context)
         spent = Spent()
-        if not context.first:
+        if not fresh:
             # What the executor left waiting is taken up first, before the host is asked anything: calls of a round
             # in the step of the turn whose round it is, the turn limit's question in none.
             if _waits_on_calls(context):
@@ -575,8 +587,8 @@ class AgentKind(RunKind):
                 return outcome
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
-        attached = context.first and any('url' in part for part in (context.message or {}).get('parts', []))
-        not_asked = ev.tureen_metadata(asked=False) if context.first else None
+        attached = fresh and any('url' in part for part in (context.message or {}).get('parts', []))
+        not_asked = ev.tureen_metadata(asked=False) if fresh else None
         try:
             host, connection, sees, details = check_target(app, target, wire, attached, cancel)
             wire = self._sending(context, connection, wire, details)
@@ -586,8 +598,16 @@ class AgentKind(RunKind):
             return context.fail(_('Stopped'), 'cancelled', metadata=not_asked)
         except (ValueError, ProviderError) as exc:
             return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
+        if fresh:
+            # The run's other checks passed: the servers its tools need are started, and those left out go from
+            # what the host is offered.
+            tools, started = starting.start(app, context, tools, question, not_asked)
+            if started is not None:
+                return started
+            wire = replace(wire, tools=tools.wire_tools() or None)
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
                            details)
+        stretch.first = fresh
         while True:
             # The safe point: a pause asked is taken, and what was sent to the run, before the log is read.
             try:

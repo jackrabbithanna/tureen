@@ -1877,6 +1877,16 @@ msgstr "Відповісти до {0}"
 msgid "Question"
 msgstr "Запитання"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "It may take up to {0} seconds."
+msgstr "Це може тривати до {0} секунд."
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Starting the MCP server {0}"
+msgstr "Запуск сервера MCP {0}"
+
 #: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "Досягнуто межі"
@@ -2003,6 +2013,50 @@ msgstr "Завершити тут"
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "Немає інструмента з назвою {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
+msgstr "Інструмент {0} походить із зовнішнього сервера MCP {1}, який не позначає його як лише для читання, тож він може щось змінити, чого чат не робить. Такі інструменти працюють у запуску агента, у розділі Агенти, а не в чаті."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is switched off in Preferences."
+msgstr "Зовнішній інструмент {0} вимкнено в Параметрах."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in Preferences."
+msgstr "Зовнішній інструмент {0} не прийнято: він новий або змінений і чекає перегляду в Параметрах."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is off: its server {1} is switched off."
+msgstr "Зовнішній інструмент {0} вимкнено: його сервер {1} вимкнено."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: its server {1} no longer lists it."
+msgstr "Зовнішнього інструмента {0} більше немає: його сервер {1} більше його не перелічує."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: no outside server is named {1}."
+msgstr "Зовнішнього інструмента {0} більше немає: жоден зовнішній сервер не називається {1}."
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run: its server does not mark it read-only."
+msgstr "Лише в запуску агента: його сервер не позначає його як лише для читання."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "{on} of {total} chosen"
+msgstr "Вибрано {on} з {total}"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Every tool of {0}"
+msgstr "Усі інструменти {0}"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -6027,7 +6081,8 @@ msgstr "Клас: {0}"
 msgid "Address: {0}"
 msgstr "Адреса: {0}"
 
-#: src/cli/approver.py src/widgets/approval_card.py
+#: src/cli/approver.py src/widgets/approval_card.py src/cli/history.py src/widgets/agent_view.py
+#: src/widgets/chat_view.py
 #, python-brace-format
 msgid "From outside Tureen: the server {0}, its tool {1}"
 msgstr "Ззовні Tureen: сервер {0}, його інструмент {1}"
@@ -8593,6 +8648,38 @@ msgstr "Не вдалося запустити сервер {name}: {reason}"
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "Сервер {name} писав лише рядки, які не є повідомленнями JSON-RPC, і не завершив запуск за {seconds} с."
 
+#: src/tools/starting.py src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
+msgstr "Вибрано інструментів зовнішніх серверів: {0}. Запуск може мати щонайбільше {1}."
+
+#: src/tools/starting.py
+msgid "Go On Without Its Tools"
+msgstr "Продовжити без його інструментів"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "Try Again With {0} Seconds"
+msgstr "Спробувати знову з {0} секундами"
+
+#: src/tools/starting.py
+msgid "It was not tried again."
+msgstr "Повторної спроби не було."
+
+#: src/tools/starting.py
+msgid "The start was cancelled."
+msgstr "Запуск скасовано."
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} did not start, so its tools are left out of this run: {1}"
+msgstr "Сервер MCP {0} не запустився, тож його інструменти залишено поза цим запуском: {1}"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} is required, and it did not start: {1}"
+msgstr "Сервер MCP {0} обов’язковий, і він не запустився: {1}"
+
 #: src/mcp/client.py
 #, python-brace-format
 msgid "The server {name} did not finish starting within {seconds} seconds."
@@ -9099,6 +9186,11 @@ msgstr "Цей рецепт змінився відтоді, як його по�
 #, python-brace-format
 msgid "This recipe needs tools that are switched off: {0}"
 msgstr "Цьому рецепту потрібні вимкнені інструменти: {0}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are not available: {0}"
+msgstr "Цей рецепт потребує недоступних інструментів: {0}"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

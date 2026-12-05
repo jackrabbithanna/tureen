@@ -212,14 +212,20 @@ class ServerCalls(own.Part):
 
     def _server_told(self, server_id: str, end: bool = False) -> None:
         """Tell the change, and register the server's tools again (`tools.mcp`); with `end`, its connection is ended
-        first, on a thread of its own so that this call answers at once, the calls waiting on it failing."""
+        first, on a thread of its own so that this call answers at once, the calls waiting on it failing. Where what
+        `tools/list` gives of the server changed, that is told too (`notifications/tools/list_changed`)."""
         outside = getattr(self.context, 'outside_tools', None) if self.context is not None else None
+        moved = False
         if outside is not None:
             try:
+                before = outside.shown(server_id)
                 outside.changed(server_id, end)
+                moved = outside.shown(server_id) != before
             except Exception:
                 log.exception('The tools of the MCP server %s could not be registered again', server_id)
         self._changed(own.SERVERS_CHANGED, {'serverIds': [server_id]})
+        if moved:  # what `tools/list` gives changed: the windows read it again
+            self._changed(own.TOOLS_CHANGED, {'serverIds': [server_id]})
 
     def _server_row(self, server_id: str) -> dict:
         row = self.server_store.get(server_id)

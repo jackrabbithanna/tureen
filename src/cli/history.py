@@ -289,6 +289,12 @@ class Shown:
                 made += self.items(item['children'], record, lead + INDENT)
             elif kind == 'step':  # an agent's turn: what it holds, in its place
                 made += self.items(item['children'], record, lead)
+            elif kind == 'subagent' and isinstance(started(fields), dict):
+                # An outside server's start for the run: by its server, and why it did not start where it did not.
+                made.append(lead + _('Starting the MCP server {0}').format(summary(started(fields).get('server')
+                                                                                   or fields.get('name') or '')))
+                if fields.get('error'):
+                    made.append(lead + INDENT + _('Why: {0}').format(summary(fields['error'])))
             elif kind == 'subagent':
                 made.append(lead + _('Subagent {0}').format(summary(fields.get('name') or fields.get('subagentRunId'))))
                 made += self.items(item['children'], record, lead + INDENT)
@@ -317,6 +323,7 @@ class Shown:
             return self.images(fields, lead)
         made = [lead + _('Tool call {0} ({1}): {2}').format(summary(name), ending_words(fields),
                                                             arguments_shown(fields.get('arguments'))[0])]
+        made += came_from(fields, lead + INDENT)
         result = content_text(fields.get('result'))
         if result.strip():
             made.append(lead + INDENT + _('Result: {0}').format(summary(result)))
@@ -380,6 +387,7 @@ class Shown:
         arguments = call.get('arguments') or json.dumps(record.get('arguments') or {}, ensure_ascii=False)
         made = [INDENT + _('Tool: {0}').format(summary(call.get('name') or record.get('name'))),
                 INDENT + _('Arguments: {0}').format(arguments_shown(arguments)[0])]
+        made += came_from(call, INDENT)
         if call:
             made.append(INDENT + _('Ending: {0}').format(ending_words(call)))
         result = block(given if given is not None else content_text(call.get('result')), CONTENT)
@@ -387,6 +395,26 @@ class Shown:
             made += [INDENT + _('Result:'), *result]
         made += [INDENT + _('File: {0}').format(self.artifact(artifact)) for artifact in call.get('artifacts') or []]
         return made
+
+
+def _tureens(fields: dict) -> dict:
+    found = run_words.ours(fields)
+    return found if isinstance(found, dict) else {}
+
+
+def started(fields: dict):
+    """What an outside MCP server's start for a run keeps on its subagent (`tools.starting.START`), or None."""
+    return _tureens(fields).get('serverStart')
+
+
+def came_from(fields: dict, lead: str) -> list:
+    """A call of an outside server's tool: a line naming the server and the tool's own name there, as the record
+    kept them (`executor.outside_of`); none for Tureen's own."""
+    found = _tureens(fields).get('outside')
+    if not isinstance(found, dict):
+        return []
+    return [lead + _('From outside Tureen: the server {0}, its tool {1}').format(summary(found.get('server') or ''),
+                                                                               summary(found.get('tool') or ''))]
 
 
 def answer_text(answer) -> str:

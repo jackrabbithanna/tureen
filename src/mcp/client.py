@@ -122,6 +122,10 @@ class StartFailed(ClientError):
     """The server did not start: not found, not run, a secret not read, or no handshake in time."""
 
 
+class StartTimedOut(StartFailed):
+    """The server did not finish starting within its time: what a run offers to try again with longer."""
+
+
 class ConnectionLost(ClientError):
     """The connection ended, and every request waiting on it failed with this one error."""
 
@@ -367,11 +371,11 @@ class BaseConnection:
                     self._probe(deadline)
         except RequestTimedOut:
             if self.bad_lines and not self.good_lines:
-                raise StartFailed(_('The server {name} wrote only lines that are not JSON-RPC messages, and did not '
-                                    'finish starting within {seconds} seconds.')
-                                  .format(name=self.name, seconds=f'{self.start_seconds:g}')) from None
-            raise StartFailed(_('The server {name} did not finish starting within {seconds} seconds.')
-                              .format(name=self.name, seconds=f'{self.start_seconds:g}')) from None
+                raise StartTimedOut(_('The server {name} wrote only lines that are not JSON-RPC messages, and did '
+                                      'not finish starting within {seconds} seconds.')
+                                    .format(name=self.name, seconds=f'{self.start_seconds:g}')) from None
+            raise StartTimedOut(_('The server {name} did not finish starting within {seconds} seconds.')
+                                .format(name=self.name, seconds=f'{self.start_seconds:g}')) from None
         except RemoteError as error:
             raise StartFailed(self._refused_words(error)) from None
 
