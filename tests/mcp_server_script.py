@@ -23,6 +23,10 @@ it starts ends by itself at its own deadline too. What the script may hold, each
 - `tools`: what `tools/list` gives, in `page`s of that many (a `nextCursor` between them): a list of tools, or a
   list of such lists, the next one taken at each read from the first page (the last kept); with `notify`, the
   server says its list changed (`notifications/tools/list_changed`) once a read of one that is not the last ends.
+- `calls`: a tool's name → how a `tools/call` of it is answered, as `answers` says (`{"result": …}`, `{"hang":
+  true}`, with `progress`…), in the second form with `resultType` and the server in `_meta`; `answers["tools/call"]`,
+  where given, answers every call. With `"shift": true`, once the call is answered the list moves on to its next
+  version, and in the first form the server says so (`notifications/tools/list_changed`).
 - `ask`: requests (`{"method", "params"}`) this server sends once `notifications/initialized` has come.
 - `exit`: exit at once with this code, reading nothing.
 - `stderr`, `stdout`: lines written at the start on standard error, and on standard output as they are (lines that
@@ -80,6 +84,7 @@ class Script:
         tools = script.get('tools', [])
         self.versions = tools if tools and all(isinstance(each, list) for each in tools) else [tools]
         self.reads = 0  # reads of the tool list from its first page
+        self.shifts = 0  # versions the list moved on by a call (`shift`)
 
     def take(self, message: dict) -> dict:
         """`{"send": [messages], "raw": [lines], "delay": seconds, "then": None | ("exit", code) | ("hang", None) |
@@ -95,6 +100,20 @@ class Script:
                                 for number, asked in enumerate(self.script.get('ask', []))]
             return made
         spec = self.answers.get(method)
+        params = message.get('params') if isinstance(message.get('params'), dict) else {}
+        shift = False
+        if spec is None and method == 'tools/call' and params.get('name') in self.script.get('calls', {}):
+            spec = json.loads(json.dumps(self.script['calls'][params['name']]))
+            shift = bool(spec.get('shift'))
+            if META_VERSION in (params.get('_meta') or {}):
+                spec = self._complete(method, spec)
+            elif shift:
+                self.shifts += 1
+                made['send'].append({'jsonrpc': '2.0', 'id': message['id'], 'result': spec.get('result', {})})
+                made['send'].append({'jsonrpc': '2.0', 'method': 'notifications/tools/list_changed'})
+                return made
+            if shift:
+                self.shifts += 1
         if spec is None:
             spec = self._default(method, message.get('params') or {})
             if 'notify' in spec:
@@ -173,7 +192,7 @@ class Script:
         cursor = params.get('cursor')
         if cursor is None:
             self.reads += 1
-        tools = self.versions[min(self.reads, len(self.versions)) - 1] if self.reads else []
+        tools = self.versions[min(self.reads + self.shifts, len(self.versions)) - 1] if self.reads else []
         start = int(cursor) if isinstance(cursor, str) and cursor.isdigit() else 0
         size = int(self.script.get('page', 0)) or max(len(tools), 1)
         result: dict = {'tools': tools[start:start + size]}

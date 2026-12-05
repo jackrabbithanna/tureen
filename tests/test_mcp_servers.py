@@ -228,11 +228,11 @@ class ServerStoreTests(StoreCase):
         self.assertEqual([(row['tool'], row['mark'], row['accepted']) for row in self.store.tool_list(server['id'])],
                          [('read', 'new', None), ('search', 'new', None)])
         self.assertEqual(self.store.accept(server['id'], ['search', 'gone'], at=6.0), 1)
-        self.assertTrue(self.store.leave_out(server['id'], 'read', 'Its input schema has a $ref it cannot follow.'))
+        self.assertTrue(self.store.leave_out(server['id'], 'read', 'unfit'))
         listed = {row['tool']: row for row in self.store.tool_list(server['id'])}
         self.assertEqual((listed['search']['mark'], listed['search']['accepted_at'], listed['search']['definition']),
                          (None, 6.0, {'name': 'search', 'description': 'Find'}))
-        self.assertEqual(listed['read']['left_out'], 'Its input schema has a $ref it cannot follow.')
+        self.assertEqual(listed['read']['left_out'], 'unfit')
         # Read again: a changed description is marked, the accepted fingerprint kept; a tool gone is dropped.
         self.store.keep_tool_list(server['id'], {'search': ({'name': 'search', 'description': 'Find all'}, 'a2')}, at=7.0)
         (row,) = self.store.tool_list(server['id'])
@@ -252,6 +252,44 @@ class ServerStoreTests(StoreCase):
             with self.assertRaises(ServerNotFound):
                 call()
 
+    def registered(self, server_id):
+        return {row['tool']: row['registered'] for row in self.store.tool_list(server_id)}
+
+    def test_a_tool_keeps_the_name_it_was_first_given_while_its_row_lives(self):
+        server = self.store.add(dict(STDIO, name='fs'))
+        listed = {'read.file': ({'name': 'read.file'}, 'a'), 'write': ({'name': 'write'}, 'b')}
+        self.store.keep_tool_list(server['id'], listed)
+        self.assertEqual(self.registered(server['id']), {'read.file': 'read_file', 'write': 'write'})
+        # A tool listed later never takes an earlier one's name, whatever the order of their names.
+        listed['read_file'] = ({'name': 'read_file'}, 'c')
+        listed['a.b'] = ({'name': 'a.b'}, 'd')
+        self.store.keep_tool_list(server['id'], listed)
+        self.assertEqual(self.registered(server['id']), {'read.file': 'read_file', 'read_file': 'read_file_2',
+                                                         'write': 'write', 'a.b': 'a_b'})
+        # Of those first kept together, a name that needs no change is given first.
+        listed.update({'a_b': ({'name': 'a_b'}, 'e'), 'x.y': ({'name': 'x.y'}, 'f'), 'x_y': ({'name': 'x_y'}, 'g')})
+        self.store.keep_tool_list(server['id'], listed)
+        names = self.registered(server['id'])
+        self.assertEqual((names['a_b'], names['x_y'], names['x.y']), ('a_b_2', 'x_y', 'x_y_2'))
+        # Gone from the list, its name is free again; read again, the others keep theirs.
+        del listed['read.file']
+        self.store.keep_tool_list(server['id'], listed)
+        self.assertEqual(self.registered(server['id'])['read_file'], 'read_file_2')
+        listed['read.file'] = ({'name': 'read.file'}, 'a')
+        self.store.keep_tool_list(server['id'], listed)
+        self.assertEqual(self.registered(server['id'])['read.file'], 'read_file')
+        # Cut to fit 64 with the server's name; renamed longer, only a part too long for it is given another.
+        long = 'l' * 70
+        listed[long] = ({'name': long}, 'h')
+        self.store.keep_tool_list(server['id'], listed)
+        self.assertEqual(self.registered(server['id'])[long], 'l' * 60)
+        self.store.update(server['id'], {'name': 'n' * 32})
+        names = self.registered(server['id'])
+        self.assertEqual((names[long], names['read_file']), ('l' * 30, 'read_file_2'))
+        # S21 takes the names with the rows.
+        self.store.update(server['id'], {'command': 'another-server'})
+        self.assertEqual(self.registered(server['id']), {})
+
 
 class MigrationTests(StoreCase):
     def version(self, path):
@@ -259,14 +297,36 @@ class MigrationTests(StoreCase):
             return conn.execute('PRAGMA user_version').fetchone()[0]
 
     def test_a_new_database_has_the_columns_and_the_tool_list(self):
-        self.assertEqual(self.version(self.path), 23)
+        self.assertEqual(self.version(self.path), 24)
         with self.db._get_conn() as conn:
             table, = conn.execute("SELECT sql FROM sqlite_master WHERE name='mcp_server_tool_list'").fetchone()
             columns = {row['name']: (row['type'], row['notnull'], row['dflt_value'])
                        for row in conn.execute('PRAGMA table_info(mcp_servers)')}
-        self.assertEqual(table, mcp_servers.TOOL_LIST)
+        # Version 24's column where SQLite's ALTER TABLE puts it, and its index.
+        self.assertEqual(table, mcp_servers.TOOL_LIST.replace('accepted_at REAL,', 'accepted_at REAL, registered TEXT,'))
+        with self.db._get_conn() as conn:
+            self.assertIsNotNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='mcp_server_tool_list_registered'")
+                                 .fetchone())
         self.assertEqual((columns['is_required'], columns['model_answers']),
                          (('INTEGER', 1, '0'), ('INTEGER', 1, '0')))
+
+    def test_a_store_at_version_23_gives_each_kept_tool_its_name(self):
+        self.db.close()
+        for path in self.folder.glob('tureen.db*'):
+            path.unlink()
+        old = database_at(self.path, 23)
+        server = old.servers.add(dict(STDIO, name='fs'))
+        with old._get_conn() as conn:
+            for tool in ('read.file', 'read_file', 'write'):
+                conn.execute("INSERT INTO mcp_server_tool_list(server_id, tool, definition, fingerprint, accepted, "
+                             "read_at) VALUES (?, ?, '{}', 'a', 'a', 1)", (server['id'], tool))
+            conn.commit()
+        old.close()
+        upgraded = self.open()
+        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (24, 23))
+        self.assertEqual({row['tool']: (row['registered'], row['mark']) for row in upgraded.servers.tool_list(server['id'])},
+                         {'read.file': ('read_file_2', None), 'read_file': ('read_file', None), 'write': ('write', None)})
+        upgraded.close()
 
     def test_a_store_at_version_22_upgrades_and_keeps_its_rows(self):
         self.db.close()
@@ -285,9 +345,9 @@ class MigrationTests(StoreCase):
         old.close()
         self.assertEqual(self.version(self.path), 22)
         upgraded = self.open()
-        self.assertIn('.pre-v23-', upgraded.backup_path)
+        self.assertIn('.pre-v24-', upgraded.backup_path)
         self.assertEqual((self.version(self.path), self.version(upgraded.backup_path), upgraded.upgraded_from),
-                         (23, 22, 22))
+                         (24, 22, 22))
         kept = upgraded.servers.get('s1')
         self.assertEqual((kept['name'], kept['command'], kept['environment'], kept['is_required'],
                           kept['model_answers'], kept['added_at']), ('kept', 'kept-server', {'A': 'b'}, False, False, 1.0))

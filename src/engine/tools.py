@@ -1,8 +1,8 @@
 """Tureen's own call on its tools, as the engine makes it in process: `tools/list`, the registered tools in MCP's
 shape. Calling one is a run of kind `tool` (`tool_run`), started with `SendMessage`.
 
-The tools are the registry's on the application's context the engine was made with (`context.tools`); an engine
-made without one has none. A tool's risk class is not listed: it is given for each call."""
+The tools are the registry's on the application's context the engine was made with (`context.tools`), outside MCP
+servers' accepted tools among them (`tools.mcp`); an engine made without one has none. A tool's risk class is not listed: it is given for each call."""
 from gettext import gettext as _
 from typing import Any
 

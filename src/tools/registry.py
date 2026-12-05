@@ -17,6 +17,13 @@ from .types import ARTIFACT_KINDS, Tool
 
 # A name every provider takes: OpenAI's rule for a function name, which MCP's allows too.
 NAME = re.compile(r'[A-Za-z0-9_-]{1,64}')
+NAME_LENGTH = 64
+# An outside server's tool is registered as `server__part` (`tools.mcp`, `mcp_servers`).
+OUTSIDE_JOIN = '__'
+# Why `ToolRegistry.replace` left a tool out: it is unfit (its name, schema or another field), or its name is given
+# twice or is another tool's.
+UNFIT = 'unfit'
+TAKEN = 'taken'
 
 
 class InvalidTool(ValueError):
@@ -136,6 +143,19 @@ class ToolSet:
     def get(self, name: str) -> Optional[Tool]:
         return self._tools.get(name)
 
+    def repaired(self, name: Any) -> Any:
+        """The name a model meant (C19, after goose): an outside tool's `server.tool`, where the set holds no tool
+        of the name written, is the name of the set's tool of that server whose own name is `tool` (`server_name`
+        and `real_name`), whatever its registered name is. Any other name is given back as it is."""
+        if not isinstance(name, str) or name in self._tools or '.' not in name:
+            return name
+        server, _dot, tool = name.partition('.')
+        for registered, found in self._tools.items():
+            if (getattr(found, 'server_id', None) is not None and getattr(found, 'server_name', None) == server
+                    and getattr(found, 'real_name', None) == tool):
+                return registered
+        return name
+
     def wire_tools(self) -> list:
         return [_wire(self._tools[name]) for name in self.names()]
 
@@ -157,7 +177,7 @@ class ToolSet:
             return CheckedCall(name if isinstance(name, str) else None,
                                error='The tool call is malformed: it needs a function name and a JSON object '
                                      'of arguments.')
-        name = call['function']['name']
+        name = self.repaired(call['function']['name'])
         arguments, error = self.check_arguments(name, call['function']['arguments'])
         return CheckedCall(name, self._tools.get(name), arguments, error)
 
@@ -167,7 +187,11 @@ class ToolSet:
 
 
 class ToolRegistry:
-    """Every tool the app has, by source. A tool's name is unique across sources."""
+    """Every tool the app has, by source. A tool's name is unique across sources.
+
+    Tureen's own sources register once (`register`), all or nothing. A source that changes (an outside MCP server's,
+    `tools.mcp`) is replaced whole (`replace`), each tool that does not fit left out by itself and said why, or
+    removed (`remove`). A tool set taken before keeps the tools it was given."""
 
     def __init__(self):
         self._lock = threading.Lock()
@@ -195,6 +219,52 @@ class ToolRegistry:
             self._sources[source] = list(validators)
             self._tools.update((tool.name, tool) for tool in tools)
             self._validators.update(validators)
+
+    def replace(self, source: str, tools: Iterable[Tool]) -> dict:
+        """Put the tools of `source` in place of those it had (none: the source is added). A tool that is unfit, given
+        twice, or named as another source's tool is, is left out by itself; the rest register. Why each was left out,
+        by its name (its name as given, or its position where it has none): (`UNFIT` or `TAKEN`, the words)."""
+        if not isinstance(source, str) or not source:
+            raise InvalidTool(f'{source!r} is not a usable source name')
+        fit: dict = {}
+        left_out: dict = {}
+        for position, tool in enumerate(tools):
+            name = getattr(tool, 'name', None)
+            key = name if isinstance(name, str) and name else f'#{position}'
+            try:
+                validator = _checked(tool)
+            except InvalidTool as exc:
+                left_out[key] = (UNFIT, str(exc))
+                continue
+            if tool.name in fit:
+                left_out[key] = (TAKEN, f'{source} gives the tool {tool.name} twice')
+                continue
+            fit[tool.name] = (tool, validator)
+        with self._lock:
+            for name in self._sources.pop(source, []):
+                self._tools.pop(name, None)
+                self._validators.pop(name, None)
+            for name in [name for name in fit if name in self._tools]:
+                left_out[name] = (TAKEN, f'A tool named {name} is already registered')
+                del fit[name]
+            self._sources[source] = list(fit)
+            self._tools.update((name, tool) for name, (tool, _validator) in fit.items())
+            self._validators.update((name, validator) for name, (_tool, validator) in fit.items())
+        return left_out
+
+    def remove(self, source: str) -> bool:
+        """Take away the tools of `source`; whether it was registered."""
+        with self._lock:
+            names = self._sources.pop(source, None)
+            for name in names or ():
+                self._tools.pop(name, None)
+                self._validators.pop(name, None)
+        return names is not None
+
+    def get(self, name: str) -> Optional[Tool]:
+        """The tool registered as `name`, or None."""
+        with self._lock:
+            return self._tools.get(name)
 
     def names(self, source: Optional[str] = None) -> list:
         """The names of the tools of `source`, or of every source; to choose a tool set from."""

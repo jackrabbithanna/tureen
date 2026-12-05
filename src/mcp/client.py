@@ -974,8 +974,8 @@ class Servers:
     a start under way included; `end_all` ends every one side by side, as the daemon stops, after which none is
     started; `tools(row)` gives a server's tool list, read again and kept when it is no longer fresh. `options` go
     to each connection, `keep` and `remember` among them (those of stdio's alone, `STDIO_OPTIONS`, not to one over
-    HTTP): the daemon's, which write on its writer thread. The rest of
-    a connection's life (idle closing, calls from runs) is WP-154's."""
+    HTTP): the daemon's, which write on its writer thread. Calls from runs, and ending a connection once idle, are
+    `tools.mcp.OutsideTools`'s."""
 
     def __init__(self, folder: str, secrets=None, version: str = '',
                  start_seconds: Callable[[], float] = lambda: START_SECONDS, **options):
@@ -1033,10 +1033,17 @@ class Servers:
         """The server's tools by name (`Connection.tools`), from its running connection, started if need be."""
         return self.connection(server).tools(seconds)
 
-    def end(self, server_id: str) -> Optional[reaper.Ended]:
+    def end(self, server_id: str, wait: bool = True) -> Optional[reaper.Ended]:
+        """End a server's connection: taken away now, so the next `connection` starts another, and closed now, its
+        ending given, or without `wait` on a thread of its own (None)."""
         with self._lock:
             found = self._live.pop(server_id, None)
-        return found.close() if found is not None else None
+        if found is None:
+            return None
+        if wait:
+            return found.close()
+        threading.Thread(target=found.close, name='TureenMcpEnding', daemon=True).start()
+        return None
 
     def end_all(self) -> dict:
         """End every server side by side; their endings by id."""

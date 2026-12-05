@@ -107,6 +107,9 @@ covers it (`_covered`: what the card showed, and no always-ask mark the card did
 confirmed it counts toward `limits.max_tool_calls` whatever came of it (`confirmed` in its result's metadata), so the
 lookups a run makes are bounded by the limit.
 
+Progress. A running tool may say how far its call has come (`ToolContext.progress`, an outside MCP server's progress
+notices): an `ACTIVITY_SNAPSHOT` of the type `progress`, one activity for the call, thinned to one a second.
+
 A role with no model. A tool that asks a model by role raises `RoleUnbound` from its risk when the role has no binding
 the run may use. A run that asks roles (`asks_roles`: somebody can answer, and it is no command's, whose terminal
 answers only an approval's options) then asks which model the role is to use: one `tureen:question` for each role in
@@ -146,6 +149,7 @@ tool keeps it quick and off the network.
 import json
 import logging
 import math
+import re
 import threading
 import time
 import uuid
@@ -157,6 +161,7 @@ from typing import Any, Callable, Iterable, Optional
 from gi.repository import Gio
 
 from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
+from ..cli.output import MARK, clean
 from ..engine import events as ev
 from ..model_summary import amount as _amount
 from ..settings_registry import MCP_TOOLS
@@ -274,6 +279,11 @@ ARGUMENTS = 'arguments'  # the arguments do not fit the tool's schema
 RAISED = 'raised'  # the tool raised
 NOT_A_RESULT = 'not_a_result'  # the tool returned something that is not a ToolResult
 # The media types what a tool stores as text, and as structured data, is kept under.
+# A call's progress in the run's log (`ToolContext.progress`): the activity's type, how often at most, and the most
+# of a message kept.
+PROGRESS = 'progress'
+PROGRESS_SECONDS = 1.0
+PROGRESS_WORDS = 200
 TEXT_MEDIA = 'text/plain'
 JSON_MEDIA = 'application/json'
 # What a call waits for.
@@ -612,6 +622,37 @@ def _storer(context, kept: Optional[list] = None):
             kept.append(artifact_url(row['id']))
         return row['name']
     return store_artifact
+
+
+_SURROGATE = re.compile('[\ud800-\udfff]')
+
+
+def _progress(context, call_id: str) -> Callable[[dict], None]:
+    """`ToolContext.progress` for one call: an `ACTIVITY_SNAPSHOT` of the type `progress` in the run's log, one
+    activity for the call, its content the call's id, `progress`, and `total` and `message` where given (the
+    message the server's words, cleaned as outside text and cut); at most one each `PROGRESS_SECONDS`, and none once
+    the run has stopped."""
+    last = [0.0]
+    lock = threading.Lock()
+
+    def progress(params: dict) -> None:
+        if not isinstance(params, dict) or not _number(params.get('progress')):
+            return
+        content: dict = {'toolCallId': call_id, 'progress': params['progress']}
+        if _number(params.get('total')):
+            content['total'] = params['total']
+        if isinstance(params.get('message'), str):
+            content['message'] = _SURROGATE.sub(MARK, clean(params['message'][:PROGRESS_WORDS]))
+        with lock:
+            now = time.monotonic()
+            if now - last[0] < PROGRESS_SECONDS:
+                return
+            last[0] = now
+            try:
+                context.emit(ev.activity_snapshot(f'{call_id}-progress', PROGRESS, content))
+            except Exception:  # the run stopped, or the log refused it: the call goes on without it
+                log.debug('The progress of the call %s was not kept', call_id, exc_info=True)
+    return progress
 
 
 def _named(context, handle: str) -> Optional[dict]:
@@ -987,23 +1028,25 @@ class Executor:
         cannot be had ends it `error` with the code `risk`: in the tool's own words when it raised `ToolError`, else
         saying it could not say what the call may do. A role with no model the run may use (`RoleUnbound`) is asked
         about when `ask_role` (the call waits on `_ROLE`), and ends the call so otherwise. A call to a tool the set has switched off,
-        or an outside client's to one switched off for them (`outside_off`), is checked as any and marked so (`off`),
-        and the policy refuses it (`policy.SWITCHED_OFF`); a name the set
-        does not hold is an unknown tool. A call its writer filled (`Written.filled`) has no handle in its text
+        or an outside client's to one switched off for them (`outside_off`) or to another MCP server's tool (which
+        Tureen's MCP server never offers), is checked as any and marked so (`off`), and the policy refuses it
+        (`policy.SWITCHED_OFF`); a name the set does not hold is an unknown tool, but for an outside tool's
+        `server.tool`, read as the set's tool of that server and own name (`ToolSet.repaired`). A call its writer filled (`Written.filled`) has no handle in its text
         replaced: what was put in is not read again."""
         written = call.written
         arguments = _parsed(written.arguments)
-        if written.name in tools and isinstance(arguments, dict) and not written.filled:
+        name = tools.repaired(written.name)  # an outside tool's `server.tool`, as a model may write it
+        if name in tools and isinstance(arguments, dict) and not written.filled:
             try:
                 arguments = handles.resolve_text(arguments, lookup)
             except handles.HandleError as exc:
                 call.settled = self._ended(call, ev.ENDED_INVALID, str(exc), code=ARGUMENTS)
                 return
-        checked = tools.check_call({'function': {'name': written.name, 'arguments': arguments}})
+        checked = tools.check_call({'function': {'name': name, 'arguments': arguments}})
         if checked.tool is None or checked.arguments is None or checked.error is not None:
             if checked.tool is not None:
                 code = ARGUMENTS
-            elif written.name.strip() and written.name not in tools and isinstance(_parsed(written.arguments), dict):
+            elif written.name.strip() and name not in tools and isinstance(_parsed(written.arguments), dict):
                 code = UNKNOWN
             else:
                 code = MALFORMED
@@ -1016,7 +1059,8 @@ class Executor:
             call.settled = self._ended(call, ev.ENDED_INVALID, str(exc), code=ARGUMENTS)
             return
         call.tool, call.arguments = checked.tool, resolved
-        call.off = tools.is_off(written.name) or outside_off(tool_context, written.name)
+        call.off = (tools.is_off(name) or outside_off(tool_context, name)
+                    or tool_context.profile == 'mcp' and checked.tool.server_id is not None)
         try:
             call.risk = as_risk(checked.tool.risk(resolved, tool_context))
         except RoleUnbound as exc:
@@ -1434,7 +1478,8 @@ class Executor:
         call.cancel = Gio.Cancellable()
         context.on_cancel(call.cancel)  # a stop of the run cancels it at once
         # The call's own context: the risk the policy checked, whose host and model the tool must use.
-        own = replace(tool_context, risk=call.risk, store_artifact=_storer(context, call.stored))
+        own = replace(tool_context, risk=call.risk, store_artifact=_storer(context, call.stored),
+                      progress=_progress(context, call.written.call_id))
 
         def work():
             began = time.monotonic()

@@ -6,7 +6,8 @@ has no side effects: it reads no store, setting, rule or clock and writes nothin
 log) and does the asking, the counting and the writing of rules.
 
 The order is the layering rule's, and the first step that settles a call ends the check:
-1. fixed refusals: the tool or its source switched off; a `write` or `execute` call in a chat;
+1. fixed refusals: an outside MCP server's tool, until WP-155 (`OUTSIDE_CALLS`); the tool or its source switched
+   off; a `write` or `execute` call in a chat;
 2. allowed models; 3. a `deny` rule; 4. the limits; 5. whether to ask, from the class and `approval.<class>`;
 6. an `allow` rule, or an answer "for this run" that covers the call; 7. ask, or refuse with nobody to ask.
 A call marked always-ask passes 1 to 4 like any other and is then always asked, offered once or no.
@@ -61,6 +62,12 @@ CHAT = 'chat'
 MODEL = 'model'
 DENY = 'deny'
 NOBODY = 'nobody'
+
+# Until WP-155 gives an outside MCP server's tools their trust level (L5), a call of one (`Tool.server_id`) is refused
+# here, first of all, whoever makes it: nothing of another program runs unasked between the two packages. A test that
+# calls one sets this; WP-155 replaces it with the trust level's place in the order.
+OUTSIDE_CALLS = False
+OUTSIDE = 'outside'
 
 # Where an outside client's models are allowed, said to its model after a model refused it (the `mcp` profile alone).
 OUTSIDE_MODELS = 'The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients page.'
@@ -237,6 +244,9 @@ def check(call: Call) -> Verdict:
     risk = as_risk(call.risk)
     name = call.tool.name
     # 1. Fixed refusals. Nothing lifts these.
+    if getattr(call.tool, 'server_id', None) is not None and not OUTSIDE_CALLS:
+        return Refuse(OUTSIDE, f'The tool {name} is another program\'s, from an outside MCP server, and Tureen does '
+                               'not run such tools yet.')
     if call.switched_off:
         return Refuse(SWITCHED_OFF, f'The tool {name} is switched off.')
     if call.kind == 'chat' and risk.risk_class in (WRITE, EXECUTE):

@@ -4,7 +4,16 @@ for each tool (`mcp_server_tool_list`).
 
 Version 23 adds to the server's row whether it is required (a run fails when it does not start) and whether the
 agent's model may answer its questions (off), and makes the tool list's table. Nothing wrote the server tables before
-it, so a row there before is taken as it is, with both off.
+it, so a row there before is taken as it is, with both off. Version 24 gives each tool in the list the part of the name
+it is registered under (`registered`, see below).
+
+**Registered names.** A tool is registered as `server__part` (`tools.mcp`). Its part is given when the tool is first
+kept in the list and stays with it while its row lives, so a tool listed later never takes an earlier one's name:
+the tool's own name, each character outside `[A-Za-z0-9_-]` written `_`, cut to fit 64 in all, and made unique within
+the server by a number at its end (`_2`, `_3`, ...); of the tools first kept together, those whose own name needs no
+change are given theirs first. A part goes with its row (the tool no longer listed, S21, the server removed), and only
+then may another tool be given it. Renaming the server keeps every part that still fits the new prefix; one too long
+for it is given another, as a new tool would be.
 
 A server's name is the prefix of its tools' names (`server__tool`, at most 64 characters in all): letters and digits,
 with single hyphens or underscores between them, never `tureen`, and no other server's, case aside. A secret
@@ -91,6 +100,50 @@ def migrate_mcp_servers(conn, progress=None):
     """Version 23: whether a server is required and whether the model may answer it, and each server's tool list."""
     for statement in MIGRATION:
         conn.execute(statement)
+
+
+# Version 24: the part of its registered name each tool keeps, unique within its server.
+REGISTERED = ('ALTER TABLE mcp_server_tool_list ADD COLUMN registered TEXT',
+              'CREATE UNIQUE INDEX mcp_server_tool_list_registered ON mcp_server_tool_list(server_id, registered)')
+# A registered name's length at most, and the join of its server's name and its part.
+REGISTERED_LENGTH = 64
+JOIN = '__'
+_OUTSIDE_CHARACTER = re.compile(r'[^A-Za-z0-9_-]')
+
+
+def migrate_tool_names(conn, progress=None):
+    """Version 24: each kept tool's registered name, given as to a list kept for the first time."""
+    for statement in REGISTERED:
+        conn.execute(statement)
+    for server_id, name in conn.execute('SELECT id, name FROM mcp_servers').fetchall():
+        _fit_names(conn, server_id, name)
+
+
+def outside_part(tool: str) -> str:
+    """A tool's own name as its registered name holds it, before it is cut to fit: each character a tool's name may
+    not have written `_`."""
+    return _OUTSIDE_CHARACTER.sub('_', tool)
+
+
+def _fit_names(conn, server_id: str, server_name: str) -> None:
+    """Give a part to each of a server's kept tools that has none, or one too long for `server_name` (see the
+    module); a part that fits is never changed."""
+    room = REGISTERED_LENGTH - len(server_name) - len(JOIN)
+    rows = conn.execute('SELECT tool, registered FROM mcp_server_tool_list WHERE server_id=? ORDER BY tool',
+                        (server_id,)).fetchall()
+    taken = {part for _tool, part in rows if part is not None and len(part) <= room}
+    wanting = [tool for tool, part in rows if part is None or len(part) > room]
+    wanting.sort(key=lambda tool: (not (outside_part(tool) == tool and len(tool) <= room), tool))
+    for tool in wanting:
+        part = outside_part(tool)[:room] or '_'
+        found, number = part, 2
+        while found in taken:
+            suffix = f'_{number}'
+            found = part[:room - len(suffix)] + suffix
+            number += 1
+        taken.add(found)
+        conn.execute('UPDATE mcp_server_tool_list SET registered=? WHERE server_id=? AND tool=?',
+                     (found, server_id, tool))
 
 
 class ServerRefused(ValueError):
@@ -305,6 +358,8 @@ class McpServerDatabase(Repository):
             except sqlite3.IntegrityError as exc:
                 raise self._refused(exc) from None
             rules = self._forget(conn, server_id) if reset else []
+            if made['name'] != old['name']:
+                _fit_names(conn, server_id, made['name'])
             row = conn.execute('SELECT * FROM mcp_servers WHERE id=?', (server_id,)).fetchone()
             conn.commit()
         self._told(rules)
@@ -386,8 +441,9 @@ class McpServerDatabase(Repository):
 
     def tool_list(self, server_id: str) -> list:
         """The server's tools as last read, by name: each with its `definition`, `fingerprint`, the `accepted`
-        fingerprint (None for none), `left_out` (why the registry left it out, or None), `read_at`, `accepted_at`
-        and its `mark`: `new`, `changed`, or None once what was read is what was accepted."""
+        fingerprint (None for none), `left_out` (why the registry left it out, a code of `tools.mcp.LEFT_OUT`, or
+        None), `registered` (the part of its registered name, see the module), `read_at`, `accepted_at` and its
+        `mark`: `new`, `changed`, or None once what was read is what was accepted."""
         with self._get_conn() as conn:
             rows = conn.execute('SELECT * FROM mcp_server_tool_list WHERE server_id=? ORDER BY tool',
                                 (server_id,)).fetchall()
@@ -395,12 +451,14 @@ class McpServerDatabase(Repository):
 
     def keep_tool_list(self, server_id: str, tools: dict, at: Optional[float] = None) -> None:
         """Keep the list a server gave, in place of the one before: `tools` from each tool's name to (its definition,
-        its fingerprint). A tool kept before keeps what was accepted of it, and is no longer left out; a tool no
-        longer listed is dropped. ServerNotFound for no such server."""
+        its fingerprint). A tool kept before keeps what was accepted of it and its registered name, and is no longer
+        left out; a new one is given its name (see the module); a tool no longer listed is dropped. ServerNotFound
+        for no such server."""
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            if not conn.execute('SELECT 1 FROM mcp_servers WHERE id=?', (server_id,)).fetchone():
+            server = conn.execute('SELECT name FROM mcp_servers WHERE id=?', (server_id,)).fetchone()
+            if not server:
                 raise ServerNotFound(server_id)
             listed = list(tools)
             conn.execute(f'''DELETE FROM mcp_server_tool_list WHERE server_id=?
@@ -411,6 +469,7 @@ class McpServerDatabase(Repository):
                                 definition=excluded.definition, fingerprint=excluded.fingerprint, left_out=NULL,
                                 read_at=excluded.read_at''',
                              (server_id, tool, _text(definition), fingerprint, at))
+            _fit_names(conn, server_id, server[0])
             conn.commit()
 
     def accept(self, server_id: str, tools: Iterable[str], at: Optional[float] = None) -> int:
@@ -425,7 +484,8 @@ class McpServerDatabase(Repository):
         return count
 
     def leave_out(self, server_id: str, tool: str, reason: Optional[str]) -> bool:
-        """Mark a kept tool left out of the registry, with why (None: taken in again); whether it is kept."""
+        """Mark a kept tool left out of the registry, with why (a code of `tools.mcp.LEFT_OUT`; None: taken in
+        again); whether it is kept."""
         with self._get_conn() as conn:
             marked = conn.execute('UPDATE mcp_server_tool_list SET left_out=? WHERE server_id=? AND tool=?',
                                   (reason, server_id, tool)).rowcount > 0

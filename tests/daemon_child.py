@@ -23,7 +23,9 @@ A session whose id begins `gated:` works until a file `open` is made in the data
 gives (two numbers), and says its process and log, whether it probed the server's form and the revision agreed;
 with `stored`, the server is kept in the store first and started from its row there, and with `tools` its tool list
 is read through the holder, so kept by the daemon, and its names said;
-`test/mcpEnd` ends it there and says how it ended.
+`test/mcpEnd` ends it there and says how it ended. `test/mcpAccept` reads a stored server's tool list through the
+holder, accepts its tools (all, or those `tools` names) and says which are registered; with `--outside-calls` the
+policy lets outside servers' tools be called (`policy.OUTSIDE_CALLS`), which it refuses until WP-155.
 Its notifications (`Daemon.notify_waiting`, `notifications`) go to the bus `--bus` names, a test's own with a fake
 notification service (`tests/notify_service.py`); without it, to no bus at all, so that no test's daemon ever reaches
 a desktop's.
@@ -532,6 +534,17 @@ def methods(daemon):
             found['tools'] = sorted(daemon.servers.tools(row))
         return found
 
+    def mcp_accept(_caller, params):
+        # A stored server's tool list read through the outside tools (so kept, its tools registered as it says, and
+        # its connection ended when idle), then its tools accepted as the user would, all or those `tools` names,
+        # and registered again: the names now registered for it.
+        engine = daemon.runtime.engine
+        store = engine.server_store
+        row = store.get(params['id'])
+        listed = sorted(daemon.runtime.context.outside_tools.tools(row))
+        engine.write(lambda: store.accept(params['id'], params.get('tools', listed)))
+        return {'listed': listed, 'registered': daemon.runtime.context.outside_tools.refresh(params['id'])}
+
     def mcp_end(_caller, params):
         ended = daemon.servers.end(params['id'])
         return {'code': ended.code, 'stage': ended.stage} if ended is not None else None
@@ -547,7 +560,7 @@ def methods(daemon):
             Method('test/askExit', READ, ask_exit), Method('test/command', READ, command),
             Method('test/job', WRITE, job), Method('test/setting', WRITE, setting),
             Method('test/keyring', WRITE, keyring), Method('test/mcpStart', WRITE, mcp_start),
-            Method('test/mcpEnd', WRITE, mcp_end)]
+            Method('test/mcpEnd', WRITE, mcp_end), Method('test/mcpAccept', WRITE, mcp_accept)]
 
 
 def main(argv):
@@ -570,6 +583,7 @@ def main(argv):
     parser.add_argument('--keyring', choices=('available', 'locked', 'absent'))
     parser.add_argument('--bus', default='')
     parser.add_argument('--http-token')
+    parser.add_argument('--outside-calls', action='store_true')
     options, rest = parser.parse_known_args(argv)
     if options.run_user:
         from src.engine import attach
@@ -579,6 +593,9 @@ def main(argv):
         daemon.Daemon.exit_asked = lambda self, caller, params: {'exiting': True, 'version': self.version,
                                                                  'working': 0}
     daemon.NOTIFY_BUS = options.bus
+    if options.outside_calls:  # the policy lets outside MCP servers' tools be called, as WP-155 will
+        from src.tools import policy
+        policy.OUTSIDE_CALLS = True
     if options.http_token:
         daemon.HTTP_TOKEN = lambda: options.http_token
     from src.runtime import Runtime

@@ -277,6 +277,7 @@ tureen_tools_sources = [
   'tools/__init__.py',
   'tools/executor.py',
   'tools/handles.py',
+  'tools/mcp.py',
   'tools/policy.py',
   'tools/registry.py',
   'tools/target.py',

@@ -7,8 +7,10 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 from types import MappingProxyType
+from unittest.mock import patch
 
 from src.settings_policy import ASKING
+from src.tools import policy
 from src.tools import EXECUTE, NETWORK, PAID, READ, RISKS, WRITE, Risk, ToolContext, as_risk
 from src.tools.policy import (ALLOW_ALWAYS, ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE, BY_ANSWER, BY_RULE, BY_SETTING, BY_TYPED,
                               BY_YES, CHAT,
@@ -321,6 +323,20 @@ class PolicyTests(unittest.TestCase):
                 reason = check(call(model='m9', model_allowed=False, profile=profile)).reason
                 self.assertEqual(reason.endswith(OUTSIDE_MODELS), profile == 'mcp')
         self.assertIn('MCP Clients page', OUTSIDE_MODELS)
+
+    def test_an_outside_server_s_tool_is_refused_first_until_wp_155(self):
+        fetch = Fetch()
+        fetch.server_id = 'server'
+        values = settings(network=NEVER)
+        for facts in ({}, {'typed': True, 'profile': 'cli'}, {'yes': frozenset({NETWORK}), 'profile': 'cli'}):
+            with self.subTest(facts=facts):
+                verdict = check(call(NETWORK, fetch, kind='tool', values=values, rules=[rule('r1')], **facts))
+                self.assertEqual((type(verdict), verdict.code), (Refuse, policy.OUTSIDE))
+                self.assertIn('outside MCP server', verdict.reason)
+        self.assertFalse(policy.OUTSIDE_CALLS)
+        with patch.object(policy, 'OUTSIDE_CALLS', True):  # as WP-155 will: the rest of the order applies
+            self.assertEqual(check(call(NETWORK, fetch, values=values)), Allow(BY_SETTING, key='approval.network'))
+        self.assertEqual(check(call(NETWORK, values=values)), Allow(BY_SETTING, key='approval.network'))
 
     def test_bad_facts_are_refused(self):
         with self.assertRaises(ValueError):

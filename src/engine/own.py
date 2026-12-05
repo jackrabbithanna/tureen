@@ -513,7 +513,9 @@ SERVER_GIVEN = {'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}, **
                 'environment': SERVER_VALUES_IN, 'headers': SERVER_VALUES_IN}
 DEFS.update({
     'Server': _object(SERVER),
-    'ServerTool': _object({'name': NAME, 'mark': {'enum': ['new', 'changed', None]}, 'leftOut': NULL_TEXT,
+    # `leftOut`: why the registry left the tool out, as `tools.mcp.LEFT_OUT` codes it, for the window to word.
+    'ServerTool': _object({'name': NAME, 'mark': {'enum': ['new', 'changed', None]},
+                           'leftOut': {'enum': ['definition', 'unfit', 'taken', None]},
                            'isEnabled': {'type': ['boolean', 'null']}, 'trust': {'enum': [*SERVER_TRUST, None]}}),
     'servers/list#params': _object({}),
     'servers/list#result': _object({'servers': {'type': 'array', 'items': _ref('Server')}}),

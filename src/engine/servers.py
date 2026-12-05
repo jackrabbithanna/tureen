@@ -8,7 +8,8 @@ refusal hold only `{"secret": true}` in its place (`own.SECRET`), and nothing he
 the calling thread, as the host calls ask it, and only for a server that has a secret.
 
 Changing a server's command, arguments or address removes its rules and what it had earned (S21, `mcp_servers`):
-`servers/update` says so in `reset`. Each change is told to every listener of `listen_changes` as
+`servers/update` says so in `reset`. A server switched off or removed, or changed in how it is reached (a secret value included), has its
+connection ended, the calls waiting on it failing in words; any change registers its tools again (`tools.mcp`). Each change is told to every listener of `listen_changes` as
 `notifications/servers/list_changed` with the server's id; a rule removed with it, as a change of the rules."""
 import logging
 import uuid
@@ -29,6 +30,8 @@ FIELDS = {'name': 'name', 'transport': 'transport', 'command': 'command', 'argum
           'isEnabled': 'is_enabled', 'isRequired': 'is_required', 'modelAnswers': 'model_answers', 'trust': 'trust',
           'startSeconds': 'start_seconds', 'callSeconds': 'call_seconds'}
 CALLED = {column: name for name, column in FIELDS.items()}
+# What a running connection was made with: a change of any ends it, and the next call starts it as the row then is.
+REACHED = ('transport', 'command', 'arguments', 'working_folder', 'environment', 'url', 'headers')
 
 
 def server(row: dict) -> dict:
@@ -43,8 +46,8 @@ def server(row: dict) -> dict:
 
 def tools(listed: list, switches: list) -> list:
     """A server's tools as last read, and any the user set apart that the list no longer has, by name: each with its
-    mark (`new`, `changed` or null), why the registry left it out (or null), and the user's switch and trust level
-    for it (null where the server's apply)."""
+    mark (`new`, `changed` or null), why the registry left it out (a code of `tools.mcp.LEFT_OUT`, or null), and the
+    user's switch and trust level for it (null where the server's apply)."""
     own_settings = {row['tool']: row for row in switches}
     found = {row['tool']: row for row in listed}
     made = []
@@ -64,7 +67,15 @@ def _refused(exc: ServerRefused):
 class ServerCalls(own.Part):
     """The engine's calls on outside MCP servers (`Engine` is made of this)."""
 
-    def _server_told(self, server_id: str) -> None:
+    def _server_told(self, server_id: str, end: bool = False) -> None:
+        """Tell the change, and register the server's tools again (`tools.mcp`); with `end`, its connection is ended
+        first, on a thread of its own so that this call answers at once, the calls waiting on it failing."""
+        outside = getattr(self.context, 'outside_tools', None) if self.context is not None else None
+        if outside is not None:
+            try:
+                outside.changed(server_id, end)
+            except Exception:
+                log.exception('The tools of the MCP server %s could not be registered again', server_id)
         self._changed(own.SERVERS_CHANGED, {'serverIds': [server_id]})
 
     def _server_row(self, server_id: str) -> dict:
@@ -186,7 +197,8 @@ class ServerCalls(own.Part):
             raise
         self._drop_secrets(server_id, [(part, name) for part in SERVER_PARTS
                                        for name in secret_names(old, part) - secret_names(row, part)])
-        self._server_told(server_id)
+        self._server_told(server_id, not row['is_enabled'] or bool(given)
+                          or any(row[column] != old[column] for column in REACHED))
         return self._out({'server': server(row), 'reset': reset})
 
     def remove_server(self, params: Any) -> dict:
@@ -205,5 +217,5 @@ class ServerCalls(own.Part):
                                                'the keyring and retry.')) from None
         removed = bool(self.write(lambda: self.server_store.remove(server_id)))
         if removed:
-            self._server_told(server_id)
+            self._server_told(server_id, True)
         return self._out({'removed': removed})
