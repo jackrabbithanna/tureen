@@ -7918,6 +7918,31 @@ msgstr "Адреса (HTTP)"
 msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
 msgstr "У Flatpak Tureen досягає MCP-серверів лише через HTTP: сервер, запущений через stdio, працював би поза пісочницею."
 
+#: src/tools/contain.py
+msgid "Tureen runs as a Flatpak, where it cannot start its own sandbox for commands, so the agent has no shell tool there. The file tools still work."
+msgstr "Tureen працює як Flatpak, де не може запустити власну пісочницю для команд, тому агент не має там інструмента shell. Інструменти для файлів і далі працюють."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because bubblewrap is not installed at /usr/bin/bwrap. Install the bubblewrap package to run them in a sandbox."
+msgstr "Команди не можна ізолювати, бо bubblewrap не встановлено в /usr/bin/bwrap. Встановіть пакет bubblewrap, щоб виконувати їх у пісочниці."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because this system has user namespaces turned off (user.max_user_namespaces or kernel.unprivileged_userns_clone is 0)."
+msgstr "Команди не можна ізолювати, бо в цій системі вимкнено простори імен користувачів (user.max_user_namespaces або kernel.unprivileged_userns_clone дорівнює 0)."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot be contained because AppArmor does not allow {0} to create user namespaces. Install the AppArmor profile for this path to run commands in a sandbox."
+msgstr "Команди не можна ізолювати, бо AppArmor не дозволяє {0} створювати простори імен користувачів. Встановіть профіль AppArmor для цього шляху, щоб виконувати команди в пісочниці."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "Команди не можна ізолювати, бо пісочниця не запустилася. Журнал Tureen містить власне повідомлення bubblewrap."
+
+#: src/tools/contain.py
+msgid "Until then, each command asks before it runs, by your rules."
+msgstr "Доти кожна команда питає перед запуском, за вашими правилами."
+
 #: src/widgets/mcp_servers.py
 msgid "Connected"
 msgstr "Під’єднано"

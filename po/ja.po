@@ -7728,6 +7728,31 @@ msgstr "アドレス (HTTP)"
 msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
 msgstr "Flatpak では、Tureen は HTTP 経由でのみ MCP サーバーに接続します。stdio で起動したサーバーはサンドボックスの外で動作してしまうためです。"
 
+#: src/tools/contain.py
+msgid "Tureen runs as a Flatpak, where it cannot start its own sandbox for commands, so the agent has no shell tool there. The file tools still work."
+msgstr "Tureen は Flatpak として動作しており、そこではコマンド用の独自のサンドボックスを起動できないため、エージェントには shell ツールがありません。ファイルツールは引き続き使えます。"
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because bubblewrap is not installed at /usr/bin/bwrap. Install the bubblewrap package to run them in a sandbox."
+msgstr "bubblewrap が /usr/bin/bwrap にインストールされていないため、コマンドを隔離できません。サンドボックスで実行するには bubblewrap パッケージをインストールしてください。"
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because this system has user namespaces turned off (user.max_user_namespaces or kernel.unprivileged_userns_clone is 0)."
+msgstr "このシステムではユーザー名前空間が無効になっているため、コマンドを隔離できません（user.max_user_namespaces または kernel.unprivileged_userns_clone が 0 です）。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot be contained because AppArmor does not allow {0} to create user namespaces. Install the AppArmor profile for this path to run commands in a sandbox."
+msgstr "AppArmor が {0} にユーザー名前空間の作成を許可していないため、コマンドを隔離できません。コマンドをサンドボックスで実行するには、このパス用の AppArmor プロファイルをインストールしてください。"
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "サンドボックスが起動しなかったため、コマンドを隔離できません。bubblewrap 自身のメッセージは Tureen のログにあります。"
+
+#: src/tools/contain.py
+msgid "Until then, each command asks before it runs, by your rules."
+msgstr "それまでは、各コマンドは実行前にあなたのルールに従って確認します。"
+
 #: src/widgets/mcp_servers.py
 msgid "Connected"
 msgstr "接続済み"

@@ -7864,6 +7864,31 @@ msgstr "एक पता (HTTP)"
 msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
 msgstr "Flatpak में Tureen MCP सर्वरों तक केवल HTTP से पहुँचता है: stdio से शुरू किया गया सर्वर सैंडबॉक्स के बाहर चलेगा।"
 
+#: src/tools/contain.py
+msgid "Tureen runs as a Flatpak, where it cannot start its own sandbox for commands, so the agent has no shell tool there. The file tools still work."
+msgstr "Tureen Flatpak के रूप में चल रहा है, जहाँ वह कमांडों के लिए अपना सैंडबॉक्स शुरू नहीं कर सकता, इसलिए वहाँ एजेंट के पास shell टूल नहीं है। फ़ाइल टूल अब भी काम करते हैं।"
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because bubblewrap is not installed at /usr/bin/bwrap. Install the bubblewrap package to run them in a sandbox."
+msgstr "कमांडों को सैंडबॉक्स में नहीं रखा जा सकता क्योंकि bubblewrap /usr/bin/bwrap पर इंस्टॉल नहीं है। उन्हें सैंडबॉक्स में चलाने के लिए bubblewrap पैकेज इंस्टॉल करें।"
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because this system has user namespaces turned off (user.max_user_namespaces or kernel.unprivileged_userns_clone is 0)."
+msgstr "कमांडों को सैंडबॉक्स में नहीं रखा जा सकता क्योंकि इस सिस्टम पर यूज़र नेमस्पेस बंद हैं (user.max_user_namespaces या kernel.unprivileged_userns_clone 0 है)।"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot be contained because AppArmor does not allow {0} to create user namespaces. Install the AppArmor profile for this path to run commands in a sandbox."
+msgstr "कमांडों को सैंडबॉक्स में नहीं रखा जा सकता क्योंकि AppArmor {0} को यूज़र नेमस्पेस बनाने की अनुमति नहीं देता। कमांडों को सैंडबॉक्स में चलाने के लिए इस पथ का AppArmor प्रोफ़ाइल इंस्टॉल करें।"
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "कमांडों को सैंडबॉक्स में नहीं रखा जा सकता क्योंकि सैंडबॉक्स शुरू नहीं हुआ। Tureen के लॉग में bubblewrap का अपना संदेश है।"
+
+#: src/tools/contain.py
+msgid "Until then, each command asks before it runs, by your rules."
+msgstr "तब तक हर कमांड चलने से पहले आपके नियमों के अनुसार पूछता है।"
+
 #: src/widgets/mcp_servers.py
 msgid "Connected"
 msgstr "जुड़ा हुआ"

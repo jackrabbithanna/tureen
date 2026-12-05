@@ -113,6 +113,7 @@ src/tab.py
 src/tab.ui
 src/tool_calling.py
 src/tool_run.py
+src/tools/contain.py
 src/tools/executor.py
 src/tools/finding.py
 src/tools/mcp.py

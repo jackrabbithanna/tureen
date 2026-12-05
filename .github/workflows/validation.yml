@@ -16,6 +16,20 @@ jobs:
           python-version: '3.11'
       - run: sudo apt-get update && sudo apt-get install -y libgirepository1.0-dev libcairo2-dev gir1.2-soup-3.0 gir1.2-secret-1
       - run: pip install PyGObject==3.50.0 -r requirements.lock ruff==0.17.6 mypy==2.4.1
+      - name: Report whether bubblewrap starts here (reports only, never fails; WP-170)
+        continue-on-error: true
+        run: |
+          ls -l /usr/bin/bwrap || true
+          /usr/bin/bwrap --version || true
+          for name in kernel/apparmor_restrict_unprivileged_userns kernel/unprivileged_userns_clone user/max_user_namespaces; do
+            echo "$name = $(cat /proc/sys/$name 2>&1)"
+          done
+          folder=$(mktemp -d)
+          python -c 'import sys; from src.tools import contain; print(contain.check(sys.argv[1]))' "$folder" || true
+          python -c 'import shlex, sys; from src.tools import contain; print(shlex.join(contain.profile(sys.argv[1], sys.argv[2]) + ["true"]))' "$folder" "$HOME" > "$RUNNER_TEMP/bwrap-line" || true
+          cat "$RUNNER_TEMP/bwrap-line" || true
+          code=0; sh -c "$(cat "$RUNNER_TEMP/bwrap-line")" || code=$?; echo "exit code: $code"
+          rmdir "$folder" || true
       - run: ruff check .
       - run: mypy
       - run: python tests/run_core.py

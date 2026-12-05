@@ -280,6 +280,7 @@ install_data(tureen_cli_sources, install_dir: moduledir / 'cli')
 
 tureen_tools_sources = [
   'tools/__init__.py',
+  'tools/contain.py',
   'tools/executor.py',
   'tools/finding.py',
   'tools/handles.py',
