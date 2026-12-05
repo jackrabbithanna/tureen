@@ -16,6 +16,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 import uuid
 from pathlib import Path
@@ -264,6 +265,20 @@ class StartAndLifeTests(DaemonCase):
         self.assertIn('Serving', Path(found['log']).read_text())
         self.assertEqual(stat.S_IMODE(os.stat(self.runtime).st_mode), 0o700)
         self.assertEqual(stat.S_IMODE(os.stat(attaching.lock_path(self.runtime)).st_mode), 0o600)
+
+    def test_it_decides_the_mode_of_commands_as_it_starts_and_again_when_containing_is_switched(self):
+        """The start-up check of WP-176: whatever this machine answers (contained on a host where bubblewrap starts,
+        "ask by rule" inside `flatpak build`), the mode is known once it serves; switched off, it is "ask by rule",
+        said so, with nothing started."""
+        client = self.attach(kind='window')
+        found = client.call('folders/list', {}, WAIT)['containment']
+        self.assertIn(found['mode'], ('contained', 'ask_by_rule'))
+        self.assertGreaterEqual(found['landlock'], 0)
+        client.call('settings/set', {'key': 'agent.contain', 'value': False}, WAIT)
+        found = until(lambda: (mode := client.call('folders/list', {}, WAIT)['containment'])['cause'] ==
+                      'switched_off' and mode, WAIT, 'The mode was not decided again')
+        self.assertEqual(found['mode'], 'ask_by_rule')
+        self.assertIn('switched off', found['sentence'])
 
     def test_a_daemon_nobody_attaches_to_exits_after_its_grace(self):
         process = self.spawn()
@@ -1222,6 +1237,50 @@ class LifeTests(unittest.TestCase):
         self.assertTrue(life.ending)
         # Ending already: granted again, nothing looked at.
         self.assertIsNone(life.end_if(lambda clients: self.fail('looked again')))
+
+
+class ContainTests(unittest.TestCase):
+    """`Daemon._contain` (WP-176, fix point 8): decisions one at a time, the setting read again under the lock just
+    before the mode is kept, so the mode kept is that of the setting's last value. `contain.decide` is faked: nothing
+    is started."""
+
+    def test_decisions_are_one_at_a_time_and_the_last_value_of_the_setting_wins(self):
+        from unittest import mock
+        from src.settings_registry import CONTAIN
+        from src.tools import contain
+        setting = {'value': True}
+        engine = types.SimpleNamespace(containment=None, get_settings=lambda params: {
+            'values': {CONTAIN: {'value': setting['value']}}})
+        daemon = daemons.Daemon('/nonexistent-runtime', '/nonexistent-data', '1', 1.0, (), 1.0)
+        daemon.runtime = types.SimpleNamespace(engine=engine)  # type: ignore[assignment]
+        inside, overlapped, decided = [0], [], []
+        first_in, let_go = threading.Event(), threading.Event()
+
+        def decide(enabled, own=()):
+            inside[0] += 1
+            overlapped.append(inside[0] > 1)
+            decided.append(enabled)
+            if len(decided) == 1:
+                first_in.set()
+                let_go.wait(WAIT)
+            inside[0] -= 1
+            return contain.Check(contain.CONTAINED if enabled else contain.ASK_BY_RULE)
+        with mock.patch.object(daemons.contain, 'decide', decide):
+            first = threading.Thread(target=daemon._contain)
+            first.start()
+            self.assertTrue(first_in.wait(WAIT))
+            setting['value'] = False  # switched off while the first decision runs
+            second = threading.Thread(target=daemon._contain)
+            second.start()
+            second.join(0.3)
+            self.assertTrue(second.is_alive())  # it waits for the first
+            let_go.set()
+            first.join(WAIT)
+            second.join(WAIT)
+        self.assertEqual(overlapped, [False] * len(decided))
+        # The first saw the change before keeping its mode and decided again; the second agrees.
+        self.assertEqual(decided, [True, False, False])
+        self.assertEqual(engine.containment.mode, contain.ASK_BY_RULE)
 
 
 class VersionTests(unittest.TestCase):

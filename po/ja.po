@@ -1592,6 +1592,22 @@ msgid "The most time the agent may ask for one command."
 msgstr "エージェントが 1 つのコマンドに求められる最長の時間です。"
 
 #: src/settings_registry.py
+msgid "Contain commands"
+msgstr "コマンドを隔離"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "エージェントのコマンドをサンドボックスで実行します。そこでは自分のフォルダーだけを変更でき、フォルダーがオンにしない限りネットワークはオフです。オフにすると、各コマンドは実行前にあなたのルールに従って確認します。"
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "コマンドからホームフォルダーを隠す"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "サンドボックス内のコマンドには、プロジェクトのツール用に戻してバインドしたフォルダーを除き、空のホームフォルダーが見えます。オフにすると、Tureen 自身のフォルダーを除いてすべて読めるようになり、そこに保存された鍵やパスワードも含まれます。ネットワークがオンのフォルダーではそれらを外部に送ることもできます。"
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "MCP クライアントに対してオフにしたツール"
 
@@ -7873,6 +7889,69 @@ msgstr "サンドボックスが起動しなかったため、コマンドを隔
 #: src/tools/contain.py
 msgid "Until then, each command asks before it runs, by your rules."
 msgstr "それまでは、各コマンドは実行前にあなたのルールに従って確認します。"
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "ネットワークがオンのとき、このフォルダーのコマンドはこのコンピューターとローカルネットワーク上のサービス（モデルサーバーを含む）にも届きます。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "{folder} がフォルダーに含まれるとコマンドを実行できません: このフォルダーは {path} そのものか、それを含むか、その中にあり、サンドボックスはそこをコマンドから遠ざけています。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "{folder} がフォルダーに含まれるとコマンドを実行できません: このフォルダーは .git フォルダーかその中にあり、コマンドは変更できません。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "{folder} がフォルダーに含まれるとコマンドを実行できません: Tureen 自身のデータまたは設定である {own} を含んでおり、コマンドがそれを隠し場所から移せてしまいます。より狭いフォルダーを許可するか、このフォルダーを読み取り専用にしてください。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "{folder} がフォルダーに含まれるとコマンドを実行できません: サンドボックスが覆える数より多くのソケットがあります。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "{folder} がフォルダーに含まれるとコマンドを実行できません: {path} の一覧を取得できないため、中身を確認できません。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "コマンドを実行できません: {path} の場所にリンクが置かれているため、許可されたフォルダーではなくなっています。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "{path} は戻してバインドできません: . や .. を含まず、末尾に / のない完全なパスを指定してください。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "{path} は戻してバインドできません: プロジェクトのツール用に戻してバインドするフォルダーはホームフォルダーの中にある必要があります。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "{path} は戻してバインドできません: Tureen 自身のデータまたは設定そのものか、それを含むか、その中にあります。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
+msgstr "{path} ではコマンドを実行できません。外部のファイルにリンクされたファイルを確認するには大きすぎます。もっと小さなフォルダーを許可してください。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "{path} ではコマンドを実行できません。外部にも名前を持つファイルが多すぎる場所にあり、変更から守れません。もっと小さなフォルダーを許可するか、リンクを削除してください。"
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "コマンドの隔離がオフのため、コマンドは隔離されません。各コマンドは実行前にあなたのルールに従って確認します。"
 
 #: src/widgets/mcp_servers.py
 msgid "Connected"

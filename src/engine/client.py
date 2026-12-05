@@ -145,6 +145,7 @@ NOT_MIRRORED = {
     'reachable': "The engine's own, as a question is asked and a connection closes: whether somebody can be told.",
     'notifier': "The daemon's: who tells a person that a run waits, with nobody attached.",
     'teller': "The daemon's: whether a person could be told by a notification now, before anything is asked.",
+    'containment': "The daemon's start-up check of the commands' mode; a client reads it in `folders/list`.",
     'window_reachable': "The engine's own, as an outside client's run would ask: whether a person at a window can be "
                         "asked now.",
     'held_by_questions': "The daemon's own measure of its life, as `idle` is.",

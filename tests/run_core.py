@@ -13,7 +13,7 @@ suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name)
                  'test_artifact_store', 'test_own_calls', 'test_role_calls', 'test_recipe', 'test_recipe_saving', 'test_recipe_calls', 'test_host_calls', 'test_library_calls', 'test_settings_store', 'test_engine_records',
                  'test_runtime', 'test_engine', 'test_who_answers', 'test_socket', 'test_daemon', 'test_notifications', 'test_client', 'test_reader', 'test_export_files', 'test_upgrade',
                  'test_checklist', 'test_tool_registry', 'test_rule_store', 'test_tool_policy', 'test_command_policy', 'test_path_policy', 'test_tool_executor', 'test_tool_run',
-                 'test_tool_handles', 'test_contain', 'test_paths', 'test_agent_folders', 'test_tureen_tools', 'test_model_tools', 'test_fetch_tool', 'test_os_read', 'test_os_write', 'test_runner', 'test_cli', 'test_cli_run',
+                 'test_tool_handles', 'test_contain', 'test_contain_real', 'test_paths', 'test_agent_folders', 'test_tureen_tools', 'test_model_tools', 'test_fetch_tool', 'test_os_read', 'test_os_write', 'test_runner', 'test_cli', 'test_cli_run',
                  'test_cli_approval', 'test_cli_commands', 'test_cli_files', 'test_cli_chat', 'test_cli_agent', 'test_cli_activity',
                  'test_cli_history', 'test_cli_collections', 'test_cli_complete', 'test_cli_recipe', 'test_mcp_bridge',
                  'test_mcp_door', 'test_mcp_server', 'test_mcp_http', 'test_mcp_token', 'test_mcp_servers', 'test_mcp_servers_import', 'test_mcp_client_stdio',

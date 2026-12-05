@@ -25,8 +25,8 @@ jobs:
             echo "$name = $(cat /proc/sys/$name 2>&1)"
           done
           folder=$(mktemp -d)
-          python -c 'import sys; from src.tools import contain; print(contain.check(sys.argv[1]))' "$folder" || true
-          python -c 'import shlex, sys; from src.tools import contain; print(shlex.join(contain.profile(sys.argv[1], sys.argv[2]) + ["true"]))' "$folder" "$HOME" > "$RUNNER_TEMP/bwrap-line" || true
+          python -c 'import sys; from src.tools import contain; print(contain.decide(True, sys.argv[1]))' "$folder" || true
+          python -c 'import shlex, sys; from src.tools import contain, paths; f = sys.argv[1]; print(shlex.join(contain.arguments(contain.Call(paths.Folders(f, (paths.Grant(f, "trusted"),)), sys.argv[2])) + ["true"]))' "$folder" "$HOME" > "$RUNNER_TEMP/bwrap-line" || true
           cat "$RUNNER_TEMP/bwrap-line" || true
           code=0; sh -c "$(cat "$RUNNER_TEMP/bwrap-line")" || code=$?; echo "exit code: $code"
           rmdir "$folder" || true

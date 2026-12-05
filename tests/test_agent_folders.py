@@ -3,7 +3,8 @@ home folder and Tureen's own folders of the test's own (never the real ones). Th
 folder granted resolved, changed, listed, its binds kept and listed, forgotten, and the folder that holds a path; each
 kind of refused grant, the home folder granted after the second confirmation, and a folder that holds Tureen's own
 granted while those stay outside. The engine's calls (`folders/*`) in both forms of the engine (`engine_modes`); over
-the socket only, a command and a marked connection may list and are refused every write. A session's folders reach
+the socket only, a command and a marked connection may list and are refused every write. The list gives the mode
+commands are in once the daemon decided it (WP-176). A session's folders reach
 its run's record and the tool's context in a scripted run, and the request's own `folder` comes before them."""
 import os
 import shutil
@@ -25,6 +26,7 @@ from src.engine.errors import (ClientNotPermittedError, FolderNotFoundError, Fol
                                InvalidParamsError)
 from src.engine.server import Server
 from src.runtime import Runtime
+from src.tools import contain
 from src.tools.paths import TUREEN, Folders, Grant
 from test_agent_loop import TARGET, AgentCase
 from test_chat_run import answering, call, done, piece
@@ -81,7 +83,7 @@ class FolderStoreTests(StoreCase):
                           work['added_by'], work['added_ref'], work['added_at']),
                          (self.work, 'ask', False, {}, [], 'preferences', None, 10.0))
         docs = self.store.add(self.docs, trust='read_only', network=True, environment={'LANG': 'C'},
-                              binds=[os.path.join(self.home, '.cargo'), os.path.join(self.home, '.cargo', '')],
+                              binds=[os.path.join(self.home, '.cargo'), os.path.join(self.home, '.cargo')],
                               added_by='approval', added_ref='run-1')
         self.assertEqual((docs['trust'], docs['network'], docs['environment'], docs['binds'], docs['added_by']),
                          ('read_only', True, {'LANG': 'C'}, [os.path.join(self.home, '.cargo')], 'approval'))
@@ -89,9 +91,10 @@ class FolderStoreTests(StoreCase):
         self.assertEqual(self.store.get(docs['id']), docs)
         changed = self.store.update(work['id'], {'trust': 'trusted', 'network': True,
                                                  'environment': {'MODE': 'x', 'TOKEN': {'secret': True}},
-                                                 'binds': ['/opt/tools']})
+                                                 'binds': [os.path.join(self.home, '.rustup')]})
         self.assertEqual((changed['trust'], changed['network'], changed['environment'], changed['binds']),
-                         ('trusted', True, {'MODE': 'x', 'TOKEN': {'secret': True}}, ['/opt/tools']))
+                         ('trusted', True, {'MODE': 'x', 'TOKEN': {'secret': True}},
+                          [os.path.join(self.home, '.rustup')]))
         self.assertEqual(self.store.update(work['id'], {'binds': []})['binds'], [])
         # The folder that holds a path: the deepest; a path through a link by where it ends; none outside.
         self.assertEqual(self.store.holding(os.path.join(self.docs, 'a', 'b.txt'))['id'], docs['id'])
@@ -145,6 +148,28 @@ class FolderStoreTests(StoreCase):
         found = folders.where('tureen/tureen.db')
         self.assertEqual((found.inside, found.protected), (False, TUREEN))
         self.assertTrue(folders.where('other/x').inside)
+
+
+class BindTests(StoreCase):
+    """A folder bound back (C32, WP-176): a full path as normpath leaves it, strictly inside the home folder, and not
+    one of Tureen's own folders, nor holding nor inside one; refused in words otherwise, on add and on update."""
+
+    def test_a_bind_outside_the_home_folder_or_near_tureens_own_or_not_normal_is_refused(self):
+        work = self.store.add(self.work)
+        for bind, words in (('relative', 'give a full path'), (self.home + '/.cargo/', 'give a full path'),
+                            (self.home + '/./.cargo', 'give a full path'), (self.home + '/a/../.cargo', 'full path'),
+                            ('/opt/tools', 'inside your home folder'), (self.home, 'inside your home folder'),
+                            (self.root, 'inside your home folder'), (self.own, 'Tureen’s own'),
+                            (self.share, 'Tureen’s own'), (os.path.join(self.own, 'x'), 'Tureen’s own'),
+                            (self.config, 'Tureen’s own')):
+            for write in (lambda: self.store.add(self.docs, binds=[bind]),
+                          lambda: self.store.update(work['id'], {'binds': [bind]})):
+                with self.subTest(bind=bind), self.assertRaises(FolderRefused) as raised:
+                    write()
+                self.assertEqual((raised.exception.reason, raised.exception.field), (agent_folders.UNFIT, 'binds'))
+                self.assertIn(words, str(raised.exception))
+        made = self.store.update(work['id'], {'binds': [os.path.join(self.home, '.rustup')]})
+        self.assertEqual(made['binds'], [os.path.join(self.home, '.rustup')])
 
 
 class FolderCase(Places, test_engine.EngineCase):
@@ -207,6 +232,15 @@ class FolderCallTests(FolderCase):
             self.engine.update_folder({'id': made['id'], 'environment': {'1A': 'x'}})
         self.assertEqual(raised.exception.data, {'path': ['environment']})
         self.assertEqual([folder['path'] for folder in self.engine.list_folders()['folders']], [self.home])
+
+    def test_the_list_gives_the_mode_commands_are_in_once_the_daemon_decided_it(self):
+        self.assertNotIn('containment', self.engine.list_folders())
+        self.engine.containment = contain.Check(contain.ASK_BY_RULE, contain.SWITCHED_OFF, 'Switched off.', '', 8)
+        self.assertEqual(self.engine.list_folders(), {'folders': [], 'containment': {
+            'mode': 'ask_by_rule', 'cause': 'switched_off', 'sentence': 'Switched off.', 'landlock': 8}})
+        self.engine.containment = contain.Check(contain.CONTAINED)
+        self.assertEqual(self.engine.list_folders()['containment'],
+                         {'mode': 'contained', 'cause': None, 'sentence': '', 'landlock': 0})
 
 
 EXCLUDED: dict = {}

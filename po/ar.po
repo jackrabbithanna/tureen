@@ -1647,6 +1647,22 @@ msgid "The most time the agent may ask for one command."
 msgstr "أقصى مدة يمكن أن يطلبها الوكيل لأمر واحد."
 
 #: src/settings_registry.py
+msgid "Contain commands"
+msgstr "عزل الأوامر"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "تشغيل أوامر الوكيل في صندوق عزل، حيث لا يمكن تغيير إلا مجلداتها والشبكة متوقفة ما لم يشغّلها مجلد. عند الإيقاف، يسأل كل أمر قبل تشغيله، وفق قواعدك."
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "إخفاء مجلد المنزل عن الأوامر"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "ترى الأوامر في وضع الحماية مجلد منزل فارغًا، باستثناء المجلدات المربوطة مجددًا لأدوات مشروع. عند إيقافه، يمكنها قراءته كله عدا مجلدات Tureen الخاصة، بما في ذلك المفاتيح وكلمات المرور المحفوظة فيه، وفي مجلد شبكته مشغلة يمكنها إرسالها إلى الخارج."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "الأدوات المعطّلة لعملاء MCP"
 
@@ -7991,6 +8007,69 @@ msgstr "لا يمكن عزل الأوامر لأن صندوق العزل لم ي
 #: src/tools/contain.py
 msgid "Until then, each command asks before it runs, by your rules."
 msgstr "حتى ذلك الحين، يسأل كل أمر قبل تشغيله، وفق قواعدك."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "عند تشغيل الشبكة، يمكن للأوامر في هذا المجلد أيضًا الوصول إلى خدمات على هذا الحاسوب وعلى الشبكة المحلية، ومنها خادم نماذج."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "لا يمكن تشغيل الأوامر و{folder} بين مجلداتها: فهو {path} نفسه أو يحويه أو يقع داخله، ووضع الحماية يُبقيه بعيدًا عن متناولها."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "لا يمكن تشغيل الأوامر و{folder} بين مجلداتها: فهو مجلد ‎.git أو يقع داخل واحد، ولا يحق للأوامر تغييره."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "لا يمكن تشغيل الأوامر و{folder} بين مجلداتها: فهو يحوي {own}، أي بيانات Tureen أو إعداداته الخاصة، التي قد ينقلها أمر خارج مخبئها. امنح مجلدًا أضيق، أو اجعل هذا للقراءة فقط."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "لا يمكن تشغيل الأوامر و{folder} بين مجلداتها: فهي تحوي مقابس أكثر مما يستطيع وضع الحماية تغطيته."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "لا يمكن تشغيل الأوامر و{folder} بين مجلداتها: لا يمكن سرد {path}، لذا لا يمكن فحص ما يحويه."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "لا يمكن تشغيل الأوامر: لم يعد {path} المجلد الذي مُنح، لأن رابطًا يقوم مكانه."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "لا يمكن ربط {path} مجددًا: أعطِ مسارًا كاملًا، بلا . أو .. فيه وبلا / في آخره."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "لا يمكن ربط {path} مجددًا: المجلد المربوط مجددًا لأدوات مشروع يقع داخل مجلد منزلك."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "لا يمكن ربط {path} مجددًا: فهو بيانات Tureen أو إعداداته الخاصة، أو يحويها، أو يقع داخلها."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
+msgstr "لا يمكن تشغيل الأوامر في {path}: إنه أكبر من أن يُفحص بحثًا عن ملفات مرتبطة بملفات خارجه. امنح مجلدًا أصغر."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "لا يمكن تشغيل الأوامر في {path}: يحوي ملفات لها أسماء خارجه أيضًا، في أماكن أكثر من أن تُحمى من التغيير. امنح مجلدًا أصغر، أو أزل الروابط."
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "الأوامر غير معزولة، لأن عزلها متوقف. يسأل كل أمر قبل تشغيله، وفق قواعدك."
 
 #: src/widgets/mcp_servers.py
 msgid "Connected"

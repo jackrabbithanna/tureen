@@ -84,9 +84,15 @@ class FolderCalls(own.Part):
     """The engine's calls on the granted folders (`Engine` is made of this)."""
 
     def list_folders(self, params: Any = None) -> dict:
-        """`folders/list`: every granted folder, by path."""
+        """`folders/list`: every granted folder, by path; and, once the daemon has decided it, the mode commands are in
+        (`containment`: `mode`, `cause`, the `sentence` a person reads, the kernel's `landlock` ABI)."""
         own.params('folders/list', self._in(params or {}))
-        return self._out({'folders': [folder(row) for row in self.folder_store.folders()]})
+        found: dict = {'folders': [folder(row) for row in self.folder_store.folders()]}
+        mode = self.containment
+        if mode is not None:
+            found['containment'] = {'mode': mode.mode, 'cause': mode.cause, 'sentence': mode.sentence,
+                                    'landlock': mode.landlock}
+        return self._out(found)
 
     def add_folder(self, params: Any) -> dict:
         """`folders/add`: grant a folder, resolved; the folder. Refused, in words, where it may not be granted;
@@ -120,7 +126,7 @@ class FolderCalls(own.Part):
         folder_id = found
         given = _secrets_given(fields, old)
         try:
-            check(fields)
+            check(fields, store.environ, store.data)
         except FolderRefused as exc:
             raise _refused(exc) from None
         self._keep_folder_secrets(folder_id, given)

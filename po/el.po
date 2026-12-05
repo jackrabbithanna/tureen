@@ -1694,6 +1694,22 @@ msgid "The most time the agent may ask for one command."
 msgstr "Ο μέγιστος χρόνος που μπορεί να ζητήσει ο πράκτορας για μία εντολή."
 
 #: src/settings_registry.py
+msgid "Contain commands"
+msgstr "Απομόνωση εντολών"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "Εκτέλεση των εντολών του πράκτορα σε sandbox, όπου μόνο οι φάκελοί τους μπορούν να αλλάξουν και το δίκτυο είναι κλειστό εκτός αν ένας φάκελος το ενεργοποιήσει. Απενεργοποιημένο, κάθε εντολή ρωτά πριν εκτελεστεί, σύμφωνα με τους κανόνες σας."
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "Απόκρυψη του προσωπικού φακέλου από τις εντολές"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "Οι εντολές στο απομονωμένο περιβάλλον βλέπουν έναν κενό προσωπικό φάκελο, εκτός από τους φακέλους που προσαρτώνται ξανά για τα εργαλεία ενός έργου. Απενεργοποιημένο, μπορούν να τον διαβάσουν όλο εκτός από τους φακέλους του Tureen, μαζί με τα κλειδιά και τους κωδικούς που φυλάσσονται εκεί, και σε φάκελο με ενεργό δίκτυο μπορούν να τα στείλουν έξω."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Εργαλεία απενεργοποιημένα για προγράμματα-πελάτες MCP"
 
@@ -8104,6 +8120,69 @@ msgstr "Οι εντολές δεν μπορούν να απομονωθούν ε
 #: src/tools/contain.py
 msgid "Until then, each command asks before it runs, by your rules."
 msgstr "Μέχρι τότε, κάθε εντολή ρωτά πριν εκτελεστεί, σύμφωνα με τους κανόνες σας."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "Με το δίκτυο ενεργό, οι εντολές σε αυτόν τον φάκελο μπορούν επίσης να φτάσουν σε υπηρεσίες αυτού του υπολογιστή και του τοπικού δικτύου, ανάμεσά τους έναν διακομιστή μοντέλων."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν με τον {folder} στους φακέλους τους: είναι, περιέχει ή βρίσκεται μέσα στο {path}, που το απομονωμένο περιβάλλον κρατά μακριά τους."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν με τον {folder} στους φακέλους τους: είναι ή βρίσκεται μέσα σε φάκελο .git, που οι εντολές δεν επιτρέπεται να αλλάξουν."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν με τον {folder} στους φακέλους τους: περιέχει το {own}, τα δεδομένα ή τις ρυθμίσεις του Tureen, που μια εντολή θα μπορούσε να βγάλει από την κρυψώνα τους. Δώστε έναν στενότερο φάκελο ή κάντε αυτόν μόνο για ανάγνωση."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν με τον {folder} στους φακέλους τους: περιέχουν περισσότερες υποδοχές (sockets) από όσες μπορεί να καλύψει το απομονωμένο περιβάλλον."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν με τον {folder} στους φακέλους τους: το {path} δεν μπορεί να απαριθμηθεί, οπότε το περιεχόμενό του δεν μπορεί να ελεγχθεί."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν: το {path} δεν είναι πια ο φάκελος που δόθηκε, γιατί στη θέση του υπάρχει ένας σύνδεσμος."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "Το {path} δεν μπορεί να προσαρτηθεί ξανά: δώστε πλήρη διαδρομή, χωρίς . ή .. και χωρίς / στο τέλος."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "Το {path} δεν μπορεί να προσαρτηθεί ξανά: ένας φάκελος που προσαρτάται ξανά για τα εργαλεία ενός έργου βρίσκεται μέσα στον προσωπικό σας φάκελο."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "Το {path} δεν μπορεί να προσαρτηθεί ξανά: είναι, περιέχει ή βρίσκεται μέσα στα δεδομένα ή στις ρυθμίσεις του Tureen."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν στο {path}: είναι πολύ μεγάλος για να ελεγχθεί για αρχεία συνδεδεμένα με αρχεία εκτός του. Παραχωρήστε έναν μικρότερο φάκελο."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν στο {path}: περιέχει αρχεία που έχουν και ονόματα εκτός του, σε υπερβολικά πολλά σημεία για να προστατευτούν από αλλαγές. Παραχωρήστε έναν μικρότερο φάκελο ή αφαιρέστε τους συνδέσμους."
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "Οι εντολές δεν απομονώνονται, επειδή η απομόνωση είναι απενεργοποιημένη. Κάθε εντολή ρωτά πριν εκτελεστεί, σύμφωνα με τους κανόνες σας."
 
 #: src/widgets/mcp_servers.py
 msgid "Connected"

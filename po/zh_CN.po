@@ -1587,6 +1587,22 @@ msgid "The most time the agent may ask for one command."
 msgstr "智能体可为一条命令要求的最长时间。"
 
 #: src/settings_registry.py
+msgid "Contain commands"
+msgstr "隔离命令"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "在沙盒中运行代理的命令，只能更改它们自己的文件夹，且除非某个文件夹开启网络，否则网络关闭。关闭后，每条命令都会在运行前按你的规则询问。"
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "对命令隐藏主文件夹"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "沙盒中的命令看到的是空的主文件夹，为项目工具重新绑定的文件夹除外。关闭后，它们可以读取其中除 Tureen 自身文件夹以外的全部内容，包括保存在那里的密钥和密码；在开启网络的文件夹中还能把它们发送出去。"
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "对 MCP 客户端关闭的工具"
 
@@ -7859,6 +7875,69 @@ msgstr "无法隔离命令，因为沙盒没有启动。bubblewrap 自己的消�
 #: src/tools/contain.py
 msgid "Until then, each command asks before it runs, by your rules."
 msgstr "在此之前，每条命令都会在运行前按你的规则询问。"
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "网络开启时，此文件夹中的命令还可以访问本机和局域网上的服务，其中包括模型服务器。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "{folder} 在命令的文件夹中时无法运行命令：它就是、包含或位于 {path} 中，沙盒让命令无法触及该处。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "{folder} 在命令的文件夹中时无法运行命令：它是 .git 文件夹或位于其中，命令不得更改它。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "{folder} 在命令的文件夹中时无法运行命令：它包含 {own}，即 Tureen 自身的数据或设置，命令可能把它移出隐藏处。请授予一个更小的文件夹，或将此文件夹设为只读。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "{folder} 在命令的文件夹中时无法运行命令：其中的套接字多于沙盒所能遮盖的数量。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "{folder} 在命令的文件夹中时无法运行命令：无法列出 {path} 的内容，因此无法检查其中有什么。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "无法运行命令：{path} 已不再是所授予的文件夹，因为它的位置上放着一个链接。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "无法重新绑定 {path}：请给出完整路径，其中不含 . 或 ..，结尾也没有 /。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "无法重新绑定 {path}：为项目工具重新绑定的文件夹应位于你的主文件夹中。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "无法重新绑定 {path}：它就是、包含或位于 Tureen 自身的数据或设置中。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
+msgstr "无法在 {path} 中运行命令：它太大，无法检查与外部文件链接的文件。请授予一个更小的文件夹。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "无法在 {path} 中运行命令：它在太多位置含有在外部也有名称的文件，无法防止这些文件被更改。请授予一个更小的文件夹，或移除这些链接。"
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "命令未被隔离，因为隔离已关闭。每条命令都会在运行前按你的规则询问。"
 
 #: src/widgets/mcp_servers.py
 msgid "Connected"

@@ -1705,6 +1705,22 @@ msgid "The most time the agent may ask for one command."
 msgstr "La durée maximale que l’agent peut demander pour une commande."
 
 #: src/settings_registry.py
+msgid "Contain commands"
+msgstr "Confiner les commandes"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "Exécuter les commandes de l’agent dans un bac à sable, où seuls leurs dossiers peuvent être modifiés et où le réseau est coupé sauf si un dossier l’active. Désactivé, chaque commande demande avant de s’exécuter, selon vos règles."
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "Cacher le dossier personnel aux commandes"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "Les commandes du bac à sable voient un dossier personnel vide, à part les dossiers remontés pour les outils d’un projet. Désactivé, elles peuvent tout y lire sauf les dossiers de Tureen, y compris les clés et mots de passe qui y sont gardés, et dans un dossier où le réseau est activé elles peuvent les envoyer au dehors."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Outils désactivés pour les clients MCP"
 
@@ -8112,6 +8128,69 @@ msgstr "Les commandes ne peuvent pas être confinées car le bac à sable n’a 
 #: src/tools/contain.py
 msgid "Until then, each command asks before it runs, by your rules."
 msgstr "D’ici là, chaque commande demande avant de s’exécuter, selon vos règles."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "Avec le réseau activé, les commandes de ce dossier peuvent aussi atteindre les services de cet ordinateur et du réseau local, dont un serveur de modèles."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "Les commandes ne peuvent pas s’exécuter avec {folder} parmi leurs dossiers : il est, contient ou se trouve dans {path}, que le bac à sable garde hors de leur portée."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "Les commandes ne peuvent pas s’exécuter avec {folder} parmi leurs dossiers : il est ou se trouve dans un dossier .git, que les commandes ne peuvent pas modifier."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "Les commandes ne peuvent pas s’exécuter avec {folder} parmi leurs dossiers : il contient {own}, les données ou les réglages de Tureen, qu’une commande pourrait sortir de leur cachette. Accordez un dossier plus restreint, ou mettez celui-ci en lecture seule."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "Les commandes ne peuvent pas s’exécuter avec {folder} parmi leurs dossiers : ils contiennent plus de sockets que le bac à sable ne peut en couvrir."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "Les commandes ne peuvent pas s’exécuter avec {folder} parmi leurs dossiers : {path} ne peut pas être listé, donc son contenu ne peut pas être vérifié."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "Les commandes ne peuvent pas s’exécuter : {path} n’est plus le dossier accordé, car un lien a pris sa place."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "{path} ne peut pas être remonté : donnez un chemin complet, sans . ni .. et sans / à la fin."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "{path} ne peut pas être remonté : un dossier remonté pour les outils d’un projet se trouve dans votre dossier personnel."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "{path} ne peut pas être remonté : il est, contient ou se trouve dans les données ou les réglages de Tureen."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
+msgstr "Les commandes ne peuvent pas s’exécuter dans {path} : il est trop grand pour y chercher les fichiers liés à des fichiers extérieurs. Accordez un dossier plus petit."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "Les commandes ne peuvent pas s’exécuter dans {path} : il contient des fichiers qui ont aussi des noms à l’extérieur, à trop d’endroits pour les protéger des modifications. Accordez un dossier plus petit, ou supprimez les liens."
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "Les commandes ne sont pas confinées, car le confinement est désactivé. Chaque commande demande avant de s’exécuter, selon vos règles."
 
 #: src/widgets/mcp_servers.py
 msgid "Connected"

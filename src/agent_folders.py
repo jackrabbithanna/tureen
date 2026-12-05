@@ -13,7 +13,9 @@ refused: the path check keeps Tureen's folders outside it and protected (`tools.
 (`credentials`, by the folder's id; the engine's calls keep it there, `engine.folders`); a name that changes which
 program runs (`mcp_servers.DENIED`, as for a server) is refused. This store keeps them and does nothing else with them:
 `tools.runner` builds a command's environment from them (WP-175).
-**Binds** are full paths, kept and listed as given (WP-176 uses them, WP-183 suggests them).
+**Binds** are the folders the user confirmed to bind back into the sandbox, read-only (C32: a row is a confirmed one;
+a suggestion is no row, `tools.contain.suggest`): each a full path as `normpath` leaves it, strictly inside the home
+folder, and not one of Tureen's own folders, nor holding nor inside one. WP-176's profile uses them.
 
 The path a row keeps is as the daemon sees it. Callers write on the writer thread.
 """
@@ -28,7 +30,8 @@ from typing import Iterable, Mapping, Optional
 from .mcp_servers import DENIED
 from .settings_store import SET_BY
 from .store_common import Repository
-from .tools.paths import TRUST, Folders, Grant, home_folder, own_folders, within
+from .tools.paths import (BIND_FORM, BIND_HOME, BIND_OWN, TRUST, Folders, Grant, bind_fault, home_folder, own_folders,
+                          within)
 
 SECRET = {'secret': True}
 ENVIRONMENT_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
@@ -92,15 +95,29 @@ def secret_names(row: dict) -> set:
     return {name for name, value in row['environment'].items() if value == SECRET}
 
 
-def _binds(paths) -> list:
-    if not isinstance(paths, list) or not all(isinstance(path, str) and '\0' not in path and os.path.isabs(path)
-                                              for path in paths):
+def _binds(paths, environ: Optional[Mapping[str, str]] = None, data: Optional[str] = None) -> list:
+    """Folders bound back into the sandbox (C32): each a full path as `normpath` leaves it, strictly inside the
+    home folder, and neither one of Tureen's own folders nor holding nor inside one (`tools.paths.bind_fault`)."""
+    if not isinstance(paths, list):
         raise FolderRefused('binds are full paths', UNFIT, 'binds')
-    return sorted({os.path.normpath(path) for path in paths})
+    home, own = home_folder(environ), own_folders(environ, data)
+    for path in paths:
+        fault = bind_fault(path, home, own)
+        if fault == BIND_FORM:
+            raise FolderRefused(_('{path} cannot be bound back: give a full path, with no . or .. in it and no / at '
+                                  'its end.').format(path=path), UNFIT, 'binds')
+        if fault == BIND_HOME:
+            raise FolderRefused(_('{path} cannot be bound back: a folder bound back for a project’s tools lies '
+                                  'inside your home folder.').format(path=path), UNFIT, 'binds')
+        if fault == BIND_OWN:
+            raise FolderRefused(_('{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or '
+                                  'settings.').format(path=path), UNFIT, 'binds')
+    return sorted(set(paths))
 
 
-def check(changes: dict) -> dict:
-    """What `changes` gives of `FIELDS`, checked; FolderRefused for the first that does not fit."""
+def check(changes: dict, environ: Optional[Mapping[str, str]] = None, data: Optional[str] = None) -> dict:
+    """What `changes` gives of `FIELDS`, checked; FolderRefused for the first that does not fit. `environ` and `data`
+    give the home folder and Tureen's own folders, for the binds (as `check_path`)."""
     unknown = set(changes) - set(FIELDS)
     if unknown:
         raise FolderRefused(f'No field {sorted(unknown)[0]}', UNFIT, sorted(unknown)[0])
@@ -112,7 +129,7 @@ def check(changes: dict) -> dict:
     if 'environment' in made:
         made['environment'] = _environment(made['environment'])
     if 'binds' in made:
-        made['binds'] = _binds(made['binds'])
+        made['binds'] = _binds(made['binds'], environ, data)
     return made
 
 
@@ -192,7 +209,8 @@ class AgentFolderDatabase(Repository):
         granted or does not fit."""
         if added_by not in SET_BY:
             raise ValueError(f'Unknown origin {added_by!r}')
-        made = check({'trust': trust, 'network': network, 'environment': environment or {}, 'binds': binds or []})
+        made = check({'trust': trust, 'network': network, 'environment': environment or {}, 'binds': binds or []},
+                     self.environ, self.data)
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
@@ -214,7 +232,7 @@ class AgentFolderDatabase(Repository):
     def update(self, folder_id: int, changes: dict) -> dict:
         """Change what `changes` gives of a folder (`FIELDS`; `binds` given whole); its row. FolderNotFound for an id
         no folder has; FolderRefused as `add`."""
-        made = check(changes)
+        made = check(changes, self.environ, self.data)
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             if self._get(conn, folder_id) is None:

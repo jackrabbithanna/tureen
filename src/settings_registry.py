@@ -60,6 +60,12 @@ SECRET_PATTERNS = 'agent.guarded_files'
 # (WP-183).
 COMMAND_SECONDS = 'agent.command_seconds'
 COMMAND_SECONDS_MAX = 'agent.command_seconds_max'
+# Containing commands (step 7, WP-176): whether the agent's commands run in the sandbox, read by the daemon as it
+# starts and when it changes (`tools.contain.decide`; off: "ask by rule", said so); and whether the sandbox hides the
+# home folder, read as each command starts (`tools.contain.hides_home`; off: it is seen read-only, Tureen's own folders
+# hidden all the same). Global only; Preferences shows them with the folders (WP-183).
+CONTAIN = 'agent.contain'
+HIDE_HOME = 'agent.hide_home'
 DESCRIPTORS = (
     DEFAULT_MODEL,
     Descriptor(NOTIFY_APPROVAL, 'switch', True,
@@ -127,6 +133,17 @@ DESCRIPTORS = (
     Descriptor(COMMAND_SECONDS_MAX, 'number', 3600, integer=True, minimum=1, maximum=86400,
                label=lambda: _('Longest time for a command (seconds)'),
                help=lambda: _('The most time the agent may ask for one command.')),
+    Descriptor(CONTAIN, 'switch', True,
+               label=lambda: _('Contain commands'),
+               help=lambda: _('Run the agent’s commands in a sandbox, where only their folders can be changed and the '
+                              'network is off unless a folder turns it on. Switched off, each command asks before it '
+                              'runs, by your rules.')),
+    Descriptor(HIDE_HOME, 'switch', True,
+               label=lambda: _('Hide the home folder from commands'),
+               help=lambda: _('Commands in the sandbox see an empty home folder, apart from the folders bound back for '
+                              'a project’s tools. Switched off, they can read it all but Tureen’s own folders, the '
+                              'keys and passwords kept there included, and in a folder with the network on they '
+                              'can send them out.')),
     Descriptor(AGENT_PROMPT, 'text', DEFAULT_AGENT_PROMPT,
                label=lambda: _('Agent instructions'),
                help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.')),

@@ -1649,6 +1649,22 @@ msgid "The most time the agent may ask for one command."
 msgstr "एक कमांड के लिए एजेंट अधिक से अधिक कितना समय माँग सकता है।"
 
 #: src/settings_registry.py
+msgid "Contain commands"
+msgstr "कमांड को सैंडबॉक्स में रखें"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "एजेंट के कमांड एक सैंडबॉक्स में चलाएँ, जहाँ केवल उनके फ़ोल्डर बदले जा सकते हैं और नेटवर्क बंद रहता है जब तक कोई फ़ोल्डर उसे चालू न करे। बंद होने पर हर कमांड चलने से पहले आपके नियमों के अनुसार पूछता है।"
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "होम फ़ोल्डर को कमांड से छिपाएँ"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "सैंडबॉक्स में कमांड एक खाली होम फ़ोल्डर देखते हैं, सिवाय उन फ़ोल्डरों के जो किसी प्रोजेक्ट के टूल के लिए वापस जोड़े गए हैं। बंद होने पर, वे Tureen के अपने फ़ोल्डरों को छोड़कर उसे पूरा पढ़ सकते हैं, वहाँ रखी कुंजियाँ और पासवर्ड भी, और नेटवर्क चालू वाले फ़ोल्डर में वे उन्हें बाहर भेज सकते हैं।"
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "MCP क्लाइंट के लिए बंद किए गए टूल"
 
@@ -8009,6 +8025,69 @@ msgstr "कमांडों को सैंडबॉक्स में न�
 #: src/tools/contain.py
 msgid "Until then, each command asks before it runs, by your rules."
 msgstr "तब तक हर कमांड चलने से पहले आपके नियमों के अनुसार पूछता है।"
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "नेटवर्क चालू होने पर, इस फ़ोल्डर के कमांड इस कंप्यूटर और स्थानीय नेटवर्क की सेवाओं तक भी पहुँच सकते हैं, जिनमें एक मॉडल सर्वर भी है।"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "कमांड अपने फ़ोल्डरों में {folder} के साथ नहीं चल सकते: यह {path} है, उसे रखता है या उसके भीतर है, जिसे सैंडबॉक्स उनकी पहुँच से बाहर रखता है।"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "कमांड अपने फ़ोल्डरों में {folder} के साथ नहीं चल सकते: यह एक .git फ़ोल्डर है या उसके भीतर है, जिसे कमांड बदल नहीं सकते।"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "कमांड अपने फ़ोल्डरों में {folder} के साथ नहीं चल सकते: इसमें {own} है, Tureen का अपना डेटा या सेटिंग्स, जिसे कोई कमांड छिपाव से बाहर ले जा सकता है। कोई संकरा फ़ोल्डर दें, या इसे केवल-पढ़ने योग्य बनाएँ।"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "कमांड अपने फ़ोल्डरों में {folder} के साथ नहीं चल सकते: उनमें इतने सॉकेट हैं जितने सैंडबॉक्स ढक नहीं सकता।"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "कमांड अपने फ़ोल्डरों में {folder} के साथ नहीं चल सकते: {path} की सूची नहीं बन सकती, इसलिए उसमें क्या है यह जाँचा नहीं जा सकता।"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "कमांड नहीं चल सकते: {path} अब वह फ़ोल्डर नहीं है जिसकी अनुमति दी गई थी, क्योंकि उसकी जगह एक लिंक है।"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "{path} को वापस नहीं जोड़ा जा सकता: पूरा पथ दें, जिसमें . या .. न हो और अंत में / न हो।"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "{path} को वापस नहीं जोड़ा जा सकता: किसी प्रोजेक्ट के टूल के लिए वापस जोड़ा गया फ़ोल्डर आपके होम फ़ोल्डर के भीतर होता है।"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "{path} को वापस नहीं जोड़ा जा सकता: यह Tureen का अपना डेटा या सेटिंग्स है, उन्हें रखता है या उनके भीतर है।"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
+msgstr "कमांड {path} में नहीं चल सकते: यह बाहर की फ़ाइलों से जुड़ी फ़ाइलों के लिए जाँचे जाने के लिहाज़ से बहुत बड़ा है। एक छोटा फ़ोल्डर दें।"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "कमांड {path} में नहीं चल सकते: इसमें ऐसी फ़ाइलें हैं जिनके नाम बाहर भी हैं, इतनी जगहों पर कि उन्हें बदलने से बचाया नहीं जा सकता। एक छोटा फ़ोल्डर दें, या लिंक हटाएँ।"
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "कमांड सैंडबॉक्स में नहीं रखे जाते, क्योंकि उन्हें सैंडबॉक्स में रखना बंद है। हर कमांड चलने से पहले आपके नियमों के अनुसार पूछता है।"
 
 #: src/widgets/mcp_servers.py
 msgid "Connected"

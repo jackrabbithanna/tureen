@@ -1677,6 +1677,22 @@ msgid "The most time the agent may ask for one command."
 msgstr "Найбільше часу, яке агент може попросити для однієї команди."
 
 #: src/settings_registry.py
+msgid "Contain commands"
+msgstr "Ізолювати команди"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "Запускати команди агента в пісочниці, де можна змінювати лише їхні теки, а мережу вимкнено, якщо тека її не вмикає. Якщо вимкнено, кожна команда питає перед запуском, за вашими правилами."
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "Ховати домашню теку від команд"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "Команди в пісочниці бачать порожню домашню теку, крім тек, підключених назад для інструментів проєкту. Якщо вимкнено, вони можуть прочитати її всю, крім власних тек Tureen, разом із ключами й паролями, що там зберігаються, а в теці з увімкненою мережею можуть надіслати їх назовні."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Інструменти, вимкнені для клієнтів MCP"
 
@@ -8063,6 +8079,69 @@ msgstr "Команди не можна ізолювати, бо пісочниц
 #: src/tools/contain.py
 msgid "Until then, each command asks before it runs, by your rules."
 msgstr "Доти кожна команда питає перед запуском, за вашими правилами."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "Коли мережу ввімкнено, команди в цій теці також можуть дістатися служб цього комп’ютера й локальної мережі, серед них сервера моделей."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "Команди не можуть виконуватися, коли серед їхніх тек є {folder}: вона є, містить або лежить у {path}, яку пісочниця тримає поза їхньою досяжністю."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "Команди не можуть виконуватися, коли серед їхніх тек є {folder}: вона є текою .git або лежить у ній, а команди не можуть її змінювати."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "Команди не можуть виконуватися, коли серед їхніх тек є {folder}: вона містить {own}, власні дані або налаштування Tureen, які команда могла б винести зі схованки. Надайте вужчу теку або зробіть цю лише для читання."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "Команди не можуть виконуватися, коли серед їхніх тек є {folder}: вони містять більше сокетів, ніж пісочниця може закрити."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "Команди не можуть виконуватися, коли серед їхніх тек є {folder}: вміст {path} неможливо переглянути, тож неможливо перевірити, що в ній."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "Команди не можуть виконуватися: {path} більше не є наданою текою, бо на її місці стоїть посилання."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "{path} не можна підключити назад: укажіть повний шлях, без . чи .. і без / у кінці."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "{path} не можна підключити назад: тека, підключена назад для інструментів проєкту, має лежати у вашій домашній теці."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "{path} не можна підключити назад: вона є, містить або лежить у власних даних чи налаштуваннях Tureen."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
+msgstr "Команди не можуть працювати в {path}: тека завелика, щоб перевірити її на файли, пов’язані з файлами поза нею. Надайте меншу теку."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "Команди не можуть працювати в {path}: вона містить файли, що мають імена й поза нею, у забагатьох місцях, щоб уберегти їх від змін. Надайте меншу теку або вилучіть посилання."
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "Команди не ізольовано, бо ізоляцію вимкнено. Кожна команда питає перед запуском, за вашими правилами."
 
 #: src/widgets/mcp_servers.py
 msgid "Connected"

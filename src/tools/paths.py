@@ -123,6 +123,23 @@ def own_folders(environ: Optional[Mapping[str, str]] = None, data: Optional[str]
     return tuple(dict.fromkeys(os.path.realpath(path) for path in found))
 
 
+# Why a folder may not be bound back into the sandbox (`bind_fault`).
+BIND_FORM, BIND_HOME, BIND_OWN = 'form', 'home', 'own'
+
+
+def bind_fault(path, home: str, own: Iterable[str]) -> Optional[str]:
+    """Why `path` may not be a folder bound back into the sandbox (C32), or None: `BIND_FORM`, not a full path as
+    `os.path.normpath` leaves it; `BIND_HOME`, not strictly inside the home folder `home` (resolved); `BIND_OWN`, it
+    is, holds or lies inside one of Tureen's `own` folders."""
+    if not isinstance(path, str) or '\0' in path or not os.path.isabs(path) or os.path.normpath(path) != path:
+        return BIND_FORM
+    if path == home or not within(path, home):
+        return BIND_HOME
+    if any(within(path, folder) or within(folder, path) for folder in own):
+        return BIND_OWN
+    return None
+
+
 @dataclass(frozen=True)
 class Folders:
     """The folders of one run, as `ToolContext.folders` carries them: the working folder (None: none), the `Grant`s

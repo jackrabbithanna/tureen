@@ -1680,6 +1680,22 @@ msgid "The most time the agent may ask for one command."
 msgstr "Muda mwingi zaidi ambao wakala anaweza kuomba kwa amri moja."
 
 #: src/settings_registry.py
+msgid "Contain commands"
+msgstr "Tenga amri"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "Endesha amri za wakala katika sandbox, ambapo folda zao pekee ndizo zinaweza kubadilishwa na mtandao umezimwa isipokuwa folda iuwashe. Ikizimwa, kila amri huuliza kabla ya kuendeshwa, kwa kanuni zako."
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "Ficha folda ya nyumbani kwa amri"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "Amri ndani ya sandbox zinaona folda ya nyumbani tupu, isipokuwa folda zilizounganishwa tena kwa zana za mradi. Ikizimwa, zinaweza kuisoma yote isipokuwa folda za Tureen zenyewe, pamoja na funguo na nenosiri zilizohifadhiwa humo, na katika folda yenye mtandao umewashwa zinaweza kuzituma nje."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Zana zilizozimwa kwa wateja wa MCP"
 
@@ -8067,6 +8083,69 @@ msgstr "Amri haziwezi kutengwa kwa sababu sandbox haikuanza. Kumbukumbu ya Turee
 #: src/tools/contain.py
 msgid "Until then, each command asks before it runs, by your rules."
 msgstr "Hadi hapo, kila amri huuliza kabla ya kuendeshwa, kwa kanuni zako."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "Mtandao ukiwa umewashwa, amri katika folda hii zinaweza pia kufikia huduma za kompyuta hii na za mtandao wa karibu, ikiwemo seva ya modeli."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "Amri haziwezi kuendeshwa zikiwa na {folder} kati ya folda zake: ni, ina au iko ndani ya {path}, ambayo sandbox huiweka mbali nazo."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "Amri haziwezi kuendeshwa zikiwa na {folder} kati ya folda zake: ni au iko ndani ya folda ya .git, ambayo amri haziruhusiwi kubadilisha."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "Amri haziwezi kuendeshwa zikiwa na {folder} kati ya folda zake: ina {own}, data au mipangilio ya Tureen yenyewe, ambayo amri ingeweza kuitoa mafichoni. Toa folda finyu zaidi, au fanya hii iwe ya kusoma tu."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "Amri haziwezi kuendeshwa zikiwa na {folder} kati ya folda zake: zina soketi nyingi kuliko sandbox inavyoweza kufunika."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "Amri haziwezi kuendeshwa zikiwa na {folder} kati ya folda zake: {path} haiwezi kuorodheshwa, kwa hiyo kilichomo hakiwezi kukaguliwa."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "Amri haziwezi kuendeshwa: {path} si tena folda iliyoruhusiwa, kwa sababu kiungo kimesimama mahali pake."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "{path} haiwezi kuunganishwa tena: toa njia kamili, bila . wala .. ndani yake na bila / mwishoni."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "{path} haiwezi kuunganishwa tena: folda inayounganishwa tena kwa zana za mradi iko ndani ya folda yako ya nyumbani."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "{path} haiwezi kuunganishwa tena: ni, ina au iko ndani ya data au mipangilio ya Tureen yenyewe."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
+msgstr "Amri haziwezi kuendeshwa katika {path}: ni kubwa mno kukaguliwa kwa faili zilizounganishwa na faili za nje yake. Ruhusu folda ndogo zaidi."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "Amri haziwezi kuendeshwa katika {path}: ina faili zenye majina pia nje yake, katika sehemu nyingi mno kuzizuia zisibadilishwe. Ruhusu folda ndogo zaidi, au ondoa viungo."
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "Amri hazitengwi, kwa sababu kuzitenga kumezimwa. Kila amri huuliza kabla ya kuendeshwa, kwa kanuni zako."
 
 #: src/widgets/mcp_servers.py
 msgid "Connected"

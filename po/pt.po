@@ -1691,6 +1691,22 @@ msgid "The most time the agent may ask for one command."
 msgstr "O tempo máximo que o agente pode pedir para um comando."
 
 #: src/settings_registry.py
+msgid "Contain commands"
+msgstr "Isolar os comandos"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "Executar os comandos do agente num sandbox, onde só as suas pastas podem ser alteradas e a rede está desligada a menos que uma pasta a ligue. Desligado, cada comando pergunta antes de ser executado, segundo as suas regras."
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "Ocultar a pasta pessoal aos comandos"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "Os comandos no sandbox veem uma pasta pessoal vazia, exceto as pastas montadas de volta para as ferramentas de um projeto. Desligado, podem lê-la toda menos as pastas do próprio Tureen, incluindo as chaves e palavras-passe aí guardadas, e numa pasta com a rede ligada podem enviá-las para fora."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Ferramentas desligadas para os clientes MCP"
 
@@ -8070,6 +8086,69 @@ msgstr "Os comandos não podem ser isolados porque o sandbox não iniciou. O reg
 #: src/tools/contain.py
 msgid "Until then, each command asks before it runs, by your rules."
 msgstr "Até lá, cada comando pergunta antes de ser executado, segundo as suas regras."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "Com a rede ligada, os comandos nesta pasta também podem chegar a serviços deste computador e da rede local, entre eles um servidor de modelos."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "Os comandos não podem ser executados com {folder} entre as suas pastas: é, contém ou está dentro de {path}, que o sandbox mantém fora do seu alcance."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "Os comandos não podem ser executados com {folder} entre as suas pastas: é ou está dentro de uma pasta .git, que os comandos não podem alterar."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "Os comandos não podem ser executados com {folder} entre as suas pastas: contém {own}, os dados ou as definições do próprio Tureen, que um comando poderia tirar do esconderijo. Conceda uma pasta mais restrita ou torne esta só de leitura."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "Os comandos não podem ser executados com {folder} entre as suas pastas: contêm mais sockets do que o sandbox consegue cobrir."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "Os comandos não podem ser executados com {folder} entre as suas pastas: {path} não pode ser listada, por isso o que contém não pode ser verificado."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "Os comandos não podem ser executados: {path} já não é a pasta concedida, porque está uma ligação no seu lugar."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "{path} não pode ser montada de volta: indique um caminho completo, sem . nem .. e sem / no fim."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "{path} não pode ser montada de volta: uma pasta montada de volta para as ferramentas de um projeto fica dentro da sua pasta pessoal."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "{path} não pode ser montada de volta: é, contém ou está dentro dos dados ou das definições do próprio Tureen."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
+msgstr "Os comandos não podem ser executados em {path}: é demasiado grande para procurar ficheiros ligados a ficheiros de fora. Conceda uma pasta mais pequena."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "Os comandos não podem ser executados em {path}: contém ficheiros que também têm nomes fora dela, em demasiados sítios para impedir que sejam alterados. Conceda uma pasta mais pequena ou remova as ligações."
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "Os comandos não são isolados, porque o isolamento está desligado. Cada comando pergunta antes de ser executado, segundo as suas regras."
 
 #: src/widgets/mcp_servers.py
 msgid "Connected"

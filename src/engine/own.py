@@ -583,7 +583,11 @@ DEFS.update({
                        'environment': SERVER_VALUES, 'binds': FOLDER_BINDS, 'addedBy': {'enum': list(ADDED_BY)},
                        'addedRef': NULL_TEXT, 'addedAt': TIME}),
     'folders/list#params': _object({}),
-    'folders/list#result': _object({'folders': {'type': 'array', 'items': _ref('Folder')}}),
+    # `containment`: the mode commands are in, as the daemon's start-up check decided it (`tools.contain`), once known.
+    'Containment': _object({'mode': {'enum': ['contained', 'ask_by_rule', 'no_shell']}, 'cause': NULL_TEXT,
+                            'sentence': TEXT, 'landlock': COUNT}),
+    'folders/list#result': _object({'folders': {'type': 'array', 'items': _ref('Folder')}},
+                                   {'containment': _ref('Containment')}),
     # `homeConfirmed`: the user confirmed a second time that the home folder, or one that holds it, is granted.
     'folders/add#params': _object({'path': FOLDER_PATH}, {**FOLDER_GIVEN, 'homeConfirmed': FLAG}),
     'folders/add#result': _ref('Folder'),
@@ -884,6 +888,7 @@ class Part:
     recipe_store: Any
     server_store: Any
     folder_store: Any
+    containment: Any
     change_store: Any
     artifact_store: Any
     host_store: Any
