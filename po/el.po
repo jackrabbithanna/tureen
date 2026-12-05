@@ -8139,6 +8139,10 @@ msgid "A server reached over HTTP needs an address that begins with http:// or h
 msgstr "Ένας διακομιστής που προσεγγίζεται μέσω HTTP χρειάζεται διεύθυνση που αρχίζει με http:// ή https://."
 
 #: src/mcp_servers.py
+msgid "An address holds no control characters, and a port it names is a number from 1 to 65535."
+msgstr "Μια διεύθυνση δεν περιέχει χαρακτήρες ελέγχου, και η θύρα που ορίζει είναι αριθμός από 1 έως 65535."
+
+#: src/mcp_servers.py
 msgid "Each argument is text."
 msgstr "Κάθε όρισμα είναι κείμενο."
 
@@ -8266,6 +8270,93 @@ msgstr "Η λίστα εργαλείων του διακομιστή {name} ξε
 #, python-brace-format
 msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
 msgstr "Η λίστα εργαλείων του διακομιστή {name} έχει περισσότερες από {count} σελίδες· δεν έγινε δεκτή."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The request {method} to the server {name} was cancelled."
+msgstr "Το αίτημα {method} προς τον διακομιστή {name} ακυρώθηκε."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The value of the header {header} of the server {name} cannot be sent in a header; the server was not connected."
+msgstr "Η τιμή της κεφαλίδας {header} του διακομιστή {name} δεν μπορεί να σταλεί σε κεφαλίδα· ο διακομιστής δεν συνδέθηκε."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret header {header} of the server {name} could not be read; the server was not connected."
+msgstr "Η κλειδοθήκη είναι κλειδωμένη ή μη προσβάσιμη, οπότε η μυστική κεφαλίδα {header} του διακομιστή {name} δεν διαβάστηκε· ο διακομιστής δεν συνδέθηκε."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The secret header {header} of the server {name} is not in the keyring; the server was not connected."
+msgstr "Η μυστική κεφαλίδα {header} του διακομιστή {name} δεν βρίσκεται στην κλειδοθήκη· ο διακομιστής δεν συνδέθηκε."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session, and a new one could not be started."
+msgstr "Ο διακομιστής {name} ξέχασε τη συνεδρία του και δεν ήταν δυνατό να ξεκινήσει νέα."
+
+#: src/mcp/client_http.py
+msgid "no answer in time"
+msgstr "καμία απάντηση εγκαίρως"
+
+#: src/mcp/client_http.py
+msgid "a header could not be sent"
+msgstr "μια κεφαλίδα δεν μπόρεσε να σταλεί"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} did not answer at {address}: {reason}."
+msgstr "Ο διακομιστής {name} δεν απάντησε στη διεύθυνση {address}: {reason}."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
+msgstr "Ο διακομιστής {name} ζητά σύνδεση λογαριασμού (OAuth), κάτι που το Tureen δεν κάνει ακόμη."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
+msgstr "Ο διακομιστής {name} αρνήθηκε τη σύνδεση (HTTP 401): το διακριτικό του λείπει ή είναι λάθος."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused access (HTTP 403): its token is wrong or does not allow this."
+msgstr "Ο διακομιστής {name} αρνήθηκε την πρόσβαση (HTTP 403): το διακριτικό του είναι λάθος ή δεν το επιτρέπει."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "Nothing was found at the address {address} of the server {name} (HTTP 404)."
+msgstr "Δεν βρέθηκε τίποτα στη διεύθυνση {address} του διακομιστή {name} (HTTP 404)."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The answer of the server {name} to {method} dropped before it was complete."
+msgstr "Η απάντηση του διακομιστή {name} στο {method} διακόπηκε πριν ολοκληρωθεί."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} sent an answer larger than {size} MiB; it was not taken."
+msgstr "Ο διακομιστής {name} έστειλε απάντηση μεγαλύτερη από {size} MiB· δεν έγινε δεκτή."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The address of the server {name} cannot be used: it holds a control character, or a port that is not a number from 1 to 65535."
+msgstr "Η διεύθυνση του διακομιστή {name} δεν μπορεί να χρησιμοποιηθεί: περιέχει χαρακτήρα ελέγχου ή θύρα που δεν είναι αριθμός από 1 έως 65535."
+
+#: src/mcp/client_http.py
+msgid "the address holds a character an address cannot"
+msgstr "η διεύθυνση περιέχει χαρακτήρα που δεν μπορεί να έχει μια διεύθυνση"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session again."
+msgstr "Ο διακομιστής {name} ξέχασε ξανά τη συνεδρία του."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} redirected to {address} (HTTP {status}), and Tureen does not follow redirects."
+msgstr "Ο διακομιστής {name} ανακατεύθυνε στο {address} (HTTP {status}), και το Tureen δεν ακολουθεί ανακατευθύνσεις."
 
 #: src/engine/recipes.py
 msgid "There is no such recipe."

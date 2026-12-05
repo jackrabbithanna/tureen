@@ -8147,6 +8147,10 @@ msgid "A server reached over HTTP needs an address that begins with http:// or h
 msgstr "Ein über HTTP erreichter Server braucht eine Adresse, die mit http:// oder https:// beginnt."
 
 #: src/mcp_servers.py
+msgid "An address holds no control characters, and a port it names is a number from 1 to 65535."
+msgstr "Eine Adresse enthält keine Steuerzeichen, und ein Port, den sie nennt, ist eine Zahl von 1 bis 65535."
+
+#: src/mcp_servers.py
 msgid "Each argument is text."
 msgstr "Jedes Argument ist Text."
 
@@ -8274,6 +8278,93 @@ msgstr "Die Werkzeugliste des Servers {name} ist größer als {size} KiB; sie wu
 #, python-brace-format
 msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
 msgstr "Die Werkzeugliste des Servers {name} hat mehr als {count} Seiten; sie wurde nicht übernommen."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The request {method} to the server {name} was cancelled."
+msgstr "Die Anfrage {method} an den Server {name} wurde abgebrochen."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The value of the header {header} of the server {name} cannot be sent in a header; the server was not connected."
+msgstr "Der Wert des Headers {header} des Servers {name} kann nicht in einem Header gesendet werden; der Server wurde nicht verbunden."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret header {header} of the server {name} could not be read; the server was not connected."
+msgstr "Der Schlüsselbund ist gesperrt oder nicht erreichbar, daher konnte der geheime Header {header} des Servers {name} nicht gelesen werden; der Server wurde nicht verbunden."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The secret header {header} of the server {name} is not in the keyring; the server was not connected."
+msgstr "Der geheime Header {header} des Servers {name} ist nicht im Schlüsselbund; der Server wurde nicht verbunden."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session, and a new one could not be started."
+msgstr "Der Server {name} hat seine Sitzung vergessen, und eine neue konnte nicht begonnen werden."
+
+#: src/mcp/client_http.py
+msgid "no answer in time"
+msgstr "keine Antwort in der Zeit"
+
+#: src/mcp/client_http.py
+msgid "a header could not be sent"
+msgstr "ein Header konnte nicht gesendet werden"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} did not answer at {address}: {reason}."
+msgstr "Der Server {name} hat unter {address} nicht geantwortet: {reason}."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
+msgstr "Der Server {name} verlangt eine Anmeldung (OAuth), die Tureen noch nicht beherrscht."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
+msgstr "Der Server {name} hat die Verbindung abgelehnt (HTTP 401): sein Token fehlt oder ist falsch."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused access (HTTP 403): its token is wrong or does not allow this."
+msgstr "Der Server {name} hat den Zugriff verweigert (HTTP 403): sein Token ist falsch oder erlaubt dies nicht."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "Nothing was found at the address {address} of the server {name} (HTTP 404)."
+msgstr "Unter der Adresse {address} des Servers {name} wurde nichts gefunden (HTTP 404)."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The answer of the server {name} to {method} dropped before it was complete."
+msgstr "Die Antwort des Servers {name} auf {method} brach ab, bevor sie vollständig war."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} sent an answer larger than {size} MiB; it was not taken."
+msgstr "Der Server {name} hat eine Antwort größer als {size} MiB gesendet; sie wurde nicht übernommen."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The address of the server {name} cannot be used: it holds a control character, or a port that is not a number from 1 to 65535."
+msgstr "Die Adresse des Servers {name} kann nicht verwendet werden: Sie enthält ein Steuerzeichen oder einen Port, der keine Zahl von 1 bis 65535 ist."
+
+#: src/mcp/client_http.py
+msgid "the address holds a character an address cannot"
+msgstr "die Adresse enthält ein Zeichen, das eine Adresse nicht enthalten kann"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session again."
+msgstr "Der Server {name} hat seine Sitzung wieder vergessen."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} redirected to {address} (HTTP {status}), and Tureen does not follow redirects."
+msgstr "Der Server {name} hat nach {address} umgeleitet (HTTP {status}), und Tureen folgt keinen Umleitungen."
 
 #: src/engine/recipes.py
 msgid "There is no such recipe."

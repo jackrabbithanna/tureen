@@ -8100,6 +8100,10 @@ msgid "A server reached over HTTP needs an address that begins with http:// or h
 msgstr "Серверу, досяжному через HTTP, потрібна адреса, що починається з http:// або https://."
 
 #: src/mcp_servers.py
+msgid "An address holds no control characters, and a port it names is a number from 1 to 65535."
+msgstr "Адреса не містить керівних символів, а порт, який вона вказує, є числом від 1 до 65535."
+
+#: src/mcp_servers.py
 msgid "Each argument is text."
 msgstr "Кожен аргумент — це текст."
 
@@ -8227,6 +8231,93 @@ msgstr "Список інструментів сервера {name} більши
 #, python-brace-format
 msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
 msgstr "Список інструментів сервера {name} має понад {count} сторінок; його не прийнято."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The request {method} to the server {name} was cancelled."
+msgstr "Запит {method} до сервера {name} скасовано."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The value of the header {header} of the server {name} cannot be sent in a header; the server was not connected."
+msgstr "Значення заголовка {header} сервера {name} не можна надіслати в заголовку; сервер не під’єднано."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret header {header} of the server {name} could not be read; the server was not connected."
+msgstr "Сховище ключів заблоковане або недоступне, тому секретний заголовок {header} сервера {name} не вдалося прочитати; сервер не під’єднано."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The secret header {header} of the server {name} is not in the keyring; the server was not connected."
+msgstr "Секретного заголовка {header} сервера {name} немає у сховищі ключів; сервер не під’єднано."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session, and a new one could not be started."
+msgstr "Сервер {name} забув свій сеанс, а новий почати не вдалося."
+
+#: src/mcp/client_http.py
+msgid "no answer in time"
+msgstr "немає відповіді вчасно"
+
+#: src/mcp/client_http.py
+msgid "a header could not be sent"
+msgstr "не вдалося надіслати заголовок"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} did not answer at {address}: {reason}."
+msgstr "Сервер {name} не відповів за адресою {address}: {reason}."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
+msgstr "Сервер {name} просить увійти (OAuth), чого Tureen поки не вміє."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
+msgstr "Сервер {name} відхилив з’єднання (HTTP 401): його токен відсутній або хибний."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused access (HTTP 403): its token is wrong or does not allow this."
+msgstr "Сервер {name} відмовив у доступі (HTTP 403): його токен хибний або цього не дозволяє."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "Nothing was found at the address {address} of the server {name} (HTTP 404)."
+msgstr "За адресою {address} сервера {name} нічого не знайдено (HTTP 404)."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The answer of the server {name} to {method} dropped before it was complete."
+msgstr "Відповідь сервера {name} на {method} обірвалася, перш ніж була повною."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} sent an answer larger than {size} MiB; it was not taken."
+msgstr "Сервер {name} надіслав відповідь понад {size} МіБ; її не прийнято."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The address of the server {name} cannot be used: it holds a control character, or a port that is not a number from 1 to 65535."
+msgstr "Адресу сервера {name} не можна використати: вона містить керівний символ або порт, що не є числом від 1 до 65535."
+
+#: src/mcp/client_http.py
+msgid "the address holds a character an address cannot"
+msgstr "адреса містить символ, якого адреса не може містити"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session again."
+msgstr "Сервер {name} знову забув свій сеанс."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} redirected to {address} (HTTP {status}), and Tureen does not follow redirects."
+msgstr "Сервер {name} переспрямував на {address} (HTTP {status}), а Tureen не йде за переспрямуваннями."
 
 #: src/engine/recipes.py
 msgid "There is no such recipe."

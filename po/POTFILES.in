@@ -58,6 +58,7 @@ src/engine/sessions.py
 src/engine/tools.py
 src/export.py
 src/mcp/client.py
+src/mcp/client_http.py
 src/mcp/server.py
 src/mcp_servers.py
 src/sent_files.py

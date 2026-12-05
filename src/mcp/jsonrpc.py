@@ -184,7 +184,7 @@ class Requests:
     For a client (step 6): a request made with `progress` carries its id as its progress token, and `progressed`
     hands each `notifications/progress` for it to that function; `fail_all` takes every waiting request away as the
     connection drops, handing each its `failed` the one error that says so, and refuses with that error every request
-    made after it."""
+    made after it; `fail` fails one, as an HTTP refusal does."""
 
     def __init__(self) -> None:
         self._ids = itertools.count(1)
@@ -228,6 +228,20 @@ class Requests:
             if self._waiting.pop(request_id, None) is None:
                 return None
         return cancelled(request_id, reason)
+
+    def fail(self, request_id, error: BaseException) -> bool:
+        """Fail one waiting request with `error` (over HTTP, a refusal of its own); False for none waiting."""
+        with self._lock:
+            taker = self._waiting.pop(request_id, None)
+        if taker is None:
+            return False
+        if taker[1] is not None:
+            taker[1](error)
+        return True
+
+    def waits(self, request_id) -> bool:
+        with self._lock:
+            return request_id in self._waiting
 
     def fail_all(self, error: BaseException) -> int:
         """Fail every waiting request with `error`, and every one made from now on; how many were waiting."""

@@ -132,6 +132,14 @@ def _values(values, field: str, names: re.Pattern) -> dict:
     return dict(values)
 
 
+def _port_fits(parts) -> bool:
+    try:
+        port = parts.port
+    except ValueError:
+        return False
+    return port is None or 1 <= port <= 65535
+
+
 def check(server: dict) -> dict:
     """A server's fields as a row keeps them, every one of `FIELDS` filled (`DEFAULTS` for those not given), checked
     against one another and against the table's own check: ServerRefused, in words, for the first that does not
@@ -154,10 +162,16 @@ def check(server: dict) -> dict:
             raise ServerRefused(_('A server started over stdio needs a command.'), 'command')
     else:
         url = made['url']
-        parts = urlsplit(url) if isinstance(url, str) and not any(c.isspace() for c in url) else None
+        try:
+            parts = urlsplit(url) if isinstance(url, str) and not any(c.isspace() for c in url) else None
+        except ValueError:  # a bracket not closed
+            parts = None
         if parts is None or parts.scheme not in ('http', 'https') or not parts.hostname:
             raise ServerRefused(_('A server reached over HTTP needs an address that begins with http:// or '
                                   'https://.'), 'url')
+        if any(ord(character) < 32 or ord(character) == 127 for character in url) or not _port_fits(parts):
+            raise ServerRefused(_('An address holds no control characters, and a port it names is a number from 1 '
+                                  'to 65535.'), 'url')
     arguments = made['arguments']
     if not isinstance(arguments, list) or not all(isinstance(word, str) and '\0' not in word for word in arguments):
         raise ServerRefused(_('Each argument is text.'), 'arguments')

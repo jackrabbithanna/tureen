@@ -8063,6 +8063,10 @@ msgid "A server reached over HTTP needs an address that begins with http:// or h
 msgstr "HTTP üzerinden erişilen bir sunucunun http:// ya da https:// ile başlayan bir adrese ihtiyacı var."
 
 #: src/mcp_servers.py
+msgid "An address holds no control characters, and a port it names is a number from 1 to 65535."
+msgstr "Bir adres denetim karakteri içermez ve belirttiği bağlantı noktası 1 ile 65535 arasında bir sayıdır."
+
+#: src/mcp_servers.py
 msgid "Each argument is text."
 msgstr "Her argüman metindir."
 
@@ -8190,6 +8194,93 @@ msgstr "{name} sunucusunun araç listesi {size} KiB’tan büyük; alınmadı."
 #, python-brace-format
 msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
 msgstr "{name} sunucusunun araç listesi {count} sayfadan fazla; alınmadı."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The request {method} to the server {name} was cancelled."
+msgstr "{name} sunucusuna yapılan {method} isteği iptal edildi."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The value of the header {header} of the server {name} cannot be sent in a header; the server was not connected."
+msgstr "{name} sunucusunun {header} başlığının değeri bir başlıkta gönderilemez; sunucuya bağlanılmadı."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret header {header} of the server {name} could not be read; the server was not connected."
+msgstr "Anahtarlık kilitli ya da erişilemiyor; bu yüzden {name} sunucusunun gizli başlığı {header} okunamadı ve sunucuya bağlanılmadı."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The secret header {header} of the server {name} is not in the keyring; the server was not connected."
+msgstr "{name} sunucusunun gizli başlığı {header} anahtarlıkta yok; sunucuya bağlanılmadı."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session, and a new one could not be started."
+msgstr "{name} sunucusu oturumunu unuttu ve yeni bir oturum başlatılamadı."
+
+#: src/mcp/client_http.py
+msgid "no answer in time"
+msgstr "zamanında yanıt yok"
+
+#: src/mcp/client_http.py
+msgid "a header could not be sent"
+msgstr "bir başlık gönderilemedi"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} did not answer at {address}: {reason}."
+msgstr "{name} sunucusu {address} adresinde yanıt vermedi: {reason}."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
+msgstr "{name} sunucusu oturum açılmasını (OAuth) istiyor; Tureen bunu henüz yapmıyor."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
+msgstr "{name} sunucusu bağlantıyı reddetti (HTTP 401): belirteci eksik ya da yanlış."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused access (HTTP 403): its token is wrong or does not allow this."
+msgstr "{name} sunucusu erişimi reddetti (HTTP 403): belirteci yanlış ya da buna izin vermiyor."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "Nothing was found at the address {address} of the server {name} (HTTP 404)."
+msgstr "{name} sunucusunun {address} adresinde hiçbir şey bulunamadı (HTTP 404)."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The answer of the server {name} to {method} dropped before it was complete."
+msgstr "{name} sunucusunun {method} yanıtı tamamlanmadan kesildi."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} sent an answer larger than {size} MiB; it was not taken."
+msgstr "{name} sunucusu {size} MiB’tan büyük bir yanıt gönderdi; alınmadı."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The address of the server {name} cannot be used: it holds a control character, or a port that is not a number from 1 to 65535."
+msgstr "{name} sunucusunun adresi kullanılamaz: bir denetim karakteri ya da 1 ile 65535 arasında bir sayı olmayan bir bağlantı noktası içeriyor."
+
+#: src/mcp/client_http.py
+msgid "the address holds a character an address cannot"
+msgstr "adres, bir adresin içeremeyeceği bir karakter içeriyor"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session again."
+msgstr "{name} sunucusu oturumunu yine unuttu."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} redirected to {address} (HTTP {status}), and Tureen does not follow redirects."
+msgstr "{name} sunucusu {address} adresine yönlendirdi (HTTP {status}); Tureen yönlendirmeleri izlemez."
 
 #: src/engine/recipes.py
 msgid "There is no such recipe."

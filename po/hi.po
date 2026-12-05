@@ -8044,6 +8044,10 @@ msgid "A server reached over HTTP needs an address that begins with http:// or h
 msgstr "HTTP से पहुँचे जाने वाले सर्वर को http:// या https:// से शुरू होने वाला पता चाहिए।"
 
 #: src/mcp_servers.py
+msgid "An address holds no control characters, and a port it names is a number from 1 to 65535."
+msgstr "पते में कोई नियंत्रण वर्ण नहीं होता, और उसमें दिया गया पोर्ट 1 से 65535 तक की संख्या होता है।"
+
+#: src/mcp_servers.py
 msgid "Each argument is text."
 msgstr "हर आर्ग्युमेंट पाठ है।"
 
@@ -8171,6 +8175,93 @@ msgstr "सर्वर {name} की टूल सूची {size} KiB से �
 #, python-brace-format
 msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
 msgstr "सर्वर {name} की टूल सूची में {count} से अधिक पृष्ठ हैं; इसे नहीं लिया गया।"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The request {method} to the server {name} was cancelled."
+msgstr "सर्वर {name} को भेजा गया अनुरोध {method} रद्द कर दिया गया।"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The value of the header {header} of the server {name} cannot be sent in a header; the server was not connected."
+msgstr "सर्वर {name} के हेडर {header} का मान हेडर में नहीं भेजा जा सकता; सर्वर से कनेक्ट नहीं किया गया।"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret header {header} of the server {name} could not be read; the server was not connected."
+msgstr "कीरिंग लॉक है या उस तक पहुँचा नहीं जा सका, इसलिए सर्वर {name} का गुप्त हेडर {header} पढ़ा नहीं जा सका; सर्वर से कनेक्ट नहीं किया गया।"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The secret header {header} of the server {name} is not in the keyring; the server was not connected."
+msgstr "सर्वर {name} का गुप्त हेडर {header} कीरिंग में नहीं है; सर्वर से कनेक्ट नहीं किया गया।"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session, and a new one could not be started."
+msgstr "सर्वर {name} अपना सत्र भूल गया, और नया सत्र शुरू नहीं किया जा सका।"
+
+#: src/mcp/client_http.py
+msgid "no answer in time"
+msgstr "समय पर कोई उत्तर नहीं"
+
+#: src/mcp/client_http.py
+msgid "a header could not be sent"
+msgstr "एक हेडर भेजा नहीं जा सका"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} did not answer at {address}: {reason}."
+msgstr "सर्वर {name} ने {address} पर उत्तर नहीं दिया: {reason}।"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
+msgstr "सर्वर {name} साइन इन (OAuth) माँगता है, जो Tureen अभी नहीं करता।"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
+msgstr "सर्वर {name} ने कनेक्शन अस्वीकार किया (HTTP 401): उसका टोकन नहीं है या गलत है।"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused access (HTTP 403): its token is wrong or does not allow this."
+msgstr "सर्वर {name} ने पहुँच अस्वीकार की (HTTP 403): उसका टोकन गलत है या इसकी अनुमति नहीं देता।"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "Nothing was found at the address {address} of the server {name} (HTTP 404)."
+msgstr "सर्वर {name} के पते {address} पर कुछ नहीं मिला (HTTP 404)।"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The answer of the server {name} to {method} dropped before it was complete."
+msgstr "सर्वर {name} का {method} का उत्तर पूरा होने से पहले टूट गया।"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} sent an answer larger than {size} MiB; it was not taken."
+msgstr "सर्वर {name} ने {size} MiB से बड़ा उत्तर भेजा; उसे लिया नहीं गया।"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The address of the server {name} cannot be used: it holds a control character, or a port that is not a number from 1 to 65535."
+msgstr "सर्वर {name} का पता उपयोग नहीं किया जा सकता: इसमें कोई नियंत्रण वर्ण है, या ऐसा पोर्ट है जो 1 से 65535 तक की संख्या नहीं है।"
+
+#: src/mcp/client_http.py
+msgid "the address holds a character an address cannot"
+msgstr "पते में ऐसा वर्ण है जो पते में नहीं हो सकता"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session again."
+msgstr "सर्वर {name} फिर से अपना सत्र भूल गया।"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} redirected to {address} (HTTP {status}), and Tureen does not follow redirects."
+msgstr "सर्वर {name} ने {address} पर पुनर्निर्देशित किया (HTTP {status}), और Tureen पुनर्निर्देशनों का पालन नहीं करता।"
 
 #: src/engine/recipes.py
 msgid "There is no such recipe."

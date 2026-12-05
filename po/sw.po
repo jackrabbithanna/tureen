@@ -8102,6 +8102,10 @@ msgid "A server reached over HTTP needs an address that begins with http:// or h
 msgstr "Seva inayofikiwa kupitia HTTP inahitaji anwani inayoanza na http:// au https://."
 
 #: src/mcp_servers.py
+msgid "An address holds no control characters, and a port it names is a number from 1 to 65535."
+msgstr "Anwani haina herufi za udhibiti, na mlango inaoutaja ni namba kutoka 1 hadi 65535."
+
+#: src/mcp_servers.py
 msgid "Each argument is text."
 msgstr "Kila hoja ni maandishi."
 
@@ -8229,6 +8233,93 @@ msgstr "Orodha ya zana za seva {name} ni kubwa kuliko KiB {size}; haikuchukuliwa
 #, python-brace-format
 msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
 msgstr "Orodha ya zana za seva {name} ina kurasa zaidi ya {count}; haikuchukuliwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The request {method} to the server {name} was cancelled."
+msgstr "Ombi {method} kwa seva {name} lilighairiwa."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The value of the header {header} of the server {name} cannot be sent in a header; the server was not connected."
+msgstr "Thamani ya kichwa {header} cha seva {name} haiwezi kutumwa kwenye kichwa; seva haikuunganishwa."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret header {header} of the server {name} could not be read; the server was not connected."
+msgstr "Kifunga-funguo kimefungwa au hakifikiki, kwa hivyo kichwa cha siri {header} cha seva {name} hakikuweza kusomwa; seva haikuunganishwa."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The secret header {header} of the server {name} is not in the keyring; the server was not connected."
+msgstr "Kichwa cha siri {header} cha seva {name} hakimo kwenye kifunga-funguo; seva haikuunganishwa."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session, and a new one could not be started."
+msgstr "Seva {name} ilisahau kipindi chake, na kipya hakikuweza kuanzishwa."
+
+#: src/mcp/client_http.py
+msgid "no answer in time"
+msgstr "hakuna jibu kwa wakati"
+
+#: src/mcp/client_http.py
+msgid "a header could not be sent"
+msgstr "kichwa hakikuweza kutumwa"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} did not answer at {address}: {reason}."
+msgstr "Seva {name} haikujibu kwenye {address}: {reason}."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
+msgstr "Seva {name} inaomba kuingia (OAuth), jambo ambalo Tureen bado haifanyi."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
+msgstr "Seva {name} ilikataa muunganisho (HTTP 401): tokeni yake haipo au si sahihi."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused access (HTTP 403): its token is wrong or does not allow this."
+msgstr "Seva {name} ilikataa ufikiaji (HTTP 403): tokeni yake si sahihi au hairuhusu hili."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "Nothing was found at the address {address} of the server {name} (HTTP 404)."
+msgstr "Hakuna kilichopatikana kwenye anwani {address} ya seva {name} (HTTP 404)."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The answer of the server {name} to {method} dropped before it was complete."
+msgstr "Jibu la seva {name} kwa {method} lilikatika kabla halijakamilika."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} sent an answer larger than {size} MiB; it was not taken."
+msgstr "Seva {name} ilituma jibu kubwa kuliko MiB {size}; halikuchukuliwa."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The address of the server {name} cannot be used: it holds a control character, or a port that is not a number from 1 to 65535."
+msgstr "Anwani ya seva {name} haiwezi kutumika: ina herufi ya udhibiti, au mlango ambao si namba kutoka 1 hadi 65535."
+
+#: src/mcp/client_http.py
+msgid "the address holds a character an address cannot"
+msgstr "anwani ina herufi ambayo anwani haiwezi kuwa nayo"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session again."
+msgstr "Seva {name} ilisahau kipindi chake tena."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} redirected to {address} (HTTP {status}), and Tureen does not follow redirects."
+msgstr "Seva {name} ilielekeza upya kwenda {address} (HTTP {status}), na Tureen haifuati maelekezo upya."
 
 #: src/engine/recipes.py
 msgid "There is no such recipe."

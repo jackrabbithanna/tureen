@@ -7892,6 +7892,10 @@ msgid "A server reached over HTTP needs an address that begins with http:// or h
 msgstr "通过 HTTP 访问的服务器需要以 http:// 或 https:// 开头的地址。"
 
 #: src/mcp_servers.py
+msgid "An address holds no control characters, and a port it names is a number from 1 to 65535."
+msgstr "地址不含控制字符，且其指定的端口是 1 到 65535 之间的数字。"
+
+#: src/mcp_servers.py
 msgid "Each argument is text."
 msgstr "每个参数都是文本。"
 
@@ -8019,6 +8023,93 @@ msgstr "服务器 {name} 的工具列表超过 {size} KiB；未予采用。"
 #, python-brace-format
 msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
 msgstr "服务器 {name} 的工具列表超过 {count} 页；未予采用。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The request {method} to the server {name} was cancelled."
+msgstr "发往服务器 {name} 的请求 {method} 已取消。"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The value of the header {header} of the server {name} cannot be sent in a header; the server was not connected."
+msgstr "服务器 {name} 的标头 {header} 的值无法在标头中发送；未连接服务器。"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret header {header} of the server {name} could not be read; the server was not connected."
+msgstr "密钥环已锁定或无法访问，因此无法读取服务器 {name} 的秘密标头 {header}；未连接服务器。"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The secret header {header} of the server {name} is not in the keyring; the server was not connected."
+msgstr "服务器 {name} 的秘密标头 {header} 不在密钥环中；未连接服务器。"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session, and a new one could not be started."
+msgstr "服务器 {name} 忘记了它的会话，且无法开始新的会话。"
+
+#: src/mcp/client_http.py
+msgid "no answer in time"
+msgstr "未及时应答"
+
+#: src/mcp/client_http.py
+msgid "a header could not be sent"
+msgstr "无法发送标头"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} did not answer at {address}: {reason}."
+msgstr "服务器 {name} 在 {address} 未应答：{reason}。"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
+msgstr "服务器 {name} 要求登录（OAuth），Tureen 尚不支持。"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
+msgstr "服务器 {name} 拒绝了连接（HTTP 401）：其令牌缺失或错误。"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused access (HTTP 403): its token is wrong or does not allow this."
+msgstr "服务器 {name} 拒绝了访问（HTTP 403）：其令牌错误或不允许此操作。"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "Nothing was found at the address {address} of the server {name} (HTTP 404)."
+msgstr "在服务器 {name} 的地址 {address} 未找到任何内容（HTTP 404）。"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The answer of the server {name} to {method} dropped before it was complete."
+msgstr "服务器 {name} 对 {method} 的应答在完成前中断了。"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} sent an answer larger than {size} MiB; it was not taken."
+msgstr "服务器 {name} 发送了大于 {size} MiB 的应答；未接受。"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The address of the server {name} cannot be used: it holds a control character, or a port that is not a number from 1 to 65535."
+msgstr "服务器 {name} 的地址无法使用：其中含有控制字符，或端口不是 1 到 65535 之间的数字。"
+
+#: src/mcp/client_http.py
+msgid "the address holds a character an address cannot"
+msgstr "地址中含有地址不能包含的字符"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session again."
+msgstr "服务器 {name} 又忘记了它的会话。"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} redirected to {address} (HTTP {status}), and Tureen does not follow redirects."
+msgstr "服务器 {name} 重定向到 {address}（HTTP {status}），Tureen 不跟随重定向。"
 
 #: src/engine/recipes.py
 msgid "There is no such recipe."
