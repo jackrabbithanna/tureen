@@ -5,7 +5,9 @@ Any client may list and read; only a window that is not marked may add, change o
 secret value crosses once, inwards: `{"secret": "<value>"}` in a server's `environment` or `headers` keeps it in the
 keyring (`credentials`), and `{"secret": true}` in a change keeps the one kept. The row, every answer and every
 refusal hold only `{"secret": true}` in its place (`own.SECRET`), and nothing here logs one. The keyring is asked on
-the calling thread, as the host calls ask it, and only for a server that has a secret.
+the calling thread, as the host calls ask it, and only for a server that has a secret. A server a window imported
+from a file (WP-157, `servers/add` with `importedFrom`, the file's name and never its path) arrives off, added by
+`import`; the file is read and written by the window alone (`mcp_import`).
 
 Changing a server's command, arguments or address removes its rules and what it had earned (S21, `mcp_servers`):
 `servers/update` says so in `reset`. A server switched off or removed, or changed in how it is reached (a secret value
@@ -291,9 +293,13 @@ class ServerCalls(own.Part):
     # Writing: the keyring on the calling thread, as it may ask to be unlocked; the row on the writer.
 
     def add_server(self, params: Any) -> dict:
-        """`servers/add`: keep a new server, its secret values in the keyring; the server."""
+        """`servers/add`: keep a new server, its secret values in the keyring; the server. With `importedFrom` (a
+        file's name), it is kept off, added by `import` with that name (WP-157)."""
         params = own.params('servers/add', self._in(params))
         fields, given = self._secrets_given(params, None)
+        imported = params.get('importedFrom')
+        if imported is not None:
+            fields['is_enabled'] = False
         try:
             made = self.server_store.check(fields)
         except ServerRefused as exc:
@@ -303,7 +309,9 @@ class ServerCalls(own.Part):
         server_id = str(uuid.uuid4())
         self._keep_secrets(server_id, given)
         try:
-            row = self.write(lambda: self.server_store.add(fields, server_id))
+            row = self.write(lambda: self.server_store.add(fields, server_id,
+                                                           added_by='preferences' if imported is None else 'import',
+                                                           added_ref=imported))
         except ServerRefused as exc:
             self._drop_secrets(server_id, given)
             raise _refused(exc) from None

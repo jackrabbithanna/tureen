@@ -533,8 +533,13 @@ DEFS.update({
     'servers/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
     'servers/get#result': {'oneOf': [{'type': 'null'}, _object(
         {**SERVER, 'tools': {'type': 'array', 'items': _ref('ServerTool')}})]},
+    # `importedFrom`: the name of the file a window imported the server from (WP-157), not a path; the server is
+    # then kept off, added by `import`.
     'servers/add#params': _object({'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}},
-                                  {name: value for name, value in SERVER_GIVEN.items() if name not in ('name', 'transport')}),
+                                  {**{name: value for name, value in SERVER_GIVEN.items()
+                                      if name not in ('name', 'transport')},
+                                   'importedFrom': {'type': 'string', 'minLength': 1, 'maxLength': 255,
+                                                    'pattern': '^[^/]+$'}}),
     'servers/add#result': _ref('Server'),
     'servers/update#params': {**_object({'id': ID}, SERVER_GIVEN), 'minProperties': 2},
     'servers/update#result': _object({'server': _ref('Server'), 'reset': FLAG}),

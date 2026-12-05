@@ -7770,9 +7770,123 @@ msgstr "Le serveur ne propose aucun outil."
 msgid "Add Server"
 msgstr "Ajouter un serveur"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/mcp_import.py
 msgid "Off: the Flatpak does not start servers over stdio."
 msgstr "Désactivé : le Flatpak ne démarre pas de serveurs par stdio."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a list of servers."
+msgstr "Ce fichier dépasse {0} Kio : il ne peut pas être une liste de serveurs."
+
+#: src/mcp_import.py
+msgid "This file lists no MCP servers: Tureen reads mcpServers (Claude Desktop, Claude Code), servers (VS Code) and extensions (goose)."
+msgstr "Ce fichier ne liste aucun serveur MCP : Tureen lit mcpServers (Claude Desktop, Claude Code), servers (VS Code) et extensions (goose)."
+
+#: src/mcp_import.py
+msgid "This entry is not a server’s settings."
+msgstr "Cette entrée n’est pas la configuration d’un serveur."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Imported as {0}: its own name is taken, or is not one Tureen can use."
+msgstr "Importé sous le nom {0} : son propre nom est pris, ou n’est pas un nom utilisable par Tureen."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is neither JSON nor YAML as goose writes it: line {0}."
+msgstr "Ce fichier n’est ni du JSON ni du YAML tel que goose l’écrit : ligne {0}."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its {0} could not be read."
+msgstr "Son champ {0} n’a pas pu être lu."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "{0} names a variable of the program that wrote this file, which Tureen does not fill: edit it before turning the server on."
+msgstr "{0} nomme une variable du programme qui a écrit ce fichier, que Tureen ne remplit pas : modifiez-le avant d’activer le serveur."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The secret value of {0} was not in the file: enter it in the server’s editor."
+msgstr "La valeur secrète de {0} n’était pas dans le fichier : saisissez-la dans l’éditeur du serveur."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "VS Code asks for the value of {0} as the server starts; Tureen cannot, so it was left out: enter it in the server’s editor."
+msgstr "VS Code demande la valeur de {0} au démarrage du serveur ; Tureen ne le peut pas, elle a donc été omise : saisissez-la dans l’éditeur du serveur."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The value of {0} names a variable of the program that wrote this file, which Tureen does not fill, so it was left out: enter it in the server’s editor."
+msgstr "La valeur de {0} nomme une variable du programme qui a écrit ce fichier, que Tureen ne remplit pas, elle a donc été omise : saisissez-la dans l’éditeur du serveur."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Not read, as Tureen has no such setting: {0}."
+msgstr "Non lu, car Tureen n’a pas ce réglage : {0}."
+
+#: src/mcp_import.py
+msgid "It uses HTTP with server-sent events, an older transport Tureen does not speak; it is kept as an HTTP server: test it before turning it on."
+msgstr "Il utilise HTTP avec des événements envoyés par le serveur, un ancien transport que Tureen ne parle pas ; il est conservé comme serveur HTTP : testez-le avant de l’activer."
+
+#: src/mcp_import.py
+msgid "It has neither a command nor an address."
+msgstr "Il n’a ni commande ni adresse."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its type {0} is not one Tureen can use."
+msgstr "Son type {0} n’est pas utilisable par Tureen."
+
+#: src/mcp_import.py
+msgid "This is one of goose’s own extensions, which only goose runs."
+msgstr "C’est l’une des extensions propres à goose, que seul goose exécute."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "goose keeps {0} in its own keyring, so the file does not hold it: enter it in the server’s editor."
+msgstr "goose conserve {0} dans son propre trousseau, le fichier ne le contient donc pas : saisissez-le dans l’éditeur du serveur."
+
+#: src/widgets/mcp_servers.py
+msgid "Import Servers"
+msgstr "Importer des serveurs"
+
+#: src/widgets/mcp_servers.py
+msgid "Export Servers"
+msgstr "Exporter les serveurs"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Servers imported: {0}"
+msgstr "Serveurs importés : {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{0} was not imported: {1}"
+msgstr "{0} n’a pas été importé : {1}"
+
+#: src/widgets/mcp_servers.py
+msgid "Servers exported, their secret values left out."
+msgstr "Serveurs exportés, sans leurs valeurs secrètes."
+
+#: src/widgets/mcp_servers.py
+msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
+msgstr "Chaque serveur arrive désactivé, sans outil accepté : testez-le, puis enregistrez-le, pour accepter ses outils."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Import {0}"
+msgstr "Importer {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Looks like a secret: kept in the keyring and never shown again. Off, it is kept as plain text."
+msgstr "Ressemble à un secret : conservé dans le trousseau et jamais réaffiché. Désactivé, il est conservé en texte brut."
+
+#: src/widgets/mcp_servers.py
+msgid "Cannot Be Imported"
+msgstr "Ne peut pas être importé"
 
 #: src/widgets/mcp_servers.py
 msgid "Show Log"
@@ -8940,16 +9054,16 @@ msgid "The role {0} has no model. Choose one here, or the run asks for one when 
 msgstr "Le rôle {0} n’a pas de modèle. Choisissez-en un ici, sinon l’exécution en demandera un quand elle en aura besoin."
 
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not JSON."
 msgstr "Ce fichier n’est pas du JSON."
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 #, python-brace-format
 msgid "This file is not JSON: line {0}, column {1}."
 msgstr "Ce fichier n’est pas du JSON : ligne {0}, colonne {1}."
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not text in UTF-8."
 msgstr "Ce fichier n’est pas du texte en UTF-8."
 

@@ -4,7 +4,10 @@ tested and saved, its tools listed and accepted; a changed description shown bes
 a failed start in words; a secret hidden once saved; the warning before a change of command removes what the server
 earned (S21); the Flatpak's words, with the sandbox check faked; a test cancelled; the log read from a row; a tool
 switched off kept off by Accept All and by a saved test; a marked tool turned on by its switch; a server removed, and
-one that offers no tools; and a connection that drops by itself shown failed with no other change.
+one that offers no tools; and a connection that drops by itself shown failed with no other change. Import and export
+(WP-157): what a file holds shown to confirm, each value that looks secret offered as secret, what cannot be read or is
+refused said by its name while the rest arrive, off; an entry left out; a file that cannot be read; the export with
+no secret value, read back in as the same servers; in the Flatpak a stdio entry kept, off.
 
 Every wait is for what it asserts, and generous where a slow machine must start Python. Every server ends by itself at
 its script's `life`; the tests end their connections and look at the end that no process of theirs is left."""
@@ -20,7 +23,7 @@ from unittest.mock import patch
 from gi.repository import Adw, Gdk, Gtk
 
 from host_kit import MemoryKeys, with_engine
-from src import drafts, flatpak
+from src import drafts, flatpak, mcp_import
 from src.app_context import AppContext
 from src.mcp import client
 from src.preferences import PreferencesDialog
@@ -156,6 +159,12 @@ class ServersPageCase(unittest.TestCase):
 
     def registered(self) -> list:
         return sorted(name for name in self.context.tools.names() if '__' in name)
+
+    @staticmethod
+    def group_of(view, source) -> Adw.PreferencesGroup:
+        """The group an import's dialog shows an entry of the file in."""
+        return next(name.get_ancestor(Adw.PreferencesGroup) for entry, _switch, name, _secrets in view.choices
+                    if entry.source == source)
 
 
 class ServersPageTests(ServersPageCase):
@@ -427,6 +436,109 @@ class FlatpakTests(ServersPageCase):
                    and self.subtitle(server['id']).startswith('Off: the Flatpak'))
         self.assertFalse(self.page.switches[server['id']].get_sensitive())
         self.assertEqual(self.holder.made, [])  # nothing was started
+
+    def test_an_imported_stdio_server_is_kept_off(self):
+        view = self.page.offer_import(json.dumps(IMPORTED).encode('utf-8'), 'claude_desktop_config.json')
+        pump_until(lambda: view.dialog.get_mapped())
+        self.assertIn('Off: the Flatpak does not start servers over stdio.',
+                      self.group_of(view, 'weather').get_description())
+        view.import_button.emit('clicked')
+        pump_until(lambda: self.page.outcome.get_visible() and self.store.named('weather') is not None, timeout=WAIT)
+        server = self.store.named('weather')
+        self.assertEqual((server['is_enabled'], server['added_by']), (False, 'import'))
+        pump_until(lambda: server['id'] in self.page.rows)
+        self.assertFalse(self.page.switches[server['id']].get_sensitive())
+        self.assertEqual(self.holder.made, [])
+
+
+# A file as Claude Code writes it, made up for the tests: a server over HTTP with a secret header, one over stdio with
+# a value that looks secret, one whose working folder the engine refuses, and one that cannot be read.
+IMPORTED = {'mcpServers': {
+    'tracker': {'type': 'http', 'url': 'https://tracker.example/mcp',
+                'headers': {'Authorization': 'Bearer page-7a1c', 'X-Team': 'blue'}},
+    'weather': {'command': 'weather-mcp', 'args': ['--units', 'metric'], 'env': {'WEATHER_API_KEY': 'wk-page-5'}},
+    'relative': {'command': 'relative-mcp', 'cwd': 'not/absolute'},
+    'socket': {'type': 'ws', 'url': 'ws://localhost:9000'},
+}}
+
+
+class ImportExportTests(ServersPageCase):
+    """Import (WP-157): what a file holds shown for the person to confirm, each value that looks secret offered as
+    secret, and what cannot be read or is refused said by its name while the rest arrive; export of the list with no
+    secret value."""
+
+    def test_import_offers_secrets_to_confirm_and_says_what_did_not_arrive(self):
+        taken = self.engine.add_server({'name': 'tracker', 'transport': 'http', 'url': 'https://other.example/mcp'})
+        pump_until(lambda: taken['id'] in self.page.rows)
+        view = self.page.offer_import(json.dumps(IMPORTED).encode('utf-8'), 'mcp.json')
+        pump_until(lambda: view.dialog.get_mapped())
+        found = {entry.source: (name.get_text(), sorted(secrets)) for entry, _switch, name, secrets in view.choices}
+        self.assertEqual(found, {'tracker': ('tracker-2', [('headers', 'Authorization')]),
+                                 'weather': ('weather', [('environment', 'WEATHER_API_KEY')]),
+                                 'relative': ('relative', [])})
+        self.assertEqual(self.group_of(view, 'tracker').get_description(),
+                         'Imported as tracker-2: its own name is taken, or is not one Tureen can use.')
+        choices = {entry.source: (switch, name, secrets) for entry, switch, name, secrets in view.choices}
+        self.assertTrue(all(row.get_active() for _switch, _name, secrets in choices.values()
+                            for row in secrets.values()))
+        # The person keeps the weather key as plain text, renames the tracker, and confirms.
+        choices['weather'][2][('environment', 'WEATHER_API_KEY')].set_active(False)
+        choices['tracker'][1].set_text('tracker-work')
+        view.import_button.emit('clicked')
+        pump_until(lambda: self.page.import_view is None and self.page.outcome.get_visible()
+                   and self.store.named('weather') is not None, timeout=WAIT)
+        self.assertEqual(self.page.outcome.get_text().split('\n'), [
+            'Servers imported: 2',
+            'socket was not imported: Its type ws is not one Tureen can use.',
+            'relative was not imported: The working folder is a full path, beginning with /.'])
+        tracker, weather = self.store.named('tracker-work'), self.store.named('weather')
+        self.assertEqual((tracker['headers'], tracker['is_enabled'], tracker['added_by'], tracker['added_ref']),
+                         ({'Authorization': {'secret': True}, 'X-Team': 'blue'}, False, 'import', 'mcp.json'))
+        self.assertEqual(self.keys.server_secrets, {(tracker['id'], 'headers', 'Authorization'): 'Bearer page-7a1c'})
+        self.assertEqual((weather['environment'], weather['arguments'], weather['is_enabled']),
+                         ({'WEATHER_API_KEY': 'wk-page-5'}, ['--units', 'metric'], False))
+        self.assertEqual(self.store.tool_list(tracker['id']), [])
+        pump_until(lambda: tracker['id'] in self.page.rows and weather['id'] in self.page.rows)
+        self.assertEqual(self.subtitle(tracker['id']).split('\n')[0], 'Off')
+        self.assertIsNone(self.store.named('relative'))
+
+    def test_an_entry_left_out_does_not_arrive_and_a_file_that_cannot_be_read_is_said(self):
+        view = self.page.offer_import(json.dumps(IMPORTED).encode('utf-8'), 'mcp.json')
+        pump_until(lambda: view.dialog.get_mapped())
+        for entry, switch, _name, _secrets in view.choices:
+            switch.set_active(entry.source == 'weather')
+        view.import_button.emit('clicked')
+        pump_until(lambda: self.page.outcome.get_visible() and self.store.named('weather') is not None, timeout=WAIT)
+        self.assertEqual([server['name'] for server in self.store.servers()], ['weather'])
+        self.assertEqual(self.page.outcome.get_text().split('\n')[0], 'Servers imported: 1')
+        self.assertIsNone(self.page.offer_import(b'{"mcpServers": ', 'broken.json'))
+        self.assertEqual(self.page.notice.get_text(), 'This file is not JSON: line 1, column 16.')
+        self.assertTrue(self.page.notice.get_visible())
+
+    def test_export_leaves_secrets_out_and_reads_back_in_as_the_same_servers(self):
+        self.engine.add_server({'name': 'tracker', 'transport': 'http', 'url': 'https://tracker.example/mcp',
+                                'headers': {'Authorization': {'secret': 'Bearer export-3f'}, 'X-Team': 'blue'}})
+        self.engine.add_server({'name': 'notes', 'transport': 'stdio', 'command': 'notes-server',
+                                'arguments': ['--root', '/srv'], 'environment': {'NOTES_MODE': 'read'}})
+        pump_until(lambda: len(self.page.servers) == 2 and self.page.export_row.get_sensitive())
+        written: list = []
+        self.page.export(written.append)
+        pump_until(lambda: written)
+        self.assertNotIn('Bearer export-3f', written[0])
+        self.assertEqual(json.loads(written[0]), {'mcpServers': {
+            'notes': {'command': 'notes-server', 'args': ['--root', '/srv'], 'env': {'NOTES_MODE': 'read'}},
+            'tracker': {'type': 'http', 'url': 'https://tracker.example/mcp',
+                        'headers': {'Authorization': mcp_import.SECRET_PLACEHOLDER, 'X-Team': 'blue'}}}})
+        self.page.exported()
+        self.assertEqual(self.page.outcome.get_text(), 'Servers exported, their secret values left out.')
+        entries, unread = mcp_import.read(written[0].encode('utf-8'))
+        self.assertEqual(unread, [])
+        self.assertEqual({entry.name: entry.fields for entry in entries}, {
+            'notes': {'transport': 'stdio', 'command': 'notes-server', 'arguments': ['--root', '/srv'],
+                      'environment': {'NOTES_MODE': 'read'}, 'workingFolder': None, 'isEnabled': False},
+            'tracker': {'transport': 'http', 'url': 'https://tracker.example/mcp', 'headers': {'X-Team': 'blue'},
+                        'isEnabled': False}})
+
 
 if __name__ == '__main__':
     unittest.main()

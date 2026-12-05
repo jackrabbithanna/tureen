@@ -7725,9 +7725,123 @@ msgstr "Seva haitoi zana zozote."
 msgid "Add Server"
 msgstr "Ongeza Seva"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/mcp_import.py
 msgid "Off: the Flatpak does not start servers over stdio."
 msgstr "Imezimwa: Flatpak haianzishi seva kupitia stdio."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a list of servers."
+msgstr "Faili hili ni kubwa kuliko KiB {0}: haliwezi kuwa orodha ya seva."
+
+#: src/mcp_import.py
+msgid "This file lists no MCP servers: Tureen reads mcpServers (Claude Desktop, Claude Code), servers (VS Code) and extensions (goose)."
+msgstr "Faili hili halitaji seva zozote za MCP: Tureen husoma mcpServers (Claude Desktop, Claude Code), servers (VS Code) na extensions (goose)."
+
+#: src/mcp_import.py
+msgid "This entry is not a server’s settings."
+msgstr "Kipengee hiki si mipangilio ya seva."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Imported as {0}: its own name is taken, or is not one Tureen can use."
+msgstr "Imeletwa kama {0}: jina lake lenyewe limechukuliwa, au si jina ambalo Tureen inaweza kutumia."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is neither JSON nor YAML as goose writes it: line {0}."
+msgstr "Faili hili si JSON wala YAML kama goose inavyoiandika: mstari {0}."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its {0} could not be read."
+msgstr "{0} yake haikuweza kusomwa."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "{0} names a variable of the program that wrote this file, which Tureen does not fill: edit it before turning the server on."
+msgstr "{0} inataja kigezo cha programu iliyoandika faili hili, ambacho Tureen haikijazi: kihariri kabla ya kuwasha seva."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The secret value of {0} was not in the file: enter it in the server’s editor."
+msgstr "Thamani ya siri ya {0} haikuwa kwenye faili: iingize kwenye kihariri cha seva."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "VS Code asks for the value of {0} as the server starts; Tureen cannot, so it was left out: enter it in the server’s editor."
+msgstr "VS Code huuliza thamani ya {0} seva inapoanza; Tureen haiwezi, kwa hiyo iliachwa: iingize kwenye kihariri cha seva."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The value of {0} names a variable of the program that wrote this file, which Tureen does not fill, so it was left out: enter it in the server’s editor."
+msgstr "Thamani ya {0} inataja kigezo cha programu iliyoandika faili hili, ambacho Tureen haikijazi, kwa hiyo iliachwa: iingize kwenye kihariri cha seva."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Not read, as Tureen has no such setting: {0}."
+msgstr "Haikusomwa, kwa kuwa Tureen haina mpangilio kama huo: {0}."
+
+#: src/mcp_import.py
+msgid "It uses HTTP with server-sent events, an older transport Tureen does not speak; it is kept as an HTTP server: test it before turning it on."
+msgstr "Inatumia HTTP na matukio yanayotumwa na seva, usafirishaji wa zamani ambao Tureen haiuzungumzi; imehifadhiwa kama seva ya HTTP: ijaribu kabla ya kuiwasha."
+
+#: src/mcp_import.py
+msgid "It has neither a command nor an address."
+msgstr "Haina amri wala anwani."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its type {0} is not one Tureen can use."
+msgstr "Aina yake {0} si ile ambayo Tureen inaweza kutumia."
+
+#: src/mcp_import.py
+msgid "This is one of goose’s own extensions, which only goose runs."
+msgstr "Hiki ni kimojawapo cha viendelezi vya goose yenyewe, ambavyo goose pekee huviendesha."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "goose keeps {0} in its own keyring, so the file does not hold it: enter it in the server’s editor."
+msgstr "goose huhifadhi {0} kwenye keyring yake yenyewe, kwa hiyo faili halina: iingize kwenye kihariri cha seva."
+
+#: src/widgets/mcp_servers.py
+msgid "Import Servers"
+msgstr "Leta seva"
+
+#: src/widgets/mcp_servers.py
+msgid "Export Servers"
+msgstr "Hamisha seva"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Servers imported: {0}"
+msgstr "Seva zilizoletwa: {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{0} was not imported: {1}"
+msgstr "{0} haikuletwa: {1}"
+
+#: src/widgets/mcp_servers.py
+msgid "Servers exported, their secret values left out."
+msgstr "Seva zimehamishwa, bila thamani zao za siri."
+
+#: src/widgets/mcp_servers.py
+msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
+msgstr "Kila seva inafika ikiwa imezimwa, bila zana iliyokubaliwa: ijaribu, kisha uihifadhi, ili kukubali zana zake."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Import {0}"
+msgstr "Leta {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Looks like a secret: kept in the keyring and never shown again. Off, it is kept as plain text."
+msgstr "Inaonekana kama siri: huhifadhiwa kwenye keyring na haionyeshwi tena. Ikizimwa, huhifadhiwa kama maandishi wazi."
+
+#: src/widgets/mcp_servers.py
+msgid "Cannot Be Imported"
+msgstr "Haziwezi kuletwa"
 
 #: src/widgets/mcp_servers.py
 msgid "Show Log"
@@ -8895,16 +9009,16 @@ msgid "The role {0} has no model. Choose one here, or the run asks for one when 
 msgstr "Jukumu {0} halina modeli. Chagua moja hapa, au uendeshaji utaomba moja unapoihitaji."
 
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not JSON."
 msgstr "Faili hili si JSON."
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 #, python-brace-format
 msgid "This file is not JSON: line {0}, column {1}."
 msgstr "Faili hili si JSON: mstari {0}, safu {1}."
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not text in UTF-8."
 msgstr "Faili hili si maandishi ya UTF-8."
 

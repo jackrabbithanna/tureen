@@ -22,13 +22,21 @@ change made anywhere, a server's start, failure or ending among them, comes back
 - **In the Flatpak** (CF4, `flatpak.in_flatpak`) stdio cannot be chosen and the page says why; a stdio server
   that is there all the same is listed as it is (off, or failed for that reason, since the engine starts none), and
   its switch can be turned off but not on.
+- **Import and export** (WP-157, in the window only, SS6): "Import Servers" reads a file the person picks in the forms
+  other programs write (`mcp_import`) and shows what it holds (`ImportDialog`): each server with the name offered,
+  what the person should know of it, and each value that looks secret offered as secret, for the person to confirm;
+  those that cannot be read are said, each by its name. Each arrives off, with no tool accepted (`servers/add` with
+  `importedFrom`, the file's name); one the engine refuses is said, and the rest still arrive. "Export Servers" writes
+  the list in Claude Desktop's form, each secret value left out with a placeholder that says so. The window reads and
+  writes the file; the engine sees only text and objects.
 """
 import shlex
 from gettext import gettext as _
 from typing import Any, Callable, Optional
 
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk
 
+from .. import mcp_import
 from ..directory import REATTACHED
 from ..flatpak import in_flatpak, stdio_refused
 from ..mcp_servers import NAME_LENGTH
@@ -129,20 +137,30 @@ class McpServers:
         self.logs: dict = {}  # id -> its log button
         self.editor: Optional['ServerEditor'] = None
         self.log_view: Optional['LogView'] = None
+        self.import_view: Optional['ImportDialog'] = None
         self.closed = False
         self._reading = self._again = False
         self.list = _boxed(_('MCP Servers'))
         self.add_row = Adw.ActionRow(title=_('Add Server'), activatable=True, use_markup=False)
         self.add_row.add_prefix(Gtk.Image(icon_name='list-add-symbolic'))
         self.add_row.connect('activated', lambda _row: self.open_editor(None))
+        self.import_row = Adw.ActionRow(title=_('Import Servers'), activatable=True, use_markup=False)
+        self.import_row.add_prefix(Gtk.Image(icon_name='document-open-symbolic'))
+        self.import_row.connect('activated', lambda _row: self.choose_import())
+        self.export_row = Adw.ActionRow(title=_('Export Servers'), activatable=True, use_markup=False, sensitive=False)
+        self.export_row.add_prefix(Gtk.Image(icon_name='document-save-symbolic'))
+        self.export_row.connect('activated', lambda _row: self.export(self._save_file))
+        self.outcome = _label('dim-label')
+        self.outcome.set_selectable(True)
         self.flatpak_note = _label('dim-label')
         self.flatpak_note.set_text(flatpak_words())
         self.flatpak_note.set_visible(self.flatpak)
         self.notice = _label('error')
         self.row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        for widget in (self.flatpak_note, self.list, self.notice):
+        for widget in (self.flatpak_note, self.list, self.outcome, self.notice):
             self.row.append(widget)
-        self.list.append(self.add_row)
+        for row in (self.add_row, self.import_row, self.export_row):
+            self.list.append(row)
         self._disconnect = [self.directory.connect('servers', lambda _ids: self.refresh())]
         self.refresh()
 
@@ -212,7 +230,9 @@ class McpServers:
             row.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
             self.rows[server['id']], self.switches[server['id']], self.logs[server['id']] = row, switch, log
             self.list.append(row)
-        self.list.append(self.add_row)
+        for row in (self.add_row, self.import_row, self.export_row):
+            self.list.append(row)
+        self.export_row.set_sensitive(bool(self.servers))
 
     def _switched(self, server: dict, button: Gtk.Switch) -> None:
         on = button.get_active()
@@ -253,6 +273,109 @@ class McpServers:
         view.dialog.present(self.row)
         return view
 
+    # Import and export: the file read and written here, on a worker; the engine sees text and objects alone.
+
+    def _parent(self) -> Optional[Gtk.Window]:
+        root = self.row.get_root()
+        return root if isinstance(root, Gtk.Window) else None
+
+    def choose_import(self) -> None:
+        """Ask which file to import servers from; read it on a worker, at most one byte more than `mcp_import`
+        takes, and offer what it holds."""
+        dialog = Gtk.FileDialog(title=_('Import Servers'))
+
+        def chosen(dialog, result):
+            try:
+                file = dialog.open_finish(result)
+            except GLib.Error:
+                return
+            if file is None or self.closed:
+                return
+            self._say('')
+            self.directory.call(_read_file, lambda data, error: self._file_read(data, error, file.get_basename()),
+                                file)
+        dialog.open(self._parent(), None, chosen)
+
+    def _file_read(self, data: Optional[bytes], error, file_name: Optional[str]) -> None:
+        if self.closed:
+            return
+        if data is None:
+            self._say((error.message if isinstance(error, GLib.Error) else str(error)) or _('Error occurred.'))
+            return
+        self.offer_import(data, file_name)
+
+    def offer_import(self, data: bytes, file_name: Optional[str]) -> Optional['ImportDialog']:
+        """Show what a file holds, for the person to confirm (`ImportDialog`); a file that cannot be read is said."""
+        if self.closed:
+            return None
+        self.outcome.set_visible(False)
+        try:
+            entries, unread = mcp_import.read(data, [server['name'] for server in self.servers or ()], self.flatpak)
+        except mcp_import.ImportRefused as exc:
+            self._say(str(exc))
+            return None
+        self._say('')
+        view = ImportDialog(self, entries, unread, file_name)
+        self.import_view = view
+        view.dialog.present(self.row)
+        return view
+
+    def imported(self, outcomes: list, unread: list) -> None:
+        """What an import did, in words: how many servers arrived, and each that did not, by its name."""
+        if self.closed:
+            return
+        arrived = sum(1 for _entry, _name, error in outcomes if error is None)
+        lines = [_('Servers imported: {0}').format(arrived)]
+        lines += [_('{0} was not imported: {1}').format(plain(item.source), plain(item.words)) for item in unread]
+        lines += [_('{0} was not imported: {1}').format(plain(name), plain(error))
+                  for _entry, name, error in outcomes if error is not None]
+        self.outcome.set_text('\n'.join(lines))
+        self.outcome.set_visible(True)
+        self.refresh()
+
+    def export(self, save: Callable[[str], None]) -> None:
+        """Read the list as it is and give it, in Claude Desktop's form and with no secret value, to `save`."""
+        self._say('')
+        self.outcome.set_visible(False)
+
+        def read(found, error) -> None:
+            if self.closed:
+                return
+            if found is None:
+                self._say(str(error) or _('Error occurred.'))
+                return
+            save(mcp_import.export(found['servers']))
+        self.directory.call(self.engine.list_servers, read)
+
+    def _save_file(self, text: str) -> None:
+        """Ask where to write an export, and write it on a worker."""
+        dialog = Gtk.FileDialog(title=_('Export Servers'), initial_name='mcp-servers.json')
+        data = text.encode('utf-8')
+
+        def chosen(dialog, result):
+            try:
+                file = dialog.save_finish(result)
+            except GLib.Error:
+                return
+            if file is None or self.closed:
+                return
+            self.directory.call(lambda: file.replace_contents(data, None, False,
+                                                              Gio.FileCreateFlags.REPLACE_DESTINATION, None),
+                                self._file_written)
+        dialog.save(self._parent(), None, chosen)
+
+    def _file_written(self, _found, error) -> None:
+        if self.closed:
+            return
+        if error is not None:
+            self._say((error.message if isinstance(error, GLib.Error) else str(error)) or _('Error occurred.'))
+            return
+        self.exported()
+
+    def exported(self) -> None:
+        self.outcome.set_text(_('Servers exported, their secret values left out.'))
+        self.outcome.set_visible(True)
+
     def close(self) -> None:
         self.closed = True
         for disconnect in self._disconnect:
@@ -261,6 +384,122 @@ class McpServers:
             self.editor.close()
         if self.log_view is not None:
             self.log_view.dialog.force_close()
+        if self.import_view is not None:
+            self.import_view.dialog.force_close()
+
+
+def _read_file(file: Gio.File) -> bytes:
+    """A file's bytes, at most one more than `mcp_import` takes, so that a larger one is said to be."""
+    most = mcp_import.MOST_BYTES + 1
+    stream, pieces, size = file.read(None), [], 0
+    try:
+        while size < most:
+            piece = stream.read_bytes(most - size, None).get_data() or b''
+            if not piece:
+                break
+            pieces.append(piece)
+            size += len(piece)
+    finally:
+        stream.close(None)
+    return b''.join(pieces)
+
+
+class ImportDialog:
+    """What a file holds, before it is imported (see the module): each server with a switch to leave it out, the
+    name offered, what the person should know of it, and each value that looks secret offered as secret; then those
+    that cannot be read, each with why."""
+
+    def __init__(self, owner: McpServers, entries: list, unread: list, file_name: Optional[str]) -> None:
+        self.owner, self.entries, self.unread, self.file_name = owner, entries, unread, file_name
+        self.choices: list = []  # (entry, its switch, its name row, {(part, name): its secret switch})
+        self.importing = False
+        self.dialog = Adw.Dialog(title=_('Import Servers'), content_width=560, content_height=640)
+        content = Adw.PreferencesPage()
+        intro = Adw.PreferencesGroup(description=_('Each server arrives off, with no tool accepted: test it, then '
+                                                   'save it, to accept its tools.'))
+        content.add(intro)
+        for entry in entries:
+            group = Adw.PreferencesGroup(title=plain(entry.source))
+            if entry.notes:
+                group.set_description(plain('\n'.join(entry.notes)))
+            include = Gtk.Switch(active=True, valign=Gtk.Align.CENTER)
+            include.update_property([Gtk.AccessibleProperty.LABEL], [_('Import {0}').format(plain(entry.source))])
+            group.set_header_suffix(include)
+            name = Adw.EntryRow(title=_('Name'), text=entry.name)
+            group.add(name)
+            secrets = {}
+            for part, key in entry.secrets:
+                row = Adw.SwitchRow(title=plain(key), active=True, subtitle_lines=3,
+                                    subtitle=_('Looks like a secret: kept in the keyring and never shown again. Off, '
+                                               'it is kept as plain text.'))
+                group.add(row)
+                secrets[(part, key)] = row
+            include.connect('notify::active', lambda button, _spec, rows=(name, *secrets.values()):
+                            self._included(button.get_active(), rows))
+            self.choices.append((entry, include, name, secrets))
+            content.add(group)
+        if unread:
+            group = Adw.PreferencesGroup(title=_('Cannot Be Imported'))
+            for item in unread:
+                group.add(Adw.ActionRow(title=plain(item.source), subtitle=plain(item.words), use_markup=False,
+                                        subtitle_lines=4))
+            content.add(group)
+        self.import_button = Gtk.Button(label=_('Import'), css_classes=['suggested-action'],
+                                        sensitive=bool(entries))
+        self.import_button.connect('clicked', lambda _button: self.confirm())
+        cancel = Gtk.Button(label=_('Cancel'))
+        cancel.connect('clicked', lambda _button: self.dialog.close())
+        header = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False)
+        header.pack_start(cancel)
+        header.pack_end(self.import_button)
+        toolbar = Adw.ToolbarView(content=content)
+        toolbar.add_top_bar(header)
+        self.dialog.set_child(toolbar)
+        self.dialog.connect('closed', lambda *_args: self._closed())
+
+    @staticmethod
+    def _included(on: bool, rows: tuple) -> None:
+        for row in rows:
+            row.set_sensitive(on)
+
+    def chosen(self) -> list:
+        """(entry, name, the values to keep as secret) for each server left in."""
+        return [(entry, name.get_text().strip() or entry.name,
+                 {key for key, row in secrets.items() if row.get_active()})
+                for entry, include, name, secrets in self.choices if include.get_active()]
+
+    def confirm(self) -> None:
+        """Add each server left in, on a worker; one refused is said, and the rest still arrive."""
+        if self.importing:
+            return
+        chosen, engine, file_name = self.chosen(), self.owner.engine, self.file_name
+        if not chosen:
+            self.dialog.close()
+            return
+        self.importing = True
+        self.import_button.set_sensitive(False)
+
+        def add_all() -> list:
+            outcomes: list = []
+            for entry, name, secret in chosen:
+                try:
+                    engine.add_server(mcp_import.params(entry, name, secret, file_name))
+                    outcomes.append((entry, name, None))
+                except Exception as exc:
+                    outcomes.append((entry, name, str(exc) or _('Error occurred.')))
+            return outcomes
+        self.owner.directory.call(add_all, self._added)
+
+    def _added(self, outcomes, error) -> None:
+        self.importing = False
+        if error is not None:
+            outcomes = [(entry, name, str(error) or _('Error occurred.')) for entry, name, _secret in self.chosen()]
+        self.owner.imported(outcomes, self.unread)
+        self.dialog.force_close()
+
+    def _closed(self) -> None:
+        if self.owner.import_view is self:
+            self.owner.import_view = None
 
 
 class LogView:

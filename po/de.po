@@ -7770,9 +7770,123 @@ msgstr "Der Server bietet keine Werkzeuge an."
 msgid "Add Server"
 msgstr "Server hinzufügen"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/mcp_import.py
 msgid "Off: the Flatpak does not start servers over stdio."
 msgstr "Aus: Das Flatpak startet keine Server über stdio."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a list of servers."
+msgstr "Diese Datei ist größer als {0} KiB: Sie kann keine Liste von Servern sein."
+
+#: src/mcp_import.py
+msgid "This file lists no MCP servers: Tureen reads mcpServers (Claude Desktop, Claude Code), servers (VS Code) and extensions (goose)."
+msgstr "Diese Datei führt keine MCP-Server auf: Tureen liest mcpServers (Claude Desktop, Claude Code), servers (VS Code) und extensions (goose)."
+
+#: src/mcp_import.py
+msgid "This entry is not a server’s settings."
+msgstr "Dieser Eintrag sind keine Einstellungen eines Servers."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Imported as {0}: its own name is taken, or is not one Tureen can use."
+msgstr "Importiert als {0}: Sein eigener Name ist vergeben oder für Tureen nicht verwendbar."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is neither JSON nor YAML as goose writes it: line {0}."
+msgstr "Diese Datei ist weder JSON noch YAML, wie goose es schreibt: Zeile {0}."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its {0} could not be read."
+msgstr "Sein Feld {0} konnte nicht gelesen werden."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "{0} names a variable of the program that wrote this file, which Tureen does not fill: edit it before turning the server on."
+msgstr "{0} nennt eine Variable des Programms, das diese Datei geschrieben hat, die Tureen nicht füllt: Bearbeiten Sie es, bevor Sie den Server einschalten."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The secret value of {0} was not in the file: enter it in the server’s editor."
+msgstr "Der geheime Wert von {0} war nicht in der Datei: Geben Sie ihn im Editor des Servers ein."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "VS Code asks for the value of {0} as the server starts; Tureen cannot, so it was left out: enter it in the server’s editor."
+msgstr "VS Code fragt beim Start des Servers nach dem Wert von {0}; Tureen kann das nicht, daher wurde er ausgelassen: Geben Sie ihn im Editor des Servers ein."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The value of {0} names a variable of the program that wrote this file, which Tureen does not fill, so it was left out: enter it in the server’s editor."
+msgstr "Der Wert von {0} nennt eine Variable des Programms, das diese Datei geschrieben hat, die Tureen nicht füllt, daher wurde er ausgelassen: Geben Sie ihn im Editor des Servers ein."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Not read, as Tureen has no such setting: {0}."
+msgstr "Nicht gelesen, da Tureen keine solche Einstellung hat: {0}."
+
+#: src/mcp_import.py
+msgid "It uses HTTP with server-sent events, an older transport Tureen does not speak; it is kept as an HTTP server: test it before turning it on."
+msgstr "Er verwendet HTTP mit Server-Sent Events, einen älteren Transport, den Tureen nicht spricht; er wird als HTTP-Server behalten: Testen Sie ihn, bevor Sie ihn einschalten."
+
+#: src/mcp_import.py
+msgid "It has neither a command nor an address."
+msgstr "Er hat weder einen Befehl noch eine Adresse."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its type {0} is not one Tureen can use."
+msgstr "Sein Typ {0} ist keiner, den Tureen verwenden kann."
+
+#: src/mcp_import.py
+msgid "This is one of goose’s own extensions, which only goose runs."
+msgstr "Dies ist eine der eigenen Erweiterungen von goose, die nur goose ausführt."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "goose keeps {0} in its own keyring, so the file does not hold it: enter it in the server’s editor."
+msgstr "goose bewahrt {0} in seinem eigenen Schlüsselbund auf, daher enthält die Datei es nicht: Geben Sie es im Editor des Servers ein."
+
+#: src/widgets/mcp_servers.py
+msgid "Import Servers"
+msgstr "Server importieren"
+
+#: src/widgets/mcp_servers.py
+msgid "Export Servers"
+msgstr "Server exportieren"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Servers imported: {0}"
+msgstr "Importierte Server: {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{0} was not imported: {1}"
+msgstr "{0} wurde nicht importiert: {1}"
+
+#: src/widgets/mcp_servers.py
+msgid "Servers exported, their secret values left out."
+msgstr "Server exportiert, ohne ihre geheimen Werte."
+
+#: src/widgets/mcp_servers.py
+msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
+msgstr "Jeder Server kommt ausgeschaltet an, ohne angenommene Werkzeuge: Testen Sie ihn und speichern Sie ihn dann, um seine Werkzeuge anzunehmen."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Import {0}"
+msgstr "{0} importieren"
+
+#: src/widgets/mcp_servers.py
+msgid "Looks like a secret: kept in the keyring and never shown again. Off, it is kept as plain text."
+msgstr "Sieht nach einem Geheimnis aus: im Schlüsselbund gespeichert und nie wieder angezeigt. Aus, wird es als Klartext gespeichert."
+
+#: src/widgets/mcp_servers.py
+msgid "Cannot Be Imported"
+msgstr "Kann nicht importiert werden"
 
 #: src/widgets/mcp_servers.py
 msgid "Show Log"
@@ -8940,16 +9054,16 @@ msgid "The role {0} has no model. Choose one here, or the run asks for one when 
 msgstr "Die Rolle {0} hat kein Modell. Wählen Sie hier eines, oder der Lauf fragt danach, wenn er eines braucht."
 
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not JSON."
 msgstr "Diese Datei ist kein JSON."
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 #, python-brace-format
 msgid "This file is not JSON: line {0}, column {1}."
 msgstr "Diese Datei ist kein JSON: Zeile {0}, Spalte {1}."
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not text in UTF-8."
 msgstr "Diese Datei ist kein Text in UTF-8."
 

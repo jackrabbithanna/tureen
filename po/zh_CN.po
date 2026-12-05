@@ -7517,9 +7517,123 @@ msgstr "服务器不提供任何工具。"
 msgid "Add Server"
 msgstr "添加服务器"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/mcp_import.py
 msgid "Off: the Flatpak does not start servers over stdio."
 msgstr "关闭：Flatpak 不通过 stdio 启动服务器。"
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a list of servers."
+msgstr "此文件大于 {0} KiB：不可能是服务器列表。"
+
+#: src/mcp_import.py
+msgid "This file lists no MCP servers: Tureen reads mcpServers (Claude Desktop, Claude Code), servers (VS Code) and extensions (goose)."
+msgstr "此文件未列出任何 MCP 服务器：Tureen 读取 mcpServers（Claude Desktop、Claude Code）、servers（VS Code）和 extensions（goose）。"
+
+#: src/mcp_import.py
+msgid "This entry is not a server’s settings."
+msgstr "此条目不是服务器的设置。"
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Imported as {0}: its own name is taken, or is not one Tureen can use."
+msgstr "已导入为 {0}：其原名已被占用，或不是 Tureen 可用的名称。"
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is neither JSON nor YAML as goose writes it: line {0}."
+msgstr "此文件既不是 JSON，也不是 goose 所写格式的 YAML：第 {0} 行。"
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its {0} could not be read."
+msgstr "无法读取其 {0}。"
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "{0} names a variable of the program that wrote this file, which Tureen does not fill: edit it before turning the server on."
+msgstr "{0} 引用了写入此文件的程序的变量，Tureen 不会填充它：请在打开服务器前编辑它。"
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The secret value of {0} was not in the file: enter it in the server’s editor."
+msgstr "文件中没有 {0} 的秘密值：请在服务器编辑器中输入。"
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "VS Code asks for the value of {0} as the server starts; Tureen cannot, so it was left out: enter it in the server’s editor."
+msgstr "VS Code 会在服务器启动时询问 {0} 的值；Tureen 无法这样做，因此已将其略去：请在服务器编辑器中输入。"
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The value of {0} names a variable of the program that wrote this file, which Tureen does not fill, so it was left out: enter it in the server’s editor."
+msgstr "{0} 的值引用了写入此文件的程序的变量，Tureen 不会填充它，因此已将其略去：请在服务器编辑器中输入。"
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Not read, as Tureen has no such setting: {0}."
+msgstr "未读取，因为 Tureen 没有这样的设置：{0}。"
+
+#: src/mcp_import.py
+msgid "It uses HTTP with server-sent events, an older transport Tureen does not speak; it is kept as an HTTP server: test it before turning it on."
+msgstr "它使用带服务器发送事件的 HTTP，这是 Tureen 不支持的旧传输方式；已作为 HTTP 服务器保留：请在打开前测试。"
+
+#: src/mcp_import.py
+msgid "It has neither a command nor an address."
+msgstr "它既没有命令也没有地址。"
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its type {0} is not one Tureen can use."
+msgstr "其类型 {0} 不是 Tureen 可用的类型。"
+
+#: src/mcp_import.py
+msgid "This is one of goose’s own extensions, which only goose runs."
+msgstr "这是 goose 自带的扩展之一，只有 goose 能运行。"
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "goose keeps {0} in its own keyring, so the file does not hold it: enter it in the server’s editor."
+msgstr "goose 将 {0} 保存在它自己的密钥环中，因此文件中没有：请在服务器编辑器中输入。"
+
+#: src/widgets/mcp_servers.py
+msgid "Import Servers"
+msgstr "导入服务器"
+
+#: src/widgets/mcp_servers.py
+msgid "Export Servers"
+msgstr "导出服务器"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Servers imported: {0}"
+msgstr "已导入的服务器：{0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{0} was not imported: {1}"
+msgstr "{0} 未导入：{1}"
+
+#: src/widgets/mcp_servers.py
+msgid "Servers exported, their secret values left out."
+msgstr "已导出服务器，不含其秘密值。"
+
+#: src/widgets/mcp_servers.py
+msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
+msgstr "每个服务器以关闭状态导入，不含已接受的工具：先测试，再保存，以接受其工具。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Import {0}"
+msgstr "导入 {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Looks like a secret: kept in the keyring and never shown again. Off, it is kept as plain text."
+msgstr "看起来像秘密值：保存在密钥环中，不再显示。关闭后，以纯文本保存。"
+
+#: src/widgets/mcp_servers.py
+msgid "Cannot Be Imported"
+msgstr "无法导入"
 
 #: src/widgets/mcp_servers.py
 msgid "Show Log"
@@ -8685,16 +8799,16 @@ msgid "The role {0} has no model. Choose one here, or the run asks for one when 
 msgstr "角色 {0} 没有模型。请在此选择一个，否则运行需要时会询问。"
 
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not JSON."
 msgstr "此文件不是 JSON。"
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 #, python-brace-format
 msgid "This file is not JSON: line {0}, column {1}."
 msgstr "此文件不是 JSON：第 {0} 行，第 {1} 列。"
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not text in UTF-8."
 msgstr "此文件不是 UTF-8 文本。"
 

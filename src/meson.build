@@ -126,6 +126,7 @@ tureen_sources = [
   'recipe_store.py',
   'rule_store.py',
   'flatpak.py',
+  'mcp_import.py',
   'mcp_servers.py',
   'rule_words.py',
   'settings_registry.py',

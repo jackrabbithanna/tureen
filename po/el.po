@@ -7762,9 +7762,123 @@ msgstr "Ο διακομιστής δεν προσφέρει εργαλεία."
 msgid "Add Server"
 msgstr "Προσθήκη διακομιστή"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/mcp_import.py
 msgid "Off: the Flatpak does not start servers over stdio."
 msgstr "Ανενεργό: το Flatpak δεν ξεκινά διακομιστές μέσω stdio."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a list of servers."
+msgstr "Αυτό το αρχείο είναι μεγαλύτερο από {0} KiB: δεν μπορεί να είναι λίστα διακομιστών."
+
+#: src/mcp_import.py
+msgid "This file lists no MCP servers: Tureen reads mcpServers (Claude Desktop, Claude Code), servers (VS Code) and extensions (goose)."
+msgstr "Αυτό το αρχείο δεν περιέχει διακομιστές MCP: το Tureen διαβάζει mcpServers (Claude Desktop, Claude Code), servers (VS Code) και extensions (goose)."
+
+#: src/mcp_import.py
+msgid "This entry is not a server’s settings."
+msgstr "Αυτή η καταχώριση δεν είναι ρυθμίσεις διακομιστή."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Imported as {0}: its own name is taken, or is not one Tureen can use."
+msgstr "Εισήχθη ως {0}: το δικό του όνομα είναι πιασμένο ή δεν είναι όνομα που μπορεί να χρησιμοποιήσει το Tureen."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is neither JSON nor YAML as goose writes it: line {0}."
+msgstr "Αυτό το αρχείο δεν είναι ούτε JSON ούτε YAML όπως το γράφει το goose: γραμμή {0}."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its {0} could not be read."
+msgstr "Το πεδίο του {0} δεν ήταν δυνατό να διαβαστεί."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "{0} names a variable of the program that wrote this file, which Tureen does not fill: edit it before turning the server on."
+msgstr "Το {0} ονομάζει μια μεταβλητή του προγράμματος που έγραψε αυτό το αρχείο, την οποία το Tureen δεν συμπληρώνει: επεξεργαστείτε το πριν ενεργοποιήσετε τον διακομιστή."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The secret value of {0} was not in the file: enter it in the server’s editor."
+msgstr "Η μυστική τιμή του {0} δεν ήταν στο αρχείο: εισαγάγετέ την στον επεξεργαστή του διακομιστή."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "VS Code asks for the value of {0} as the server starts; Tureen cannot, so it was left out: enter it in the server’s editor."
+msgstr "Το VS Code ζητά την τιμή του {0} κατά την εκκίνηση του διακομιστή· το Tureen δεν μπορεί, οπότε παραλείφθηκε: εισαγάγετέ την στον επεξεργαστή του διακομιστή."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The value of {0} names a variable of the program that wrote this file, which Tureen does not fill, so it was left out: enter it in the server’s editor."
+msgstr "Η τιμή του {0} ονομάζει μια μεταβλητή του προγράμματος που έγραψε αυτό το αρχείο, την οποία το Tureen δεν συμπληρώνει, οπότε παραλείφθηκε: εισαγάγετέ την στον επεξεργαστή του διακομιστή."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Not read, as Tureen has no such setting: {0}."
+msgstr "Δεν διαβάστηκε, καθώς το Tureen δεν έχει τέτοια ρύθμιση: {0}."
+
+#: src/mcp_import.py
+msgid "It uses HTTP with server-sent events, an older transport Tureen does not speak; it is kept as an HTTP server: test it before turning it on."
+msgstr "Χρησιμοποιεί HTTP με συμβάντα που στέλνει ο διακομιστής, μια παλαιότερη μεταφορά που το Tureen δεν μιλά· κρατιέται ως διακομιστής HTTP: δοκιμάστε τον πριν τον ενεργοποιήσετε."
+
+#: src/mcp_import.py
+msgid "It has neither a command nor an address."
+msgstr "Δεν έχει ούτε εντολή ούτε διεύθυνση."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its type {0} is not one Tureen can use."
+msgstr "Ο τύπος του {0} δεν είναι κάποιος που μπορεί να χρησιμοποιήσει το Tureen."
+
+#: src/mcp_import.py
+msgid "This is one of goose’s own extensions, which only goose runs."
+msgstr "Αυτή είναι μία από τις δικές επεκτάσεις του goose, που μόνο το goose εκτελεί."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "goose keeps {0} in its own keyring, so the file does not hold it: enter it in the server’s editor."
+msgstr "Το goose κρατά το {0} στη δική του κλειδοθήκη, οπότε το αρχείο δεν το περιέχει: εισαγάγετέ το στον επεξεργαστή του διακομιστή."
+
+#: src/widgets/mcp_servers.py
+msgid "Import Servers"
+msgstr "Εισαγωγή διακομιστών"
+
+#: src/widgets/mcp_servers.py
+msgid "Export Servers"
+msgstr "Εξαγωγή διακομιστών"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Servers imported: {0}"
+msgstr "Διακομιστές που εισήχθησαν: {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{0} was not imported: {1}"
+msgstr "Το {0} δεν εισήχθη: {1}"
+
+#: src/widgets/mcp_servers.py
+msgid "Servers exported, their secret values left out."
+msgstr "Οι διακομιστές εξήχθησαν, χωρίς τις μυστικές τιμές τους."
+
+#: src/widgets/mcp_servers.py
+msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
+msgstr "Κάθε διακομιστής φτάνει ανενεργός, χωρίς αποδεκτά εργαλεία: δοκιμάστε τον και μετά αποθηκεύστε τον για να αποδεχτείτε τα εργαλεία του."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Import {0}"
+msgstr "Εισαγωγή {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Looks like a secret: kept in the keyring and never shown again. Off, it is kept as plain text."
+msgstr "Μοιάζει με μυστικό: φυλάσσεται στην κλειδοθήκη και δεν εμφανίζεται ξανά. Ανενεργό, κρατιέται ως απλό κείμενο."
+
+#: src/widgets/mcp_servers.py
+msgid "Cannot Be Imported"
+msgstr "Δεν μπορούν να εισαχθούν"
 
 #: src/widgets/mcp_servers.py
 msgid "Show Log"
@@ -8932,16 +9046,16 @@ msgid "The role {0} has no model. Choose one here, or the run asks for one when 
 msgstr "Ο ρόλος {0} δεν έχει μοντέλο. Επιλέξτε ένα εδώ, αλλιώς η εκτέλεση θα ζητήσει ένα όταν το χρειαστεί."
 
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not JSON."
 msgstr "Αυτό το αρχείο δεν είναι JSON."
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 #, python-brace-format
 msgid "This file is not JSON: line {0}, column {1}."
 msgstr "Αυτό το αρχείο δεν είναι JSON: γραμμή {0}, στήλη {1}."
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not text in UTF-8."
 msgstr "Αυτό το αρχείο δεν είναι κείμενο σε UTF-8."
 
