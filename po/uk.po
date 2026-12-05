@@ -1492,6 +1492,11 @@ msgstr "{key} має вказувати сервер і модель."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of names, none twice."
+msgstr "{key} має бути списком назв, без повторів."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} має бути числом."
 
@@ -1646,6 +1651,30 @@ msgstr "Інструкції агента"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Що агентові кажуть про його роботу, після правил, які дає йому Tureen."
+
+#: src/settings_registry.py
+msgid "Tools switched off for MCP clients"
+msgstr "Інструменти, вимкнені для клієнтів MCP"
+
+#: src/settings_registry.py
+msgid "The tools programs that reach Tureen over MCP may neither list nor call."
+msgstr "Інструменти, яких програми, що звертаються до Tureen через MCP, не можуть ні перелічувати, ні викликати."
+
+#: src/settings_registry.py
+msgid "MCP over HTTP"
+msgstr "MCP через HTTP"
+
+#: src/settings_registry.py
+msgid "Let programs on this computer reach Tureen’s tools over HTTP, with a token, while Tureen is in use."
+msgstr "Дозволити програмам на цьому комп’ютері звертатися до інструментів Tureen через HTTP з токеном, поки Tureen використовується."
+
+#: src/settings_registry.py
+msgid "Port for MCP over HTTP"
+msgstr "Порт для MCP через HTTP"
+
+#: src/settings_registry.py
+msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
+msgstr "Порт на 127.0.0.1, через який програми звертаються до Tureen по HTTP."
 
 #: src/settings_descriptors.py
 msgid "Command Line"
@@ -1895,6 +1924,10 @@ msgid "Allow for This Run"
 msgstr "Дозволити для цього запуску"
 
 #: src/tools/executor.py
+msgid "Allow for This Session"
+msgstr "Дозволити для цього сеансу"
+
+#: src/tools/executor.py
 msgid "Always Allow"
 msgstr "Завжди дозволяти"
 
@@ -1992,6 +2025,17 @@ msgstr "Зупинено: на запитання про виклик інстр
 #, python-brace-format
 msgid "The arguments do not fit {0}: {1}"
 msgstr "Аргументи не підходять для {0}: {1}"
+
+#. Translators: the title of the session an outside MCP client's calls are kept in; {0} is the client's name.
+#: src/mcp/server.py
+#, python-brace-format
+msgid "MCP: {0}"
+msgstr "MCP: {0}"
+
+#. Translators: the title of the session kept for the calls of outside MCP clients that give no name.
+#: src/mcp/server.py
+msgid "MCP: an unnamed client"
+msgstr "MCP: клієнт без назви"
 
 #: src/tools/tureen.py
 msgid "Search Collection"
@@ -2136,6 +2180,14 @@ msgstr "На {0} вже слухає щось інше."
 #, python-brace-format
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Перервано оновленням до Tureen {0}"
+
+#: src/daemon.py
+msgid "No keyring could be reached, so a new token could not be kept."
+msgstr "Не вдалося дістатися жодної в’язки ключів, тож новий токен не вдалося зберегти."
+
+#: src/daemon.py
+msgid "The keyring is locked, so a new token could not be kept. Unlock it and try again."
+msgstr "В’язку ключів заблоковано, тож новий токен не вдалося зберегти. Розблокуйте її і спробуйте ще раз."
 
 #: src/storage.py:127
 msgid "This host was removed."
@@ -4430,6 +4482,50 @@ msgid "No remembered rules"
 msgstr "Немає збережених правил"
 
 #: src/preferences.py
+msgid "No rules for MCP clients"
+msgstr "Немає правил для клієнтів MCP"
+
+#: src/preferences.py
+msgid "MCP Clients"
+msgstr "Клієнти MCP"
+
+#: src/preferences.py
+msgid "The tools programs that reach Tureen over MCP may list and call. A client may keep the list it was given for up to a minute."
+msgstr "Інструменти, які програми, що звертаються до Tureen через MCP, можуть перелічувати й викликати. Клієнт може зберігати отриманий список до однієї хвилини."
+
+#: src/preferences.py
+msgid "The models an outside client’s calls may use, whatever the client asks for."
+msgstr "Моделі, які можуть використовувати виклики зовнішнього клієнта, хоч би що клієнт просив."
+
+#: src/preferences.py
+msgid "For the calls of outside clients alone."
+msgstr "Лише для викликів зовнішніх клієнтів."
+
+#: src/preferences.py
+msgid "Counted for each outside client across its calls, which run one at a time."
+msgstr "Рахується для кожного зовнішнього клієнта за всіма його викликами, які виконуються по одному."
+
+#: src/preferences.py
+msgid "Answers kept for outside clients alone. Remove one to be asked again."
+msgstr "Відповіді, збережені лише для зовнішніх клієнтів. Вилучіть одну, щоб вас знову запитали."
+
+#: src/preferences.py
+msgid "HTTP"
+msgstr "HTTP"
+
+#: src/preferences.py
+msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each request with the token. A client that starts “tureen mcp” needs none of this."
+msgstr "Програми на цьому комп’ютері також можуть звертатися до Tureen через HTTP, поки Tureen використовується, кожен запит — з токеном. Клієнтові, який запускає «tureen mcp», нічого з цього не потрібно."
+
+#: src/preferences.py
+msgid "How many tools one outside client may call before its calls are refused."
+msgstr "Скільки інструментів може викликати зовнішній клієнт, перш ніж його виклики відхилятимуться."
+
+#: src/preferences.py
+msgid "The most one outside client may spend on paid hosts. Empty means no budget."
+msgstr "Найбільша сума, яку зовнішній клієнт може витратити на платні сервери. Порожнє поле означає без бюджету."
+
+#: src/preferences.py
 msgid "Remove Rule"
 msgstr "Вилучити правило"
 
@@ -5579,6 +5675,18 @@ msgstr "Команди «{0}» немає. Запустіть tureen --help, щ�
 msgid "A question needs a command first: tureen chat followed by the question."
 msgstr "Питанню спершу потрібна команда: tureen chat, а далі питання."
 
+#: src/cli/bridge.py
+msgid "The connection to Tureen’s background service was lost."
+msgstr "З’єднання з фоновою службою Tureen втрачено."
+
+#: src/cli/bridge.py
+msgid "tureen mcp takes no arguments."
+msgstr "tureen mcp не приймає аргументів."
+
+#: src/cli/bridge.py
+msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
+msgstr "Фонова служба Tureen не прийняла це з’єднання як клієнт MCP. Якщо Tureen оновлено, закрийте всі вікна Tureen, зачекайте, доки служба закриється, і спробуйте ще раз."
+
 #: src/cli/service.py
 msgid "The connection to Tureen’s background service was lost before it answered."
 msgstr "З’єднання з фоновою службою Tureen втрачено до того, як вона відповіла."
@@ -6622,13 +6730,17 @@ msgstr "Цю команду запустив агент Tureen, а така ко
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "Відповісти на запитання запуску може лише вікно Tureen або команда, яка розпочала запуск."
 
+#: src/cli/service.py
+msgid "Only Tureen’s window may change the settings of a session a command did not make."
+msgstr "Змінювати налаштування сеансу, який створила не команда, може лише вікно Tureen."
+
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
 msgstr "Перелічити, показати й експортувати сеанси, які зберігає Tureen"
 
 #: src/cli/history.py
-msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
-msgstr "Сеанси, які зберігає Tureen: історія, яку показує вікно, і активність — те, що зробили команди."
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands and MCP clients did."
+msgstr "Сеанси, які зберігає Tureen: історія, яку показує вікно, і активність — те, що зробили команди та клієнти MCP."
 
 #: src/cli/history.py
 msgid "List the sessions, newest first"
@@ -6639,8 +6751,8 @@ msgid "List the sessions of the history, newest first: the id that show, export 
 msgstr "Перелічити сеанси історії, найновіші першими: ідентифікатор, який приймають show, export і chat --continue, коли кожен почався, його вид і назву."
 
 #: src/cli/history.py
-msgid "List what commands did instead, their tool runs among them"
-msgstr "Натомість перелічити, що зробили команди, разом із їхніми запусками інструментів"
+msgid "List what commands and MCP clients did instead, their tool runs among them"
+msgstr "Натомість перелічити, що зробили команди та клієнти MCP, разом із їхніми запусками інструментів"
 
 #: src/cli/history.py
 msgid "KIND"
@@ -6745,6 +6857,10 @@ msgstr "В історії"
 #: src/cli/history.py
 msgid "In the activity: made by a command"
 msgstr "В активності: створено командою"
+
+#: src/cli/history.py
+msgid "In the activity: made by an MCP client"
+msgstr "В активності: створено клієнтом MCP"
 
 #: src/cli/history.py
 msgid "Started {0}, last active {1}"
@@ -7126,6 +7242,7 @@ msgstr "Додано {0}."
 msgid "{0} was not added: {1}"
 msgstr "{0} не додано: {1}"
 
+#: src/activity_window.py
 #: src/cli/collections.py
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -7387,6 +7504,109 @@ msgstr "Усі моделі"
 msgid "Remove {0} on {1}"
 msgstr "Вилучити {0} на {1}"
 
+#: src/widgets/mcp_clients.py
+msgid "Tools for MCP clients"
+msgstr "Інструменти для клієнтів MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Models for MCP clients"
+msgstr "Моделі для клієнтів MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
+msgstr "Поки нічого не дозволено: зовнішній клієнт не може використовувати жодної моделі, доки її не додано тут."
+
+#: src/widgets/mcp_clients.py
+msgid "A paid model is allowed: the user of an outside client may approve its use, which may cost money."
+msgstr "Дозволено платну модель: користувач зовнішнього клієнта може схвалити її використання, що може коштувати грошей."
+
+#: src/widgets/mcp_clients.py
+msgid "Every model of every host"
+msgstr "Усі моделі всіх серверів"
+
+#: src/widgets/mcp_clients.py
+msgid "Off: the keyring is locked, so the token cannot be read. Unlock it to use HTTP."
+msgstr "Вимкнено: в’язку ключів заблоковано, тож токен неможливо прочитати. Розблокуйте її, щоб користуватися HTTP."
+
+#: src/widgets/mcp_clients.py
+msgid "Off: no keyring could be reached to keep the token. HTTP needs one."
+msgstr "Вимкнено: не вдалося дістатися жодної в’язки ключів, щоб зберегти токен. HTTP потребує її."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Open at {0}"
+msgstr "Відкрито за адресою {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: it opens while Tureen is in use"
+msgstr "Закрито: відкривається, поки Tureen використовується"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: there is no token yet"
+msgstr "Закрито: токена ще немає"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: port {0} is in use by another program. Choose another port."
+msgstr "Вимкнено: порт {0} використовує інша програма. Виберіть інший порт."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: the port could not be opened: {0}"
+msgstr "Вимкнено: не вдалося відкрити порт: {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Status"
+msgstr "Стан"
+
+#: src/widgets/mcp_clients.py
+msgid "Token"
+msgstr "Токен"
+
+#: src/widgets/mcp_clients.py
+msgid "Show Token"
+msgstr "Показати токен"
+
+#: src/widgets/mcp_clients.py
+msgid "Hide Token"
+msgstr "Сховати токен"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Token"
+msgstr "Копіювати токен"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token"
+msgstr "Створити новий токен"
+
+#: src/widgets/mcp_clients.py
+msgid "The current token stops working at once: clients using it must be given the new one."
+msgstr "Поточний токен одразу перестає діяти: клієнтам, які ним користуються, треба дати новий."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New One"
+msgstr "Створити новий"
+
+#: src/widgets/mcp_clients.py
+msgid "Client Configuration"
+msgstr "Налаштування клієнта"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Configuration"
+msgstr "Копіювати налаштування"
+
+#: src/widgets/mcp_clients.py
+msgid "No token yet: one is made when HTTP is switched on."
+msgstr "Токена ще немає: його буде створено, коли HTTP увімкнуть."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token?"
+msgstr "Створити новий токен?"
+
+#: src/widgets/mcp_clients.py
+msgid "Clients using the current token stop working until they are given the new one."
+msgstr "Клієнти, які користуються поточним токеном, перестануть працювати, доки не отримають новий."
+
 #: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
@@ -7501,6 +7721,26 @@ msgstr "Запуск агента"
 #: src/activity_window.py
 msgid "From a command"
 msgstr "З команди"
+
+#: src/activity_window.py
+msgid "From an MCP client"
+msgstr "З клієнта MCP"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "{0} call"
+msgid_plural "{0} calls"
+msgstr[0] "{0} виклик"
+msgstr[1] "{0} виклики"
+msgstr[2] "{0} викликів"
+
+#: src/activity_window.py
+msgid "waiting for the client’s user"
+msgstr "чекає на користувача клієнта"
+
+#: src/widgets/answering.py
+msgid "The MCP client asks its own user; only the client can answer."
+msgstr "Клієнт MCP запитує власного користувача; відповісти може лише клієнт."
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

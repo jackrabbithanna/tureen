@@ -25,6 +25,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen collections list`, `create`, `add`, `build`, `delete` | Manages the knowledge library's collections |
 | `tureen settings list`, `settings get KEY` | Reads the settings |
 | `tureen rules list` | Lists the answers to approvals Tureen remembers |
+| `tureen mcp` | Serves Tureen's tools to an MCP client over standard input and output: see [MCP server](mcp-server.md) |
 
 Hosts, settings and rules are changed in the window only, and recipes are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` and `tools call` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
 

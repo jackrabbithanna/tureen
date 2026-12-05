@@ -1,5 +1,5 @@
 """Preferences: rows built from descriptors, the default host row, the Tools page with the remembered answers to
-approvals, and how the dialog is opened."""
+approvals, the MCP clients page with HTTP's rows and its token, and how the dialog is opened."""
 import tempfile
 import threading
 import time
@@ -14,6 +14,10 @@ from unittest.mock import patch
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from host_kit import MemoryKeys, with_engine
+from src.credentials import CredentialError
+from src.engine import attach
+from src.engine.errors import CredentialRefusedError
+from src.mcp.http_token import HttpToken
 from src import drafts
 from src.app_context import AppContext
 from src import tool_run
@@ -23,13 +27,17 @@ from src.engine.client import EngineClient
 from src.engine.settings import SettingCalls
 from src.host_manager import HostEditDialog, HostManagerDialog
 from src.main import TureenApplication
-from src.preferences import PreferencesDialog, RolesList, RulesList
+from src.preferences import McpRulesList, PreferencesDialog, RolesList, RulesList
 from src.settings_store import BUILTIN_ROLES
 from src.runtime import Runtime
 from src import settings_policy, settings_registry
 from src.settings_descriptors import Descriptor, Group, Page, Registry
+from src.settings_registry import MCP_TOOLS
 from src.tools import RISKS
 from src.widgets import setting_rows
+from src.widgets import mcp_clients
+from src.widgets.mcp_clients import McpHttp, McpModels, McpTools
+from src.widgets.session_guards import ASKING
 from src.widgets.setting_rows import SettingRow
 from src.window import TureenWindow
 from provider_fixture import provider_patch
@@ -470,19 +478,28 @@ class PreferencesWindowTests(unittest.TestCase):
         self.window.lookup_action('preferences').activate(None)
         self.assertEqual(self.window.get_dialogs().get_n_items(), 1)
         self.assertIs(self.window.preferences, dialog)
-        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 1)
+        # The dialog's, and the MCP clients page's tool switches' and HTTP's.
+        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 3)
         # What the app reads: the General page with the default host, and the Tools page with the built-in roles'
         # models and the policy.
         roles = next(row for row in dialog.column_rows if isinstance(row, RolesList))
-        pump_until(lambda: roles.loaded)
+        offered = next(row for row in dialog.column_rows if isinstance(row, McpTools))
+        models = next(row for row in dialog.column_rows if isinstance(row, McpModels))
+        pump_until(lambda: roles.loaded and offered.loaded and models.loaded and dialog.loaded)
+        asking = ['Paid hosts', 'Reading', 'Writing files', 'Running commands', 'Network access']
+        # The MCP clients page: a switch for each tool, each host's every model, and the `mcp` profile's own rows.
         self.assertEqual(titles(dialog), ['Default Host', 'A run waits for an answer', 'A run finished',
                                           'A reply finished', 'Record commands', 'Keep activity for (days)',
-                                          *[name for name, _kind in BUILTIN_ROLES], 'Paid hosts',
-                                          'Reading', 'Writing files', 'Running commands',
-                                          'Network access', 'Approval wait (seconds)', 'Maximum tool calls',
+                                          *[name for name, _kind in BUILTIN_ROLES], *asking,
+                                          'Approval wait (seconds)', 'Maximum tool calls',
                                           'Maximum turns', 'Tool calls at once', 'Cost budget',
-                                          'Rounds of tool calls in a chat', 'Maximum reply length (tokens)'])
-        self.assertEqual(groups(dialog), ['Hosts', 'Notifications', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules'])
+                                          'Rounds of tool calls in a chat', 'Maximum reply length (tokens)',
+                                          *[tool['title'] for tool in self.context.directory.tools],
+                                          *[host['name'] for host in self.context.directory.hosts],
+                                          *asking, 'Maximum tool calls', 'Cost budget', 'MCP over HTTP',
+                                          'Port for MCP over HTTP', 'Status', 'Token', 'Make a New Token',
+                                          'Client Configuration'])
+        self.assertEqual(groups(dialog), [*TOOLS_GROUPS, *MCP_GROUPS])
         page = dialog.get_visible_page()
         self.assertEqual((page.get_name(), page.get_title()), ('general', 'General'))
         dialog.close()
@@ -598,12 +615,15 @@ class PreferencesWindowTests(unittest.TestCase):
 
 # What a remembered rule's row says of when it was made and used.
 WHEN = r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}'
+# The groups of the General and Tools pages, then the MCP clients page's.
+TOOLS_GROUPS = ['Hosts', 'Notifications', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules']
+MCP_GROUPS = ['Tools', 'Models', 'When to Ask', 'Limits', 'Rules', 'HTTP']
 ASKING_WORDS = ['Allow Without Asking', 'Ask Once per Run', 'Ask Every Time']
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
-class ToolsPageTests(unittest.TestCase):
-    """The Tools page with the application's own descriptors, and the remembered answers to approvals."""
+class PageCase(unittest.TestCase):
+    """The dialog with the application's own descriptors, the kit's tools registered, and no window."""
 
     def setUp(self):
         self.prepare()
@@ -666,6 +686,10 @@ class ToolsPageTests(unittest.TestCase):
         self.settle()
         return made.result(5)
 
+
+class ToolsPageTests(PageCase):
+    """The Tools page, and the remembered answers to approvals."""
+
     def test_every_class_has_a_row_and_only_what_something_reads_is_shown(self):
         classes = [f'approval.{name}' for name in RISKS]
         shown = [d.key for d in settings_policy.DESCRIPTORS if d.shown]
@@ -676,10 +700,11 @@ class ToolsPageTests(unittest.TestCase):
                           settings_registry.NOTIFY_REPLY_FINISHED, settings_registry.RECORD_COMMANDS,
                           settings_registry.KEEP_DAYS]
                          + [key for key in shown if key.startswith('approval.')]
-                         + [key for key in shown if key.startswith('limits.')] + [settings_registry.MAX_OUTPUT])
+                         + [key for key in shown if key.startswith('limits.')] + [settings_registry.MAX_OUTPUT]
+                         + [settings_registry.MCP_HTTP, settings_registry.MCP_HTTP_PORT])
         self.assertNotIn('default_model', self.dialog.setting_rows)
         self.assertNotIn('approval.remember', self.settings.registry)  # removed: an answer says how long it holds
-        self.assertEqual(groups(self.dialog), ['Hosts', 'Notifications', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules'])
+        self.assertEqual(groups(self.dialog), [*TOOLS_GROUPS, *MCP_GROUPS])
         # The agent's output cap is the registry's, on the limits' group after the policy's.
         shown.append(settings_registry.MAX_OUTPUT)
         limits = [key for key in shown if self.settings.registry.get(key).group.id == 'limits']
@@ -961,8 +986,333 @@ class ToolsPageTests(unittest.TestCase):
         pump_until(lambda: self.shown() == [])
 
 
+class McpClientsPageTests(PageCase):
+    """The MCP clients page (step 5, WP-135): the tools offered to outside clients, the models they may use, and the
+    `mcp` profile's own asking, limits and rules. Each row changes its setting for the `mcp` profile and no other."""
+
+    def mcp_row(self, key):
+        return self.dialog.profile_rows[key]
+
+    def column(self, kind):
+        found = next(row for row in self.dialog.column_rows if type(row) is kind)
+        pump_until(lambda: found.loaded)
+        return found
+
+    def test_the_page_has_its_groups_and_the_mcp_profile_s_own_rows(self):
+        self.assertEqual(groups(self.dialog), [*TOOLS_GROUPS, *MCP_GROUPS])
+        self.assertEqual(list(self.dialog.profile_rows), [*ASKING, 'limits.max_tool_calls', 'limits.cost_budget'])
+        page = next(page for page in self.dialog._pages.values() if page.get_name() == 'mcp')
+        self.assertEqual(page.get_title(), 'MCP Clients')
+        # No row for calls at once: a client's calls run one at a time.
+        self.assertNotIn('Tool calls at once', titles(page))
+        for key in ASKING:
+            self.assertEqual(self.mcp_row(key).profile, 'mcp')
+        calls = self.mcp_row('limits.max_tool_calls')
+        self.assertEqual((calls.row.get_value(), calls.reset.get_visible()), (50, False))
+        self.assertEqual(calls.row.get_subtitle(),
+                         'How many tools one outside client may call before its calls are refused.')
+        self.assertEqual(self.mcp_row('limits.cost_budget').row.get_tooltip_text(),
+                         'The most one outside client may spend on paid hosts. Empty means no budget.')
+
+    def test_each_row_writes_the_mcp_profile_s_value_and_no_other(self):
+        for key in ASKING:
+            with self.subTest(key=key):
+                before = self.settings.resolve(key, 'tab').value
+                row = self.mcp_row(key)
+                index = (settings_policy.ASKING.index(row._choice()) + 1) % len(settings_policy.ASKING)
+                row.row.set_selected(index)
+                pump_until(lambda: self.stored(key) == {'mcp': settings_policy.ASKING[index]})
+                self.assertEqual(self.settings.resolve(key, 'mcp').value, settings_policy.ASKING[index])
+                self.assertEqual(self.settings.resolve(key, 'tab').value, before)
+                pump_until(lambda: row.reset.get_visible())
+                row.reset.emit('clicked')
+                pump_until(lambda: self.stored(key) == {} and not row.reset.get_visible())
+        calls = self.mcp_row('limits.max_tool_calls')
+        calls.row.set_value(7)
+        calls.flush()
+        pump_until(lambda: self.stored('limits.max_tool_calls') == {'mcp': 7})
+        self.assertEqual(self.settings.resolve('limits.max_tool_calls', 'tab').value, 20)
+        budget = self.mcp_row('limits.cost_budget').row
+        budget.grab_focus()
+        budget.set_text('2.5')
+        budget.get_delegate().emit('activate')
+        pump_until(lambda: self.stored('limits.cost_budget') == {'mcp': 2.5})
+        self.assertIsNone(self.settings.resolve('limits.cost_budget', 'tab').value)
+        # The rows for every profile are not touched.
+        self.assertEqual(self.row('limits.max_tool_calls').row.get_value(), 20)
+
+    def test_a_value_for_every_profile_shows_until_the_profile_has_its_own(self):
+        calls = self.mcp_row('limits.max_tool_calls')
+        self.storage.submit(self.settings.set, 'limits.max_tool_calls', 30, set_by='command')
+        pump_until(lambda: calls.row.get_value() == 30)
+        self.assertFalse(calls.reset.get_visible())
+        self.storage.submit(self.settings.set, 'limits.max_tool_calls', 9, profile='mcp', set_by='command')
+        pump_until(lambda: calls.row.get_value() == 9 and calls.reset.get_visible())
+        self.assertEqual(self.row('limits.max_tool_calls').row.get_value(), 30)
+
+    def test_a_switch_for_each_tool_writes_the_names_switched_off(self):
+        tools = self.column(McpTools)
+        names = [tool['name'] for tool in self.context.directory.tools]
+        self.assertEqual(list(tools.switches.switches), names)
+        self.assertTrue(all(row.get_active() for row in tools.switches.switches.values()))
+        self.assertTrue(tools.list.get_sensitive())
+        self.assertEqual(self.stored(MCP_TOOLS), {})
+        switches = tools.switches.switches
+        switches['kit_write'].set_active(False)
+        pump_until(lambda: self.stored(MCP_TOOLS) == {'': ['kit_write']})
+        switches['kit_read'].set_active(False)
+        pump_until(lambda: self.stored(MCP_TOOLS) == {'': ['kit_read', 'kit_write']})
+        switches['kit_write'].set_active(True)
+        pump_until(lambda: self.stored(MCP_TOOLS) == {'': ['kit_read']})
+        # Switched elsewhere: shown here.
+        self.storage.submit(self.settings.set, MCP_TOOLS, ['kit_paid', 'gone_tool'], set_by='command')
+        pump_until(lambda: not switches['kit_paid'].get_active() and switches['kit_read'].get_active())
+        # A name no tool has is kept as it is when a switch is changed.
+        switches['kit_write'].set_active(False)
+        pump_until(lambda: self.stored(MCP_TOOLS) == {'': ['gone_tool', 'kit_write', 'kit_paid']})
+        self.assertFalse(tools.notice.get_visible())
+
+    def test_nothing_is_allowed_until_a_model_is_added_and_a_paid_one_is_said(self):
+        self.enterContext(provider_patch('list_models', return_value=['test', 'other']))
+        models = self.column(McpModels)
+        host_id = self.host['id']
+        self.assertEqual(models.allowed, [])
+        self.assertTrue(models.empty.get_visible())
+        self.assertEqual(models.empty.get_text(),
+                         'Nothing is allowed yet: an outside client may use no model until one is added here.')
+        self.assertFalse(models.paid.get_visible())
+        tab = self.settings.allowed_models('tab')
+        # A host's every model.
+        models.whole[host_id].set_active(True)
+        pump_until(lambda: [(row['host_id'], row['model']) for row in self.settings.allowed_models('mcp')]
+                   == [(host_id, None)])
+        pump_until(lambda: models.allowed == [(host_id, None)] and not models.empty.get_visible())
+        self.assertEqual(self.settings.allowed_models('tab'), tab)
+        # One model of it, from the picker.
+        pick(models.adding, self.host['name'], 'test')
+        pump_until(lambda: models.add_button.get_sensitive())
+        models.add_button.emit('clicked')
+        pump_until(lambda: [(row['host_id'], row['model']) for row in self.settings.allowed_models('mcp')]
+                   == [(host_id, None), (host_id, 'test')] and (host_id, 'test') in models.removers)
+        models.whole[host_id].set_active(False)
+        models.removers[(host_id, 'test')].emit('clicked')
+        pump_until(lambda: self.settings.allowed_models('mcp') == [] and models.empty.get_visible())
+        self.assertFalse(models.notice.get_visible())
+
+    def test_a_line_says_an_outside_client_s_user_may_approve_a_paid_model(self):
+        models = self.column(McpModels)
+        directory = self.context.directory
+        kept = directory.hosts
+        self.addCleanup(setattr, directory, 'hosts', kept)
+
+        def paid(value):
+            directory.hosts = [dict(host, paid=value) for host in kept]
+            self.dialog.hosts_changed()
+        paid(True)
+        pump_until(lambda: models.loaded and not models._reading)
+        self.assertFalse(models.paid.get_visible())  # nothing allowed, nothing paid
+        self.storage.submit(self.settings.set_allowed_models, 'mcp', [(self.host['id'], 'test')])
+        pump_until(lambda: models.paid.get_visible())
+        self.assertEqual(models.paid.get_text(), 'A paid model is allowed: the user of an outside client may approve '
+                                                 'its use, which may cost money.')
+        paid(False)
+        pump_until(lambda: not models.paid.get_visible())
+        # An entry of every host is paid where any host is.
+        self.storage.submit(self.settings.set_allowed_models, 'mcp', [(None, None)])
+        pump_until(lambda: models.allowed == [(None, None)])
+        self.assertFalse(models.paid.get_visible())
+        paid(True)
+        pump_until(lambda: models.paid.get_visible())
+        self.assertIn((None, None), models.removers)
+
+    def test_the_rules_made_for_mcp_clients_alone_are_listed_and_removable(self):
+        mcp = self.column(McpRulesList)
+        self.assertEqual(mcp.placeholder.get_label(), 'No rules for MCP clients')
+        self.add('tool', 'allow', tool='kit_read')
+        made = self.add('tool', 'deny', profile='mcp', tool='kit_write', added_profile='mcp')
+        pump_until(lambda: len(self.shown()) == 2 and len(mcp.rows) == 1)
+        (row,) = mcp.rows.values()
+        self.assertEqual(row.get_title(), 'Never allow Note')
+        self.assertIn('For MCP clients only', row.get_subtitle())
+        mcp.buttons[str(made)].emit('clicked')
+        pump_until(lambda: not mcp.rows and len(self.shown()) == 1)
+        self.assertEqual([rule['profile'] for rule in self.storage.db.rules.rules()], [''])
+
+
+class DaemonSide:
+    """The daemon's calls on MCP over HTTP (`daemon/http`, `daemon/httpToken`, `daemon/newHttpToken`), which an engine
+    in process has not, given to it for the page: the state the test sets, told as the daemon tells it, and a token held
+    by `HttpToken` over keys in memory. What was asked is counted."""
+
+    def __init__(self, directory):
+        self.directory = directory
+        self.keys = MemoryKeys()
+        self.token = HttpToken(self.keys)
+        self.state = {'state': 'off', 'port': 7750}
+        self.asked: list = []
+
+    def http_state(self, timeout=None):
+        self.asked.append('state')
+        return dict(self.state)
+
+    def http_token(self, timeout=None):
+        self.asked.append('token')
+        self.token.load(make_one=False)
+        return {'token': self.token.value(), 'keyring': self.token.keyring}
+
+    def new_http_token(self, timeout=None):
+        self.asked.append('new')
+        try:
+            return {'token': self.token.renew()}
+        except CredentialError:
+            raise CredentialRefusedError('The keyring is locked, so a new token could not be kept.') from None
+
+    def tell(self, **state):
+        """The daemon's notice that the listener is now as `state` says."""
+        self.state = state
+        GLib.idle_add(lambda: self.directory()._notice({'method': attach.HTTP_CHANGED, 'params': dict(state)}) and False)
+
+
+class McpHttpPageTests(PageCase):
+    """HTTP's group on the MCP clients page (step 5, WP-140): its switch and port, written for every profile; how the
+    listener is, in words, as read and as told; the token hidden until shown, copied, and made anew after a question;
+    and the lines a client's configuration needs."""
+
+    def prepare(self):
+        super().prepare()
+        self.side = DaemonSide(lambda: self.context.directory)
+        for name in ('http_state', 'http_token', 'new_http_token'):
+            setattr(self.context.engine, name, getattr(self.side, name))
+        self.copied: list = []
+
+    def page(self) -> McpHttp:
+        found = next(row for row in self.dialog.column_rows if type(row) is McpHttp)
+        pump_until(lambda: found.loaded)
+        return found
+
+    def clipboard(self):
+        """What the clipboard holds, read as a program would; emptied again after the test."""
+        board = self.dialog.get_clipboard()
+        self.addCleanup(board.set_content, None)
+        read = []
+        board.read_text_async(None, lambda source, result: read.append(source.read_text_finish(result)))
+        pump_until(lambda: read)
+        return read[0]
+
+    def test_the_switch_and_the_port_are_written_for_every_profile_and_the_state_is_said(self):
+        page = self.page()
+        self.assertEqual(groups(self.dialog)[-1], 'HTTP')
+        switch, port = self.row(settings_registry.MCP_HTTP), self.row(settings_registry.MCP_HTTP_PORT)
+        self.assertEqual((switch.row.get_title(), port.row.get_title()), ('MCP over HTTP', 'Port for MCP over HTTP'))
+        http = self.dialog._groups['mcp_http']
+        self.assertEqual(titles(http), ['MCP over HTTP', 'Port for MCP over HTTP', 'Status', 'Token', 'Make a New Token',
+                                        'Client Configuration'])
+        self.assertEqual((port.row.get_adjustment().get_lower(), port.row.get_adjustment().get_upper()), (1024, 65535))
+        self.assertEqual(page.status.get_subtitle(), 'Off')
+        self.assertEqual(page.lines_row.get_subtitle(), f'http://127.0.0.1:7750/mcp\nAuthorization: Bearer {mcp_clients.HIDDEN}')
+        asked = self.side.asked.count('state')
+        switch.row.set_active(True)
+        pump_until(lambda: self.stored(settings_registry.MCP_HTTP) == {'': True})
+        pump_until(lambda: self.side.asked.count('state') > asked)  # a setting of HTTP changed: read again
+        port.row.set_value(8123)
+        port.flush()
+        pump_until(lambda: self.stored(settings_registry.MCP_HTTP_PORT) == {'': 8123})
+        self.assertEqual(self.side.asked.count('token'), 0)  # never asked until shown or copied
+        for state, words in (
+                ({'state': 'open', 'port': 8123}, 'Open at http://127.0.0.1:8123/mcp'),
+                ({'state': 'portInUse', 'port': 8123}, 'Off: port 8123 is in use by another program. Choose another '
+                                                       'port.'),
+                ({'state': 'keyringLocked', 'port': 8123}, 'Off: the keyring is locked, so the token cannot be read. '
+                                                           'Unlock it to use HTTP.'),
+                ({'state': 'noKeyring', 'port': 8123}, 'Off: no keyring could be reached to keep the token. HTTP needs '
+                                                       'one.'),
+                ({'state': 'noToken', 'port': 8123}, 'Closed: there is no token yet'),
+                ({'state': 'failed', 'port': 8123, 'message': 'Permission denied'},
+                 'Off: the port could not be opened: Permission denied'),
+                ({'state': 'off', 'port': 8123}, 'Off')):
+            with self.subTest(state=state['state']):
+                self.side.tell(**state)
+                pump_until(lambda: page.status.get_subtitle() == words)
+        self.assertEqual(page.lines_row.get_subtitle(), f'http://127.0.0.1:8123/mcp\nAuthorization: Bearer {mcp_clients.HIDDEN}')
+        self.assertFalse(page.notice.get_visible())
+
+    def test_the_token_is_hidden_until_shown_and_copied_whole(self):
+        made = self.side.token.load()  # made as HTTP was switched on
+        self.assertIsNone(made)
+        token = self.side.keys.token
+        page = self.page()
+        self.side.tell(state='open', port=8124)
+        pump_until(lambda: page.status.get_subtitle() == 'Open at http://127.0.0.1:8124/mcp')
+        self.assertEqual(page.token_row.get_subtitle(), mcp_clients.HIDDEN)
+        self.assertNotIn(token, page.lines_row.get_subtitle())
+        page.reveal.set_active(True)
+        pump_until(lambda: page.token_row.get_subtitle() == token)
+        self.assertEqual(page.lines_row.get_subtitle(), f'http://127.0.0.1:8124/mcp\nAuthorization: Bearer {token}')
+        self.assertEqual(page.reveal.get_tooltip_text(), 'Hide Token')
+        page.reveal.set_active(False)
+        pump_until(lambda: page.token_row.get_subtitle() == mcp_clients.HIDDEN)
+        self.assertNotIn(token, page.lines_row.get_subtitle())
+        page.copy.emit('clicked')
+        self.assertEqual(self.clipboard(), token)
+        page.copy_lines.emit('clicked')
+        self.assertEqual(self.clipboard(), f'http://127.0.0.1:8124/mcp\nAuthorization: Bearer {token}')
+        self.assertEqual(self.side.asked.count('token'), 1)
+
+    def test_a_page_opened_before_any_token_says_so_and_copies_nothing(self):
+        page = self.page()
+        page.reveal.set_active(True)
+        pump_until(lambda: page.token_row.get_subtitle() == 'No token yet: one is made when HTTP is switched on.')
+        self.assertFalse(page.copy.get_sensitive() or page.copy_lines.get_sensitive())
+        # Switched on, the daemon makes one and tells: the page asks again.
+        self.side.token.load()
+        self.side.tell(state='open', port=7750)
+        pump_until(lambda: page.token_row.get_subtitle() == self.side.keys.token)
+        self.assertTrue(page.copy.get_sensitive())
+        # The keyring locked: said where the token is.
+        self.dialog.force_close()
+        self.side.token = HttpToken(self.side.keys)
+        self.side.keys.refusing = 'locked'
+        self.open()
+        page = self.page()
+        page.reveal.set_active(True)
+        pump_until(lambda: page.token_row.get_subtitle() == 'Off: the keyring is locked, so the token cannot be read. '
+                                                            'Unlock it to use HTTP.')
+
+    def test_a_new_token_is_made_after_a_question_and_replaces_the_old(self):
+        self.side.token.load()
+        old = self.side.keys.token
+        page = self.page()
+        page.reveal.set_active(True)
+        pump_until(lambda: page.token_row.get_subtitle() == old)
+        presented: list = []
+        with patch.object(mcp_clients.Adw.AlertDialog, 'present', lambda dialog, parent: presented.append(dialog)):
+            page.renew.emit('clicked')
+            (question,) = presented
+            self.assertEqual(question.get_heading(), 'Make a New Token?')
+            self.assertEqual(question.get_body(), 'Clients using the current token stop working until they are given '
+                                                  'the new one.')
+            question.emit('response', 'cancel')
+            self.assertNotIn('new', self.side.asked)
+            page.renew.emit('clicked')
+            presented[-1].emit('response', 'renew')
+        pump_until(lambda: self.side.keys.token != old and page.token_row.get_subtitle() == self.side.keys.token)
+        self.assertEqual(self.side.asked.count('new'), 1)
+        self.assertIn(self.side.keys.token, page.lines_row.get_subtitle())
+        # The keyring locked: refused, said, and the old one kept.
+        kept = self.side.keys.token
+        self.side.keys.refusing = 'locked'
+        with patch.object(mcp_clients.Adw.AlertDialog, 'present', lambda dialog, parent: presented.append(dialog)):
+            page.renew.emit('clicked')
+            presented[-1].emit('response', 'renew')
+        pump_until(lambda: page.notice.get_visible())
+        self.assertEqual(page.notice.get_text(), 'The keyring is locked, so a new token could not be kept.')
+        self.assertEqual((self.side.keys.token, page.token_row.get_subtitle()), (kept, kept))
+        self.assertTrue(page.renew.get_sensitive())
+
+
 # Preferences with no database connection (`window_modes`).
 NO_DATABASE = {'SettingRowTests': window_modes.ALL, 'ToolsPageTests': window_modes.ALL,
-               'PreferencesWindowTests': window_modes.ALL}
+               'PreferencesWindowTests': window_modes.ALL, 'McpClientsPageTests': window_modes.ALL,
+               'McpHttpPageTests': window_modes.ALL}
 NO_DATABASE_EXCLUDED: dict = {}
 window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

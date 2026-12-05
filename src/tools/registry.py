@@ -37,6 +37,8 @@ def _mcp(tool: Tool) -> dict:
               'inputSchema': tool.input_schema}
     if tool.output_schema is not None:
         result['outputSchema'] = tool.output_schema
+    if tool.read_only:
+        result['annotations'] = {'readOnlyHint': True}
     return result
 
 
@@ -50,6 +52,8 @@ def _checked(tool: Any) -> Any:
     for attribute in ('title', 'description'):
         if not isinstance(getattr(tool, attribute), str):
             raise InvalidTool(f'The {attribute} of {name} must be a string')
+    if not isinstance(tool.read_only, bool):
+        raise InvalidTool(f'read_only of {name} must be true or false')
     if tool.kind is not None and tool.kind not in ARTIFACT_KINDS:
         raise InvalidTool(f'{name} makes an unknown kind of artifact: {tool.kind!r}')
     try:

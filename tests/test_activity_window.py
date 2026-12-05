@@ -1,7 +1,8 @@
-"""The Activity window (WP-112): what commands did, listed apart from the history, from a real window over a real
-engine, the host's chat scripted and the kit's tools registered as in test_agent_view.py. The sessions are a
+"""The Activity window (WP-112, WP-136, WP-138): what commands and outside clients did, listed apart from the history,
+from a real window over a real engine, the host's chat scripted and the kit's tools registered as in test_agent_view.py. The sessions are a
 command's, made through the engine with the `cli` profile, as a command makes them; a command's run that waits for
-the window is started by a test client of kind `command` over a socket of the same engine, with `askWindow`.
+the window is started by a test client of kind `command` over a socket of the same engine, with `askWindow`; an
+outside client's calls (WP-136, WP-138) by a scripted MCP client (`mcp_client`) through the door of that socket.
 Every wait has its own condition and deadline. Needs a display."""
 from gettext import gettext as _, ngettext
 import json
@@ -37,6 +38,7 @@ from src.window import TureenWindow
 from test_agent_view import AgentCase, made
 from test_chat_view import ViewCase, answer, calls, script
 from test_ui import pump_until
+from mcp_client import McpClient
 
 ROOT = Path(__file__).resolve().parents[1]
 WAIT = 15
@@ -438,6 +440,155 @@ class ActivityTests(AgentCase):
         pump_until(lambda: any('Fetched.' in text for text in self.texts(page.timeline)), timeout=WAIT)
         pump_until(lambda: _('completed') in page.facts.get_text(), timeout=WAIT)
         self.assertTrue(store_reads.settled(self.storage))
+
+    # An outside client's call that waits for the window (WP-136).
+
+    def mcp_client(self, name, capabilities=None):
+        """A scripted MCP client named `name`, through the door of a socket of this engine, with a window attached
+        to the engine (the application's is a window client of the daemon): its calls that would ask wait for it."""
+        folder = tempfile.mkdtemp(prefix='tm')
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, 's')
+        engine = getattr(self.runtime.engine, 'inner', self.runtime.engine)
+        server = Server(path, EngineService(engine, f'unix:{path}', '0.0-test'), marks=lambda _sock: False).start()
+        self.addCleanup(server.stop)
+        holder = engine.holder('window')
+        self.addCleanup(engine.let_go, holder)
+        client = McpClient(path)
+        self.addCleanup(client.close)
+        client.initialize(name=name, capabilities=capabilities)
+        return client
+
+    def waiting_session(self):
+        """The session of the run that waits now, once one does."""
+        def found():
+            tasks = self.runtime.engine.list_tasks({'status': rec.AUTH_REQUIRED})['tasks']
+            return tasks[0]['contextId'] if tasks else None
+        pump_until(lambda: found() is not None, timeout=WAIT)
+        return found()
+
+    def test_an_outside_client_s_waiting_call_is_listed_by_its_name_and_answered_from_its_card(self):
+        client = self.mcp_client('Editor')
+        done = client.tool('kit_read', {'key': 'a'})  # a call that does not wait is not listed (WP-138's)
+        self.assertFalse(done['result']['isError'])
+        quiet = self.runtime.engine.list_tasks({})['tasks'][0]['contextId']
+        asked = client.request('tools/call', {'name': 'kit_network', 'arguments': {'url': 'https://example.org/'}})
+        session = self.waiting_session()
+        self.assertEqual(session, quiet)  # one session for the connection's calls
+        command = self.chat_session()
+        window, _tab = self.window()
+        activity = self.activity(window)
+        row = self.row(activity, session)
+        self.assertEqual(self.ids(activity), [session, command])  # the waiting call first
+        self.assertTrue(row.waits)
+        self.assertEqual(row.get_title(), 'MCP: Editor')
+        self.assertIn(_('From an MCP client'), row.get_subtitle())
+        self.assertEqual(row.state.get_text(), _('waiting for an answer'))
+        page = self.page(activity, session)
+        self.assertEqual(page.get_title(), 'MCP: Editor')
+        self.assertFalse(page.keep_button.get_visible())
+        card = self.question(page).large
+        self.assertEqual([button.get_label() for button in card.buttons],
+                         [_('Allow Once'), _('Allow for This Session'), _('Always Allow'), _('No'), _('Never Allow'),
+                          _('Stop Run')])
+        self.press(card, _('Allow Once'))
+        pump_until(lambda: not self.runtime.engine.list_tasks({'status': rec.AUTH_REQUIRED})['tasks']
+                   and self.runtime.engine.list_tasks({})['tasks'][0]['status']['state'] == rec.COMPLETED,
+                   timeout=WAIT)
+        self.assertFalse(client.answer(asked)['result']['isError'])
+        self.assertEqual(len(self.kit['kit_network'].calls), 1)
+        # Answered, it waits no more and takes its place by when it was made (WP-138); its page stays as it was opened.
+        pump_until(lambda: self.ids(activity) == [command, session] and not activity.row(session).waits
+                   and activity.row(session).state.get_text() == _('completed') and not activity._reading,
+                   timeout=WAIT)
+        self.assertIs(activity.page, page)
+
+    def test_a_call_its_client_asks_its_own_user_about_says_so_and_offers_no_answer(self):
+        client = self.mcp_client('Asker', {'elicitation': {}})  # it may be asked by a form (WP-137)
+        asked = client.request('tools/call', {'name': 'kit_network', 'arguments': {'url': 'https://example.org/'}})
+        question = client.question()
+        session = self.waiting_session()
+        command = self.chat_session()
+        window, _tab = self.window()
+        activity = self.activity(window)
+        # Listed in its place, not above as a call waiting for Tureen is, and saying whom it waits for.
+        pump_until(lambda: self.ids(activity) == [command, session] and not activity._reading, timeout=WAIT)
+        self.assertEqual(activity_window.waiting_outside(self.runtime.engine), [])
+        row = activity.row(session)
+        self.assertFalse(row.waits)
+        self.assertEqual(row.state.get_text(), _('waiting for the client’s user'))
+        self.assertFalse(row.state.has_css_class('accent'))
+        page = self.page(activity, session)
+        card = self.question(page)
+        pump_until(lambda: [button.get_label() for button in card.large.buttons] == [_('Stop Run')]
+                   and card.note is not None
+                   and _('The MCP client asks its own user; only the client can answer.') in card.note.get_text(),
+                   timeout=WAIT)
+        self.assertIn(_('waiting for the client’s user'), page.facts.get_text())
+        self.assertFalse(page.answers.may_answer(self.runtime.engine.list_tasks({})['tasks'][0]['id']))
+        client.respond(question['id'], {'action': 'accept'})
+        self.assertFalse(client.answer(asked)['result']['isError'])
+        self.assertEqual(len(self.kit['kit_network'].calls), 1)
+        pump_until(lambda: activity.row(session) is not None
+                   and activity.row(session).state.get_text() == _('completed'), timeout=WAIT)
+
+    # An outside client's sessions (WP-138).
+
+    def test_an_outside_client_s_sessions_are_listed_beside_a_command_s_in_their_own_words(self):
+        client = self.mcp_client('Editor')
+        self.assertFalse(client.tool('kit_read', {'key': 'a'})['result']['isError'])
+        self.assertTrue(client.tool('kit_raise', {})['result']['isError'])
+        outside = self.runtime.engine.list_sessions({'origin': 'mcp'})['sessions'][0]['contextId']
+        command = self.tool_session()
+        window, _tab = self.window()
+        activity = self.activity(window)
+        self.assertEqual(self.ids(activity), [command, outside])
+        record = self.runtime.engine.get_session({'contextId': outside})
+        row = activity.row(outside)
+        endings = ', '.join([_('{0}: {1}').format(_('completed'), 1), _('{0}: {1}').format(_('failed'), 1)])
+        self.assertEqual(row.get_title(), 'MCP: Editor')
+        self.assertEqual(row.words, [ngettext('{0} call', '{0} calls', 2).format(2), endings, _('From an MCP client'),
+                                     run_words.when(record['createdAt']), _('no cost')])
+        self.assertEqual(row.get_subtitle(), ' · '.join(row.words))
+        self.assertEqual(row.state.get_text(), _('failed'))
+        self.assertFalse(row.waits)
+        # A command's keeps its own words.
+        self.assertEqual(activity.row(command).words[1], _('From a command'))
+        # Its page, read-only: how many calls and how they ended; a tool run's session has no Keep in History.
+        page = self.page(activity, outside)
+        self.assertEqual(page.get_title(), 'MCP: Editor')
+        pump_until(lambda: page.facts.get_text() == ' · '.join(row.words), timeout=WAIT)
+        self.assertFalse(page.keep_button.get_visible())
+        self.assertTrue(page.delete_button.get_visible())
+        # Deleted, it leaves the list, and the client's next call starts a session of its own, titled the same.
+        page.delete().emit('response', 'delete')
+        pump_until(lambda: self.runtime.engine.get_session({'contextId': outside}) is None
+                   and activity.row(outside) is None and activity.page is None, timeout=WAIT)
+        self.assertFalse(client.tool('kit_read', {'key': 'b'})['result']['isError'])
+        again, = self.runtime.engine.list_sessions({'origin': 'mcp'})['sessions']
+        self.assertNotEqual(again['contextId'], outside)
+        self.assertEqual(again['title'], 'MCP: Editor')
+        pump_until(lambda: self.ids(activity) == [again['contextId'], command] and not activity._reading,
+                   timeout=WAIT)
+
+    def test_open_session_of_an_outside_client_s_session_opens_the_activity_window_on_it(self):
+        client = self.mcp_client('Editor')
+        client.request('tools/call', {'name': 'kit_network', 'arguments': {'url': 'https://example.org/'}})
+        session = self.waiting_session()
+        window, _tab = self.window()
+        tabs = window.tabs()
+        window.open_session(session)  # as a notice's Open does
+        pump_until(lambda: window.activity is not None, timeout=WAIT)
+        activity = window.activity
+        self.opened_windows.append(activity)
+        pump_until(lambda: activity.page is not None and activity.page.session_id == session
+                   and activity.navigation.get_visible_page() is activity.page, timeout=WAIT)
+        self.listed(activity)
+        self.assertEqual(window.tabs(), tabs)
+        card = self.question(activity.page).large
+        self.press(card, _('No'))
+        pump_until(lambda: not self.runtime.engine.list_tasks({'status': rec.AUTH_REQUIRED})['tasks'], timeout=WAIT)
+        self.assertEqual(self.kit['kit_network'].calls, [])
 
     # How the window reaches it.
 

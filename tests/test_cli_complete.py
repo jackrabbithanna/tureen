@@ -33,6 +33,7 @@ from src.settings_policy import SKIPPABLE
 from src.settings_store import BUILTIN_ROLES
 from test_cli_commands import BASES, WAIT, Case, setUpModule, tearDownModule  # noqa: F401
 from test_daemon import ours, signal_exactly
+from mcp_client import McpClient
 
 ROOT = Path(__file__).resolve().parents[1]
 CHILD = ROOT / 'tests' / 'daemon_child.py'
@@ -120,6 +121,16 @@ def tree() -> dict:
     return made
 
 
+def with_bridge(found: dict) -> dict:
+    """The tree as the scripts and the manual page have it: with `tureen mcp`, which the launcher sends to the bridge
+    before the parser is loaded (`names.BRIDGE`), so no help names it: a command with no options and none of its
+    own (WP-142)."""
+    made = dict(found)
+    made[''] = {**found[''], 'actions': sorted([*found['']['actions'], names.MCP])}
+    made[names.MCP] = {'options': set(), 'actions': [], 'choices': {}}
+    return made
+
+
 # The scripts, read as the tests read them.
 
 def function_body(text: str, name: str) -> str:
@@ -149,7 +160,7 @@ def zsh_table() -> dict:
     text = ZSH.read_text()
     run_body = re.search(r'^_tureen_run=\((.*?)^\)', text, re.M | re.S).group(1)
     table = {}
-    for path in tree():
+    for path in with_bridge(tree()):
         name = zsh_function(path)
         if not re.search(rf'^{name}\(\)', text, re.M):
             continue
@@ -200,10 +211,11 @@ class KeptInStepTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tree = tree()
+        cls.tree = with_bridge(tree())
 
     def test_the_tree_is_read_from_the_help(self):
-        self.assertEqual(self.tree['']['actions'], list(names.COMMANDS))
+        self.assertEqual(tree()['']['actions'], list(names.COMMANDS))
+        self.assertEqual(self.tree['']['actions'], sorted([*names.COMMANDS, names.MCP]))
         self.assertEqual(self.tree['chat']['options'] >= {'-h', '--help', '--host', '--continue', '--ask-window', '--no-log'},
                          True)
         self.assertIn('-o', self.tree['image']['options'])
@@ -366,15 +378,17 @@ class BashTests(unittest.TestCase):
         replies, asked = self.complete(['tureen', ''], ['tureen', 'co'], ['tureen', 'collections', ''],
                                        ['tureen', 'collections', 'create', '--'], ['tureen', 'chat', '--yes', 'p'],
                                        ['tureen', 'models', '--kind', ''], ['tureen', 'image', '--role', ''],
-                                       ['tureen', 'chat', '--system', ''], ['tureen', 'chat', '--model', ''])
-        self.assertEqual(replies[0], list(names.COMMANDS))
+                                       ['tureen', 'chat', '--system', ''], ['tureen', 'chat', '--model', ''],
+                                       ['tureen', 'mcp', ''], ['tureen', 'mcp', '-'])
+        self.assertEqual(replies[0], sorted([*names.COMMANDS, names.MCP]))
         self.assertEqual(replies[1], ['collections'])
         self.assertEqual(replies[2], ['list', 'create', 'add', 'build', 'delete'])
         self.assertEqual(replies[3], ['--help', '--host', '--model', '--json'])
         self.assertEqual(replies[4], ['paid'])
         self.assertEqual(replies[5], ['chat', 'decision', 'image', 'embedding'])
         self.assertEqual(replies[6], ['illustrator'])  # and the image roles the user added, of which the stub has none
-        self.assertEqual(replies[7:], [[], []])  # free text, and a model, which is not completed
+        # Free text, a model, which is not completed, and after `mcp`, which takes nothing.
+        self.assertEqual(replies[7:], [[], [], [], []])
         self.assertEqual(asked, ['complete image-roles '])  # nothing else asks Tureen
 
     def test_names_come_from_the_helper_each_quoted_as_one_word(self):
@@ -452,10 +466,20 @@ class HelperTests(Case):
         self.assertIn('Lab Box', self.complete('hosts'))
         self.assertEqual(self.complete('collections'), ['Notes'])
         self.assertEqual(self.complete('tools'), [tool['name'] for tool in client.list_tools()['tools']])
-        listed = [session['contextId'] for origin in ('window', 'cli')
+        # An outside client's session (WP-138), made by a call of a scripted MCP client through the door.
+        outside = McpClient(attaching.socket_path(self.runtime), name='Editor')
+        try:
+            outside.initialize(name='Editor')
+            outside.tool('list_models', {})
+        finally:
+            outside.close()
+        mcp = [session['contextId'] for session in client.list_sessions({'origin': 'mcp'})['sessions']]
+        self.assertEqual(len(mcp), 1)
+        listed = [session['contextId'] for origin in ('window', 'cli', 'mcp')
                   for session in client.list_sessions({'origin': origin, 'limit': 100})['sessions']]
-        self.assertTrue(listed)
+        self.assertTrue(set(listed) - set(mcp))
         self.assertEqual(self.complete('sessions'), listed)
+        self.assertIn(mcp[0], self.complete('sessions'))
         self.assertEqual(self.complete('settings'), list(client.get_settings({})['values']))
         self.assertIn('activity.keep_days', self.complete('settings'))
         # The roles the user added, of each kind; the built-in ones are the scripts' own.

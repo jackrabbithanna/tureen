@@ -26,7 +26,9 @@ from src.cli.service import marked_words
 from src.engine import records as rec
 from src.settings_registry import KEEP_DAYS, default_registry
 from test_cli import Terminal
+from src.engine import attach as attaching
 from test_cli_commands import LOCAL, WAIT, Case, setUpModule, tearDownModule  # noqa: F401
+from mcp_client import McpClient
 
 READ_ARGS = '{"key": "a"}'
 # A heading of the program's: at the start of a line.
@@ -118,7 +120,8 @@ class ListTests(HistoryCase):
         self.assertEqual([(line.split('\t')[0], line.split('\t')[2]) for line in out.splitlines()],
                          [(tool, 'tool'), (activity, 'chat')])
         status, out, err = self.tureen('history', 'list', '--activity', '--json')
-        self.assertEqual(json.loads(out), self.client().list_sessions({'origin': 'cli', 'limit': history.LIMIT}))
+        self.assertEqual(json.loads(out), self.client().list_sessions({'origin': ['cli', 'mcp'],
+                                                                       'limit': history.LIMIT}))
         # A person on a terminal reads it in columns under headings.
         status, out, _err = self.tureen('history', 'list', out=Terminal())
         self.assertEqual(out.splitlines()[0].split(), ['ID', 'Started', 'Kind', 'Title'])
@@ -292,6 +295,52 @@ class ExportTests(HistoryCase):
         status, out, err = self.tureen('history', 'export', session)
         self.assertEqual((status, out), (statuses.USAGE, ''))
         self.assertEqual(err, f'tureen: A session of the kind tool cannot be exported. tureen history show {session} '
+                              '--json gives it whole.\n')
+
+
+class OutsideClientTests(HistoryCase):
+    """An outside MCP client's session (WP-138), made by a scripted client's calls through the door: listed with the
+    activity, shown in its own words, and not exported, as a command's tool run."""
+
+    def outside(self, *keys) -> str:
+        """A session of the client 'Editor', a call of `kit_read` for each key; its id."""
+        self.client()  # the daemon, started by attaching
+        client = McpClient(attaching.socket_path(self.runtime), name='Editor')
+        try:
+            client.initialize(name='Editor')
+            for key in keys:
+                self.assertFalse(client.tool('kit_read', {'key': key})['result']['isError'])
+        finally:
+            client.close()
+        found, = self.client().list_sessions({'origin': 'mcp'})['sessions']
+        return found['contextId']
+
+    def test_it_is_listed_with_the_activity_newest_first(self):
+        tool = self.tool('kit_read', '--args', READ_ARGS)
+        outside = self.outside('a', 'b')
+        status, out, err = self.tureen('history', 'list', '--activity')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        rows = [line.split('\t') for line in out.splitlines()]
+        self.assertEqual([(row[0], row[2]) for row in rows], [(outside, 'tool'), (tool, 'tool')])
+        self.assertEqual(rows[0][3], 'MCP: Editor')
+        status, out, err = self.tureen('history', 'list', '--activity', '--kind', 'tool', '--json')
+        self.assertEqual([session['origin'] for session in json.loads(out)['sessions']], ['mcp', 'cli'])
+        status, out, err = self.tureen('history', 'list')
+        self.assertEqual((status, out, err), (statuses.OK, '', 'tureen: No session is in the history.\n'))
+
+    def test_it_is_shown_as_an_mcp_client_s_with_each_call_and_not_exported(self):
+        outside = self.outside('a', 'b')
+        lines = self.shown(outside)
+        self.assertEqual(lines[:4], [f'Session {outside}', '  Title: MCP: Editor', '  Kind: tool',
+                                     '  In the activity: made by an MCP client'])
+        self.assertRegex(lines[6], r'^Run 1 · .* · completed$')
+        self.assertIn('  Arguments: {"key": "a"}', lines)
+        self.assertIn('  Arguments: {"key": "b"}', lines)
+        self.assertTrue(any(re.match(r'^Run 2 · .* · completed$', line) for line in lines))
+        self.assert_program_lines(lines)
+        status, out, err = self.tureen('history', 'export', outside)
+        self.assertEqual((status, out), (statuses.USAGE, ''))
+        self.assertEqual(err, f'tureen: A session of the kind tool cannot be exported. tureen history show {outside} '
                               '--json gives it whole.\n')
 
 

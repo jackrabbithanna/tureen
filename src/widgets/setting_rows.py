@@ -1,7 +1,10 @@
-"""Preferences rows built from settings descriptors: one builder for every kind but `model`.
+"""Preferences rows built from settings descriptors: one builder for every kind but `model` and `names`.
 
 A row shows what the `tab` profile gets from the global layer (`settings/get`, which its dialog makes for every
-row at once) and has a reset button while that layer holds a value. Given `write` and `clear`, a row writes another
+row at once) and has a reset button while that layer holds a value. Given `profile`, it shows and writes that
+profile's own value instead (`settings/get`, `settings/set` and `settings/clear` with `profile`: the MCP clients
+page's rows for `mcp`), with its reset button while the profile's layer holds one. Given `write` and `clear`, a row
+writes another
 layer's value through them instead (`layer`: a session's own, which the session's panel keeps, `session_guards`), and
 has its reset button while that layer holds one. It writes the value for every profile with
 `settings/set` and `settings/clear` on its dialog's one ordered worker (`submit`), so they are stored in the order
@@ -27,11 +30,12 @@ class SettingRow:
     """One descriptor's row, bound to the engine's settings. `row` is the widget to add to a group; `submit` runs
     a call on a worker."""
 
-    def __init__(self, engine, submit, descriptor, write=None, clear=None, layer='global'):
-        if descriptor.kind == 'model':
-            raise ValueError(f'{descriptor.key}: Preferences has no row for a model setting yet')
-        self.engine, self.submit, self.descriptor = engine, submit, descriptor
-        self._write_value, self._clear_value, self.layer = write, clear, layer
+    def __init__(self, engine, submit, descriptor, write=None, clear=None, layer=None, profile=None):
+        if descriptor.kind in ('model', 'names'):
+            raise ValueError(f'{descriptor.key}: Preferences has no row for a {descriptor.kind} setting yet')
+        self.engine, self.submit, self.descriptor, self.profile = engine, submit, descriptor, profile
+        self._write_value, self._clear_value = write, clear
+        self.layer = layer or ('profile' if profile else 'global')
         self.loaded = False
         self._settle = 0
         self._closed = False
@@ -125,7 +129,10 @@ class SettingRow:
         if self._write_value is not None:
             self._write_value(value)
             return
-        self._call(self.engine.set_setting, {'key': self.key, 'value': value})
+        self._call(self.engine.set_setting, {'key': self.key, 'value': value, **self._profile()})
+
+    def _profile(self) -> dict:
+        return {'profile': self.profile} if self.profile else {}
 
     def _call(self, call, params):
         def work():
@@ -154,7 +161,7 @@ class SettingRow:
         if self._clear_value is not None:
             self._clear_value()
             return
-        self._call(self.engine.clear_setting, {'key': self.key})
+        self._call(self.engine.clear_setting, {'key': self.key, **self._profile()})
 
     def failed(self, message):
         """The value could not be read: said on the row, which can still be set."""

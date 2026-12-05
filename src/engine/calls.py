@@ -17,8 +17,10 @@ from . import own
 from . import records as rec
 from .errors import (ExtendedAgentCardNotConfiguredError, ExtensionSupportRequiredError, InvalidParamsError,
                      PushNotificationNotSupportedError, UnsupportedOperationError, VersionNotSupportedError)
-from .names import A2A_VERSION, CLIENT_KINDS, LIST_CHANGED, PROTOCOL_VERSION, SESSIONS_CHANGED
-from .server import READ, WINDOW, WRITE, Caller, Method, Methods, Service
+from .names import (A2A_VERSION, BRIDGE, BRIDGE_FORM, BRIDGE_FORMS, BRIDGE_MCP, CLIENT_KINDS, LIST_CHANGED, MCP,
+                    PROTOCOL_VERSION, SESSIONS_CHANGED)
+from ..mcp import server as mcp_server
+from .server import READ, WINDOW, WRITE, Caller, McpSide, Method, Methods, Service
 
 log = logging.getLogger(__name__)
 
@@ -120,6 +122,10 @@ def _client(params: dict) -> dict:
     for key in ('name', 'version'):
         if not isinstance(info.get(key), str) or not info[key]:
             raise InvalidParamsError(f'clientInfo.{key} is a string', {'path': ['clientInfo', key]})
+    if info.get('kind') == MCP:
+        raise InvalidParamsError('clientInfo.kind: an MCP client does not use the engine\'s handshake; it connects '
+                                 'through tureen mcp, and the daemon gives that connection the mcp profile itself',
+                                 {'path': ['clientInfo', 'kind']})
     if info.get('kind') not in CLIENT_KINDS:
         raise InvalidParamsError(f'clientInfo.kind is one of {", ".join(CLIENT_KINDS)}',
                                  {'path': ['clientInfo', 'kind']})
@@ -152,6 +158,8 @@ def _stream(engine, subscribe, notice) -> Callable:
 # (engine-protocol.md, "The calls, written out").
 OWN_ACCESS = {
     'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
+    # A session's own settings are a window's to change for any session, a command's for a command's session alone
+    # (`sessions.settings_refusal`): the call is told who asks, as the session's role and allowed-model calls are.
     'sessions/context': READ, 'sessions/export': WRITE, 'sessions/update': WRITE, 'sessions/deleteAll': WINDOW,
     'drafts/list': READ, 'drafts/get': READ, 'drafts/save': WRITE, 'drafts/delete': WRITE,
     'artifacts/read': READ, 'artifacts/write': WRITE,
@@ -191,7 +199,8 @@ def own_methods(engine) -> list:
              'documents/media': engine._document_media, 'documents/discard': engine._discard_preview,
              'documents/import': engine._import, 'documents/saveWeb': engine._save_web,
              'collections/search': engine._search, 'indexes/check': engine._check,
-             'collections/cancelSearch': engine._cancel_search, 'roles/set': engine.set_role,
+             'collections/cancelSearch': engine._cancel_search, 'sessions/update': engine.update_session,
+             'roles/set': engine.set_role,
              'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models,
              'recipes/check': engine.check_recipe, 'recipes/put': engine.put_recipe,
              'recipes/import': engine.import_recipe}
@@ -199,7 +208,8 @@ def own_methods(engine) -> list:
             if method not in owned]
     # An upload, a preview and a named search are their connection's: only it may use them, and they are dropped
     # when it closes (`EngineService.attached`). A role's binding and the allowed models for every session are the
-    # window's to set, a session's own any writer's: the call is told who asks. A recipe is checked for the profile
+    # window's to set, a session's own (and its settings) a window's or, for a command's session, a command's: the
+    # call is told who asks. A recipe is checked for the profile
     # its run would have from the caller.
     return made + [Method(method, OWN_ACCESS[method], lambda caller, params, call=call: call(params, caller))
                    for method, call in owned.items()]
@@ -255,6 +265,8 @@ class EngineService(Service):
         self.methods = Methods(engine_methods(engine, self._holder_of) + own_methods(engine))
         self.card = agent_card([name for name in rec.KINDS if engine.kind(name) is not None], address, version)
         self.version = version
+        # The MCP server's second-form sessions, one for each client name, shared by every bridged connection.
+        self.mcp_sessions = mcp_server.Sessions()
 
     def initialize(self, params: Any, marked: bool, pid: int) -> tuple:
         if not isinstance(params, dict):
@@ -272,6 +284,23 @@ class EngineService(Service):
                   'agUiProtocolVersion': ev.PROTOCOL_VERSION,
                   'agentCard': self.card}
         return caller, result
+
+    def bridge(self, opening: dict, marked: bool, pid: int) -> tuple:
+        """`tureen mcp`'s opening (`names.BRIDGE`): a caller of kind and profile `mcp`, which the daemon gives here
+        and no client can claim (`_client`). No engine call is served to it and no notice is sent; its lines go to the
+        service's MCP side (`Service.mcp`). Nothing to end."""
+        if opening.get(BRIDGE) != BRIDGE_MCP or opening.get(BRIDGE_FORM) not in BRIDGE_FORMS:
+            raise InvalidParamsError(f'No bridge {opening.get(BRIDGE)!r} of form {opening.get(BRIDGE_FORM)!r} is served')
+        version = opening.get('version')
+        if not isinstance(version, str) or not version:
+            raise InvalidParamsError('The bridge names its version')
+        caller = Caller(MCP, MCP, marked, pid, 'tureen mcp', version)
+        return caller, {BRIDGE_FORM: opening[BRIDGE_FORM], 'version': self.version}, None
+
+    def mcp(self, caller: Caller, send) -> McpSide:
+        """The MCP server for a bridged connection (`mcp.server`), given this engine and the second form's sessions
+        by client name, which every connection shares."""
+        return mcp_server.Connection(self.engine, caller, send, self.version, self.mcp_sessions)
 
     def _holder_of(self, caller: Caller):
         with self._holders_lock:

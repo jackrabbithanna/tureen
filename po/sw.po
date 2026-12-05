@@ -1495,6 +1495,11 @@ msgstr "{key} lazima itaje seva na modeli."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of names, none twice."
+msgstr "{key} lazima iwe orodha ya majina, bila jina kurudiwa."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} lazima iwe nambari."
 
@@ -1649,6 +1654,30 @@ msgstr "Maelekezo ya wakala"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Kile wakala anaambiwa kuhusu kazi yake, baada ya kanuni anazopewa na Tureen."
+
+#: src/settings_registry.py
+msgid "Tools switched off for MCP clients"
+msgstr "Zana zilizozimwa kwa wateja wa MCP"
+
+#: src/settings_registry.py
+msgid "The tools programs that reach Tureen over MCP may neither list nor call."
+msgstr "Zana ambazo programu zinazofikia Tureen kupitia MCP haziwezi kuorodhesha wala kuita."
+
+#: src/settings_registry.py
+msgid "MCP over HTTP"
+msgstr "MCP kupitia HTTP"
+
+#: src/settings_registry.py
+msgid "Let programs on this computer reach Tureen’s tools over HTTP, with a token, while Tureen is in use."
+msgstr "Ruhusu programu za kompyuta hii kufikia zana za Tureen kupitia HTTP, kwa tokeni, wakati Tureen inatumika."
+
+#: src/settings_registry.py
+msgid "Port for MCP over HTTP"
+msgstr "Mlango wa MCP kupitia HTTP"
+
+#: src/settings_registry.py
+msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
+msgstr "Mlango kwenye 127.0.0.1 ambao programu hufikia Tureen kupitia HTTP."
 
 #: src/settings_descriptors.py
 msgid "Command Line"
@@ -1897,6 +1926,10 @@ msgid "Allow for This Run"
 msgstr "Ruhusu kwa uendeshaji huu"
 
 #: src/tools/executor.py
+msgid "Allow for This Session"
+msgstr "Ruhusu kwa kipindi hiki"
+
+#: src/tools/executor.py
 msgid "Always Allow"
 msgstr "Ruhusu kila wakati"
 
@@ -1993,6 +2026,17 @@ msgstr "Imesimamishwa: swali kuhusu mwito wa zana halikujibiwa."
 #, python-brace-format
 msgid "The arguments do not fit {0}: {1}"
 msgstr "Hoja haziendani na {0}: {1}"
+
+#. Translators: the title of the session an outside MCP client's calls are kept in; {0} is the client's name.
+#: src/mcp/server.py
+#, python-brace-format
+msgid "MCP: {0}"
+msgstr "MCP: {0}"
+
+#. Translators: the title of the session kept for the calls of outside MCP clients that give no name.
+#: src/mcp/server.py
+msgid "MCP: an unnamed client"
+msgstr "MCP: mteja asiye na jina"
 
 #: src/tools/tureen.py
 msgid "Search Collection"
@@ -2137,6 +2181,14 @@ msgstr "Kitu kingine tayari kinasikiliza kwenye {0}."
 #, python-brace-format
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Yamekatizwa na sasisho kwenda Tureen {0}"
+
+#: src/daemon.py
+msgid "No keyring could be reached, so a new token could not be kept."
+msgstr "Hakuna hifadhi ya funguo iliyofikiwa, kwa hivyo tokeni mpya haikuweza kuwekwa."
+
+#: src/daemon.py
+msgid "The keyring is locked, so a new token could not be kept. Unlock it and try again."
+msgstr "Hifadhi ya funguo imefungwa, kwa hivyo tokeni mpya haikuweza kuwekwa. Ifungue na ujaribu tena."
 
 #: src/storage.py:127
 msgid "This host was removed."
@@ -4427,6 +4479,50 @@ msgid "No remembered rules"
 msgstr "Hakuna kanuni zilizohifadhiwa"
 
 #: src/preferences.py
+msgid "No rules for MCP clients"
+msgstr "Hakuna kanuni kwa wateja wa MCP"
+
+#: src/preferences.py
+msgid "MCP Clients"
+msgstr "Wateja wa MCP"
+
+#: src/preferences.py
+msgid "The tools programs that reach Tureen over MCP may list and call. A client may keep the list it was given for up to a minute."
+msgstr "Zana ambazo programu zinazofikia Tureen kupitia MCP zinaweza kuorodhesha na kuita. Mteja anaweza kuhifadhi orodha aliyopewa kwa hadi dakika moja."
+
+#: src/preferences.py
+msgid "The models an outside client’s calls may use, whatever the client asks for."
+msgstr "Modeli ambazo miito ya mteja wa nje inaweza kutumia, chochote mteja anachoomba."
+
+#: src/preferences.py
+msgid "For the calls of outside clients alone."
+msgstr "Kwa miito ya wateja wa nje pekee."
+
+#: src/preferences.py
+msgid "Counted for each outside client across its calls, which run one at a time."
+msgstr "Huhesabiwa kwa kila mteja wa nje katika miito yake yote, inayoendeshwa moja baada ya nyingine."
+
+#: src/preferences.py
+msgid "Answers kept for outside clients alone. Remove one to be asked again."
+msgstr "Majibu yaliyohifadhiwa kwa wateja wa nje pekee. Ondoa moja ili uulizwe tena."
+
+#: src/preferences.py
+msgid "HTTP"
+msgstr "HTTP"
+
+#: src/preferences.py
+msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each request with the token. A client that starts “tureen mcp” needs none of this."
+msgstr "Programu kwenye kompyuta hii zinaweza pia kufikia Tureen kupitia HTTP wakati Tureen inatumika, kila ombi likiwa na tokeni. Mteja anayeanzisha “tureen mcp” hahitaji chochote kati ya haya."
+
+#: src/preferences.py
+msgid "How many tools one outside client may call before its calls are refused."
+msgstr "Idadi ya zana ambazo mteja wa nje anaweza kuita kabla miito yake haijakataliwa."
+
+#: src/preferences.py
+msgid "The most one outside client may spend on paid hosts. Empty means no budget."
+msgstr "Kiasi cha juu ambacho mteja wa nje anaweza kutumia kwenye seva za kulipia. Tupu inamaanisha hakuna bajeti."
+
+#: src/preferences.py
 msgid "Remove Rule"
 msgstr "Ondoa kanuni"
 
@@ -5576,6 +5672,18 @@ msgstr "Hakuna amri “{0}”. Endesha tureen --help kuona amri zilizopo."
 msgid "A question needs a command first: tureen chat followed by the question."
 msgstr "Swali linahitaji amri kwanza: tureen chat ikifuatiwa na swali."
 
+#: src/cli/bridge.py
+msgid "The connection to Tureen’s background service was lost."
+msgstr "Muunganisho na huduma ya usuli ya Tureen ulipotea."
+
+#: src/cli/bridge.py
+msgid "tureen mcp takes no arguments."
+msgstr "tureen mcp haipokei hoja zozote."
+
+#: src/cli/bridge.py
+msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
+msgstr "Huduma ya usuli ya Tureen haikukubali muunganisho huu kama mteja wa MCP. Ikiwa Tureen ilisasishwa, funga madirisha yote ya Tureen, subiri hadi huduma ifungwe, kisha ujaribu tena."
+
 #: src/cli/service.py
 msgid "The connection to Tureen’s background service was lost before it answered."
 msgstr "Muunganisho na huduma ya usuli ya Tureen ulipotea kabla haijajibu."
@@ -6627,13 +6735,17 @@ msgstr "Amri hii ilianzishwa na wakala wa Tureen, na amri ya aina hiyo inaweza k
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "Ni dirisha la Tureen pekee, au amri iliyoanzisha uendeshaji, linaloweza kujibu swali lake."
 
+#: src/cli/service.py
+msgid "Only Tureen’s window may change the settings of a session a command did not make."
+msgstr "Ni dirisha la Tureen pekee linaloweza kubadilisha mipangilio ya kipindi ambacho hakikuundwa na amri."
+
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
 msgstr "Orodhesha, onyesha na hamisha vipindi ambavyo Tureen huhifadhi"
 
 #: src/cli/history.py
-msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
-msgstr "Vipindi ambavyo Tureen huhifadhi: historia, ambayo dirisha huonyesha, na shughuli, kile ambacho amri zilifanya."
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands and MCP clients did."
+msgstr "Vipindi ambavyo Tureen huhifadhi: historia, ambayo dirisha huonyesha, na shughuli, kile ambacho amri na wateja wa MCP walifanya."
 
 #: src/cli/history.py
 msgid "List the sessions, newest first"
@@ -6644,8 +6756,8 @@ msgid "List the sessions of the history, newest first: the id that show, export 
 msgstr "Orodhesha vipindi vya historia, vipya zaidi kwanza: kitambulisho ambacho show, export na chat --continue hupokea, kila kimoja kilipoanza, aina yake na kichwa chake."
 
 #: src/cli/history.py
-msgid "List what commands did instead, their tool runs among them"
-msgstr "Badala yake orodhesha kile ambacho amri zilifanya, pamoja na uendeshaji wa zana zao"
+msgid "List what commands and MCP clients did instead, their tool runs among them"
+msgstr "Badala yake orodhesha kile ambacho amri na wateja wa MCP walifanya, pamoja na uendeshaji wa zana zao"
 
 #: src/cli/history.py
 msgid "KIND"
@@ -6750,6 +6862,10 @@ msgstr "Katika historia"
 #: src/cli/history.py
 msgid "In the activity: made by a command"
 msgstr "Katika shughuli: imeundwa na amri"
+
+#: src/cli/history.py
+msgid "In the activity: made by an MCP client"
+msgstr "Katika shughuli: imeundwa na mteja wa MCP"
 
 #: src/cli/history.py
 msgid "Started {0}, last active {1}"
@@ -7131,6 +7247,7 @@ msgstr "{0} imeongezwa."
 msgid "{0} was not added: {1}"
 msgstr "{0} haikuongezwa: {1}"
 
+#: src/activity_window.py
 #: src/cli/collections.py
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -7391,6 +7508,109 @@ msgstr "Kila modeli"
 msgid "Remove {0} on {1}"
 msgstr "Ondoa {0} kwenye {1}"
 
+#: src/widgets/mcp_clients.py
+msgid "Tools for MCP clients"
+msgstr "Zana za wateja wa MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Models for MCP clients"
+msgstr "Modeli za wateja wa MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
+msgstr "Bado hakuna kinachoruhusiwa: mteja wa nje hawezi kutumia modeli yoyote hadi moja iongezwe hapa."
+
+#: src/widgets/mcp_clients.py
+msgid "A paid model is allowed: the user of an outside client may approve its use, which may cost money."
+msgstr "Modeli ya kulipia imeruhusiwa: mtumiaji wa mteja wa nje anaweza kuidhinisha matumizi yake, jambo linaloweza kugharimu pesa."
+
+#: src/widgets/mcp_clients.py
+msgid "Every model of every host"
+msgstr "Kila modeli ya kila seva"
+
+#: src/widgets/mcp_clients.py
+msgid "Off: the keyring is locked, so the token cannot be read. Unlock it to use HTTP."
+msgstr "Imezimwa: hifadhi ya funguo imefungwa, kwa hivyo tokeni haiwezi kusomwa. Ifungue ili kutumia HTTP."
+
+#: src/widgets/mcp_clients.py
+msgid "Off: no keyring could be reached to keep the token. HTTP needs one."
+msgstr "Imezimwa: hakuna hifadhi ya funguo iliyofikiwa ili kuweka tokeni. HTTP inahitaji moja."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Open at {0}"
+msgstr "Imefunguliwa kwenye {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: it opens while Tureen is in use"
+msgstr "Imefungwa: hufunguka wakati Tureen inatumika"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: there is no token yet"
+msgstr "Imefungwa: bado hakuna tokeni"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: port {0} is in use by another program. Choose another port."
+msgstr "Imezimwa: mlango {0} unatumiwa na programu nyingine. Chagua mlango mwingine."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: the port could not be opened: {0}"
+msgstr "Imezimwa: mlango haukuweza kufunguliwa: {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Status"
+msgstr "Hali"
+
+#: src/widgets/mcp_clients.py
+msgid "Token"
+msgstr "Tokeni"
+
+#: src/widgets/mcp_clients.py
+msgid "Show Token"
+msgstr "Onyesha Tokeni"
+
+#: src/widgets/mcp_clients.py
+msgid "Hide Token"
+msgstr "Ficha Tokeni"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Token"
+msgstr "Nakili Tokeni"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token"
+msgstr "Tengeneza Tokeni Mpya"
+
+#: src/widgets/mcp_clients.py
+msgid "The current token stops working at once: clients using it must be given the new one."
+msgstr "Tokeni ya sasa inaacha kufanya kazi mara moja: wateja wanaoitumia lazima wapewe mpya."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New One"
+msgstr "Tengeneza Mpya"
+
+#: src/widgets/mcp_clients.py
+msgid "Client Configuration"
+msgstr "Usanidi wa Mteja"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Configuration"
+msgstr "Nakili Usanidi"
+
+#: src/widgets/mcp_clients.py
+msgid "No token yet: one is made when HTTP is switched on."
+msgstr "Bado hakuna tokeni: moja hutengenezwa HTTP inapowashwa."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token?"
+msgstr "Tengeneza tokeni mpya?"
+
+#: src/widgets/mcp_clients.py
+msgid "Clients using the current token stop working until they are given the new one."
+msgstr "Wateja wanaotumia tokeni ya sasa wanaacha kufanya kazi hadi wapewe mpya."
+
 #: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
@@ -7505,6 +7725,25 @@ msgstr "Uendeshaji wa Wakala"
 #: src/activity_window.py
 msgid "From a command"
 msgstr "Kutoka kwa amri"
+
+#: src/activity_window.py
+msgid "From an MCP client"
+msgstr "Kutoka kwa mteja wa MCP"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "{0} call"
+msgid_plural "{0} calls"
+msgstr[0] "mwito {0}"
+msgstr[1] "miito {0}"
+
+#: src/activity_window.py
+msgid "waiting for the client’s user"
+msgstr "inasubiri mtumiaji wa mteja"
+
+#: src/widgets/answering.py
+msgid "The MCP client asks its own user; only the client can answer."
+msgstr "Mteja wa MCP anamuuliza mtumiaji wake mwenyewe; ni mteja pekee anayeweza kujibu."
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

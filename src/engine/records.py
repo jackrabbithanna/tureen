@@ -604,20 +604,24 @@ EDITOR_BYTES = 64 * 1024
 # started from, both written by the daemon. A command's own four: `canAnswer`, that a person at a terminal answers
 # the run's approvals, `askWindow`, that a window may answer them where no terminal can (`--ask-window`), `yes`, the
 # risk classes `--yes` stops the asking for (`SKIPPABLE`), and `keep`, where the session is kept (`KEEPS`). And
-# `typed`, written by the daemon: the run's one call is the one the user typed (`with_settings`).
+# `typed`, written by the daemon: the run's one call is the one the user typed (`with_settings`). And `askClient`, that
+# the outside client which started the run asks its own user the run's approvals (WP-137), which only the daemon's
+# own MCP server sends (`MCP_FIELDS`).
 COMMON: dict = {
     'kind': _is_text, 'supersedes': _strings,
     'overrides': _object, 'allowedModels': lambda v: isinstance(v, list) and all(isinstance(i, dict) for i in v),
     'roles': _object, 'settings': _is_resolved, 'profile': lambda v: v in PROFILES,
     'canAnswer': lambda v: isinstance(v, bool), 'askWindow': lambda v: isinstance(v, bool), 'yes': _is_yes,
     'typed': lambda v: v is True,
-    'keep': lambda v: v in KEEPS,
+    'keep': lambda v: v in KEEPS, 'askClient': lambda v: v is True,
 }
 # What the daemon writes into a request record, and a client may not send.
 DAEMON_FIELDS = ('settings', 'profile', 'typed')
 # What only a client of kind `command` may send (the `cli` profile, `names.CLIENT_KINDS`); from any other the
 # request is refused (`engine`).
 COMMAND_FIELDS = ('canAnswer', 'askWindow', 'yes', 'keep')
+# What only a run of the `mcp` profile may carry: the daemon's own MCP server, in process, alone starts one (`engine`).
+MCP_FIELDS = ('askClient',)
 # A model's reply as a chat asks for it. `keepAlive` is how long the host keeps the model loaded after (seconds,
 # or the host's own form such as "5m"); `logprobs` asks for each token's log probability, and `topLogprobs` for
 # that many alternatives to each.
@@ -744,6 +748,12 @@ def profile_of(record: Any) -> str:
     """The policy profile a run started from, as its kept record says; `tab` for one kept before it was written."""
     profile = record.get('profile') if isinstance(record, dict) else None
     return profile if profile in PROFILES else 'tab'
+
+
+def asks_client(record: Any) -> bool:
+    """Whether a run's kept record says its outside client asks its own user the run's approvals (`askClient`, on a
+    run of the `mcp` profile): no window or notification is asked, and only that client answers."""
+    return isinstance(record, dict) and profile_of(record) == 'mcp' and record.get('askClient') is True
 
 
 def keep_of(record: Any) -> Optional[str]:

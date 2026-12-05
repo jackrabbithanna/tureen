@@ -216,7 +216,9 @@ class ListModelsTests(TureenCase):
             asked.assert_not_called()
         result = self.result(task)
         self.assertEqual((result['structured'], result['text'].split('\n')[0]),
-                         ({'kind': 'chat', 'models': []}, 'No models are allowed for this run.'))
+                         ({'kind': 'chat', 'models': []},
+                          'No models are allowed for this run. The user allows the models outside clients may use in '
+                          'Tureen’s Preferences, on the MCP Clients page.'))
 
     def test_the_result_holds_no_address_key_or_secret(self):
         result = json.dumps(self.listed(profile='cli'))

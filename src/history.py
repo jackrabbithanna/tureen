@@ -202,18 +202,20 @@ def session_page(connections, kinds=None, pinned=None, origin=None, after=None, 
     """Sessions of `kinds` newest made first, `limit` of them after the (created_at, id) `after`, and one more if there
     is one: a session's place never moves, so a listing read in pages while sessions are written sees each that
     stays exactly once. Each row is the session's whole row. `kinds` are the listed ones and `tool`; without, every
-    listed kind, and `tool` too for an origin of the activity (`ACTIVITY`). Without `origin`, of every origin. With
-    `preset`, only the agent sessions a run of which started from it."""
+    listed kind, and `tool` too when every origin asked is the activity's (`ACTIVITY`). `origin` is one origin or a
+    list of them (the Activity window's `cli` and `mcp` together); without, every origin. With `preset`, only the
+    agent sessions a run of which started from it."""
+    origins = None if origin is None else (origin,) if isinstance(origin, str) else tuple(origin)
     if kinds is None:
-        kinds = LISTED + (ACTIVITY_KINDS if origin in ACTIVITY else ())
+        kinds = LISTED + (ACTIVITY_KINDS if origins and all(each in ACTIVITY for each in origins) else ())
     kinds = tuple(kind for kind in kinds if kind in LISTED + ACTIVITY_KINDS)
     conditions, values = [f'kind IN {_marks(kinds)}'], list(kinds)
     if pinned is not None:
         conditions.append('is_pinned=?')
         values.append(int(bool(pinned)))
-    if origin is not None:
-        conditions.append('origin=?')
-        values.append(origin)
+    if origins is not None:
+        conditions.append(f'origin IN {_marks(origins)}')
+        values += origins
     if after is not None:
         conditions.append('(created_at<? OR (created_at=? AND id<?))')
         values += [after[0], after[0], after[1]]

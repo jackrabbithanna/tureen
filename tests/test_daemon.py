@@ -24,6 +24,7 @@ from unittest.mock import patch
 import notify_service
 import socket_daemon
 from engine_kind import until
+from mcp_client import McpClient
 from src.engine import attach as attaching
 from src.engine import events as ev
 from src.engine import lock as locks
@@ -31,7 +32,8 @@ from src.engine import records as rec
 from src import daemon as daemons
 from src.engine import own
 from src.engine.connection import Connection, hello
-from src.engine.errors import EngineError
+from src.cli import bridge
+from src.engine.errors import EngineError, InvalidParamsError
 from src.engine.lock import FolderInUse
 from src.runtime import Runtime
 from src.window_context import OtherVersion, engine_of
@@ -572,6 +574,47 @@ class NotificationTests(DaemonCase):
         self.closed_at_once(task, WAIT)
         self.assertEqual(fake.calls, [])
 
+    def outside(self, *extra):
+        """A daemon of the application's kinds and the kit's tools, started by a command (no window attached), and
+        a scripted MCP client of it through its door; the command's client and the MCP client."""
+        command = self.attach(extra=('--app', '--kit', *extra))
+        client = McpClient(self.path)
+        self.addCleanup(client.close)
+        client.initialize(name='Editor')
+        return command, client
+
+    def test_an_outside_client_s_call_with_no_window_and_no_service_is_refused_at_once(self):
+        self.notified()
+        _command, client = self.outside('--bus', self.bus.address)
+        start = time.monotonic()
+        result = client.tool('kit_network', {'url': 'https://example.org'})['result']
+        self.assertLess(time.monotonic() - start, WAIT)
+        self.assertEqual(result['content'][0]['text'],
+                         'The call to kit_network needs approval, and nobody is there to approve it.')
+        self.assertTrue(result['isError'])
+
+    def test_an_outside_client_s_call_is_told_of_and_waits_for_a_window_which_answers_it(self):
+        fake = self.notified(portal=True)
+        bus = ('--bus', self.bus.address)
+        _command, client = self.outside(*bus)
+        asked = client.request('tools/call', {'name': 'kit_network', 'arguments': {'url': 'https://example.org'},
+                                              '_meta': {'progressToken': 'w'}})
+        fake.wait_for(lambda calls: fake.named('portal', 'AddNotification'), WAIT)
+        (identifier, given), = fake.named('portal', 'AddNotification')
+        self.assertEqual((given['title'], [button['label'] for button in given['buttons']], given['default-action']),
+                         ('A Run Waits for an Answer', ['Open'], 'app.open-session'))
+        window = self.attach(extra=('--app', '--kit', *bus), kind='window')
+        task, = window.call('ListTasks', {'status': rec.AUTH_REQUIRED}, WAIT)['tasks']
+        self.assertEqual(identifier, self.question(window, task))
+        self.assertEqual(given['default-action-target'], task['contextId'])
+        asked_items = window.call('events/read', {'taskId': task['id']}, WAIT)[-1]['event']['outcome']['interrupts']
+        window.call('SendMessage', rec.send_params(rec.resume_message(str(uuid.uuid4()), task['id'], [
+            ev.resume_entry(asked_items[0]['id'], payload={'optionId': 'allow_once'})])), WAIT)
+        result = client.answer(asked)['result']
+        self.assertFalse(result['isError'], result)
+        self.assertIn('Waiting for approval in Tureen', [notice['message'] for notice in client.progress('w')])
+        fake.wait_for(lambda calls: ('portal', 'RemoveNotification', (identifier,)) in calls, WAIT)
+
     def test_a_run_of_a_window_that_finishes_with_nobody_attached_is_told(self):
         fake = self.notified(portal=True)
         window = self.attach(extra=('--bus', self.bus.address), kind='window')
@@ -835,7 +878,9 @@ class StopTests(DaemonCase):
         self.assertTrue(signal_exactly(pid, self.base, signal.SIGTERM))
         self.assertEqual(process.wait(WAIT), 0, self.said(process))
         self.assertLeftNothing()
-        self.assertEqual(stream.reason, 'finished')  # the run was closed, and its stream with it
+        # The run was closed, and its stream with it: the stream's reader takes the last line on its own thread.
+        until(lambda: stream.reason is not None, WAIT, 'The stream did not close')
+        self.assertEqual(stream.reason, 'finished')
         again = self.attach()
         self.assertEqual(again.call('GetTask', {'id': task['id']}, WAIT)['status']['state'], rec.CANCELED)
 
@@ -974,8 +1019,7 @@ class TakeOverTests(Versions):
         process, client = self.old(version='0.2-test')
         refusals = []
         for name, version, kind in (('earlier', '0.1-test', 'window'), ('same', '0.2-test', 'window'),
-                                    ('unordered', '0.2-test-dev', 'window'), ('command', '0.3-test', 'command'),
-                                    ('mcp', '0.3-test', 'mcp')):
+                                    ('unordered', '0.2-test-dev', 'window'), ('command', '0.3-test', 'command')):
             asker = Connection.open(self.path, hello(name, version, kind))
             try:
                 with self.assertRaises(EngineError) as refused:
@@ -985,7 +1029,21 @@ class TakeOverTests(Versions):
             refusals.append((name, refused.exception.code))
         # A command of a later version may ask (step 3), and is refused here: the test's own client is attached.
         self.assertEqual(refusals, [('earlier', -32004), ('same', -32004), ('unordered', -32004),
-                                    ('command', -32004), ('mcp', -32050)])
+                                    ('command', -32004)])
+        # An MCP client cannot say it is one to the engine's handshake; through the door it has no engine call, so
+        # `daemon/exit` is unknown to it.
+        with self.assertRaises(InvalidParamsError):
+            Connection.open(self.path, hello('mcp', '0.3-test', 'mcp'))
+        door = bridge.opening('0.3-test')(self.path, WAIT)[0]
+        try:
+            door.sock.settimeout(WAIT)
+            door.sock.sendall(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': attaching.EXIT,
+                                          'params': {'version': '0.3-test', 'reason': attaching.UPDATE}}).encode()
+                              + b'\n')
+            with door.sock.makefile('rb') as reader:
+                self.assertEqual(json.loads(reader.readline())['error']['code'], -32601)
+        finally:
+            door.close()
         # Something the daemon started may never ask, whatever it says it is.
         self.assertEqual(client.call('test/askExit', {}, WAIT), {'said': '-32050'})
         self.assertEqual(client.call('test/askExit', {'kind': 'command'}, WAIT), {'said': '-32050'})
@@ -1059,7 +1117,7 @@ class CommandTakeOverTests(Versions):
         self.refused(asker, [attaching.CLIENTS], {'command': 1})
         window = Connection.open(self.path, hello('window', self.OLD, 'window'))
         self.addCleanup(window.close)
-        outside = Connection.open(self.path, hello('outside', self.OLD, 'mcp'))
+        outside = bridge.opening(self.OLD)(self.path, WAIT)[0]  # an MCP client, through the door
         self.addCleanup(outside.close)
         self.refused(asker, [attaching.CLIENTS], {'command': 1, 'window': 1, 'mcp': 1})
         # Another command of a later version is not in the way: it is taking the daemon over too.
@@ -1067,7 +1125,7 @@ class CommandTakeOverTests(Versions):
         self.refused(other, [attaching.CLIENTS], {'command': 1, 'window': 1, 'mcp': 1})
         self.assertIn('Tureen 0.1-test (asker, a command) may not take this daemon over: clients',
                       Path(self.data, 'daemon.log').read_text())
-        for made in (client, window, outside):
+        for made in (client, window):
             self.assertEqual(made.call('test/state', {}, WAIT)['pid'], process.pid)
         self.assertAlive(process.pid)
 

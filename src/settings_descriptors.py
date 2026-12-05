@@ -13,7 +13,8 @@ from typing import Any, Callable, Mapping, Optional
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The layering rule's seven layers, from the bottom up.
 LAYERS = ('default', 'profile_default', 'global', 'profile', 'session', 'recipe', 'request')
-KINDS = ('switch', 'number', 'text', 'choice', 'model')
+# `names` is a list of names, each a text, none twice (`mcp_server.tools`).
+KINDS = ('switch', 'number', 'text', 'choice', 'model', 'names')
 # Which way a policy setting is tighter: a smaller number, or a choice later in its order.
 DIRECTIONS = ('smaller', 'later')
 
@@ -168,6 +169,9 @@ def validate(descriptor, value, layer=None):
     if kind == 'model' and not (isinstance(value, dict) and set(value) == {'hostId', 'model'}
                                 and all(isinstance(value[k], str) and value[k] for k in value)):
         refuse(_('{key} must name a host and a model.'))
+    if kind == 'names' and not (isinstance(value, list) and all(isinstance(name, str) and name for name in value)
+                                and len(set(value)) == len(value)):
+        refuse(_('{key} must be a list of names, none twice.'))
     if kind == 'number':
         if not finite_number(value):
             refuse(_('{key} must be a number.'))

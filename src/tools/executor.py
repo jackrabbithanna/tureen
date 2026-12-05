@@ -120,8 +120,16 @@ bindings and checked live like them; one for the session is also written into th
 the answer is taken up. With nobody to ask, the call ends `error` with the tool's words, as before.
 
 Who is asked. A run has somebody to ask by its profile (`APPROVERS`), or, for a command, by its request's
-`askWindow` (a window may answer) or `canAnswer` while the command that started it is still there (`answerable`); with
-nobody, the policy refuses where it would ask. The call a user typed (`typed`: the
+`askWindow` (a window may answer) or `canAnswer` while the command that started it is still there (`answerable`); or,
+for an outside client that cannot ask its own user (`ANSWERED_BY_WINDOW`, the `mcp` profile), while a person at a
+window can be asked now: a window attached, or a notification the daemon can send (`RunContext.window_reachable`),
+found as the calls are checked (`can_ask`). With nobody, the policy refuses where it would ask. An outside client that
+asks its own user (`asks_client`: the run's `askClient`, WP-137) is somebody always: its question offers a yes for this
+call and a no (`CLIENT_OPTIONS`), never a rule nor an answer for the session, and a limit it reaches is refused at
+once, not raised, as with nobody to ask. Such a run asks no
+role's model (the models an outside client may use are set in Preferences), and its answer "for this run" is named
+and kept for its session (`SESSION_ANSWERS`): read from the session's other runs too, it covers the session's later
+calls. The call a user typed (`typed`: the
 daemon's mark on a command's `tool` run, and the first call of the run that is the record's own tool and arguments)
 and the classes of the request's `yes` are handed to the policy at both checks, the first and the one after
 `confirm`; the policy puts the always-ask mark before either, so a typed call whose name turns out local is asked
@@ -151,37 +159,83 @@ from gi.repository import Gio
 from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from ..engine import events as ev
 from ..model_summary import amount as _amount
+from ..settings_registry import MCP_TOOLS
 from . import handles, policy
 from .registry import ToolSet
 from .types import ARTIFACT_KINDS, READ, Caller, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk
 
 log = logging.getLogger(__name__)
 
-# Whether a profile has somebody to approve a call by default: a window for `tab` and `agent`; nobody for an outside
-# MCP client (`mcp`). A command (`cli`) has somebody when its run says so (`answerable`).
+# Whether a profile has somebody to approve a call by default: a window for `tab` and `agent`; not always for an
+# outside MCP client (`mcp`, `ANSWERED_BY_WINDOW`). A command (`cli`) has somebody when its run says so (`answerable`).
 APPROVERS = {'tab': True, 'agent': True, 'cli': False, 'mcp': False}
+# The profiles whose limits of tool calls and cost are their session's, counted across its runs: an outside MCP
+# client's session is its connection, each call a run in it (`mcp.server`).
+SESSION_LIMITS = ('mcp',)
 # The profiles whose run may say it has somebody to answer: a command's, which sends `canAnswer` from a terminal, or
 # `askWindow` (`--ask-window`).
 ANSWERED_BY_REQUEST = ('cli',)
+# The profiles a window alone answers, which have somebody to ask while a person at a window can be asked now (WP-136):
+# an outside MCP client's, which cannot ask its own user.
+ANSWERED_BY_WINDOW = ('mcp',)
+# The profiles whose answer "for this run" is their session's: each call of an outside MCP client is a run of its own
+# in the client's session, so the answer covers the session's later calls (offered as "for this session").
+SESSION_ANSWERS = ('mcp',)
+# The profiles whose run may be asked of its outside client's own user (WP-137): an MCP client that can be asked by a
+# form, whose run says so (`askClient`, sent by the daemon's MCP server alone). Such a run has somebody to ask whatever
+# the window, is offered these answers alone (a yes covers the one call and makes no rule), and is asked no limit.
+ANSWERED_BY_CLIENT = ('mcp',)
+CLIENT_OPTIONS = (policy.ALLOW_ONCE, policy.REJECT_ONCE)
 
 
-def answerable(profile: str, request: dict, here: bool = True) -> bool:
-    """Whether a run has somebody to approve a call: its profile's default (`APPROVERS`), or, for a command, its
+def outside_off(tool_context: ToolContext, name: str) -> bool:
+    """Whether a run of an outside client (the `mcp` profile) calls a tool the user switched off for outside
+    clients (`mcp_server.tools`, as the run started with it): the policy refuses it as switched off, whatever path
+    started the run, as the MCP server neither lists nor takes it."""
+    if tool_context.profile != 'mcp':
+        return False
+    off = (tool_context.settings or {}).get(MCP_TOOLS)
+    return isinstance(off, list) and name in off
+
+
+def asks_client(profile: str, request: dict) -> bool:
+    """Whether a run asks its outside client's own user (`ANSWERED_BY_CLIENT`, its request's `askClient`)."""
+    return profile in ANSWERED_BY_CLIENT and request.get('askClient') is True
+
+
+def answerable(profile: str, request: dict, here: bool = True, window: bool = False) -> bool:
+    """Whether a run has somebody to approve a call: its profile's default (`APPROVERS`); for a command, its
     request (which the engine takes from a command alone): `askWindow`, a window may answer; `canAnswer`, its
     terminal does, while the command that started the run is `here` (`RunContext.starter_here`: its connection is
-    open, and the engine has not restarted since)."""
+    open, and the engine has not restarted since); for a profile a window alone answers (`ANSWERED_BY_WINDOW`),
+    whether a person at a `window` can be asked now (`RunContext.window_reachable`), or always when its outside
+    client asks its own user (`asks_client`)."""
     if APPROVERS.get(profile, False):
         return True
+    if profile in ANSWERED_BY_WINDOW:
+        return window or asks_client(profile, request)
     if profile not in ANSWERED_BY_REQUEST:
         return False
     return request.get('askWindow') is True or (request.get('canAnswer') is True and here)
 
 
+def can_ask(context) -> bool:
+    """Whether a run has somebody to ask now (`answerable`), as the engine knows it: whether the command that started
+    it is here, and, for a profile a window alone answers, whether a person at a window can be asked (a window
+    attached, or a notification the daemon can send; asked only for such a profile, and not when its outside client
+    asks its own user)."""
+    window = (context.window_reachable() if context.profile in ANSWERED_BY_WINDOW
+              and not asks_client(context.profile, context.request) else False)
+    return answerable(context.profile, context.request, context.starter_here(), window)
+
+
 def asks_roles(profile: str, request: dict) -> bool:
     """Whether a run asks which model a role with none is to use (`tureen:question`): it has somebody to answer
-    (`answerable`) and is no command's, as a terminal answers only the options of an approval; with nobody, the call
-    ends with the error the model reads."""
-    return answerable(profile, request) and profile not in ANSWERED_BY_REQUEST
+    (`answerable`) and is no command's, as a terminal answers only the options of an approval, nor an outside
+    client's, whose models are allowed in Preferences alone; with nobody, the call ends with the error the model
+    reads."""
+    return (answerable(profile, request) and profile not in ANSWERED_BY_REQUEST
+            and profile not in ANSWERED_BY_WINDOW)
 
 
 def typed(context, written: 'Written', starts: Iterable['Written']) -> bool:
@@ -519,7 +573,11 @@ def _money(value: float) -> str:
     return _amount(Decimal(str(value)))
 
 
-def _option_name(option: str) -> str:
+def _option_name(option: str, profile: str) -> str:
+    """An option's name on the card: "for this run" is "for this session" for a profile whose answers are its
+    session's (`SESSION_ANSWERS`)."""
+    if option == policy.ALLOW_RUN and profile in SESSION_ANSWERS:
+        return _('Allow for This Session')
     return {policy.ALLOW_ONCE: _('Allow Once'), policy.ALLOW_RUN: _('Allow for This Run'),
             policy.ALLOW_ALWAYS: _('Always Allow'), policy.ALLOW_SITE: _('Always Allow This Site'),
             policy.REJECT_ONCE: _('No'), policy.REJECT_ALWAYS: _('Never Allow')}[option]
@@ -713,7 +771,7 @@ class Executor:
             settings, context.profile, found.spent, found.raised_budget)
         if reached is None:
             return None
-        if not answerable(context.profile, context.request, context.starter_here()):
+        if not can_ask(context) or asks_client(context.profile, context.request):
             return Round(limit={'key': reached.key, 'value': reached.value})
         return Round(ask=context.ask([self._limit(context, reached, [])]))
 
@@ -815,11 +873,13 @@ class Executor:
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
                                    caller=caller, resolve_role=lambda name: self._role(context, session, name, found))
         found_handle = lookup(context)
-        can_ask = answerable(context.profile, context.request, context.starter_here())
+        somebody = can_ask(context)
         # A call already asked about was answered by whoever could (a window, after its command went): the answer
         # stands as it would have, and only a new question needs somebody here now.
-        was_asked = answerable(context.profile, context.request)
+        was_asked = answerable(context.profile, context.request, window=True)
         ask_role = asks_roles(context.profile, context.request)
+        # A limit is not put to an outside client's user: a raise is the user of Tureen's alone (WP-137).
+        no_raise = asks_client(context.profile, context.request)
         earlier = found.answers[:len(found.answers) - len(found.latest)]
         used: list = []
         reached: Optional[policy.Limit] = None
@@ -854,7 +914,7 @@ class Executor:
             answers = found.answers if asked is None else earlier
             counted = made - 1 if asked is not None else made
             verdict = policy.check(self._facts(context, call, session, counted, spent, answers, found,
-                                               can_ask if asked is None else was_asked))
+                                               somebody if asked is None else was_asked))
             if call.waits == _ROLE:
                 # A role with no model: what refuses the call whatever model is chosen (switched off, a deny rule
                 # of its tool), and a limit reached, come first, as for an approval; else the question.
@@ -875,7 +935,7 @@ class Executor:
                 made -= asked is not None
                 reached = verdict
                 none_allowed = verdict.key == policy.MAX_TOOL_CALLS and not verdict.value and not verdict.raised
-                if limit is None and (not can_ask or none_allowed):
+                if limit is None and (not somebody or none_allowed or no_raise):
                     limit = {'key': verdict.key, 'value': verdict.value}
                 if limit is not None:
                     call.settled = self._over(call, verdict.key)
@@ -890,7 +950,7 @@ class Executor:
         confirming = [call for call in calls if call.pending is not None]
         self._confirm(context, confirming, tool_context)
         for call in confirming:
-            self._decide(context, call, session, spent, found, can_ask, used)
+            self._decide(context, call, session, spent, found, somebody, used)
         if used:
             ids = list(dict.fromkeys(used))
             try:
@@ -926,8 +986,9 @@ class Executor:
         will get them. A handle that cannot be put in ends the call `invalid`, with the code `arguments`. A risk that
         cannot be had ends it `error` with the code `risk`: in the tool's own words when it raised `ToolError`, else
         saying it could not say what the call may do. A role with no model the run may use (`RoleUnbound`) is asked
-        about when `ask_role` (the call waits on `_ROLE`), and ends the call so otherwise. A call to a tool the set has switched off
-        is checked as any and marked so (`off`), and the policy refuses it (`policy.SWITCHED_OFF`); a name the set
+        about when `ask_role` (the call waits on `_ROLE`), and ends the call so otherwise. A call to a tool the set has switched off,
+        or an outside client's to one switched off for them (`outside_off`), is checked as any and marked so (`off`),
+        and the policy refuses it (`policy.SWITCHED_OFF`); a name the set
         does not hold is an unknown tool. A call its writer filled (`Written.filled`) has no handle in its text
         replaced: what was put in is not read again."""
         written = call.written
@@ -954,7 +1015,8 @@ class Executor:
         except handles.HandleError as exc:
             call.settled = self._ended(call, ev.ENDED_INVALID, str(exc), code=ARGUMENTS)
             return
-        call.tool, call.arguments, call.off = checked.tool, resolved, tools.is_off(written.name)
+        call.tool, call.arguments = checked.tool, resolved
+        call.off = tools.is_off(written.name) or outside_off(tool_context, written.name)
         try:
             call.risk = as_risk(checked.tool.risk(resolved, tool_context))
         except RoleUnbound as exc:
@@ -1014,7 +1076,7 @@ class Executor:
                                                                  f'this call may do: {outcome}', code=NO_RISK)
 
     def _decide(self, context, call: _Call, session: Optional[dict], spent: Optional[float], found: _Log,
-                can_ask: bool, used: list):
+                somebody: bool, used: list):
         """Settle a call the policy allowed on its first risk, once its tool has confirmed it: checked again on the
         confirmed risk, whose verdict stands (a tool that keeps the default `confirm` keeps the first verdict). An
         `Ask` on a call a person answered lets it run when the answer covers the confirmed risk (`_covered`), and
@@ -1027,8 +1089,9 @@ class Executor:
         asked = call.asked
         if call.confirmed:
             verdict = policy.check(self._facts(context, call, session, counted, spent, answers, found,
-                                               can_ask if asked is None else answerable(context.profile,
-                                                                                        context.request)))
+                                               somebody if asked is None else answerable(context.profile,
+                                                                                        context.request,
+                                                                                        window=True)))
         if isinstance(verdict, policy.Allow):
             call.allowed_by = verdict.by
             if asked is not None:
@@ -1130,8 +1193,12 @@ class Executor:
             message = _('Allow {0} to use {1} on {2}?').format(title, verdict.model, self._host_name(verdict.host_id))
         else:
             message = _('Allow {0} to run?').format(title)
-        options = [ev.permission_option(option, _option_name(option), policy.OPTION_KINDS[option])
-                   for option in verdict.options]
+        offered = verdict.options
+        if asks_client(context.profile, context.request):
+            offered = tuple(option for option in offered if option in CLIENT_OPTIONS)
+        options = [ev.permission_option(option, _option_name(option, context.profile),
+                                        policy.OPTION_KINDS[option])
+                   for option in offered]
         facts = {'asker': ASKER, 'tool': call.tool.name, 'alwaysAsk': verdict.always_ask, 'site': verdict.site,
                  'hostId': verdict.host_id, 'model': verdict.model}
         if call.confirmed:
@@ -1462,11 +1529,40 @@ class Executor:
         """The run's log, read in one pass (`_Log`). A call counts toward `limits.max_tool_calls` when its result
         says what allowed it (`allowedBy`); calls the engine made itself (`origin: engine`), refused ones, unfit ones
         and ones not yet settled do not. An answer is an executor's approval interrupt with the resume entry the next
-        stretch was given for it, resolved with an option it offered; a raise, its limit interrupt answered so."""
+        stretch was given for it, resolved with an option it offered; a raise, its limit interrupt answered so.
+
+        A run of a profile whose limits are its session's (`SESSION_LIMITS`) also counts what the session's other
+        runs made and spent, and what was raised in them: the calls, the cost and the raises of the tool calls and
+        the budget, never the turns, which are each run's own, nor the answers. A run of a profile whose answers are its
+        session's (`SESSION_ANSWERS`) also takes the answers "for this run" given in the session's other runs, before
+        its own, as answers given earlier."""
+        found = self._fold(self._rows(context))
+        if context.profile in SESSION_LIMITS or context.profile in SESSION_ANSWERS:
+            runs, _before = self.runs.read_session(context.context_id)
+            kept: list = []
+            for run in runs:
+                if run['id'] == context.task_id:
+                    continue
+                other = self._fold(run['events'])
+                if context.profile in SESSION_ANSWERS:
+                    kept += [answer for answer in other.answers if answer.option_id == policy.ALLOW_RUN]
+                if context.profile not in SESSION_LIMITS:
+                    continue
+                found.made += other.made
+                found.raised_calls += other.raised_calls
+                found.raised_budget += other.raised_budget
+                if other.spent is not None:
+                    found.spent = (found.spent or 0) + other.spent
+            found.answers[:0] = kept
+        return found
+
+    @staticmethod
+    def _fold(rows) -> _Log:
+        """One run's log rows, read in one pass (`_read`)."""
         found = _Log()
         costs = []
         asked: Optional[list] = None
-        for row in self._rows(context):
+        for row in rows:
             kind, event = row['type'], row['event']
             if kind == ev.TOOL_CALL_START and _ours(event).get('origin') != ev.ENGINE:
                 ours = _ours(event)
@@ -1542,6 +1638,7 @@ class Executor:
         return row['settings'] if row else None
 
 
-__all__ = ['ANSWERED_BY_REQUEST', 'APPROVERS', 'Executor', 'LIMIT_FINISH', 'LIMIT_RAISE', 'REMEMBER_RUN',
-           'REMEMBER_SESSION', 'ROLE_QUESTION', 'ROLE_SCHEMA', 'Round', 'Settled', 'Written', 'answerable', 'asks_roles',
-           'attachments_named', 'lookup', 'recipe_layer', 'spent_by', 'typed']
+__all__ = ['ANSWERED_BY_CLIENT', 'ANSWERED_BY_REQUEST', 'ANSWERED_BY_WINDOW', 'APPROVERS', 'CLIENT_OPTIONS', 'Executor',
+           'LIMIT_FINISH', 'LIMIT_RAISE', 'REMEMBER_RUN', 'REMEMBER_SESSION', 'ROLE_QUESTION', 'ROLE_SCHEMA', 'Round',
+           'SESSION_ANSWERS', 'Settled', 'Written', 'answerable', 'asks_client', 'asks_roles', 'attachments_named',
+           'can_ask', 'lookup', 'recipe_layer', 'spent_by', 'typed']

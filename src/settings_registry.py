@@ -33,6 +33,16 @@ DEFAULT_MAX_OUTPUT = 4096
 NOTIFY_APPROVAL = 'notify.approval'
 NOTIFY_RUN_FINISHED = 'notify.run_finished'
 NOTIFY_REPLY_FINISHED = 'notify.reply_finished'
+# The tools outside MCP clients may not list or call (step 5, WP-135), by name; none to start with, so every tool is
+# offered. Read at each request by the MCP server (`mcp.server`), and by the executor for a run of the `mcp` profile.
+# One list for every client and every profile's own work is untouched: Preferences' MCP clients page edits it.
+MCP_TOOLS = 'mcp_server.tools'
+# MCP over HTTP (step 5, WP-139): whether the daemon listens on 127.0.0.1 while Tureen is in use, and on which port;
+# read by the daemon (`mcp.http.Door`) as a client attaches or leaves and as either changes. Off to start with, and for
+# every profile alike. WP-140 shows them on Preferences' MCP clients page.
+MCP_HTTP = 'mcp_server.http'
+MCP_HTTP_PORT = 'mcp_server.http_port'
+DEFAULT_HTTP_PORT = 7750
 DESCRIPTORS = (
     DEFAULT_MODEL,
     Descriptor(NOTIFY_APPROVAL, 'switch', True,
@@ -65,6 +75,16 @@ DESCRIPTORS = (
                help=lambda: _('How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it '
                               'to the host.'),
                per_profile=True, session=True, group=LIMITS, shown=True),
+    Descriptor(MCP_TOOLS, 'names', [],
+               label=lambda: _('Tools switched off for MCP clients'),
+               help=lambda: _('The tools programs that reach Tureen over MCP may neither list nor call.')),
+    Descriptor(MCP_HTTP, 'switch', False,
+               label=lambda: _('MCP over HTTP'),
+               help=lambda: _('Let programs on this computer reach Tureen’s tools over HTTP, with a token, while '
+                              'Tureen is in use.')),
+    Descriptor(MCP_HTTP_PORT, 'number', DEFAULT_HTTP_PORT, integer=True, minimum=1024, maximum=65535,
+               label=lambda: _('Port for MCP over HTTP'),
+               help=lambda: _('The port on 127.0.0.1 where programs reach Tureen over HTTP.')),
     Descriptor(AGENT_PROMPT, 'text', DEFAULT_AGENT_PROMPT,
                label=lambda: _('Agent instructions'),
                help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.')),

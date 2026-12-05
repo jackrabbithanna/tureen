@@ -13,7 +13,8 @@ from src.tools import EXECUTE, NETWORK, PAID, READ, RISKS, WRITE, Risk, ToolCont
 from src.tools.policy import (ALLOW_ALWAYS, ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE, BY_ANSWER, BY_RULE, BY_SETTING, BY_TYPED,
                               BY_YES, CHAT,
                               COST_BUDGET, DENY, MAX_TOOL_CALLS, MODEL, NOBODY, OPTION_IDS, OPTION_KINDS, REJECT_ALWAYS,
-                              REJECT_ONCE, SWITCHED_OFF, Allow, Answer, Ask, Call, Limit, Refuse, check)
+                              OUTSIDE_MODELS, REJECT_ONCE, SWITCHED_OFF, Allow, Answer, Ask, Call, Limit, Refuse,
+                              check)
 from tool_kit import Execute, Fetch, Look, Note, Spend, Visit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -314,6 +315,12 @@ class PolicyTests(unittest.TestCase):
         self.assertIn('Agents', check(call(EXECUTE, kind='chat')).reason)
         self.assertIn('nobody', check(call(can_ask=False)).reason)
         self.assertIn('m9', check(call(model='m9', model_allowed=False)).reason)
+        # An outside client's model is told where the user allows its models; no other profile's is.
+        for profile in PROFILES:
+            with self.subTest(profile=profile):
+                reason = check(call(model='m9', model_allowed=False, profile=profile)).reason
+                self.assertEqual(reason.endswith(OUTSIDE_MODELS), profile == 'mcp')
+        self.assertIn('MCP Clients page', OUTSIDE_MODELS)
 
     def test_bad_facts_are_refused(self):
         with self.assertRaises(ValueError):

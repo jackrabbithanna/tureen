@@ -8,12 +8,28 @@ A2A_VERSION = '1.1'
 # What `clientInfo.kind` may say, and the policy profile a run it starts begins from. The kind is the client's own
 # claim, and `command` grants something: the `cli` profile's request fields (`canAnswer`, `askWindow`, `yes`, `keep`)
 # and the typed call of its `tool` runs (`engine._start`). What stands behind it is the socket's owner-only mode and the peer's user id (the
-# same user), and the mark of a process Tureen started, which may only read (`peer`, `server`).
-CLIENT_KINDS = {'window': 'tab', 'command': 'cli', 'mcp': 'mcp', 'notification': 'tab', 'search': 'tab'}
+# same user), and the mark of a process Tureen started, which may only read (`peer`, `server`). `mcp` is not among
+# them: no client says it (step 5's decision 5).
+CLIENT_KINDS = {'window': 'tab', 'command': 'cli', 'notification': 'tab', 'search': 'tab'}
+# The kind and the profile the daemon itself gives a connection that came through the MCP door (`tureen mcp`'s
+# opening, `calls.EngineService.bridge`): it speaks MCP only, and has none of the engine's calls.
+MCP = 'mcp'
 # The kinds that run as an agent: started from the window (a sender of profile `tab`), they take the profile `agent`,
 # whose settings and allowed models are the agent's own. A client never names it (`records.DAEMON_FIELDS`); from a
 # command they stay `cli`. A session of one of them is an agent's (`run_profile`).
 AGENT_KINDS = ('agent', 'recipe')
+
+
+# The bridge's opening (`tureen mcp`, `cli.bridge`): its first line is a JSON object that is no JSON-RPC message,
+# `{BRIDGE: BRIDGE_MCP, BRIDGE_FORM: 1, 'version': <its Tureen's>}`, read before any `initialize`
+# (`server._Connection`). The daemon answers with one line, `{BRIDGE: ACCEPTED, BRIDGE_FORM, version, dataFolder}`, or
+# `{BRIDGE: REFUSED, 'reason', 'message'}` (`reason` is `attach.STOPPING` from a daemon about to exit), and from
+# then on the connection carries MCP's lines and nothing of the engine's. Fixed: a later form adds a number.
+BRIDGE = 'tureen'
+BRIDGE_MCP = 'mcp'
+BRIDGE_FORM = 'bridge'
+BRIDGE_FORMS = (1,)
+ACCEPTED, REFUSED = 'accepted', 'refused'
 
 
 def run_profile(profile: str, kind: str) -> str:
@@ -74,7 +90,12 @@ MARKED = 'marked'
 # Why an answer to a waiting run was refused (`data.reason` of its ClientNotPermittedError): it came from neither a
 # window nor the connection that started the run (decision 12 of step 4). The question stays open.
 NOT_YOURS = 'notYours'
+# Why a change of a session's own settings was refused (`data.reason` of its ClientNotPermittedError): a window
+# changes any session's, a command only those of a session a command made (origin `cli`), any other client none
+# (step 5's decision 8). A command says so in its own words (`cli.service`).
+NOT_COMMANDS = 'notCommands'
 # The client kind that may answer any waiting run; in process, a caller of the profile `tab` is taken as one.
 WINDOW = 'window'
-# What a caller in process is taken to be, by the profile it sends with: it has no `clientInfo` of its own.
-IN_PROCESS_KINDS = {'tab': WINDOW, 'cli': 'command', 'mcp': 'mcp'}
+# What a caller in process is taken to be, by the profile it sends with: it has no `clientInfo` of its own. The `mcp`
+# profile is the in-process way to an `mcp` caller; over the socket only the door gives one.
+IN_PROCESS_KINDS = {'tab': WINDOW, 'cli': 'command', 'mcp': MCP}

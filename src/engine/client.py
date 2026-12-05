@@ -30,7 +30,7 @@ import logging
 import threading
 from typing import Any, Callable, Optional, Sequence
 
-from .attach import EXITING, attach
+from .attach import EXITING, HTTP, HTTP_CHANGED, HTTP_TOKEN, NEW_HTTP_TOKEN, attach
 from .connection import CALL_SECONDS, Connection, ConnectionClosed, hello
 from .errors import EngineError
 from .feed import ERROR, LOST, SLOW, STOPPED, UNSUBSCRIBED, Outbox
@@ -72,7 +72,7 @@ TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_S
             'collections/update': LIBRARY_WRITE_SECONDS, 'collections/remove': LIBRARY_WRITE_SECONDS,
             'collections/delete': LIBRARY_WRITE_SECONDS, 'documents/update': LIBRARY_WRITE_SECONDS,
             'documents/delete': LIBRARY_WRITE_SECONDS, 'indexes/delete': LIBRARY_WRITE_SECONDS,
-            'documents/extract': LIBRARY_WRITE_SECONDS}
+            'documents/extract': LIBRARY_WRITE_SECONDS, HTTP_TOKEN: KEYRING_SECONDS, NEW_HTTP_TOKEN: KEYRING_SECONDS}
 
 # The engine's public members a client has, and those it has not, with why. A test holds these to `Engine`.
 MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', 'subscribe_events', 'unsubscribe',
@@ -133,12 +133,18 @@ NOT_MIRRORED = {
     'may_answer': "The engine's own check of an answer; a client is the caller its connection is.",
     'reachable': "The engine's own, as a question is asked and a connection closes: whether somebody can be told.",
     'notifier': "The daemon's: who tells a person that a run waits, with nobody attached.",
+    'teller': "The daemon's: whether a person could be told by a notification now, before anything is asked.",
+    'window_reachable': "The engine's own, as an outside client's run would ask: whether a person at a window can be "
+                        "asked now.",
     'held_by_questions': "The daemon's own measure of its life, as `idle` is.",
     'unkept_ended': "The engine's own, as a run whose session is not kept ends.",
     'kept': "The engine's own, as a session not kept has a second turn or is moved to the history.",
     'delete_unkept': 'The daemon deletes what a stop left of sessions not kept, as it starts.',
     'start_sweeping': "The daemon starts the activity's sweep once it serves.",
     'sweep_activity': "The daemon's timer sweeps the activity; the setting `activity.keep_days` says how old.",
+    'artifact_held': "The daemon's MCP server's, in process: whose an artifact is, for `resources/read`; no call.",
+    'answer_as_client': "The daemon's MCP server's, in process: an outside client's own user answers the run that "
+                        "client started; no call, and a client answers with `send`.",
 }
 # Parameters of a mirrored call the client does not take, with why.
 NOT_TAKEN = {
@@ -150,10 +156,13 @@ NOT_TAKEN = {
     ('subscribe_task', 'replayed'): 'The same.',
     ('send', 'holder'): "The server's, for the connection that sends (`Engine.holder`); a client's connection is "
                         "its own.",
+    ('send', 'title'): "The daemon's MCP server's, in process, for the session it makes; no client sends a title.",
     ('delete_session', 'deadline'): "The engine's bound on stopping the session's runs; the socket's call has "
                                     "none, and the engine's own applies.",
     ('set_role', 'caller'): "The server's, who asks: a value for every session is the window's alone; a client is "
                             "the caller its connection is.",
+    ('update_session', 'caller'): "The server's, who asks: a session's settings are a window's to change, or a "
+                                  "command's for a command's session; a client is the caller its connection is.",
     ('clear_role', 'caller'): 'The same.',
     ('set_allowed_models', 'caller'): 'The same.',
     ('check_recipe', 'caller'): "The server's, who asks: a recipe is checked for the profile its run would have from "
@@ -190,7 +199,7 @@ class EngineClient:
         connection.on(EXITING, self._exiting)
         connection.on(LIST_CHANGED, self._notice)
         connection.on(SESSIONS_CHANGED, self._session_notice)
-        for method in CHANGES:
+        for method in (*CHANGES, HTTP_CHANGED):
             connection.on(method, functools.partial(self._change_notice, method))
         connection.on_close(self._lost)
 
@@ -496,6 +505,18 @@ class EngineClient:
     def retry_storage(self, params: Any = None, timeout: Optional[float] = None) -> dict:
         return self._call('storage/retry', params or {}, timeout)
 
+    # The daemon's own calls on MCP over HTTP (step 5), which an engine in process has not: how it is (`attach.HTTP`,
+    # told again as it changes among the notices `listen_changes` gives), and its token, the window's alone.
+
+    def http_state(self, timeout: Optional[float] = None) -> dict:
+        return self._call(HTTP, {}, timeout)
+
+    def http_token(self, timeout: Optional[float] = None) -> dict:
+        return self._call(HTTP_TOKEN, {}, timeout)
+
+    def new_http_token(self, timeout: Optional[float] = None) -> dict:
+        return self._call(NEW_HTTP_TOKEN, {}, timeout)
+
     # Following.
 
     def subscribe_events(self, params: Any, deliver: Callable[[dict], Any], closed: Optional[Callable] = None,
@@ -582,8 +603,8 @@ class EngineClient:
         return self._listen(self._session_listeners, deliver, closed, 'TureenClientSessions')
 
     def listen_changes(self, deliver: Callable[[dict], Any], closed: Optional[Callable] = None) -> int:
-        """The notices of hosts, models, settings and jobs (`names.CHANGES`): as the engine's. Returns the
-        subscription, for `unsubscribe`."""
+        """The notices of hosts, models, settings and jobs (`names.CHANGES`): as the engine's; and the daemon's own of
+        how its MCP over HTTP is (`attach.HTTP_CHANGED`). Returns the subscription, for `unsubscribe`."""
         return self._listen(self._change_listeners, deliver, closed, 'TureenClientChanges')
 
     def _change_notice(self, method, params):

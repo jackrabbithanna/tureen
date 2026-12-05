@@ -19,6 +19,30 @@ jobs:
       - run: ruff check .
       - run: mypy
       - run: python tests/run_core.py
+  conformance:
+    # The protocol's conformance suite, pinned in tools/conformance, against the MCP listener of a test daemon, at
+    # both revisions Tureen serves; tools/conformance/expected-failures.json says what may fail and why (WP-141).
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tools/conformance/package-lock.json
+      - run: sudo apt-get update && sudo apt-get install -y libgirepository1.0-dev libcairo2-dev gir1.2-soup-3.0 gir1.2-secret-1
+      - run: pip install PyGObject==3.50.0 -r requirements.lock
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: tools/conformance
+      - run: python tools/mcp_conformance.py --results conformance-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conformance-results
+          path: conformance-results/
   flatpak:
     strategy:
       fail-fast: false
@@ -32,7 +56,9 @@ jobs:
       - name: Install GNOME SDK
         run: |
           flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user --noninteractive flathub org.gnome.Sdk//51 org.gnome.Platform//51
+          # Without static deltas: Flathub's CDN served their superblocks as HTTP 503 for hours on 2026-12-04.
+          flatpak install --user --noninteractive --no-static-deltas flathub org.gnome.Sdk//51 org.gnome.Platform//51 ||
+            (sleep 60 && flatpak install --user --noninteractive --no-static-deltas flathub org.gnome.Sdk//51 org.gnome.Platform//51)
       - name: Build and test
         run: |
           flatpak-builder --user --force-clean --disable-rofiles-fuse _flatpak io.github.jackrabbithanna.Tureen.json

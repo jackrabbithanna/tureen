@@ -46,6 +46,7 @@ BODY = 200
 PORTAL = ('org.freedesktop.portal.Desktop', '/org/freedesktop/portal/desktop', 'org.freedesktop.portal.Notification')
 CLASSIC = ('org.freedesktop.Notifications', '/org/freedesktop/Notifications', 'org.freedesktop.Notifications')
 APPLICATION = 'org.freedesktop.Application'
+BUS = ('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus')
 # How long the classic service may take to start the application, which happens after the notice was clicked.
 ACTIVATE_SECONDS = 30.0
 
@@ -81,13 +82,14 @@ class Notice:
 class Question:
     """A run's open question that a person may be told of: one with an expiry (an approval, a limit, a role's
     model), not a pause. `closing` is the sequence of the event that asked it, which a later question of the run
-    does not share."""
+    does not share. `ask_client`: the outside client that started the run asks its own user (WP-137)."""
     task_id: str
     session_id: str
     closing: int
     words: str
     profile: str
     ask_window: bool
+    ask_client: bool = False
 
 
 def question_id(task_id: str, closing: int) -> str:
@@ -113,13 +115,14 @@ def waiting_question(engine, task_id: str) -> Optional[Question]:
     request = row['request'] if isinstance(row['request'], dict) else {}
     words = next((item['message'] for item in asked if item.get('message')), '')
     return Question(task_id, row['session_id'], row['last_sequence'], words, rec.profile_of(request),
-                    request.get('askWindow') is True)
+                    request.get('askWindow') is True, rec.asks_client(request))
 
 
 def told_of(question: Question) -> bool:
     """Whether a person may be told of a question: a window's run, or a command's that waits for the window
-    (`askWindow`). Another command's run is answered on its terminal or not at all."""
-    return question.profile != 'cli' or question.ask_window
+    (`askWindow`). Another command's run is answered on its terminal or not at all, and an outside client's that asks
+    its own user (`ask_client`) by that client alone."""
+    return not question.ask_client and (question.profile != 'cli' or question.ask_window)
 
 
 def question_notice(question: Question) -> Notice:
@@ -192,6 +195,7 @@ class Sender:
         self._classic: dict = {}  # the classic service's number -> (notice, whether it offers Open)
         self._tokens: dict = {}  # the classic service's number -> the activation token it gave
         self._capabilities: Optional[list] = None
+        self._unseen_said: Optional[str] = None  # why `has_service` last could not look, as last logged
 
     # The thread.
 
@@ -376,6 +380,22 @@ class Sender:
             self._capabilities = list(self._call(CLASSIC, 'GetCapabilities', None, '(as)').unpack()[0])
         return self._capabilities
 
+    def has_service(self) -> bool:
+        """Whether a notice could be sent now, without sending one: the portal's or the classic service's name owned
+        on the bus, or one the bus would start. On the sender's thread."""
+        try:
+            owned, = self._call(BUS, 'ListNames', None, '(as)').unpack()
+            startable, = self._call(BUS, 'ListActivatableNames', None, '(as)').unpack()
+        except Exception as error:
+            # Said once for each reason: an outside client calling again and again would fill the log with it.
+            words = _error_words(error)
+            if words != self._unseen_said:
+                self._unseen_said = words
+                log.info('Whether a notification service is there could not be found: %s', words)
+            return False
+        self._unseen_said = None
+        return any(service[0] in owned or service[0] in startable for service in (PORTAL, CLASSIC))
+
     def remove(self, notice_id: str):
         """Withdraw a notice this sender sent, if it still stands."""
         from gi.repository import GLib
@@ -456,6 +476,15 @@ class Notices:
     def waiting(self, task_id: str) -> bool:
         """Whether a person was told that run `task_id` waits: told now, or already for this very question."""
         return bool(self.sender.run(self._waiting, task_id))
+
+    def can_tell(self) -> bool:
+        """Whether a person could be told now of a question nobody attached can see, before it is asked: a service
+        on the bus (`Sender.has_service`), and `notify.approval` on. What an outside client's call has somebody to ask
+        by with no window attached (`Engine.teller`)."""
+        return bool(self.sender.run(self._can_tell))
+
+    def _can_tell(self) -> bool:
+        return _switched_on(self.engine, NOTIFY_APPROVAL) and self.sender.has_service()
 
     def _waiting(self, task_id: str) -> bool:
         question = waiting_question(self.engine, task_id)

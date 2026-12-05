@@ -144,13 +144,16 @@ class Tool:
 
     `title` is translated, for the timeline and the approval card; `description` is for the model and is not.
     `input_schema` is a JSON Schema of object type; `output_schema`, when set, is one too. `kind` is the kind
-    of artifact the tool makes (`ARTIFACT_KINDS`), or None."""
+    of artifact the tool makes (`ARTIFACT_KINDS`), or None. `read_only` says that every call of the tool only looks
+    things up, its risk `READ` whatever the arguments: MCP's `readOnlyHint`. A tool whose risk depends on the call
+    leaves it false."""
     name: str = ''
     title: str = ''
     description: str = ''
     input_schema: dict = {}
     output_schema: Optional[dict] = None
     kind: Optional[str] = None
+    read_only: bool = False
 
     def risk(self, args: dict, ctx: ToolContext) -> Union[str, Risk]:
         """The risk of this call: its class, one of `RISKS`, or a `Risk` where the call is always asked about or

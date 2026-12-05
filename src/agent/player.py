@@ -63,7 +63,7 @@ from ..engine.run import Begun, Finish, RunKind
 from ..structured import validate_response
 from ..tool_run import code_of
 from ..tools import handles
-from ..tools.executor import ATTACHMENT, answerable, lookup, spent_by
+from ..tools.executor import ATTACHMENT, can_ask, lookup, spent_by
 from . import presets
 from . import recipe as recipes
 from .loop import AgentKind, abandoned
@@ -106,10 +106,10 @@ def unattended(context, settled) -> bool:
 
 
 def nobody_raises(context) -> bool:
-    """Whether nobody could raise a limit the run reached: nobody can be asked (`executor.answerable`), or its
+    """Whether nobody could raise a limit the run reached: nobody can be asked (`executor.can_ask`), or its
     question was closed at once with nobody there to be told (an entry of this stretch's answers marked
     `unattended`). Not when a person chose to finish there."""
-    return (not answerable(context.profile, context.request, context.starter_here())
+    return (not can_ask(context)
             or any(_ours(entry).get(UNATTENDED) for entry in context.resume))
 
 

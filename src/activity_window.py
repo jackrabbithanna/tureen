@@ -1,20 +1,30 @@
-"""The Activity window: what commands did (step 4, decisions 8 and 11; UI5), apart from the history.
+"""The Activity window: what commands and outside MCP clients did (step 4, decisions 8 and 11; UI5; step 5, WP-136
+and WP-138), apart from the history.
 
 A window of the application, one at a time, opened from the main menu, and by a link or a notice's Open on a
-command's session (`TureenWindow.open_session`). It lists the activity record's sessions (`sessions/list` by origin,
-`history.ACTIVITY`'s `cli`, a command's tool runs among them), newest made first, a page at a time with Show more:
-each by its title, what ran (its kind, a tool run by its tool's title), from where (its origin, read from the
-session), when it was started, how its newest run ended or where it stands, and what its runs cost, in the words
-`tureen history` uses (`run_words`). A run that waits says so. The list is read again whenever the engine says a
+command's or an outside client's session (`TureenWindow.open_session`). It lists the activity record's sessions
+(`sessions/list` by both origins of `history.ACTIVITY`, a command's `cli` and an outside client's `mcp`, their tool
+runs among them), newest made first, a page at a time with Show more, and above them, with the first page, every
+session of an outside client whose run waits for an answer in Tureen (`ListTasks` by each waiting state), each once:
+each by its title, from where (its origin, read from the session), when it was started, how its newest run ended or
+where it stands, and what its runs cost, in the words `tureen history` uses (`run_words`). A command's says what ran
+(its kind, a tool run by its tool's title); an outside client's, titled by the client's name ("MCP: …"), how many
+calls it made and how they ended. A run that waits says so; a run whose client asks its own user (WP-137) says that
+it waits for the client's user, and nothing here answers it. The list is read again whenever the engine says a
 session was made, changed or removed, or a run moved (the notices the sidebars follow, `WindowLink`).
 
 A row opens its session on a page of its own, read-only, in the shared `Timeline`: nothing is sent from it but an
 answer. A command's run that waits for the window (`--ask-window`, WP-108) shows its question as the large card the
-Agents tab draws, answered the same way (`answering`), the window being a window client; a run that works is
-followed as it goes. Keep in History moves the session to the history (`sessions/update`, origin `cli` to
-`window`), where its section's sidebar lists it; Delete removes it, after the question the history asks.
+Agents tab draws, answered the same way (`answering`), the window being a window client; so does an outside client's
+call that waits for the window, its page titled by the session's, which names the client ("MCP: …"). A run that works
+is followed as it goes; a run whose client asks its own user shows its question with no answer to give. Keep in
+History moves a command's session of a kind the history lists to the history (`sessions/update`, origin `cli` to
+`window`), where its section's sidebar lists it; a tool run's session, an outside client's among them, has no section
+and is not offered it. Delete removes it, after the question the history asks; an outside client's next call then
+starts a new session.
 
-The foot says how long the activity is kept (`activity.keep_days`, as the sweep reads it for the `cli` profile)."""
+The foot says how long the activity is kept (`activity.keep_days`, one value for both origins, as the sweep reads
+it)."""
 from gettext import gettext as _, ngettext
 import logging
 from types import SimpleNamespace
@@ -22,21 +32,23 @@ from types import SimpleNamespace
 from gi.repository import Adw, GLib, Gtk, Pango
 
 from .engine import reader as rd
+from .engine import records as rec
 from .engine.reader import SessionReader
 from .history import ACTIVITY, HISTORY, LISTED, display_chat_title
 from .run_words import cost_words, read_runs, spending, state_words, when
 from .settings_registry import KEEP_DAYS
 from .widgets import timeline as tl
 from .widgets.agent_view import AgentRows
-from .widgets.answering import Answering, newest, waits
+from .widgets.answering import Answering, asks_client, newest, waits
 
 log = logging.getLogger(__name__)
 
 # How many sessions a page of the list holds, and the most one read may ask for (`own.PAGE_MOST`).
 PAGE = 20
 MOST = 100
-# The activity's origin the list is read by: a command's. An outside client's (`mcp`) is step 5's.
+# The activity's origins the list is read by: a command's and an outside client's.
 ORIGIN = ACTIVITY[0]
+OUTSIDE = ACTIVITY[1]
 # The profile a command's runs resolve their settings for, the activity's keeping among them.
 PROFILE = 'cli'
 # A run's states, as its log reads, in which it may still be stopped.
@@ -53,7 +65,49 @@ def kind_words(kind, tool_title=None):
 
 def origin_words(origin):
     """Where a session came from, in words."""
-    return {ORIGIN: _('From a command')}.get(origin, tl.plain(origin))
+    return {ORIGIN: _('From a command'), OUTSIDE: _('From an MCP client')}.get(origin, tl.plain(origin))
+
+
+def calls_words(count):
+    """How many calls an outside client's session holds, in words."""
+    return ngettext('{0} call', '{0} calls', count).format(count)
+
+
+def run_state(reader):
+    """How a run ended or where it stands, in words; one whose outside client asks its own user, that it waits for
+    that user."""
+    if waits(reader) and asks_client(reader):
+        return _('waiting for the client’s user')
+    return state_words(reader.root.fields)
+
+
+def endings_words(readers) -> str:
+    """How a session's runs ended, in words: each ending and how many ended so, in the order first met."""
+    counted: dict = {}
+    for reader in readers:
+        words = run_state(reader)
+        counted[words] = counted.get(words, 0) + 1
+    return ', '.join(_('{0}: {1}').format(words, count) for words, count in counted.items())
+
+
+def waiting_outside(engine):
+    """The sessions of outside clients whose run waits for an answer in Tureen, newest made first, read off the main
+    loop. A run whose client asks its own user (WP-137) is the client's alone to answer, and does not count."""
+    found, read = {}, {}
+    for state in rec.WAITING:
+        for task in engine.list_tasks({'status': state, 'pageSize': MOST})['tasks']:
+            context_id = task.get('contextId')
+            if not context_id or context_id in found:
+                continue
+            if context_id not in read:
+                read[context_id] = engine.get_session({'contextId': context_id})
+            session = read[context_id]
+            if session is None or session.get('origin') != OUTSIDE:
+                continue
+            row = engine.get_run({'taskId': task['id']})
+            if row is None or not rec.asks_client(row.get('request')):
+                found[context_id] = session
+    return sorted(found.values(), key=lambda session: session.get('createdAt') or '', reverse=True)
 
 
 def kept_words(days):
@@ -81,11 +135,14 @@ def summary(engine, session):
     request = (last.root.fields.get('request') or {}) if last is not None else {}
     return SimpleNamespace(session=session, fields=last.root.fields if last is not None else None,
                            tool=request.get('name') if isinstance(request.get('name'), str) else None,
-                           waits=last is not None and waits(last), known=known, unknown=unknown)
+                           waits=last is not None and waits(last) and not asks_client(last), known=known,
+                           unknown=unknown, calls=len(readers), endings=endings_words(readers),
+                           ending=run_state(last) if last is not None else '')
 
 
 class ActivityRow(Adw.ActionRow):
-    """A session of the list: its title, what ran, from where, when and its cost under it, and how it ended."""
+    """A session of the list: its title, what ran (a command's) or how many calls and how they ended (an outside
+    client's), from where, when and its cost under it, and how its newest run ended."""
 
     def __init__(self, found, tool_title):
         session = found.session
@@ -93,10 +150,11 @@ class ActivityRow(Adw.ActionRow):
         self.session_id = session['contextId']
         self.kind = kind_words(session['kind'], tool_title)
         self.set_title(tl.plain(display_chat_title(session.get('title') or '')) or self.kind)
-        self.words = [self.kind, origin_words(session.get('origin')), when(session.get('createdAt')),
+        ran = ([calls_words(found.calls), found.endings] if session.get('origin') == OUTSIDE else [self.kind])
+        self.words = [*ran, origin_words(session.get('origin')), when(session.get('createdAt')),
                       cost_words(found.known, found.unknown)]
         self.set_subtitle(' · '.join(word for word in self.words if word))
-        self.ending = state_words(found.fields) if found.fields is not None else ''
+        self.ending = found.ending
         self.waits = found.waits
         # One line: the words of an ending are short, and cut at the end if they must be.
         self.state = Gtk.Label(label=self.ending, xalign=1, valign=Gtk.Align.CENTER, ellipsize=Pango.EllipsizeMode.END,
@@ -224,9 +282,16 @@ class SessionPage(Adw.NavigationPage):
             unknown = unknown or missing
         request = (reader.root.fields.get('request') or {}) if reader is not None else {}
         tool = self.context.directory.tool(request.get('name')) if isinstance(request.get('name'), str) else None
-        words = [kind_words(session.get('kind'), tool['title'] if tool else None) if session else '',
-                 origin_words(session.get('origin')) if session else '', when(session.get('createdAt')),
-                 state_words(reader.root.fields) if reader is not None else '', cost_words(known, unknown)]
+        if session.get('origin') == OUTSIDE:
+            # An outside client's: how many calls it made and how they ended, oldest first.
+            ordered = [found.runs[child.fields.get('taskId')] for child in found.root.children
+                       if child.fields.get('taskId') in found.runs] if found is not None else []
+            words = [calls_words(len(ordered)), endings_words(ordered), origin_words(OUTSIDE),
+                     when(session.get('createdAt')), cost_words(known, unknown)]
+        else:
+            words = [kind_words(session.get('kind'), tool['title'] if tool else None) if session else '',
+                     origin_words(session.get('origin')) if session else '', when(session.get('createdAt')),
+                     run_state(reader) if reader is not None else '', cost_words(known, unknown)]
         return ' · '.join(word for word in words if word)
 
     def _refresh(self):
@@ -349,9 +414,12 @@ class ActivityWindow(Adw.Window):
         engine = self.engine
 
         def read():
-            params = {'origin': ORIGIN, 'limit': limit, **({'cursor': cursor} if cursor else {})}
+            params = {'origin': list(ACTIVITY), 'limit': limit, **({'cursor': cursor} if cursor else {})}
             listed = engine.list_sessions(params)
-            found = [summary(engine, session) for session in listed.get('sessions') or []]
+            # The waiting calls of outside clients come first, with the first page.
+            waiting = [] if cursor else [summary(engine, session) for session in waiting_outside(engine)]
+            found = [*(each for each in waiting if each.waits),
+                     *(summary(engine, session) for session in listed.get('sessions') or [])]
             days = None
             try:
                 value = engine.get_settings({'keys': [KEEP_DAYS], 'profile': PROFILE})['values'][KEEP_DAYS]['value']
@@ -376,6 +444,8 @@ class ActivityWindow(Adw.Window):
                 self.shown.clear()
                 self.rows.remove_all()
             for each in found:
+                if self.row(each.session['contextId']) is not None:
+                    continue  # a waiting outside client's, listed above its place
                 tool = self.context.directory.tool(each.tool) if each.session['kind'] == 'tool' and each.tool else None
                 row = ActivityRow(each, tool['title'] if tool else None)
                 self.shown.append(row)

@@ -3,13 +3,18 @@
 Descriptor-built rows are placed by their descriptors' groups, and only where a descriptor says it is shown.
 Values kept as a column of another table have their own row classes, listed in `COLUMN_ROWS`, with the same
 apply-at-once behaviour, as the remembered answers to approvals have (`RulesList`). Groups stand in the order of
-`ORDER`; the built-in roles' models are a list of pickers (`RolesList`). Every row writes the value for every profile; a per-profile editor is not built yet. Everything is read and
+`ORDER`; the built-in roles' models are a list of pickers (`RolesList`). Every row writes the value for every
+profile, but on the MCP clients page, whose rows are the `mcp` profile's own (`MCP_ROWS`, with the tools offered to
+outside clients, the models they may use and the rules made for them), except HTTP's, which are global (`HTTP_KEYS`),
+with how the listener is and its token (`McpHttp`). Everything is read and
 written through the engine's calls (`settings/...`, `hosts/update`, `rules/...`) on a worker, and a change made
 anywhere comes back as its notice.
 """
 import logging
 import time
+from dataclasses import replace
 from gettext import gettext as _
+from typing import Optional
 
 from gi.repository import Adw, GLib, Gtk
 
@@ -17,10 +22,11 @@ from .drafts import Lane
 from .engine import own
 from .engine.errors import EngineError
 from .rule_words import rule_words
-from .settings_descriptors import ACTIVITY, APPROVALS, GENERAL, LIMITS, NOTIFICATIONS, RULES, TOOLS, Group
-from .settings_registry import default_registry
+from .settings_descriptors import ACTIVITY, APPROVALS, GENERAL, LIMITS, NOTIFICATIONS, RULES, TOOLS, Group, Page
+from .settings_registry import MCP_HTTP as HTTP_ON, MCP_HTTP_PORT, default_registry
+from .widgets.mcp_clients import McpHttp, McpModels, McpTools
 from .widgets.role_picker import RolePicker, entries_of
-from .widgets.session_guards import kind_words
+from .widgets.session_guards import ASKING, kind_words
 from .widgets.setting_rows import SettingRow
 from .widgets.timeline import plain
 
@@ -107,11 +113,12 @@ def rule_details(rule: dict) -> str:
 
 
 class RulesList:
-    """The remembered answers to approvals (`rules/list`), a row for each with a button that removes it
-    (`rules/delete`). The list is read as it is made, and again for each rules notice, when the hosts change (a host
-    removed takes its rules with no rules notice) and after a removal: a row goes when the list says so. A removal
-    that fails leaves its row, which says so. A rule names a tool by its title (`Directory.tools`) and a host by its
-    name, or as removed."""
+    """The remembered answers to approvals (`rules/list`, those of `profile` alone where it is set), a row for each
+    with a button that removes it (`rules/delete`). The list is read as it is made, and again for each rules notice,
+    when the hosts change (a host removed takes its rules with no rules notice) and after a removal: a row goes when
+    the list says so. A removal that fails leaves its row, which says so. A rule names a tool by its title
+    (`Directory.tools`) and a host by its name, or as removed."""
+    profile: Optional[str] = None
 
     def __init__(self, context) -> None:
         self.context = context
@@ -146,12 +153,12 @@ class RulesList:
             self._again = True
             return
         self._reading, self._again = True, False
-        engine = self.engine
+        engine, profile = self.engine, self.profile
 
         def work():
             listing = error = None
             try:
-                listing = engine.list_rules()
+                listing = engine.list_rules({'profile': profile}) if profile else engine.list_rules()
             except Exception as exc:
                 log.exception('The rules could not be read')
                 error = str(exc) or _('Error occurred.')
@@ -173,6 +180,9 @@ class RulesList:
             self.placeholder.set_label(error)
         return False
 
+    def empty(self) -> str:
+        return _('No remembered rules')
+
     def _title(self, name):
         found = self.directory.tool(name)
         return found['title'] if found else name
@@ -187,7 +197,7 @@ class RulesList:
         for row in self.rows.values():
             self.row.remove(row)
         self.rows, self.buttons = {}, {}
-        self.placeholder.set_label(_('No remembered rules'))
+        self.placeholder.set_label(self.empty())
         for rule in self.rules:
             self.rows[rule['id']] = self._make(rule)
             self.row.append(self.rows[rule['id']])
@@ -363,10 +373,48 @@ class RolesList:
             picker.dispose_picker()
 
 
-# The rows for values that are columns of other tables, by the group they are shown in.
-COLUMN_ROWS = ((HOSTS, DefaultHostRow), (ROLES, RolesList), (RULES, RulesList))
+class McpRulesList(RulesList):
+    """The rules made for outside MCP clients alone (`rules/list` of profile `mcp`), as the Tools page lists them all."""
+    profile = 'mcp'
+
+    def empty(self) -> str:
+        return _('No rules for MCP clients')
+
+
+# The MCP clients page (step 5, WP-135): what programs that reach Tureen over MCP are offered and may do. Every
+# client gets the same. HTTP's rows (WP-140) are for every profile: whether it is on, its port, then `McpHttp`.
+MCP = Page('mcp', lambda: _('MCP Clients'), 'network-server-symbolic')
+MCP_TOOLS = Group('mcp_tools', MCP, lambda: _('Tools'),
+                  lambda: _('The tools programs that reach Tureen over MCP may list and call. A client may keep the '
+                            'list it was given for up to a minute.'))
+MCP_MODELS = Group('mcp_models', MCP, lambda: _('Models'),
+                   lambda: _('The models an outside client’s calls may use, whatever the client asks for.'))
+MCP_APPROVALS = Group('mcp_approvals', MCP, lambda: _('When to Ask'),
+                      lambda: _('For the calls of outside clients alone.'))
+MCP_LIMITS = Group('mcp_limits', MCP, lambda: _('Limits'),
+                   lambda: _('Counted for each outside client across its calls, which run one at a time.'))
+MCP_RULES = Group('mcp_rules', MCP, lambda: _('Rules'),
+                  lambda: _('Answers kept for outside clients alone. Remove one to be asked again.'))
+MCP_HTTP = Group('mcp_http', MCP, lambda: _('HTTP'),
+                 lambda: _('Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each '
+                           'request with the token. A client that starts “tureen mcp” needs none of this.'))
+HTTP_KEYS = (HTTP_ON, MCP_HTTP_PORT)
+# The profile whose own values the MCP clients page shows and writes, and those values: each key, its group and the
+# help it is shown with there (None for its descriptor's own).
+MCP_PROFILE = 'mcp'
+MCP_ROWS = (*((key, MCP_APPROVALS, None) for key in ASKING),
+            ('limits.max_tool_calls', MCP_LIMITS,
+             lambda: _('How many tools one outside client may call before its calls are refused.')),
+            ('limits.cost_budget', MCP_LIMITS,
+             lambda: _('The most one outside client may spend on paid hosts. Empty means no budget.')))
+
+# The rows for values that are columns of other tables, by the group they are shown in. A row that reads a setting
+# (`setting`) is placed only where the registry declares it.
+COLUMN_ROWS = ((HOSTS, DefaultHostRow), (ROLES, RolesList), (RULES, RulesList), (MCP_TOOLS, McpTools),
+               (MCP_MODELS, McpModels), (MCP_RULES, McpRulesList), (MCP_HTTP, McpHttp))
 # The groups in the order they stand; any other after them, in the order met.
-ORDER = (HOSTS.id, NOTIFICATIONS.id, ACTIVITY.id, ROLES.id, APPROVALS.id, LIMITS.id, RULES.id)
+ORDER = (HOSTS.id, NOTIFICATIONS.id, ACTIVITY.id, ROLES.id, APPROVALS.id, LIMITS.id, RULES.id, MCP_TOOLS.id,
+         MCP_MODELS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id)
 
 
 class PreferencesDialog(Adw.PreferencesDialog):
@@ -383,13 +431,28 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self._groups = {}
         self.column_rows = []
         self.setting_rows = {}
-        placed = [(group, kind) for group, kind in COLUMN_ROWS]
-        placed += [(descriptor.group, descriptor) for descriptor in registry or default_registry() if descriptor.shown]
+        self.profile_rows = {}  # the `mcp` profile's own values, by key
+        registry = registry or default_registry()
+        # HTTP's settings first: the group's other rows follow them.
+        placed = [(MCP_HTTP, registry.get(key)) for key in HTTP_KEYS if key in registry]
+        placed += [(group, kind) for group, kind in COLUMN_ROWS
+                   if getattr(kind, 'setting', None) is None or kind.setting in registry]
+        placed += [(descriptor.group, descriptor) for descriptor in registry if descriptor.shown]
+        placed += [(group, (registry.get(key), words)) for key, group, words in MCP_ROWS if key in registry]
         placed.sort(key=lambda item: ORDER.index(item[0].id) if item[0].id in ORDER else len(ORDER))
         for group, what in placed:
             if isinstance(what, type):
                 row = what(context)
                 self.column_rows.append(row)
+                if hasattr(row, 'group_rows'):  # rows of their own in the group, not one widget
+                    for widget in row.group_rows:
+                        self._group(group).add(widget)
+                    continue
+            elif isinstance(what, tuple):
+                descriptor, words = what
+                row = SettingRow(self.engine, self.lane.submit, replace(descriptor, help=words) if words else descriptor,
+                                 profile=MCP_PROFILE)
+                self.profile_rows[descriptor.key] = row
             else:
                 row = SettingRow(self.engine, self.lane.submit, what)
                 self.setting_rows[what.key] = row
@@ -398,6 +461,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self._unsubscribe = context.directory.connect('settings', self._changed)
         self.connect('closed', self._closed)
         self._load(list(self.setting_rows))
+        self._load(list(self.profile_rows), MCP_PROFILE)
 
     def _group(self, group):
         if group.id not in self._groups:
@@ -413,36 +477,41 @@ class PreferencesDialog(Adw.PreferencesDialog):
     @property
     def loaded(self):
         """Whether every row has its value."""
-        return all(row.loaded for row in self.setting_rows.values())
+        return all(row.loaded for row in [*self.setting_rows.values(), *self.profile_rows.values()])
 
     def _changed(self, keys):
         self._load([key for key in keys if key in self.setting_rows])
+        self._load([key for key in keys if key in self.profile_rows], MCP_PROFILE)
 
-    def _load(self, keys):
-        """Read the values of `keys` on a worker, and show them."""
+    def _rows(self, profile):
+        return self.profile_rows if profile else self.setting_rows
+
+    def _load(self, keys, profile=None):
+        """Read the values of `keys` on a worker, for every profile or `profile`'s own, and show them."""
         if not keys:
             return
+        params = {'keys': keys, **({'profile': profile} if profile else {})}
 
         def work():
             try:
-                values = self.engine.get_settings({'keys': keys})['values']
+                values = self.engine.get_settings(params)['values']
             except Exception as exc:
                 log.exception('The settings could not be read')
-                GLib.idle_add(self._failed, keys, str(exc) or _('Error occurred.'))
+                GLib.idle_add(self._failed, keys, str(exc) or _('Error occurred.'), profile)
                 return
-            GLib.idle_add(self._refresh, values)
+            GLib.idle_add(self._refresh, values, profile)
         self.lane.submit(work)  # after the writes asked before it, so it never shows an older value
 
-    def _failed(self, keys, message):
+    def _failed(self, keys, message, profile=None):
         if not self.closed:
             for key in keys:
-                self.setting_rows[key].failed(message)
+                self._rows(profile)[key].failed(message)
         return False
 
-    def _refresh(self, values):
+    def _refresh(self, values, profile=None):
         if not self.closed:
             for key, found in values.items():
-                self.setting_rows[key].refresh(found['value'], found['layer'])
+                self._rows(profile)[key].refresh(found['value'], found['layer'])
         return False
 
     def hosts_changed(self):
@@ -456,5 +525,5 @@ class PreferencesDialog(Adw.PreferencesDialog):
             return
         self.closed = True
         self._unsubscribe()
-        for row in [*self.setting_rows.values(), *self.column_rows]:
+        for row in [*self.setting_rows.values(), *self.profile_rows.values(), *self.column_rows]:
             row.close()

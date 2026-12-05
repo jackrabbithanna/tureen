@@ -1,6 +1,6 @@
 .\" tureen(1): Tureen's command line. Written by hand; tests/test_cli_complete.py checks that every command and
 .\" every long option of the parsers is named here.
-.TH TUREEN 1 "2026-12-02" "Tureen" "User Commands"
+.TH TUREEN 1 "2026-12-04" "Tureen" "User Commands"
 .SH NAME
 tureen \- use Tureen's models, tools and library from a terminal or a script
 .SH SYNOPSIS
@@ -13,6 +13,8 @@ tureen \- use Tureen's models, tools and library from a terminal or a script
 .br
 .B tureen
 .BR \-\-help " | " \-\-version
+.br
+.B tureen mcp
 .SH DESCRIPTION
 With no arguments,
 .B tureen
@@ -258,6 +260,32 @@ prints one JSON object,
 The run options other than
 .B \-\-json
 are bad arguments with it.
+.SS "tureen mcp"
+Serve Tureen's tools to an MCP client over standard input and output: the client starts
+.B "tureen mcp"
+and writes the Model Context Protocol's messages to it, one JSON message a line.
+Each line is passed to the daemon, started when none is running, and each line the daemon answers is passed back;
+standard output carries those lines alone, and anything
+.B "tureen mcp"
+says goes to standard error.
+Both forms of the protocol are served: the one that opens with
+.B initialize
+and that of revision 2026\-07\-28.
+It takes no arguments and no token.
+What an outside client may do (its tools, its models, its limits and when it is asked about) is set on the MCP
+Clients page of Preferences, for the
+.B mcp
+profile.
+A client's configuration in the common shape is
+.BR "{\(dqmcpServers\(dq: {\(dqtureen\(dq: {\(dqcommand\(dq: \(dqtureen\(dq, \(dqargs\(dq: [\(dqmcp\(dq]}}}" .
+.PP
+It ends with status 0 when standard input closes (an answer still on its way is lost), 1 when standard output
+closes, 2 when given an argument, and 5 when the daemon could not be reached or started, or was lost.
+.PP
+MCP over HTTP, at
+.BI http://127.0.0.1: PORT /mcp
+with a bearer token, is switched on in Preferences and served by the daemon while Tureen is in use; it needs no
+command.
 .SS "tureen recipe list"
 List the recipes kept: each one's name, its form (fixed steps, or a prompt), how many variables it has, and its
 description.
@@ -760,4 +788,5 @@ measured.
 .BR loginctl (1),
 .BR systemctl (1)
 .PP
-The documentation's page on the command line, documentation/command\-line.md in Tureen's sources.
+The documentation's pages on the command line and on the MCP server, documentation/command\-line.md and
+documentation/mcp\-server.md in Tureen's sources.

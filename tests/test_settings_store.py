@@ -157,6 +157,9 @@ KEYS = {
     'activity.record_commands': (True, {}, False, False),
     'activity.keep_days': (30, {}, False, False),
     'agent.max_output_tokens': (4096, {}, True, True),
+    'mcp_server.tools': ([], {}, False, False),
+    'mcp_server.http': (False, {}, False, False),
+    'mcp_server.http_port': (7750, {}, False, False),
     'agent.system_prompt': (settings_registry.DEFAULT_AGENT_PROMPT, {}, False, False),
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,
@@ -485,6 +488,7 @@ class DescriptorTests(unittest.TestCase):
             (Descriptor('target', 'model', None, nullable=True), (
                 [None, {'hostId': 'h', 'model': 'm'}],
                 [{'hostId': 'h'}, {'hostId': 'h', 'model': ''}, {'hostId': 'h', 'model': 'm', 'extra': 1}, 'h/m', {'hostId': 1, 'model': 'm'}])),
+            (Descriptor('off', 'names', []), ([[], ['a'], ['a', 'b']], [None, 'a', ['a', 'a'], [''], [1], ('a',), {'a': 1}])),
         ]
         for descriptor, (good, bad) in cases:
             for value in good:

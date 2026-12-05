@@ -4,7 +4,8 @@ and the models a profile may use, for every session of the profile or for one se
 A role is bound for every profile in the store's table (`roles`); a session's own binding, and its narrowing of the
 allowed models, are its settings' (`roles`, `allowedModels`) and win over the table's for its runs, as the layering
 rule has them (`settings_store`). Setting or clearing a value for every session is the window's alone; a session's own
-may be written by any client that writes (the server refuses a marked one), so a command may set its own session's.
+by a window for any session and by a command for a session a command made (`sessions.settings_refusal`; the server
+refuses a marked one), so a command may set its own session's and not a window's.
 A binding chooses among allowed models: one to a model the profile (and the session) may not use is refused, and so is
 one to a model of the wrong kind, where the host's list of that kind is held already and nothing need be asked.
 
@@ -17,6 +18,7 @@ from ..settings_descriptors import SettingRefused
 from ..settings_store import BUILTIN_ROLES, entries_of
 from . import names, own
 from .errors import ClientNotPermittedError, HostNotFoundError, SessionNotFoundError, SettingRefusedError
+from .sessions import settings_refusal
 
 # The profile a call means when it names none: the one a tab of the window has, as `settings/get`'s.
 SHOWN_PROFILE = 'tab'
@@ -56,12 +58,21 @@ class RoleCalls(own.Part):
             raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
         return session
 
-    def _write_own(self, context_id: str, change) -> bool:
-        """Change the session's own settings on the writer, in one transaction; tell the session's change."""
+    def _write_own(self, context_id: str, change, caller) -> bool:
+        """Change the session's own settings on the writer, in one transaction, when `caller` may
+        (`settings_refusal`, looked at on the writer too); tell the session's change."""
+        def job():
+            session = self.run_store.get_session(context_id)
+            if session is None:
+                return None
+            refusal = settings_refusal(caller, session)
+            return refusal if refusal is not None else self.run_store.change_session_settings(context_id, change)
         try:
-            found = self.write(lambda: self.run_store.change_session_settings(context_id, change))
+            found = self.write(job)
         except SettingRefused as exc:
             raise SettingRefusedError(str(exc), {'contextId': context_id}) from None
+        if isinstance(found, ClientNotPermittedError):
+            raise found
         if found is None:
             raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
         if found:
@@ -132,12 +143,15 @@ class RoleCalls(own.Part):
         if 'contextId' in params:
             context_id = params['contextId']
             found = self._session_of(context_id)
+            refusal = settings_refusal(caller, found)
+            if refusal is not None:
+                raise refusal
             self._checked_binding(params, found['settings'], self._profile_of(params, found, caller))
 
             def change(settings):
                 settings['roles'] = dict(settings.get('roles') or {}, **{name: binding})
                 return settings
-            return self._out({'changed': self._write_own(context_id, change)})
+            return self._out({'changed': self._write_own(context_id, change, caller)})
         self._checked_binding(params, None, self._profile_of(params, None))
         return self._out({'changed': self._store_write(lambda: self.settings_store.bind_role(
             name, binding['hostId'], binding['model']), name)})
@@ -158,7 +172,7 @@ class RoleCalls(own.Part):
                 else:
                     settings.pop('roles', None)
                 return settings
-            return self._out({'changed': self._write_own(params['contextId'], change)})
+            return self._out({'changed': self._write_own(params['contextId'], change, caller)})
         return self._out({'changed': self._store_write(lambda: self.settings_store.unbind_role(name), name)})
 
     def list_allowed_models(self, params: Any = None) -> dict:
@@ -197,7 +211,7 @@ class RoleCalls(own.Part):
                 else:
                     settings['allowedModels'] = [dict(entry) for entry in models]
                 return settings
-            return self._out({'changed': self._write_own(params['contextId'], change)})
+            return self._out({'changed': self._write_own(params['contextId'], change, caller)})
         if models is None:
             raise own.invalid(_('A profile’s list of allowed models cannot be cleared; an empty list allows nothing.'),
                               ('models',))

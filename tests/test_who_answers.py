@@ -1,7 +1,10 @@
 """Who may answer a waiting run (decision 12 of step 4), and who can be told of its question (PM7): a window, or the
 very connection that started the run; anyone else is refused `notYours` and the question stays open, its generation
 as it was. Each test runs in process, with holders as the server makes them (`EngineService.attached`), and over a
-real socket, with a connection for each client. Every wait has a deadline."""
+real socket, with a connection for each client; an `mcp` caller is in process in both, since no connection may say
+it is one (the daemon gives the profile through its door, WP-131), and MCP, which the door speaks, has no way to answer
+a run or to send `askWindow`: there those engine calls are unknown methods (`test_mcp_door`). Every wait has a
+deadline."""
 import os
 import shutil
 import tempfile
@@ -20,6 +23,10 @@ from src.engine.server import Server
 from test_engine import TOOL, EngineCase, answer, asking, finishing, user
 
 
+# The profile each kind sends with, `mcp` the daemon's own (`names.MCP`).
+PROFILES = {**names.CLIENT_KINDS, names.MCP: names.MCP}
+
+
 class InProcess:
     """A client as the server makes one: a holder of its kind, given with each call that sends, let go as it
     closes."""
@@ -29,7 +36,7 @@ class InProcess:
         self.holder = engine.holder(kind)
 
     def send(self, params):
-        return self.engine.send(params, names.CLIENT_KINDS[self.kind], self.holder)
+        return self.engine.send(params, PROFILES[self.kind], self.holder)
 
     def close(self):
         self.engine.let_go(self.holder)
@@ -76,7 +83,8 @@ class WhoAnswersCase(EngineCase):
                 pass
 
     def connect(self, kind):
-        made = OverSocket(self.path, kind) if self.mode == 'socket' else InProcess(self.engine, kind)
+        over = self.mode == 'socket' and kind != names.MCP
+        made = OverSocket(self.path, kind) if over else InProcess(self.engine, kind)
         self.clients.append(made)
         return made
 
@@ -133,6 +141,15 @@ class WhoAnswersTests(WhoAnswersCase):
         starter, window = self.connect('command'), self.connect('window')
         task_id, task, asked = self.waiting(starter, askWindow=True)
         window.send(answer(task_id, [ev.resume_entry(asked[0]['id'], payload='yes')], int(task['generation'])))
+        self.reach(task_id, rec.COMPLETED)
+
+    def test_an_outside_client_s_run_is_answered_by_a_window_alone_not_by_its_own_connection(self):
+        starter, command, window = self.connect('mcp'), self.connect('command'), self.connect('window')
+        task_id, task, asked = self.waiting(starter, ev.APPROVAL)
+        entries = [ev.resume_entry(asked[0]['id'], payload='allow_once')]
+        for client in (starter, command, self.connect('mcp')):
+            self.refused(client, task_id, entries, int(task['generation']))
+        window.send(answer(task_id, entries, int(task['generation'])))
         self.reach(task_id, rec.COMPLETED)
 
     def test_ask_window_is_a_command_s_alone(self):
@@ -274,6 +291,27 @@ class ReachableTests(WhoAnswersCase):
         self.assertEqual(self.told, [])
         starter.close()
         self.closed_at_once(task_id)
+
+    def test_an_outside_client_s_connection_is_nobody_to_tell_and_a_notification_keeps_it_open(self):
+        starter = self.connect('mcp')
+        task_id = self.started_by(starter, [[asking((ev.APPROVAL, 'Allow?'))], [finishing]])
+        self.closed_at_once(task_id)
+        self.assertIn(task_id, self.told)
+        self.notifies = True
+        task_id = self.started_by(starter, [[asking((ev.APPROVAL, 'Allow?'))], [finishing]])
+        self.reach(task_id, rec.AUTH_REQUIRED)
+        self.assertEqual(self.told[-1], task_id)
+
+    def test_a_window_attached_is_a_person_to_ask_until_it_closes(self):
+        self.assertFalse(self.engine.window_reachable())
+        self.connect('command')
+        self.assertFalse(self.engine.window_reachable())
+        window = self.connect('window')
+        until(lambda: self.engine.window_reachable())
+        window.close()
+        until(lambda: not self.engine.window_reachable())
+        self.engine.teller = lambda: True
+        self.assertTrue(self.engine.window_reachable())
 
     def test_a_question_with_no_expiry_is_never_closed_and_holds_the_daemon_for_the_wait(self):
         starter = self.connect('command')

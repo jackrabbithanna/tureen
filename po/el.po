@@ -1509,6 +1509,11 @@ msgstr "Το {key} πρέπει να ορίζει διακομιστή και μ
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of names, none twice."
+msgstr "Το {key} πρέπει να είναι λίστα ονομάτων, χωρίς επαναλήψεις."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "Το {key} πρέπει να είναι αριθμός."
 
@@ -1663,6 +1668,30 @@ msgstr "Οδηγίες του πράκτορα"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Τι λέγεται σε έναν πράκτορα για τη δουλειά του, μετά τους κανόνες που του δίνει το Tureen."
+
+#: src/settings_registry.py
+msgid "Tools switched off for MCP clients"
+msgstr "Εργαλεία απενεργοποιημένα για προγράμματα-πελάτες MCP"
+
+#: src/settings_registry.py
+msgid "The tools programs that reach Tureen over MCP may neither list nor call."
+msgstr "Τα εργαλεία που τα προγράμματα που φτάνουν στο Tureen μέσω MCP δεν μπορούν ούτε να απαριθμήσουν ούτε να καλέσουν."
+
+#: src/settings_registry.py
+msgid "MCP over HTTP"
+msgstr "MCP μέσω HTTP"
+
+#: src/settings_registry.py
+msgid "Let programs on this computer reach Tureen’s tools over HTTP, with a token, while Tureen is in use."
+msgstr "Να επιτρέπεται σε προγράμματα αυτού του υπολογιστή να φτάνουν στα εργαλεία του Tureen μέσω HTTP, με διακριτικό, όσο το Tureen χρησιμοποιείται."
+
+#: src/settings_registry.py
+msgid "Port for MCP over HTTP"
+msgstr "Θύρα για MCP μέσω HTTP"
+
+#: src/settings_registry.py
+msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
+msgstr "Η θύρα στο 127.0.0.1 από την οποία τα προγράμματα φτάνουν στο Tureen μέσω HTTP."
 
 #: src/settings_descriptors.py
 msgid "Command Line"
@@ -1911,6 +1940,10 @@ msgid "Allow for This Run"
 msgstr "Να επιτραπεί για αυτή την εκτέλεση"
 
 #: src/tools/executor.py
+msgid "Allow for This Session"
+msgstr "Να επιτραπεί για αυτή τη συνεδρία"
+
+#: src/tools/executor.py
 msgid "Always Allow"
 msgstr "Να επιτρέπεται πάντα"
 
@@ -2007,6 +2040,17 @@ msgstr "Διακόπηκε: μια ερώτηση για μια κλήση ερ�
 #, python-brace-format
 msgid "The arguments do not fit {0}: {1}"
 msgstr "Τα ορίσματα δεν ταιριάζουν στο {0}: {1}"
+
+#. Translators: the title of the session an outside MCP client's calls are kept in; {0} is the client's name.
+#: src/mcp/server.py
+#, python-brace-format
+msgid "MCP: {0}"
+msgstr "MCP: {0}"
+
+#. Translators: the title of the session kept for the calls of outside MCP clients that give no name.
+#: src/mcp/server.py
+msgid "MCP: an unnamed client"
+msgstr "MCP: ένας πελάτης χωρίς όνομα"
 
 #: src/tools/tureen.py
 msgid "Search Collection"
@@ -2151,6 +2195,14 @@ msgstr "Κάτι άλλο ακούει ήδη στο {0}."
 #, python-brace-format
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Διακόπηκε από την ενημέρωση στο Tureen {0}"
+
+#: src/daemon.py
+msgid "No keyring could be reached, so a new token could not be kept."
+msgstr "Δεν ήταν δυνατή η πρόσβαση σε καμία κλειδοθήκη, οπότε δεν ήταν δυνατή η φύλαξη νέου διακριτικού."
+
+#: src/daemon.py
+msgid "The keyring is locked, so a new token could not be kept. Unlock it and try again."
+msgstr "Η κλειδοθήκη είναι κλειδωμένη, οπότε δεν ήταν δυνατή η φύλαξη νέου διακριτικού. Ξεκλειδώστε την και δοκιμάστε ξανά."
 
 #: src/storage.py:127
 msgid "This host was removed."
@@ -4454,6 +4506,50 @@ msgid "No remembered rules"
 msgstr "Δεν υπάρχουν αποθηκευμένοι κανόνες"
 
 #: src/preferences.py
+msgid "No rules for MCP clients"
+msgstr "Κανένας κανόνας για προγράμματα-πελάτες MCP"
+
+#: src/preferences.py
+msgid "MCP Clients"
+msgstr "Προγράμματα-πελάτες MCP"
+
+#: src/preferences.py
+msgid "The tools programs that reach Tureen over MCP may list and call. A client may keep the list it was given for up to a minute."
+msgstr "Τα εργαλεία που μπορούν να απαριθμήσουν και να καλέσουν τα προγράμματα που φτάνουν στο Tureen μέσω MCP. Ένας πελάτης μπορεί να κρατήσει τη λίστα που πήρε έως ένα λεπτό."
+
+#: src/preferences.py
+msgid "The models an outside client’s calls may use, whatever the client asks for."
+msgstr "Τα μοντέλα που μπορούν να χρησιμοποιούν οι κλήσεις ενός εξωτερικού πελάτη, ό,τι κι αν ζητήσει ο πελάτης."
+
+#: src/preferences.py
+msgid "For the calls of outside clients alone."
+msgstr "Μόνο για τις κλήσεις εξωτερικών πελατών."
+
+#: src/preferences.py
+msgid "Counted for each outside client across its calls, which run one at a time."
+msgstr "Μετριέται για κάθε εξωτερικό πελάτη σε όλες τις κλήσεις του, που εκτελούνται μία κάθε φορά."
+
+#: src/preferences.py
+msgid "Answers kept for outside clients alone. Remove one to be asked again."
+msgstr "Απαντήσεις που κρατήθηκαν μόνο για εξωτερικούς πελάτες. Αφαιρέστε μία για να ερωτηθείτε ξανά."
+
+#: src/preferences.py
+msgid "HTTP"
+msgstr "HTTP"
+
+#: src/preferences.py
+msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each request with the token. A client that starts “tureen mcp” needs none of this."
+msgstr "Τα προγράμματα αυτού του υπολογιστή μπορούν επίσης να φτάσουν στο Tureen μέσω HTTP όσο το Tureen χρησιμοποιείται, κάθε αίτημα με το διακριτικό. Ένας πελάτης που εκκινεί το «tureen mcp» δεν χρειάζεται τίποτα από αυτά."
+
+#: src/preferences.py
+msgid "How many tools one outside client may call before its calls are refused."
+msgstr "Πόσα εργαλεία μπορεί να καλέσει ένας εξωτερικός πελάτης πριν απορριφθούν οι κλήσεις του."
+
+#: src/preferences.py
+msgid "The most one outside client may spend on paid hosts. Empty means no budget."
+msgstr "Το μέγιστο που μπορεί να ξοδέψει ένας εξωτερικός πελάτης σε διακομιστές επί πληρωμή. Κενό σημαίνει χωρίς προϋπολογισμό."
+
+#: src/preferences.py
 msgid "Remove Rule"
 msgstr "Αφαίρεση κανόνα"
 
@@ -5603,6 +5699,18 @@ msgstr "Δεν υπάρχει εντολή «{0}». Εκτελέστε tureen --
 msgid "A question needs a command first: tureen chat followed by the question."
 msgstr "Μια ερώτηση χρειάζεται πρώτα μια εντολή: tureen chat και μετά η ερώτηση."
 
+#: src/cli/bridge.py
+msgid "The connection to Tureen’s background service was lost."
+msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου του Tureen χάθηκε."
+
+#: src/cli/bridge.py
+msgid "tureen mcp takes no arguments."
+msgstr "Η εντολή tureen mcp δεν δέχεται ορίσματα."
+
+#: src/cli/bridge.py
+msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen δεν δέχτηκε αυτή τη σύνδεση ως πελάτη MCP. Αν το Tureen ενημερώθηκε, κλείστε όλα τα παράθυρα του Tureen, περιμένετε να τερματιστεί η υπηρεσία και δοκιμάστε ξανά."
+
 #: src/cli/service.py
 msgid "The connection to Tureen’s background service was lost before it answered."
 msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου του Tureen χάθηκε πριν απαντήσει."
@@ -6664,13 +6772,17 @@ msgstr "Αυτή η εντολή ξεκίνησε από τον πράκτορα
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "Μόνο το παράθυρο του Tureen ή η εντολή που ξεκίνησε την εκτέλεση μπορεί να απαντήσει στην ερώτησή της."
 
+#: src/cli/service.py
+msgid "Only Tureen’s window may change the settings of a session a command did not make."
+msgstr "Μόνο το παράθυρο του Tureen μπορεί να αλλάξει τις ρυθμίσεις μιας συνεδρίας που δεν δημιούργησε μια εντολή."
+
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
 msgstr "Λίστα, εμφάνιση και εξαγωγή των συνεδριών που φυλάσσει το Tureen"
 
 #: src/cli/history.py
-msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
-msgstr "Οι συνεδρίες που φυλάσσει το Tureen: το ιστορικό, που δείχνει το παράθυρο, και η δραστηριότητα, όσα έκαναν οι εντολές."
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands and MCP clients did."
+msgstr "Οι συνεδρίες που φυλάσσει το Tureen: το ιστορικό, που δείχνει το παράθυρο, και η δραστηριότητα, όσα έκαναν οι εντολές και τα προγράμματα-πελάτες MCP."
 
 #: src/cli/history.py
 msgid "List the sessions, newest first"
@@ -6681,8 +6793,8 @@ msgid "List the sessions of the history, newest first: the id that show, export 
 msgstr "Λίστα των συνεδριών του ιστορικού, οι νεότερες πρώτες: το αναγνωριστικό που δέχονται τα show, export και chat --continue, πότε ξεκίνησε η καθεμία, το είδος και ο τίτλος της."
 
 #: src/cli/history.py
-msgid "List what commands did instead, their tool runs among them"
-msgstr "Λίστα όσων έκαναν οι εντολές αντί γι’ αυτό, μαζί με τις εκτελέσεις εργαλείων τους"
+msgid "List what commands and MCP clients did instead, their tool runs among them"
+msgstr "Λίστα όσων έκαναν οι εντολές και τα προγράμματα-πελάτες MCP αντί γι’ αυτό, μαζί με τις εκτελέσεις εργαλείων τους"
 
 #: src/cli/history.py
 msgid "KIND"
@@ -6787,6 +6899,10 @@ msgstr "Στο ιστορικό"
 #: src/cli/history.py
 msgid "In the activity: made by a command"
 msgstr "Στη δραστηριότητα: δημιουργήθηκε από εντολή"
+
+#: src/cli/history.py
+msgid "In the activity: made by an MCP client"
+msgstr "Στη δραστηριότητα: δημιουργήθηκε από πρόγραμμα-πελάτη MCP"
 
 #: src/cli/history.py
 msgid "Started {0}, last active {1}"
@@ -7168,6 +7284,7 @@ msgstr "Προστέθηκε το {0}."
 msgid "{0} was not added: {1}"
 msgstr "Το {0} δεν προστέθηκε: {1}"
 
+#: src/activity_window.py
 #: src/cli/collections.py
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -7428,6 +7545,109 @@ msgstr "Κάθε μοντέλο"
 msgid "Remove {0} on {1}"
 msgstr "Αφαίρεση {0} στο {1}"
 
+#: src/widgets/mcp_clients.py
+msgid "Tools for MCP clients"
+msgstr "Εργαλεία για προγράμματα-πελάτες MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Models for MCP clients"
+msgstr "Μοντέλα για προγράμματα-πελάτες MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
+msgstr "Τίποτα δεν επιτρέπεται ακόμη: ένας εξωτερικός πελάτης δεν μπορεί να χρησιμοποιήσει κανένα μοντέλο μέχρι να προστεθεί ένα εδώ."
+
+#: src/widgets/mcp_clients.py
+msgid "A paid model is allowed: the user of an outside client may approve its use, which may cost money."
+msgstr "Επιτρέπεται ένα μοντέλο επί πληρωμή: ο χρήστης ενός εξωτερικού πελάτη μπορεί να εγκρίνει τη χρήση του, που μπορεί να κοστίσει χρήματα."
+
+#: src/widgets/mcp_clients.py
+msgid "Every model of every host"
+msgstr "Κάθε μοντέλο κάθε διακομιστή"
+
+#: src/widgets/mcp_clients.py
+msgid "Off: the keyring is locked, so the token cannot be read. Unlock it to use HTTP."
+msgstr "Ανενεργό: η κλειδοθήκη είναι κλειδωμένη, οπότε το διακριτικό δεν μπορεί να διαβαστεί. Ξεκλειδώστε την για να χρησιμοποιήσετε HTTP."
+
+#: src/widgets/mcp_clients.py
+msgid "Off: no keyring could be reached to keep the token. HTTP needs one."
+msgstr "Ανενεργό: δεν ήταν δυνατή η πρόσβαση σε καμία κλειδοθήκη για τη φύλαξη του διακριτικού. Το HTTP χρειάζεται μία."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Open at {0}"
+msgstr "Ανοιχτό στο {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: it opens while Tureen is in use"
+msgstr "Κλειστό: ανοίγει όσο το Tureen χρησιμοποιείται"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: there is no token yet"
+msgstr "Κλειστό: δεν υπάρχει ακόμη διακριτικό"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: port {0} is in use by another program. Choose another port."
+msgstr "Ανενεργό: η θύρα {0} χρησιμοποιείται από άλλο πρόγραμμα. Επιλέξτε άλλη θύρα."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: the port could not be opened: {0}"
+msgstr "Ανενεργό: δεν ήταν δυνατό το άνοιγμα της θύρας: {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Status"
+msgstr "Κατάσταση"
+
+#: src/widgets/mcp_clients.py
+msgid "Token"
+msgstr "Διακριτικό"
+
+#: src/widgets/mcp_clients.py
+msgid "Show Token"
+msgstr "Εμφάνιση διακριτικού"
+
+#: src/widgets/mcp_clients.py
+msgid "Hide Token"
+msgstr "Απόκρυψη διακριτικού"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Token"
+msgstr "Αντιγραφή διακριτικού"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token"
+msgstr "Δημιουργία νέου διακριτικού"
+
+#: src/widgets/mcp_clients.py
+msgid "The current token stops working at once: clients using it must be given the new one."
+msgstr "Το τρέχον διακριτικό σταματά να λειτουργεί αμέσως: οι πελάτες που το χρησιμοποιούν πρέπει να λάβουν το νέο."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New One"
+msgstr "Δημιουργία νέου"
+
+#: src/widgets/mcp_clients.py
+msgid "Client Configuration"
+msgstr "Ρύθμιση πελάτη"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Configuration"
+msgstr "Αντιγραφή ρύθμισης"
+
+#: src/widgets/mcp_clients.py
+msgid "No token yet: one is made when HTTP is switched on."
+msgstr "Δεν υπάρχει ακόμη διακριτικό: δημιουργείται όταν ενεργοποιείται το HTTP."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token?"
+msgstr "Δημιουργία νέου διακριτικού;"
+
+#: src/widgets/mcp_clients.py
+msgid "Clients using the current token stop working until they are given the new one."
+msgstr "Οι πελάτες που χρησιμοποιούν το τρέχον διακριτικό σταματούν να λειτουργούν μέχρι να λάβουν το νέο."
+
 #: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
@@ -7542,6 +7762,25 @@ msgstr "Εκτέλεση πράκτορα"
 #: src/activity_window.py
 msgid "From a command"
 msgstr "Από εντολή"
+
+#: src/activity_window.py
+msgid "From an MCP client"
+msgstr "Από πρόγραμμα-πελάτη MCP"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "{0} call"
+msgid_plural "{0} calls"
+msgstr[0] "{0} κλήση"
+msgstr[1] "{0} κλήσεις"
+
+#: src/activity_window.py
+msgid "waiting for the client’s user"
+msgstr "περιμένει τον χρήστη του προγράμματος-πελάτη"
+
+#: src/widgets/answering.py
+msgid "The MCP client asks its own user; only the client can answer."
+msgstr "Το πρόγραμμα-πελάτης MCP ρωτά τον δικό του χρήστη· μόνο αυτό μπορεί να απαντήσει."
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

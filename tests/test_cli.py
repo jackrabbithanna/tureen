@@ -24,7 +24,7 @@ from unittest.mock import patch
 from engine_kind import until
 from src.attach_failure import COMMAND, explain
 from src.cli import main as cli
-from src.cli import names, output, statuses
+from src.cli import bridge, names, output, statuses
 from src.cli.service import Failed, Service
 from src.engine import attach as attaching
 from src.engine import lock as locks
@@ -104,7 +104,9 @@ class BranchTests(unittest.TestCase):
                  ('tureen://session/3f0c9a2e-0000-4000-8000-000000000000',): names.WINDOW,
                  ('TUREEN://session/x',): names.WINDOW, ('tureen:',): names.WINDOW, ('tureen://history',): names.WINDOW,
                  # The hidden helper of the shells' completion is the command line's.
-                 ('complete', 'hosts'): names.COMMAND}
+                 ('complete', 'hosts'): names.COMMAND,
+                 # An MCP client's bridge has a branch of its own (`cli.bridge`).
+                 ('mcp',): names.BRIDGE}
         for arguments, branch in cases.items():
             with self.subTest(arguments=arguments):
                 self.assertEqual(names.branch(list(arguments)), branch)
@@ -340,9 +342,10 @@ class Launcher(Folders):
         return subprocess.run([sys.executable, *python, self.launcher, *argv], stdin=subprocess.DEVNULL,
                               capture_output=True, text=True, cwd=self.base, env=self.env, timeout=WAIT)
 
-    def serve(self):
+    def serve(self, *options):
         """A daemon of the application's kinds for the launcher's folders, serving when this returns, and attached
-        to until the test ends; then it ends itself once nobody is attached for a few seconds.
+        to until the test ends; then it ends itself once nobody is attached for a few seconds. `options` are more of
+        `daemon_child.py`'s (`--kit`).
 
         It is attached to only once it holds the lock: attaching earlier finds nothing there and starts a daemon of
         its own (`command`, which ends half a second after the last client goes), and this one then finds the lock
@@ -350,8 +353,8 @@ class Launcher(Folders):
         out = open(os.path.join(self.base, 'daemon.out'), 'w+')
         self.addCleanup(out.close)
         process = subprocess.Popen([sys.executable, str(CHILD), '--app', '--runtime', self.runtime, '--data',
-                                    self.data, '--grace', '5'], stdin=subprocess.DEVNULL, stdout=out, stderr=out,
-                                   cwd=ROOT, env=self.env)
+                                    self.data, '--grace', '5', *options], stdin=subprocess.DEVNULL, stdout=out,
+                                   stderr=out, cwd=ROOT, env=self.env)
         self.addCleanup(lambda: process.poll() is None and signal_exactly(process.pid, self.base))
         self.addCleanup(process.wait, WAIT)
         held = attaching.lock_path(self.runtime)
@@ -455,6 +458,15 @@ class OlderDaemonTests(Folders):
         finally:
             probe.close()
 
+    def counted_with(self, attached: int) -> dict:
+        """The daemon's state once `attached` clients are counted, read as `counted` reads it."""
+        probe = self.client('9.9')
+        try:
+            until(lambda: probe.call('test/state', {}, WAIT)['attached'] == attached, WAIT, 'Not as many were counted')
+            return probe.call('test/state', {}, WAIT)
+        finally:
+            probe.close()
+
     def refused(self, process, words):
         self.counted()
         status, out, err = self.command_run()
@@ -480,11 +492,13 @@ class OlderDaemonTests(Folders):
         for kind, words in (('window', 'a window is open'), ('command', 'another command is using it'),
                             ('mcp', 'another program is connected to it')):
             with self.subTest(kind=kind):
-                held = self.client(kind=kind)
+                # An MCP client comes through the door (`tureen mcp`'s opening), never the engine's handshake.
+                held = (bridge.opening(self.OLD)(attaching.socket_path(self.runtime), WAIT)[0] if kind == 'mcp'
+                        else self.client(kind=kind))
                 status, out, err = self.command_run()
                 self.assertEqual((status, out), (statuses.NO_SERVICE, ''))
                 self.assertIn(f'is running and is in use ({words}).', err)
-                self.assertEqual(held.call('test/state', {}, WAIT)['pid'], process.pid)
+                self.assertEqual(self.counted_with(1)['pid'], process.pid)
                 held.close()
                 self.counted()
 

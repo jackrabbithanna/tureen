@@ -2,8 +2,8 @@
 its binding for every session, a session's own and the one that applies; a binding set and cleared for every session
 (told) and for a session's own (the session's change); a role there is not, a model not allowed and a model of the
 wrong kind refused in words; a profile's allowed models and a session's narrowing, and the list that applies, their
-intersection. Over the socket only: a command may set a session's own but nothing for every session, and a marked
-connection may only list."""
+intersection. Over the socket only: a command may set a command's session's own but nothing for every session and
+nothing of a window's session, and a marked connection may only list."""
 import os
 import shutil
 import tempfile
@@ -38,9 +38,9 @@ class RoleCase(test_engine.EngineCase):
         own.result(method, made)
         return made
 
-    def session(self, settings=None, kind='agent'):
+    def session(self, settings=None, kind='agent', origin='window'):
         context_id = str(uuid.uuid4())
-        self.db.runs.create_session(context_id, kind, 'Agent', settings=settings)
+        self.db.runs.create_session(context_id, kind, 'Agent', origin=origin, settings=settings)
         return context_id
 
     def notices(self):
@@ -269,17 +269,22 @@ class RoleAccessTests(RoleCase):
         self.addCleanup(made.close)
         return made, checker
 
-    def test_a_command_may_set_a_session_s_own_and_nothing_for_every_session(self):
+    def test_a_command_may_set_a_command_s_session_s_own_and_nothing_for_every_session_or_a_window_s(self):
         client, checker = self.connect(False, 'command')
-        context_id = self.session()
+        context_id = self.session(origin='cli')
+        windows = self.session()
         for call, params in (('set_role', {'name': 'writer', 'hostId': 'a41d', 'model': 'one'}),
                              ('clear_role', {'name': 'writer'}),
                              ('set_allowed_models', {'models': [ANY]})):
             with self.subTest(call=call):
                 with self.assertRaises(ClientNotPermittedError):
                     getattr(client, call)(params)
+                with self.assertRaises(ClientNotPermittedError) as refused:
+                    getattr(client, call)(dict(params, contextId=windows))
+                self.assertEqual(refused.exception.data, {'reason': 'notCommands'})
                 getattr(client, call)(dict(params, contextId=context_id))
         self.assertEqual(self.db.runs.get_session(context_id)['settings'], {'allowedModels': [ANY]})
+        self.assertEqual(self.db.runs.get_session(windows)['settings'], {})
         self.assertIsNone(self.db.settings.role('writer')['host_id'])
         client.list_roles({'contextId': context_id})
         client.list_allowed_models({'profile': 'cli'})

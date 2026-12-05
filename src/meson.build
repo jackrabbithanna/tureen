@@ -161,6 +161,7 @@ tureen_widget_sources = [
   'widgets/answering.py',
   'widgets/role_picker.py',
   'widgets/session_guards.py',
+  'widgets/mcp_clients.py',
   'widgets/recipe_dialogs.py',
   'widgets/recipe_form.py',
   'widgets/recipe_list.py',
@@ -242,6 +243,7 @@ install_data(tureen_engine_sources, install_dir: moduledir / 'engine')
 tureen_cli_sources = [
   'cli/__init__.py',
   'cli/approver.py',
+  'cli/bridge.py',
   'cli/chat.py',
   'cli/collections.py',
   'cli/complete.py',
@@ -298,6 +300,16 @@ tureen_agent_sources = [
 
 install_data(tureen_agent_sources, install_dir: moduledir / 'agent')
 
+tureen_mcp_sources = [
+  'mcp/__init__.py',
+  'mcp/http.py',
+  'mcp/http_token.py',
+  'mcp/jsonrpc.py',
+  'mcp/server.py',
+]
+
+install_data(tureen_mcp_sources, install_dir: moduledir / 'mcp')
+
 # AG-UI's schema, vendored with its licence, beside the module that loads it.
 tureen_engine_schema = [
   'engine/schema/__init__.py',
@@ -307,3 +319,14 @@ tureen_engine_schema = [
 ]
 
 install_data(tureen_engine_schema, install_dir: moduledir / 'engine' / 'schema')
+
+# Bytecode beside the installed sources, written at install: a native install's folder is not the user's to write
+# at run time, and the Flatpak's files all have the time 0, so each .pyc is checked by its source's hash, not its
+# time. The path recorded in each is the installed one, whatever DESTDIR is.
+meson.add_install_script(py3, '-c', '''
+import compileall, os, py_compile, sys
+final = sys.argv[1]
+target = os.path.join(os.environ['MESON_INSTALL_DESTDIR_PREFIX'], os.path.relpath(final, os.environ['MESON_INSTALL_PREFIX']))
+sys.exit(not compileall.compile_dir(target, ddir=final, quiet=1,
+                                    invalidation_mode=py_compile.PycInvalidationMode.CHECKED_HASH))
+''', moduledir)

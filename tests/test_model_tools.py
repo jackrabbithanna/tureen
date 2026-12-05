@@ -26,6 +26,7 @@ from src.tools.executor import spent_by
 from src.providers.transport import ANSWER, CONNECTION, STATUS, TIMEOUT
 from src.tools.tureen import IMAGES as IMAGES_AT_MOST, REF, SAID, tureen_tools
 from test_image_run import IMAGING
+from test_tool_run import no_window
 
 TUREEN = ev.TUREEN
 FIXTURES = Path(__file__).parent / 'fixtures'
@@ -549,8 +550,10 @@ class PaidTests(ModelCase):
         # An outside MCP client's call is never typed: allowed the model, it is refused with nobody to ask, and
         # nothing is asked of the host.
         self.db.settings.add_allowed_model('mcp', 'b52e', 'seeing')
-        task = self.in_session('decide', {'state': 'x', 'questions': QUESTIONS,
-                                          'model': {'host': 'b52e', 'name': 'seeing'}}, state=rec.FAILED, profile='mcp')
+        with no_window(self.engine):
+            task = self.in_session('decide', {'state': 'x', 'questions': QUESTIONS,
+                                              'model': {'host': 'b52e', 'name': 'seeing'}}, state=rec.FAILED,
+                                   profile='mcp')
         self.assertEqual(self.failed(task['id'])[1], tool_run.NOBODY)
         self.assertEqual(self.decide.call_count, 1)
         for profile in ('tab', 'cli'):

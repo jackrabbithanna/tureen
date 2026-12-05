@@ -14,6 +14,7 @@ src/attach_failure.py
 src/bubbles.py
 src/chat_run.py
 src/cli/approver.py
+src/cli/bridge.py
 src/cli/chat.py
 src/cli/collections.py
 src/cli/decide.py
@@ -55,6 +56,7 @@ src/engine/roles.py
 src/engine/sessions.py
 src/engine/tools.py
 src/export.py
+src/mcp/server.py
 src/sent_files.py
 src/generate_run.py
 src/history.py
@@ -146,6 +148,7 @@ src/widgets/answering.py
 src/widgets/approval_card.py
 src/widgets/role_picker.py
 src/widgets/session_guards.py
+src/widgets/mcp_clients.py
 src/widgets/recipe_dialogs.py
 src/widgets/recipe_form.py
 src/widgets/recipe_list.py

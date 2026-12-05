@@ -17,7 +17,8 @@ from ..export import export_json, export_markdown, session_snapshot
 from ..settings_descriptors import MalformedSettings, SettingRefused, validate
 from ..settings_registry import KEEP_DAYS, MOST_DAYS
 from . import own
-from .errors import SessionNotFoundError, invalid
+from .errors import ClientNotPermittedError, SessionNotFoundError, invalid
+from .names import NOT_COMMANDS, WINDOW
 from .feed import STOPPED, UNSUBSCRIBED, Outbox
 
 log = logging.getLogger(__name__)
@@ -49,6 +50,17 @@ def changed_parts(settings: dict, change: dict) -> dict:
         else:
             settings[part] = value
     return settings
+
+
+def settings_refusal(caller, session: dict) -> Optional[ClientNotPermittedError]:
+    """Why `caller` may not change `session`'s own settings (`sessions/update`'s `settings` and `settingsChange`, the
+    session's role and allowed-model calls), or None when it may (step 5's decision 8): a window changes any session's,
+    a command those of a session a command made (origin `cli`), any other client none. In process there is no caller:
+    the window's own engine. A starting message's `sessionSettings` is not asked: it makes a session its sender owns."""
+    if caller is None or caller.kind == WINDOW or (caller.kind == 'command' and session.get('origin') == 'cli'):
+        return None
+    return ClientNotPermittedError("Only the window may change this session's settings; a command changes those of a "
+                                   'session a command made', {'reason': NOT_COMMANDS})
 
 
 class SessionCalls(own.Part):
@@ -86,8 +98,9 @@ class SessionCalls(own.Part):
 
     def list_sessions(self, params: Any = None) -> dict:
         """`sessions/list`: the listed sessions, newest made first, a page at a time. A session keeps its place
-        however it changes, so pages read while others write see each session that stays exactly once. With `preset`,
-        only the agent sessions a run of which started from it (`agent.presets`)."""
+        however it changes, so pages read while others write see each session that stays exactly once. `origin` is
+        one origin or a list of them (the activity's two, `cli` and `mcp`, in one list). With `preset`, only the
+        agent sessions a run of which started from it (`agent.presets`)."""
         params = own.params('sessions/list', self._in(params or {}))
         limit = params.get('limit', own.PAGE)
         rows = history.session_page(self.connections, params.get('kinds'), params.get('pinned'),
@@ -171,11 +184,12 @@ class SessionCalls(own.Part):
 
     # Writing.
 
-    def update_session(self, params: Any) -> dict:
+    def update_session(self, params: Any, caller=None) -> dict:
         """`sessions/update`: rename a session, pin or unpin a listed one, replace its settings, as the settings store
         allows them, or change some of their parts (`settingsChange`: each part named given its new value, null
         removing it, read and written in one transaction, so a write of another part made meanwhile is kept), or move a command's session to the history (`origin` `window`, from `cli` alone: any other
-        change of origin is refused, and nothing is changed). Returns the session."""
+        change of origin is refused, and nothing is changed). Returns the session. Its settings are changed only by
+        who may (`settings_refusal`, `caller` the server's); otherwise nothing is changed."""
         params = own.params('sessions/update', self._in(params))
         context_id = params['contextId']
         if 'settings' in params and 'settingsChange' in params:
@@ -198,6 +212,10 @@ class SessionCalls(own.Part):
             session = runs.get_session(context_id)
             if session is None:
                 return None
+            if 'settings' in params or 'settingsChange' in params:
+                refusal = settings_refusal(caller, session)
+                if refusal is not None:
+                    return refusal
             if 'isPinned' in params and not history.is_listed(session):
                 return False
             if 'origin' in params and (session['origin'], params['origin']) != ('cli', history.HISTORY):
@@ -221,6 +239,8 @@ class SessionCalls(own.Part):
             raise invalid(f'settingsChange: {exc}', ('settingsChange',)) from None
         if found is None:
             raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
+        if isinstance(found, ClientNotPermittedError):
+            raise found
         if found is False:
             raise invalid('isPinned: only a session the history lists is pinned', ('isPinned',))
         if found == 'origin':
@@ -300,8 +320,10 @@ class SessionCalls(own.Part):
         return len(deleted)
 
     def _keep_days(self) -> int:
-        """`activity.keep_days` as the sweep reads it: 0, which sweeps nothing, when a value stored for it does not
-        read as a whole number of days in range, rather than the default the settings would give in its place."""
+        """`activity.keep_days` as the sweep reads it, one value for a command's sessions and an outside client's
+        alike (the setting is not one of a profile's: the `cli` profile's is every profile's): 0, which sweeps
+        nothing, when a value stored for it does not read as a whole number of days in range, rather than the default
+        the settings would give in its place."""
         try:
             for row in self.settings_store.rows(KEEP_DAYS):
                 if row['profile'] in ('', 'cli'):

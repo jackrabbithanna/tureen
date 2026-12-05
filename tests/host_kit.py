@@ -1,7 +1,9 @@
 """What the tests of the views on hosts and models share: an engine for an application context made without a
 runtime (the views reach hosts, models and settings through its calls), the host editor's types as `hosts/list`
 gives them, and a store of keys in memory that never asks the desktop's keyring."""
-from src.credentials import CredentialError, CredentialStore
+from typing import Optional
+
+from src.credentials import AVAILABLE, CredentialError, CredentialStore
 from src.directory import HostType
 from src.engine.engine import Engine
 from src.engine.hosts import host_type
@@ -9,12 +11,32 @@ from src.providers import PROVIDERS
 
 
 class MemoryKeys(CredentialStore):
-    """Keys kept in a dictionary; `unavailable` makes it refuse as a locked keyring does."""
+    """Keys kept in a dictionary; `unavailable` makes it refuse as a locked keyring does. MCP over HTTP's token is
+    kept in `token`; `refusing` (`credentials.LOCKED` or `ABSENT`) makes its reads and writes fail as a keyring found so
+    does, saying so in `keyring`."""
 
     def __init__(self, saved=None):
         super().__init__()
         self.saved = saved if saved is not None else {}
         self.unavailable = False
+        self.token: Optional[str] = None
+        self.refusing: Optional[str] = None
+        self.token_reads = 0
+
+    def http_token(self, cancellable=None):
+        self.token_reads += 1
+        if self.refusing:
+            self.keyring = self.refusing
+            raise CredentialError('The keyring could not be read')
+        self.keyring = AVAILABLE
+        return self.token
+
+    def save_http_token(self, token, cancellable=None):
+        if self.refusing:
+            self.keyring = self.refusing
+            raise CredentialError('The keyring could not keep the token')
+        self.keyring = AVAILABLE
+        self.token = token
 
     def save(self, reference, key, cancellable=None):
         if self.unavailable:

@@ -13,7 +13,7 @@ _tureen_groups='collections history hosts recipe rules settings tools'
 _tureen_actions()
 {
     case $1 in
-        '') echo 'chat collections decide history hosts image models recipe rules run search settings tools' ;;
+        '') echo 'chat collections decide history hosts image mcp models recipe rules run search settings tools' ;;
         'collections') echo 'list create add build delete' ;;
         'history') echo 'list show export' ;;
         'hosts') echo 'list test' ;;
@@ -45,6 +45,7 @@ _tureen_options()
         'hosts list') echo '-h --help --json' ;;
         'hosts test') echo '-h --help --json' ;;
         'image') echo "-h --help -o --output --count --host --model --role $run" ;;
+        'mcp') echo '' ;;
         'models') echo "-h --help --kind $run" ;;
         'recipe') echo '-h --help' ;;
         'recipe list') echo '-h --help --json' ;;

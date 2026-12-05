@@ -7,26 +7,30 @@ launcher sends each to the command line. A later command adds its module and its
 COMMANDS = ('chat', 'collections', 'decide', 'history', 'hosts', 'image', 'models', 'recipe', 'rules', 'run', 'search', 'settings', 'tools')
 # The hidden command, in no help: the names a shell's completion offers (`cli.complete`).
 COMPLETE = 'complete'
+# The bridge an MCP client starts (`cli.bridge`): a branch of its own, before the parser, which has no module for it.
+MCP = 'mcp'
 # The command line's own options with no command, which the window (GApplication) no longer takes: `--help` is the
 # command line's, and GApplication's help stays at `--help-all` and `--help-gapplication`.
 OPTIONS = ('-h', '--help', '--version')
 
-DAEMON, COMMAND, WINDOW = 'daemon', 'command', 'window'
+DAEMON, COMMAND, WINDOW, BRIDGE = 'daemon', 'command', 'window', 'bridge'
 # What a link the window opens begins with (`session_links`): the desktop hands one to `tureen %u`.
 LINK = 'tureen:'
 
 
 def branch(arguments) -> str:
-    """Where the launcher sends `arguments` (those after the program's name): `DAEMON` for `tureen daemon`;
-    `WINDOW` with none, when the first is an option of GApplication's (any but `OPTIONS`), or a link (`LINK`, in either
-    case), which the window opens or refuses in words; else `COMMAND`. That is a known command, `COMPLETE`, an option
-    in `OPTIONS`, and every other first word, which the window never took: it opens no file. The command line says
-    what is wrong with such a word."""
+    """Where the launcher sends `arguments` (those after the program's name): `DAEMON` for `tureen daemon`; `BRIDGE`
+    for `tureen mcp`; `WINDOW` with none, when the first is an option of GApplication's (any but `OPTIONS`), or a link
+    (`LINK`, in either case), which the window opens or refuses in words; else `COMMAND`. That is a known command,
+    `COMPLETE`, an option in `OPTIONS`, and every other first word, which the window never took: it opens no file.
+    The command line says what is wrong with such a word."""
     if not arguments:
         return WINDOW
     first = arguments[0]
     if first == 'daemon':
         return DAEMON
+    if first == MCP:
+        return BRIDGE
     if first[:len(LINK)].lower() == LINK:
         return WINDOW
     if first in COMMANDS or first == COMPLETE or first in OPTIONS:

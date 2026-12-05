@@ -62,6 +62,9 @@ MODEL = 'model'
 DENY = 'deny'
 NOBODY = 'nobody'
 
+# Where an outside client's models are allowed, said to its model after a model refused it (the `mcp` profile alone).
+OUTSIDE_MODELS = 'The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients page.'
+
 MAX_TOOL_CALLS = 'limits.max_tool_calls'
 COST_BUDGET = 'limits.cost_budget'
 MAX_TURNS = 'limits.max_turns'
@@ -241,8 +244,9 @@ def check(call: Call) -> Verdict:
                             'tools run in an agent run, in the Agents section, not in a chat.')
     # 2. Allowed models.
     if call.model_allowed is False:
-        return Refuse(MODEL, f'The model {call.model} is not among the allowed models, so {name} may not use it. '
-                             'list_models lists the models this run may use.')
+        reason = (f'The model {call.model} is not among the allowed models, so {name} may not use it. '
+                  'list_models lists the models this run may use.')
+        return Refuse(MODEL, f'{reason} {OUTSIDE_MODELS}' if call.profile == 'mcp' else reason)
     # 3. A deny rule; a deny wins over an allow (as `rule_store.verdict` has it).
     denying = tuple(rule['id'] for rule in call.rules if rule['effect'] == 'deny')
     if denying:

@@ -1,7 +1,8 @@
 """`tureen history`: the sessions Tureen keeps, read from a terminal. `history list` makes one Read call,
 `sessions/list`, and prints a session a row: its id (what `--continue`, `show` and `export` take), when it was
 started, its kind and its title, newest first; without `--activity` the history's (origin `window`, the window's
-sidebar), with it the activity's (origin `cli`, a command's, its tool runs among them). One page of the call:
+sidebar), with it the activity's (origins `cli` and `mcp`, what commands and outside MCP clients did, their tool runs
+among them), as the Activity window lists it. One page of the call:
 `--limit` sessions, `LIMIT` without it and `MOST` at the most (the call's own bound); that there are older ones is
 said on standard error, and `--json` gives the call's result, its `nextCursor` with it.
 
@@ -10,7 +11,8 @@ at a time, from the end) and prints each run as the reader folds its events (`re
 reply in full; reasoning, a tool call and its result each summarised on one line (a call's name, how it ended, its
 arguments as the terminal's approver cuts them); a decision's state, its questions and the answers; an image's
 prompt and the files it made, by id, type and size (`artifacts/read` of no bytes); a tool run's tool, arguments,
-ending and result in full; and why a run did not complete. A file is never read whole. With `--json`, one JSON object:
+ending and result in full; and why a run did not complete. A session says where it is kept: in the history, or in
+the activity, made by a command or by an MCP client. A file is never read whole. With `--json`, one JSON object:
 `{"session": sessions/get's record, "runs": every run as sessions/read gives it, oldest first}`.
 
 **Text from a session is a stranger's.** The lines that are the program's start at the start of a line (a session's
@@ -22,7 +24,8 @@ answer is; on a terminal every line is broken to the width, a broken line going 
 `history export ID [--format markdown|json] [-o FILE]` asks the daemon to write the session out
 (`sessions/export`, a Write call: a command Tureen's agent started is refused it) and reads the text back
 (`artifacts/read`): to standard output (cleaned for a terminal), or with `-o` to a new file by `files`' rules (never
-replaced, never through a link, a taken name numbered). A tool run is not exported: `show --json` gives it whole."""
+replaced, never through a link, a taken name numbered). A tool run is not exported, a command's or an MCP client's
+session of them alike: `show --json` gives it whole."""
 import json
 import time
 from gettext import gettext as _
@@ -38,7 +41,7 @@ KINDS = ('chat', 'comparison', 'conversation', 'decision', 'image', 'agent', 'to
 # The kinds a session of which is a conversation of turns, and those that export (`history.LISTED`).
 TURNS = ('chat', 'comparison', 'conversation')
 EXPORTED = ('chat', 'comparison', 'conversation', 'decision', 'image', 'agent')
-HISTORY, ACTIVITY = 'window', 'cli'
+HISTORY, ACTIVITY, OUTSIDE = 'window', 'cli', 'mcp'
 # A recipe's run (`agent.request.RECIPE`), shown with its recipe's name and its steps.
 RECIPE = 'recipe'
 # How many sessions `list` gives without `--limit`, and the most it may (`own.PAGE_MOST`).
@@ -54,7 +57,7 @@ CONTENT = INDENT * 2
 def add(commands):
     history = commands.add_parser('history', help=_('List, show and export the sessions Tureen keeps'),
                                   description=_('The sessions Tureen keeps: the history, which the window shows, and '
-                                                'the activity, what commands did.'))
+                                                'the activity, what commands and MCP clients did.'))
     actions = history.add_subparsers(title=_('Commands'), metavar=_('COMMAND'))
     history.set_defaults(run=None, parser=history)
     listing = actions.add_parser('list', help=_('List the sessions, newest first'),
@@ -62,7 +65,7 @@ def add(commands):
                                                'export and chat --continue take, when each was started, its kind '
                                                'and its title.'))
     listing.add_argument('--activity', action='store_true',
-                         help=_('List what commands did instead, their tool runs among them'))
+                         help=_('List what commands and MCP clients did instead, their tool runs among them'))
     listing.add_argument('--kind', choices=KINDS, metavar=_('KIND'),
                          help=_('Only sessions of this kind: {0}').format(', '.join(KINDS)))
     listing.add_argument('--limit', type=int, metavar=_('N'),
@@ -92,7 +95,7 @@ def list_sessions(arguments, service) -> int:
     if not 1 <= limit <= MOST:
         output.say(_('--limit is a number from 1 to {0}.').format(MOST))
         return statuses.USAGE
-    params: dict = {'origin': ACTIVITY if arguments.activity else HISTORY, 'limit': limit}
+    params: dict = {'origin': [ACTIVITY, OUTSIDE] if arguments.activity else HISTORY, 'limit': limit}
     if arguments.kind is not None:
         params['kinds'] = [arguments.kind]
     listed = service.call(lambda engine: engine.list_sessions(params))
@@ -225,6 +228,7 @@ class Shown:
                 INDENT + _('Title: {0}').format(cell_text(session.get('title'))),
                 INDENT + _('Kind: {0}').format(cell_text(self.kind)),
                 INDENT + (_('In the history') if session.get('origin') == HISTORY else
+                          _('In the activity: made by an MCP client') if session.get('origin') == OUTSIDE else
                           _('In the activity: made by a command')),
                 INDENT + _('Started {0}, last active {1}').format(when(session.get('createdAt')),
                                                                  when(session.get('updatedAt')))]

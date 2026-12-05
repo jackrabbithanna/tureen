@@ -1,5 +1,6 @@
 """Tureen's own calls on settings, as the engine makes them in process: the values a profile gets from the
-defaults and the value for every profile, as Preferences shows them, and setting or clearing that value.
+defaults and the value for every profile, and from its own value when the call names the profile, as Preferences
+shows them, and setting or clearing either value.
 
 Each change the store commits, made here or anywhere else, is told to every listener of `listen_changes`:
 `notifications/settings/changed` with its key, or for a rule (`rule_store`) with its id in `rules`, for a role's
@@ -35,15 +36,18 @@ class SettingCalls(own.Part):
 
     def get_settings(self, params: Any = None) -> dict:
         """`settings/get`: for each of `keys` (every key without), its `value` and the `layer` it comes from, for
-        `profile` (the window's tab's without)."""
+        `profile`: the profile's own value counts (layer `profile`, as Preferences' MCP clients page writes it for
+        `mcp`). Without `profile`, the window's tab's from the defaults and the value for every profile alone, as
+        Preferences' rows for every profile show them."""
         params = own.params('settings/get', self._in(params or {}))
         store = self.settings_store
-        profile = params.get('profile', SHOWN_PROFILE)
+        profile = params.get('profile')
         keys = params.get('keys') or [descriptor.key for descriptor in store.registry]
         values = {}
         try:
             for key in keys:
-                value, layer = store.resolve_global(key, profile)
+                value, layer = (store.resolve_global(key, SHOWN_PROFILE) if profile is None
+                                else store.resolve(key, profile))
                 values[key] = {'value': value, 'layer': layer}
         except SettingRefused as exc:
             raise SettingRefusedError(str(exc), {'key': key}) from None

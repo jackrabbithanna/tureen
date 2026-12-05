@@ -60,9 +60,9 @@ class AgentCase(LoopCase):
         starts runs from it."""
         if profile == 'tab':
             return self.engine.send(params)
-        if getattr(self, 'mode', None) == 'socket':
+        if getattr(self, 'mode', None) == 'socket' and profile in test_tool_run.CLIENT_KIND:
             return test_tool_run.ToolCase.client_of(self, test_tool_run.CLIENT_KIND[profile]).send(params)
-        return self.engine.send(params, profile)
+        return test_tool_run.in_process(self.engine).send(params, profile)
 
     def steps(self, task_id):
         return [(event['type'], event['stepName']) for _s, event in self.stored(task_id)

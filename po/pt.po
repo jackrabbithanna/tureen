@@ -1506,6 +1506,11 @@ msgstr "{key} deve indicar um servidor e um modelo."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of names, none twice."
+msgstr "{key} deve ser uma lista de nomes, sem nenhum repetido."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} deve ser um número."
 
@@ -1660,6 +1665,30 @@ msgstr "Instruções do agente"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "O que é dito a um agente sobre o seu trabalho, depois das regras que o Tureen lhe dá."
+
+#: src/settings_registry.py
+msgid "Tools switched off for MCP clients"
+msgstr "Ferramentas desligadas para os clientes MCP"
+
+#: src/settings_registry.py
+msgid "The tools programs that reach Tureen over MCP may neither list nor call."
+msgstr "As ferramentas que os programas que chegam ao Tureen por MCP não podem listar nem chamar."
+
+#: src/settings_registry.py
+msgid "MCP over HTTP"
+msgstr "MCP por HTTP"
+
+#: src/settings_registry.py
+msgid "Let programs on this computer reach Tureen’s tools over HTTP, with a token, while Tureen is in use."
+msgstr "Permitir que os programas deste computador cheguem às ferramentas do Tureen por HTTP, com um token, enquanto o Tureen está em uso."
+
+#: src/settings_registry.py
+msgid "Port for MCP over HTTP"
+msgstr "Porta para MCP por HTTP"
+
+#: src/settings_registry.py
+msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
+msgstr "A porta em 127.0.0.1 pela qual os programas chegam ao Tureen por HTTP."
 
 #: src/settings_descriptors.py
 msgid "Command Line"
@@ -1908,6 +1937,10 @@ msgid "Allow for This Run"
 msgstr "Permitir nesta execução"
 
 #: src/tools/executor.py
+msgid "Allow for This Session"
+msgstr "Permitir nesta sessão"
+
+#: src/tools/executor.py
 msgid "Always Allow"
 msgstr "Sempre permitir"
 
@@ -2004,6 +2037,17 @@ msgstr "Parado: uma pergunta sobre uma chamada de ferramenta não foi respondida
 #, python-brace-format
 msgid "The arguments do not fit {0}: {1}"
 msgstr "Os argumentos não servem para {0}: {1}"
+
+#. Translators: the title of the session an outside MCP client's calls are kept in; {0} is the client's name.
+#: src/mcp/server.py
+#, python-brace-format
+msgid "MCP: {0}"
+msgstr "MCP: {0}"
+
+#. Translators: the title of the session kept for the calls of outside MCP clients that give no name.
+#: src/mcp/server.py
+msgid "MCP: an unnamed client"
+msgstr "MCP: um cliente sem nome"
 
 #: src/tools/tureen.py
 msgid "Search Collection"
@@ -2148,6 +2192,14 @@ msgstr "Outra coisa já está à escuta em {0}."
 #, python-brace-format
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Interrompida pela atualização para o Tureen {0}"
+
+#: src/daemon.py
+msgid "No keyring could be reached, so a new token could not be kept."
+msgstr "Não foi possível aceder a nenhum porta-chaves, por isso não foi possível guardar um novo token."
+
+#: src/daemon.py
+msgid "The keyring is locked, so a new token could not be kept. Unlock it and try again."
+msgstr "O porta-chaves está bloqueado, por isso não foi possível guardar um novo token. Desbloqueie-o e tente novamente."
 
 #: src/storage.py:127
 msgid "This host was removed."
@@ -4436,6 +4488,50 @@ msgid "No remembered rules"
 msgstr "Nenhuma regra guardada"
 
 #: src/preferences.py
+msgid "No rules for MCP clients"
+msgstr "Nenhuma regra para os clientes MCP"
+
+#: src/preferences.py
+msgid "MCP Clients"
+msgstr "Clientes MCP"
+
+#: src/preferences.py
+msgid "The tools programs that reach Tureen over MCP may list and call. A client may keep the list it was given for up to a minute."
+msgstr "As ferramentas que os programas que chegam ao Tureen por MCP podem listar e chamar. Um cliente pode guardar a lista recebida até um minuto."
+
+#: src/preferences.py
+msgid "The models an outside client’s calls may use, whatever the client asks for."
+msgstr "Os modelos que as chamadas de um cliente externo podem usar, peça o cliente o que pedir."
+
+#: src/preferences.py
+msgid "For the calls of outside clients alone."
+msgstr "Só para as chamadas de clientes externos."
+
+#: src/preferences.py
+msgid "Counted for each outside client across its calls, which run one at a time."
+msgstr "Contado para cada cliente externo em todas as suas chamadas, que correm uma de cada vez."
+
+#: src/preferences.py
+msgid "Answers kept for outside clients alone. Remove one to be asked again."
+msgstr "Respostas guardadas só para clientes externos. Remova uma para voltar a ser perguntado."
+
+#: src/preferences.py
+msgid "HTTP"
+msgstr "HTTP"
+
+#: src/preferences.py
+msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each request with the token. A client that starts “tureen mcp” needs none of this."
+msgstr "Os programas deste computador também podem chegar ao Tureen por HTTP enquanto o Tureen está em uso, cada pedido com o token. Um cliente que inicia «tureen mcp» não precisa de nada disto."
+
+#: src/preferences.py
+msgid "How many tools one outside client may call before its calls are refused."
+msgstr "Quantas ferramentas um cliente externo pode chamar antes de as suas chamadas serem recusadas."
+
+#: src/preferences.py
+msgid "The most one outside client may spend on paid hosts. Empty means no budget."
+msgstr "O máximo que um cliente externo pode gastar em servidores pagos. Vazio significa sem orçamento."
+
+#: src/preferences.py
 msgid "Remove Rule"
 msgstr "Remover regra"
 
@@ -5585,6 +5681,18 @@ msgstr "Não existe o comando «{0}». Execute tureen --help para ver os comando
 msgid "A question needs a command first: tureen chat followed by the question."
 msgstr "Uma pergunta precisa primeiro de um comando: tureen chat seguido da pergunta."
 
+#: src/cli/bridge.py
+msgid "The connection to Tureen’s background service was lost."
+msgstr "A ligação ao serviço em segundo plano do Tureen perdeu-se."
+
+#: src/cli/bridge.py
+msgid "tureen mcp takes no arguments."
+msgstr "tureen mcp não aceita argumentos."
+
+#: src/cli/bridge.py
+msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
+msgstr "O serviço em segundo plano do Tureen não aceitou esta ligação como cliente MCP. Se o Tureen foi atualizado, feche todas as janelas do Tureen, aguarde até que o serviço termine e tente novamente."
+
 #: src/cli/service.py
 msgid "The connection to Tureen’s background service was lost before it answered."
 msgstr "A ligação ao serviço em segundo plano do Tureen perdeu-se antes de ele responder."
@@ -6630,13 +6738,17 @@ msgstr "Este comando foi iniciado pelo agente do Tureen, e um comando assim só 
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "Somente a janela do Tureen, ou o comando que iniciou a execução, pode responder à pergunta dela."
 
+#: src/cli/service.py
+msgid "Only Tureen’s window may change the settings of a session a command did not make."
+msgstr "Somente a janela do Tureen pode alterar as definições de uma sessão que não foi criada por um comando."
+
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
 msgstr "Listar, mostrar e exportar as sessões que o Tureen guarda"
 
 #: src/cli/history.py
-msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
-msgstr "As sessões que o Tureen guarda: o histórico, que a janela mostra, e a atividade, o que os comandos fizeram."
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands and MCP clients did."
+msgstr "As sessões que o Tureen guarda: o histórico, que a janela mostra, e a atividade, o que os comandos e os clientes MCP fizeram."
 
 #: src/cli/history.py
 msgid "List the sessions, newest first"
@@ -6647,8 +6759,8 @@ msgid "List the sessions of the history, newest first: the id that show, export 
 msgstr "Listar as sessões do histórico, as mais recentes primeiro: o id que show, export e chat --continue aceitam, quando cada uma começou, o seu tipo e o seu título."
 
 #: src/cli/history.py
-msgid "List what commands did instead, their tool runs among them"
-msgstr "Listar antes o que os comandos fizeram, incluindo as suas execuções de ferramentas"
+msgid "List what commands and MCP clients did instead, their tool runs among them"
+msgstr "Listar antes o que os comandos e os clientes MCP fizeram, incluindo as suas execuções de ferramentas"
 
 #: src/cli/history.py
 msgid "KIND"
@@ -6753,6 +6865,10 @@ msgstr "No histórico"
 #: src/cli/history.py
 msgid "In the activity: made by a command"
 msgstr "Na atividade: criada por um comando"
+
+#: src/cli/history.py
+msgid "In the activity: made by an MCP client"
+msgstr "Na atividade: criada por um cliente MCP"
 
 #: src/cli/history.py
 msgid "Started {0}, last active {1}"
@@ -7134,6 +7250,7 @@ msgstr "{0} adicionado."
 msgid "{0} was not added: {1}"
 msgstr "{0} não foi adicionado: {1}"
 
+#: src/activity_window.py
 #: src/cli/collections.py
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -7394,6 +7511,109 @@ msgstr "Todos os modelos"
 msgid "Remove {0} on {1}"
 msgstr "Remover {0} em {1}"
 
+#: src/widgets/mcp_clients.py
+msgid "Tools for MCP clients"
+msgstr "Ferramentas para clientes MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Models for MCP clients"
+msgstr "Modelos para clientes MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
+msgstr "Ainda nada é permitido: um cliente externo não pode usar nenhum modelo até ser adicionado um aqui."
+
+#: src/widgets/mcp_clients.py
+msgid "A paid model is allowed: the user of an outside client may approve its use, which may cost money."
+msgstr "Um modelo pago é permitido: o utilizador de um cliente externo pode aprovar o seu uso, o que pode custar dinheiro."
+
+#: src/widgets/mcp_clients.py
+msgid "Every model of every host"
+msgstr "Todos os modelos de todos os servidores"
+
+#: src/widgets/mcp_clients.py
+msgid "Off: the keyring is locked, so the token cannot be read. Unlock it to use HTTP."
+msgstr "Desligado: o porta-chaves está bloqueado, por isso o token não pode ser lido. Desbloqueie-o para usar HTTP."
+
+#: src/widgets/mcp_clients.py
+msgid "Off: no keyring could be reached to keep the token. HTTP needs one."
+msgstr "Desligado: não foi possível aceder a nenhum porta-chaves para guardar o token. O HTTP precisa de um."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Open at {0}"
+msgstr "Aberto em {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: it opens while Tureen is in use"
+msgstr "Fechado: abre-se enquanto o Tureen está em uso"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: there is no token yet"
+msgstr "Fechado: ainda não há token"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: port {0} is in use by another program. Choose another port."
+msgstr "Desligado: a porta {0} está a ser usada por outro programa. Escolha outra porta."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: the port could not be opened: {0}"
+msgstr "Desligado: não foi possível abrir a porta: {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Status"
+msgstr "Estado"
+
+#: src/widgets/mcp_clients.py
+msgid "Token"
+msgstr "Token"
+
+#: src/widgets/mcp_clients.py
+msgid "Show Token"
+msgstr "Mostrar token"
+
+#: src/widgets/mcp_clients.py
+msgid "Hide Token"
+msgstr "Ocultar token"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Token"
+msgstr "Copiar token"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token"
+msgstr "Criar um novo token"
+
+#: src/widgets/mcp_clients.py
+msgid "The current token stops working at once: clients using it must be given the new one."
+msgstr "O token atual deixa de funcionar de imediato: os clientes que o usam têm de receber o novo."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New One"
+msgstr "Criar um novo"
+
+#: src/widgets/mcp_clients.py
+msgid "Client Configuration"
+msgstr "Configuração do cliente"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Configuration"
+msgstr "Copiar configuração"
+
+#: src/widgets/mcp_clients.py
+msgid "No token yet: one is made when HTTP is switched on."
+msgstr "Ainda não há token: é criado quando o HTTP é ligado."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token?"
+msgstr "Criar um novo token?"
+
+#: src/widgets/mcp_clients.py
+msgid "Clients using the current token stop working until they are given the new one."
+msgstr "Os clientes que usam o token atual deixam de funcionar até receberem o novo."
+
 #: src/agent/loop.py
 #, python-brace-format
 msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
@@ -7508,6 +7728,25 @@ msgstr "Execução de agente"
 #: src/activity_window.py
 msgid "From a command"
 msgstr "De um comando"
+
+#: src/activity_window.py
+msgid "From an MCP client"
+msgstr "De um cliente MCP"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "{0} call"
+msgid_plural "{0} calls"
+msgstr[0] "{0} chamada"
+msgstr[1] "{0} chamadas"
+
+#: src/activity_window.py
+msgid "waiting for the client’s user"
+msgstr "à espera do utilizador do cliente"
+
+#: src/widgets/answering.py
+msgid "The MCP client asks its own user; only the client can answer."
+msgstr "O cliente MCP pergunta ao seu próprio utilizador; só o cliente pode responder."
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

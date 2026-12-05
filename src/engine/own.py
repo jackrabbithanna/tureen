@@ -122,7 +122,10 @@ DEFS: dict = {
     'sessions/overview#result': _object({'sections': {'type': 'array', 'items': _ref('Section')},
                                          'suggestions': {'type': 'array', 'items': _ref('Suggestion')}}),
     'sessions/list#params': _object({}, {'kinds': LIST_KINDS, 'pinned': {'type': 'boolean'},
-                                         'origin': {'enum': ORIGINS}, 'preset': PRESET, 'cursor': ID, 'limit': LIMIT}),
+                                         'origin': {'oneOf': [{'enum': ORIGINS}, {
+                                             'type': 'array', 'items': {'enum': ORIGINS}, 'minItems': 1,
+                                             'uniqueItems': True}]},
+                                         'preset': PRESET, 'cursor': ID, 'limit': LIMIT}),
     'sessions/list#result': _list('sessions', 'Session'),
     'sessions/search#params': _object({'query': {'type': 'string'}}, {'contextId': ID, 'preset': PRESET, 'cursor': ID,
                                                                        'limit': LIMIT}),
@@ -494,7 +497,8 @@ DEFS.update({
 # every tool.
 DEFS.update({
     'McpTool': _object({'name': NAME, 'title': TEXT, 'description': TEXT, 'inputSchema': {'type': 'object'}},
-                       {'outputSchema': {'type': 'object'}}),
+                       {'outputSchema': {'type': 'object'},
+                        'annotations': _object({}, {'readOnlyHint': {'type': 'boolean'}})}),
     'tools/list#params': _object({}, {'contextId': ID, 'preset': ID}),
     'tools/list#result': _object({'tools': {'type': 'array', 'items': _ref('McpTool')}}),
 })
@@ -528,6 +532,23 @@ DEFS.update({
         'clients': {'type': 'object', 'additionalProperties': {'type': 'integer', 'minimum': 1}}}),
         'additionalProperties': True},
     'notifications/daemon/exiting': _object({'reason': {'enum': ['update']}, 'version': TEXT}),
+})
+# The daemon's own too (`daemon.Daemon.http_state`, `attach.HTTP`): how its MCP over HTTP is (`mcp.http.STATES`), on
+# which port, and why it could not be opened; told to every connection as it changes (`attach.HTTP_CHANGED`). Its token
+# (`attach.HTTP_TOKEN`, `NEW_HTTP_TOKEN`), the window's alone: the one held, or none, and what the keyring was found to
+# be; a new one made. No pattern nor length is checked of a token, so that no fault would name it.
+HTTP_STATE = _object({'state': {'enum': ['off', 'unused', 'noToken', 'keyringLocked', 'noKeyring', 'open', 'portInUse',
+                                         'failed']},
+                      'port': {'type': ['integer', 'null'], 'minimum': 1, 'maximum': 65535}},
+                     {'message': TEXT})
+DEFS.update({
+    'daemon/http#params': _object({}),
+    'daemon/http#result': HTTP_STATE,
+    'notifications/daemon/http': HTTP_STATE,
+    'daemon/httpToken#params': _object({}),
+    'daemon/httpToken#result': _object({'token': {'type': ['string', 'null']}, 'keyring': {'enum': list(KEYRING)}}),
+    'daemon/newHttpToken#params': _object({}),
+    'daemon/newHttpToken#result': _object({'token': {'type': 'string'}}),
 })
 
 # Each call, its name on the engine and its class; the engine's own `sessions/get` is here since its record is.

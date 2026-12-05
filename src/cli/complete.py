@@ -4,7 +4,8 @@ the daemon that serves the data folder. A hidden command: in no help, and not in
 It prints the names of `WHAT` that begin with `PREFIX`, one a line, and nothing else, and its status is 0 whatever
 happens: a shell runs it as the user types. `WHAT` is one of `KINDS`: `hosts` (`hosts/list`: each host's short name
 and name), `collections` (`collections/list`: each name), `tools` (`tools/list`: each name), `sessions`
-(`sessions/list` of the history and of the activity, the newest `SESSIONS` of each: each id), `settings`
+(`sessions/list` of the history, of the commands' activity and of the outside clients', the newest `SESSIONS` of
+each: each id), `settings`
 (`settings/get`: each key), `chat-roles`, `decision-roles` and `image-roles` (`roles/list`: each name of a role of
 that kind the user added; the scripts name the built-in ones) and `recipes` (`recipes/list`: each name). `variables
 RECIPE [PREFIX]` gives the variables of the kept recipe named `RECIPE` (`recipes/get`), each as `NAME=`, what
@@ -35,8 +36,9 @@ CONNECT_SECONDS = 0.3
 SECONDS = 1.5
 # How many sessions of each list (`sessions/list`'s own most, `own.PAGE_MOST`).
 SESSIONS = 100
-# The lists of sessions: the history's and the activity's (`history.HISTORY`, `history.ACTIVITY`).
-ORIGINS = ('window', 'cli')
+# The lists of sessions: the history's and the activity's, a command's and an MCP client's (`history.HISTORY`,
+# `history.ACTIVITY`).
+ORIGINS = ('window', 'cli', 'mcp')
 
 Call = Callable[[str, Any], Any]
 
