@@ -1965,6 +1965,31 @@ msgstr "Να επιτραπεί η εκτέλεση του {0} του εξωτε
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "Να επιτραπεί στο {0} να εκτελέσει την εντολή {1};"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "Να επιτραπεί στο {0} να αλλάξει το {1};"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "Να επιτραπεί στο {0} να αλλάξει το {1}; Βρίσκεται έξω από τους φακέλους που μπορεί να χρησιμοποιήσει αυτή η εκτέλεση."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "Να επιτραπεί στο {0} να διαβάσει το {1};"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "Να επιτραπεί στο {0} να διαβάσει το {1}; Βρίσκεται έξω από τους φακέλους που μπορεί να χρησιμοποιήσει αυτή η εκτέλεση."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Να επιτραπεί στο {0} να χρησιμοποιήσει το {1} στο {2};"
 

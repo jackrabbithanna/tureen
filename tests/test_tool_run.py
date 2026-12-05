@@ -537,39 +537,31 @@ class CommandTests(ToolCase):
         self.reach(self.call('kit_paid', {'prompt': 'Hi'})['id'], rec.AUTH_REQUIRED)
         self.assertEqual(len(self.kit['kit_paid'].calls), 1)
 
-    def test_a_typed_write_or_execute_is_checked_as_any_call(self):
+    def test_a_typed_write_or_execute_runs_unasked_as_any_typed_call(self):
+        # Step 7 (WP-172): a typed call is not asked about whatever its class; refusals still hold (below).
         write, execute = {'key': 'k', 'lines': ['x']}, {'argv': ['ls']}
         for name, arguments in (('kit_write', write), ('kit_execute', execute)):
             with self.subTest(name=name):
-                # Refused with nobody to ask; asked, with the terminal's options, of a command that can answer.
-                task = self.command(name, arguments, rec.FAILED)
-                self.assertEqual(self.failed(task['id'])[1], tool_run.NOBODY)
-                task = self.command(name, arguments, rec.AUTH_REQUIRED, can_answer=True)
-                item, = self.asked(task['id'])
-                self.assertEqual([option['optionId'] for option in ours(item)['options']],
-                                 ['allow_once', 'allow_run', 'reject_once'])
-                self.answered(task['id'], 'reject_once')
-                self.reach(task['id'], rec.FAILED)
-        # `--yes write` lets the write run; nothing lets an execute run unasked.
-        task = self.command('kit_write', write, yes=['write'])
-        self.assertEqual(self.result_of(task['id'])['allowedBy'], 'yes')
-        self.assertEqual((self.kit['kit_write'].calls, self.kit['kit_execute'].calls), ([write], []))
+                task = self.command(name, arguments)
+                self.assertEqual(self.result_of(task['id'])['allowedBy'], 'typed')
+        self.assertEqual((self.kit['kit_write'].calls, self.kit['kit_execute'].calls), ([write], [execute]))
+        # The same call from a window asks.
+        self.reach(self.call('kit_write', write)['id'], rec.AUTH_REQUIRED)
+        self.assertEqual(self.kit['kit_write'].calls, [write])
 
     def test_an_answer_the_terminal_was_not_offered_writes_no_rule_and_runs_nothing(self):
-        write = {'key': 'k', 'lines': ['x']}
         # The interrupt's schema names the options offered: an answer naming another is refused before it is taken,
         # and the run still waits.
-        task = self.command('kit_write', write, rec.AUTH_REQUIRED, can_answer=True)
-        for option in ('allow_always', 'allow_site', 'reject_always'):
+        task = self.command('kit_site', PRIVATE_CALL, rec.AUTH_REQUIRED, can_answer=True)
+        for option in ('allow_run', 'allow_always', 'allow_site', 'reject_always'):
             with self.subTest(option=option), self.assertRaises(InvalidParamsError) as raised:
                 self.answered(task['id'], option)
-            self.assertIn(f"'{option}' is not one of ['allow_once', 'allow_run', 'reject_once']",
-                          raised.exception.message)
+            self.assertIn(f"'{option}' is not one of ['allow_once', 'reject_once']", raised.exception.message)
         self.assertEqual(self.state(task['id']), rec.AUTH_REQUIRED)
-        self.assertEqual((self.db.rules.rules(), self.kit['kit_write'].calls), ([], []))
+        self.assertEqual((self.db.rules.rules(), self.kit['kit_site'].calls), ([], []))
         self.answered(task['id'], 'allow_once')
         self.reach(task['id'], rec.COMPLETED)
-        self.assertEqual((self.db.rules.rules(), self.kit['kit_write'].calls), ([], [write]))
+        self.assertEqual((self.db.rules.rules(), self.kit['kit_site'].calls), ([], [PRIVATE_CALL]))
 
     def test_a_typed_call_is_refused_by_a_deny_rule_a_model_not_allowed_and_a_limit(self):
         self.db.rules.add('tool', 'deny', tool='kit_network')

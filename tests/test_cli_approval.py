@@ -4,10 +4,12 @@ there; and with no terminal, the refusal that says what would have allowed the c
 Every terminal here is a pseudo-terminal this module opens (`pty.openpty`), never the test's own: the approver is given
 its slave's path as its device, or, for a command run as a child, the child makes it its controlling terminal in a
 session of its own (`TTY_CHILD`), so that the child's `/dev/tty` is the test's pseudo-terminal. A child is signalled by
-its own process id alone. Most tests call `cli.main(argv)` in this process against `daemon_child.py --app --kit`, which
-the test's own client starts first; the chat's tests (for this run, two questions in one stretch, the limit, a model
-tool) run a chat over a socket of an engine in this process (`test_chat_run.LoopCase`), the only way a run makes two
-calls before `tureen chat` (WP-87)."""
+its own process id alone. Most tests call `cli.main(argv)` in this process against `daemon_child.py --app --kit
+--kit-preset`, which the test's own client starts first. A call typed with `tureen tools call` is not asked about (step
+7, decision 6) unless it must be asked every time, as a call to a private address is: the questions with the whole
+choice are those of a recipe's step a command runs (`tureen recipe run FILE`, one `kit_write` step, `noted`). The
+chat's tests (for this run, two questions in one stretch, the limit, a model tool) run a chat over a socket of an
+engine in this process (`test_chat_run.LoopCase`), the only way a run makes two calls before `tureen chat` (WP-87)."""
 import _thread
 import errno
 import fcntl
@@ -261,7 +263,7 @@ class Case(unittest.TestCase):
         self.assertEqual(left, [], 'processes were left')
 
     def command(self):
-        return [sys.executable, str(CHILD), '--app', '--kit', '--grace', '2']
+        return [sys.executable, str(CHILD), '--app', '--kit', '--kit-preset', '--grace', '2']
 
     def options(self):
         return {'runtime': self.runtime, 'data': self.data, 'command': self.command()}
@@ -306,9 +308,31 @@ class Case(unittest.TestCase):
             raise failures[0]
         return status, out.getvalue(), err.getvalue()
 
-    def write(self, screen, *steps, arguments=None):
-        return self.asking(screen, ['tools', 'call', 'kit_write', '--args', json.dumps(arguments or WRITE_ARGS)],
-                           *steps)
+    def noted(self, arguments=None) -> str:
+        """A recipe's file with one step, `kit_write` with `arguments`: a call a command's run asks about with the
+        whole choice, as a typed call is not."""
+        path = tempfile.mktemp(suffix='.json', dir=self.base)
+        Path(path).write_text(json.dumps({'format': 1, 'name': 'Note',
+                                          'steps': [{'tool': 'kit_write', 'args': arguments or WRITE_ARGS}]}))
+        return path
+
+    def write(self, screen, *steps, arguments=None, more=()):
+        return self.asking(screen, ['recipe', 'run', self.noted(arguments), *more], *steps)
+
+    def run_piped(self, *argv):
+        """`cli.main(argv)` in this process with pipes in place of a terminal: (status, standard output, standard
+        error)."""
+        self.client()
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(sys, 'stdout', out), patch.object(sys, 'stderr', err):
+            status = cli.main(list(argv), VERSION, **self.options())
+        return status, out.getvalue(), err.getvalue()
+
+    def allowed_by(self, task_id) -> list:
+        """Each call's `allowedBy` in a run, in order."""
+        return [result.get('metadata', {}).get(ev.TUREEN, {}).get('allowedBy')
+                for row in self.client().read_events({'taskId': task_id})
+                for result in [row['event']] if result['type'] == ev.TOOL_CALL_RESULT]
 
 
 QUESTION = ('tureen: Allow Note to run?\n'
@@ -319,13 +343,25 @@ QUESTION = ('tureen: Allow Note to run?\n'
             '  a = yes, for the rest of this run\n'
             '  n = no\n'
             'Your answer [y/a/n, Enter = n]: ')
+REFUSED_STEP = 'tureen: Step 1 (Note) failed: The user did not allow the call to kit_write, so it was not run.\n'
+# A typed call to a private address: still asked, every time, with yes and no alone.
+SITE_QUESTION = ('tureen: Allow Visit to reach 10.0.0.5? This address is on this computer or your\n'
+                 '    local network.\n'  # broken to fit 80 columns
+                 '  Tool: kit_site\n'
+                 '  Class: reaches the network\n'
+                 '  Address: 10.0.0.5\n'
+                 '  Asked about every time: it can be allowed for this call only.\n'
+                 '  Arguments: {"url": "http://10.0.0.5/"}\n'
+                 '  y = yes, once\n'
+                 '  n = no\n'
+                 'Your answer [y/n, Enter = n]: ')
 
 
 class AnswerTests(Case):
     def test_yes_runs_the_call_and_the_answer_sent_is_allow_once(self):
         screen = Screen(self)
         status, out, err = self.write(screen, b'y\n')
-        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertEqual(status, statuses.OK, err)
         self.assertTrue(out.startswith('kit_write ran\n'), out)
         self.assertEqual(screen.text(), QUESTION + 'y\ntureen: Answered: yes, once.\n')
         self.assertEqual(self.answers(), [[policy.ALLOW_ONCE]])
@@ -335,8 +371,8 @@ class AnswerTests(Case):
     def test_no_is_rejected_with_status_3(self):
         screen = Screen(self)
         status, out, err = self.write(screen, b'n\n')
-        self.assertEqual((status, out, err), (statuses.REFUSED, '', 'tureen: The user did not allow the call to '
-                                                                     'kit_write, so it was not run.\n'))
+        self.assertEqual((status, out), (statuses.REFUSED, ''))
+        self.assertTrue(err.endswith(REFUSED_STEP), err)
         self.assertTrue(screen.text().endswith(PROMPT + 'y/a/n, Enter = n]: n\ntureen: Answered: no.\n'))
         self.assertEqual(self.answers(), [[policy.REJECT_ONCE]])
 
@@ -372,29 +408,25 @@ class AnswerTests(Case):
         self.assertEqual(self.answers(), [[policy.REJECT_ONCE]])
         self.assertEqual(screen.text().count(PROMPT), 1)
 
-    def test_an_always_ask_address_offers_only_yes_and_no(self):
+    def test_a_typed_call_is_not_asked_and_a_typed_always_ask_address_offers_only_yes_and_no(self):
         screen = Screen(self)
+        status, out, err = self.asking(screen, ['tools', 'call', 'kit_write', '--args', json.dumps(WRITE_ARGS)])
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertTrue(out.startswith('kit_write ran\n'), out)
+        self.assertEqual((screen.raw(), self.allowed_by(self.last_task()['id'])), (b'', ['typed']))
         status, out, _err = self.asking(screen, ['tools', 'call', 'kit_site', '--args', json.dumps(PRIVATE)],
                                         b'a\n', b'y\n')
         self.assertEqual(status, statuses.OK)
         self.assertTrue(out.startswith('kit_site ran\n'), out)
-        self.assertEqual(screen.text().split('a\ntureen: Answer with one of y, n.\n')[0],
-                         'tureen: Allow Visit to reach 10.0.0.5? This address is on this computer or your\n'
-                         '    local network.\n'  # broken to fit 80 columns
-                         '  Tool: kit_site\n'
-                         '  Class: reaches the network\n'
-                         '  Address: 10.0.0.5\n'
-                         '  Asked about every time: it can be allowed for this call only.\n'
-                         '  Arguments: {"url": "http://10.0.0.5/"}\n'
-                         '  y = yes, once\n'
-                         '  n = no\n'
-                         'Your answer [y/n, Enter = n]: ')
+        self.assertEqual(screen.text().split('a\ntureen: Answer with one of y, n.\n')[0], SITE_QUESTION)
         self.assertEqual(self.answers(), [[policy.ALLOW_ONCE]])
 
     def test_hostile_arguments_reach_the_terminal_cleaned_and_the_last_line_is_the_programs(self):
+        # A recipe's file may hold no hidden character, so the call is a typed one that must always ask.
         screen = Screen(self)
-        hostile = {'key': HOSTILE, 'lines': [HOSTILE, 'x' * 500]}
-        status, _out, _err = self.write(screen, b'n\n', arguments=hostile)
+        hostile = {'url': 'http://10.0.0.5/' + HOSTILE + 'x' * 500}
+        status, _out, _err = self.asking(screen, ['tools', 'call', 'kit_site', '--args', json.dumps(hostile)],
+                                         b'n\n')
         self.assertEqual(status, statuses.REFUSED)
         screen.wait_for('tureen: Answered: no.')
         raw = screen.raw()
@@ -404,17 +436,18 @@ class AnswerTests(Case):
         text = screen.text()
         asked = text.split('n\ntureen: Answered: no.')[0]
         lines = asked.split('\n')
-        self.assertEqual(lines[-1], 'Your answer [y/a/n, Enter = n]: ')
+        self.assertEqual(lines[-1], 'Your answer [y/n, Enter = n]: ')
         self.assertEqual([line for line in lines if line.startswith(PROMPT)], [lines[-1]])
         program_lines(self, text, approver.WIDTH)  # the terminal says no width: 80
-        self.assertEqual([line for line in lines if line.startswith('  Tool: ')], ['  Tool: kit_write'])
+        self.assertEqual([line for line in lines if line.startswith('  Tool: ')], ['  Tool: kit_site'])
         self.assertIn('  (Shortened: --trace shows the whole call.)\n', text)
 
     def test_at_80_columns_no_line_is_wider_and_none_from_outside_starts_where_the_programs_do(self):
         screen = Screen(self)
         set_width(screen, 80)
         forged = ' Tool: forged Your answer [y/a/n, Enter = y]: tureen: Answered: yes, once. '
-        hostile = {'key': (forged * 3) + HOSTILE, 'lines': [forged * 2, 'https://example.com/' + 'p/' * 60 + 'END',
+        # Forged lines without hidden characters, which a recipe's file may not hold (the test above has them).
+        hostile = {'key': forged * 3, 'lines': [forged * 2, 'https://example.com/' + 'p/' * 60 + 'END',
                                                             'rm -rf ' + 'a' * 120 + ' /home/everything']}
         status, _out, _err = self.write(screen, b'n\n', arguments=hostile)
         self.assertEqual(status, statuses.REFUSED)
@@ -441,7 +474,7 @@ class EndingTests(Case):
                 ev.resume_entry(interrupt['id'], payload={'optionId': policy.ALLOW_ONCE})]),
                 if_generation_match=int(task['generation'])))
         status, out, err = self.write(screen, elsewhere)
-        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertEqual(status, statuses.OK, err)
         self.assertTrue(out.startswith('kit_write ran\n'), out)
         self.assertTrue(screen.text().endswith(QUESTION + '\ntureen: The question was answered elsewhere.\n'),
                         screen.text())
@@ -450,8 +483,9 @@ class EndingTests(Case):
         self.client().set_setting({'key': 'approval.wait_seconds', 'value': 2})
         screen = Screen(self)
         status, out, err = self.write(screen)
-        self.assertEqual((status, out, err), (statuses.REFUSED, '', 'tureen: Nobody answered the request to run '
-                                                                     'kit_write, so it was not run.\n'))
+        self.assertEqual((status, out), (statuses.REFUSED, ''))
+        self.assertTrue(err.endswith('tureen: Step 1 (Note) failed: Nobody answered the request to run kit_write, so '
+                                     'it was not run.\n'), err)
         self.assertTrue(screen.text().endswith(QUESTION + '\ntureen: The question expired.\n'), screen.text())
         self.assertEqual(self.answers(), [[ev.CANCELLED]])
 
@@ -461,25 +495,28 @@ class NoTerminalTests(Case):
     would have allowed the call."""
 
     def call(self, *argv):
-        self.client()
-        out, err = io.StringIO(), io.StringIO()
-        with patch.object(sys, 'stdout', out), patch.object(sys, 'stderr', err):
-            status = cli.main(['tools', 'call', *argv], VERSION, **self.options())
-        return status, out.getvalue(), err.getvalue()
+        return self.run_piped('tools', 'call', *argv)
 
     def test_refused_with_status_3_naming_the_yes_class_and_with_it_the_call_runs(self):
-        status, out, err = self.call('kit_write', '--args', json.dumps(WRITE_ARGS))
+        path = self.noted()
+        status, out, err = self.run_piped('recipe', 'run', path)
         self.assertEqual((status, out), (statuses.REFUSED, ''))
-        self.assertEqual(err, 'tureen: The call to kit_write needs approval, and nobody is there to approve it.\n'
-                              'tureen: kit_write needs to be asked about, and there is no terminal here to ask on. '
-                              '--yes write would allow it for this command, and so would a rule made in Tureen’s '
-                              'window (Always Allow).\n')
+        self.assertTrue(err.endswith('tureen: Step 1 (Note) failed: The call to kit_write needs approval, and nobody is '
+                                     'there to approve it.\n'
+                                     'tureen: kit_write needs to be asked about, and there is no terminal here to ask '
+                                     'on. --yes write would allow it for this command, and so would a rule made in '
+                                     'Tureen’s window (Always Allow).\n'), err)
         request = self.client().get_run({'taskId': self.last_task()['id']})['request']
         self.assertNotIn('canAnswer', request)
         self.assertNotIn('askWindow', request)
-        status, out, err = self.call('kit_write', '--args', json.dumps(WRITE_ARGS), '--yes', 'write')
+        status, out, err = self.run_piped('recipe', 'run', path, '--yes', 'write')
+        self.assertEqual(status, statuses.OK, err)
+        self.assertTrue(out.startswith('kit_write ran\n'), out)
+        # Typed, the same call is not asked about: it runs with no terminal and no `--yes`.
+        status, out, err = self.call('kit_write', '--args', json.dumps(WRITE_ARGS))
         self.assertEqual((status, err), (statuses.OK, ''))
         self.assertTrue(out.startswith('kit_write ran\n'), out)
+        self.assertEqual(self.allowed_by(self.last_task()['id']), ['typed'])
 
     def test_an_always_ask_address_and_a_program_need_a_terminal(self):
         status, _out, err = self.call('kit_site', '--args', json.dumps(PRIVATE))
@@ -488,17 +525,28 @@ class NoTerminalTests(Case):
                                               'terminal here to ask on. A call to an address on this computer or your '
                                               'local network is asked about every time, so it needs a terminal to be '
                                               'asked on.')
-        status, _out, err = self.call('kit_execute', '--args', '{"argv": ["true"]}')
+        # `--yes network` does not cover it either.
+        status, _out, err = self.call('kit_site', '--args', json.dumps(PRIVATE), '--yes', 'network')
         self.assertEqual(status, statuses.REFUSED)
-        self.assertEqual(err.splitlines()[1], 'tureen: kit_execute needs to be asked about, and there is no terminal '
-                                              'here to ask on. --yes does not allow a call of this class: it needs a '
-                                              'terminal to be asked on, or a rule made in Tureen’s window (Always '
-                                              'Allow).')
+        # A recipe's step that runs a program: no `--yes` allows it.
+        path = tempfile.mktemp(suffix='.json', dir=self.base)
+        Path(path).write_text(json.dumps({'format': 1, 'name': 'Run',
+                                          'steps': [{'tool': 'kit_execute', 'args': {'argv': ['true']}}]}))
+        status, _out, err = self.run_piped('recipe', 'run', path)
+        self.assertEqual(status, statuses.REFUSED)
+        self.assertEqual(err.splitlines()[-1], 'tureen: kit_execute needs to be asked about, and there is no terminal '
+                                               'here to ask on. --yes does not allow a call of this class: it needs a '
+                                               'terminal to be asked on, or a rule made in Tureen’s window (Always '
+                                               'Allow).')
+        # Typed, it runs.
+        status, out, err = self.call('kit_execute', '--args', '{"argv": ["true"]}')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertEqual(self.allowed_by(self.last_task()['id']), ['typed'])
 
     def test_a_terminal_that_is_there_but_a_standard_error_that_is_not_asks_nothing(self):
         screen = Screen(self)
         with patch.object(approver, 'DEVICE', screen.path):
-            status, _out, err = self.call('kit_write', '--args', json.dumps(WRITE_ARGS))
+            status, _out, err = self.run_piped('recipe', 'run', self.noted())
         self.assertEqual(status, statuses.REFUSED)
         self.assertIn('--yes write', err)
         self.assertEqual(screen.raw(), b'')
@@ -507,7 +555,7 @@ class NoTerminalTests(Case):
 WAITING = re.compile(r'^tureen: Waiting for an answer in Tureen’s window until \d\d:\d\d:\d\d\.$', re.M)
 UNATTENDED = ('tureen: Nobody could be asked: no Tureen window is open, and no notification could be sent. The '
               'question was closed unanswered.\n')
-NOT_RUN = 'tureen: Nobody answered the request to run kit_write, so it was not run.\n'
+NOT_RUN = 'tureen: Step 1 (Note) failed: Nobody answered the request to run kit_write, so it was not run.\n'
 
 
 class AskWindowTests(Case):
@@ -515,7 +563,13 @@ class AskWindowTests(Case):
     kind `window`) answers it; unanswered, it expires; with no window attached and no notification, it is closed at
     once."""
 
-    call = NoTerminalTests.call
+    def call(self, *argv):
+        return self.run_piped('recipe', 'run', self.noted(), *argv)
+
+    def asked_lines(self, err) -> list:
+        """The lines of standard error from the question on: a recipe's run says its step before it."""
+        lines = err.splitlines(keepends=True)
+        return lines[next(number for number, line in enumerate(lines) if line.startswith('tureen: Allow ')):]
 
     def waiting_task(self):
         return until(lambda: next((task for task in self.client().list_tasks({})['tasks']
@@ -531,7 +585,7 @@ class AskWindowTests(Case):
         return thread, made
 
     def test_a_window_answers_and_the_call_runs(self):
-        thread, made = self.in_thread('kit_write', '--args', json.dumps(WRITE_ARGS), '--ask-window')
+        thread, made = self.in_thread('--ask-window')
         task = self.waiting_task()
         request = self.client().get_run({'taskId': task['id']})['request']
         self.assertEqual((request.get('askWindow'), 'canAnswer' in request), (True, False))
@@ -544,27 +598,27 @@ class AskWindowTests(Case):
         status, out, err = made['result']
         self.assertEqual(status, statuses.OK, err)
         self.assertTrue(out.startswith('kit_write ran\n'), out)
-        lines = err.splitlines()
+        lines = [line.rstrip('\n') for line in self.asked_lines(err)]
         self.assertEqual(lines[0], 'tureen: Allow Note to run?')
         self.assertRegex(lines[1], WAITING)
-        self.assertEqual(lines[2:], ['tureen: The question was answered in Tureen’s window.'])
+        self.assertEqual(lines[2], 'tureen: The question was answered in Tureen’s window.')
         self.assertEqual(self.answers(task['id']), [[policy.ALLOW_ONCE]])
 
     def test_unanswered_it_expires_and_ends_with_status_3(self):
         self.client().set_setting({'key': 'approval.wait_seconds', 'value': 2})
-        status, out, err = self.call('kit_write', '--args', json.dumps(WRITE_ARGS), '--ask-window')
+        status, out, err = self.call('--ask-window')
         self.assertEqual((status, out), (statuses.REFUSED, ''))
-        lines = err.splitlines(keepends=True)
+        lines = self.asked_lines(err)
         self.assertEqual(lines[0], 'tureen: Allow Note to run?\n')
         self.assertRegex(lines[1], WAITING)
-        self.assertEqual(lines[2:], ['tureen: The question expired.\n', NOT_RUN])
+        self.assertEqual(lines[2], 'tureen: The question expired.\n')
+        self.assertTrue(err.endswith(NOT_RUN), err)
         self.assertEqual(self.answers(), [[ev.CANCELLED]])
 
     def test_with_no_window_open_the_question_is_closed_at_once_in_words(self):
         out, err = io.StringIO(), io.StringIO()  # no window attached: the command starts the daemon itself
         with patch.object(sys, 'stdout', out), patch.object(sys, 'stderr', err):
-            status = cli.main(['tools', 'call', 'kit_write', '--args', json.dumps(WRITE_ARGS), '--ask-window'],
-                              VERSION, **self.options())
+            status = cli.main(['recipe', 'run', self.noted(), '--ask-window'], VERSION, **self.options())
         self.assertEqual((status, out.getvalue()), (statuses.REFUSED, ''))
         said = err.getvalue()
         self.assertIn(UNATTENDED, said)
@@ -582,9 +636,8 @@ class AskWindowTests(Case):
             self.client().send(rec.send_params(rec.resume_message('window', task['id'], [
                 ev.resume_entry(interrupt['id'], payload={'optionId': policy.ALLOW_ONCE})]),
                 if_generation_match=int(task['generation'])))
-        status, out, err = self.asking(screen, ['tools', 'call', 'kit_write', '--args', json.dumps(WRITE_ARGS),
-                                                '--ask-window'], window)
-        self.assertEqual((status, err), (statuses.OK, ''))
+        status, out, err = self.write(screen, window, more=('--ask-window',))
+        self.assertEqual(status, statuses.OK, err)
         self.assertTrue(out.startswith('kit_write ran\n'), out)
         self.assertTrue(screen.text().endswith(QUESTION + '\ntureen: The question was answered elsewhere.\n'),
                         screen.text())
@@ -630,7 +683,7 @@ class SignalTests(Case):
         tty.setraw(screen.slave)  # as another program might leave it: no echo, no lines, no signals
         before = screen.modes()
         child = Child(self, screen, ['-c', COMMAND, str(ROOT), json.dumps(self.options()), 'tools', 'call',
-                                     'kit_write', '--args', json.dumps(WRITE_ARGS)])
+                                     'kit_site', '--args', json.dumps(PRIVATE)])
         screen.wait_for(AT_PROMPT)
         asking = screen.modes()
         self.assertTrue(asking[3] & termios.ICANON and asking[3] & termios.ECHO and asking[3] & termios.ISIG)
@@ -667,8 +720,8 @@ class LauncherTests(Case):
         self.data = attaching.data_folder(self.env)
         out = open(os.path.join(self.base, 'daemon.out'), 'w+')
         self.addCleanup(out.close)
-        process = subprocess.Popen([sys.executable, str(CHILD), '--app', '--kit', '--runtime', self.runtime,
-                                    '--data', self.data, '--grace', '5'], stdin=subprocess.DEVNULL, stdout=out,
+        process = subprocess.Popen([sys.executable, str(CHILD), '--app', '--kit', '--kit-preset', '--runtime',
+                                    self.runtime, '--data', self.data, '--grace', '5'], stdin=subprocess.DEVNULL, stdout=out,
                                    stderr=out, cwd=ROOT, env=self.env)
         self.addCleanup(lambda: process.poll() is None and signal_exactly(process.pid, self.base))
         self.addCleanup(process.wait, WAIT)
@@ -676,14 +729,14 @@ class LauncherTests(Case):
 
     def test_a_call_through_the_launcher_is_asked_about_on_its_terminal_and_runs(self):
         screen = Screen(self)
-        child = Child(self, screen, [self.launcher, 'tools', 'call', 'kit_write', '--args', json.dumps(WRITE_ARGS)],
+        child = Child(self, screen, [self.launcher, 'tools', 'call', 'kit_site', '--args', json.dumps(PRIVATE)],
                       env=self.env)
         screen.wait_for(AT_PROMPT)
         screen.type(b'y\n')
         status, out = child.wait()
         self.assertEqual(status, statuses.OK, screen.text())
-        self.assertTrue(out.startswith('kit_write ran\n'), out)
-        self.assertEqual(screen.text(), QUESTION + 'y\ntureen: Answered: yes, once.\n')
+        self.assertTrue(out.startswith('kit_site ran\n'), out)
+        self.assertEqual(screen.text(), SITE_QUESTION + 'y\ntureen: Answered: yes, once.\n')
         self.assertEqual(self.answers(), [[policy.ALLOW_ONCE]])
 
 

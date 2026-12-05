@@ -1962,6 +1962,31 @@ msgstr "Permitir que {0} do servidor externo {1} seja executado? Esta ferramenta
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "Permitir que {0} execute o comando {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "Permitir que {0} altere {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "Permitir que {0} altere {1}? Está fora das pastas que esta execução pode usar."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "Permitir que {0} leia {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "Permitir que {0} leia {1}? Está fora das pastas que esta execução pode usar."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Permitir que {0} use {1} em {2}?"
 

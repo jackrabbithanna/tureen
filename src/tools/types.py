@@ -2,7 +2,7 @@
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional, Union
 
-from .paths import Folders
+from .paths import Folders, Where
 
 # The risk classes: what a call may do. A tool gives one for each call, and the policy asks by class.
 READ = 'read'
@@ -23,6 +23,17 @@ class Risk:
     lower case, for a `site` rule and the option that writes one. `host_id` and `model` are the host and model the
     call will use, both or neither: what allowed models and `tool` rules are checked against.
 
+    An OS tool's call says where it works (step 7, WP-172). `where` is the path a file tool's call names, as
+    `ToolContext.folders.where` found it (`paths.Where`: inside a granted folder with its trust level, or outside, and
+    whether protected); for a command, the folder it runs in, which the policy does not weigh. `command` is the command
+    line a call runs (class `execute`), `contained` whether it runs in the sandbox, and `network` whether the
+    sandbox's network is on for it (its folder's switch); both are false for a call that runs no command. The policy
+    reads the rest from them: the blocked list, the unasked list and the prefix rules from the line
+    (`tools.commands`), the trust level and the protected paths from `where`. `ask_every` marks a call asked about
+    every time, offered once or no, unless it was typed: what a path outside the folders is, set by a tool for what
+    the policy cannot see (a secret file inside a folder, a listed command whose operand lies outside); `risk` or
+    `confirm` may set it.
+
     `carried` is what a tool's `confirm` worked out and `run` must use (`ToolContext.risk`), as `fetch_url` carries
     the addresses it checked: the executor and the policy never read it, it is in no log, interrupt or rule, and it
     takes no part in comparing two risks."""
@@ -31,6 +42,11 @@ class Risk:
     site: Optional[str] = None
     host_id: Optional[str] = None
     model: Optional[str] = None
+    where: Optional[Where] = None
+    command: Optional[str] = None
+    contained: bool = False
+    network: bool = False
+    ask_every: bool = False
     carried: Any = field(default=None, compare=False, repr=False)
 
     def __post_init__(self):
@@ -46,6 +62,17 @@ class Risk:
             raise ValueError('A call names a host and a model, or neither')
         if self.host_id is not None and not all(isinstance(v, str) and v for v in (self.host_id, self.model)):
             raise ValueError('A host and a model are named by non-empty strings')
+        if self.where is not None and not isinstance(self.where, Where):
+            raise ValueError('Where a call works is a paths.Where')
+        if not (isinstance(self.contained, bool) and isinstance(self.network, bool)):
+            raise ValueError('contained and network are true or false')
+        if not isinstance(self.ask_every, bool):
+            raise ValueError('ask_every is true or false')
+        if self.command is None:
+            if self.contained or self.network:
+                raise ValueError('Only a command runs contained or with the network')
+        elif not isinstance(self.command, str) or not self.command.strip() or self.risk_class != EXECUTE:
+            raise ValueError('A command is a line of text, run by a call of the class execute')
 
 
 def as_risk(value: Union[str, Risk]) -> Risk:
@@ -169,8 +196,8 @@ class Tool:
     server_id: Optional[str] = None
 
     def risk(self, args: dict, ctx: ToolContext) -> Union[str, Risk]:
-        """The risk of this call: its class, one of `RISKS`, or a `Risk` where the call is always asked about or
-        reaches a site. `as_risk` reads either. It reaches no network, ever, and is quick: it runs for every call,
+        """The risk of this call: its class, one of `RISKS`, or a `Risk` where the call is always asked about,
+        reaches a site, names a path or runs a command. `as_risk` reads either. It reaches no network, ever, and is quick: it runs for every call,
         before the policy, so for a call refused, asked about or over a limit as much as for one that runs. What
         only the network can tell is `confirm`'s. ToolError, in words a model reads, for a call that cannot be made."""
         raise NotImplementedError

@@ -1862,6 +1862,31 @@ msgstr "外部サーバー {1} の {0} の実行を許可しますか？この�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "{0} がコマンド {1} を実行することを許可しますか？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "{0} が {1} を変更することを許可しますか？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "{0} が {1} を変更することを許可しますか？これはこの実行が使用できるフォルダーの外にあります。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "{0} が {1} を読み取ることを許可しますか？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "{0} が {1} を読み取ることを許可しますか？これはこの実行が使用できるフォルダーの外にあります。"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "{0} が {2} の {1} を使用することを許可しますか？"
 

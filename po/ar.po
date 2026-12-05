@@ -1922,6 +1922,31 @@ msgstr "هل تسمح بتشغيل {0} من الخادم الخارجي {1}؟ ت
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "هل تسمح لـ{0} بتشغيل الأمر {1}؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "هل تسمح لـ{0} بتغيير {1}؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "هل تسمح لـ{0} بتغيير {1}؟ إنه خارج المجلدات التي يمكن لهذا التشغيل استخدامها."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "هل تسمح لـ{0} بقراءة {1}؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "هل تسمح لـ{0} بقراءة {1}؟ إنه خارج المجلدات التي يمكن لهذا التشغيل استخدامها."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "هل تسمح لـ{0} باستخدام {1} على {2}؟"
 

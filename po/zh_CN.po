@@ -1857,6 +1857,31 @@ msgstr "允许外部服务器 {1} 的 {0} 运行吗？此工具来自 Tureen 之
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "允许 {0} 运行命令 {1} 吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "允许 {0} 更改 {1} 吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "允许 {0} 更改 {1} 吗？它位于此次运行可以使用的文件夹之外。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "允许 {0} 读取 {1} 吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "允许 {0} 读取 {1} 吗？它位于此次运行可以使用的文件夹之外。"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "允许 {0} 使用 {2} 上的 {1} 吗？"
 

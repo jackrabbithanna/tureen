@@ -901,7 +901,8 @@ class AskTests(ExecutorCase):
         self.assertEqual(item['responseSchema'], ev.approval_schema(ours_['options']))
         # The facts a later stretch takes the answer up by, beside the risk and the options.
         self.assertEqual({key: value for key, value in ours_.items() if key != 'options'},
-                         {'asker': 'executor', 'risk': 'network', 'tool': 'kit_network', 'alwaysAsk': False})
+                         {'asker': 'executor', 'risk': 'network', 'tool': 'kit_network', 'alwaysAsk': False,
+                          'source': 'kit'})
         self.assertEqual(self.task(task_id)['status']['message']['parts'][0]['text'], 'Allow Fetch to run?')
         # The reader: the call waits for its approval, and the interrupt is an item of its own.
         (folded,) = self.interrupts(task_id)

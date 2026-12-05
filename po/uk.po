@@ -1949,6 +1949,31 @@ msgstr "Дозволити запуск {0} зовнішнього сервер�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "Дозволити {0} виконати команду {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "Дозволити {0} змінити {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "Дозволити {0} змінити {1}? Це поза теками, якими може користуватися цей запуск."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "Дозволити {0} прочитати {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "Дозволити {0} прочитати {1}? Це поза теками, якими може користуватися цей запуск."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Дозволити {0} використати {1} на {2}?"
 

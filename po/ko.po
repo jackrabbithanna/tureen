@@ -1861,6 +1861,31 @@ msgstr "외부 서버 {1}의 {0}을(를) 실행하도록 허용할까요? 이 �
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "{0}이(가) 명령 {1}을(를) 실행하도록 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "{0}이(가) {1}을(를) 변경하도록 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "{0}이(가) {1}을(를) 변경하도록 허용할까요? 이 실행이 사용할 수 있는 폴더 밖에 있습니다."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "{0}이(가) {1}을(를) 읽도록 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "{0}이(가) {1}을(를) 읽도록 허용할까요? 이 실행이 사용할 수 있는 폴더 밖에 있습니다."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "{0}이(가) {2}에서 {1}을(를) 사용하도록 허용할까요?"
 

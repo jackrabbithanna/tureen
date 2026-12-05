@@ -1932,6 +1932,31 @@ msgstr "Harici sunucu {1} üzerindeki {0} çalıştırılsın mı? Bu araç Ture
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "{0}, {1} komutunu çalıştırabilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "{0}, {1} öğesini değiştirebilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "{0}, {1} öğesini değiştirebilsin mi? Bu çalıştırmanın kullanabileceği klasörlerin dışında."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "{0}, {1} öğesini okuyabilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "{0}, {1} öğesini okuyabilsin mi? Bu çalıştırmanın kullanabileceği klasörlerin dışında."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "{0}, {2} üzerinde {1} kullanabilsin mi?"
 

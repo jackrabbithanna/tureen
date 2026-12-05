@@ -1976,6 +1976,31 @@ msgstr "Autoriser l’exécution de {0} du serveur externe {1} ? Cet outil vient
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "Autoriser {0} à exécuter la commande {1} ?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "Autoriser {0} à modifier {1} ?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "Autoriser {0} à modifier {1} ? Il se trouve hors des dossiers que cette exécution peut utiliser."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "Autoriser {0} à lire {1} ?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "Autoriser {0} à lire {1} ? Il se trouve hors des dossiers que cette exécution peut utiliser."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Autoriser {0} à utiliser {1} sur {2} ?"
 

@@ -564,7 +564,7 @@ or of a command, and exit.
 .B \-\-version
 Show the version and exit.
 .SH APPROVAL
-A call that the person typed is not asked about when it reads, reaches the network or uses a paid host:
+A call that the person typed is not asked about, whatever it does:
 .BR "tools call" ,
 .BR search ,
 .BR models ,
@@ -574,11 +574,11 @@ and
 on a paid host run unasked.
 A typed
 .B "tools call"
-of an outside MCP server's tool is not asked about, whatever its class and the server's trust level; the server
+of an outside MCP server's tool is not asked about either, whatever the server's trust level; the server
 and the tool must be switched on and the tool accepted, and Never Allow rules and the limits hold.
-Any other call, a typed call of Tureen's own tools that changes something or runs a program, or a call a model
-chooses
-.RB ( "chat \-\-tool" ),
+Any other call, a call a model chooses
+.RB ( "chat \-\-tool" )
+or a recipe's step,
 is decided as in the window, by the approval settings and the Always Allow rules, and asked about where they do not
 allow it; an outside tool's by its server's trust level.
 A call to an address on this computer or the local network is asked about every time.
