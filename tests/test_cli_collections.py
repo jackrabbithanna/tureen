@@ -618,8 +618,13 @@ class EarlyStopTests(CollectionCase):
         with patch.object(EngineClient, 'create_collection', begun):
             status, out, err = self.tureen('collections', 'create', 'Fresh', '--host', 'Embedding host', '--model',
                                            EMBED_MODEL)
-        self.assertEqual(status, statuses.INTERRUPTED, err)
         made = [c['id'] for c in self.collections() if c['name'] == 'Fresh']
+        if status == statuses.OK:  # its job had ended before the cancel came: a fast machine's case, as on CI's ARM
+            self.assertEqual(len(made), 1, err)
+            self.assertTrue(err.endswith('tureen: The job had already ended.\n'), err)
+            self.assertEqual(self.at_work(), [])
+            return
+        self.assertEqual(status, statuses.INTERRUPTED, err)
         if made:  # its job had written it before the cancel came
             self.assertEqual(out, made[0] + '\n')
             self.assertTrue(err.endswith('tureen: The collection was made all the same.\n'), err)
