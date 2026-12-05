@@ -1,4 +1,4 @@
-"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, tools and knowledge: the
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, outside MCP servers, tools and knowledge: the
 JSON Schema of each one's params and result and of each notice, the check the engine makes of what it is sent, and
 the records they share.
 
@@ -26,7 +26,8 @@ from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
 from .names import (CHANGES, COLLECTIONS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
-                    RECIPES_CHANGED, SESSIONS_CHANGED, SETTINGS_CHANGED, STORAGE_FAILED)
+                    RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED, SETTINGS_CHANGED, STORAGE_FAILED,
+                    TOOLS_CHANGED)
 
 # The bytes a client reads or writes in one piece, and the most one piece may hold: base64 makes a piece of the most
 # 11 MiB of text, under the 16 MiB line the daemon reads.
@@ -492,13 +493,86 @@ DEFS.update({
     RECIPES_CHANGED: _object({'recipeIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
+# Outside MCP servers (`engine.servers`): a server as a call gives it and as a record shows it. A secret environment
+# value or header is given as `{"secret": "<value>"}`, or as `{"secret": true}` to keep the one kept, and shown only as
+# `{"secret": true}`. What fits together is the repository's to say (`mcp_servers.check`), in words.
+SERVER_TRANSPORTS = ('stdio', 'http')
+SERVER_TRUST = ('ask', 'ask_writes', 'never_ask')
+SERVER_SECONDS = {'type': ['number', 'null'], 'exclusiveMinimum': 0}
+SECRET_KEPT = _object({'secret': {'const': True}})
+SERVER_FIELDS = {'command': NULL_TEXT, 'arguments': {'type': 'array', 'items': TEXT}, 'workingFolder': NULL_TEXT,
+                 'url': NULL_TEXT, 'isEnabled': FLAG, 'isRequired': FLAG, 'modelAnswers': FLAG,
+                 'trust': {'enum': list(SERVER_TRUST)}, 'startSeconds': SERVER_SECONDS, 'callSeconds': SERVER_SECONDS}
+SERVER_VALUES_IN = {'type': 'object', 'additionalProperties': {'oneOf': [
+    TEXT, SECRET_KEPT, _object({'secret': {'type': 'string', 'minLength': 1}})]}}
+SERVER_VALUES = {'type': 'object', 'additionalProperties': {'oneOf': [TEXT, SECRET_KEPT]}}
+# How a server is: off by its row, else as the daemon holds it; `message` the words of a failure.
+SERVER_STATES = ('off', 'notStarted', 'starting', 'connected', 'failed')
+SERVER = {'id': ID, 'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}, **SERVER_FIELDS,
+          'environment': SERVER_VALUES, 'headers': SERVER_VALUES, 'protocolForm': NULL_TEXT,
+          'protocolProbedAt': {'oneOf': [{'type': 'null'}, TIME]}, 'addedBy': {'enum': list(ADDED_BY)},
+          'addedRef': NULL_TEXT, 'addedAt': TIME, 'updatedAt': TIME,
+          'state': _object({'state': {'enum': list(SERVER_STATES)}}, {'message': TEXT}),
+          'toolCounts': _object({'accepted': COUNT, 'marked': COUNT})}
+# What a window shows of a tool: its title and description, cleaned, and whether the server marks it read-only.
+SERVER_TOOL_WORDS = {'title': TEXT, 'description': TEXT, 'readOnly': FLAG}
+SERVER_GIVEN = {'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}, **SERVER_FIELDS,
+                'environment': SERVER_VALUES_IN, 'headers': SERVER_VALUES_IN}
+DEFS.update({
+    'Server': _object(SERVER),
+    # `leftOut`: why the registry left the tool out, as `tools.mcp.LEFT_OUT` codes it, for the window to word.
+    # `changes`: what of a changed tool differs from what was accepted, and `acceptedDescription` the description then.
+    'ServerTool': _object({'name': NAME, 'mark': {'enum': ['new', 'changed', None]},
+                           'leftOut': {'enum': ['definition', 'unfit', 'taken', None]},
+                           'isEnabled': {'type': ['boolean', 'null']}, 'trust': {'enum': [*SERVER_TRUST, None]},
+                           **SERVER_TOOL_WORDS},
+                          {'changes': {'type': 'array', 'items': {'enum': ['name', 'description', 'inputSchema',
+                                                                            'annotations']}},
+                           'acceptedDescription': TEXT}),
+    'servers/list#params': _object({}),
+    'servers/list#result': _object({'servers': {'type': 'array', 'items': _ref('Server')}}),
+    'servers/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
+    'servers/get#result': {'oneOf': [{'type': 'null'}, _object(
+        {**SERVER, 'tools': {'type': 'array', 'items': _ref('ServerTool')}})]},
+    # `importedFrom`: the name of the file a window imported the server from (WP-157), not a path; the server is
+    # then kept off, added by `import`.
+    'servers/add#params': _object({'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}},
+                                  {**{name: value for name, value in SERVER_GIVEN.items()
+                                      if name not in ('name', 'transport')},
+                                   'importedFrom': {'type': 'string', 'minLength': 1, 'maxLength': 255,
+                                                    'pattern': '^[^/]+$'}}),
+    'servers/add#result': _ref('Server'),
+    'servers/update#params': {**_object({'id': ID}, SERVER_GIVEN), 'minProperties': 2},
+    'servers/update#result': _object({'server': _ref('Server'), 'reset': FLAG}),
+    'servers/remove#params': _object({'id': ID}),
+    'servers/remove#result': _object({'removed': FLAG}),
+    # A test: the server as given (with `id`, a secret kept is that server's), as a job whose result is `tools`.
+    'servers/test#params': _object({'transport': {'enum': list(SERVER_TRANSPORTS)}},
+                                   {'id': ID, **{name: value for name, value in SERVER_GIVEN.items()
+                                                 if name != 'transport'}}),
+    'servers/test#result': _object({'jobId': ID}),
+    'ServerTestResult': _object({'tools': {'type': 'array', 'items': _object({'name': NAME, **SERVER_TOOL_WORDS})}}),
+    'servers/accept#params': {'oneOf': [
+        _object({'id': ID, 'tools': {'type': 'array', 'items': NAME, 'minItems': 1, 'uniqueItems': True}}),
+        _object({'id': ID, 'jobId': ID})]},
+    'servers/accept#result': _object({'accepted': COUNT}),
+    'servers/setTool#params': _object({'id': ID, 'tool': NAME, 'isEnabled': FLAG},
+                                      {'trust': {'enum': [*SERVER_TRUST, None]}}),
+    'servers/setTool#result': _object({}),
+    'servers/log#params': _object({'id': ID}),
+    'servers/log#result': _object({'text': TEXT, 'cut': FLAG}),
+    SERVERS_CHANGED: _object({'serverIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
+    TOOLS_CHANGED: _object({'serverIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
+})
+
 # Tureen's tools (`engine.tools`), in MCP's shape: what a `tool` run may call. A tool's risk class is not here. With
 # `contextId`, an agent session's tools switched on (its settings', else its preset's); a session of another kind has
 # every tool.
 DEFS.update({
     'McpTool': _object({'name': NAME, 'title': TEXT, 'description': TEXT, 'inputSchema': {'type': 'object'}},
                        {'outputSchema': {'type': 'object'},
-                        'annotations': _object({}, {'readOnlyHint': {'type': 'boolean'}})}),
+                        'annotations': _object({}, {'readOnlyHint': {'type': 'boolean'}}),
+                        'outside': _object({'serverId': ID, 'server': TEXT, 'tool': TEXT, 'readOnly': FLAG})}),
     'tools/list#params': _object({}, {'contextId': ID, 'preset': ID}),
     'tools/list#result': _object({'tools': {'type': 'array', 'items': _ref('McpTool')}}),
 })
@@ -584,9 +658,12 @@ CALLS = {
     'allowedModels/list': 'list_allowed_models', 'allowedModels/set': 'set_allowed_models',
     'recipes/list': 'list_recipes', 'recipes/get': 'get_recipe', 'recipes/check': 'check_recipe',
     'recipes/put': 'put_recipe', 'recipes/delete': 'delete_recipe', 'recipes/import': 'import_recipe',
+    'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',
+    'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
+    'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
-# The calls that carry a key inwards: a refusal of their params never quotes what was sent.
-SECRET = {'hosts/test', 'hosts/add', 'hosts/update'}
+# The calls that carry a key or a secret value inwards: a refusal of their params never quotes what was sent.
+SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test'}
 
 
 @lru_cache(maxsize=None)
@@ -757,6 +834,7 @@ class Part:
     settings_store: Any
     rule_store: Any
     recipe_store: Any
+    server_store: Any
     artifact_store: Any
     host_store: Any
     connections: Any

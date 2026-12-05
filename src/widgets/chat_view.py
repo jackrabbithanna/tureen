@@ -43,6 +43,7 @@ from .approval_card import (ApprovalCard, CompactToolRow, answer_payload, chosen
                             role_chosen, role_question)
 from .decision_images import load
 from .role_picker import Pickers, session_picker
+from .server_question import ServerQuestionCard, is_answer, server_chosen, server_question
 from .source_views import SourcesView
 from .tool_view import ToolCallsView, tool_renderers
 
@@ -322,11 +323,25 @@ class SearchQuestionRow(tl.InterruptRow):
     calls (`tureen:limit`), and an approval whose call has no card. Its words, cleaned, and a button for each of
     its options, made insensitive at a press until the owner says they may be pressed again; a choice kept until
     the run's other questions have theirs is marked, the other buttons left to change it; once answered, how. A role's
-    question (`role_question`) is the approval card's large form, with its picker of a model."""
+    question (`role_question`) is the approval card's large form, with its picker of a model; an outside server's
+    question (`server_question`) its own card, the server's form to fill in."""
 
     def __init__(self, timeline):
         super().__init__(timeline)
         self.large = None  # made for a role's question
+        self.server = None  # made for a server's question
+
+    def _server(self, fields):
+        """An outside server's question, drawn as its own card."""
+        if self.server is None:
+            self.server = ServerQuestionCard(self._send, self._stop)
+            self.append(self.server)
+        self.card.set_visible(False)
+        if self.large is not None:
+            self.large.set_visible(False)
+        self.server.set_visible(True)
+        self.server.draw(fields, self.said())
+        self.footnote(self.said().get('note'))
 
     def _role(self, fields):
         """A role's question, drawn as the large card."""
@@ -350,7 +365,8 @@ class SearchQuestionRow(tl.InterruptRow):
     def _draw_options(self, fields):
         said = self.said()
         waiting = fields.get('state') == rd.OPEN and not fields.get('ended')
-        title = _('Limit reached') if fields.get('reason') == ev.LIMIT else _('Approval needed')
+        title = (_('Limit reached') if fields.get('reason') == ev.LIMIT else _('Question')
+                 if fields.get('reason') == ev.QUESTION else _('Approval needed'))
         self.title.set_text(title)
         self.card.update_property([Gtk.AccessibleProperty.LABEL], [title])
         words = tl.plain(fields.get('message'))
@@ -382,13 +398,18 @@ class SearchQuestionRow(tl.InterruptRow):
         self.footnote(said.get('note'))
 
     def draw(self, fields):
+        if server_question(fields):
+            self._server(fields)
+            return
+        if self.server is not None:
+            self.server.set_visible(False)
         if role_question(fields):
             self._role(fields)
             return
         self.card.set_visible(True)
         if self.large is not None:
             self.large.set_visible(False)
-        if executors(fields):
+        if executors(fields) or tl.server_start(fields):
             self._draw_options(fields)
             return
         self.footnote(None)
@@ -496,6 +517,9 @@ class ChatTab(Gtk.Box):
         self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
                               self._card_answered(task_id, interrupt_id, payload))
         self.timeline.connect('stop', lambda *args: self.stop())
+        # An outside server's start for a turn, cancelled alone (`runs/stopSubagent`).
+        self.timeline.connect('stop-subagent', lambda _timeline, task_id, subagent: self._call(
+            lambda: self.engine.stop_subagent({'taskId': task_id, 'subagentRunId': subagent})))
         # A role question's picker, kept while its question waits.
         self.role_pickers = Pickers(self._role_picker)
         self.timeline.pickers = self.role_pickers.get
@@ -953,14 +977,20 @@ class ChatTab(Gtk.Box):
     # A failed search, an approval and a limit.
 
     def _card_answered(self, task_id, interrupt_id, payload):
-        """A card's button: an approval or a limit of the executor's is collected (`_choose`), a failed search
-        answered as it always was."""
+        """A card's button: an approval or a limit of the executor's is collected (`_choose`), an outside server's
+        start out of time answered with the option chosen, a failed search answered as it always was."""
         session = self.timeline.session
         reader = session.runs.get(task_id) if session is not None else None
         asked = next((item for _s, item in _items(reader) if item.kind == rd.INTERRUPT
                       and item.fields.get('interruptId') == interrupt_id), None) if reader is not None else None
         if asked is not None and _executors(asked):
             self._choose(reader, interrupt_id, payload)
+        elif asked is not None and tl.server_start(asked.fields) is not None:
+            # An outside server's start ran out of time: try again with longer, or go on without its tools.
+            choice = (payload or {}).get('optionId') if isinstance(payload, dict) else None
+            if isinstance(choice, str):
+                self._answer(task_id, lambda generation: chat_run.search_answer_params(
+                    task_id, interrupt_id, choice, generation), stale=_('Not answered'))
         else:
             self._search_answered(task_id, interrupt_id, payload)
 
@@ -989,6 +1019,9 @@ class ChatTab(Gtk.Box):
             # A role's model: the payload as the card made it.
             option = dict(payload) if isinstance(payload, dict) and payload.get('hostId') and payload.get(
                 'model') else None
+        elif asked_item is not None and server_question(asked_item.fields):
+            # A server's question: the action, and the form as filled in.
+            option = dict(payload) if is_answer(payload) else None
         else:
             option = payload.get('optionId') if isinstance(payload, dict) else None
         if not isinstance(option, (str, dict)) or not self._ready(task_id):
@@ -1149,11 +1182,18 @@ class ChatTab(Gtk.Box):
             return None
         tool = self.context.directory.tool(row.fields.get('name'))
         state = reader.root.fields.get('state')
+        came = _ours(row.fields).get('outside')
+        # An outside server's tool says so, by its server, as the record kept it.
+        note = '\n'.join(filter(None, (_('From outside Tureen: the server {0}, its tool {1}').format(
+            came.get('server') or '', came.get('tool') or '') if isinstance(came, dict) else None,
+            self._note_of(row))))
         said = {'title': tool['title'] if tool else row.fields.get('name'),
                 'working': state in (rd.NEW, rd.WORKING) and not reader.root.fields.get('truncated')
-                and self.timeline.followed(row.task_id), 'note': self._note_of(row)}
+                and self.timeline.followed(row.task_id), 'note': note or None}
         asked = reader.item(row.fields['interrupt']) if row.fields.get('interrupt') else None
-        if asked is not None and asked.fields.get('state') == rd.OPEN:
+        if asked is not None and asked.fields.get('state') == rd.OPEN and server_question(asked.fields):
+            said['waits'] = _('Waiting for an answer')  # its server's question is a card of its own
+        elif asked is not None and asked.fields.get('state') == rd.OPEN:
             interrupt_id = asked.fields.get('interruptId')
             options = asked.fields.get('options') or []
             said.update(question=asked.fields.get('message'), interruptId=interrupt_id,
@@ -1193,6 +1233,8 @@ class ChatTab(Gtk.Box):
             said = {'ready': self._ready(row.task_id), 'offered': row.task_id == self.task_id,
                     'note': self._note_of(row)}
             choice = (self._choices.get(row.task_id) or {}).get(row.fields.get('interruptId'))
+            if server_question(row.fields):
+                return {**said, **(server_chosen(choice) if isinstance(choice, dict) else {})}
             if role_question(row.fields):
                 hosts = {host['id']: host.get('name') or host['id'] for host in self.context.directory.hosts}
                 tool = self.context.directory.tool((row.fields.get('metadata') or {}).get('tool'))

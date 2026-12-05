@@ -54,7 +54,8 @@ class OptionsPanel(Gtk.Box):
         self.tools_loading = False
         # Tureen's own tools: those `tools/list` gives (None until it is read), a switch for each, and the names
         # switched on, in the order chosen. A name the list does not have is dropped once the list is read.
-        self.tool_switches = ToolSwitches(self.tureen_tools_list, self._tool_switched)
+        # A chat's: an outside tool its server does not mark read-only is listed and cannot be turned on.
+        self.tool_switches = ToolSwitches(self.tureen_tools_list, self._tool_switched, chat=True)
         self.output_modes = ['text', 'json', 'schema']
         self.keep_alive_values = [None, 0, 300, 1800, -1, 'custom']
         self.output_dropdown.set_model(Gtk.StringList.new([_('Text'), _('JSON'), _('JSON Schema')]))
@@ -374,10 +375,11 @@ class OptionsPanel(Gtk.Box):
     def _tool_names(self):
         return self.tool_switches.names
 
-    def set_tool_list(self, tools):
-        """Show a switch for each of Tureen's tools (`tools/list`, as the directory keeps it; None while it is not
-        read). The names switched on that the list does not have are dropped, silently."""
-        self.tool_switches.set_tool_list(tools)
+    def set_tool_list(self, tools, limit=None):
+        """Show a switch for each tool (`tools/list`, as the directory keeps it; None while it is not read), outside
+        servers' grouped by server; `limit` the most outside tools a run may have. The names switched on that the list
+        does not have are dropped, silently."""
+        self.tool_switches.set_tool_list(tools, limit)
         shown = bool(self.tool_list)
         self.tureen_tools_heading.set_visible(shown)
         self.tureen_tools_list.set_visible(shown)

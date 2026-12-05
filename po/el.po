@@ -1693,6 +1693,38 @@ msgstr "Θύρα για MCP μέσω HTTP"
 msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
 msgstr "Η θύρα στο 127.0.0.1 από την οποία τα προγράμματα φτάνουν στο Tureen μέσω HTTP."
 
+#: src/settings_registry.py
+msgid "Time for an MCP server to start (seconds)"
+msgstr "Χρόνος εκκίνησης διακομιστή MCP (δευτερόλεπτα)"
+
+#: src/settings_registry.py
+msgid "How long an outside MCP server may take to start and answer, unless it has a time of its own."
+msgstr "Πόσο μπορεί να χρειαστεί ένας εξωτερικός διακομιστής MCP για να ξεκινήσει και να απαντήσει, εκτός αν έχει δικό του χρόνο."
+
+#: src/settings_registry.py
+msgid "Time for an outside tool call (seconds)"
+msgstr "Χρόνος για κλήση εξωτερικού εργαλείου (δευτερόλεπτα)"
+
+#: src/settings_registry.py
+msgid "How long one call of an outside MCP server’s tool may take, unless the server has a time of its own."
+msgstr "Πόσο μπορεί να διαρκέσει μία κλήση εργαλείου ενός εξωτερικού διακομιστή MCP, εκτός αν ο διακομιστής έχει δικό του χρόνο."
+
+#: src/settings_registry.py
+msgid "Close an idle MCP server after (seconds)"
+msgstr "Κλείσιμο αδρανούς διακομιστή MCP μετά από (δευτερόλεπτα)"
+
+#: src/settings_registry.py
+msgid "How long a connection to an outside MCP server stays open with no call."
+msgstr "Πόσο μένει ανοιχτή μια σύνδεση με εξωτερικό διακομιστή MCP χωρίς καμία κλήση."
+
+#: src/settings_registry.py
+msgid "Most outside tools in a run"
+msgstr "Μέγιστος αριθμός εξωτερικών εργαλείων σε μια εκτέλεση"
+
+#: src/settings_registry.py
+msgid "How many tools of outside MCP servers one run may offer its model."
+msgstr "Πόσα εργαλεία εξωτερικών διακομιστών MCP μπορεί να προσφέρει μια εκτέλεση στο μοντέλο της."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "Γραμμή εντολών"
@@ -1862,6 +1894,16 @@ msgstr "Απαντήστε έως τις {0}"
 msgid "Question"
 msgstr "Ερώτηση"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "It may take up to {0} seconds."
+msgstr "Μπορεί να διαρκέσει έως {0} δευτερόλεπτα."
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Starting the MCP server {0}"
+msgstr "Εκκίνηση του διακομιστή MCP {0}"
+
 #: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "Συμπληρώθηκε το όριο"
@@ -1915,6 +1957,11 @@ msgstr "Δεν ήταν δυνατή η ανάγνωση των εργαλείω
 #, python-brace-format
 msgid "Allow {0} to run?"
 msgstr "Να επιτραπεί η εκτέλεση του {0};"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
+msgstr "Να επιτραπεί η εκτέλεση του {0} του εξωτερικού διακομιστή {1}; Αυτό το εργαλείο προέρχεται από έξω από το Tureen."
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -1982,6 +2029,50 @@ msgstr "Τερματισμός εδώ"
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "Δεν υπάρχει εργαλείο με το όνομα {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
+msgstr "Το εργαλείο {0} προέρχεται από τον εξωτερικό διακομιστή MCP {1}, που δεν το σημειώνει ως μόνο για ανάγνωση, οπότε μπορεί να αλλάξει πράγματα, κάτι που μια συνομιλία δεν κάνει. Τέτοια εργαλεία εκτελούνται σε εκτέλεση πράκτορα, στην ενότητα Πράκτορες, όχι σε συνομιλία."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is switched off in Preferences."
+msgstr "Το εξωτερικό εργαλείο {0} είναι απενεργοποιημένο στις Προτιμήσεις."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in Preferences."
+msgstr "Το εξωτερικό εργαλείο {0} δεν έχει γίνει αποδεκτό: είναι νέο ή άλλαξε και περιμένει να εξεταστεί στις Προτιμήσεις."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is off: its server {1} is switched off."
+msgstr "Το εξωτερικό εργαλείο {0} είναι ανενεργό: ο διακομιστής του {1} είναι απενεργοποιημένος."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: its server {1} no longer lists it."
+msgstr "Το εξωτερικό εργαλείο {0} δεν υπάρχει πια: ο διακομιστής του {1} δεν το παραθέτει πλέον."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: no outside server is named {1}."
+msgstr "Το εξωτερικό εργαλείο {0} δεν υπάρχει πια: κανένας εξωτερικός διακομιστής δεν ονομάζεται {1}."
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run: its server does not mark it read-only."
+msgstr "Μόνο σε εκτέλεση πράκτορα: ο διακομιστής του δεν το σημειώνει ως μόνο για ανάγνωση."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "{on} of {total} chosen"
+msgstr "{on} από {total} επιλεγμένα"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Every tool of {0}"
+msgstr "Όλα τα εργαλεία του {0}"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -4447,6 +4538,16 @@ msgstr "Να επιτρέπεται πάντα το {tool} ενός εξωτερ
 msgid "Never allow {tool} of an outside server"
 msgstr "Να μην επιτρέπεται ποτέ το {tool} ενός εξωτερικού διακομιστή"
 
+#: src/rule_words.py
+#, python-brace-format
+msgid "Always allow {tool} of the server {server}"
+msgstr "Πάντα να επιτρέπεται το {tool} του διακομιστή {server}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Never allow {tool} of the server {server}"
+msgstr "Ποτέ να μην επιτρέπεται το {tool} του διακομιστή {server}"
+
 #: src/preferences.py
 #, python-brace-format
 msgid "Always allow commands starting with {prefix}"
@@ -4532,6 +4633,22 @@ msgstr "Μετριέται για κάθε εξωτερικό πελάτη σε 
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Απαντήσεις που κρατήθηκαν μόνο για εξωτερικούς πελάτες. Αφαιρέστε μία για να ερωτηθείτε ξανά."
+
+#: src/preferences.py src/widgets/mcp_servers.py
+msgid "MCP Servers"
+msgstr "Διακομιστές MCP"
+
+#: src/preferences.py
+msgid "Outside MCP servers whose tools Tureen’s runs may use. Their tools and what they return come from outside Tureen."
+msgstr "Εξωτερικοί διακομιστές MCP των οποίων τα εργαλεία μπορούν να χρησιμοποιούν οι εκτελέσεις του Tureen. Τα εργαλεία τους και ό,τι επιστρέφουν προέρχονται από έξω από το Tureen."
+
+#: src/preferences.py
+msgid "Time Limits"
+msgstr "Χρονικά όρια"
+
+#: src/preferences.py
+msgid "For every server that has no time of its own."
+msgstr "Για κάθε διακομιστή που δεν έχει δικό του χρόνο."
 
 #: src/preferences.py
 msgid "HTTP"
@@ -5728,8 +5845,8 @@ msgid "List the tools, with what each does"
 msgstr "Εμφάνιση των εργαλείων, με το τι κάνει το καθένα"
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools: the name to call each by, its title and what it does."
-msgstr "Εμφάνιση των εργαλείων του Tureen: το όνομα με το οποίο καλείται το καθένα, ο τίτλος του και τι κάνει."
+msgid "List Tureen’s own tools and the tools of outside MCP servers that are accepted and on: the name to call each by, its title and what it does."
+msgstr "Εμφάνιση των δικών εργαλείων του Tureen και των εργαλείων εξωτερικών διακομιστών MCP που έχουν γίνει αποδεκτά και είναι ενεργά: το όνομα με το οποίο καλείται το καθένα, ο τίτλος του και τι κάνει."
 
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
@@ -5816,8 +5933,8 @@ msgid "Call a tool by its name"
 msgstr "Κλήση ενός εργαλείου με το όνομά του"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "Κλήση ενός από τα εργαλεία του Tureen με το όνομά του, όπως το δίνει το tureen tools list, και εκτύπωση του αποτελέσματός του. Μια κλήση που διαβάζει, φτάνει στο δίκτυο ή χρησιμοποιεί πληρωμένο host εκτελείται χωρίς ερώτηση· μια κλήση που αλλάζει κάτι, εκτελεί πρόγραμμα ή φτάνει σε αυτόν τον υπολογιστή ή στο τοπικό δίκτυο ερωτάται στο τερματικό, ή απορρίπτεται όταν δεν υπάρχει τερματικό, εκτός αν το --yes επιτρέπει την κατηγορία της."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Κλήση ενός εργαλείου με το όνομά του, όπως το δίνει το tureen tools list, και εκτύπωση του αποτελέσματός του. Μια κλήση που διαβάζει, φτάνει στο δίκτυο ή χρησιμοποιεί πληρωμένο host εκτελείται χωρίς ερώτηση, όπως και κάθε κλήση εργαλείου εξωτερικού διακομιστή MCP· μια κλήση που αλλάζει κάτι, εκτελεί πρόγραμμα ή φτάνει σε αυτόν τον υπολογιστή ή στο τοπικό δίκτυο ερωτάται στο τερματικό, ή απορρίπτεται όταν δεν υπάρχει τερματικό, εκτός αν το --yes επιτρέπει την κατηγορία της."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -5988,6 +6105,12 @@ msgstr "Κατηγορία: {0}"
 msgid "Address: {0}"
 msgstr "Διεύθυνση: {0}"
 
+#: src/cli/approver.py src/widgets/approval_card.py src/cli/history.py src/widgets/agent_view.py
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "From outside Tureen: the server {0}, its tool {1}"
+msgstr "Από έξω από το Tureen: ο διακομιστής {0}, το εργαλείο του {1}"
+
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "Μοντέλο: {0}"
@@ -6011,6 +6134,190 @@ msgstr "(Συντομευμένα: το --trace δείχνει ολόκληρη 
 #: src/cli/approver.py
 msgid "Your answer [{0}, Enter = {1}]: "
 msgstr "Η απάντησή σας [{0}, Enter = {1}]: "
+
+#: src/widgets/server_question.py
+msgid "Leave empty"
+msgstr "Άφησέ το κενό"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked Tureen to have a model write something for it during the call (sampling), which Tureen does not do, so the call was ended."
+msgstr "Ο διακομιστής {name} ζήτησε από το Tureen να βάλει ένα μοντέλο να γράψει κάτι γι’ αυτόν κατά την κλήση (sampling), κάτι που το Tureen δεν κάνει, οπότε η κλήση τερματίστηκε."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked which folders Tureen shares with it during the call (roots), which Tureen does not say, so the call was ended."
+msgstr "Ο διακομιστής {name} ρώτησε κατά την κλήση ποιους φακέλους μοιράζεται το Tureen μαζί του (roots), κάτι που το Tureen δεν λέει, οπότε η κλήση τερματίστηκε."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked for {method} during the call; Tureen answers only questions with a form there, so the call was ended."
+msgstr "Ο διακομιστής {name} ζήτησε {method} κατά την κλήση· εκεί το Tureen απαντά μόνο σε ερωτήσεις με φόρμα, οπότε η κλήση τερματίστηκε."
+
+#: src/mcp/client.py
+msgid "something unnamed"
+msgstr "κάτι χωρίς όνομα"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the call's headers after its question was answered; the call was not sent again, so as not to ask the question again."
+msgstr "Ο διακομιστής {name} απέρριψε τις κεφαλίδες της κλήσης αφού απαντήθηκε η ερώτησή του· η κλήση δεν στάλθηκε ξανά, για να μη γίνει ξανά η ερώτηση."
+
+#: src/cli/approver.py src/cli/history.py
+#, python-brace-format
+msgid "The server’s words: {0}"
+msgstr "Τα λόγια του διακομιστή: {0}"
+
+#: src/cli/approver.py
+msgid "fill in the form and send it"
+msgstr "συμπλήρωση της φόρμας και αποστολή"
+
+#: src/cli/approver.py
+msgid "sent, the form filled in"
+msgstr "στάλθηκε, η φόρμα συμπληρωμένη"
+
+#: src/cli/approver.py
+msgid "cancel"
+msgstr "ακύρωση"
+
+#: src/cli/approver.py
+msgid "decline"
+msgstr "απόρριψη"
+
+#: src/cli/approver.py src/widgets/timeline.py
+msgid "declined"
+msgstr "απορρίφθηκε"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (required): {1}"
+msgstr "{0} (υποχρεωτικό): {1}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Enter alone gives {0}."
+msgstr "Μόνο Enter δίνει {0}."
+
+#: src/cli/approver.py
+msgid "Enter alone leaves it out."
+msgstr "Μόνο Enter το παραλείπει."
+
+#: src/cli/approver.py
+msgid "yes"
+msgstr "ναι"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the question is declined."
+msgstr "Καμία απάντηση δεν έγινε κατανοητή, οπότε η ερώτηση απορρίπτεται."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The form as filled in does not fit what the server asked for, so the question is declined: {0}"
+msgstr "Η συμπληρωμένη φόρμα δεν ταιριάζει με αυτό που ζήτησε ο διακομιστής, οπότε η ερώτηση απορρίπτεται: {0}"
+
+#: src/cli/form.py
+msgid "any of the choices, by number, separated by commas"
+msgstr "οποιαδήποτε από τις επιλογές, με αριθμό, χωρισμένες με κόμματα"
+
+#: src/cli/form.py
+msgid "one of the choices, by number"
+msgstr "μία από τις επιλογές, με αριθμό"
+
+#: src/cli/form.py
+msgid "a whole number"
+msgstr "ένας ακέραιος αριθμός"
+
+#: src/cli/form.py
+msgid "a number"
+msgstr "ένας αριθμός"
+
+#: src/cli/form.py
+msgid "yes or no"
+msgstr "ναι ή όχι"
+
+#: src/cli/form.py
+#, python-brace-format
+msgid "text ({0})"
+msgstr "κείμενο ({0})"
+
+#: src/cli/form.py
+msgid "text"
+msgstr "κείμενο"
+
+#: src/cli/form.py
+msgid "This field is required."
+msgstr "Αυτό το πεδίο είναι υποχρεωτικό."
+
+#: src/cli/form.py
+msgid "Choose by the numbers shown."
+msgstr "Επιλέξτε με τους αριθμούς που φαίνονται."
+
+#: src/cli/form.py
+msgid "Answer yes or no."
+msgstr "Απαντήστε ναι ή όχι."
+
+#: src/cli/form.py
+msgid "That is not a whole number."
+msgstr "Αυτό δεν είναι ακέραιος αριθμός."
+
+#: src/cli/form.py
+msgid "That is not a number."
+msgstr "Αυτό δεν είναι αριθμός."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Question from the MCP server {0}, during its tool {1}"
+msgstr "Ερώτηση από τον διακομιστή MCP {0}, κατά το εργαλείο του {1}"
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered by the model: {0}"
+msgstr "Απαντήθηκε από το μοντέλο: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent: {0}"
+msgstr "Στάλθηκε: {0}"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The MCP server {0} asks a question during the call of its tool {1}."
+msgstr "Ο διακομιστής MCP {0} κάνει μια ερώτηση κατά την κλήση του εργαλείου του {1}."
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+msgid "Declined"
+msgstr "Απορρίφθηκε"
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+#, python-brace-format
+msgid "Question from the MCP server {0}"
+msgstr "Ερώτηση από τον διακομιστή MCP {0}"
+
+#: src/widgets/server_question.py
+msgid "Sent"
+msgstr "Στάλθηκε"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "{0} (required)"
+msgstr "{0} (υποχρεωτικό)"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "This does not fit what the server asked for: {0}"
+msgstr "Αυτό δεν ταιριάζει με αυτό που ζήτησε ο διακομιστής: {0}"
+
+#: src/widgets/server_question.py
+msgid "Send"
+msgstr "Αποστολή"
+
+#: src/widgets/server_question.py
+msgid "Decline"
+msgstr "Απόρριψη"
+
+#: src/widgets/server_question.py
+msgid "The server’s words"
+msgstr "Τα λόγια του διακομιστή"
 
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
@@ -7636,6 +7943,369 @@ msgstr "Ρύθμιση πελάτη"
 msgid "Copy Configuration"
 msgstr "Αντιγραφή ρύθμισης"
 
+#: src/widgets/mcp_servers.py
+msgid "Ask for Writes"
+msgstr "Ερώτηση για εγγραφές"
+
+#: src/widgets/mcp_servers.py
+msgid "A Program on This Computer (stdio)"
+msgstr "Ένα πρόγραμμα σε αυτόν τον υπολογιστή (stdio)"
+
+#: src/widgets/mcp_servers.py
+msgid "An Address (HTTP)"
+msgstr "Μια διεύθυνση (HTTP)"
+
+#: src/flatpak.py
+msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
+msgstr "Στο Flatpak, το Tureen φτάνει σε διακομιστές MCP μόνο μέσω HTTP: ένας διακομιστής που ξεκινά μέσω stdio θα εκτελούνταν έξω από το sandbox."
+
+#: src/widgets/mcp_servers.py
+msgid "Connected"
+msgstr "Συνδεδεμένος"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Failed: {0}"
+msgstr "Απέτυχε: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Not started"
+msgstr "Δεν ξεκίνησε"
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: Tureen cannot read its definition."
+msgstr "Παραλείφθηκε: το Tureen δεν μπορεί να διαβάσει τον ορισμό του."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its input schema is not one Tureen can use."
+msgstr "Παραλείφθηκε: το σχήμα εισόδου του δεν είναι κάποιο που μπορεί να χρησιμοποιήσει το Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its name is another tool’s."
+msgstr "Παραλείφθηκε: το όνομά του ανήκει σε άλλο εργαλείο."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools to look at: {0}"
+msgstr "Εργαλεία προς έλεγχο: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: test the server, then save it, to accept its tools."
+msgstr "Δεν έχει γίνει ακόμη αποδεκτό κανένα εργαλείο: δοκιμάστε τον διακομιστή και μετά αποθηκεύστε τον για να αποδεχτείτε τα εργαλεία του."
+
+#: src/widgets/mcp_servers.py
+msgid "The server offers no tools."
+msgstr "Ο διακομιστής δεν προσφέρει εργαλεία."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Server"
+msgstr "Προσθήκη διακομιστή"
+
+#: src/widgets/mcp_servers.py src/mcp_import.py
+msgid "Off: the Flatpak does not start servers over stdio."
+msgstr "Ανενεργό: το Flatpak δεν ξεκινά διακομιστές μέσω stdio."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a list of servers."
+msgstr "Αυτό το αρχείο είναι μεγαλύτερο από {0} KiB: δεν μπορεί να είναι λίστα διακομιστών."
+
+#: src/mcp_import.py
+msgid "This file lists no MCP servers: Tureen reads mcpServers (Claude Desktop, Claude Code), servers (VS Code) and extensions (goose)."
+msgstr "Αυτό το αρχείο δεν περιέχει διακομιστές MCP: το Tureen διαβάζει mcpServers (Claude Desktop, Claude Code), servers (VS Code) και extensions (goose)."
+
+#: src/mcp_import.py
+msgid "This entry is not a server’s settings."
+msgstr "Αυτή η καταχώριση δεν είναι ρυθμίσεις διακομιστή."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Imported as {0}: its own name is taken, or is not one Tureen can use."
+msgstr "Εισήχθη ως {0}: το δικό του όνομα είναι πιασμένο ή δεν είναι όνομα που μπορεί να χρησιμοποιήσει το Tureen."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is neither JSON nor YAML as goose writes it: line {0}."
+msgstr "Αυτό το αρχείο δεν είναι ούτε JSON ούτε YAML όπως το γράφει το goose: γραμμή {0}."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its {0} could not be read."
+msgstr "Το πεδίο του {0} δεν ήταν δυνατό να διαβαστεί."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "{0} names a variable of the program that wrote this file, which Tureen does not fill: edit it before turning the server on."
+msgstr "Το {0} ονομάζει μια μεταβλητή του προγράμματος που έγραψε αυτό το αρχείο, την οποία το Tureen δεν συμπληρώνει: επεξεργαστείτε το πριν ενεργοποιήσετε τον διακομιστή."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The secret value of {0} was not in the file: enter it in the server’s editor."
+msgstr "Η μυστική τιμή του {0} δεν ήταν στο αρχείο: εισαγάγετέ την στον επεξεργαστή του διακομιστή."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "VS Code asks for the value of {0} as the server starts; Tureen cannot, so it was left out: enter it in the server’s editor."
+msgstr "Το VS Code ζητά την τιμή του {0} κατά την εκκίνηση του διακομιστή· το Tureen δεν μπορεί, οπότε παραλείφθηκε: εισαγάγετέ την στον επεξεργαστή του διακομιστή."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The value of {0} names a variable of the program that wrote this file, which Tureen does not fill, so it was left out: enter it in the server’s editor."
+msgstr "Η τιμή του {0} ονομάζει μια μεταβλητή του προγράμματος που έγραψε αυτό το αρχείο, την οποία το Tureen δεν συμπληρώνει, οπότε παραλείφθηκε: εισαγάγετέ την στον επεξεργαστή του διακομιστή."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Not read, as Tureen has no such setting: {0}."
+msgstr "Δεν διαβάστηκε, καθώς το Tureen δεν έχει τέτοια ρύθμιση: {0}."
+
+#: src/mcp_import.py
+msgid "It uses HTTP with server-sent events, an older transport Tureen does not speak; it is kept as an HTTP server: test it before turning it on."
+msgstr "Χρησιμοποιεί HTTP με συμβάντα που στέλνει ο διακομιστής, μια παλαιότερη μεταφορά που το Tureen δεν μιλά· κρατιέται ως διακομιστής HTTP: δοκιμάστε τον πριν τον ενεργοποιήσετε."
+
+#: src/mcp_import.py
+msgid "It has neither a command nor an address."
+msgstr "Δεν έχει ούτε εντολή ούτε διεύθυνση."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its type {0} is not one Tureen can use."
+msgstr "Ο τύπος του {0} δεν είναι κάποιος που μπορεί να χρησιμοποιήσει το Tureen."
+
+#: src/mcp_import.py
+msgid "This is one of goose’s own extensions, which only goose runs."
+msgstr "Αυτή είναι μία από τις δικές επεκτάσεις του goose, που μόνο το goose εκτελεί."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "goose keeps {0} in its own keyring, so the file does not hold it: enter it in the server’s editor."
+msgstr "Το goose κρατά το {0} στη δική του κλειδοθήκη, οπότε το αρχείο δεν το περιέχει: εισαγάγετέ το στον επεξεργαστή του διακομιστή."
+
+#: src/widgets/mcp_servers.py
+msgid "Import Servers"
+msgstr "Εισαγωγή διακομιστών"
+
+#: src/widgets/mcp_servers.py
+msgid "Export Servers"
+msgstr "Εξαγωγή διακομιστών"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Servers imported: {0}"
+msgstr "Διακομιστές που εισήχθησαν: {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{0} was not imported: {1}"
+msgstr "Το {0} δεν εισήχθη: {1}"
+
+#: src/widgets/mcp_servers.py
+msgid "Servers exported, their secret values left out."
+msgstr "Οι διακομιστές εξήχθησαν, χωρίς τις μυστικές τιμές τους."
+
+#: src/widgets/mcp_servers.py
+msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
+msgstr "Κάθε διακομιστής φτάνει ανενεργός, χωρίς αποδεκτά εργαλεία: δοκιμάστε τον και μετά αποθηκεύστε τον για να αποδεχτείτε τα εργαλεία του."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Import {0}"
+msgstr "Εισαγωγή {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Looks like a secret: kept in the keyring and never shown again. Off, it is kept as plain text."
+msgstr "Μοιάζει με μυστικό: φυλάσσεται στην κλειδοθήκη και δεν εμφανίζεται ξανά. Ανενεργό, κρατιέται ως απλό κείμενο."
+
+#: src/widgets/mcp_servers.py
+msgid "Cannot Be Imported"
+msgstr "Δεν μπορούν να εισαχθούν"
+
+#: src/widgets/mcp_servers.py
+msgid "Show Log"
+msgstr "Εμφάνιση αρχείου καταγραφής"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Use {0}"
+msgstr "Χρήση {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Log of {0}"
+msgstr "Αρχείο καταγραφής του {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "The server has written nothing on its standard error yet."
+msgstr "Ο διακομιστής δεν έχει γράψει ακόμη τίποτα στην τυπική έξοδο σφαλμάτων."
+
+#: src/widgets/mcp_servers.py
+msgid "Only the end of the log is shown."
+msgstr "Εμφανίζεται μόνο το τέλος του αρχείου καταγραφής."
+
+#: src/widgets/mcp_servers.py
+msgid "Kept in the keyring"
+msgstr "Φυλάσσεται στη κλειδοθήκη"
+
+#: src/widgets/mcp_servers.py
+msgid "Secret"
+msgstr "Μυστικό"
+
+#: src/widgets/mcp_servers.py
+msgid "Started As"
+msgstr "Εκκίνηση ως"
+
+#: src/widgets/mcp_servers.py
+msgid "Command"
+msgstr "Εντολή"
+
+#: src/widgets/mcp_servers.py
+msgid "Arguments, separated by spaces"
+msgstr "Ορίσματα, χωρισμένα με κενά"
+
+#: src/widgets/mcp_servers.py
+msgid "Working Folder"
+msgstr "Φάκελος εργασίας"
+
+#: src/widgets/mcp_servers.py
+msgid "Add Environment Value"
+msgstr "Προσθήκη τιμής περιβάλλοντος"
+
+#: src/widgets/mcp_servers.py
+msgid "Environment"
+msgstr "Περιβάλλον"
+
+#: src/widgets/mcp_servers.py
+msgid "Only these values and a few of Tureen’s own, such as PATH and HOME, reach the server."
+msgstr "Μόνο αυτές οι τιμές και λίγες του ίδιου του Tureen, όπως PATH και HOME, φτάνουν στον διακομιστή."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Header"
+msgstr "Προσθήκη κεφαλίδας"
+
+#: src/widgets/mcp_servers.py
+msgid "Headers"
+msgstr "Κεφαλίδες"
+
+#: src/widgets/mcp_servers.py
+msgid "For each call of this server’s tools, unless a tool has a level of its own."
+msgstr "Για κάθε κλήση των εργαλείων αυτού του διακομιστή, εκτός αν ένα εργαλείο έχει δικό του επίπεδο."
+
+#: src/widgets/mcp_servers.py
+msgid "Required"
+msgstr "Απαιτείται"
+
+#: src/widgets/mcp_servers.py
+msgid "A run that uses this server fails when it does not start."
+msgstr "Μια εκτέλεση που χρησιμοποιεί αυτόν τον διακομιστή αποτυγχάνει όταν αυτός δεν ξεκινά."
+
+#: src/widgets/mcp_servers.py
+msgid "Let an Agent’s Model Answer Its Questions"
+msgstr "Το μοντέλο ενός πράκτορα να απαντά στις ερωτήσεις του"
+
+#: src/widgets/mcp_servers.py
+msgid "In an agent run with nobody there, the run’s model may answer what this server asks. Off, the question waits for you."
+msgstr "Σε μια εκτέλεση πράκτορα χωρίς κανέναν παρόντα, το μοντέλο της εκτέλεσης μπορεί να απαντά σε ό,τι ρωτά αυτός ο διακομιστής. Όταν είναι ανενεργό, η ερώτηση σας περιμένει."
+
+#: src/widgets/mcp_servers.py
+msgid "Time to Start (seconds; empty for the default)"
+msgstr "Χρόνος εκκίνησης (δευτερόλεπτα· κενό για την προεπιλογή)"
+
+#: src/widgets/mcp_servers.py
+msgid "Time for a Call (seconds; empty for the default)"
+msgstr "Χρόνος για μια κλήση (δευτερόλεπτα· κενό για την προεπιλογή)"
+
+#: src/widgets/mcp_servers.py
+msgid "Test"
+msgstr "Δοκιμή"
+
+#: src/widgets/mcp_servers.py
+msgid "Starts the server as the form has it, without saving it, lists its tools, and ends it."
+msgstr "Ξεκινά τον διακομιστή όπως τον ορίζει η φόρμα, χωρίς να τον αποθηκεύσει, απαριθμεί τα εργαλεία του και τον τερματίζει."
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Server"
+msgstr "Αφαίρεση διακομιστή"
+
+#: src/widgets/mcp_servers.py
+msgid "Its rules, its tools and its secret values are removed with it."
+msgstr "Οι κανόνες, τα εργαλεία και οι μυστικές τιμές του αφαιρούνται μαζί του."
+
+#: src/widgets/mcp_servers.py
+msgid "The arguments could not be read: a quotation mark is not closed."
+msgstr "Δεν ήταν δυνατή η ανάγνωση των ορισμάτων: ένα εισαγωγικό δεν έχει κλείσει."
+
+#: src/widgets/mcp_servers.py
+msgid "Starting the server…"
+msgstr "Εκκίνηση του διακομιστή…"
+
+#: src/widgets/mcp_servers.py
+msgid "Reading its tools…"
+msgstr "Ανάγνωση των εργαλείων του…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools found: {0}. Saving the server accepts them."
+msgstr "Εργαλεία που βρέθηκαν: {0}. Η αποθήκευση του διακομιστή τα αποδέχεται."
+
+#: src/widgets/mcp_servers.py
+msgid "The server started and offers no tools."
+msgstr "Ο διακομιστής ξεκίνησε και δεν προσφέρει εργαλεία."
+
+#: src/widgets/mcp_servers.py
+msgid "The test was cancelled, and the server ended."
+msgstr "Η δοκιμή ακυρώθηκε και ο διακομιστής τερματίστηκε."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server could not be reached: {0}"
+msgstr "Δεν ήταν δυνατή η πρόσβαση στον διακομιστή: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Its Rules and Tools?"
+msgstr "Αφαίρεση των κανόνων και των εργαλείων του;"
+
+#: src/widgets/mcp_servers.py
+msgid "The command, arguments or address changed, so this is another program: the rules made for this server and the tools accepted of it are removed when it is saved."
+msgstr "Η εντολή, τα ορίσματα ή η διεύθυνση άλλαξαν, άρα πρόκειται για άλλο πρόγραμμα: οι κανόνες που δημιουργήθηκαν για αυτόν τον διακομιστή και τα αποδεκτά εργαλεία του αφαιρούνται κατά την αποθήκευση."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Remove {0}?"
+msgstr "Αφαίρεση του {0};"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Accept All ({0})"
+msgstr "Αποδοχή όλων ({0})"
+
+#: src/widgets/mcp_servers.py
+msgid "New and changed tools stay off until you turn them on, which accepts them."
+msgstr "Τα νέα και τα αλλαγμένα εργαλεία μένουν ανενεργά μέχρι να τα ενεργοποιήσετε, κάτι που τα αποδέχεται."
+
+#: src/widgets/mcp_servers.py
+msgid "New: not yet accepted."
+msgstr "Νέο: δεν έχει γίνει ακόμη αποδεκτό."
+
+#: src/widgets/mcp_servers.py
+msgid "Changed since it was accepted."
+msgstr "Άλλαξε από τότε που έγινε αποδεκτό."
+
+#: src/widgets/mcp_servers.py
+msgid "The Server’s Level"
+msgstr "Το επίπεδο του διακομιστή"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "When to ask for {0}"
+msgstr "Πότε να γίνεται ερώτηση για το {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Accepted"
+msgstr "Αποδεκτό"
+
+#: src/widgets/mcp_servers.py
+msgid "Now"
+msgstr "Τώρα"
+
 #: src/widgets/mcp_clients.py
 msgid "No token yet: one is made when HTTP is switched on."
 msgstr "Δεν υπάρχει ακόμη διακριτικό: δημιουργείται όταν ενεργοποιείται το HTTP."
@@ -8044,6 +8714,346 @@ msgstr "{field}: η μεταβλητή {name} χρησιμοποιείται ε�
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: μια άλλη συνταγή ονομάζεται {name}."
 
+#: src/engine/servers.py
+msgid "This server was removed."
+msgstr "Αυτός ο διακομιστής αφαιρέθηκε."
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
+msgstr "Μόνο η υπηρεσία παρασκηνίου του Tureen ξεκινά διακομιστές MCP· αυτός δεν ξεκίνησε."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "Testing the server {name}"
+msgstr "Δοκιμή του διακομιστή {name}"
+
+#: src/engine/servers.py
+msgid "That test is no longer known; test the server again."
+msgstr "Αυτή η δοκιμή δεν είναι πλέον γνωστή· δοκιμάστε ξανά τον διακομιστή."
+
+#: src/engine/servers.py
+msgid "The server was tested as another program; test it again to accept its tools."
+msgstr "Ο διακομιστής δοκιμάστηκε ως άλλο πρόγραμμα· δοκιμάστε τον ξανά για να αποδεχτείτε τα εργαλεία του."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "No secret is kept for {name}; enter its value."
+msgstr "Δεν φυλάσσεται μυστικό για το {name}· εισαγάγετε την τιμή του."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
+msgstr "Το μυστικό {name} φυλάσσεται για τον διακομιστή όπως αποθηκεύτηκε, όχι για άλλη εντολή ή διεύθυνση· εισαγάγετε την τιμή του για να δοκιμάσετε αυτόν."
+
+#: src/engine/servers.py
+msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Δεν ήταν δυνατή η φύλαξη των μυστικών τιμών του διακομιστή στην κλειδοθήκη. Ξεκλειδώστε την κλειδοθήκη και δοκιμάστε ξανά."
+
+#: src/engine/servers.py
+msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Δεν ήταν δυνατή η αφαίρεση των μυστικών τιμών του διακομιστή από την κλειδοθήκη. Ξεκλειδώστε την κλειδοθήκη και δοκιμάστε ξανά."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s name may hold letters and digits, with single hyphens or underscores between them, up to {count} characters."
+msgstr "Το όνομα ενός διακομιστή μπορεί να έχει γράμματα και ψηφία, με μεμονωμένες παύλες ή κάτω παύλες ανάμεσά τους, έως {count} χαρακτήρες."
+
+#: src/mcp_servers.py
+msgid "The name tureen is Tureen’s own; choose another name for this server."
+msgstr "Το όνομα tureen ανήκει στο ίδιο το Tureen· επιλέξτε άλλο όνομα για αυτόν τον διακομιστή."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for an environment value."
+msgstr "Το {name} δεν είναι έγκυρο όνομα για τιμή περιβάλλοντος."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for a header."
+msgstr "Το {name} δεν είναι έγκυρο όνομα για κεφαλίδα."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of {name} is text, or marked secret."
+msgstr "Η τιμή του {name} είναι κείμενο ή σημειωμένη ως μυστική."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of the header {name} is on one line."
+msgstr "Η τιμή της κεφαλίδας {name} είναι σε μία γραμμή."
+
+#: src/mcp_servers.py
+msgid "A server is started over stdio or reached over HTTP."
+msgstr "Ένας διακομιστής ξεκινά μέσω stdio ή προσεγγίζεται μέσω HTTP."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio has a command, arguments, a working folder and environment values; one reached over HTTP has an address and headers."
+msgstr "Ένας διακομιστής που ξεκινά μέσω stdio έχει εντολή, ορίσματα, φάκελο εργασίας και τιμές περιβάλλοντος· ένας που προσεγγίζεται μέσω HTTP έχει διεύθυνση και κεφαλίδες."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio needs a command."
+msgstr "Ένας διακομιστής που ξεκινά μέσω stdio χρειάζεται εντολή."
+
+#: src/mcp_servers.py
+msgid "A server reached over HTTP needs an address that begins with http:// or https://."
+msgstr "Ένας διακομιστής που προσεγγίζεται μέσω HTTP χρειάζεται διεύθυνση που αρχίζει με http:// ή https://."
+
+#: src/mcp_servers.py
+msgid "An address holds no control characters, and a port it names is a number from 1 to 65535."
+msgstr "Μια διεύθυνση δεν περιέχει χαρακτήρες ελέγχου, και η θύρα που ορίζει είναι αριθμός από 1 έως 65535."
+
+#: src/mcp_servers.py
+msgid "Each argument is text."
+msgstr "Κάθε όρισμα είναι κείμενο."
+
+#: src/mcp_servers.py
+msgid "The working folder is a full path, beginning with /."
+msgstr "Ο φάκελος εργασίας είναι πλήρης διαδρομή, που αρχίζει με /."
+
+#: src/mcp_servers.py
+msgid "The trust level is one of ask, ask_writes and never_ask."
+msgstr "Το επίπεδο εμπιστοσύνης είναι ask, ask_writes ή never_ask."
+
+#: src/mcp_servers.py
+msgid "A time limit is a number of seconds above 0."
+msgstr "Ένα χρονικό όριο είναι αριθμός δευτερολέπτων πάνω από 0."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "Another server is already named {name}."
+msgstr "Άλλος διακομιστής ονομάζεται ήδη {name}."
+
+#: src/mcp_servers.py
+msgid "Another server already has this name."
+msgstr "Άλλος διακομιστής έχει ήδη αυτό το όνομα."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} changes which program a server runs, so a server may not be given it."
+msgstr "Το {name} αλλάζει το πρόγραμμα που εκτελεί ένας διακομιστής, οπότε δεν μπορεί να δοθεί σε διακομιστή."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "signal {number}"
+msgstr "σήμα {number}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "exit status {code}"
+msgstr "κωδικός εξόδου {code}"
+
+#: src/mcp/client.py
+msgid "did not end"
+msgstr "δεν τερματίστηκε"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret value {value} of the server {name} could not be read; the server was not started."
+msgstr "Η κλειδοθήκη είναι κλειδωμένη ή μη προσβάσιμη, οπότε η μυστική τιμή {value} του διακομιστή {name} δεν διαβάστηκε· ο διακομιστής δεν ξεκίνησε."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The secret value {value} of the server {name} is not in the keyring; the server was not started."
+msgstr "Η μυστική τιμή {value} του διακομιστή {name} δεν βρίσκεται στην κλειδοθήκη· ο διακομιστής δεν ξεκίνησε."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The command {command} was not found. The PATH searched was {path}."
+msgstr "Η εντολή {command} δεν βρέθηκε. Το PATH που αναζητήθηκε ήταν {path}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} could not be started: {reason}"
+msgstr "Ο διακομιστής {name} δεν ήταν δυνατό να ξεκινήσει: {reason}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
+msgstr "Ο διακομιστής {name} έγραψε μόνο γραμμές που δεν είναι μηνύματα JSON-RPC και δεν ολοκλήρωσε την εκκίνηση μέσα σε {seconds} δευτερόλεπτα."
+
+#: src/tools/finding.py
+msgid "Find Tools"
+msgstr "Εύρεση εργαλείων"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."
+msgstr "Επιλεγμένα εργαλεία εξωτερικών διακομιστών: {0}. Με περισσότερα από {1}, δεν στέλνονται όλα στο μοντέλο: αναζητά ανάμεσά τους όσα χρειάζεται."
+
+#: src/tools/starting.py
+msgid "Go On Without Its Tools"
+msgstr "Συνέχεια χωρίς τα εργαλεία του"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "Try Again With {0} Seconds"
+msgstr "Νέα προσπάθεια με {0} δευτερόλεπτα"
+
+#: src/tools/starting.py
+msgid "It was not tried again."
+msgstr "Δεν έγινε νέα προσπάθεια."
+
+#: src/tools/starting.py
+msgid "The start was cancelled."
+msgstr "Η εκκίνηση ακυρώθηκε."
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} did not start, so its tools are left out of this run: {1}"
+msgstr "Ο διακομιστής MCP {0} δεν ξεκίνησε, οπότε τα εργαλεία του μένουν εκτός αυτής της εκτέλεσης: {1}"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} is required, and it did not start: {1}"
+msgstr "Ο διακομιστής MCP {0} απαιτείται και δεν ξεκίνησε: {1}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not finish starting within {seconds} seconds."
+msgstr "Ο διακομιστής {name} δεν ολοκλήρωσε την εκκίνηση μέσα σε {seconds} δευτερόλεπτα."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not answer {method} within {seconds} seconds."
+msgstr "Ο διακομιστής {name} δεν απάντησε στο {method} μέσα σε {seconds} δευτερόλεπτα."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The connection to the server {name} was closed."
+msgstr "Η σύνδεση με τον διακομιστή {name} έκλεισε."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} closed its output and stopped answering."
+msgstr "Ο διακομιστής {name} έκλεισε την έξοδό του και σταμάτησε να απαντά."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended before it finished starting ({status})."
+msgstr "Ο διακομιστής {name} τερματίστηκε πριν ολοκληρώσει την εκκίνηση ({status})."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
+msgstr "Ο διακομιστής {name} τερματίστηκε απροσδόκητα ({status})· οι κλήσεις του σε αναμονή απέτυχαν."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} refused to start the connection: {message}"
+msgstr "Ο διακομιστής {name} αρνήθηκε να ανοίξει τη σύνδεση: {message}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} speaks only protocol revisions Tureen does not: {revisions}."
+msgstr "Ο διακομιστής {name} μιλά μόνο αναθεωρήσεις του πρωτοκόλλου που το Tureen δεν μιλά: {revisions}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered with the protocol revision {revision}, which Tureen does not speak."
+msgstr "Ο διακομιστής {name} απάντησε με την αναθεώρηση πρωτοκόλλου {revision}, που το Tureen δεν μιλά."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered {method} with a result Tureen does not take."
+msgstr "Ο διακομιστής {name} απάντησε στο {method} με αποτέλεσμα που το Tureen δεν δέχεται."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} is larger than {size} KiB; it was not taken."
+msgstr "Η λίστα εργαλείων του διακομιστή {name} ξεπερνά τα {size} KiB· δεν έγινε δεκτή."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
+msgstr "Η λίστα εργαλείων του διακομιστή {name} έχει περισσότερες από {count} σελίδες· δεν έγινε δεκτή."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The request {method} to the server {name} was cancelled."
+msgstr "Το αίτημα {method} προς τον διακομιστή {name} ακυρώθηκε."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The value of the header {header} of the server {name} cannot be sent in a header; the server was not connected."
+msgstr "Η τιμή της κεφαλίδας {header} του διακομιστή {name} δεν μπορεί να σταλεί σε κεφαλίδα· ο διακομιστής δεν συνδέθηκε."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret header {header} of the server {name} could not be read; the server was not connected."
+msgstr "Η κλειδοθήκη είναι κλειδωμένη ή μη προσβάσιμη, οπότε η μυστική κεφαλίδα {header} του διακομιστή {name} δεν διαβάστηκε· ο διακομιστής δεν συνδέθηκε."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The secret header {header} of the server {name} is not in the keyring; the server was not connected."
+msgstr "Η μυστική κεφαλίδα {header} του διακομιστή {name} δεν βρίσκεται στην κλειδοθήκη· ο διακομιστής δεν συνδέθηκε."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session, and a new one could not be started."
+msgstr "Ο διακομιστής {name} ξέχασε τη συνεδρία του και δεν ήταν δυνατό να ξεκινήσει νέα."
+
+#: src/mcp/client_http.py
+msgid "no answer in time"
+msgstr "καμία απάντηση εγκαίρως"
+
+#: src/mcp/client_http.py
+msgid "a header could not be sent"
+msgstr "μια κεφαλίδα δεν μπόρεσε να σταλεί"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} did not answer at {address}: {reason}."
+msgstr "Ο διακομιστής {name} δεν απάντησε στη διεύθυνση {address}: {reason}."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
+msgstr "Ο διακομιστής {name} ζητά σύνδεση λογαριασμού (OAuth), κάτι που το Tureen δεν κάνει ακόμη."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
+msgstr "Ο διακομιστής {name} αρνήθηκε τη σύνδεση (HTTP 401): το διακριτικό του λείπει ή είναι λάθος."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused access (HTTP 403): its token is wrong or does not allow this."
+msgstr "Ο διακομιστής {name} αρνήθηκε την πρόσβαση (HTTP 403): το διακριτικό του είναι λάθος ή δεν το επιτρέπει."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "Nothing was found at the address {address} of the server {name} (HTTP 404)."
+msgstr "Δεν βρέθηκε τίποτα στη διεύθυνση {address} του διακομιστή {name} (HTTP 404)."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The answer of the server {name} to {method} dropped before it was complete."
+msgstr "Η απάντηση του διακομιστή {name} στο {method} διακόπηκε πριν ολοκληρωθεί."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} sent an answer larger than {size} MiB; it was not taken."
+msgstr "Ο διακομιστής {name} έστειλε απάντηση μεγαλύτερη από {size} MiB· δεν έγινε δεκτή."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The address of the server {name} cannot be used: it holds a control character, or a port that is not a number from 1 to 65535."
+msgstr "Η διεύθυνση του διακομιστή {name} δεν μπορεί να χρησιμοποιηθεί: περιέχει χαρακτήρα ελέγχου ή θύρα που δεν είναι αριθμός από 1 έως 65535."
+
+#: src/mcp/client_http.py
+msgid "the address holds a character an address cannot"
+msgstr "η διεύθυνση περιέχει χαρακτήρα που δεν μπορεί να έχει μια διεύθυνση"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session again."
+msgstr "Ο διακομιστής {name} ξέχασε ξανά τη συνεδρία του."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} redirected to {address} (HTTP {status}), and Tureen does not follow redirects."
+msgstr "Ο διακομιστής {name} ανακατεύθυνε στο {address} (HTTP {status}), και το Tureen δεν ακολουθεί ανακατευθύνσεις."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Δεν υπάρχει τέτοια συνταγή."
@@ -8311,16 +9321,16 @@ msgid "The role {0} has no model. Choose one here, or the run asks for one when 
 msgstr "Ο ρόλος {0} δεν έχει μοντέλο. Επιλέξτε ένα εδώ, αλλιώς η εκτέλεση θα ζητήσει ένα όταν το χρειαστεί."
 
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not JSON."
 msgstr "Αυτό το αρχείο δεν είναι JSON."
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 #, python-brace-format
 msgid "This file is not JSON: line {0}, column {1}."
 msgstr "Αυτό το αρχείο δεν είναι JSON: γραμμή {0}, στήλη {1}."
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not text in UTF-8."
 msgstr "Αυτό το αρχείο δεν είναι κείμενο σε UTF-8."
 
@@ -8403,6 +9413,11 @@ msgstr "Αυτή η συνταγή άλλαξε από τότε που εμφα�
 #, python-brace-format
 msgid "This recipe needs tools that are switched off: {0}"
 msgstr "Αυτή η συνταγή χρειάζεται εργαλεία που είναι απενεργοποιημένα: {0}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are not available: {0}"
+msgstr "Αυτή η συνταγή χρειάζεται εργαλεία που δεν είναι διαθέσιμα: {0}"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

@@ -1,0 +1,529 @@
+"""The outside MCP servers Tureen may use (step 6): each server's row (`mcp_servers`), the user's switch and trust level
+for each of its tools (`mcp_server_tools`), and its tool list as last read, with the fingerprint the user accepted
+for each tool (`mcp_server_tool_list`).
+
+Version 23 adds to the server's row whether it is required (a run fails when it does not start) and whether the
+agent's model may answer its questions (off), and makes the tool list's table. Nothing wrote the server tables before
+it, so a row there before is taken as it is, with both off. Version 24 gives each tool in the list the part of the name
+it is registered under (`registered`, see below). Version 25 keeps the definition the user accepted beside its
+fingerprint (`accepted_definition`), so that what changed since can be shown; a tool accepted before has the one kept
+as its own when it is still what was accepted.
+
+**Registered names.** A tool is registered as `server__part` (`tools.mcp`). Its part is given when the tool is first
+kept in the list and stays with it while its row lives, so a tool listed later never takes an earlier one's name:
+the tool's own name, each character outside `[A-Za-z0-9_-]` written `_`, cut to fit 64 in all, and made unique within
+the server by a number at its end (`_2`, `_3`, ...); of the tools first kept together, those whose own name needs no
+change are given theirs first. A part goes with its row (the tool no longer listed, S21, the server removed), and only
+then may another tool be given it. Renaming the server keeps every part that still fits the new prefix; one too long
+for it is given another, as a new tool would be.
+
+A server's name is the prefix of its tools' names (`server__tool`, at most 64 characters in all): letters and digits,
+with single hyphens or underscores between them, never `tureen`, and no other server's, case aside. A secret
+environment value or header is `{"secret": true}` in its row; its value is in the keyring (`credentials`), never here. An
+environment value that changes which program runs (`DENIED`: `LD_PRELOAD`, `PYTHONPATH` and their like) is refused;
+`PATH` is not.
+Changing a server's command, arguments or address makes it another program (S21): its rules, its tools' rows and its
+tool list with the accepted fingerprints are removed, and its protocol form is forgotten, in the same transaction.
+
+A tool in the list is new while the user has accepted none of it, and changed while what was read differs from what
+was accepted. Accepting a tool leaves its switch as the user set it: a tool switched off stays off, and one with no
+switch of its own is on once accepted. Turning a tool on accepts it (decision 3), which is the engine's to do.
+
+**In the Flatpak** (CF4) no server is started over stdio (`flatpak`). Callers write on the writer thread. A rule
+removed with a server is told through the settings store, as `rule_store` tells its own.
+"""
+import copy
+import json
+import posixpath
+import re
+import sqlite3
+import time
+import uuid
+from gettext import gettext as _
+from typing import Iterable, Optional
+from urllib.parse import urlsplit
+
+from .mcp_import import NAME_LENGTH, RESERVED
+from .settings_store import SET_BY, SettingsChange
+from .store_common import Repository
+
+TRANSPORTS = ('stdio', 'http')
+TRUST = ('ask', 'ask_writes', 'never_ask')
+# A name: letters and digits, with single hyphens or underscores between them, so that `__` in `server__tool` is
+# always the join. At most 32 characters, which leaves the tool's part 30 of the 64 a provider takes.
+NAME = re.compile(r'[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*')
+SECRET = {'secret': True}
+# The environment values a stdio server's row may not set, since each changes which program runs, or what it loads
+# into itself, rather than what the server does (C19). From goose (block/goose v1.1.0,
+# crates/goose/src/agents/extension.rs, `DISALLOWED_KEYS`), its names for Linux and macOS: the dynamic linker's, and
+# Python's, Node's, Ruby's, Java's and Go's. Its `PATH` is left out: decision 7 lets a row set it. Its Windows names
+# (`PATHEXT`, `SystemRoot`, `windir`, `APPINIT_DLLS`, `SESSIONNAME`, `ComSpec`, `TEMP`, `TMP`, `LOCALAPPDATA`,
+# `USERPROFILE`, `HOMEDRIVE`, `HOMEPATH`) name nothing that changes a program here and are left out too.
+DENIED_GOOSE = ('LD_LIBRARY_PATH', 'LD_PRELOAD', 'LD_AUDIT', 'LD_DEBUG', 'LD_BIND_NOW', 'LD_ASSUME_KERNEL',
+                'DYLD_LIBRARY_PATH', 'DYLD_INSERT_LIBRARIES', 'DYLD_FRAMEWORK_PATH',
+                'PYTHONPATH', 'PYTHONHOME', 'NODE_OPTIONS', 'RUBYOPT', 'GEM_PATH', 'GEM_HOME', 'CLASSPATH',
+                'GO111MODULE', 'GOROOT')
+# Added here, of the same kind: a script every non-interactive bash or sh runs first (`BASH_ENV`, `ENV`); Python's
+# startup code beside its path (`PYTHONSTARTUP` runs only interactively, `PYTHONUSERBASE` adds a folder of modules);
+# Node's and Perl's folders of modules and Perl's options; the options every Java program reads; glibc's character
+# conversion modules, which it loads as code.
+DENIED_HERE = ('BASH_ENV', 'ENV', 'PYTHONUSERBASE', 'NODE_PATH', 'PERL5LIB', 'PERL5OPT', 'PERLLIB',
+               'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'GCONV_PATH')
+DENIED = frozenset(DENIED_GOOSE + DENIED_HERE)
+ENVIRONMENT_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
+HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
+# What a server's row holds that a caller gives, and those of them that belong to one transport alone.
+FIELDS = ('name', 'transport', 'command', 'arguments', 'working_folder', 'environment', 'url', 'headers', 'is_enabled',
+          'is_required', 'model_answers', 'trust', 'start_seconds', 'call_seconds')
+STDIO_ONLY = ('command', 'arguments', 'working_folder', 'environment')
+HTTP_ONLY = ('url', 'headers')
+FLAGS = ('is_enabled', 'is_required', 'model_answers')
+DEFAULTS: dict = {'command': None, 'arguments': [], 'working_folder': None, 'environment': {}, 'url': None, 'headers': {},
+            'is_enabled': True, 'is_required': False, 'model_answers': False, 'trust': 'ask', 'start_seconds': None,
+            'call_seconds': None}
+# A change of these makes the server another program (S21).
+PROGRAM = ('command', 'arguments', 'url')
+
+TOOL_LIST = '''CREATE TABLE mcp_server_tool_list(
+    server_id TEXT NOT NULL REFERENCES mcp_servers(id) ON DELETE CASCADE,
+    tool TEXT NOT NULL,
+    definition TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    accepted TEXT,
+    left_out TEXT,
+    read_at REAL NOT NULL,
+    accepted_at REAL,
+    PRIMARY KEY(server_id, tool)) WITHOUT ROWID'''
+MIGRATION = ('ALTER TABLE mcp_servers ADD COLUMN is_required INTEGER NOT NULL DEFAULT 0',
+             'ALTER TABLE mcp_servers ADD COLUMN model_answers INTEGER NOT NULL DEFAULT 0',
+             TOOL_LIST)
+
+
+def migrate_mcp_servers(conn, progress=None):
+    """Version 23: whether a server is required and whether the model may answer it, and each server's tool list."""
+    for statement in MIGRATION:
+        conn.execute(statement)
+
+
+# Version 24: the part of its registered name each tool keeps, unique within its server.
+REGISTERED = ('ALTER TABLE mcp_server_tool_list ADD COLUMN registered TEXT',
+              'CREATE UNIQUE INDEX mcp_server_tool_list_registered ON mcp_server_tool_list(server_id, registered)')
+# A registered name's length at most, and the join of its server's name and its part.
+REGISTERED_LENGTH = 64
+JOIN = '__'
+_OUTSIDE_CHARACTER = re.compile(r'[^A-Za-z0-9_-]')
+
+
+def migrate_tool_names(conn, progress=None):
+    """Version 24: each kept tool's registered name, given as to a list kept for the first time."""
+    for statement in REGISTERED:
+        conn.execute(statement)
+    for server_id, name in conn.execute('SELECT id, name FROM mcp_servers').fetchall():
+        _fit_names(conn, server_id, name)
+
+
+# Version 25: the definition the user accepted, beside its fingerprint.
+ACCEPTED_DEFINITION = ('ALTER TABLE mcp_server_tool_list ADD COLUMN accepted_definition TEXT',
+                       'UPDATE mcp_server_tool_list SET accepted_definition=definition WHERE accepted=fingerprint')
+
+
+def migrate_accepted_definitions(conn, progress=None):
+    """Version 25: the definition each tool was accepted as, where what is kept is still it."""
+    for statement in ACCEPTED_DEFINITION:
+        conn.execute(statement)
+
+
+def outside_part(tool: str) -> str:
+    """A tool's own name as its registered name holds it, before it is cut to fit: each character a tool's name may
+    not have written `_`."""
+    return _OUTSIDE_CHARACTER.sub('_', tool)
+
+
+def _fit_names(conn, server_id: str, server_name: str) -> None:
+    """Give a part to each of a server's kept tools that has none, or one too long for `server_name` (see the
+    module); a part that fits is never changed."""
+    room = REGISTERED_LENGTH - len(server_name) - len(JOIN)
+    rows = conn.execute('SELECT tool, registered FROM mcp_server_tool_list WHERE server_id=? ORDER BY tool',
+                        (server_id,)).fetchall()
+    taken = {part for _tool, part in rows if part is not None and len(part) <= room}
+    wanting = [tool for tool, part in rows if part is None or len(part) > room]
+    wanting.sort(key=lambda tool: (not (outside_part(tool) == tool and len(tool) <= room), tool))
+    for tool in wanting:
+        part = outside_part(tool)[:room] or '_'
+        found, number = part, 2
+        while found in taken:
+            suffix = f'_{number}'
+            found = part[:room - len(suffix)] + suffix
+            number += 1
+        taken.add(found)
+        conn.execute('UPDATE mcp_server_tool_list SET registered=? WHERE server_id=? AND tool=?',
+                     (found, server_id, tool))
+
+
+class ServerRefused(ValueError):
+    """A server that cannot be kept as given: the words say why, `field` names what (a column's name)."""
+
+    def __init__(self, message: str, field: str):
+        super().__init__(message)
+        self.field = field
+
+
+class ServerNotFound(KeyError):
+    """No server of that id."""
+
+
+def _name(name) -> str:
+    if not isinstance(name, str) or len(name) > NAME_LENGTH or not NAME.fullmatch(name):
+        raise ServerRefused(_('A server’s name may hold letters and digits, with single hyphens or underscores '
+                              'between them, up to {count} characters.').format(count=NAME_LENGTH), 'name')
+    if name.lower() == RESERVED:
+        raise ServerRefused(_('The name tureen is Tureen’s own; choose another name for this server.'), 'name')
+    return name
+
+
+def _values(values, field: str, names: re.Pattern) -> dict:
+    """Environment values or headers: each name to its text, or `SECRET`."""
+    if not isinstance(values, dict):
+        raise ServerRefused(f'{field} is an object', field)
+    for name, value in values.items():
+        if not isinstance(name, str) or not names.fullmatch(name):
+            raise ServerRefused((_('{name} is not a valid name for an environment value.') if field == 'environment'
+                                 else _('{name} is not a valid name for a header.')).format(name=name), field)
+        if value != SECRET and not isinstance(value, str) or isinstance(value, str) and '\0' in value:
+            raise ServerRefused(_('The value of {name} is text, or marked secret.').format(name=name), field)
+        if field == 'environment' and name in DENIED:
+            raise ServerRefused(_('{name} changes which program a server runs, so a server may not be given it.')
+                                .format(name=name), field)
+        if field == 'headers' and isinstance(value, str) and ('\r' in value or '\n' in value):
+            raise ServerRefused(_('The value of the header {name} is on one line.').format(name=name), field)
+    return dict(values)
+
+
+def _port_fits(parts) -> bool:
+    try:
+        port = parts.port
+    except ValueError:
+        return False
+    return port is None or 1 <= port <= 65535
+
+
+def check(server: dict) -> dict:
+    """A server's fields as a row keeps them, every one of `FIELDS` filled (`DEFAULTS` for those not given), checked
+    against one another and against the table's own check: ServerRefused, in words, for the first that does not
+    fit. Whether another server has its name is the repository's to say."""
+    unknown = set(server) - set(FIELDS)
+    if unknown:
+        raise ServerRefused(f'No field {sorted(unknown)[0]}', sorted(unknown)[0])
+    made = dict(copy.deepcopy(DEFAULTS), **server)
+    _name(made['name'])
+    transport = made['transport']
+    if transport not in TRANSPORTS:
+        raise ServerRefused(_('A server is started over stdio or reached over HTTP.'), 'transport')
+    others = HTTP_ONLY if transport == 'stdio' else STDIO_ONLY
+    for field in others:
+        if made[field] != DEFAULTS[field]:
+            raise ServerRefused(_('A server started over stdio has a command, arguments, a working folder and '
+                                  'environment values; one reached over HTTP has an address and headers.'), field)
+    if transport == 'stdio':
+        if not isinstance(made['command'], str) or not made['command'].strip() or '\0' in made['command']:
+            raise ServerRefused(_('A server started over stdio needs a command.'), 'command')
+    else:
+        url = made['url']
+        try:
+            parts = urlsplit(url) if isinstance(url, str) and not any(c.isspace() for c in url) else None
+        except ValueError:  # a bracket not closed
+            parts = None
+        if parts is None or parts.scheme not in ('http', 'https') or not parts.hostname:
+            raise ServerRefused(_('A server reached over HTTP needs an address that begins with http:// or '
+                                  'https://.'), 'url')
+        if any(ord(character) < 32 or ord(character) == 127 for character in url) or not _port_fits(parts):
+            raise ServerRefused(_('An address holds no control characters, and a port it names is a number from 1 '
+                                  'to 65535.'), 'url')
+    arguments = made['arguments']
+    if not isinstance(arguments, list) or not all(isinstance(word, str) and '\0' not in word for word in arguments):
+        raise ServerRefused(_('Each argument is text.'), 'arguments')
+    folder = made['working_folder']
+    if folder is not None and (not isinstance(folder, str) or not posixpath.isabs(folder) or '\0' in folder):
+        raise ServerRefused(_('The working folder is a full path, beginning with /.'), 'working_folder')
+    made['environment'] = _values(made['environment'], 'environment', ENVIRONMENT_NAME)
+    made['headers'] = _values(made['headers'], 'headers', HEADER_NAME)
+    for field in FLAGS:
+        if not isinstance(made[field], bool):
+            raise ServerRefused(f'{field} is true or false', field)
+    if made['trust'] not in TRUST:
+        raise ServerRefused(_('The trust level is one of ask, ask_writes and never_ask.'), 'trust')
+    for field in ('start_seconds', 'call_seconds'):
+        seconds = made[field]
+        if seconds is not None and (isinstance(seconds, bool) or not isinstance(seconds, (int, float))
+                                    or not 0 < seconds < float('inf')):
+            raise ServerRefused(_('A time limit is a number of seconds above 0.'), field)
+    return made
+
+
+def secret_names(row: dict, part: str) -> set:
+    """The names of a row's environment values or headers (`part`) whose value is in the keyring."""
+    return {name for name, value in row[part].items() if value == SECRET}
+
+
+def _row(row) -> dict:
+    found = dict(row)
+    for field in ('arguments', 'environment', 'headers'):
+        found[field] = json.loads(found[field])
+    for field in FLAGS:
+        found[field] = bool(found[field])
+    return found
+
+
+def _tool(row) -> dict:
+    found = dict(row)
+    found['definition'] = json.loads(found['definition'])
+    accepted = found.get('accepted_definition')
+    found['accepted_definition'] = json.loads(accepted) if accepted is not None else None
+    found['mark'] = ('new' if found['accepted'] is None else
+                     'changed' if found['accepted'] != found['fingerprint'] else None)
+    return found
+
+
+def _text(value) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+
+
+def _columns(made: dict) -> list:
+    """A checked server's `FIELDS` as the table keeps them."""
+    return [_text(made[field]) if field in ('arguments', 'environment', 'headers') else made[field]
+            for field in FIELDS]
+
+
+class McpServerDatabase(Repository):
+    """The server tables over the shared connections; a rule removed with a server is told through `settings` (a
+    `SettingsDatabase`)."""
+
+    def __init__(self, connections, settings):
+        super().__init__(connections)
+        self.settings = settings
+
+    # Reading.
+
+    def servers(self) -> list:
+        """Every server, by name, case aside."""
+        with self._get_conn() as conn:
+            rows = conn.execute('SELECT * FROM mcp_servers ORDER BY lower(name), name').fetchall()
+        return [_row(row) for row in rows]
+
+    def get(self, server_id: str) -> Optional[dict]:
+        with self._get_conn() as conn:
+            row = conn.execute('SELECT * FROM mcp_servers WHERE id=?', (server_id,)).fetchone()
+        return None if row is None else _row(row)
+
+    def named(self, name: str) -> Optional[dict]:
+        """The server of this name, case aside."""
+        with self._get_conn() as conn:
+            row = conn.execute('SELECT * FROM mcp_servers WHERE lower(name)=lower(?)', (name,)).fetchone()
+        return None if row is None else _row(row)
+
+    def check(self, server: dict, server_id: Optional[str] = None) -> dict:
+        """`check(server)`, and that no server but `server_id` has its name."""
+        made = check(server)
+        holder = self.named(made['name'])
+        if holder is not None and holder['id'] != server_id:
+            raise ServerRefused(_('Another server is already named {name}.').format(name=holder['name']), 'name')
+        return made
+
+    # Writing.
+
+    def add(self, server: dict, server_id: Optional[str] = None, added_by: str = 'preferences',
+            added_ref: Optional[str] = None, at: Optional[float] = None) -> dict:
+        """Keep a new server (`FIELDS`, `DEFAULTS` for those not given), under `server_id` (a new one when None);
+        its row. ServerRefused, in words, for one that does not fit or a name another server has."""
+        if added_by not in SET_BY:
+            raise ValueError(f'Unknown origin {added_by!r}')
+        server_id = server_id or str(uuid.uuid4())
+        at = time.time() if at is None else at
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            made = self.check(server)
+            names = ', '.join(FIELDS)
+            try:
+                conn.execute(f'''INSERT INTO mcp_servers(id, {names}, added_by, added_ref, added_at, updated_at)
+                                 VALUES (?, {', '.join('?' * len(FIELDS))}, ?, ?, ?, ?)''',
+                             (server_id, *_columns(made), added_by, added_ref, at, at))
+            except sqlite3.IntegrityError as exc:
+                raise self._refused(exc) from None
+            row = conn.execute('SELECT * FROM mcp_servers WHERE id=?', (server_id,)).fetchone()
+            conn.commit()
+        return _row(row)
+
+    def update(self, server_id: str, changes: dict, at: Optional[float] = None) -> tuple:
+        """Change what `changes` gives of a server (`FIELDS`); (its row, whether it became another program). When
+        its command, arguments or address change (S21), its rules, its tools' rows and its tool list go, and its
+        protocol form is forgotten, in the same transaction. ServerNotFound for an id no server has; ServerRefused
+        as `add`."""
+        at = time.time() if at is None else at
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            old = conn.execute('SELECT * FROM mcp_servers WHERE id=?', (server_id,)).fetchone()
+            if old is None:
+                raise ServerNotFound(server_id)
+            old = _row(old)
+            made = self.check(dict({field: old[field] for field in FIELDS}, **changes), server_id)
+            reset = any(made[field] != old[field] for field in PROGRAM)
+            assignments = ', '.join(f'{field}=?' for field in FIELDS)
+            try:
+                conn.execute(f'UPDATE mcp_servers SET {assignments}, updated_at=? WHERE id=?',
+                             (*_columns(made), at, server_id))
+            except sqlite3.IntegrityError as exc:
+                raise self._refused(exc) from None
+            rules = self._forget(conn, server_id) if reset else []
+            if made['name'] != old['name']:
+                _fit_names(conn, server_id, made['name'])
+            row = conn.execute('SELECT * FROM mcp_servers WHERE id=?', (server_id,)).fetchone()
+            conn.commit()
+        self._told(rules)
+        return _row(row), reset
+
+    def remove(self, server_id: str) -> bool:
+        """Forget a server, with its rules, its tools' rows and its tool list; whether there was one."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            rules = [row[0] for row in conn.execute('SELECT id FROM approval_rules WHERE server_id=?', (server_id,))]
+            removed = conn.execute('DELETE FROM mcp_servers WHERE id=?', (server_id,)).rowcount > 0
+            conn.commit()
+        self._told(rules)
+        return removed
+
+    def remember_form(self, server_id: str, form: Optional[str], at: Optional[float] = None) -> bool:
+        """Keep the protocol form a server answered with, and when (C57); None forgets it. Whether there is one."""
+        at = time.time() if at is None else at
+        with self._get_conn() as conn:
+            changed = conn.execute('UPDATE mcp_servers SET protocol_form=?, protocol_probed_at=? WHERE id=?',
+                                   (form, None if form is None else at, server_id)).rowcount > 0
+            conn.commit()
+        return changed
+
+    @staticmethod
+    def _forget(conn, server_id: str) -> list:
+        """S21: what the server earned as another program is removed; the ids of its rules that went."""
+        rules = [row[0] for row in conn.execute('SELECT id FROM approval_rules WHERE server_id=?', (server_id,))]
+        conn.execute('DELETE FROM approval_rules WHERE server_id=?', (server_id,))
+        conn.execute('DELETE FROM mcp_server_tools WHERE server_id=?', (server_id,))
+        conn.execute('DELETE FROM mcp_server_tool_list WHERE server_id=?', (server_id,))
+        conn.execute('UPDATE mcp_servers SET protocol_form=NULL, protocol_probed_at=NULL WHERE id=?', (server_id,))
+        return rules
+
+    def _told(self, rules: list) -> None:
+        for rule_id in rules:
+            self.settings.tell(SettingsChange('approval_rules', row=rule_id))
+
+    @staticmethod
+    def _refused(exc: sqlite3.IntegrityError) -> ServerRefused:
+        """The table's own refusal, in words: what `check` lets through is never refused, but for a name another
+        server took between the look and the write."""
+        if 'UNIQUE' in str(exc):
+            return ServerRefused(_('Another server already has this name.'), 'name')
+        return ServerRefused(_('A server started over stdio has a command, arguments, a working folder and '
+                               'environment values; one reached over HTTP has an address and headers.'), 'transport')
+
+    def tool_counts(self) -> dict:
+        """Each server's id with tools kept to (how many are accepted as they are now, how many are new or
+        changed)."""
+        with self._get_conn() as conn:
+            rows = conn.execute('''SELECT server_id, SUM(accepted IS NOT NULL AND accepted = fingerprint),
+                                   SUM(accepted IS NULL OR accepted != fingerprint) FROM mcp_server_tool_list
+                                   GROUP BY server_id''').fetchall()
+        return {row[0]: (row[1] or 0, row[2] or 0) for row in rows}
+
+    # Each tool's switch and trust level: a row only for a tool the user changed.
+
+    def tool_switches(self, server_id: str) -> list:
+        with self._get_conn() as conn:
+            rows = conn.execute('SELECT * FROM mcp_server_tools WHERE server_id=? ORDER BY tool',
+                                (server_id,)).fetchall()
+        return [dict(row, is_enabled=bool(row['is_enabled'])) for row in rows]
+
+    def set_tool(self, server_id: str, tool: str, is_enabled: bool = True, trust: Optional[str] = None) -> None:
+        """A tool's switch and its own trust level (None: its server's). ServerNotFound for no such server."""
+        if not isinstance(tool, str) or not tool:
+            raise ValueError('A tool has a name')
+        if trust is not None and trust not in TRUST:
+            raise ValueError(f'Unknown trust level {trust!r}')
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            if not conn.execute('SELECT 1 FROM mcp_servers WHERE id=?', (server_id,)).fetchone():
+                raise ServerNotFound(server_id)
+            conn.execute('INSERT OR REPLACE INTO mcp_server_tools(server_id, tool, is_enabled, trust) VALUES (?, ?, ?, ?)',
+                         (server_id, tool, int(bool(is_enabled)), trust))
+            conn.commit()
+
+    def clear_tool(self, server_id: str, tool: str) -> bool:
+        """A tool back to its server's switch and trust level; whether it had its own."""
+        with self._get_conn() as conn:
+            cleared = conn.execute('DELETE FROM mcp_server_tools WHERE server_id=? AND tool=?',
+                                   (server_id, tool)).rowcount > 0
+            conn.commit()
+        return cleared
+
+    # The tool list as last read, and what the user accepted of it.
+
+    def tool_list(self, server_id: str) -> list:
+        """The server's tools as last read, by name: each with its `definition`, `fingerprint`, the `accepted`
+        fingerprint (None for none), `left_out` (why the registry left it out, a code of `tools.mcp.LEFT_OUT`, or
+        None), `registered` (the part of its registered name, see the module), `read_at`, `accepted_at` and its
+        `mark`: `new`, `changed`, or None once what was read is what was accepted."""
+        with self._get_conn() as conn:
+            rows = conn.execute('SELECT * FROM mcp_server_tool_list WHERE server_id=? ORDER BY tool',
+                                (server_id,)).fetchall()
+        return [_tool(row) for row in rows]
+
+    def keep_tool_list(self, server_id: str, tools: dict, at: Optional[float] = None) -> None:
+        """Keep the list a server gave, in place of the one before: `tools` from each tool's name to (its definition,
+        its fingerprint). A tool kept before keeps what was accepted of it and its registered name, and is no longer
+        left out; a new one is given its name (see the module); a tool no longer listed is dropped. ServerNotFound
+        for no such server."""
+        at = time.time() if at is None else at
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            self._keep(conn, server_id, tools, at)
+            conn.commit()
+
+    @staticmethod
+    def _keep(conn, server_id: str, tools: dict, at: float) -> None:
+        server = conn.execute('SELECT name FROM mcp_servers WHERE id=?', (server_id,)).fetchone()
+        if not server:
+            raise ServerNotFound(server_id)
+        listed = list(tools)
+        conn.execute(f'''DELETE FROM mcp_server_tool_list WHERE server_id=?
+                         AND tool NOT IN ({', '.join('?' * len(listed))})''', (server_id, *listed))
+        for tool, (definition, fingerprint) in tools.items():
+            conn.execute('''INSERT INTO mcp_server_tool_list(server_id, tool, definition, fingerprint, read_at)
+                            VALUES (?, ?, ?, ?, ?) ON CONFLICT(server_id, tool) DO UPDATE SET
+                            definition=excluded.definition, fingerprint=excluded.fingerprint, left_out=NULL,
+                            read_at=excluded.read_at''',
+                         (server_id, tool, _text(definition), fingerprint, at))
+        _fit_names(conn, server_id, server[0])
+
+    def accept(self, server_id: str, tools: Iterable[str], at: Optional[float] = None,
+               listed: Optional[dict] = None) -> int:
+        """Accept these tools as they were last read, each one's switch left as the user set it (see the module);
+        how many there were. With `listed` (as `keep_tool_list` takes it), that list is kept first, in the same
+        transaction."""
+        at = time.time() if at is None else at
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            if listed is not None:
+                self._keep(conn, server_id, listed, at)
+            count = 0
+            for tool in tools:
+                count += conn.execute('''UPDATE mcp_server_tool_list SET accepted=fingerprint,
+                                         accepted_definition=definition, accepted_at=?
+                                         WHERE server_id=? AND tool=?''', (at, server_id, tool)).rowcount
+            conn.commit()
+        return count
+
+    def leave_out(self, server_id: str, tool: str, reason: Optional[str]) -> bool:
+        """Mark a kept tool left out of the registry, with why (a code of `tools.mcp.LEFT_OUT`; None: taken in
+        again); whether it is kept."""
+        with self._get_conn() as conn:
+            marked = conn.execute('UPDATE mcp_server_tool_list SET left_out=? WHERE server_id=? AND tool=?',
+                                  (reason, server_id, tool)).rowcount > 0
+            conn.commit()
+        return marked

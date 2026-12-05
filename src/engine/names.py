@@ -57,12 +57,17 @@ JOBS_CHANGED = 'notifications/jobs/list_changed'
 COLLECTIONS_CHANGED = 'notifications/collections/list_changed'
 # Told to every connection when a recipe is stored, replaced, renamed or deleted (`{recipeIds}`).
 RECIPES_CHANGED = 'notifications/recipes/list_changed'
+# Told to every connection when an outside MCP server is added, changed or removed (`{serverIds}`).
+SERVERS_CHANGED = 'notifications/servers/list_changed'
+# Told to every connection when the tools `tools/list` gives change: an outside server's tools registered again
+# differently (`{serverIds}`): a server added, accepted, switched, renamed or removed, or its list read again.
+TOOLS_CHANGED = 'notifications/tools/list_changed'
 # Told to every connection that may write when the engine's store could not make a write (`{message}`): every later
 # write waits until `storage/retry`, as the window's Retry asks; a client attaching later reads it in `notices/get`.
 STORAGE_FAILED = 'notifications/storage/failed'
 # The notices `Engine.listen_changes` delivers, each as `{method, params}`.
 CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED,
-           RECIPES_CHANGED, STORAGE_FAILED)
+           RECIPES_CHANGED, SERVERS_CHANGED, TOOLS_CHANGED, STORAGE_FAILED)
 
 # How long a client waits for `sessions/deleteAll`: each session's working runs are given the time one session's
 # delete gives them (the engine's STOP_SECONDS each); a session with none is deleted in a few milliseconds.

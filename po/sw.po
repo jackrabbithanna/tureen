@@ -1679,6 +1679,38 @@ msgstr "Mlango wa MCP kupitia HTTP"
 msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
 msgstr "Mlango kwenye 127.0.0.1 ambao programu hufikia Tureen kupitia HTTP."
 
+#: src/settings_registry.py
+msgid "Time for an MCP server to start (seconds)"
+msgstr "Muda wa seva ya MCP kuanza (sekunde)"
+
+#: src/settings_registry.py
+msgid "How long an outside MCP server may take to start and answer, unless it has a time of its own."
+msgstr "Muda ambao seva ya MCP ya nje inaweza kuchukua kuanza na kujibu, isipokuwa ina muda wake yenyewe."
+
+#: src/settings_registry.py
+msgid "Time for an outside tool call (seconds)"
+msgstr "Muda wa wito wa zana ya nje (sekunde)"
+
+#: src/settings_registry.py
+msgid "How long one call of an outside MCP server’s tool may take, unless the server has a time of its own."
+msgstr "Muda ambao wito mmoja wa zana ya seva ya MCP ya nje unaweza kuchukua, isipokuwa seva ina muda wake yenyewe."
+
+#: src/settings_registry.py
+msgid "Close an idle MCP server after (seconds)"
+msgstr "Funga seva ya MCP isiyotumika baada ya (sekunde)"
+
+#: src/settings_registry.py
+msgid "How long a connection to an outside MCP server stays open with no call."
+msgstr "Muda ambao muunganisho na seva ya MCP ya nje hubaki wazi bila wito wowote."
+
+#: src/settings_registry.py
+msgid "Most outside tools in a run"
+msgstr "Zana za nje zisizozidi katika uendeshaji mmoja"
+
+#: src/settings_registry.py
+msgid "How many tools of outside MCP servers one run may offer its model."
+msgstr "Idadi ya zana za seva za MCP za nje ambazo uendeshaji mmoja unaweza kumpa modeli yake."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "Mstari wa Amri"
@@ -1848,6 +1880,16 @@ msgstr "Jibu kabla ya {0}"
 msgid "Question"
 msgstr "Swali"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "It may take up to {0} seconds."
+msgstr "Inaweza kuchukua hadi sekunde {0}."
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Starting the MCP server {0}"
+msgstr "Inaanzisha seva ya MCP {0}"
+
 #: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "Kikomo kimefikiwa"
@@ -1901,6 +1943,11 @@ msgstr "Zana za Tureen hazikuweza kusomwa. Jaribu tena."
 #, python-brace-format
 msgid "Allow {0} to run?"
 msgstr "Ruhusu {0} iendeshwe?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
+msgstr "Ruhusu {0} ya seva ya nje {1} iendeshwe? Zana hii inatoka nje ya Tureen."
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -1968,6 +2015,50 @@ msgstr "Maliza hapa"
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "Hakuna zana inayoitwa {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
+msgstr "Zana {0} inatoka kwenye seva ya nje ya MCP {1}, ambayo haiiweki alama ya kusoma tu, kwa hivyo inaweza kubadilisha mambo, jambo ambalo gumzo halifanyi. Zana kama hizo huendeshwa katika uendeshaji wa wakala, katika sehemu ya Mawakala, si katika gumzo."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is switched off in Preferences."
+msgstr "Zana ya nje {0} imezimwa katika Mapendeleo."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in Preferences."
+msgstr "Zana ya nje {0} haijakubaliwa: ni mpya au imebadilika, na inasubiri kuangaliwa katika Mapendeleo."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is off: its server {1} is switched off."
+msgstr "Zana ya nje {0} imezimwa: seva yake {1} imezimwa."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: its server {1} no longer lists it."
+msgstr "Zana ya nje {0} imeondoka: seva yake {1} haiiorodheshi tena."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: no outside server is named {1}."
+msgstr "Zana ya nje {0} imeondoka: hakuna seva ya nje inayoitwa {1}."
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run: its server does not mark it read-only."
+msgstr "Katika uendeshaji wa wakala tu: seva yake haiiweki alama ya kusoma tu."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "{on} of {total} chosen"
+msgstr "{on} kati ya {total} zimechaguliwa"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Every tool of {0}"
+msgstr "Kila zana ya {0}"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -4420,6 +4511,16 @@ msgstr "Ruhusu kila wakati {tool} ya seva ya nje"
 msgid "Never allow {tool} of an outside server"
 msgstr "Usiruhusu kamwe {tool} ya seva ya nje"
 
+#: src/rule_words.py
+#, python-brace-format
+msgid "Always allow {tool} of the server {server}"
+msgstr "Ruhusu kila mara {tool} ya seva {server}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Never allow {tool} of the server {server}"
+msgstr "Usiruhusu kamwe {tool} ya seva {server}"
+
 #: src/preferences.py
 #, python-brace-format
 msgid "Always allow commands starting with {prefix}"
@@ -4505,6 +4606,22 @@ msgstr "Huhesabiwa kwa kila mteja wa nje katika miito yake yote, inayoendeshwa m
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Majibu yaliyohifadhiwa kwa wateja wa nje pekee. Ondoa moja ili uulizwe tena."
+
+#: src/preferences.py src/widgets/mcp_servers.py
+msgid "MCP Servers"
+msgstr "Seva za MCP"
+
+#: src/preferences.py
+msgid "Outside MCP servers whose tools Tureen’s runs may use. Their tools and what they return come from outside Tureen."
+msgstr "Seva za nje za MCP ambazo zana zake zinaweza kutumiwa na uendeshaji wa Tureen. Zana zake na zinachorudisha hutoka nje ya Tureen."
+
+#: src/preferences.py
+msgid "Time Limits"
+msgstr "Vikomo vya Muda"
+
+#: src/preferences.py
+msgid "For every server that has no time of its own."
+msgstr "Kwa kila seva isiyo na muda wake."
 
 #: src/preferences.py
 msgid "HTTP"
@@ -5701,8 +5818,8 @@ msgid "List the tools, with what each does"
 msgstr "Orodhesha zana, pamoja na kile kila moja inafanya"
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools: the name to call each by, its title and what it does."
-msgstr "Orodhesha zana za Tureen: jina la kuiita kila moja, kichwa chake na kile inachofanya."
+msgid "List Tureen’s own tools and the tools of outside MCP servers that are accepted and on: the name to call each by, its title and what it does."
+msgstr "Orodhesha zana za Tureen zenyewe na zana za seva za MCP za nje zilizokubaliwa na zilizowashwa: jina la kuiita kila moja, kichwa chake na kile inachofanya."
 
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
@@ -5789,8 +5906,8 @@ msgid "Call a tool by its name"
 msgstr "Ita zana kwa jina lake"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "Ita mojawapo ya zana za Tureen kwa jina lake, kama tureen tools list inavyolitoa, na uchapishe matokeo yake. Mwito unaosoma, unaofikia mtandao au unaotumia mwenyeji wa kulipia huendeshwa bila kuulizwa; ule unaobadilisha kitu, unaoendesha programu au unaofikia kompyuta hii au mtandao wa karibu huulizwa kwenye terminali, au hukataliwa kusipokuwa na terminali, isipokuwa --yes iruhusu aina yake."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Ita zana kwa jina lake, kama tureen tools list inavyolitoa, na uchapishe matokeo yake. Mwito unaosoma, unaofikia mtandao au unaotumia mwenyeji wa kulipia huendeshwa bila kuulizwa, kama ilivyo kwa mwito wowote wa zana ya seva ya MCP ya nje; ule unaobadilisha kitu, unaoendesha programu au unaofikia kompyuta hii au mtandao wa karibu huulizwa kwenye terminali, au hukataliwa kusipokuwa na terminali, isipokuwa --yes iruhusu aina yake."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -5961,6 +6078,12 @@ msgstr "Aina: {0}"
 msgid "Address: {0}"
 msgstr "Anwani: {0}"
 
+#: src/cli/approver.py src/widgets/approval_card.py src/cli/history.py src/widgets/agent_view.py
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "From outside Tureen: the server {0}, its tool {1}"
+msgstr "Kutoka nje ya Tureen: seva {0}, zana yake {1}"
+
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "Modeli: {0}"
@@ -5984,6 +6107,190 @@ msgstr "(Imefupishwa: --trace huonyesha mwito wote.)"
 #: src/cli/approver.py
 msgid "Your answer [{0}, Enter = {1}]: "
 msgstr "Jibu lako [{0}, Enter = {1}]: "
+
+#: src/widgets/server_question.py
+msgid "Leave empty"
+msgstr "Acha tupu"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked Tureen to have a model write something for it during the call (sampling), which Tureen does not do, so the call was ended."
+msgstr "Seva {name} iliiomba Tureen iruhusu modeli imwandikie kitu wakati wa wito (sampling), jambo ambalo Tureen haifanyi, kwa hivyo wito ulikomeshwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked which folders Tureen shares with it during the call (roots), which Tureen does not say, so the call was ended."
+msgstr "Seva {name} iliuliza wakati wa wito ni folda zipi Tureen inashiriki nayo (roots), jambo ambalo Tureen haisemi, kwa hivyo wito ulikomeshwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked for {method} during the call; Tureen answers only questions with a form there, so the call was ended."
+msgstr "Seva {name} iliomba {method} wakati wa wito; hapo Tureen hujibu maswali yenye fomu pekee, kwa hivyo wito ulikomeshwa."
+
+#: src/mcp/client.py
+msgid "something unnamed"
+msgstr "kitu kisicho na jina"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the call's headers after its question was answered; the call was not sent again, so as not to ask the question again."
+msgstr "Seva {name} ilikataa vichwa vya wito baada ya swali lake kujibiwa; wito haukutumwa tena, ili swali lisiulizwe tena."
+
+#: src/cli/approver.py src/cli/history.py
+#, python-brace-format
+msgid "The server’s words: {0}"
+msgstr "Maneno ya seva: {0}"
+
+#: src/cli/approver.py
+msgid "fill in the form and send it"
+msgstr "jaza fomu na uitume"
+
+#: src/cli/approver.py
+msgid "sent, the form filled in"
+msgstr "imetumwa, fomu imejazwa"
+
+#: src/cli/approver.py
+msgid "cancel"
+msgstr "ghairi"
+
+#: src/cli/approver.py
+msgid "decline"
+msgstr "kataa"
+
+#: src/cli/approver.py src/widgets/timeline.py
+msgid "declined"
+msgstr "imekataliwa"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (required): {1}"
+msgstr "{0} (inahitajika): {1}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Enter alone gives {0}."
+msgstr "Enter peke yake inatoa {0}."
+
+#: src/cli/approver.py
+msgid "Enter alone leaves it out."
+msgstr "Enter peke yake inaiacha."
+
+#: src/cli/approver.py
+msgid "yes"
+msgstr "ndiyo"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the question is declined."
+msgstr "Hakuna jibu lililoeleweka, kwa hivyo swali limekataliwa."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The form as filled in does not fit what the server asked for, so the question is declined: {0}"
+msgstr "Fomu iliyojazwa hailingani na kile seva iliuliza, kwa hivyo swali limekataliwa: {0}"
+
+#: src/cli/form.py
+msgid "any of the choices, by number, separated by commas"
+msgstr "yoyote kati ya chaguo, kwa nambari, zikitenganishwa kwa koma"
+
+#: src/cli/form.py
+msgid "one of the choices, by number"
+msgstr "moja ya chaguo, kwa nambari"
+
+#: src/cli/form.py
+msgid "a whole number"
+msgstr "nambari kamili"
+
+#: src/cli/form.py
+msgid "a number"
+msgstr "nambari"
+
+#: src/cli/form.py
+msgid "yes or no"
+msgstr "ndiyo au hapana"
+
+#: src/cli/form.py
+#, python-brace-format
+msgid "text ({0})"
+msgstr "maandishi ({0})"
+
+#: src/cli/form.py
+msgid "text"
+msgstr "maandishi"
+
+#: src/cli/form.py
+msgid "This field is required."
+msgstr "Sehemu hii inahitajika."
+
+#: src/cli/form.py
+msgid "Choose by the numbers shown."
+msgstr "Chagua kwa nambari zilizoonyeshwa."
+
+#: src/cli/form.py
+msgid "Answer yes or no."
+msgstr "Jibu ndiyo au hapana."
+
+#: src/cli/form.py
+msgid "That is not a whole number."
+msgstr "Hiyo si nambari kamili."
+
+#: src/cli/form.py
+msgid "That is not a number."
+msgstr "Hiyo si nambari."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Question from the MCP server {0}, during its tool {1}"
+msgstr "Swali kutoka seva ya MCP {0}, wakati wa zana yake {1}"
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered by the model: {0}"
+msgstr "Imejibiwa na modeli: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent: {0}"
+msgstr "Imetumwa: {0}"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The MCP server {0} asks a question during the call of its tool {1}."
+msgstr "Seva ya MCP {0} inauliza swali wakati wa wito wa zana yake {1}."
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+msgid "Declined"
+msgstr "Imekataliwa"
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+#, python-brace-format
+msgid "Question from the MCP server {0}"
+msgstr "Swali kutoka seva ya MCP {0}"
+
+#: src/widgets/server_question.py
+msgid "Sent"
+msgstr "Imetumwa"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "{0} (required)"
+msgstr "{0} (inahitajika)"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "This does not fit what the server asked for: {0}"
+msgstr "Hii hailingani na kile seva iliuliza: {0}"
+
+#: src/widgets/server_question.py
+msgid "Send"
+msgstr "Tuma"
+
+#: src/widgets/server_question.py
+msgid "Decline"
+msgstr "Kataa"
+
+#: src/widgets/server_question.py
+msgid "The server’s words"
+msgstr "Maneno ya seva"
 
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
@@ -7599,6 +7906,369 @@ msgstr "Usanidi wa Mteja"
 msgid "Copy Configuration"
 msgstr "Nakili Usanidi"
 
+#: src/widgets/mcp_servers.py
+msgid "Ask for Writes"
+msgstr "Uliza kwa uandishi"
+
+#: src/widgets/mcp_servers.py
+msgid "A Program on This Computer (stdio)"
+msgstr "Programu kwenye kompyuta hii (stdio)"
+
+#: src/widgets/mcp_servers.py
+msgid "An Address (HTTP)"
+msgstr "Anwani (HTTP)"
+
+#: src/flatpak.py
+msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
+msgstr "Katika Flatpak, Tureen hufikia seva za MCP kupitia HTTP pekee: seva iliyoanzishwa kupitia stdio ingeendeshwa nje ya sandbox."
+
+#: src/widgets/mcp_servers.py
+msgid "Connected"
+msgstr "Imeunganishwa"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Failed: {0}"
+msgstr "Imeshindwa: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Not started"
+msgstr "Haijaanzishwa"
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: Tureen cannot read its definition."
+msgstr "Imeachwa: Tureen haiwezi kusoma ufafanuzi wake."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its input schema is not one Tureen can use."
+msgstr "Imeachwa: muundo wake wa ingizo si ule ambao Tureen inaweza kutumia."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its name is another tool’s."
+msgstr "Imeachwa: jina lake ni la zana nyingine."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools to look at: {0}"
+msgstr "Zana za kuangalia: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: test the server, then save it, to accept its tools."
+msgstr "Bado hakuna zana iliyokubaliwa: jaribu seva, kisha uihifadhi, ili kukubali zana zake."
+
+#: src/widgets/mcp_servers.py
+msgid "The server offers no tools."
+msgstr "Seva haitoi zana zozote."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Server"
+msgstr "Ongeza Seva"
+
+#: src/widgets/mcp_servers.py src/mcp_import.py
+msgid "Off: the Flatpak does not start servers over stdio."
+msgstr "Imezimwa: Flatpak haianzishi seva kupitia stdio."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a list of servers."
+msgstr "Faili hili ni kubwa kuliko KiB {0}: haliwezi kuwa orodha ya seva."
+
+#: src/mcp_import.py
+msgid "This file lists no MCP servers: Tureen reads mcpServers (Claude Desktop, Claude Code), servers (VS Code) and extensions (goose)."
+msgstr "Faili hili halitaji seva zozote za MCP: Tureen husoma mcpServers (Claude Desktop, Claude Code), servers (VS Code) na extensions (goose)."
+
+#: src/mcp_import.py
+msgid "This entry is not a server’s settings."
+msgstr "Kipengee hiki si mipangilio ya seva."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Imported as {0}: its own name is taken, or is not one Tureen can use."
+msgstr "Imeletwa kama {0}: jina lake lenyewe limechukuliwa, au si jina ambalo Tureen inaweza kutumia."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is neither JSON nor YAML as goose writes it: line {0}."
+msgstr "Faili hili si JSON wala YAML kama goose inavyoiandika: mstari {0}."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its {0} could not be read."
+msgstr "{0} yake haikuweza kusomwa."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "{0} names a variable of the program that wrote this file, which Tureen does not fill: edit it before turning the server on."
+msgstr "{0} inataja kigezo cha programu iliyoandika faili hili, ambacho Tureen haikijazi: kihariri kabla ya kuwasha seva."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The secret value of {0} was not in the file: enter it in the server’s editor."
+msgstr "Thamani ya siri ya {0} haikuwa kwenye faili: iingize kwenye kihariri cha seva."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "VS Code asks for the value of {0} as the server starts; Tureen cannot, so it was left out: enter it in the server’s editor."
+msgstr "VS Code huuliza thamani ya {0} seva inapoanza; Tureen haiwezi, kwa hiyo iliachwa: iingize kwenye kihariri cha seva."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The value of {0} names a variable of the program that wrote this file, which Tureen does not fill, so it was left out: enter it in the server’s editor."
+msgstr "Thamani ya {0} inataja kigezo cha programu iliyoandika faili hili, ambacho Tureen haikijazi, kwa hiyo iliachwa: iingize kwenye kihariri cha seva."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Not read, as Tureen has no such setting: {0}."
+msgstr "Haikusomwa, kwa kuwa Tureen haina mpangilio kama huo: {0}."
+
+#: src/mcp_import.py
+msgid "It uses HTTP with server-sent events, an older transport Tureen does not speak; it is kept as an HTTP server: test it before turning it on."
+msgstr "Inatumia HTTP na matukio yanayotumwa na seva, usafirishaji wa zamani ambao Tureen haiuzungumzi; imehifadhiwa kama seva ya HTTP: ijaribu kabla ya kuiwasha."
+
+#: src/mcp_import.py
+msgid "It has neither a command nor an address."
+msgstr "Haina amri wala anwani."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its type {0} is not one Tureen can use."
+msgstr "Aina yake {0} si ile ambayo Tureen inaweza kutumia."
+
+#: src/mcp_import.py
+msgid "This is one of goose’s own extensions, which only goose runs."
+msgstr "Hiki ni kimojawapo cha viendelezi vya goose yenyewe, ambavyo goose pekee huviendesha."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "goose keeps {0} in its own keyring, so the file does not hold it: enter it in the server’s editor."
+msgstr "goose huhifadhi {0} kwenye keyring yake yenyewe, kwa hiyo faili halina: iingize kwenye kihariri cha seva."
+
+#: src/widgets/mcp_servers.py
+msgid "Import Servers"
+msgstr "Leta seva"
+
+#: src/widgets/mcp_servers.py
+msgid "Export Servers"
+msgstr "Hamisha seva"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Servers imported: {0}"
+msgstr "Seva zilizoletwa: {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{0} was not imported: {1}"
+msgstr "{0} haikuletwa: {1}"
+
+#: src/widgets/mcp_servers.py
+msgid "Servers exported, their secret values left out."
+msgstr "Seva zimehamishwa, bila thamani zao za siri."
+
+#: src/widgets/mcp_servers.py
+msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
+msgstr "Kila seva inafika ikiwa imezimwa, bila zana iliyokubaliwa: ijaribu, kisha uihifadhi, ili kukubali zana zake."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Import {0}"
+msgstr "Leta {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Looks like a secret: kept in the keyring and never shown again. Off, it is kept as plain text."
+msgstr "Inaonekana kama siri: huhifadhiwa kwenye keyring na haionyeshwi tena. Ikizimwa, huhifadhiwa kama maandishi wazi."
+
+#: src/widgets/mcp_servers.py
+msgid "Cannot Be Imported"
+msgstr "Haziwezi kuletwa"
+
+#: src/widgets/mcp_servers.py
+msgid "Show Log"
+msgstr "Onyesha Kumbukumbu"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Use {0}"
+msgstr "Tumia {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Log of {0}"
+msgstr "Kumbukumbu ya {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "The server has written nothing on its standard error yet."
+msgstr "Seva bado haijaandika chochote kwenye hitilafu yake ya kawaida."
+
+#: src/widgets/mcp_servers.py
+msgid "Only the end of the log is shown."
+msgstr "Mwisho wa kumbukumbu pekee ndio unaonyeshwa."
+
+#: src/widgets/mcp_servers.py
+msgid "Kept in the keyring"
+msgstr "Imehifadhiwa kwenye keyring"
+
+#: src/widgets/mcp_servers.py
+msgid "Secret"
+msgstr "Siri"
+
+#: src/widgets/mcp_servers.py
+msgid "Started As"
+msgstr "Huanzishwa Kama"
+
+#: src/widgets/mcp_servers.py
+msgid "Command"
+msgstr "Amri"
+
+#: src/widgets/mcp_servers.py
+msgid "Arguments, separated by spaces"
+msgstr "Hoja, zilizotenganishwa kwa nafasi"
+
+#: src/widgets/mcp_servers.py
+msgid "Working Folder"
+msgstr "Folda ya Kazi"
+
+#: src/widgets/mcp_servers.py
+msgid "Add Environment Value"
+msgstr "Ongeza Thamani ya Mazingira"
+
+#: src/widgets/mcp_servers.py
+msgid "Environment"
+msgstr "Mazingira"
+
+#: src/widgets/mcp_servers.py
+msgid "Only these values and a few of Tureen’s own, such as PATH and HOME, reach the server."
+msgstr "Ni thamani hizi tu na chache za Tureen yenyewe, kama PATH na HOME, zinazofika kwenye seva."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Header"
+msgstr "Ongeza Kichwa"
+
+#: src/widgets/mcp_servers.py
+msgid "Headers"
+msgstr "Vichwa"
+
+#: src/widgets/mcp_servers.py
+msgid "For each call of this server’s tools, unless a tool has a level of its own."
+msgstr "Kwa kila mwito wa zana za seva hii, isipokuwa zana iwe na kiwango chake."
+
+#: src/widgets/mcp_servers.py
+msgid "Required"
+msgstr "Inahitajika"
+
+#: src/widgets/mcp_servers.py
+msgid "A run that uses this server fails when it does not start."
+msgstr "Uendeshaji unaotumia seva hii hushindwa isipoanza."
+
+#: src/widgets/mcp_servers.py
+msgid "Let an Agent’s Model Answer Its Questions"
+msgstr "Ruhusu Modeli ya Wakala Ijibu Maswali Yake"
+
+#: src/widgets/mcp_servers.py
+msgid "In an agent run with nobody there, the run’s model may answer what this server asks. Off, the question waits for you."
+msgstr "Katika uendeshaji wa wakala bila mtu yeyote, modeli ya uendeshaji inaweza kujibu kile seva hii inachouliza. Ikizimwa, swali linakusubiri."
+
+#: src/widgets/mcp_servers.py
+msgid "Time to Start (seconds; empty for the default)"
+msgstr "Muda wa Kuanza (sekunde; tupu kwa chaguo-msingi)"
+
+#: src/widgets/mcp_servers.py
+msgid "Time for a Call (seconds; empty for the default)"
+msgstr "Muda wa Mwito (sekunde; tupu kwa chaguo-msingi)"
+
+#: src/widgets/mcp_servers.py
+msgid "Test"
+msgstr "Jaribu"
+
+#: src/widgets/mcp_servers.py
+msgid "Starts the server as the form has it, without saving it, lists its tools, and ends it."
+msgstr "Huanzisha seva kama fomu inavyoonyesha, bila kuihifadhi, huorodhesha zana zake, na kuimaliza."
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Server"
+msgstr "Ondoa Seva"
+
+#: src/widgets/mcp_servers.py
+msgid "Its rules, its tools and its secret values are removed with it."
+msgstr "Kanuni zake, zana zake na thamani zake za siri huondolewa pamoja nayo."
+
+#: src/widgets/mcp_servers.py
+msgid "The arguments could not be read: a quotation mark is not closed."
+msgstr "Hoja hazikuweza kusomwa: alama ya nukuu haijafungwa."
+
+#: src/widgets/mcp_servers.py
+msgid "Starting the server…"
+msgstr "Inaanzisha seva…"
+
+#: src/widgets/mcp_servers.py
+msgid "Reading its tools…"
+msgstr "Inasoma zana zake…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools found: {0}. Saving the server accepts them."
+msgstr "Zana zilizopatikana: {0}. Kuhifadhi seva kunazikubali."
+
+#: src/widgets/mcp_servers.py
+msgid "The server started and offers no tools."
+msgstr "Seva ilianza na haitoi zana zozote."
+
+#: src/widgets/mcp_servers.py
+msgid "The test was cancelled, and the server ended."
+msgstr "Jaribio lilighairiwa, na seva ikamalizwa."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server could not be reached: {0}"
+msgstr "Seva haikuweza kufikiwa: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Its Rules and Tools?"
+msgstr "Ondoa Kanuni na Zana Zake?"
+
+#: src/widgets/mcp_servers.py
+msgid "The command, arguments or address changed, so this is another program: the rules made for this server and the tools accepted of it are removed when it is saved."
+msgstr "Amri, hoja au anwani imebadilika, kwa hiyo hii ni programu nyingine: kanuni zilizowekwa kwa seva hii na zana zilizokubaliwa kutoka kwake huondolewa inapohifadhiwa."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Remove {0}?"
+msgstr "Ondoa {0}?"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Accept All ({0})"
+msgstr "Kubali Zote ({0})"
+
+#: src/widgets/mcp_servers.py
+msgid "New and changed tools stay off until you turn them on, which accepts them."
+msgstr "Zana mpya na zilizobadilika hubaki zimezimwa hadi uziwashe, jambo linalozikubali."
+
+#: src/widgets/mcp_servers.py
+msgid "New: not yet accepted."
+msgstr "Mpya: bado haijakubaliwa."
+
+#: src/widgets/mcp_servers.py
+msgid "Changed since it was accepted."
+msgstr "Imebadilika tangu ilipokubaliwa."
+
+#: src/widgets/mcp_servers.py
+msgid "The Server’s Level"
+msgstr "Kiwango cha Seva"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "When to ask for {0}"
+msgstr "Wakati wa kuuliza kwa {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Accepted"
+msgstr "Iliyokubaliwa"
+
+#: src/widgets/mcp_servers.py
+msgid "Now"
+msgstr "Sasa"
+
 #: src/widgets/mcp_clients.py
 msgid "No token yet: one is made when HTTP is switched on."
 msgstr "Bado hakuna tokeni: moja hutengenezwa HTTP inapowashwa."
@@ -8007,6 +8677,346 @@ msgstr "{field}: kigeu {name} kinatumika hapa na hakijatangazwa."
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: mapishi mengine yanaitwa {name}."
 
+#: src/engine/servers.py
+msgid "This server was removed."
+msgstr "Seva hii imeondolewa."
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
+msgstr "Huduma ya chinichini ya Tureen pekee ndiyo huanzisha seva za MCP; seva hii haikuanzishwa."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "Testing the server {name}"
+msgstr "Inajaribu seva {name}"
+
+#: src/engine/servers.py
+msgid "That test is no longer known; test the server again."
+msgstr "Jaribio hilo halijulikani tena; jaribu seva tena."
+
+#: src/engine/servers.py
+msgid "The server was tested as another program; test it again to accept its tools."
+msgstr "Seva ilijaribiwa kama programu nyingine; ijaribu tena ili kukubali zana zake."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "No secret is kept for {name}; enter its value."
+msgstr "Hakuna siri iliyohifadhiwa kwa {name}; weka thamani yake."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
+msgstr "Siri {name} imehifadhiwa kwa seva jinsi ilivyohifadhiwa, si kwa amri au anwani nyingine; weka thamani yake ili kujaribu hii."
+
+#: src/engine/servers.py
+msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Imeshindikana kuhifadhi thamani za siri za seva kwenye hifadhi ya funguo. Fungua hifadhi ya funguo na ujaribu tena."
+
+#: src/engine/servers.py
+msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Imeshindikana kuondoa thamani za siri za seva kwenye hifadhi ya funguo. Fungua hifadhi ya funguo na ujaribu tena."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s name may hold letters and digits, with single hyphens or underscores between them, up to {count} characters."
+msgstr "Jina la seva linaweza kuwa na herufi na tarakimu, zikitenganishwa na kistari kimoja au mstari wa chini mmoja, hadi herufi {count}."
+
+#: src/mcp_servers.py
+msgid "The name tureen is Tureen’s own; choose another name for this server."
+msgstr "Jina tureen ni la Tureen yenyewe; chagua jina jingine kwa seva hii."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for an environment value."
+msgstr "{name} si jina halali la thamani ya mazingira."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for a header."
+msgstr "{name} si jina halali la kichwa."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of {name} is text, or marked secret."
+msgstr "Thamani ya {name} ni maandishi, au imewekwa alama ya siri."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of the header {name} is on one line."
+msgstr "Thamani ya kichwa {name} iko kwenye mstari mmoja."
+
+#: src/mcp_servers.py
+msgid "A server is started over stdio or reached over HTTP."
+msgstr "Seva huanzishwa kupitia stdio au hufikiwa kupitia HTTP."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio has a command, arguments, a working folder and environment values; one reached over HTTP has an address and headers."
+msgstr "Seva inayoanzishwa kupitia stdio ina amri, hoja, folda ya kazi na thamani za mazingira; inayofikiwa kupitia HTTP ina anwani na vichwa."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio needs a command."
+msgstr "Seva inayoanzishwa kupitia stdio inahitaji amri."
+
+#: src/mcp_servers.py
+msgid "A server reached over HTTP needs an address that begins with http:// or https://."
+msgstr "Seva inayofikiwa kupitia HTTP inahitaji anwani inayoanza na http:// au https://."
+
+#: src/mcp_servers.py
+msgid "An address holds no control characters, and a port it names is a number from 1 to 65535."
+msgstr "Anwani haina herufi za udhibiti, na mlango inaoutaja ni namba kutoka 1 hadi 65535."
+
+#: src/mcp_servers.py
+msgid "Each argument is text."
+msgstr "Kila hoja ni maandishi."
+
+#: src/mcp_servers.py
+msgid "The working folder is a full path, beginning with /."
+msgstr "Folda ya kazi ni njia kamili, inayoanza na /."
+
+#: src/mcp_servers.py
+msgid "The trust level is one of ask, ask_writes and never_ask."
+msgstr "Kiwango cha imani ni ask, ask_writes au never_ask."
+
+#: src/mcp_servers.py
+msgid "A time limit is a number of seconds above 0."
+msgstr "Kikomo cha muda ni idadi ya sekunde zaidi ya 0."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "Another server is already named {name}."
+msgstr "Seva nyingine tayari inaitwa {name}."
+
+#: src/mcp_servers.py
+msgid "Another server already has this name."
+msgstr "Seva nyingine tayari ina jina hili."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} changes which program a server runs, so a server may not be given it."
+msgstr "{name} hubadilisha programu ambayo seva huendesha, kwa hivyo seva haiwezi kupewa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "signal {number}"
+msgstr "ishara {number}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "exit status {code}"
+msgstr "hali ya kutoka {code}"
+
+#: src/mcp/client.py
+msgid "did not end"
+msgstr "haikukoma"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret value {value} of the server {name} could not be read; the server was not started."
+msgstr "Kifunga-funguo kimefungwa au hakifikiki, kwa hivyo thamani ya siri {value} ya seva {name} haikuweza kusomwa; seva haikuanzishwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The secret value {value} of the server {name} is not in the keyring; the server was not started."
+msgstr "Thamani ya siri {value} ya seva {name} haimo kwenye kifunga-funguo; seva haikuanzishwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The command {command} was not found. The PATH searched was {path}."
+msgstr "Amri {command} haikupatikana. PATH iliyotafutwa ilikuwa {path}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} could not be started: {reason}"
+msgstr "Seva {name} haikuweza kuanzishwa: {reason}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
+msgstr "Seva {name} iliandika mistari ambayo si ujumbe wa JSON-RPC pekee, na haikumaliza kuanza ndani ya sekunde {seconds}."
+
+#: src/tools/finding.py
+msgid "Find Tools"
+msgstr "Tafuta zana"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."
+msgstr "Zana za seva za nje zilizochaguliwa: {0}. Zikizidi {1}, modeli haitumiwi zote: inatafuta kati yake zile inazohitaji."
+
+#: src/tools/starting.py
+msgid "Go On Without Its Tools"
+msgstr "Endelea Bila Zana Zake"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "Try Again With {0} Seconds"
+msgstr "Jaribu Tena kwa Sekunde {0}"
+
+#: src/tools/starting.py
+msgid "It was not tried again."
+msgstr "Haikujaribiwa tena."
+
+#: src/tools/starting.py
+msgid "The start was cancelled."
+msgstr "Kuanza kumeghairiwa."
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} did not start, so its tools are left out of this run: {1}"
+msgstr "Seva ya MCP {0} haikuanza, kwa hivyo zana zake zimeachwa nje ya uendeshaji huu: {1}"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} is required, and it did not start: {1}"
+msgstr "Seva ya MCP {0} inahitajika, na haikuanza: {1}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not finish starting within {seconds} seconds."
+msgstr "Seva {name} haikumaliza kuanza ndani ya sekunde {seconds}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not answer {method} within {seconds} seconds."
+msgstr "Seva {name} haikujibu {method} ndani ya sekunde {seconds}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The connection to the server {name} was closed."
+msgstr "Muunganisho na seva {name} ulifungwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} closed its output and stopped answering."
+msgstr "Seva {name} ilifunga matokeo yake na ikaacha kujibu."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended before it finished starting ({status})."
+msgstr "Seva {name} ilikoma kabla ya kumaliza kuanza ({status})."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
+msgstr "Seva {name} ilikoma bila kutarajiwa ({status}); simu zake zilizokuwa zikisubiri zilishindwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} refused to start the connection: {message}"
+msgstr "Seva {name} ilikataa kufungua muunganisho: {message}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} speaks only protocol revisions Tureen does not: {revisions}."
+msgstr "Seva {name} inazungumza tu matoleo ya itifaki ambayo Tureen haizungumzi: {revisions}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered with the protocol revision {revision}, which Tureen does not speak."
+msgstr "Seva {name} ilijibu kwa toleo la itifaki {revision}, ambalo Tureen haizungumzi."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered {method} with a result Tureen does not take."
+msgstr "Seva {name} ilijibu {method} kwa tokeo ambalo Tureen haikubali."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} is larger than {size} KiB; it was not taken."
+msgstr "Orodha ya zana za seva {name} ni kubwa kuliko KiB {size}; haikuchukuliwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
+msgstr "Orodha ya zana za seva {name} ina kurasa zaidi ya {count}; haikuchukuliwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The request {method} to the server {name} was cancelled."
+msgstr "Ombi {method} kwa seva {name} lilighairiwa."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The value of the header {header} of the server {name} cannot be sent in a header; the server was not connected."
+msgstr "Thamani ya kichwa {header} cha seva {name} haiwezi kutumwa kwenye kichwa; seva haikuunganishwa."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret header {header} of the server {name} could not be read; the server was not connected."
+msgstr "Kifunga-funguo kimefungwa au hakifikiki, kwa hivyo kichwa cha siri {header} cha seva {name} hakikuweza kusomwa; seva haikuunganishwa."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The secret header {header} of the server {name} is not in the keyring; the server was not connected."
+msgstr "Kichwa cha siri {header} cha seva {name} hakimo kwenye kifunga-funguo; seva haikuunganishwa."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session, and a new one could not be started."
+msgstr "Seva {name} ilisahau kipindi chake, na kipya hakikuweza kuanzishwa."
+
+#: src/mcp/client_http.py
+msgid "no answer in time"
+msgstr "hakuna jibu kwa wakati"
+
+#: src/mcp/client_http.py
+msgid "a header could not be sent"
+msgstr "kichwa hakikuweza kutumwa"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} did not answer at {address}: {reason}."
+msgstr "Seva {name} haikujibu kwenye {address}: {reason}."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
+msgstr "Seva {name} inaomba kuingia (OAuth), jambo ambalo Tureen bado haifanyi."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
+msgstr "Seva {name} ilikataa muunganisho (HTTP 401): tokeni yake haipo au si sahihi."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused access (HTTP 403): its token is wrong or does not allow this."
+msgstr "Seva {name} ilikataa ufikiaji (HTTP 403): tokeni yake si sahihi au hairuhusu hili."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "Nothing was found at the address {address} of the server {name} (HTTP 404)."
+msgstr "Hakuna kilichopatikana kwenye anwani {address} ya seva {name} (HTTP 404)."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The answer of the server {name} to {method} dropped before it was complete."
+msgstr "Jibu la seva {name} kwa {method} lilikatika kabla halijakamilika."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} sent an answer larger than {size} MiB; it was not taken."
+msgstr "Seva {name} ilituma jibu kubwa kuliko MiB {size}; halikuchukuliwa."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The address of the server {name} cannot be used: it holds a control character, or a port that is not a number from 1 to 65535."
+msgstr "Anwani ya seva {name} haiwezi kutumika: ina herufi ya udhibiti, au mlango ambao si namba kutoka 1 hadi 65535."
+
+#: src/mcp/client_http.py
+msgid "the address holds a character an address cannot"
+msgstr "anwani ina herufi ambayo anwani haiwezi kuwa nayo"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session again."
+msgstr "Seva {name} ilisahau kipindi chake tena."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} redirected to {address} (HTTP {status}), and Tureen does not follow redirects."
+msgstr "Seva {name} ilielekeza upya kwenda {address} (HTTP {status}), na Tureen haifuati maelekezo upya."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Hakuna mapishi kama hayo."
@@ -8274,16 +9284,16 @@ msgid "The role {0} has no model. Choose one here, or the run asks for one when 
 msgstr "Jukumu {0} halina modeli. Chagua moja hapa, au uendeshaji utaomba moja unapoihitaji."
 
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not JSON."
 msgstr "Faili hili si JSON."
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 #, python-brace-format
 msgid "This file is not JSON: line {0}, column {1}."
 msgstr "Faili hili si JSON: mstari {0}, safu {1}."
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not text in UTF-8."
 msgstr "Faili hili si maandishi ya UTF-8."
 
@@ -8366,6 +9376,11 @@ msgstr "Mapishi haya yamebadilika tangu yalipoonyeshwa. Yanaonyeshwa tena kama y
 #, python-brace-format
 msgid "This recipe needs tools that are switched off: {0}"
 msgstr "Mapishi haya yanahitaji zana ambazo zimezimwa: {0}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are not available: {0}"
+msgstr "Mapishi haya yanahitaji zana ambazo hazipatikani: {0}"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

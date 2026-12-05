@@ -153,8 +153,8 @@ def _stream(engine, subscribe, notice) -> Callable:
     return call
 
 
-# Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes and
-# knowledge, by class
+# Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, outside
+# MCP servers and knowledge, by class
 # (engine-protocol.md, "The calls, written out").
 OWN_ACCESS = {
     'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
@@ -176,6 +176,11 @@ OWN_ACCESS = {
     # A command the agent started may read and check recipes, as it may read sessions; storing one writes.
     'recipes/list': READ, 'recipes/get': READ, 'recipes/check': READ, 'recipes/put': WRITE, 'recipes/delete': WRITE,
     'recipes/import': WRITE,
+    # Outside MCP servers: anyone may read the list; only the window may change it, as it does hosts.
+    'servers/list': READ, 'servers/get': READ, 'servers/add': WINDOW, 'servers/update': WINDOW,
+    'servers/remove': WINDOW, 'servers/accept': WINDOW, 'servers/setTool': WINDOW,
+    # A test starts the program it is given; a server's log may hold what it was given: the window's alone too.
+    'servers/test': WINDOW, 'servers/log': WINDOW,
     'collections/list': READ, 'collections/get': READ, 'collections/create': WRITE, 'collections/update': WRITE,
     'collections/build': WRITE, 'collections/remove': WRITE, 'collections/delete': WRITE,
     'collections/search': READ, 'collections/check': READ, 'collections/cancelSearch': READ,

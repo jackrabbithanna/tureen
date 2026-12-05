@@ -40,6 +40,8 @@ CONTENT = {TEXT_MESSAGE_START: (TEXT_MESSAGE_CONTENT, 'messageId'),
 
 # Interrupt reasons, outcome kinds, resume statuses, and ACP's four kinds of permission option.
 APPROVAL, QUESTION, LIMIT, PAUSED = 'tureen:approval', 'tureen:question', 'tureen:limit', 'tureen:paused'
+# An outside MCP server's question while Tureen's call of its tool runs (step 6, WP-159): `tools.questions`.
+ELICITATION = 'tureen:elicitation'
 # The name of the `CUSTOM` event that records a summary of an agent's earlier work (`agent.summary`): its `value` holds
 # the summary's text and what the model no longer sees. A custom event's name begins with `TUREEN`.
 SUMMARY = TUREEN + ':summary'

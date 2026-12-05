@@ -55,6 +55,7 @@ from .ordering import ACTIVE, OrderViolation, StreamOrder
 from .recipes import RecipeCalls
 from .roles import RoleCalls
 from .rules import RuleCalls
+from .servers import ServerCalls
 from .run import Ask, Cancel, Fail, Finish, Paused, Pending, RunContext, RunKind, Stopped
 from .schema import SchemaViolation
 from .sessions import SessionCalls
@@ -349,8 +350,18 @@ class _Run:
         return row, self.run_store.read_events(task_id), message
 
     def tools(self):
-        """What the kind offers the model in this stretch. Called before any lock is taken."""
-        return self.kind.tools(self.request) if self.kind is not None else None
+        """What the kind offers the model in this stretch. Called before any lock is taken. A kind that leaves
+        tools out as the run goes (`left_out(record, events)`: an outside server that did not start) has them taken
+        from what it says."""
+        if self.kind is None:
+            return None
+        offered = self.kind.tools(self.request)
+        left_out = getattr(self.kind, 'left_out', None)
+        if offered and left_out is not None:
+            gone = left_out(self.request, [row['event'] for row in self.read_events()])
+            if gone:
+                offered = [tool for tool in offered if tool.get('name') not in gone] or None
+        return offered
 
     def tools_or_error(self):
         """`tools()`, and what it raised: (None, the error) when the kind failed to say."""
@@ -1053,12 +1064,13 @@ class _Timers:
 
 
 class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls, RuleCalls,
-             RoleCalls, RecipeCalls, ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
+             RoleCalls, RecipeCalls, ServerCalls, ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
-    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, tools, the
-    knowledge library and the store itself are its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`,
-    `settings`, `rules`, `roles`, `recipes`, `tools`, `library`, `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
+    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, outside MCP
+    servers, tools, the knowledge library and the store itself are its too (`sessions`, `drafts`, `artifacts`, `hosts`,
+    `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `servers`, `tools`, `library`, `imports`, `upkeep`, and
+    their notices, `notices`). The calls on hosts, models and the library need
     `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
     the library's work runs as this engine's jobs."""
 
@@ -1069,7 +1081,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         stores = storage.db
         self.run_store, self.settings_store, self.artifact_store = stores.runs, stores.settings, stores.artifacts
         self.connections, self.host_store, self.rule_store = stores.connections, stores.hosts, stores.rules
-        self.recipe_store = stores.recipes
+        self.recipe_store, self.server_store = stores.recipes, stores.servers
         self.max_running = max_running
         self.queue_limit = queue_limit
         # A test mode: every argument, result and delivered item goes through JSON and back.
@@ -1108,6 +1120,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self._init_notices()
         self._init_settings()
         self._init_imports()
+        self._init_servers()
         self._init_upkeep()
         if context is not None:
             storage.hosts_changed = self._hosts_changed
@@ -1379,6 +1392,17 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 del self._feeds[run.task_id]
             self._asking.pop(run.task_id, None)
             self._starters.pop(run.task_id, None)
+        self._released(run)
+
+    @staticmethod
+    def _released(run: _Run):
+        """Tell the run's kind that the run has ended (`RunKind.released`)."""
+        if run.kind is None:
+            return
+        try:
+            run.kind.released(run.task_id)
+        except Exception:
+            log.exception('The kind %s could not let go of what it kept for run %s', run.kind_name, run.task_id)
 
     def _enqueue(self, run: _Run) -> bool:
         """Queue a stretch for a worker; refused once the engine is stopping. A queued run counts as busy."""
@@ -2026,6 +2050,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             except Exception:
                 log.exception('A run could not be stopped before its session was deleted')
                 run.terminal = True
+            self._released(run)  # a run that ended in time was let go already; once more is nothing
         found = self.write(lambda: self.run_store.delete_session(context_id))
         with self._lock:
             feeds = [feed for feed in self._feeds.values() if feed.context_id == context_id]

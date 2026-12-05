@@ -1,25 +1,43 @@
-"""Reaping the orphans the daemon adopts (`peer.adopt_orphans`), and only those.
+"""Reaping the orphans the daemon adopts (`peer.adopt_orphans`), and only those; and the one way a child of the
+daemon is ever signalled (`end`).
 
 An adopted orphan becomes this process's child, and its exit leaves a zombie until this process waits for it.
 The reaper waits for nothing else: it never calls `waitpid` on -1, 0 or a group, only on a number it has just
-read as a zombie child of this process. It sends no signal, ever.
+read as a zombie child of this process. The reaper itself never signals anything.
 
 The children this process starts itself are its own code's to wait for, with their exit status. They are
-started with `spawn` and waited for with `wait`, which name a child (`own`) under the reaper's lock before it
-can be looked at and let it go (`disown`) once waited for; the reaper passes over every child so named. No
+started with `spawn` and waited for with `wait` (or `poll`), which name a child (`own`) under the reaper's lock
+before it can be looked at and let it go (`disown`) once waited for; the reaper passes over every child so named. No
 other module of the daemon starts a process (a test of the architecture holds to that), since a child the
 reaper did not know of could lose its status to it. A zombie is taken only once it has been seen on two
 looks, which is a margin, not a protection.
+
+The one exception to "no signal" (step 6, decision 4) is `end`, for an outside MCP server over stdio that does not go
+when its input is closed: SIGTERM, then SIGKILL, to the one PID of a child `spawn` started and that is still named and
+unreaped, checked and sent under the lock that every `poll` of it takes, so that the number cannot have passed to
+another process. Never a group, PID 0 or -1, and never the child's own children: an orphan it leaves is adopted and
+reaped as any other. A test of the architecture fails for a signal sent anywhere else in the source.
 """
 import logging
 import os
+import signal
 import subprocess
 import threading
-from typing import Optional
+from typing import NamedTuple, Optional, TypeAlias
 
 log = logging.getLogger(__name__)
 
 REAP_SECONDS = 1.0
+# How long `end` waits after closing a child's input, and after its SIGTERM (decision 4); and after its SIGKILL, which
+# only a process stuck in the kernel outlasts.
+ENDING_SECONDS = (5.0, 5.0)
+KILL_SECONDS = 5.0
+# What ended a child (`Ended.stage`): its input closed, SIGTERM, SIGKILL; or nothing within the waits.
+INPUT, TERMINATE, KILL, STUCK = 'input', 'terminate', 'kill', 'stuck'
+
+# For a module that starts a child through `spawn` and must not import `subprocess` itself (a test of the architecture).
+PIPE = subprocess.PIPE
+Child: TypeAlias = subprocess.Popen
 
 _lock = threading.RLock()
 _owned: set = set()
@@ -48,10 +66,81 @@ def spawn(args, **options) -> subprocess.Popen:
 
 def wait(child: subprocess.Popen, timeout: Optional[float] = None) -> int:
     """Wait for a child `spawn` started, and let the reaper have its number again. TimeoutExpired leaves it
-    named, still to be waited for."""
+    named, still to be waited for. A child that `end` may signal is waited for only by `end` itself, on its one
+    thread, and looked at elsewhere only with `poll`: a wait from another thread could reap it between `end`'s look
+    and its signal."""
     code = child.wait(timeout)
     disown(child.pid)
     return code
+
+
+def poll(child: subprocess.Popen) -> Optional[int]:
+    """A child `spawn` started: its exit status once it has ended, waited for and let go; None while it runs. Taken
+    under the lock `end` signals under, so that no other thread reaps it between `end`'s look and its signal: the
+    one way, beside `end`'s own waits, that a child `end` may signal is waited for."""
+    with _lock:
+        code = child.poll()
+    if code is not None:
+        disown(child.pid)
+    return code
+
+
+class Ended(NamedTuple):
+    """How `end` ended a child: its exit status (None if it outlasted even SIGKILL), and the stage that did it."""
+    code: Optional[int]
+    stage: str
+
+
+def _signal_held(child: subprocess.Popen, number: int) -> bool:
+    """Send `number` to the child's own PID, while this process still holds it unreaped: whether it was sent."""
+    with _lock:
+        if child.pid <= 1 or child.pid not in _owned or child.poll() is not None:
+            return False
+        os.kill(child.pid, number)
+        return True
+
+
+def end(child: subprocess.Popen, seconds: tuple = ENDING_SECONDS, kill_seconds: float = KILL_SECONDS) -> Ended:
+    """End a child `spawn` started that speaks over its standard input (decision 4): close its input and wait
+    `seconds[0]`; then SIGTERM to its PID and wait `seconds[1]`; then SIGKILL to its PID and wait `kill_seconds`.
+    Its own children are not signalled. Only this call waits for the child, on the caller's one thread; any other
+    thread looks at it with `poll` alone. A child that outlasts it all is let go to the reaper, to be taken as it
+    ends."""
+    if child.stdin is not None:
+        try:
+            child.stdin.close()
+        except OSError:
+            pass  # a pipe it already left
+    previous = INPUT
+    for stage, number, wait_seconds in ((INPUT, None, seconds[0]), (TERMINATE, signal.SIGTERM, seconds[1]),
+                                        (KILL, signal.SIGKILL, kill_seconds)):
+        if number is not None and not _signal_held(child, number):
+            code = poll(child)
+            if code is not None:
+                return Ended(code, previous)
+        try:
+            return Ended(wait(child, wait_seconds), stage)
+        except subprocess.TimeoutExpired:
+            previous = stage
+    log.error('Process %s did not end on SIGKILL; it is left to the reaper', child.pid)
+    disown(child.pid)
+    return Ended(None, STUCK)
+
+
+def children_of(pid: int) -> list:
+    """The children of process `pid`, by `/proc` (none once it has gone)."""
+    found: set = set()
+    try:
+        tasks = os.listdir(f'/proc/{pid}/task')
+    except OSError:
+        return []
+    for task in tasks:
+        try:
+            with open(f'/proc/{pid}/task/{task}/children', encoding='ascii') as file:
+                found.update(int(number) for number in file.read().split())
+        except OSError:
+            continue
+    return sorted(found)
 
 
 def _children() -> list:

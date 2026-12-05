@@ -75,6 +75,14 @@ class Bare(KitTool):
         return ToolResult(structured={'tool': self.name, 'arguments': args})
 
 
+class Outside(KitTool):
+    """Another MCP server's tool, as `tools.mcp` registers one."""
+    name, title, server_id = 'other__look', 'Look elsewhere', 'other'
+    server_name, real_name, read_only_hint = 'other', 'look', True
+    description = 'Read a value by its key, elsewhere.'
+    input_schema = {'type': 'object', 'properties': {'key': {'type': 'string'}}}
+
+
 def words(answered: dict) -> str:
     return ''.join(part['text'] for part in answered['result']['content'] if part['type'] == 'text')
 
@@ -154,7 +162,7 @@ class LifecycleTests(McpCase):
                                           'capabilities': {'tools': {'listChanged': False}, 'resources': {}},
                                           'serverInfo': {'name': 'tureen', 'title': 'Tureen', 'version': '0.0-test'}})
                 self.assertIn('tools', client.result('tools/list'))
-        self.assertEqual(mcp_server.SERVED, ('2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'))
+        self.assertEqual(jsonrpc.FIRST_FORM, ('2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'))
 
     def test_the_client_s_name_and_capabilities_are_kept(self):
         made = []
@@ -230,6 +238,22 @@ class ListTests(McpCase):
                                      (kit[tool['name']].title, kit[tool['name']].input_schema,
                                       kit[tool['name']].output_schema))
         self.assertEqual(tools, self.engine.list_tools()['tools'])
+
+    def test_another_mcp_server_s_tool_is_never_listed_nor_called(self):
+        # An outside server's tool (step 6, `tools.mcp`), in the registry beside Tureen's own.
+        other = Outside()
+        self.runtime.context.tools.replace('mcp:other', [other])
+        self.addCleanup(self.runtime.context.tools.remove, 'mcp:other')
+        client = self.client()
+        self.assertIn('other__look', [tool['name'] for tool in self.engine.list_tools()['tools']])
+        self.assertNotIn('other__look', [tool['name'] for tool in client.result('tools/list')['tools']])
+        self.assertEqual(client.tool('other__look', {'key': 'a'})['error'],
+                         {'code': -32602, 'message': 'Unknown tool: other__look'})
+        # A run of the `mcp` profile started another way is refused it too, as switched off.
+        task = self.engine.send(tool_run.send_params('other__look', {'key': 'a'}), 'mcp')
+        self.reach(task['id'], rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[0], 'The tool other__look is switched off.')
+        self.assertEqual(other.calls, [])
 
     def test_a_tool_switched_off_is_not_listed_and_is_refused_as_unknown_until_switched_on_again(self):
         client = self.client()

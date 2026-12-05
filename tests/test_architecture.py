@@ -11,8 +11,8 @@ SOURCES = sorted((ROOT / 'src').rglob('*.py'))
 # Modules that may use the database object directly.
 PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py'}
 # Modules that run without widgets, and import without the application entry point.
-HEADLESS = ['agent/__init__.py', 'agent/context.py', 'agent/loop.py', 'agent/player.py', 'agent/presets.py', 'agent/recipe.py', 'agent/request.py', 'agent/saving.py', 'sent_files.py', 'agent/stuck.py', 'agent/summary.py', 'app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
-            'cli/__init__.py', 'cli/approver.py', 'cli/bridge.py', 'cli/chat.py', 'cli/collections.py', 'cli/complete.py', 'cli/decide.py', 'cli/files.py', 'cli/history.py', 'cli/hosts.py', 'cli/image.py',
+HEADLESS = ['agent/__init__.py', 'agent/context.py', 'agent/loop.py', 'agent/player.py', 'agent/presets.py', 'agent/questions.py', 'agent/recipe.py', 'agent/request.py', 'agent/saving.py', 'sent_files.py', 'agent/stuck.py', 'agent/summary.py', 'app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
+            'cli/__init__.py', 'cli/approver.py', 'cli/bridge.py', 'cli/chat.py', 'cli/collections.py', 'cli/complete.py', 'cli/decide.py', 'cli/files.py', 'cli/form.py', 'cli/history.py', 'cli/hosts.py', 'cli/image.py',
             'cli/main.py', 'cli/model_options.py', 'cli/models.py',
             'cli/names.py', 'cli/options.py', 'cli/output.py', 'cli/recipe.py', 'cli/rules.py', 'cli/runner.py', 'cli/search.py',
             'cli/service.py', 'cli/settings.py', 'cli/statuses.py',
@@ -22,14 +22,14 @@ HEADLESS = ['agent/__init__.py', 'agent/context.py', 'agent/loop.py', 'agent/pla
             'engine/__init__.py', 'engine/attach.py', 'engine/calls.py', 'engine/client.py', 'engine/connection.py', 'engine/engine.py', 'engine/errors.py',
             'engine/artifacts.py', 'engine/drafts.py', 'engine/events.py', 'engine/feed.py', 'engine/lock.py', 'engine/own.py',
             'engine/ordering.py', 'engine/peer.py', 'engine/sessions.py', 'engine/hosts.py', 'engine/models.py', 'engine/names.py',
-            'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'engine/rules.py', 'engine/recipes.py', 'engine/roles.py', 'engine/tools.py', 'engine/library.py', 'engine/imports.py',
-            'engine/upkeep.py', 'mcp/__init__.py', 'mcp/http.py', 'mcp/http_token.py', 'mcp/jsonrpc.py', 'mcp/server.py', 'knowledge_service.py', 'lanes.py', 'settings_registry.py', 'rule_words.py', 'allowed_entries.py', 'window_context.py',
+            'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'engine/rules.py', 'engine/recipes.py', 'engine/roles.py', 'engine/servers.py', 'engine/tools.py', 'engine/library.py', 'engine/imports.py',
+            'engine/upkeep.py', 'mcp/__init__.py', 'mcp/client.py', 'mcp/client_http.py', 'mcp/http.py', 'mcp/http_token.py', 'mcp/jsonrpc.py', 'mcp/server.py', 'knowledge_service.py', 'lanes.py', 'settings_registry.py', 'rule_words.py', 'allowed_entries.py', 'window_context.py',
             'directory.py', 'keys.py', 'image_files.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
-            'tool_run.py', 'tools/__init__.py', 'tools/executor.py', 'tools/handles.py', 'tools/policy.py', 'tools/registry.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py',
+            'tool_run.py', 'tools/__init__.py', 'tools/executor.py', 'tools/finding.py', 'tools/handles.py', 'tools/mcp.py', 'tools/policy.py', 'tools/questions.py', 'tools/registry.py', 'tools/starting.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py',
             'drafts.py', 'export.py', 'history.py', 'run_words.py', 'image_convert.py', 'knowledge.py', 'notifications.py', 'session_links.py', 'knowledge_store.py', 'library_repository.py',
-            'model_conversation.py', 'model_summary.py', 'records.py', 'recipe_store.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
+            'model_conversation.py', 'model_summary.py', 'records.py', 'recipe_store.py', 'mcp_servers.py', 'mcp_import.py', 'flatpak.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
             'sending.py', 'services.py', 'settings_descriptors.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
             'vectors.py', 'web_import.py', 'web_store.py', 'window_state.py', 'writer.py',
             'providers/__init__.py', 'providers/base.py', 'providers/imaging.py', 'providers/inference_manager.py',
@@ -44,6 +44,11 @@ SPAWNERS = {'engine/reaper.py', 'engine/attach.py'}
 SPAWNING = re.compile(r'^\s*(import|from)\s+(subprocess|multiprocessing|pty|asyncio\.subprocess)\b'
                       r'|\bos\.(fork|forkpty|spawn\w*|posix_spawn\w*|system|popen)\s*\('
                       r'|\b(Gio\.Subprocess\w*|GLib\.spawn_\w+|create_subprocess_\w+)\b', re.M)
+# What sends a signal to a process, by whatever module it is reached: `os.kill`, `os.killpg`, `Popen.send_signal`,
+# `terminate` and `kill`, `signal.pthread_kill` and `pidfd_send_signal`. The source sends one only in the reaper's
+# `end` (step 6, decision 4), to the PID of a child it started and still holds.
+SIGNALLING = {'kill', 'killpg', 'send_signal', 'terminate', 'pthread_kill', 'pidfd_send_signal', 'sigqueue', 'tgkill'}
+SIGNALLER = ('engine/reaper.py', '_signal_held', 'end')
 # These open a dialog on request, importing GTK only inside that function.
 LAZY_VIEWS = {'export.py'}
 # These read an image with Gdk, which needs no display, only inside the function that does: the fallback for when
@@ -217,7 +222,7 @@ class ArchitectureTests(unittest.TestCase):
         from src.database import DatabaseManager
         self.assertEqual(DatabaseManager.__bases__, (object,))
         for name in ('database.py', 'host_store.py', 'knowledge_store.py', 'collections_store.py',
-                     'web_store.py', 'run_store.py', 'artifact_store.py', 'settings_store.py', 'rule_store.py', 'recipe_store.py', 'legacy_tables.py',
+                     'web_store.py', 'run_store.py', 'artifact_store.py', 'settings_store.py', 'rule_store.py', 'recipe_store.py', 'mcp_servers.py', 'legacy_tables.py',
                      'history.py'):
             with self.subTest(module=name):
                 # Connections come from the shared provider, never from a repository.
@@ -228,6 +233,44 @@ class ArchitectureTests(unittest.TestCase):
     def test_only_the_reapers_spawn_and_the_daemons_start_make_processes(self):
         found = {str(path.relative_to(ROOT / 'src')) for path in SOURCES if SPAWNING.search(path.read_text())}
         self.assertEqual(found, SPAWNERS)
+
+    def test_only_the_reapers_end_sends_a_signal(self):
+        found = set()
+        for path in SOURCES:
+            tree = ast.parse(path.read_text())
+            within: dict = {}
+            for function in ast.walk(tree):
+                if isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    for node in ast.walk(function):
+                        within.setdefault(node, function.name)  # the outermost function holding it
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call):
+                    called = node.func.attr if isinstance(node.func, ast.Attribute) else \
+                        node.func.id if isinstance(node.func, ast.Name) else None
+                    if called in SIGNALLING or called == 'getattr' and any(
+                            isinstance(arg, ast.Constant) and arg.value in SIGNALLING for arg in node.args):
+                        found.add((str(path.relative_to(ROOT / 'src')), within.get(node)))
+        module, function, caller = SIGNALLER
+        self.assertEqual(found, {(module, function)})
+        # The function that signals is reached from the reaper's `end` alone.
+        callers = {node.name for node in ast.walk(ast.parse((ROOT / 'src' / module).read_text()))
+                   if isinstance(node, ast.FunctionDef) and any(
+                       isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == function
+                       for call in ast.walk(node))}
+        self.assertEqual(callers, {caller})
+        # And it sends by `os.kill` alone, to the child's own number: never a group, PID 0 or -1, or a negative one.
+        held = next(node for node in ast.walk(ast.parse((ROOT / 'src' / module).read_text()))
+                    if isinstance(node, ast.FunctionDef) and node.name == function)
+        sends = [node for node in ast.walk(held) if isinstance(node, ast.Call) and (
+            isinstance(node.func, ast.Attribute) and node.func.attr in SIGNALLING
+            or isinstance(node.func, ast.Name) and node.func.id in SIGNALLING)]
+        self.assertEqual(len(sends), 1)
+        send, = sends
+        self.assertEqual(ast.unparse(send.func), 'os.kill')
+        self.assertEqual(ast.unparse(send.args[0]), 'child.pid')
+        uses = [path for path in SOURCES if re.search(rf'\b{function}\b', path.read_text())
+                and str(path.relative_to(ROOT / 'src')) != module]
+        self.assertEqual(uses, [])
 
     def test_no_module_imports_a_removed_store(self):
         named = re.compile(r'\b(' + '|'.join(REMOVED_STORES) + r')\b')

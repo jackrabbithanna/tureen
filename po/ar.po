@@ -1646,6 +1646,38 @@ msgstr "منفذ MCP عبر HTTP"
 msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
 msgstr "المنفذ على 127.0.0.1 الذي تصل منه البرامج إلى Tureen عبر HTTP."
 
+#: src/settings_registry.py
+msgid "Time for an MCP server to start (seconds)"
+msgstr "وقت بدء خادم MCP (بالثواني)"
+
+#: src/settings_registry.py
+msgid "How long an outside MCP server may take to start and answer, unless it has a time of its own."
+msgstr "المدة التي قد يستغرقها خادم MCP خارجي ليبدأ ويجيب، ما لم يكن له وقت خاص به."
+
+#: src/settings_registry.py
+msgid "Time for an outside tool call (seconds)"
+msgstr "وقت استدعاء أداة خارجية (بالثواني)"
+
+#: src/settings_registry.py
+msgid "How long one call of an outside MCP server’s tool may take, unless the server has a time of its own."
+msgstr "المدة التي قد يستغرقها استدعاء واحد لأداة من خادم MCP خارجي، ما لم يكن للخادم وقت خاص به."
+
+#: src/settings_registry.py
+msgid "Close an idle MCP server after (seconds)"
+msgstr "إغلاق خادم MCP الخامل بعد (بالثواني)"
+
+#: src/settings_registry.py
+msgid "How long a connection to an outside MCP server stays open with no call."
+msgstr "المدة التي يبقى فيها الاتصال بخادم MCP خارجي مفتوحًا دون أي استدعاء."
+
+#: src/settings_registry.py
+msgid "Most outside tools in a run"
+msgstr "أقصى عدد من الأدوات الخارجية في التشغيل"
+
+#: src/settings_registry.py
+msgid "How many tools of outside MCP servers one run may offer its model."
+msgstr "عدد أدوات خوادم MCP الخارجية التي قد يعرضها تشغيل واحد على نموذجه."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "سطر الأوامر"
@@ -1815,6 +1847,16 @@ msgstr "أجب قبل {0}"
 msgid "Question"
 msgstr "سؤال"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "It may take up to {0} seconds."
+msgstr "قد يستغرق حتى {0} ثانية."
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Starting the MCP server {0}"
+msgstr "بدء خادم MCP {0}"
+
 #: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "تم بلوغ الحد"
@@ -1872,6 +1914,11 @@ msgstr "تعذّرت قراءة أدوات Tureen. حاول مرة أخرى."
 #, python-brace-format
 msgid "Allow {0} to run?"
 msgstr "هل تسمح بتشغيل {0}؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
+msgstr "هل تسمح بتشغيل {0} من الخادم الخارجي {1}؟ تأتي هذه الأداة من خارج Tureen."
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -1939,6 +1986,50 @@ msgstr "الإنهاء هنا"
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "لا توجد أداة باسم {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
+msgstr "الأداة {0} من خادم MCP الخارجي {1}، الذي لا يصفها بأنها للقراءة فقط، لذا قد تغيّر أشياء، وهذا ما لا تفعله المحادثة. تعمل هذه الأدوات في تشغيل وكيل، في قسم الوكلاء، لا في محادثة."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is switched off in Preferences."
+msgstr "الأداة الخارجية {0} متوقفة في التفضيلات."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in Preferences."
+msgstr "الأداة الخارجية {0} غير مقبولة: إنها جديدة أو تغيّرت، وتنتظر أن تُراجع في التفضيلات."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is off: its server {1} is switched off."
+msgstr "الأداة الخارجية {0} متوقفة: خادمها {1} متوقف."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: its server {1} no longer lists it."
+msgstr "الأداة الخارجية {0} لم تعد موجودة: خادمها {1} لم يعد يدرجها."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: no outside server is named {1}."
+msgstr "الأداة الخارجية {0} لم تعد موجودة: لا يوجد خادم خارجي باسم {1}."
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run: its server does not mark it read-only."
+msgstr "في تشغيل وكيل فقط: خادمها لا يصفها بأنها للقراءة فقط."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "{on} of {total} chosen"
+msgstr "{on} من {total} مختارة"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Every tool of {0}"
+msgstr "كل أدوات {0}"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -4353,6 +4444,16 @@ msgstr "السماح دائمًا بـ{tool} من خادم خارجي"
 msgid "Never allow {tool} of an outside server"
 msgstr "عدم السماح أبدًا بـ{tool} من خادم خارجي"
 
+#: src/rule_words.py
+#, python-brace-format
+msgid "Always allow {tool} of the server {server}"
+msgstr "السماح دائمًا بـ {tool} من الخادم {server}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Never allow {tool} of the server {server}"
+msgstr "عدم السماح أبدًا بـ {tool} من الخادم {server}"
+
 #: src/preferences.py
 #, python-brace-format
 msgid "Always allow commands starting with {prefix}"
@@ -4438,6 +4539,22 @@ msgstr "تُحسب لكل عميل خارجي عبر جميع استدعاءات
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "إجابات محفوظة للعملاء الخارجيين فقط. أزل إحداها ليُسأل مرة أخرى."
+
+#: src/preferences.py src/widgets/mcp_servers.py
+msgid "MCP Servers"
+msgstr "خوادم MCP"
+
+#: src/preferences.py
+msgid "Outside MCP servers whose tools Tureen’s runs may use. Their tools and what they return come from outside Tureen."
+msgstr "خوادم MCP خارجية يمكن لعمليات تشغيل Tureen استخدام أدواتها. أدواتها وما تعيده تأتي من خارج Tureen."
+
+#: src/preferences.py
+msgid "Time Limits"
+msgstr "حدود الوقت"
+
+#: src/preferences.py
+msgid "For every server that has no time of its own."
+msgstr "لكل خادم ليس له وقت خاص به."
 
 #: src/preferences.py
 msgid "HTTP"
@@ -5634,8 +5751,8 @@ msgid "List the tools, with what each does"
 msgstr "اعرض الأدوات وما تفعله كل منها"
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools: the name to call each by, its title and what it does."
-msgstr "اعرض أدوات Tureen: الاسم الذي تُستدعى به كل أداة، وعنوانها، وما تفعله."
+msgid "List Tureen’s own tools and the tools of outside MCP servers that are accepted and on: the name to call each by, its title and what it does."
+msgstr "اعرض أدوات Tureen الخاصة وأدوات خوادم MCP الخارجية المقبولة والمفعّلة: الاسم الذي تُستدعى به كل أداة، وعنوانها، وما تفعله."
 
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
@@ -5722,8 +5839,8 @@ msgid "Call a tool by its name"
 msgstr "استدعِ أداة باسمها"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "استدعِ إحدى أدوات Tureen باسمها، كما يعرضه tureen tools list، واطبع نتيجتها. الاستدعاء الذي يقرأ أو يصل إلى الشبكة أو يستخدم خادمًا مدفوعًا يعمل دون سؤال؛ أما الذي يغيّر شيئًا أو يشغّل برنامجًا أو يصل إلى هذا الحاسوب أو إلى الشبكة المحلية فيُسأل عنه على الطرفية، أو يُرفض إن لم تكن هناك طرفية، ما لم يسمح --yes بفئته."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "استدعِ أداة باسمها، كما يعرضه tureen tools list، واطبع نتيجتها. الاستدعاء الذي يقرأ أو يصل إلى الشبكة أو يستخدم خادمًا مدفوعًا يعمل دون سؤال، وكذلك أي استدعاء لأداة خادم MCP خارجي؛ أما الذي يغيّر شيئًا أو يشغّل برنامجًا أو يصل إلى هذا الحاسوب أو إلى الشبكة المحلية فيُسأل عنه على الطرفية، أو يُرفض إن لم تكن هناك طرفية، ما لم يسمح --yes بفئته."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -5894,6 +6011,12 @@ msgstr "الفئة: {0}"
 msgid "Address: {0}"
 msgstr "العنوان: {0}"
 
+#: src/cli/approver.py src/widgets/approval_card.py src/cli/history.py src/widgets/agent_view.py
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "From outside Tureen: the server {0}, its tool {1}"
+msgstr "من خارج Tureen: الخادم {0}، أداته {1}"
+
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "النموذج: {0}"
@@ -5917,6 +6040,190 @@ msgstr "(مختصرة: يعرض --trace الاستدعاء كاملًا.)"
 #: src/cli/approver.py
 msgid "Your answer [{0}, Enter = {1}]: "
 msgstr "إجابتك [{0}، Enter = {1}]: "
+
+#: src/widgets/server_question.py
+msgid "Leave empty"
+msgstr "اتركه فارغًا"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked Tureen to have a model write something for it during the call (sampling), which Tureen does not do, so the call was ended."
+msgstr "طلب الخادم {name} من Tureen أن يكتب نموذج شيئًا له أثناء الاستدعاء (sampling)، وهذا ما لا يفعله Tureen، لذا أُنهي الاستدعاء."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked which folders Tureen shares with it during the call (roots), which Tureen does not say, so the call was ended."
+msgstr "سأل الخادم {name} أثناء الاستدعاء عن المجلدات التي يشاركها Tureen معه (roots)، وهذا ما لا يقوله Tureen، لذا أُنهي الاستدعاء."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked for {method} during the call; Tureen answers only questions with a form there, so the call was ended."
+msgstr "طلب الخادم {name} {method} أثناء الاستدعاء؛ لا يجيب Tureen هناك إلا عن الأسئلة ذات النموذج، لذا أُنهي الاستدعاء."
+
+#: src/mcp/client.py
+msgid "something unnamed"
+msgstr "شيء بلا اسم"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the call's headers after its question was answered; the call was not sent again, so as not to ask the question again."
+msgstr "رفض الخادم {name} ترويسات الاستدعاء بعد الإجابة عن سؤاله؛ لم يُرسل الاستدعاء مرة أخرى، كي لا يُطرح السؤال ثانية."
+
+#: src/cli/approver.py src/cli/history.py
+#, python-brace-format
+msgid "The server’s words: {0}"
+msgstr "كلمات الخادم: {0}"
+
+#: src/cli/approver.py
+msgid "fill in the form and send it"
+msgstr "املأ النموذج وأرسله"
+
+#: src/cli/approver.py
+msgid "sent, the form filled in"
+msgstr "أُرسل، والنموذج مملوء"
+
+#: src/cli/approver.py
+msgid "cancel"
+msgstr "إلغاء"
+
+#: src/cli/approver.py
+msgid "decline"
+msgstr "رفض"
+
+#: src/cli/approver.py src/widgets/timeline.py
+msgid "declined"
+msgstr "مرفوض"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (required): {1}"
+msgstr "{0} (مطلوب): {1}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Enter alone gives {0}."
+msgstr "Enter وحده يعطي {0}."
+
+#: src/cli/approver.py
+msgid "Enter alone leaves it out."
+msgstr "Enter وحده يتركه."
+
+#: src/cli/approver.py
+msgid "yes"
+msgstr "نعم"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the question is declined."
+msgstr "لم تُفهم أي إجابة، لذا رُفض السؤال."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The form as filled in does not fit what the server asked for, so the question is declined: {0}"
+msgstr "النموذج كما مُلئ لا يطابق ما طلبه الخادم، لذا رُفض السؤال: {0}"
+
+#: src/cli/form.py
+msgid "any of the choices, by number, separated by commas"
+msgstr "أي من الخيارات، بالرقم، مفصولة بفواصل"
+
+#: src/cli/form.py
+msgid "one of the choices, by number"
+msgstr "أحد الخيارات، بالرقم"
+
+#: src/cli/form.py
+msgid "a whole number"
+msgstr "عدد صحيح"
+
+#: src/cli/form.py
+msgid "a number"
+msgstr "عدد"
+
+#: src/cli/form.py
+msgid "yes or no"
+msgstr "نعم أو لا"
+
+#: src/cli/form.py
+#, python-brace-format
+msgid "text ({0})"
+msgstr "نص ({0})"
+
+#: src/cli/form.py
+msgid "text"
+msgstr "نص"
+
+#: src/cli/form.py
+msgid "This field is required."
+msgstr "هذا الحقل مطلوب."
+
+#: src/cli/form.py
+msgid "Choose by the numbers shown."
+msgstr "اختر بالأرقام المعروضة."
+
+#: src/cli/form.py
+msgid "Answer yes or no."
+msgstr "أجب بنعم أو لا."
+
+#: src/cli/form.py
+msgid "That is not a whole number."
+msgstr "هذا ليس عددًا صحيحًا."
+
+#: src/cli/form.py
+msgid "That is not a number."
+msgstr "هذا ليس عددًا."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Question from the MCP server {0}, during its tool {1}"
+msgstr "سؤال من خادم MCP {0}، أثناء أداته {1}"
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered by the model: {0}"
+msgstr "أجاب النموذج: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent: {0}"
+msgstr "أُرسل: {0}"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The MCP server {0} asks a question during the call of its tool {1}."
+msgstr "يطرح خادم MCP {0} سؤالًا أثناء استدعاء أداته {1}."
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+msgid "Declined"
+msgstr "مرفوض"
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+#, python-brace-format
+msgid "Question from the MCP server {0}"
+msgstr "سؤال من خادم MCP {0}"
+
+#: src/widgets/server_question.py
+msgid "Sent"
+msgstr "أُرسل"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "{0} (required)"
+msgstr "{0} (مطلوب)"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "This does not fit what the server asked for: {0}"
+msgstr "هذا لا يطابق ما طلبه الخادم: {0}"
+
+#: src/widgets/server_question.py
+msgid "Send"
+msgstr "إرسال"
+
+#: src/widgets/server_question.py
+msgid "Decline"
+msgstr "رفض"
+
+#: src/widgets/server_question.py
+msgid "The server’s words"
+msgstr "كلمات الخادم"
 
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
@@ -7523,6 +7830,369 @@ msgstr "إعداد العميل"
 msgid "Copy Configuration"
 msgstr "نسخ الإعداد"
 
+#: src/widgets/mcp_servers.py
+msgid "Ask for Writes"
+msgstr "السؤال عند الكتابة"
+
+#: src/widgets/mcp_servers.py
+msgid "A Program on This Computer (stdio)"
+msgstr "برنامج على هذا الحاسوب (stdio)"
+
+#: src/widgets/mcp_servers.py
+msgid "An Address (HTTP)"
+msgstr "عنوان (HTTP)"
+
+#: src/flatpak.py
+msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
+msgstr "في Flatpak يصل Tureen إلى خوادم MCP عبر HTTP فقط: فالخادم الذي يبدأ عبر stdio سيعمل خارج صندوق العزل."
+
+#: src/widgets/mcp_servers.py
+msgid "Connected"
+msgstr "متصل"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Failed: {0}"
+msgstr "فشل: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Not started"
+msgstr "لم يبدأ"
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: Tureen cannot read its definition."
+msgstr "مستبعدة: لا يستطيع Tureen قراءة تعريفها."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its input schema is not one Tureen can use."
+msgstr "مستبعدة: مخطط مدخلاتها ليس مما يستطيع Tureen استخدامه."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its name is another tool’s."
+msgstr "مستبعدة: اسمها لأداة أخرى."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools to look at: {0}"
+msgstr "أدوات للمراجعة: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: test the server, then save it, to accept its tools."
+msgstr "لم تُقبل أي أداة بعد: اختبر الخادم ثم احفظه لقبول أدواته."
+
+#: src/widgets/mcp_servers.py
+msgid "The server offers no tools."
+msgstr "لا يقدم الخادم أي أدوات."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Server"
+msgstr "إضافة خادم"
+
+#: src/widgets/mcp_servers.py src/mcp_import.py
+msgid "Off: the Flatpak does not start servers over stdio."
+msgstr "معطل: لا يبدأ Flatpak الخوادم عبر stdio."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a list of servers."
+msgstr "هذا الملف أكبر من {0} كيلوبايت: لا يمكن أن يكون قائمة خوادم."
+
+#: src/mcp_import.py
+msgid "This file lists no MCP servers: Tureen reads mcpServers (Claude Desktop, Claude Code), servers (VS Code) and extensions (goose)."
+msgstr "هذا الملف لا يسرد أي خوادم MCP: يقرأ Tureen ‏mcpServers (Claude Desktop وClaude Code) وservers (VS Code) وextensions (goose)."
+
+#: src/mcp_import.py
+msgid "This entry is not a server’s settings."
+msgstr "هذا الإدخال ليس إعدادات خادم."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Imported as {0}: its own name is taken, or is not one Tureen can use."
+msgstr "استُورد باسم {0}: اسمه الأصلي مأخوذ، أو ليس اسمًا يمكن لـ Tureen استخدامه."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is neither JSON nor YAML as goose writes it: line {0}."
+msgstr "هذا الملف ليس JSON ولا YAML كما يكتبه goose: السطر {0}."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its {0} could not be read."
+msgstr "تعذرت قراءة الحقل {0} الخاص به."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "{0} names a variable of the program that wrote this file, which Tureen does not fill: edit it before turning the server on."
+msgstr "{0} يسمّي متغيرًا للبرنامج الذي كتب هذا الملف، ولا يملؤه Tureen: عدّله قبل تشغيل الخادم."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The secret value of {0} was not in the file: enter it in the server’s editor."
+msgstr "لم تكن القيمة السرية لـ {0} في الملف: أدخلها في محرر الخادم."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "VS Code asks for the value of {0} as the server starts; Tureen cannot, so it was left out: enter it in the server’s editor."
+msgstr "يطلب VS Code قيمة {0} عند بدء الخادم؛ لا يستطيع Tureen ذلك، لذا تُركت: أدخلها في محرر الخادم."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The value of {0} names a variable of the program that wrote this file, which Tureen does not fill, so it was left out: enter it in the server’s editor."
+msgstr "قيمة {0} تسمّي متغيرًا للبرنامج الذي كتب هذا الملف، ولا يملؤه Tureen، لذا تُركت: أدخلها في محرر الخادم."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Not read, as Tureen has no such setting: {0}."
+msgstr "لم يُقرأ، إذ ليس لدى Tureen إعداد كهذا: {0}."
+
+#: src/mcp_import.py
+msgid "It uses HTTP with server-sent events, an older transport Tureen does not speak; it is kept as an HTTP server: test it before turning it on."
+msgstr "يستخدم HTTP مع أحداث يرسلها الخادم، وهو نقل أقدم لا يتحدثه Tureen؛ يُحتفظ به كخادم HTTP: اختبره قبل تشغيله."
+
+#: src/mcp_import.py
+msgid "It has neither a command nor an address."
+msgstr "ليس له أمر ولا عنوان."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its type {0} is not one Tureen can use."
+msgstr "نوعه {0} ليس نوعًا يمكن لـ Tureen استخدامه."
+
+#: src/mcp_import.py
+msgid "This is one of goose’s own extensions, which only goose runs."
+msgstr "هذه إحدى امتدادات goose الخاصة، ولا يشغّلها إلا goose."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "goose keeps {0} in its own keyring, so the file does not hold it: enter it in the server’s editor."
+msgstr "يحتفظ goose بـ {0} في حلقة مفاتيحه الخاصة، لذا لا يحتويه الملف: أدخله في محرر الخادم."
+
+#: src/widgets/mcp_servers.py
+msgid "Import Servers"
+msgstr "استيراد الخوادم"
+
+#: src/widgets/mcp_servers.py
+msgid "Export Servers"
+msgstr "تصدير الخوادم"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Servers imported: {0}"
+msgstr "الخوادم المستوردة: {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{0} was not imported: {1}"
+msgstr "لم يُستورد {0}: {1}"
+
+#: src/widgets/mcp_servers.py
+msgid "Servers exported, their secret values left out."
+msgstr "صُدّرت الخوادم، دون قيمها السرية."
+
+#: src/widgets/mcp_servers.py
+msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
+msgstr "يصل كل خادم معطلًا، دون أي أداة مقبولة: اختبره، ثم احفظه، لقبول أدواته."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Import {0}"
+msgstr "استيراد {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Looks like a secret: kept in the keyring and never shown again. Off, it is kept as plain text."
+msgstr "يبدو سرًّا: يُحفظ في حلقة المفاتيح ولا يُعرض مجددًا. عند الإيقاف، يُحفظ كنص عادي."
+
+#: src/widgets/mcp_servers.py
+msgid "Cannot Be Imported"
+msgstr "لا يمكن استيراده"
+
+#: src/widgets/mcp_servers.py
+msgid "Show Log"
+msgstr "عرض السجل"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Use {0}"
+msgstr "استخدام {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Log of {0}"
+msgstr "سجل {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "The server has written nothing on its standard error yet."
+msgstr "لم يكتب الخادم شيئًا في مخرج الأخطاء القياسي بعد."
+
+#: src/widgets/mcp_servers.py
+msgid "Only the end of the log is shown."
+msgstr "لا تُعرض إلا نهاية السجل."
+
+#: src/widgets/mcp_servers.py
+msgid "Kept in the keyring"
+msgstr "محفوظ في حلقة المفاتيح"
+
+#: src/widgets/mcp_servers.py
+msgid "Secret"
+msgstr "سري"
+
+#: src/widgets/mcp_servers.py
+msgid "Started As"
+msgstr "يبدأ بوصفه"
+
+#: src/widgets/mcp_servers.py
+msgid "Command"
+msgstr "الأمر"
+
+#: src/widgets/mcp_servers.py
+msgid "Arguments, separated by spaces"
+msgstr "الوسائط، مفصولة بمسافات"
+
+#: src/widgets/mcp_servers.py
+msgid "Working Folder"
+msgstr "مجلد العمل"
+
+#: src/widgets/mcp_servers.py
+msgid "Add Environment Value"
+msgstr "إضافة قيمة بيئة"
+
+#: src/widgets/mcp_servers.py
+msgid "Environment"
+msgstr "البيئة"
+
+#: src/widgets/mcp_servers.py
+msgid "Only these values and a few of Tureen’s own, such as PATH and HOME, reach the server."
+msgstr "لا يصل إلى الخادم إلا هذه القيم وقليل من قيم Tureen نفسه، مثل PATH وHOME."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Header"
+msgstr "إضافة ترويسة"
+
+#: src/widgets/mcp_servers.py
+msgid "Headers"
+msgstr "الترويسات"
+
+#: src/widgets/mcp_servers.py
+msgid "For each call of this server’s tools, unless a tool has a level of its own."
+msgstr "لكل استدعاء لأدوات هذا الخادم، ما لم يكن للأداة مستوى خاص بها."
+
+#: src/widgets/mcp_servers.py
+msgid "Required"
+msgstr "مطلوب"
+
+#: src/widgets/mcp_servers.py
+msgid "A run that uses this server fails when it does not start."
+msgstr "يفشل التشغيل الذي يستخدم هذا الخادم عندما لا يبدأ."
+
+#: src/widgets/mcp_servers.py
+msgid "Let an Agent’s Model Answer Its Questions"
+msgstr "السماح لنموذج الوكيل بالإجابة عن أسئلته"
+
+#: src/widgets/mcp_servers.py
+msgid "In an agent run with nobody there, the run’s model may answer what this server asks. Off, the question waits for you."
+msgstr "في تشغيل وكيل لا يحضره أحد، يمكن لنموذج التشغيل أن يجيب عما يسأله هذا الخادم. عند التعطيل ينتظرك السؤال."
+
+#: src/widgets/mcp_servers.py
+msgid "Time to Start (seconds; empty for the default)"
+msgstr "وقت البدء (بالثواني؛ فارغ للافتراضي)"
+
+#: src/widgets/mcp_servers.py
+msgid "Time for a Call (seconds; empty for the default)"
+msgstr "وقت الاستدعاء (بالثواني؛ فارغ للافتراضي)"
+
+#: src/widgets/mcp_servers.py
+msgid "Test"
+msgstr "اختبار"
+
+#: src/widgets/mcp_servers.py
+msgid "Starts the server as the form has it, without saving it, lists its tools, and ends it."
+msgstr "يبدأ الخادم كما يحدده النموذج دون حفظه، ويسرد أدواته، ثم ينهيه."
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Server"
+msgstr "إزالة الخادم"
+
+#: src/widgets/mcp_servers.py
+msgid "Its rules, its tools and its secret values are removed with it."
+msgstr "تُزال قواعده وأدواته وقيمه السرية معه."
+
+#: src/widgets/mcp_servers.py
+msgid "The arguments could not be read: a quotation mark is not closed."
+msgstr "تعذرت قراءة الوسائط: علامة اقتباس غير مغلقة."
+
+#: src/widgets/mcp_servers.py
+msgid "Starting the server…"
+msgstr "جارٍ بدء الخادم…"
+
+#: src/widgets/mcp_servers.py
+msgid "Reading its tools…"
+msgstr "جارٍ قراءة أدواته…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools found: {0}. Saving the server accepts them."
+msgstr "الأدوات التي وُجدت: {0}. حفظ الخادم يقبلها."
+
+#: src/widgets/mcp_servers.py
+msgid "The server started and offers no tools."
+msgstr "بدأ الخادم ولا يقدم أي أدوات."
+
+#: src/widgets/mcp_servers.py
+msgid "The test was cancelled, and the server ended."
+msgstr "أُلغي الاختبار وأُنهي الخادم."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server could not be reached: {0}"
+msgstr "تعذر الوصول إلى الخادم: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Its Rules and Tools?"
+msgstr "إزالة قواعده وأدواته؟"
+
+#: src/widgets/mcp_servers.py
+msgid "The command, arguments or address changed, so this is another program: the rules made for this server and the tools accepted of it are removed when it is saved."
+msgstr "تغيّر الأمر أو الوسائط أو العنوان، لذا هذا برنامج آخر: تُزال عند الحفظ القواعد التي أُنشئت لهذا الخادم والأدوات المقبولة منه."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Remove {0}?"
+msgstr "إزالة {0}؟"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Accept All ({0})"
+msgstr "قبول الكل ({0})"
+
+#: src/widgets/mcp_servers.py
+msgid "New and changed tools stay off until you turn them on, which accepts them."
+msgstr "تبقى الأدوات الجديدة والمتغيرة معطلة حتى تفعّلها، وتفعيلها يقبلها."
+
+#: src/widgets/mcp_servers.py
+msgid "New: not yet accepted."
+msgstr "جديدة: لم تُقبل بعد."
+
+#: src/widgets/mcp_servers.py
+msgid "Changed since it was accepted."
+msgstr "تغيرت منذ قبولها."
+
+#: src/widgets/mcp_servers.py
+msgid "The Server’s Level"
+msgstr "مستوى الخادم"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "When to ask for {0}"
+msgstr "متى يُسأل عن {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Accepted"
+msgstr "المقبول"
+
+#: src/widgets/mcp_servers.py
+msgid "Now"
+msgstr "الآن"
+
 #: src/widgets/mcp_clients.py
 msgid "No token yet: one is made when HTTP is switched on."
 msgstr "لا يوجد رمز مميز بعد: يُنشأ واحد عند تشغيل HTTP."
@@ -7939,6 +8609,346 @@ msgstr "{field}: يُستخدم المتغير {name} هنا ولم يُعلن �
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: توجد وصفة أخرى باسم {name}."
 
+#: src/engine/servers.py
+msgid "This server was removed."
+msgstr "أُزيل هذا الخادم."
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
+msgstr "لا يبدأ خوادم MCP إلا خدمة Tureen الخلفية؛ لم يُبدأ هذا الخادم."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "Testing the server {name}"
+msgstr "جارٍ اختبار الخادم {name}"
+
+#: src/engine/servers.py
+msgid "That test is no longer known; test the server again."
+msgstr "لم يعد ذلك الاختبار معروفًا؛ اختبر الخادم مرة أخرى."
+
+#: src/engine/servers.py
+msgid "The server was tested as another program; test it again to accept its tools."
+msgstr "اختُبر الخادم بوصفه برنامجًا آخر؛ اختبره مرة أخرى لقبول أدواته."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "No secret is kept for {name}; enter its value."
+msgstr "لا يوجد سر محفوظ لـ {name}؛ أدخل قيمته."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
+msgstr "السر {name} محفوظ للخادم كما حُفظ، لا لأمر أو عنوان آخر؛ أدخل قيمته لاختبار هذا."
+
+#: src/engine/servers.py
+msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "تعذّر حفظ القيم السرية للخادم في حلقة المفاتيح. افتح قفل حلقة المفاتيح وأعد المحاولة."
+
+#: src/engine/servers.py
+msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "تعذّرت إزالة القيم السرية للخادم من حلقة المفاتيح. افتح قفل حلقة المفاتيح وأعد المحاولة."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s name may hold letters and digits, with single hyphens or underscores between them, up to {count} characters."
+msgstr "يمكن أن يحتوي اسم الخادم على حروف وأرقام، بينها شرطات مفردة أو شرطات سفلية مفردة، حتى {count} حرفًا."
+
+#: src/mcp_servers.py
+msgid "The name tureen is Tureen’s own; choose another name for this server."
+msgstr "الاسم tureen خاص بـ Tureen نفسه؛ اختر اسمًا آخر لهذا الخادم."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for an environment value."
+msgstr "{name} ليس اسمًا صالحًا لقيمة بيئة."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for a header."
+msgstr "{name} ليس اسمًا صالحًا لترويسة."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of {name} is text, or marked secret."
+msgstr "قيمة {name} نص، أو معلَّمة على أنها سرية."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of the header {name} is on one line."
+msgstr "قيمة الترويسة {name} في سطر واحد."
+
+#: src/mcp_servers.py
+msgid "A server is started over stdio or reached over HTTP."
+msgstr "يُشغَّل الخادم عبر stdio أو يُوصَل إليه عبر HTTP."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio has a command, arguments, a working folder and environment values; one reached over HTTP has an address and headers."
+msgstr "للخادم المشغَّل عبر stdio أمر ووسائط ومجلد عمل وقيم بيئة؛ وللخادم الذي يُوصَل إليه عبر HTTP عنوان وترويسات."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio needs a command."
+msgstr "يحتاج الخادم المشغَّل عبر stdio إلى أمر."
+
+#: src/mcp_servers.py
+msgid "A server reached over HTTP needs an address that begins with http:// or https://."
+msgstr "يحتاج الخادم الذي يُوصَل إليه عبر HTTP إلى عنوان يبدأ بـ http:// أو https://."
+
+#: src/mcp_servers.py
+msgid "An address holds no control characters, and a port it names is a number from 1 to 65535."
+msgstr "لا يحوي العنوان محارف تحكم، والمنفذ الذي يذكره عدد من 1 إلى 65535."
+
+#: src/mcp_servers.py
+msgid "Each argument is text."
+msgstr "كل وسيط نص."
+
+#: src/mcp_servers.py
+msgid "The working folder is a full path, beginning with /."
+msgstr "مجلد العمل مسار كامل يبدأ بـ /."
+
+#: src/mcp_servers.py
+msgid "The trust level is one of ask, ask_writes and never_ask."
+msgstr "مستوى الثقة واحد من ask و ask_writes و never_ask."
+
+#: src/mcp_servers.py
+msgid "A time limit is a number of seconds above 0."
+msgstr "حد الوقت عدد من الثواني أكبر من 0."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "Another server is already named {name}."
+msgstr "يوجد خادم آخر اسمه {name} بالفعل."
+
+#: src/mcp_servers.py
+msgid "Another server already has this name."
+msgstr "لخادم آخر هذا الاسم بالفعل."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} changes which program a server runs, so a server may not be given it."
+msgstr "يغيّر {name} البرنامج الذي يشغّله الخادم، لذا لا يجوز إعطاؤه لخادم."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "signal {number}"
+msgstr "الإشارة {number}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "exit status {code}"
+msgstr "حالة الخروج {code}"
+
+#: src/mcp/client.py
+msgid "did not end"
+msgstr "لم ينتهِ"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret value {value} of the server {name} could not be read; the server was not started."
+msgstr "سلسلة المفاتيح مقفلة أو تعذّر الوصول إليها، لذا تعذّرت قراءة القيمة السرية {value} للخادم {name}؛ لم يُشغَّل الخادم."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The secret value {value} of the server {name} is not in the keyring; the server was not started."
+msgstr "القيمة السرية {value} للخادم {name} غير موجودة في سلسلة المفاتيح؛ لم يُشغَّل الخادم."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The command {command} was not found. The PATH searched was {path}."
+msgstr "لم يُعثر على الأمر {command}. كان PATH الذي جرى البحث فيه {path}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} could not be started: {reason}"
+msgstr "تعذّر تشغيل الخادم {name}: {reason}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
+msgstr "كتب الخادم {name} أسطرًا ليست رسائل JSON-RPC فقط، ولم يُكمل بدء التشغيل خلال {seconds} ثانية."
+
+#: src/tools/finding.py
+msgid "Find Tools"
+msgstr "البحث عن الأدوات"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."
+msgstr "أدوات الخوادم الخارجية المختارة: {0}. مع أكثر من {1} لا تُرسل كلها إلى النموذج: بل يبحث بينها عن الأدوات التي يحتاجها."
+
+#: src/tools/starting.py
+msgid "Go On Without Its Tools"
+msgstr "تابع دون أدواته"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "Try Again With {0} Seconds"
+msgstr "أعد المحاولة بمهلة {0} ثانية"
+
+#: src/tools/starting.py
+msgid "It was not tried again."
+msgstr "لم تُعَد المحاولة."
+
+#: src/tools/starting.py
+msgid "The start was cancelled."
+msgstr "أُلغي البدء."
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} did not start, so its tools are left out of this run: {1}"
+msgstr "لم يبدأ خادم MCP {0}، لذا تُركت أدواته خارج هذا التشغيل: {1}"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} is required, and it did not start: {1}"
+msgstr "خادم MCP {0} مطلوب، ولم يبدأ: {1}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not finish starting within {seconds} seconds."
+msgstr "لم يُكمل الخادم {name} بدء التشغيل خلال {seconds} ثانية."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not answer {method} within {seconds} seconds."
+msgstr "لم يُجب الخادم {name} عن {method} خلال {seconds} ثانية."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The connection to the server {name} was closed."
+msgstr "أُغلق الاتصال بالخادم {name}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} closed its output and stopped answering."
+msgstr "أغلق الخادم {name} مخرجاته وتوقف عن الإجابة."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended before it finished starting ({status})."
+msgstr "انتهى الخادم {name} قبل أن يُكمل بدء التشغيل ({status})."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
+msgstr "انتهى الخادم {name} على نحو غير متوقع ({status})؛ فشلت استدعاءاته المنتظرة."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} refused to start the connection: {message}"
+msgstr "رفض الخادم {name} فتح الاتصال: {message}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} speaks only protocol revisions Tureen does not: {revisions}."
+msgstr "لا يتحدث الخادم {name} إلا بمراجعات للبروتوكول لا يتحدث بها Tureen: {revisions}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered with the protocol revision {revision}, which Tureen does not speak."
+msgstr "أجاب الخادم {name} بمراجعة البروتوكول {revision}، التي لا يتحدث بها Tureen."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered {method} with a result Tureen does not take."
+msgstr "أجاب الخادم {name} على {method} بنتيجة لا يقبلها Tureen."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} is larger than {size} KiB; it was not taken."
+msgstr "قائمة أدوات الخادم {name} أكبر من {size} كيلوبايت؛ لم تُؤخذ."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
+msgstr "قائمة أدوات الخادم {name} فيها أكثر من {count} صفحة؛ لم تُؤخذ."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The request {method} to the server {name} was cancelled."
+msgstr "أُلغي الطلب {method} إلى الخادم {name}."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The value of the header {header} of the server {name} cannot be sent in a header; the server was not connected."
+msgstr "لا يمكن إرسال قيمة الترويسة {header} للخادم {name} في ترويسة؛ لم يُتّصل بالخادم."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret header {header} of the server {name} could not be read; the server was not connected."
+msgstr "سلسلة المفاتيح مقفلة أو تعذّر الوصول إليها، لذا تعذّرت قراءة الترويسة السرية {header} للخادم {name}؛ لم يُتّصل بالخادم."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The secret header {header} of the server {name} is not in the keyring; the server was not connected."
+msgstr "الترويسة السرية {header} للخادم {name} غير موجودة في سلسلة المفاتيح؛ لم يُتّصل بالخادم."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session, and a new one could not be started."
+msgstr "نسي الخادم {name} جلسته، وتعذّر بدء جلسة جديدة."
+
+#: src/mcp/client_http.py
+msgid "no answer in time"
+msgstr "لا إجابة في الوقت المحدد"
+
+#: src/mcp/client_http.py
+msgid "a header could not be sent"
+msgstr "تعذّر إرسال ترويسة"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} did not answer at {address}: {reason}."
+msgstr "لم يُجب الخادم {name} على العنوان {address}: {reason}."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
+msgstr "يطلب الخادم {name} تسجيل الدخول (OAuth)، وهو ما لا يفعله Tureen بعد."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
+msgstr "رفض الخادم {name} الاتصال (HTTP 401): رمزه مفقود أو خاطئ."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused access (HTTP 403): its token is wrong or does not allow this."
+msgstr "رفض الخادم {name} الوصول (HTTP 403): رمزه خاطئ أو لا يسمح بذلك."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "Nothing was found at the address {address} of the server {name} (HTTP 404)."
+msgstr "لم يُعثر على شيء في العنوان {address} للخادم {name} (HTTP 404)."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The answer of the server {name} to {method} dropped before it was complete."
+msgstr "انقطعت إجابة الخادم {name} على {method} قبل أن تكتمل."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} sent an answer larger than {size} MiB; it was not taken."
+msgstr "أرسل الخادم {name} إجابة أكبر من {size} ميبيبايت؛ لم تُؤخذ."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The address of the server {name} cannot be used: it holds a control character, or a port that is not a number from 1 to 65535."
+msgstr "لا يمكن استخدام عنوان الخادم {name}: فيه محرف تحكم، أو منفذ ليس عددًا من 1 إلى 65535."
+
+#: src/mcp/client_http.py
+msgid "the address holds a character an address cannot"
+msgstr "في العنوان محرف لا يمكن أن يكون في عنوان"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session again."
+msgstr "نسي الخادم {name} جلسته مرة أخرى."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} redirected to {address} (HTTP {status}), and Tureen does not follow redirects."
+msgstr "أعاد الخادم {name} التوجيه إلى {address} (HTTP {status})، ولا يتبع Tureen إعادات التوجيه."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "لا توجد وصفة كهذه."
@@ -8206,16 +9216,16 @@ msgid "The role {0} has no model. Choose one here, or the run asks for one when 
 msgstr "لا يوجد نموذج للدور {0}. اختر واحدًا هنا، أو سيطلب التشغيل واحدًا عندما يحتاج إليه."
 
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not JSON."
 msgstr "هذا الملف ليس JSON."
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 #, python-brace-format
 msgid "This file is not JSON: line {0}, column {1}."
 msgstr "هذا الملف ليس JSON: السطر {0}، العمود {1}."
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not text in UTF-8."
 msgstr "هذا الملف ليس نصًا بترميز UTF-8."
 
@@ -8298,6 +9308,11 @@ msgstr "تغيّرت هذه الوصفة منذ عرضها. تُعرض الآن 
 #, python-brace-format
 msgid "This recipe needs tools that are switched off: {0}"
 msgstr "تحتاج هذه الوصفة إلى أدوات مطفأة: {0}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are not available: {0}"
+msgstr "تحتاج هذه الوصفة إلى أدوات غير متاحة: {0}"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

@@ -1,12 +1,12 @@
 # Agent runs
 
-The **Agents** section gives a model a task to work on with Tureen's own tools. The model, called the *orchestrator*, works in turns: it calls tools, reads their results and carries on until it answers, is stopped or reaches a limit. Each call is checked by the same approval settings and rules as a chat's tool calls, and the ones that must be asked about wait for your answer.
+The **Agents** section gives a model a task to work on with Tureen's own tools, and with the tools of [outside MCP servers](mcp-client.md) you choose. The model, called the *orchestrator*, works in turns: it calls tools, reads their results and carries on until it answers, is stopped or reaches a limit. Each call is checked by the same approval settings and rules as a chat's tool calls, and the ones that must be asked about wait for your answer.
 
 A finished run can be saved as a [recipe](recipes.md) and run again with other values. The same runs can be started from a terminal or a script with [`tureen run`](command-line.md#run).
 
 ## Tools
 
-An agent's run can use Tureen's own tools only:
+An agent's run can use Tureen's own tools:
 
 | Tool | Name | What it does |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ An agent's run can use Tureen's own tools only:
 | **Search Collection** | `search_collection` | Finds passages in a [knowledge collection](knowledge.md) |
 | **Fetch Web Page** | `fetch_url` | Reads a web page |
 
-Tools that change files, run commands or come from outside servers are not built yet. What a tool makes, such as a text or an image, is kept under a handle like `text#1` or `image#2`, which later calls can use.
+It can also use the tools of outside MCP servers you added in Preferences, chosen for each session: see [Outside MCP servers](mcp-client.md). Their calls are asked about by each server's trust level. Tools of Tureen's own that change files or run commands are not built yet. What a tool makes, such as a text or an image, is kept under a handle like `text#1` or `image#2`, which later calls can use.
 
 ## Starting a run
 
@@ -26,7 +26,7 @@ Tools that change files, run commands or come from outside servers are not built
 
 1. Describe the task in the entry at the bottom: **Describe the task for the orchestrator.**
 2. Choose the **Orchestrator**'s host and model. It must be a model that can call tools, unless every tool is switched off.
-3. Open **Tools** to switch tools off or on for this session. All of Tureen's tools are on in a new session.
+3. Open **Tools** to switch tools off or on for this session. All of Tureen's tools are on in a new session, and no outside server's tool is: each server's tools are in a group of their own (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)).
 4. Click **Run**, or press Enter in the task.
 
 The run's turns appear above the task as they happen. Each turn is a heading, **Turn 1**, **Turn 2** and so on, with the orchestrator's text and a card for each tool call: its title, the role, host and model it used, its arguments (collapsed), and its result drawn as the tool's own result, such as a decision's answers, an image, a list of passages or text. A turn that showed nothing says under its heading what happened instead: the reply held only reasoning and the model was asked again, the reply was empty and the model was nudged, or the request failed.
@@ -175,7 +175,7 @@ Right-clicking Tureen's icon offers **New Chat**, **New Decision**, **New Image*
 
 ## Not built yet
 
-- Tools that change files, run commands or come from outside servers, and the "New Agent" kind of session that will use them.
+- Tools of Tureen's own that change files or run commands, and the "New Agent" kind of session that will use them.
 - A time limit for a run.
 - Editing a call's arguments on its approval card.
 - An Approve button on a notification.

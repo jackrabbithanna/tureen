@@ -192,6 +192,9 @@ class SessionPage(Adw.NavigationPage):
         self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
                               self.answers.answered(task_id, interrupt_id, payload))
         self.timeline.connect('stop', lambda *args: self.stop())
+        # An outside server's start for a run, cancelled alone (`runs/stopSubagent`).
+        self.timeline.connect('stop-subagent', lambda _timeline, task_id, subagent: window.call(
+            lambda: self.engine.stop_subagent({'taskId': task_id, 'subagentRunId': subagent})))
         self.timeline.connect('run-changed', lambda *args: self._run_changed())
         self.timeline.connect('loaded', lambda *args: self._run_changed())
         self.notice = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True,

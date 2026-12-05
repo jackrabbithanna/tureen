@@ -1704,6 +1704,38 @@ msgstr "Port pour MCP par HTTP"
 msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
 msgstr "Le port de 127.0.0.1 par lequel les programmes joignent Tureen en HTTP."
 
+#: src/settings_registry.py
+msgid "Time for an MCP server to start (seconds)"
+msgstr "Délai de démarrage d’un serveur MCP (secondes)"
+
+#: src/settings_registry.py
+msgid "How long an outside MCP server may take to start and answer, unless it has a time of its own."
+msgstr "Combien de temps un serveur MCP externe peut mettre à démarrer et à répondre, sauf s’il a son propre délai."
+
+#: src/settings_registry.py
+msgid "Time for an outside tool call (seconds)"
+msgstr "Délai d’un appel d’outil externe (secondes)"
+
+#: src/settings_registry.py
+msgid "How long one call of an outside MCP server’s tool may take, unless the server has a time of its own."
+msgstr "Combien de temps un appel d’un outil d’un serveur MCP externe peut durer, sauf si le serveur a son propre délai."
+
+#: src/settings_registry.py
+msgid "Close an idle MCP server after (seconds)"
+msgstr "Fermer un serveur MCP inactif après (secondes)"
+
+#: src/settings_registry.py
+msgid "How long a connection to an outside MCP server stays open with no call."
+msgstr "Combien de temps une connexion à un serveur MCP externe reste ouverte sans appel."
+
+#: src/settings_registry.py
+msgid "Most outside tools in a run"
+msgstr "Nombre maximal d’outils externes dans une exécution"
+
+#: src/settings_registry.py
+msgid "How many tools of outside MCP servers one run may offer its model."
+msgstr "Combien d’outils de serveurs MCP externes une exécution peut proposer à son modèle."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "Ligne de commande"
@@ -1873,6 +1905,16 @@ msgstr "Répondre avant {0}"
 msgid "Question"
 msgstr "Question"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "It may take up to {0} seconds."
+msgstr "Cela peut prendre jusqu’à {0} secondes."
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Starting the MCP server {0}"
+msgstr "Démarrage du serveur MCP {0}"
+
 #: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "Limite atteinte"
@@ -1926,6 +1968,11 @@ msgstr "Impossible de lire les outils de Tureen. Réessayez."
 #, python-brace-format
 msgid "Allow {0} to run?"
 msgstr "Autoriser l’exécution de {0} ?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
+msgstr "Autoriser l’exécution de {0} du serveur externe {1} ? Cet outil vient de l’extérieur de Tureen."
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -1993,6 +2040,50 @@ msgstr "Terminer ici"
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "Aucun outil ne s’appelle {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
+msgstr "L’outil {0} vient du serveur MCP externe {1}, qui ne le marque pas en lecture seule ; il peut donc modifier des choses, ce qu’une discussion ne fait pas. De tels outils s’exécutent dans une exécution d’agent, dans la section Agents, pas dans une discussion."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is switched off in Preferences."
+msgstr "L’outil externe {0} est désactivé dans les Préférences."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in Preferences."
+msgstr "L’outil externe {0} n’est pas accepté : il est nouveau ou modifié, et attend d’être examiné dans les Préférences."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is off: its server {1} is switched off."
+msgstr "L’outil externe {0} est désactivé : son serveur {1} est désactivé."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: its server {1} no longer lists it."
+msgstr "L’outil externe {0} n’existe plus : son serveur {1} ne le liste plus."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: no outside server is named {1}."
+msgstr "L’outil externe {0} n’existe plus : aucun serveur externe ne s’appelle {1}."
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run: its server does not mark it read-only."
+msgstr "Seulement dans une exécution d’agent : son serveur ne le marque pas en lecture seule."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "{on} of {total} chosen"
+msgstr "{on} sur {total} choisis"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Every tool of {0}"
+msgstr "Tous les outils de {0}"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -4466,6 +4557,16 @@ msgstr "Toujours autoriser {tool} d’un serveur externe"
 msgid "Never allow {tool} of an outside server"
 msgstr "Ne jamais autoriser {tool} d’un serveur externe"
 
+#: src/rule_words.py
+#, python-brace-format
+msgid "Always allow {tool} of the server {server}"
+msgstr "Toujours autoriser {tool} du serveur {server}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Never allow {tool} of the server {server}"
+msgstr "Ne jamais autoriser {tool} du serveur {server}"
+
 #: src/preferences.py
 #, python-brace-format
 msgid "Always allow commands starting with {prefix}"
@@ -4551,6 +4652,22 @@ msgstr "Compté pour chaque client extérieur sur l’ensemble de ses appels, qu
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Réponses gardées pour les clients extérieurs seulement. Retirez-en une pour que la question soit de nouveau posée."
+
+#: src/preferences.py src/widgets/mcp_servers.py
+msgid "MCP Servers"
+msgstr "Serveurs MCP"
+
+#: src/preferences.py
+msgid "Outside MCP servers whose tools Tureen’s runs may use. Their tools and what they return come from outside Tureen."
+msgstr "Serveurs MCP externes dont les outils peuvent être utilisés par les exécutions de Tureen. Leurs outils et ce qu’ils renvoient viennent de l’extérieur de Tureen."
+
+#: src/preferences.py
+msgid "Time Limits"
+msgstr "Délais"
+
+#: src/preferences.py
+msgid "For every server that has no time of its own."
+msgstr "Pour chaque serveur qui n’a pas de délai propre."
 
 #: src/preferences.py
 msgid "HTTP"
@@ -5747,8 +5864,8 @@ msgid "List the tools, with what each does"
 msgstr "Lister les outils, avec ce que fait chacun"
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools: the name to call each by, its title and what it does."
-msgstr "Lister les outils de Tureen : le nom sous lequel appeler chacun, son titre et ce qu’il fait."
+msgid "List Tureen’s own tools and the tools of outside MCP servers that are accepted and on: the name to call each by, its title and what it does."
+msgstr "Lister les outils propres de Tureen et les outils des serveurs MCP externes acceptés et activés : le nom sous lequel appeler chacun, son titre et ce qu’il fait."
 
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
@@ -5835,8 +5952,8 @@ msgid "Call a tool by its name"
 msgstr "Appeler un outil par son nom"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "Appeler l’un des outils de Tureen par son nom, tel que tureen tools list le donne, et afficher son résultat. Un appel qui lit, atteint le réseau ou utilise un hôte payant s’exécute sans confirmation ; un appel qui modifie quelque chose, exécute un programme ou atteint cet ordinateur ou le réseau local est soumis à confirmation dans le terminal, ou refusé s’il n’y en a pas, sauf si --yes autorise sa classe."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Appeler un outil par son nom, tel que tureen tools list le donne, et afficher son résultat. Un appel qui lit, atteint le réseau ou utilise un hôte payant s’exécute sans confirmation, comme tout appel d’un outil d’un serveur MCP externe ; un appel qui modifie quelque chose, exécute un programme ou atteint cet ordinateur ou le réseau local est soumis à confirmation dans le terminal, ou refusé s’il n’y en a pas, sauf si --yes autorise sa classe."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -6007,6 +6124,12 @@ msgstr "Classe : {0}"
 msgid "Address: {0}"
 msgstr "Adresse : {0}"
 
+#: src/cli/approver.py src/widgets/approval_card.py src/cli/history.py src/widgets/agent_view.py
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "From outside Tureen: the server {0}, its tool {1}"
+msgstr "De l’extérieur de Tureen : le serveur {0}, son outil {1}"
+
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "Modèle : {0}"
@@ -6030,6 +6153,190 @@ msgstr "(Abrégé : --trace affiche l’appel entier.)"
 #: src/cli/approver.py
 msgid "Your answer [{0}, Enter = {1}]: "
 msgstr "Votre réponse [{0}, Entrée = {1}] : "
+
+#: src/widgets/server_question.py
+msgid "Leave empty"
+msgstr "Laisser vide"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked Tureen to have a model write something for it during the call (sampling), which Tureen does not do, so the call was ended."
+msgstr "Le serveur {name} a demandé à Tureen de faire écrire quelque chose par un modèle pour lui pendant l’appel (sampling), ce que Tureen ne fait pas : l’appel a donc été arrêté."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked which folders Tureen shares with it during the call (roots), which Tureen does not say, so the call was ended."
+msgstr "Le serveur {name} a demandé pendant l’appel quels dossiers Tureen partage avec lui (roots), ce que Tureen ne dit pas : l’appel a donc été arrêté."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked for {method} during the call; Tureen answers only questions with a form there, so the call was ended."
+msgstr "Le serveur {name} a demandé {method} pendant l’appel ; Tureen n’y répond qu’aux questions avec un formulaire, l’appel a donc été arrêté."
+
+#: src/mcp/client.py
+msgid "something unnamed"
+msgstr "quelque chose sans nom"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the call's headers after its question was answered; the call was not sent again, so as not to ask the question again."
+msgstr "Le serveur {name} a refusé les en-têtes de l’appel après la réponse à sa question ; l’appel n’a pas été renvoyé, pour ne pas poser la question une seconde fois."
+
+#: src/cli/approver.py src/cli/history.py
+#, python-brace-format
+msgid "The server’s words: {0}"
+msgstr "Les mots du serveur : {0}"
+
+#: src/cli/approver.py
+msgid "fill in the form and send it"
+msgstr "remplir le formulaire et l’envoyer"
+
+#: src/cli/approver.py
+msgid "sent, the form filled in"
+msgstr "envoyé, le formulaire rempli"
+
+#: src/cli/approver.py
+msgid "cancel"
+msgstr "annuler"
+
+#: src/cli/approver.py
+msgid "decline"
+msgstr "refuser"
+
+#: src/cli/approver.py src/widgets/timeline.py
+msgid "declined"
+msgstr "refusé"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (required): {1}"
+msgstr "{0} (obligatoire) : {1}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Enter alone gives {0}."
+msgstr "Entrée seule donne {0}."
+
+#: src/cli/approver.py
+msgid "Enter alone leaves it out."
+msgstr "Entrée seule le laisse de côté."
+
+#: src/cli/approver.py
+msgid "yes"
+msgstr "oui"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the question is declined."
+msgstr "Aucune réponse n’a été comprise, la question est donc refusée."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The form as filled in does not fit what the server asked for, so the question is declined: {0}"
+msgstr "Le formulaire rempli ne correspond pas à ce que le serveur a demandé, la question est donc refusée : {0}"
+
+#: src/cli/form.py
+msgid "any of the choices, by number, separated by commas"
+msgstr "n’importe lesquels des choix, par numéro, séparés par des virgules"
+
+#: src/cli/form.py
+msgid "one of the choices, by number"
+msgstr "un des choix, par numéro"
+
+#: src/cli/form.py
+msgid "a whole number"
+msgstr "un nombre entier"
+
+#: src/cli/form.py
+msgid "a number"
+msgstr "un nombre"
+
+#: src/cli/form.py
+msgid "yes or no"
+msgstr "oui ou non"
+
+#: src/cli/form.py
+#, python-brace-format
+msgid "text ({0})"
+msgstr "texte ({0})"
+
+#: src/cli/form.py
+msgid "text"
+msgstr "texte"
+
+#: src/cli/form.py
+msgid "This field is required."
+msgstr "Ce champ est obligatoire."
+
+#: src/cli/form.py
+msgid "Choose by the numbers shown."
+msgstr "Choisissez par les numéros affichés."
+
+#: src/cli/form.py
+msgid "Answer yes or no."
+msgstr "Répondez oui ou non."
+
+#: src/cli/form.py
+msgid "That is not a whole number."
+msgstr "Ce n’est pas un nombre entier."
+
+#: src/cli/form.py
+msgid "That is not a number."
+msgstr "Ce n’est pas un nombre."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Question from the MCP server {0}, during its tool {1}"
+msgstr "Question du serveur MCP {0}, pendant son outil {1}"
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered by the model: {0}"
+msgstr "Répondu par le modèle : {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent: {0}"
+msgstr "Envoyé : {0}"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The MCP server {0} asks a question during the call of its tool {1}."
+msgstr "Le serveur MCP {0} pose une question pendant l’appel de son outil {1}."
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+msgid "Declined"
+msgstr "Refusé"
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+#, python-brace-format
+msgid "Question from the MCP server {0}"
+msgstr "Question du serveur MCP {0}"
+
+#: src/widgets/server_question.py
+msgid "Sent"
+msgstr "Envoyé"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "{0} (required)"
+msgstr "{0} (obligatoire)"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "This does not fit what the server asked for: {0}"
+msgstr "Cela ne correspond pas à ce que le serveur a demandé : {0}"
+
+#: src/widgets/server_question.py
+msgid "Send"
+msgstr "Envoyer"
+
+#: src/widgets/server_question.py
+msgid "Decline"
+msgstr "Refuser"
+
+#: src/widgets/server_question.py
+msgid "The server’s words"
+msgstr "Les mots du serveur"
 
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
@@ -7644,6 +7951,369 @@ msgstr "Configuration du client"
 msgid "Copy Configuration"
 msgstr "Copier la configuration"
 
+#: src/widgets/mcp_servers.py
+msgid "Ask for Writes"
+msgstr "Demander pour les écritures"
+
+#: src/widgets/mcp_servers.py
+msgid "A Program on This Computer (stdio)"
+msgstr "Un programme sur cet ordinateur (stdio)"
+
+#: src/widgets/mcp_servers.py
+msgid "An Address (HTTP)"
+msgstr "Une adresse (HTTP)"
+
+#: src/flatpak.py
+msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
+msgstr "Dans le Flatpak, Tureen n’atteint les serveurs MCP que par HTTP : un serveur démarré par stdio s’exécuterait hors du bac à sable."
+
+#: src/widgets/mcp_servers.py
+msgid "Connected"
+msgstr "Connecté"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Failed: {0}"
+msgstr "Échec : {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Not started"
+msgstr "Non démarré"
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: Tureen cannot read its definition."
+msgstr "Écarté : Tureen ne peut pas lire sa définition."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its input schema is not one Tureen can use."
+msgstr "Écarté : son schéma d’entrée n’est pas utilisable par Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its name is another tool’s."
+msgstr "Écarté : son nom est celui d’un autre outil."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools to look at: {0}"
+msgstr "Outils à examiner : {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: test the server, then save it, to accept its tools."
+msgstr "Aucun outil n’est encore accepté : testez le serveur, puis enregistrez-le, pour accepter ses outils."
+
+#: src/widgets/mcp_servers.py
+msgid "The server offers no tools."
+msgstr "Le serveur ne propose aucun outil."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Server"
+msgstr "Ajouter un serveur"
+
+#: src/widgets/mcp_servers.py src/mcp_import.py
+msgid "Off: the Flatpak does not start servers over stdio."
+msgstr "Désactivé : le Flatpak ne démarre pas de serveurs par stdio."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a list of servers."
+msgstr "Ce fichier dépasse {0} Kio : il ne peut pas être une liste de serveurs."
+
+#: src/mcp_import.py
+msgid "This file lists no MCP servers: Tureen reads mcpServers (Claude Desktop, Claude Code), servers (VS Code) and extensions (goose)."
+msgstr "Ce fichier ne liste aucun serveur MCP : Tureen lit mcpServers (Claude Desktop, Claude Code), servers (VS Code) et extensions (goose)."
+
+#: src/mcp_import.py
+msgid "This entry is not a server’s settings."
+msgstr "Cette entrée n’est pas la configuration d’un serveur."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Imported as {0}: its own name is taken, or is not one Tureen can use."
+msgstr "Importé sous le nom {0} : son propre nom est pris, ou n’est pas un nom utilisable par Tureen."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is neither JSON nor YAML as goose writes it: line {0}."
+msgstr "Ce fichier n’est ni du JSON ni du YAML tel que goose l’écrit : ligne {0}."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its {0} could not be read."
+msgstr "Son champ {0} n’a pas pu être lu."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "{0} names a variable of the program that wrote this file, which Tureen does not fill: edit it before turning the server on."
+msgstr "{0} nomme une variable du programme qui a écrit ce fichier, que Tureen ne remplit pas : modifiez-le avant d’activer le serveur."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The secret value of {0} was not in the file: enter it in the server’s editor."
+msgstr "La valeur secrète de {0} n’était pas dans le fichier : saisissez-la dans l’éditeur du serveur."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "VS Code asks for the value of {0} as the server starts; Tureen cannot, so it was left out: enter it in the server’s editor."
+msgstr "VS Code demande la valeur de {0} au démarrage du serveur ; Tureen ne le peut pas, elle a donc été omise : saisissez-la dans l’éditeur du serveur."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The value of {0} names a variable of the program that wrote this file, which Tureen does not fill, so it was left out: enter it in the server’s editor."
+msgstr "La valeur de {0} nomme une variable du programme qui a écrit ce fichier, que Tureen ne remplit pas, elle a donc été omise : saisissez-la dans l’éditeur du serveur."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Not read, as Tureen has no such setting: {0}."
+msgstr "Non lu, car Tureen n’a pas ce réglage : {0}."
+
+#: src/mcp_import.py
+msgid "It uses HTTP with server-sent events, an older transport Tureen does not speak; it is kept as an HTTP server: test it before turning it on."
+msgstr "Il utilise HTTP avec des événements envoyés par le serveur, un ancien transport que Tureen ne parle pas ; il est conservé comme serveur HTTP : testez-le avant de l’activer."
+
+#: src/mcp_import.py
+msgid "It has neither a command nor an address."
+msgstr "Il n’a ni commande ni adresse."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its type {0} is not one Tureen can use."
+msgstr "Son type {0} n’est pas utilisable par Tureen."
+
+#: src/mcp_import.py
+msgid "This is one of goose’s own extensions, which only goose runs."
+msgstr "C’est l’une des extensions propres à goose, que seul goose exécute."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "goose keeps {0} in its own keyring, so the file does not hold it: enter it in the server’s editor."
+msgstr "goose conserve {0} dans son propre trousseau, le fichier ne le contient donc pas : saisissez-le dans l’éditeur du serveur."
+
+#: src/widgets/mcp_servers.py
+msgid "Import Servers"
+msgstr "Importer des serveurs"
+
+#: src/widgets/mcp_servers.py
+msgid "Export Servers"
+msgstr "Exporter les serveurs"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Servers imported: {0}"
+msgstr "Serveurs importés : {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{0} was not imported: {1}"
+msgstr "{0} n’a pas été importé : {1}"
+
+#: src/widgets/mcp_servers.py
+msgid "Servers exported, their secret values left out."
+msgstr "Serveurs exportés, sans leurs valeurs secrètes."
+
+#: src/widgets/mcp_servers.py
+msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
+msgstr "Chaque serveur arrive désactivé, sans outil accepté : testez-le, puis enregistrez-le, pour accepter ses outils."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Import {0}"
+msgstr "Importer {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Looks like a secret: kept in the keyring and never shown again. Off, it is kept as plain text."
+msgstr "Ressemble à un secret : conservé dans le trousseau et jamais réaffiché. Désactivé, il est conservé en texte brut."
+
+#: src/widgets/mcp_servers.py
+msgid "Cannot Be Imported"
+msgstr "Ne peut pas être importé"
+
+#: src/widgets/mcp_servers.py
+msgid "Show Log"
+msgstr "Afficher le journal"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Use {0}"
+msgstr "Utiliser {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Log of {0}"
+msgstr "Journal de {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "The server has written nothing on its standard error yet."
+msgstr "Le serveur n’a encore rien écrit sur sa sortie d’erreur standard."
+
+#: src/widgets/mcp_servers.py
+msgid "Only the end of the log is shown."
+msgstr "Seule la fin du journal est affichée."
+
+#: src/widgets/mcp_servers.py
+msgid "Kept in the keyring"
+msgstr "Conservé dans le trousseau"
+
+#: src/widgets/mcp_servers.py
+msgid "Secret"
+msgstr "Secret"
+
+#: src/widgets/mcp_servers.py
+msgid "Started As"
+msgstr "Démarré comme"
+
+#: src/widgets/mcp_servers.py
+msgid "Command"
+msgstr "Commande"
+
+#: src/widgets/mcp_servers.py
+msgid "Arguments, separated by spaces"
+msgstr "Arguments, séparés par des espaces"
+
+#: src/widgets/mcp_servers.py
+msgid "Working Folder"
+msgstr "Dossier de travail"
+
+#: src/widgets/mcp_servers.py
+msgid "Add Environment Value"
+msgstr "Ajouter une valeur d’environnement"
+
+#: src/widgets/mcp_servers.py
+msgid "Environment"
+msgstr "Environnement"
+
+#: src/widgets/mcp_servers.py
+msgid "Only these values and a few of Tureen’s own, such as PATH and HOME, reach the server."
+msgstr "Seules ces valeurs et quelques-unes de Tureen, comme PATH et HOME, parviennent au serveur."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Header"
+msgstr "Ajouter un en-tête"
+
+#: src/widgets/mcp_servers.py
+msgid "Headers"
+msgstr "En-têtes"
+
+#: src/widgets/mcp_servers.py
+msgid "For each call of this server’s tools, unless a tool has a level of its own."
+msgstr "Pour chaque appel des outils de ce serveur, sauf si un outil a son propre niveau."
+
+#: src/widgets/mcp_servers.py
+msgid "Required"
+msgstr "Requis"
+
+#: src/widgets/mcp_servers.py
+msgid "A run that uses this server fails when it does not start."
+msgstr "Une exécution qui utilise ce serveur échoue lorsqu’il ne démarre pas."
+
+#: src/widgets/mcp_servers.py
+msgid "Let an Agent’s Model Answer Its Questions"
+msgstr "Laisser le modèle d’un agent répondre à ses questions"
+
+#: src/widgets/mcp_servers.py
+msgid "In an agent run with nobody there, the run’s model may answer what this server asks. Off, the question waits for you."
+msgstr "Dans une exécution d’agent sans personne présente, le modèle de l’exécution peut répondre à ce que ce serveur demande. Désactivé, la question vous attend."
+
+#: src/widgets/mcp_servers.py
+msgid "Time to Start (seconds; empty for the default)"
+msgstr "Délai de démarrage (secondes ; vide pour la valeur par défaut)"
+
+#: src/widgets/mcp_servers.py
+msgid "Time for a Call (seconds; empty for the default)"
+msgstr "Délai d’un appel (secondes ; vide pour la valeur par défaut)"
+
+#: src/widgets/mcp_servers.py
+msgid "Test"
+msgstr "Tester"
+
+#: src/widgets/mcp_servers.py
+msgid "Starts the server as the form has it, without saving it, lists its tools, and ends it."
+msgstr "Démarre le serveur tel que le formulaire l’indique, sans l’enregistrer, liste ses outils, puis l’arrête."
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Server"
+msgstr "Supprimer le serveur"
+
+#: src/widgets/mcp_servers.py
+msgid "Its rules, its tools and its secret values are removed with it."
+msgstr "Ses règles, ses outils et ses valeurs secrètes sont supprimés avec lui."
+
+#: src/widgets/mcp_servers.py
+msgid "The arguments could not be read: a quotation mark is not closed."
+msgstr "Les arguments n’ont pas pu être lus : un guillemet n’est pas fermé."
+
+#: src/widgets/mcp_servers.py
+msgid "Starting the server…"
+msgstr "Démarrage du serveur…"
+
+#: src/widgets/mcp_servers.py
+msgid "Reading its tools…"
+msgstr "Lecture de ses outils…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools found: {0}. Saving the server accepts them."
+msgstr "Outils trouvés : {0}. Enregistrer le serveur les accepte."
+
+#: src/widgets/mcp_servers.py
+msgid "The server started and offers no tools."
+msgstr "Le serveur a démarré et ne propose aucun outil."
+
+#: src/widgets/mcp_servers.py
+msgid "The test was cancelled, and the server ended."
+msgstr "Le test a été annulé et le serveur arrêté."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server could not be reached: {0}"
+msgstr "Le serveur n’a pas pu être atteint : {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Its Rules and Tools?"
+msgstr "Supprimer ses règles et ses outils ?"
+
+#: src/widgets/mcp_servers.py
+msgid "The command, arguments or address changed, so this is another program: the rules made for this server and the tools accepted of it are removed when it is saved."
+msgstr "La commande, les arguments ou l’adresse ont changé : c’est donc un autre programme. Les règles créées pour ce serveur et les outils acceptés de lui sont supprimés à l’enregistrement."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Remove {0}?"
+msgstr "Supprimer {0} ?"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Accept All ({0})"
+msgstr "Tout accepter ({0})"
+
+#: src/widgets/mcp_servers.py
+msgid "New and changed tools stay off until you turn them on, which accepts them."
+msgstr "Les outils nouveaux ou modifiés restent désactivés jusqu’à ce que vous les activiez, ce qui les accepte."
+
+#: src/widgets/mcp_servers.py
+msgid "New: not yet accepted."
+msgstr "Nouveau : pas encore accepté."
+
+#: src/widgets/mcp_servers.py
+msgid "Changed since it was accepted."
+msgstr "Modifié depuis son acceptation."
+
+#: src/widgets/mcp_servers.py
+msgid "The Server’s Level"
+msgstr "Le niveau du serveur"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "When to ask for {0}"
+msgstr "Quand demander pour {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Accepted"
+msgstr "Accepté"
+
+#: src/widgets/mcp_servers.py
+msgid "Now"
+msgstr "Maintenant"
+
 #: src/widgets/mcp_clients.py
 msgid "No token yet: one is made when HTTP is switched on."
 msgstr "Pas encore de jeton : il est créé lorsque HTTP est activé."
@@ -8052,6 +8722,346 @@ msgstr "{field} : la variable {name} est utilisée ici et n’est pas déclarée
 msgid "{field}: another recipe is named {name}."
 msgstr "{field} : une autre recette s’appelle {name}."
 
+#: src/engine/servers.py
+msgid "This server was removed."
+msgstr "Ce serveur a été supprimé."
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
+msgstr "Seul le service d’arrière-plan de Tureen démarre des serveurs MCP ; celui-ci n’a pas été démarré."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "Testing the server {name}"
+msgstr "Test du serveur {name}"
+
+#: src/engine/servers.py
+msgid "That test is no longer known; test the server again."
+msgstr "Ce test n’est plus connu ; testez à nouveau le serveur."
+
+#: src/engine/servers.py
+msgid "The server was tested as another program; test it again to accept its tools."
+msgstr "Le serveur a été testé comme un autre programme ; testez-le à nouveau pour accepter ses outils."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "No secret is kept for {name}; enter its value."
+msgstr "Aucun secret n’est conservé pour {name} ; saisissez sa valeur."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
+msgstr "Le secret {name} est conservé pour le serveur tel qu’il a été enregistré, pas pour une autre commande ou adresse ; saisissez sa valeur pour tester celle-ci."
+
+#: src/engine/servers.py
+msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Impossible de conserver les valeurs secrètes du serveur dans le trousseau. Déverrouillez le trousseau et réessayez."
+
+#: src/engine/servers.py
+msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Impossible de supprimer les valeurs secrètes du serveur du trousseau. Déverrouillez le trousseau et réessayez."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s name may hold letters and digits, with single hyphens or underscores between them, up to {count} characters."
+msgstr "Le nom d’un serveur peut contenir des lettres et des chiffres, séparés par un seul trait d’union ou tiret bas, jusqu’à {count} caractères."
+
+#: src/mcp_servers.py
+msgid "The name tureen is Tureen’s own; choose another name for this server."
+msgstr "Le nom tureen appartient à Tureen ; choisissez un autre nom pour ce serveur."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for an environment value."
+msgstr "{name} n’est pas un nom valide pour une valeur d’environnement."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for a header."
+msgstr "{name} n’est pas un nom valide pour un en-tête."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of {name} is text, or marked secret."
+msgstr "La valeur de {name} est du texte, ou marquée comme secrète."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of the header {name} is on one line."
+msgstr "La valeur de l’en-tête {name} tient sur une seule ligne."
+
+#: src/mcp_servers.py
+msgid "A server is started over stdio or reached over HTTP."
+msgstr "Un serveur est lancé par stdio ou joint par HTTP."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio has a command, arguments, a working folder and environment values; one reached over HTTP has an address and headers."
+msgstr "Un serveur lancé par stdio a une commande, des arguments, un dossier de travail et des valeurs d’environnement ; un serveur joint par HTTP a une adresse et des en-têtes."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio needs a command."
+msgstr "Un serveur lancé par stdio a besoin d’une commande."
+
+#: src/mcp_servers.py
+msgid "A server reached over HTTP needs an address that begins with http:// or https://."
+msgstr "Un serveur joint par HTTP a besoin d’une adresse qui commence par http:// ou https://."
+
+#: src/mcp_servers.py
+msgid "An address holds no control characters, and a port it names is a number from 1 to 65535."
+msgstr "Une adresse ne contient aucun caractère de contrôle, et le port qu’elle indique est un nombre de 1 à 65535."
+
+#: src/mcp_servers.py
+msgid "Each argument is text."
+msgstr "Chaque argument est du texte."
+
+#: src/mcp_servers.py
+msgid "The working folder is a full path, beginning with /."
+msgstr "Le dossier de travail est un chemin complet, qui commence par /."
+
+#: src/mcp_servers.py
+msgid "The trust level is one of ask, ask_writes and never_ask."
+msgstr "Le niveau de confiance est ask, ask_writes ou never_ask."
+
+#: src/mcp_servers.py
+msgid "A time limit is a number of seconds above 0."
+msgstr "Une limite de temps est un nombre de secondes supérieur à 0."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "Another server is already named {name}."
+msgstr "Un autre serveur s’appelle déjà {name}."
+
+#: src/mcp_servers.py
+msgid "Another server already has this name."
+msgstr "Un autre serveur porte déjà ce nom."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} changes which program a server runs, so a server may not be given it."
+msgstr "{name} change le programme qu’un serveur exécute ; un serveur ne peut donc pas le recevoir."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "signal {number}"
+msgstr "signal {number}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "exit status {code}"
+msgstr "code de sortie {code}"
+
+#: src/mcp/client.py
+msgid "did not end"
+msgstr "ne s’est pas arrêté"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret value {value} of the server {name} could not be read; the server was not started."
+msgstr "Le trousseau est verrouillé ou injoignable : la valeur secrète {value} du serveur {name} n’a pas pu être lue ; le serveur n’a pas été démarré."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The secret value {value} of the server {name} is not in the keyring; the server was not started."
+msgstr "La valeur secrète {value} du serveur {name} n’est pas dans le trousseau ; le serveur n’a pas été démarré."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The command {command} was not found. The PATH searched was {path}."
+msgstr "La commande {command} est introuvable. PATH parcouru : {path}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} could not be started: {reason}"
+msgstr "Le serveur {name} n’a pas pu être démarré : {reason}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
+msgstr "Le serveur {name} n’a écrit que des lignes qui ne sont pas des messages JSON-RPC et n’a pas fini de démarrer en {seconds} secondes."
+
+#: src/tools/finding.py
+msgid "Find Tools"
+msgstr "Trouver des outils"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."
+msgstr "Outils de serveurs externes choisis : {0}. Au-delà de {1}, ils ne sont pas tous envoyés au modèle : il cherche parmi eux ceux dont il a besoin."
+
+#: src/tools/starting.py
+msgid "Go On Without Its Tools"
+msgstr "Continuer sans ses outils"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "Try Again With {0} Seconds"
+msgstr "Réessayer avec {0} secondes"
+
+#: src/tools/starting.py
+msgid "It was not tried again."
+msgstr "Il n’a pas été réessayé."
+
+#: src/tools/starting.py
+msgid "The start was cancelled."
+msgstr "Le démarrage a été annulé."
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} did not start, so its tools are left out of this run: {1}"
+msgstr "Le serveur MCP {0} n’a pas démarré, ses outils sont donc laissés hors de cette exécution : {1}"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} is required, and it did not start: {1}"
+msgstr "Le serveur MCP {0} est requis, et il n’a pas démarré : {1}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not finish starting within {seconds} seconds."
+msgstr "Le serveur {name} n’a pas fini de démarrer en {seconds} secondes."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not answer {method} within {seconds} seconds."
+msgstr "Le serveur {name} n’a pas répondu à {method} en {seconds} secondes."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The connection to the server {name} was closed."
+msgstr "La connexion au serveur {name} a été fermée."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} closed its output and stopped answering."
+msgstr "Le serveur {name} a fermé sa sortie et ne répond plus."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended before it finished starting ({status})."
+msgstr "Le serveur {name} s’est arrêté avant d’avoir fini de démarrer ({status})."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
+msgstr "Le serveur {name} s’est arrêté de façon inattendue ({status}) ; ses appels en attente ont échoué."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} refused to start the connection: {message}"
+msgstr "Le serveur {name} a refusé d’ouvrir la connexion : {message}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} speaks only protocol revisions Tureen does not: {revisions}."
+msgstr "Le serveur {name} ne parle que des révisions du protocole que Tureen ne parle pas : {revisions}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered with the protocol revision {revision}, which Tureen does not speak."
+msgstr "Le serveur {name} a répondu avec la révision du protocole {revision}, que Tureen ne parle pas."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered {method} with a result Tureen does not take."
+msgstr "Le serveur {name} a répondu à {method} par un résultat que Tureen n’accepte pas."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} is larger than {size} KiB; it was not taken."
+msgstr "La liste d’outils du serveur {name} dépasse {size} Kio ; elle n’a pas été retenue."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
+msgstr "La liste d’outils du serveur {name} compte plus de {count} pages ; elle n’a pas été retenue."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The request {method} to the server {name} was cancelled."
+msgstr "La requête {method} au serveur {name} a été annulée."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The value of the header {header} of the server {name} cannot be sent in a header; the server was not connected."
+msgstr "La valeur de l’en-tête {header} du serveur {name} ne peut pas être envoyée dans un en-tête ; le serveur n’a pas été connecté."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret header {header} of the server {name} could not be read; the server was not connected."
+msgstr "Le trousseau est verrouillé ou injoignable : l’en-tête secret {header} du serveur {name} n’a pas pu être lu ; le serveur n’a pas été connecté."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The secret header {header} of the server {name} is not in the keyring; the server was not connected."
+msgstr "L’en-tête secret {header} du serveur {name} n’est pas dans le trousseau ; le serveur n’a pas été connecté."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session, and a new one could not be started."
+msgstr "Le serveur {name} a oublié sa session, et une nouvelle n’a pas pu être ouverte."
+
+#: src/mcp/client_http.py
+msgid "no answer in time"
+msgstr "pas de réponse à temps"
+
+#: src/mcp/client_http.py
+msgid "a header could not be sent"
+msgstr "un en-tête n’a pas pu être envoyé"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} did not answer at {address}: {reason}."
+msgstr "Le serveur {name} n’a pas répondu à {address} : {reason}."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
+msgstr "Le serveur {name} demande une connexion (OAuth), ce que Tureen ne fait pas encore."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
+msgstr "Le serveur {name} a refusé la connexion (HTTP 401) : son jeton manque ou est erroné."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused access (HTTP 403): its token is wrong or does not allow this."
+msgstr "Le serveur {name} a refusé l’accès (HTTP 403) : son jeton est erroné ou ne le permet pas."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "Nothing was found at the address {address} of the server {name} (HTTP 404)."
+msgstr "Rien n’a été trouvé à l’adresse {address} du serveur {name} (HTTP 404)."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The answer of the server {name} to {method} dropped before it was complete."
+msgstr "La réponse du serveur {name} à {method} s’est interrompue avant d’être complète."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} sent an answer larger than {size} MiB; it was not taken."
+msgstr "Le serveur {name} a envoyé une réponse de plus de {size} Mio ; elle n’a pas été retenue."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The address of the server {name} cannot be used: it holds a control character, or a port that is not a number from 1 to 65535."
+msgstr "L’adresse du serveur {name} ne peut pas être utilisée : elle contient un caractère de contrôle, ou un port qui n’est pas un nombre de 1 à 65535."
+
+#: src/mcp/client_http.py
+msgid "the address holds a character an address cannot"
+msgstr "l’adresse contient un caractère qu’une adresse ne peut contenir"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session again."
+msgstr "Le serveur {name} a de nouveau oublié sa session."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} redirected to {address} (HTTP {status}), and Tureen does not follow redirects."
+msgstr "Le serveur {name} a redirigé vers {address} (HTTP {status}), et Tureen ne suit pas les redirections."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Cette recette n’existe pas."
@@ -8319,16 +9329,16 @@ msgid "The role {0} has no model. Choose one here, or the run asks for one when 
 msgstr "Le rôle {0} n’a pas de modèle. Choisissez-en un ici, sinon l’exécution en demandera un quand elle en aura besoin."
 
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not JSON."
 msgstr "Ce fichier n’est pas du JSON."
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 #, python-brace-format
 msgid "This file is not JSON: line {0}, column {1}."
 msgstr "Ce fichier n’est pas du JSON : ligne {0}, colonne {1}."
 
-#: src/export.py
+#: src/export.py src/mcp_import.py
 msgid "This file is not text in UTF-8."
 msgstr "Ce fichier n’est pas du texte en UTF-8."
 
@@ -8411,6 +9421,11 @@ msgstr "Cette recette a changé depuis son affichage. Elle est de nouveau affich
 #, python-brace-format
 msgid "This recipe needs tools that are switched off: {0}"
 msgstr "Cette recette a besoin d’outils qui sont désactivés : {0}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are not available: {0}"
+msgstr "Cette recette a besoin d’outils qui ne sont pas disponibles : {0}"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

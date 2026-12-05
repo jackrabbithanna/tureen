@@ -13,7 +13,8 @@ in the same words.
   the choice holds for this run or for the session, Use and Stop Run; Use answers with `choose(payload)`
   (`{hostId, model, remember}`, the executor's `ROLE_SCHEMA`).
 - `ApprovalRow`, a timeline's row for `row_widgets[INTERRUPT]` (the Agents tab's):
-  the executor's questions as the large card, any other (a pause) as the timeline's own row asks it.
+  the executor's questions as the large card, an outside server's question as its own card
+  (`server_question.ServerQuestionCard`), any other (a pause) as the timeline's own row asks it.
 - `CompactToolRow`, the small form, a timeline's row for `row_widgets[TOOL]` (the chat's): the call in one line, its
   approval's question and buttons on it.
 - What both forms read: `executors(fields)`, `options_of(options)`, `option_button`, `fact_lines`, `expires_words`,
@@ -33,6 +34,7 @@ from ..engine import events as ev
 from ..engine import reader as rd
 from ..rule_words import risk_words
 from . import timeline as tl
+from .server_question import ServerQuestionCard, server_question
 from .timeline import plain
 
 # The mark the executor's questions carry under Tureen's key (`tools.executor.ASKER`).
@@ -52,9 +54,10 @@ def role_question(fields: dict) -> bool:
 
 
 def executors(fields: dict) -> bool:
-    """Whether a question is the executor's: an approval of a call, a limit of the run's, or a role's model."""
+    """Whether a question is the executor's: an approval of a call, a limit of the run's, or a role's model; or an
+    outside server's that the executor put (`server_question`), answered with the others."""
     return (fields.get('reason') in (ev.APPROVAL, ev.LIMIT) and (fields.get('metadata') or {}).get(
-        'asker') == EXECUTOR) or role_question(fields)
+        'asker') == EXECUTOR) or role_question(fields) or server_question(fields)
 
 
 def role_payload(binding: tuple, remember: str) -> dict:
@@ -63,8 +66,8 @@ def role_payload(binding: tuple, remember: str) -> dict:
 
 
 def answer_payload(choice) -> dict:
-    """The answer a choice kept until the run's other questions have theirs makes: a role's model chosen (a dict,
-    as `role_payload` made it), or an option's id."""
+    """The answer a choice kept until the run's other questions have theirs makes: a role's model chosen or a
+    server's question answered (a dict, as the card made it), or an option's id."""
     return dict(choice) if isinstance(choice, dict) else {'optionId': choice}
 
 
@@ -118,7 +121,7 @@ def option_button(option: Option, large: bool = False) -> Gtk.Button:
 
 def fact_lines(fields: dict, host: Optional[str] = None) -> List[str]:
     """What the executor kept of the call an approval asks about, a line each, in the terminal's words: its class of
-    risk, the site it reaches, the model it asks and on which host (`host`, the host's name, else its id), and
+    risk, the outside server it comes from and its name there, the site it reaches, the model it asks and on which host (`host`, the host's name, else its id), and
     whether it is asked about every time. None for a limit."""
     if fields.get('reason') != ev.APPROVAL:
         return []
@@ -127,6 +130,9 @@ def fact_lines(fields: dict, host: Optional[str] = None) -> List[str]:
     risk = fields.get('risk')
     if isinstance(risk, str) and risk:
         lines.append(_('Class: {0}').format(risk_words(risk) or plain(risk)))
+    if ours.get('serverId'):
+        lines.append(_('From outside Tureen: the server {0}, its tool {1}').format(
+            plain(ours.get('server') or ours['serverId']), plain(ours.get('serverTool') or '')))
     if ours.get('site'):
         lines.append(_('Address: {0}').format(plain(ours['site'])))
     if ours.get('model'):
@@ -354,6 +360,7 @@ class ApprovalRow(tl.InterruptRow):
         self.large = ApprovalCard(lambda option_id: self._send({'optionId': option_id}), self._stop, self._send,
                                   self._picker)
         self.append(self.large)
+        self.server: Optional[ServerQuestionCard] = None  # made for a server's question
 
     def _picker(self, kind: str, role: str, interrupt_id: str):
         """The owner's picker for a role's question (`timeline.pickers`, a callable of the kind, the role and the
@@ -362,9 +369,20 @@ class ApprovalRow(tl.InterruptRow):
 
     def draw(self, fields):
         said = self.said()
-        large = executors(fields)
-        self.card.set_visible(not large)
+        asked = server_question(fields)
+        if asked and self.server is None:
+            self.server = ServerQuestionCard(self._send, self._stop)
+            self.append(self.server)
+        if self.server is not None:
+            self.server.set_visible(asked)
+        large = executors(fields) and not asked
+        self.card.set_visible(not large and not asked)
         self.large.set_visible(large)
+        if asked:
+            assert self.server is not None
+            self.server.draw(fields, said)
+            self.footnote(said.get('note'))
+            return
         if large:
             self.large.draw(fields, said.get('call'), said)
             self.footnote(said.get('note'))
@@ -416,7 +434,8 @@ class CompactToolRow(tl.RowWidget):
     offered (`options_of`, `option_button`), which answer through the timeline's `answer` signal and are all made
     insensitive at a press until the owner says they may be pressed again.
 
-    What the owner's `labels` say of it: `title` (else the call's name), `working` (its run works now), `question`
+    What the owner's `labels` say of it: `title` (else the call's name), `working` (its run works now), `waits`
+    (what it waits for, said in place of an approval: a server's question), `question`
     and `interruptId` (its approval), `options` (offered only while it can be answered here), `ready` (the buttons
     may be pressed), and, for a choice kept until the run's other questions have theirs, `choice` (the option
     marked, the others still there to change it) and `chosen` (words saying so); `note`, a line under the card.
@@ -508,6 +527,8 @@ class CompactToolRow(tl.RowWidget):
         self.card.update_property([Gtk.AccessibleProperty.LABEL], [title])
         working = bool(said.get('working'))
         word = tool_state(fields, working)
+        if fields.get('state') == rd.CALL_APPROVAL and said.get('waits'):
+            word = said['waits']  # what it waits for, where it is not an approval
         self.state.set_text(word)
         running = working and fields.get('state') in (rd.CALL_OPEN, rd.CALL_ENDED) and not fields.get('ended')
         self.spinner.set_visible(running)

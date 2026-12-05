@@ -12,6 +12,8 @@ The run's tools, its preset and the editable part of its system prompt are fixed
 (`AgentKind.fill`): the request's, else the session's settings', else the preset's (`presets`). The model is offered
 the tools switched on; every other registered tool is in the executor's set switched off, so a call to one is refused
 in words the model reads (`policy.SWITCHED_OFF`), whatever it was offered, and a name no tool has is unknown.
+Over `mcp_client.max_tools` outside tools, their definitions are held back and the model is offered `find_tools`;
+each tool it finds is offered from the next request on, in every later stretch too (`tools.finding`).
 
 A turn is one request of the model, with the round of calls its reply made, and a step of the run (`turn N`). Every
 request is one: asking again after a failed request, after a reply of reasoning alone, and the nudge after an empty
@@ -73,11 +75,13 @@ from ..providers import ProviderError, RequestCancelled, thinking_values, too_lo
 from ..records import WireOptions
 from ..settings_registry import DEFAULT_AGENT_PROMPT, DEFAULT_MAX_OUTPUT, MAX_OUTPUT
 from ..settings_store import ORCHESTRATOR
+from ..tools import finding, starting
 from ..tools import target as targets
-from ..tools.executor import spent_by
+from ..tools.executor import released, spent_by
 from ..tools.types import Caller
 from . import context as contexts
 from . import presets
+from . import questions
 from . import stuck as stuck_loops
 from . import summary as summaries
 from .request import KIND, request_message, request_record, send_params
@@ -420,6 +424,9 @@ class AgentKind(RunKind):
     steerable = True
     pausable = True
 
+    def released(self, task_id: str) -> None:
+        released(task_id)  # a server's question it held (WP-159)
+
     def __init__(self, context):
         self.app = context
         db = context.storage.db
@@ -459,8 +466,14 @@ class AgentKind(RunKind):
         return None
 
     def tools(self, record):
-        """The tools the run offers the model: those its record switches on."""
-        return agui_tools(self.tool_set(record).wire_tools()) or None
+        """The tools the run offers the model as it starts: those its record switches on; over the most outside
+        tools a run may send, `find_tools` in their place (`tools.finding`)."""
+        tools = self.tool_set(record)
+        return agui_tools(finding.searching(tools, finding.over(tools, record.get('settings'))).wire_tools()) or None
+
+    def left_out(self, record, events):
+        """The names of the tools of the outside servers this run left out (`tools.starting`): no longer offered."""
+        return starting.left_out_names(self.app.tools, events)
 
     def title(self, record, message):
         return chat_title(''.join(part['text'] for part in message.get('parts', []) if 'text' in part))
@@ -558,25 +571,37 @@ class AgentKind(RunKind):
     def _run(self, context, target):
         app = self.app
         tools = self.tool_set(context.request)
+        # Over the most outside tools a run may send, they are held back and the model finds among them, the run's
+        # tools as it started deciding (`tools.finding`).
+        search = finding.over(tools, context.settings)
+        # The outside servers the run's tools need are started before the host is asked, once its target is checked:
+        # on its first stretch, and on one that answers a start's question, which has not asked the host either
+        # (`tools.starting`).
+        question = starting.answered(context)
+        fresh = context.first or question is not None
         if context.first:
             context.spent(None, ev.tureen_metadata(asked=False))  # a stop before the host is asked says so
+        if not fresh:
+            tools = starting.without(tools, starting.left_out(context))
+        plain = tools
+        tools = finding.offering(finding.searching(plain, search), context.history())
         wire = self._wire(context, tools)
         turn = turns(context)
         spent = Spent()
-        if not context.first:
+        if not fresh:
             # What the executor left waiting is taken up first, before the host is asked anything: calls of a round
             # in the step of the turn whose round it is, the turn limit's question in none.
             if _waits_on_calls(context):
                 with context.step(f'{TURN} {max(turn, 1)}'):
-                    outcome = self._resumed(context, tools, target, spent)
+                    outcome = self._resumed(context, tools, target, spent, wire)
             else:
-                outcome = self._resumed(context, tools, target, spent)
+                outcome = self._resumed(context, tools, target, spent, wire)
             if outcome is not None:
                 return outcome
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
-        attached = context.first and any('url' in part for part in (context.message or {}).get('parts', []))
-        not_asked = ev.tureen_metadata(asked=False) if context.first else None
+        attached = fresh and any('url' in part for part in (context.message or {}).get('parts', []))
+        not_asked = ev.tureen_metadata(asked=False) if fresh else None
         try:
             host, connection, sees, details = check_target(app, target, wire, attached, cancel)
             wire = self._sending(context, connection, wire, details)
@@ -586,8 +611,17 @@ class AgentKind(RunKind):
             return context.fail(_('Stopped'), 'cancelled', metadata=not_asked)
         except (ValueError, ProviderError) as exc:
             return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
+        if fresh:
+            # The run's other checks passed: the servers its tools need are started, and those left out go from
+            # what the host is offered.
+            plain, started = starting.start(app, context, plain, question, not_asked)
+            if started is not None:
+                return started
+            tools = finding.offering(finding.searching(plain, search), context.history())
+            wire = replace(wire, tools=tools.wire_tools() or None)
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
                            details)
+        stretch.first = fresh
         while True:
             # The safe point: a pause asked is taken, and what was sent to the run, before the log is read.
             try:
@@ -609,6 +643,10 @@ class AgentKind(RunKind):
                 if limited.ask is not None:
                     return limited.ask
                 return self._limited(context, limited.limit, stretch.spent)
+            if search:
+                # What the model found so far is offered from here on, and counted in the request's size.
+                stretch.tools = finding.offering(stretch.tools, history)
+                stretch.wire = replace(stretch.wire, tools=stretch.tools.wire_tools() or None)
             warn = stuck_loops.warning_due(history)
             request = self._request(context, stretch, warn, cancel)
             if not isinstance(request, _Request):
@@ -637,8 +675,11 @@ class AgentKind(RunKind):
             if outcome is not None:
                 return outcome
 
-    def _resumed(self, context, tools, target, spent):
-        waited = self.app.executor.resume(context, tools, caller=Caller(target['hostId'], target['model'], None))
+    def _resumed(self, context, tools, target, spent, wire):
+        cancel = Gio.Cancellable()
+        context.on_cancel(cancel)
+        waited = self.app.executor.resume(context, tools, caller=Caller(target['hostId'], target['model'], None),
+                                          answerer=questions.answerer(self.app, target, wire, cancel))
         return None if waited is None else self._after(context, waited, spent, _said_last)
 
     def _request(self, context, stretch, warn, cancel):
@@ -841,7 +882,9 @@ class AgentKind(RunKind):
         if not reply.calls:
             return _Answer(reply.text)
         made = app.executor.run_calls(context, stretch.tools, reply.calls, parent=reply.message.id,
-                                      caller=stretch.caller)
+                                      caller=stretch.caller,
+                                      answerer=questions.answerer(app, stretch.target, stretch.wire, cancel,
+                                                                  (stretch.connection, stretch.details)))
         return self._after(context, made, stretch.spent, lambda _context: reply.text)
 
     def _after(self, context, made, spent, said):

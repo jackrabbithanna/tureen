@@ -135,6 +135,11 @@ class RunKind:
         """Run one stretch and return its outcome; None is `Finish()`."""
         raise NotImplementedError
 
+    def released(self, task_id: str) -> None:
+        """The run has ended, however it ended (cancelled, deleted, failed, finished): let go of what the kind keeps
+        for it outside the log, in this process (an outside server's question held: WP-159). Called once it is
+        terminal, with the run's lock held: it must not block. By default nothing."""
+
 
 class Streamed:
     """Something being written in pieces: a message, or reasoning. `write` sends a piece; `end` closes it.
@@ -229,7 +234,8 @@ class Streamed:
 
 
 class Subagent:
-    """A model of a comparison, or a sub-recipe: its events carry `id` as their `subagentRunId`."""
+    """A model of a comparison, a sub-recipe, or an outside MCP server started for a run (`tools.starting`): its
+    events carry `id` as their `subagentRunId`."""
 
     def __init__(self, context, subagent_run_id):
         self.id = subagent_run_id
@@ -422,9 +428,9 @@ class RunContext:
         yield
         self.emit(ev.step_finished(name, subagent))
 
-    def subagent(self, name: str, subagent_run_id=None, **parents) -> Subagent:
+    def subagent(self, name: str, subagent_run_id=None, metadata=None, **parents) -> Subagent:
         subagent_run_id = subagent_run_id or self.new_id()
-        self.emit(ev.subagent_started(subagent_run_id, name, **parents))
+        self.emit(ev.subagent_started(subagent_run_id, name, metadata=metadata, **parents))
         return Subagent(self, subagent_run_id)
 
     # Control. None of these waits.

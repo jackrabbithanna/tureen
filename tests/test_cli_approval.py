@@ -1066,6 +1066,14 @@ class TerminalTests(unittest.TestCase):
         self.assertTrue(tools[0].startswith('  Tool: kit'))
         self.assertEqual(lines[-3:], ['  y = yes, once', '  a = yes, for the rest of this run', '  n = no'])
 
+    def test_an_outside_tool_s_question_names_its_server_and_its_name_there(self):
+        made = dict(interrupt(policy.TERMINAL_OPTIONS, tool='files__change', risk='write', serverId='srv-1',
+                              server='files', serverTool='change\x1b[2J'),
+                    message='Allow change of the outside server files to run? This tool comes from outside Tureen.')
+        lines = approver.question_lines(made, {'name': 'files__change', 'arguments': '{}'})
+        self.assertIn('  From outside Tureen: the server files, its tool change\ufffd[2J', lines)
+        self.assertIn('outside server files', lines[0])
+
     def test_each_fact_and_the_message_are_cut_and_every_line_fits_the_width(self):
         long = 'w' * 1000
         made = dict(interrupt(policy.TERMINAL_OPTIONS, tool=long, risk='read', site=long, model=long, hostId=long),

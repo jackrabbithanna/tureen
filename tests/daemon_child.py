@@ -18,6 +18,13 @@ A session whose id begins `gated:` works until a file `open` is made in the data
 `pauses:` says a word and waits for an answer; one whose id begins `asks:` asks a question that expires
 (`approval.wait_seconds`, which `test/setting` sets), and once moved on finishes saying how: `answered`, or
 `unanswered` with `unattended` when it was closed at once. `test/setting` sets a setting as the window's preferences do.
+`test/mcpStart` starts the scripted MCP server (`tests/mcp_server_script.py`) with the `script` given, as the server
+`id`, through the daemon's own holder of its stdio servers (`Daemon.servers`), with the waits of the ending `ending`
+gives (two numbers), and says its process and log, whether it probed the server's form and the revision agreed;
+with `stored`, the server is kept in the store first and started from its row there, and with `tools` its tool list
+is read through the holder, so kept by the daemon, and its names said;
+`test/mcpEnd` ends it there and says how it ended. `test/mcpAccept` reads a stored server's tool list through the
+holder, accepts its tools (all, or those `tools` names) and says which are registered.
 Its notifications (`Daemon.notify_waiting`, `notifications`) go to the bus `--bus` names, a test's own with a fake
 notification service (`tests/notify_service.py`); without it, to no bus at all, so that no test's daemon ever reaches
 a desktop's.
@@ -50,7 +57,8 @@ product's as it starts, and `test/rule` adds a rule to its store as the window's
 arguments, as `{args, named}`). With `--models` every host also makes decisions and images (`models_patched`):
 `decide` answers with `decided.json` in the data folder when there is one, else the fixture's answer, and writes
 what it was sent to `decide-call.json` there; `generate_image` answers with two images when the prompt holds `two`,
-else one, and writes what it was sent to `image-call.json`.
+else one, and writes what it was sent to `image-call.json`. It is not in the Flatpak (CF4), though the tests run in its
+build folder, unless `--flatpak` says it is: then no server is started over stdio.
 """
 import argparse
 import ctypes
@@ -506,6 +514,41 @@ def methods(daemon):
             keys.refusing = None if state == 'available' else state
         return {'reads': keys.token_reads, 'kept': keys.token is not None}
 
+    def mcp_start(_caller, params):
+        row = {'id': params['id'], 'name': params.get('name', 'scripted'), 'transport': 'stdio',
+               'command': sys.executable, 'arguments': [str(ROOT / 'tests' / 'mcp_server_script.py'),
+                                                        json.dumps(params['script'])],
+               'working_folder': None, 'environment': {}, 'start_seconds': None}
+        if 'ending' in params:  # the waits of the ending, a test's own
+            daemon.servers.options.update(ending=tuple(params['ending']))
+        if params.get('stored'):  # kept in the store first, and started from its row as kept there
+            engine = daemon.runtime.engine
+            store = engine.server_store
+            if store.get(params['id']) is None:
+                fields = {key: row[key] for key in ('name', 'transport', 'command', 'arguments')}
+                engine.write(lambda: store.add(fields, params['id']))
+            row = store.get(params['id'])
+        made = daemon.servers.connection(row)
+        found = {'pid': made.pid, 'log': made.log.path, 'probed': made.probed, 'revision': made.revision}
+        if params.get('tools'):  # and its tool list read, through the holder, and so kept
+            found['tools'] = sorted(daemon.servers.tools(row))
+        return found
+
+    def mcp_accept(_caller, params):
+        # A stored server's tool list read through the outside tools (so kept, its tools registered as it says, and
+        # its connection ended when idle), then its tools accepted as the user would, all or those `tools` names,
+        # and registered again: the names now registered for it.
+        engine = daemon.runtime.engine
+        store = engine.server_store
+        row = store.get(params['id'])
+        listed = sorted(daemon.runtime.context.outside_tools.tools(row))
+        engine.write(lambda: store.accept(params['id'], params.get('tools', listed)))
+        return {'listed': listed, 'registered': daemon.runtime.context.outside_tools.refresh(params['id'])}
+
+    def mcp_end(_caller, params):
+        ended = daemon.servers.end(params['id'])
+        return {'code': ended.code, 'stage': ended.stage} if ended is not None else None
+
     def role(_caller, params):
         # A role the user added, which no call adds.
         daemon.runtime.context.storage.db.settings.add_role(params['name'], params.get('kind', 'chat'))
@@ -516,7 +559,8 @@ def methods(daemon):
             Method('test/hold', READ, hold), Method('test/failWrites', WRITE, fail_writes),
             Method('test/askExit', READ, ask_exit), Method('test/command', READ, command),
             Method('test/job', WRITE, job), Method('test/setting', WRITE, setting),
-            Method('test/keyring', WRITE, keyring)]
+            Method('test/keyring', WRITE, keyring), Method('test/mcpStart', WRITE, mcp_start),
+            Method('test/mcpEnd', WRITE, mcp_end), Method('test/mcpAccept', WRITE, mcp_accept)]
 
 
 def main(argv):
@@ -539,7 +583,12 @@ def main(argv):
     parser.add_argument('--keyring', choices=('available', 'locked', 'absent'))
     parser.add_argument('--bus', default='')
     parser.add_argument('--http-token')
+    parser.add_argument('--flatpak', action='store_true')
     options, rest = parser.parse_known_args(argv)
+    # Not in the Flatpak (CF4) though the tests run in its build folder, unless `--flatpak` says it is.
+    from src import flatpak
+    here = os.path.abspath(__file__)
+    flatpak.FLATPAK_INFO = here if options.flatpak else os.path.join(os.path.dirname(here), 'no-flatpak-info')
     if options.run_user:
         from src.engine import attach
         attach.RUN_USER = options.run_user

@@ -7,16 +7,23 @@ log) and does the asking, the counting and the writing of rules.
 
 The order is the layering rule's, and the first step that settles a call ends the check:
 1. fixed refusals: the tool or its source switched off; a `write` or `execute` call in a chat;
-2. allowed models; 3. a `deny` rule; 4. the limits; 5. whether to ask, from the class and `approval.<class>`;
+2. allowed models; 3. a `deny` rule; 4. the limits; 5. whether to ask, from the class and `approval.<class>`, or for
+an outside MCP server's tool (`Tool.server_id`) from its trust level instead (L5, `TRUST`);
 6. an `allow` rule, or an answer "for this run" that covers the call; 7. ask, or refuse with nobody to ask.
 A call marked always-ask passes 1 to 4 like any other and is then always asked, offered once or no.
 
 Step 5 has two answers of "no need" before the setting's, each with its own `by`: the call the user typed (`typed`:
-the one call of a `tool` run a command started, which the daemon marks, in `TYPED_CLASSES` alone), and a class
-`--yes` named for the run (`yes`; never `execute`; a command's alone). So, in all: refusals (fixed, models,
-`deny`, limits), then always-ask, then typed, `--yes`, the setting, rules and answers. Neither lifts a refusal, a
-limit or an always-ask call, which asks even when typed: with nobody to ask, it is refused. A command's run (`cli`)
-is offered the terminal's options (`TERMINAL_OPTIONS`), which write no rule.
+the one call of a `tool` run a command started, which the daemon marks, in `TYPED_CLASSES` alone, or an outside tool's
+of any class, decision 6 of step 6), and a class `--yes` named for the run (`yes`; never `execute`; a command's
+alone). So, in all: refusals (fixed, models, `deny`, limits), then always-ask, then typed, `--yes`, the setting or
+the trust level, rules and answers. Neither lifts a refusal, a limit or an always-ask call, which asks even when
+typed: with nobody to ask, it is refused. A command's run (`cli`) is offered the terminal's options
+(`TERMINAL_OPTIONS`), which write no rule.
+
+An outside tool's trust level stands where `approval.<class>` stands, and `approval.*` is not read for it: `ask`
+asks every call; `ask_writes` asks a call of a tool its server does not mark read-only (class `write`, decision 2);
+`never_ask` asks none (`by` `trust`). A level the check does not know asks. Its `deny` and `allow` rules are its own
+(`mcp_tool`, matched by its server and its own name), and "for this run" covers it as any tool.
 
 Reasons are for the model and are not translated; the executor words the card.
 """
@@ -40,9 +47,10 @@ ALLOWING = (ALLOW_ONCE, ALLOW_RUN, ALLOW_ALWAYS, ALLOW_SITE)
 OPTION_KINDS = {ALLOW_ONCE: 'allow_once', ALLOW_RUN: 'allow_always', ALLOW_ALWAYS: 'allow_always',
                 ALLOW_SITE: 'allow_always', REJECT_ONCE: 'reject_once', REJECT_ALWAYS: 'reject_always'}
 
-# The classes a typed call is not asked about. Decision 3 of step 3 names paid and network; read is never asked by
-# default. `write` and `execute` wait for step 4 to widen this deliberately: a typed call of those classes is checked
-# as any call is (fail closed).
+# The classes a typed call of Tureen's own tools is not asked about. Decision 3 of step 3 names paid and network; read
+# is never asked by default. `write` and `execute` wait for step 4 to widen this deliberately: a typed call of those
+# classes is checked as any call is (fail closed). A typed call of an outside MCP server's tool is not asked about
+# whatever its class (decision 6 of step 6: typing it is the approval).
 TYPED_CLASSES = (PAID, NETWORK, READ)
 # The options a terminal offers (the `cli` profile): its answers write no rule. An always-ask call is offered
 # `allow_once` and `reject_once` alone, as from any profile.
@@ -54,6 +62,7 @@ BY_RULE = 'rule'  # an `allow` rule
 BY_ANSWER = 'answer'  # an answer in this run: under `once_per_run`, or "for this run" covering the call
 BY_TYPED = 'typed'  # the call the user typed on a command line
 BY_YES = 'yes'  # a class `--yes` named for the run
+BY_TRUST = 'trust'  # an outside tool's trust level asks nothing of this call
 
 # Which step refused a call.
 SWITCHED_OFF = 'switched_off'
@@ -61,6 +70,11 @@ CHAT = 'chat'
 MODEL = 'model'
 DENY = 'deny'
 NOBODY = 'nobody'
+
+# An outside MCP server's trust levels (`mcp_servers.TRUST`), a server's or one tool's: ask every call, ask a call of
+# a tool not marked read-only, ask none.
+ASK, ASK_WRITES, NEVER_ASK = 'ask', 'ask_writes', 'never_ask'
+TRUST = (ASK, ASK_WRITES, NEVER_ASK)
 
 # Where an outside client's models are allowed, said to its model after a model refused it (the `mcp` profile alone).
 OUTSIDE_MODELS = 'The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients page.'
@@ -95,9 +109,9 @@ class Call:
     `raised_calls` and `raised_budget` are what the user granted beyond the limits in this run. `can_ask` is
     whether the run has somebody to approve. `switched_off` is whether the tool or its source is off. `typed` is
     whether the call is the one the user typed (honoured for a `tool` run of the `cli` profile alone, in
-    `TYPED_CLASSES`); `yes` the classes `--yes` named for the run (`SKIPPABLE` alone, for the `cli` profile alone).
-    `trust` is an outside server's or tool's trust level, which will stand in for `approval.*` (step 6); it is
-    not read yet."""
+    `TYPED_CLASSES`, or of any class for an outside tool); `yes` the classes `--yes` named for the run (`SKIPPABLE` alone, for the `cli` profile alone).
+    `trust` is an outside tool's trust level (`TRUST`), its own where it has one, else its server's, read as the
+    call is checked; it stands in for `approval.*` for a tool with a `server_id`, and is not read for any other."""
     tool: Tool
     risk: Union[str, Risk]
     arguments: Mapping[str, Any]
@@ -236,10 +250,16 @@ def check(call: Call) -> Verdict:
         raise ValueError(f'Unknown profile {call.profile!r}')
     risk = as_risk(call.risk)
     name = call.tool.name
+    outside = call.tool.server_id is not None
     # 1. Fixed refusals. Nothing lifts these.
     if call.switched_off:
         return Refuse(SWITCHED_OFF, f'The tool {name} is switched off.')
     if call.kind == 'chat' and risk.risk_class in (WRITE, EXECUTE):
+        if outside:
+            server = getattr(call.tool, 'server_name', None) or call.tool.server_id
+            return Refuse(CHAT, f'The tool {name} is from the outside MCP server {server}, which does not mark it '
+                                'read-only, so it may change things, which a chat does not do. Such tools run in an '
+                                'agent run, in the Agents section, not in a chat.')
         return Refuse(CHAT, f'The tool {name} may change files or run commands, which a chat does not do. Such '
                             'tools run in an agent run, in the Agents section, not in a chat.')
     # 2. Allowed models.
@@ -258,19 +278,24 @@ def check(call: Call) -> Verdict:
     if risk.always_ask:
         return _ask(call, risk)
     # 5. Whether to ask: not for the call the user typed, nor for a class `--yes` named (which the settings carry
-    # as `never` too); else by class. An unknown value asks.
-    if call.typed and risk.risk_class in TYPED_CLASSES and call.kind == 'tool' and call.profile == 'cli':
+    # as `never` too); else by class, or for an outside tool by its trust level. An unknown value asks.
+    if (call.typed and (outside or risk.risk_class in TYPED_CLASSES) and call.kind == 'tool'
+            and call.profile == 'cli'):
         return Allow(BY_TYPED)
     key = f'approval.{risk.risk_class}'
     if risk.risk_class in call.yes and risk.risk_class in SKIPPABLE and call.profile == 'cli':
         return Allow(BY_YES, key=key)
-    asking = _setting(call, key)
-    if asking == ASKING[0]:
-        return Allow(BY_SETTING, key=key)
-    if asking == ASKING[1]:
-        for answer in call.answers:
-            if answer.option_id in ALLOWING and answer.risk_class == risk.risk_class:
-                return Allow(BY_ANSWER, key=key, answer=answer)
+    if outside:
+        if call.trust == NEVER_ASK or call.trust == ASK_WRITES and risk.risk_class != WRITE:
+            return Allow(BY_TRUST)
+    else:
+        asking = _setting(call, key)
+        if asking == ASKING[0]:
+            return Allow(BY_SETTING, key=key)
+        if asking == ASKING[1]:
+            for answer in call.answers:
+                if answer.option_id in ALLOWING and answer.risk_class == risk.risk_class:
+                    return Allow(BY_ANSWER, key=key, answer=answer)
     # 6. An allow rule, honoured even where the setting says `always`; then an answer for this run.
     allowing = tuple(rule['id'] for rule in call.rules if rule['effect'] == 'allow')
     if allowing:

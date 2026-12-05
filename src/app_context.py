@@ -6,6 +6,7 @@ from .services import Services
 from .storage import ChatStorage
 from .tools import ToolRegistry
 from .tools.executor import Executor
+from .tools.mcp import OutsideTools
 
 
 class AppContext:
@@ -24,6 +25,10 @@ class AppContext:
         self.tools = ToolRegistry()
         db = self.storage.db
         self.executor = Executor(db.settings, db.rules, db.runs, self.services, db.hosts, self.providers.connection)
+        # The outside MCP servers' tools in that registry, registered by `Runtime` as it starts and called over the
+        # daemon's connections once it attaches them.
+        self.outside_tools = OutsideTools(self.tools, db.servers, lambda job: self.storage.writer.submit(job).result(),
+                                          self._setting)
         # The engine, set by `Runtime`; and, for a window over it in process (tests and tools alone), that window's
         # copy of its hosts.
         self.engine = None
@@ -38,6 +43,15 @@ class AppContext:
             self._directory = Directory(self.engine, self.services).start()
         self._directory.ensure_loaded()
         return self._directory
+
+    def _setting(self, key: str):
+        """A setting's value as it is now, through the engine once there is one; None before, or when it fails."""
+        if self.engine is None:
+            return None
+        try:
+            return self.engine.get_settings({'keys': [key]})['values'][key]['value']
+        except Exception:
+            return None
 
     def connection(self, host):
         """Snapshot a host's destination without retrieving its secret."""

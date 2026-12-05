@@ -1,5 +1,5 @@
 """The window's one copy of the engine's hosts and of the knowledge library's collections, and its one listener of
-the notices of hosts, models, settings and rules, jobs, collections and recipes (`engine.own.CHANGES`), and of how the
+the notices of hosts, models, settings and rules, jobs, collections, recipes and outside MCP servers (`engine.own.CHANGES`), and of how the
 daemon's MCP over HTTP is (`engine.attach.HTTP_CHANGED`, signal `http`), shared by every view.
 
 A view reads the hosts (`hosts`, `host`, `default`), the type each is (`type_of`, `capabilities`) and the
@@ -23,10 +23,12 @@ the views are told (`connect('knowledge', ...)`). A collection here is the recor
 `config_id`, `host_kind`, `chunk_size`, `ready` and `documents` and its times in seconds. A view waits for one of
 the library's jobs to end with `wait_job`.
 
-Tureen's own tools (`tools`, `tool`), as `tools/list` gives them (`name`, `title`, `description`, `inputSchema`), are
-read with the hosts and kept: the engine registers them as it starts and they do not change while it runs. A list
-that could not be read is None, and is read again on a worker when a view asks (`reload_tools`) and after attaching
-again; the views are told (`connect('tools', ...)`) once it is in place."""
+The tools (`tools`, `tool`), as `tools/list` gives them (`name`, `title`, `description`, `inputSchema`, and for an
+outside MCP server's tool `outside`: its server's id and name, its own name, whether it is read-only), are read with
+the hosts and kept, with the most outside tools a run may have (`tool_limit`, `mcp_client.max_tools`). Tureen's own
+do not change while the engine runs; outside servers' do, and `notifications/tools/list_changed` and a change of
+that setting read them again. A list that could not be read is None, and is read again on a worker when a view asks
+(`reload_tools`) and after attaching again; the views are told (`connect('tools', ...)`) once it is in place."""
 import base64
 import threading
 import time
@@ -41,10 +43,12 @@ from .engine import own
 from .engine.artifacts import write_whole
 from .engine.attach import HTTP_CHANGED
 from .providers import Capabilities, ProviderError, RequestCancelled, keeps_key
+from .settings_registry import MCP_MAX_TOOLS
 from .lanes import host_key, model_key
 
 # Notices a view may follow by name, and what its callback is given.
-SIGNALS = ('hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes', 'http')
+SIGNALS = ('hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
+           'servers', 'http')
 # The `jobs` notice given once attached again (`restart`).
 REATTACHED = 'reattached'
 
@@ -175,9 +179,12 @@ def read_document(engine, document_id) -> Optional[tuple]:
 
 def view_tool(record: dict) -> dict:
     """A tool of `tools/list` as the views read one: its name, its title (translated), the description and input
-    schema its model is given."""
-    return {'name': record['name'], 'title': record.get('title') or record['name'],
+    schema its model is given, and an outside server's tool's `outside`."""
+    made = {'name': record['name'], 'title': record.get('title') or record['name'],
             'description': record.get('description') or '', 'inputSchema': record.get('inputSchema') or {}}
+    if isinstance(record.get('outside'), dict):
+        made['outside'] = dict(record['outside'])
+    return made
 
 
 def view_host(record: dict) -> dict:
@@ -210,7 +217,8 @@ class Directory:
         self.configs: dict = {}  # id -> configuration
         self._library_reloading = self._library_again = False
         self.tools: Optional[list] = None
-        self._tools_reading = False
+        self.tool_limit: Optional[int] = None
+        self._tools_reading = self._tools_again = False
 
     # Loading.
 
@@ -235,7 +243,7 @@ class Directory:
         self.apply(self.fetch())
         self.apply_library(self.engine.list_collections())
         try:
-            self.apply_tools(self.engine.list_tools())
+            self.apply_tools(self.engine.list_tools(), limit=self._read_limit())
         except Exception:
             self.tools = None  # read again when a view asks
 
@@ -274,24 +282,40 @@ class Directory:
             GLib.idle_add(fetched, listing)
         self.services.control.submit(work)
 
-    def apply_tools(self, listing: dict, noticed=False):
-        """Put Tureen's tools in place; the views are told when the list follows a read they waited for."""
+    def apply_tools(self, listing: dict, noticed=False, limit: Optional[int] = None):
+        """Put the tools in place, and the most outside tools a run may have where it was read; the views are told
+        when the list follows a read they waited for."""
         self.tools = [view_tool(record) for record in listing['tools']]
+        if limit is not None:
+            self.tool_limit = limit
         if noticed:
             self._emit('tools')
 
+    def _read_limit(self) -> Optional[int]:
+        """`mcp_client.max_tools` as the engine resolves it now; None when it cannot be read."""
+        try:
+            value = self.engine.get_settings({'keys': [MCP_MAX_TOOLS]})['values'][MCP_MAX_TOOLS]['value']
+        except Exception:
+            return None
+        return value if isinstance(value, int) and not isinstance(value, bool) else None
+
     def reload_tools(self):
-        """Read Tureen's tools again on a worker, then put them in place and tell the views. One at a time."""
+        """Read the tools again on a worker, then put them in place and tell the views. One at a time; a notice
+        during one reads again after it."""
         with self._lock:
             if self._tools_reading:
+                self._tools_again = True
                 return
-            self._tools_reading = True
+            self._tools_reading, self._tools_again = True, False
 
-        def fetched(listing):
+        def fetched(listing, limit):
             with self._lock:
                 self._tools_reading = False
+                again = self._tools_again
             if listing is not None:
-                self.apply_tools(listing, noticed=True)
+                self.apply_tools(listing, noticed=True, limit=limit)
+            if again:
+                self.reload_tools()
             return False
 
         def work():
@@ -299,7 +323,7 @@ class Directory:
                 listing = self.engine.list_tools()
             except Exception:
                 listing = None  # the engine has gone; asked again when a view next asks, or once attached
-            GLib.idle_add(fetched, listing)
+            GLib.idle_add(fetched, listing, self._read_limit() if listing is not None else None)
         try:
             self.services.control.submit(work)
         except RuntimeError:  # the workers were shut down as the application quit
@@ -380,7 +404,7 @@ class Directory:
         progress or `{id}` (or
         `{REATTACHED: True}` once attached again, when every job is to be read again), `storage`
         with the message of a write the engine's store could not make, `recipes` with the ids of the recipes stored,
-        replaced or deleted, `http` with how the daemon's MCP over HTTP now is (`daemon/http`'s result). Returns
+        replaced or deleted, `servers` with the ids of the outside MCP servers added, changed or removed, `http` with how the daemon's MCP over HTTP now is (`daemon/http`'s result). Returns
         the disconnecter."""
         self._listeners[signal].append(callback)
 
@@ -405,6 +429,8 @@ class Directory:
             self._emit('models', params['hostId'])
         elif method == own.SETTINGS_CHANGED:
             if 'keys' in params:
+                if MCP_MAX_TOOLS in params['keys']:
+                    self.reload_tools()
                 self._emit('settings', params['keys'])
             if 'rules' in params:
                 self._emit('rules', params['rules'])
@@ -416,6 +442,10 @@ class Directory:
             self._emit('storage', params['message'])
         elif method == own.RECIPES_CHANGED:
             self._emit('recipes', params['recipeIds'])
+        elif method == own.SERVERS_CHANGED:
+            self._emit('servers', params['serverIds'])
+        elif method == own.TOOLS_CHANGED:
+            self.reload_tools()
         elif method == HTTP_CHANGED:
             self._emit('http', params)
         else:

@@ -30,6 +30,10 @@ with tempfile.TemporaryDirectory(prefix='tureen-tests-') as temp:
         from gi.repository import Gdk
         if Gdk.Display.get_default() is None:
             raise RuntimeError('Required GTK display is unavailable')
+    # The tests run in the Flatpak's build folder, which has the sandbox's file: not in the Flatpak (CF4) unless a test
+    # says it is, with a file of its own (`flatpak.FLATPAK_INFO`).
+    from src import flatpak
+    flatpak.FLATPAK_INFO = os.path.join(temp, 'no-flatpak-info')
     from src.window_state import window_settings
     window_state = window_settings()
 

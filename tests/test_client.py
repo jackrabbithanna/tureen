@@ -442,7 +442,7 @@ class DeadlineTests(ClientCase):
         self.assertEqual(found.pop('models/list'), models.EMBEDDING_SECONDS + CALL_SECONDS)
         for method in ('models/unload', 'models/delete'):
             self.assertEqual(found.pop(method), hosts.HOST_SECONDS + models.WRITE_SECONDS + CALL_SECONDS)
-        for method in ('hosts/add', 'hosts/update', 'hosts/delete'):
+        for method in ('hosts/add', 'hosts/update', 'hosts/delete', 'servers/add', 'servers/update', 'servers/remove'):
             self.assertEqual(found.pop(method), client_module.KEYRING_SECONDS)
         # The library's: a search and a check of models in a host's lane, and its writes behind the storage writer.
         for method in ('collections/search', 'indexes/check'):
@@ -451,8 +451,9 @@ class DeadlineTests(ClientCase):
                        'documents/delete', 'indexes/delete', 'documents/extract'):
             self.assertEqual(found.pop(method), models.WRITE_SECONDS + CALL_SECONDS)
         self.assertEqual(set(found.values()), {CALL_SECONDS})
-        self.assertEqual(len(found), 69)  # with hosts/address, the library's 20 others, the store's 3, the rules' 2,
-        # tools/list, models/resolve, the roles' 3, the allowed models' 2 and the recipes' 6
+        self.assertEqual(len(found), 75)  # with hosts/address, the library's 20 others, the store's 3, the rules' 2,
+        # tools/list, models/resolve, the roles' 3, the allowed models' 2, the recipes' 6, the servers' 2 reads, and
+        # their test (a job: the call returns at once), accept, setTool and log
 
 
 class LostTests(ClientCase):

@@ -63,7 +63,7 @@ RUN_STORE = frozenset({'sessions', 'runs', 'run_events', 'run_changes', 'artifac
 # for each index), and the first-start warning owed since the upgrade.
 OTHER_TABLES = frozenset({
     'settings', 'allowed_models', 'roles', 'approval_rules', 'agent_folders', 'agent_folder_binds', 'mcp_servers',
-    'mcp_server_tools', 'model_settings', 'recipes',
+    'mcp_server_tools', 'model_settings', 'recipes', 'mcp_server_tool_list',
     'hosts', 'knowledge_documents', 'embedding_configs', 'knowledge_indexes', 'knowledge_chunks', 'knowledge_media',
     'knowledge_collections', 'knowledge_collection_documents', 'knowledge_web_sources',
     'removed_sessions_notice'})

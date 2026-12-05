@@ -570,11 +570,20 @@ class ToolRow(RowWidget):
         found = timeline.renderers.get(name) if timeline is not None else None
         return found or default_result
 
+    def _server_asks(self, fields) -> bool:
+        """Whether the question the call waits on is its outside server's (WP-159), not an approval."""
+        timeline = self.timeline
+        asked = timeline._nodes.get(fields['interrupt']) if timeline is not None and fields.get('interrupt') else None
+        return asked is not None and asked.fields.get('reason') == ev.ELICITATION
+
     def draw(self, fields):
         name = fields.get('name') or ''
         self.name.set_text(name)
         self.card.update_property([Gtk.AccessibleProperty.LABEL], [name])
-        self.state.set_text(_call_state(fields.get('state'), fields.get('ended')))
+        word = _call_state(fields.get('state'), fields.get('ended'))
+        if fields.get('state') == rd.CALL_APPROVAL and not fields.get('ended') and self._server_asks(fields):
+            word = _('Waiting for an answer')  # its server's question, not an approval
+        self.state.set_text(word)
         expanded = self.row.ui.get('expanded', False)
         self.arguments.set_expanded(expanded)
         if expanded:
@@ -628,8 +637,42 @@ def _subagent_state(state: Optional[str], ended: Optional[str] = None) -> str:
             rd.SUSPENDED: _('Paused')}.get(state or '', state or '')
 
 
+def server_start(fields: dict) -> Optional[dict]:
+    """What an outside MCP server's start for a run keeps (`tools.starting.START`: its server's id and name, its
+    seconds, whether it is required), on its subagent or on the question after it ran out of time; else None.
+    An interrupt's fields hold Tureen's block as their metadata, a subagent's the event's whole."""
+    metadata = fields.get('metadata') or {}
+    found = (metadata.get(ev.TUREEN) or {}).get('serverStart') if isinstance(metadata.get(ev.TUREEN), dict) \
+        else metadata.get('serverStart')
+    return found if isinstance(found, dict) else None
+
+
+def server_asked(fields: dict) -> Optional[dict]:
+    """What a subagent of a run keeps of an outside server's question that was put to nobody (WP-159,
+    `tools.questions.KEY`): declined at once, or answered by the agent's model; else None."""
+    found = ((fields.get('metadata') or {}).get(ev.TUREEN) or {}).get('elicitation')
+    return found if isinstance(found, dict) else None
+
+
+def server_asked_words(fields: dict) -> str:
+    """How such a question was answered, in words: by the model, with what it sent; or declined (its error says
+    why)."""
+    given = fields.get('result')
+    result: dict = given if isinstance(given, dict) else {}
+    if fields.get('error'):
+        return _('Declined')
+    if result.get('action') == 'accept':
+        return _('Answered by the model: {0}').format(plain(json.dumps(result.get('content'), ensure_ascii=False)))
+    if result.get('action'):
+        return _('Answered by the model: {0}').format(_('declined'))
+    return ''
+
+
 class SubagentRow(RowWidget):
-    """The heading of a subagent, with its state; its items follow, one level in."""
+    """The heading of a subagent, with its state; its items follow, one level in. An outside server's start for a run
+    (`server_start`) is said as one, with the time it may take and, while it runs, Cancel, which the timeline's
+    `stop-subagent` signal carries. An outside server's question put to nobody (`server_asked`) is said as the
+    server's, with its words (cleaned, as outside text) and how it was answered."""
     KIND = SUBAGENT
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -639,17 +682,48 @@ class SubagentRow(RowWidget):
         self.name = _caption('', 'heading')
         self.name.set_hexpand(True)
         self.state = _caption('', 'dim-label')
+        self.cancel = Gtk.Button(label=_('Cancel'), visible=False, valign=Gtk.Align.CENTER)
+        self.cancel.connect('clicked', lambda *args: self._cancel())
         top.append(self.name)
         top.append(self.state)
+        top.append(self.cancel)
+        self.time = _label(css_classes=['dim-label'], visible=False)
+        self.words = _label(visible=False)  # an outside server's question's words, as outside text
         self.error = _label(css_classes=['error'])
         self.append(top)
+        self.append(self.words)
+        self.append(self.time)
         self.append(self.error)
 
+    def _cancel(self):
+        timeline, row = self.timeline, self.row
+        if timeline is not None and row is not None and row.fields.get('subagentRunId'):
+            self.cancel.set_sensitive(False)  # at once: one press asks; the row is drawn again as it ends
+            timeline.emit('stop-subagent', row.task_id or '', row.fields['subagentRunId'])
+
     def draw(self, fields):
+        start = server_start(fields)
         name = fields.get('name') or fields.get('subagentRunId') or ''
+        if start is not None:
+            name = _('Starting the MCP server {0}').format(plain(start.get('server') or name))
+        question = server_asked(fields)
+        if question is not None:
+            name = _('Question from the MCP server {0}').format(plain(question.get('server') or name))
         self.name.set_text(name)
         self.top.update_property([Gtk.AccessibleProperty.LABEL], [name])
         self.state.set_text(_subagent_state(fields.get('state'), fields.get('ended')))
+        running = start is not None and fields.get('state') in (rd.ACTIVE, rd.UNANNOUNCED) and not fields.get('ended')
+        seconds = start.get('seconds') if start is not None else None
+        self.time.set_text(_('It may take up to {0} seconds.').format(f'{seconds:g}')
+                           if running and isinstance(seconds, (int, float)) else
+                           server_asked_words(fields) if question is not None else '')
+        self.time.set_visible(bool(self.time.get_text()))
+        words = plain(question.get('words') or '') if question is not None else ''
+        self.words.set_text(_('The server’s words: {0}').format(words) if words else '')
+        self.words.set_visible(bool(words))
+        if running and not self.cancel.get_visible():
+            self.cancel.set_sensitive(True)
+        self.cancel.set_visible(running)
         self.error.set_text(fields.get('error') or '')
         self.error.set_visible(bool(fields.get('error')))
 
@@ -769,6 +843,9 @@ def answered_words(fields: dict, options: list) -> str:
         return plain(_('Answered: {0}').format(str(chosen) + (f' ({said})' if said else '')))
     if payload is None:
         return _('Answered: {0}').format(_('Continue'))
+    if isinstance(payload, dict) and payload.get('action') in ('accept', 'decline', 'cancel'):
+        from .server_question import answered_words as server_words
+        return server_words(fields)
     return plain(_('Answered: {0}').format(payload if isinstance(payload, str)
                                            else json.dumps(payload, ensure_ascii=False)))
 
@@ -971,6 +1048,7 @@ class Timeline(Gtk.Overlay):
     __gsignals__ = {
         'answer': (GObject.SignalFlags.RUN_LAST, None, (str, str, object)),
         'stop': (GObject.SignalFlags.RUN_LAST, None, (str,)),
+        'stop-subagent': (GObject.SignalFlags.RUN_LAST, None, (str, str)),
         'loaded': (GObject.SignalFlags.RUN_LAST, None, ()),
         'run-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),
     }

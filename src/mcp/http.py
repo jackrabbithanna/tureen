@@ -22,13 +22,13 @@ last. A notification or a response is 202 Accepted. GET, and every other method 
 nothing a client did not ask for, so it offers no stream of its own, as the first form lets a server do and the second
 requires.
 
-**The form** is read from the `MCP-Protocol-Version` header. `server.MODERN` (2026-07-28): no session, each request
+**The form** is read from the `MCP-Protocol-Version` header. `jsonrpc.MODERN` (2026-07-28): no session, each request
 served on a `server.Connection` of its own, which ends with its answer, its calls kept in the session of its client's
 name (`server.Sessions`, the daemon's, shared with every `tureen mcp` connection). Its headers must say what the body
 does (`Mcp-Method`, `Mcp-Name` for a call or a read, the revision of `_meta`), else 400 with `HeaderMismatchError`; a
 request whose `_meta` lacks a field the revision requires is 400 too, and a method the server does not have 404, as that
 revision says, `initialize` among them (a method it removed). Closing a request's stream cancels it, as that revision has it (basic/patterns/cancellation); a client
-sends no `notifications/cancelled` and no response there. A revision of the first form (`server.SERVED`), or none (the
+sends no `notifications/cancelled` and no response there. A revision of the first form (`jsonrpc.FIRST_FORM`), or none (the
 revision `initialize` agreed): `initialize` opens a protocol session, one `server.Connection` and one Tureen session,
 whose id (`Mcp-Session-Id`, unguessable) the response carries and every later request must give back (none: 400; one
 not known, or ended: 404); DELETE ends it, and its calls with it. The server's own request of a call (elicitation) goes
@@ -37,7 +37,7 @@ cancel, as revision 2025-11-25 says: `notifications/cancelled` cancels, and ends
 the stream cannot be resumed, so what the call says once its stream is closed is lost. At most `MOST_SESSIONS` are
 kept: one more ends the one used least recently of those with nothing in progress (no stream open, no call waiting or
 running), and is 503 when every one is busy. A later request's header, when it gives one, must be the revision
-`initialize` agreed (else 400). Any other revision in the header is 400, naming those served (`server.SUPPORTED`).
+`initialize` agreed (else 400). Any other revision in the header is 400, naming those served (`jsonrpc.SUPPORTED`).
 
 **Its life** is the daemon's to decide (`Door`): the listener is open while a client is attached to the daemon, HTTP is
 switched on (`mcp_server.http`) and the daemon holds a token (`http_token`: none while the keyring is locked or absent),
@@ -688,12 +688,12 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         version = self.headers.get(VERSION)
         if version is not None:
             version = version.strip()
-        if version in server.MODERN:
+        if version in jsonrpc.MODERN:
             self._modern(message, body, version, request_id)
-        elif version is None or version in server.SERVED:
+        elif version is None or version in jsonrpc.FIRST_FORM:
             self._first(message, body, version, request_id)
         else:
-            raise _Refusal(400, jsonrpc.UnsupportedProtocolVersionError(version, server.SUPPORTED),
+            raise _Refusal(400, jsonrpc.UnsupportedProtocolVersionError(version, jsonrpc.SUPPORTED),
                            request_id)
 
     def _takes(self, media_type: str) -> bool:
@@ -729,7 +729,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             return
         if server.is_modern(message):
             raise _Refusal(400, jsonrpc.HeaderMismatchError(
-                f'The request is of revision {server.MODERN[0]}; its {VERSION} header says '
+                f'The request is of revision {jsonrpc.MODERN[0]}; its {VERSION} header says '
                 f'{version or "nothing"}'), request_id)
         session = self._session(request_id)
         agreed = session.connection.agreed

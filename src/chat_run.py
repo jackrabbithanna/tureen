@@ -50,6 +50,7 @@ from .model_summary import prices
 from .settings_policy import CHAT_TOOL_ROUNDS, DESCRIPTORS
 from .structured import schema_validator, validate_response
 from .tool_calling import InvalidTools, inspect_calls, parse_tools, valid_call
+from .tools.executor import released
 from .tools.tureen import GENERATE_TEXT, search
 from .tools.types import Caller
 
@@ -258,8 +259,10 @@ def _asker(item: dict):
 
 def asked_after_search(asked) -> bool:
     """Whether the questions a stretch ended with (`asked`) hold the chat's own, after a failed search: a question
-    the executor did not ask (a role's model it did ask is the executor's to take up)."""
-    return any(item.get('reason') == ev.QUESTION and _asker(item) != EXECUTOR for item in asked)
+    the executor did not ask (a role's model it did ask is the executor's to take up), nor an outside server's start
+    (`tools.starting.START`)."""
+    return any(item.get('reason') == ev.QUESTION and _asker(item) != EXECUTOR
+               and 'serverStart' not in ((item.get('metadata') or {}).get(ev.TUREEN) or {}) for item in asked)
 
 
 def tool_results_params(task_id, results, generation=None, message_id=None, cancel_rest=()):
@@ -277,7 +280,8 @@ def tool_results_params(task_id, results, generation=None, message_id=None, canc
 
 
 def search_answer_params(task_id, interrupt_id, choice, generation=None, message_id=None):
-    """`SendMessage` params answering a failed search: `choice` is RETRY, WITHOUT or KEEP."""
+    """`SendMessage` params answering a failed search (`choice` is RETRY, WITHOUT or KEEP), or an outside server's
+    start that ran out of time (`tools.starting.RETRY` or `WITHOUT`)."""
     generation = None if generation is None else int(generation)
     entry = ev.resume_entry(interrupt_id, payload={'optionId': choice})
     return rec.send_params(rec.resume_message(message_id or str(uuid.uuid4()), task_id, [entry]),
@@ -1191,6 +1195,9 @@ class ChatKind(RunKind):
     reply that called one of Tureen's tools, counted from the log as the executor's round marks of the run, so the
     count holds across stretches and a restart. A reply over the limit stands: each of its calls is written with a
     refusal saying so (`ROUNDS_CODE`) and the turn ends, its closing naming the limit and a note for a person.
+    Over `mcp_client.max_tools` outside tools, their definitions are held back and the model is offered `find_tools`,
+    which finds among those their server marks read-only; each found is offered from the next request of the turn on
+    (`tools.finding`).
 
     A reply that calls both runs Tureen's first, across as many stretches as their questions take; once the
     executor's round is complete, the playground's calls are written and the stretch ends `Pending` for them (kept
@@ -1208,6 +1215,9 @@ class ChatKind(RunKind):
     name = 'chat'
     steerable = False
     pausable = False  # it never reaches a safe point: a pause is refused
+
+    def released(self, task_id: str) -> None:
+        released(task_id)  # a server's question it held (WP-159)
 
     def __init__(self, context):
         self.app = context
@@ -1239,12 +1249,29 @@ class ChatKind(RunKind):
         for name in names:
             if name in manual:
                 return _('A manual tool has the name of one of Tureen’s tools: {0}.').format(name)
+        # An outside tool its server does not mark read-only is never a chat's (decision 2 of step 6), however
+        # the request came to name it: said in the words its call would be refused in (WP-155).
+        for name in names:
+            tool = self.app.tools.get(name)
+            if getattr(tool, 'server_id', None) is not None and not getattr(tool, 'read_only_hint', False):
+                return _('The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it '
+                         'may change things, which a chat does not do. Such tools run in an agent run, in the Agents '
+                         'section, not in a chat.').format(name, getattr(tool, 'server_name', None) or tool.server_id)
         return None
 
     def tools(self, record):
-        """The playground's tools, then Tureen's switched on, as the model is offered them."""
-        offered = list(record.get('tools') or []) + agui_tools(self._tool_set(record).wire_tools())
+        """The playground's tools, then Tureen's switched on, as the model is offered them as the turn starts; over
+        the most outside tools a run may send, `find_tools` in their place (`tools.finding`)."""
+        from .tools import finding  # the engine's side alone
+        tools = self._tool_set(record)
+        searched = finding.searching(tools, finding.over(tools, record.get('settings')), chat=True)
+        offered = list(record.get('tools') or []) + agui_tools(searched.wire_tools())
         return offered or None
+
+    def left_out(self, record, events):
+        """The names of the tools of the outside servers this run left out (`tools.starting`): no longer offered."""
+        from .tools.starting import left_out_names  # the engine's side alone
+        return left_out_names(self.app.tools, events)
 
     def title(self, record, message):
         return chat_title(''.join(part['text'] for part in message.get('parts', []) if 'text' in part))
@@ -1273,11 +1300,16 @@ class ChatKind(RunKind):
                 claim.release()
 
     def _run(self, context):
-        from .tools.executor import spent_by  # the engine's side alone: the window's process never loads it
+        from .tools import finding, starting  # the engine's side alone: the window's process never loads them
+        from .tools.executor import spent_by
         app, record = self.app, context.request
         settings = settings_from_record(record)
         wire, knowledge = settings.wire, settings.view.knowledge
         tools = self._tool_set(record)
+        # Over the most outside tools a run may send, they are held back and the model finds among them, those
+        # their server marks read-only alone (`tools.finding`).
+        search = finding.over(tools, context.settings)
+        question = starting.answered(context)
         # A round answered in part and cancelled: what was given is kept, and the model is asked nothing.
         if any(message.get('error') == CANCELLED_RESULT for message in context.tool_results):
             return context.cancelled()
@@ -1287,15 +1319,22 @@ class ChatKind(RunKind):
             choice = (entry.get('payload') or {}).get('optionId') if entry.get('status') == ev.RESOLVED else KEEP
             if choice not in (RETRY, WITHOUT):
                 return context.cancelled(metadata=_not_asked())
-        first_ask = context.first or choice is not None  # the host has not been asked in this run yet
+        # The host has not been asked in this run yet: its first stretch, one after a failed search, or one that
+        # answers the question of an outside server's start.
+        first_ask = context.first or choice is not None or question is not None
         if first_ask:
             context.spent(None, _not_asked())  # a stop before the host is asked says so
+        starts = context.first or question is not None
+        if not starts:
+            tools = starting.without(tools, starting.left_out(context))
+        plain = tools
+        tools = finding.offering(finding.searching(plain, search, chat=True), context.history())
         model = record['target']['model']
         spent = Spent()
         # What the model is offered: the playground's tools and Tureen's, which the host is checked for as well.
         offered = [*(wire.tools or []), *tools.wire_tools()] or None
         sending = dataclasses.replace(wire, tools=offered)
-        if not context.first and choice is None:
+        if not context.first and choice is None and question is None:
             # What the executor left waiting is taken up first, before the host is asked anything: a turn that ends
             # here (an approval nobody answered, a limit nobody raised) needs no host. Whether the model sees images
             # is not known yet: a tool refuses only a model known not to.
@@ -1317,6 +1356,14 @@ class ChatKind(RunKind):
             return context.fail(_('Stopped'), 'cancelled', metadata=_not_asked() if first_ask else None)
         except (ValueError, ProviderError) as exc:
             return context.fail(str(exc) or _('Error occurred.'), metadata=_not_asked() if first_ask else None)
+        if starts:
+            # The turn's other checks passed: the outside servers its tools need are started before the host is
+            # asked, and those left out go from what it is offered (`tools.starting`).
+            plain, started = starting.start(app, context, plain, question, _not_asked())
+            if started is not None:
+                return started
+            tools = finding.offering(finding.searching(plain, search, chat=True), context.history())
+            sending = dataclasses.replace(wire, tools=[*(wire.tools or []), *tools.wire_tools()] or None)
         caller = Caller(record['target']['hostId'], model, sees)
         said, retrieval = context_of(context.context_details(), context.task_id)
         if first_ask and knowledge.get('enabled') and choice != WITHOUT:
@@ -1328,6 +1375,10 @@ class ChatKind(RunKind):
         name = host.get('name') or record['target']['hostId']
         asked_at, retried = None, False
         while True:
+            if search:
+                # What the model found so far is offered from here on, and counted in the request's estimate.
+                tools = finding.offering(tools, context.history())
+                sending = dataclasses.replace(sending, tools=[*(wire.tools or []), *tools.wire_tools()] or None)
             prepared = prepare(app, context, said, sending, retrieval, sees, first_ask)
             if not isinstance(prepared, tuple):
                 return prepared

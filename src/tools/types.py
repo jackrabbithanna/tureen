@@ -124,7 +124,11 @@ class ToolContext:
     host and model it names, and works out no other, so what runs is what was checked and approved.
 
     `shared` is one dict the `confirm`s of a reply's calls share, so that two calls need not find the same thing
-    twice (`fetch_url` resolves a name once a round). A tool keys what it keeps there by its own name."""
+    twice (`fetch_url` resolves a name once a round). A tool keys what it keeps there by its own name.
+
+    `progress(params)`, given to `run` alone, tells the run how far the call has come: `progress`, a number, with
+    `total` and `message` where they are known (MCP's progress notice, as an outside server sends it). It may be
+    called from any thread, and as often as the tool likes: what reaches the run's log is thinned."""
     profile: Optional[str] = None
     session_id: Optional[str] = None
     run_id: Optional[str] = None
@@ -137,6 +141,7 @@ class ToolContext:
     resolve_role: Optional[Callable[[str], Optional[tuple]]] = None  # a role's (host id, model) for the run
     risk: Optional[Risk] = None  # the risk the policy checked for this call, handed to `run`
     shared: Optional[dict] = None  # what the confirms of one reply's calls share
+    progress: Optional[Callable[[dict], None]] = None  # how far the call has come, handed to `run`
 
 
 class Tool:
@@ -146,7 +151,7 @@ class Tool:
     `input_schema` is a JSON Schema of object type; `output_schema`, when set, is one too. `kind` is the kind
     of artifact the tool makes (`ARTIFACT_KINDS`), or None. `read_only` says that every call of the tool only looks
     things up, its risk `READ` whatever the arguments: MCP's `readOnlyHint`. A tool whose risk depends on the call
-    leaves it false."""
+    leaves it false. `server_id` is the outside MCP server a tool is from (`tools.mcp`); None for Tureen's own."""
     name: str = ''
     title: str = ''
     description: str = ''
@@ -154,6 +159,7 @@ class Tool:
     output_schema: Optional[dict] = None
     kind: Optional[str] = None
     read_only: bool = False
+    server_id: Optional[str] = None
 
     def risk(self, args: dict, ctx: ToolContext) -> Union[str, Risk]:
         """The risk of this call: its class, one of `RISKS`, or a `Risk` where the call is always asked about or
@@ -171,6 +177,11 @@ class Tool:
         stands. It may block, bounded (a few seconds), and has no cancel: the executor waits for it no longer than
         the run's stop. ToolError, in words a model reads, ends the call. By default the risk as it was."""
         return risk
+
+    def trust(self) -> Optional[str]:
+        """An outside MCP server's tool's trust level as it stands now (`policy.TRUST`), which the policy reads in the
+        place of `approval.*` (L5); None for Tureen's own tools."""
+        return None
 
     def run(self, args: dict, ctx: ToolContext, cancel: Any) -> ToolResult:
         """Do the call. `cancel` is the run's stop: a `Gio.Cancellable`, or anything with `is_cancelled()`."""

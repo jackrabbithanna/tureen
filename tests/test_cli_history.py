@@ -29,6 +29,7 @@ from test_cli import Terminal
 from src.engine import attach as attaching
 from test_cli_commands import LOCAL, WAIT, Case, setUpModule, tearDownModule  # noqa: F401
 from mcp_client import McpClient
+from test_mcp_tools import script_of
 
 READ_ARGS = '{"key": "a"}'
 # A heading of the program's: at the start of a line.
@@ -371,6 +372,26 @@ class AgentTests(HistoryCase):
         conversation = json.loads(out)['conversation']
         self.assertEqual((conversation['kind'], conversation['tools']), ('agent', ['kit_read']))
 
+    def test_an_outside_server_s_start_and_its_tool_s_call_are_named(self):
+        # The scripted MCP server, kept and its `echo` accepted through the daemon's holder, never asking, then
+        # ended so that the run starts it as a step of its own.
+        server_id, client = str(uuid.uuid4()), self.client()
+        script = script_of(os.path.join(self.folder, 'record'))
+        client.connection.call('test/mcpStart', {'id': server_id, 'stored': True, 'script': script,
+                                                 'ending': [5, 5]}, WAIT)
+        client.connection.call('test/mcpAccept', {'id': server_id, 'tools': ['echo']}, WAIT)
+        client.update_server({'id': server_id, 'trust': 'never_ask'})
+        client.connection.call('test/mcpEnd', {'id': server_id}, WAIT)
+        self.script([piece(calls=[tool_call('scripted__echo', q='hi')]), done()], [piece('Echoed.'), done()])
+        record = rec.request_record('agent', target=rec.target(self.host['id'], 'test'), tools=['scripted__echo'])
+        lines = self.shown(self.window_run(record, 'Echo it.'))
+        self.assertEqual(lines[7:], ['  Model: test on Local', '  Prompt:', '    Echo it.',
+                                     '  Starting the MCP server scripted',
+                                     '  Tool call scripted__echo (done): {"q": "hi"}',
+                                     '    From outside Tureen: the server scripted, its tool echo',
+                                     '    Result: echoed (stored as text#1) {"said":"echoed"}', '  Reply:', '    Echoed.'])
+        self.assert_program_lines(lines)
+
 
 class EndingWordsTests(unittest.TestCase):
     """The words of a run's ending and of a question's answer, which `history show` and the Activity window say."""
@@ -446,6 +467,15 @@ class RulesTests(HistoryCase):
                           'Never used\tTabs, commands and agent runs\tAlways allow Look'])
         status, out, _err = self.tureen('rules', 'list', '--json')
         self.assertEqual(json.loads(out), self.client().list_rules())
+
+    def test_a_rule_for_an_outside_tool_names_its_server(self):
+        server = self.client().add_server({'name': 'files', 'transport': 'stdio', 'command': 'not-run'})
+        self.client().connection.call('test/rule', {'args': ['mcp_tool', 'allow'],
+                                                    'named': {'tool': 'look.up', 'server_id': server['id']}}, WAIT)
+        status, out, err = self.tureen('rules', 'list')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertEqual(out.splitlines(),
+                         ['Never used\tTabs, commands and agent runs\tAlways allow look.up of the server files'])
 
 
 class MarkedTests(HistoryCase):

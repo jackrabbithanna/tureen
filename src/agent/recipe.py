@@ -759,8 +759,18 @@ class _Check:
             else:
                 seen.append(name)
                 if self.tools is not None and name not in self.tools.names():
-                    self.add(field, _('{field}: there is no tool named {tool}.'), tool=shown(name))
+                    self._no_tool(field, name)
         return seen
+
+    def _no_tool(self, field: str, name: str) -> None:
+        """A tool the recipe names that is not registered: why, where its source can say (an outside server's tool
+        switched off, not accepted or gone: `ToolRegistry.explain`), else that there is none."""
+        explain = getattr(self.tools, 'explain', None)
+        why = explain(name) if explain is not None else None
+        if why is not None:
+            self.add(field, '{field}: {why}', why=why)
+        else:
+            self.add(field, _('{field}: there is no tool named {tool}.'), tool=shown(name))
 
     # Steps or a prompt.
 
@@ -818,7 +828,7 @@ class _Check:
         if self.tools is None:
             return None
         if name not in self.tools.names():
-            self.add(field, _('{field}: there is no tool named {tool}.'), tool=shown(name))
+            self._no_tool(field, name)
             return None
         return self.tools.tool_set([name]).get(name)
 

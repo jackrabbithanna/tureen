@@ -19,6 +19,7 @@ src/cli/chat.py
 src/cli/collections.py
 src/cli/decide.py
 src/cli/files.py
+src/cli/form.py
 src/cli/history.py
 src/cli/hosts.py
 src/cli/image.py
@@ -53,10 +54,16 @@ src/engine/lock.py
 src/engine/models.py
 src/engine/recipes.py
 src/engine/roles.py
+src/engine/servers.py
 src/engine/sessions.py
 src/engine/tools.py
 src/export.py
+src/mcp/client.py
+src/mcp/client_http.py
 src/mcp/server.py
+src/flatpak.py
+src/mcp_import.py
+src/mcp_servers.py
 src/sent_files.py
 src/generate_run.py
 src/history.py
@@ -107,6 +114,9 @@ src/tab.ui
 src/tool_calling.py
 src/tool_run.py
 src/tools/executor.py
+src/tools/finding.py
+src/tools/mcp.py
+src/tools/starting.py
 src/tools/tureen.py
 src/tools/web.py
 src/vectors.py
@@ -133,6 +143,7 @@ src/widgets/options_panel.ui
 src/widgets/setting_rows.py
 src/widgets/source_views.py
 src/widgets/timeline.py
+src/widgets/tool_switches.py
 src/widgets/tool_view.py
 src/widgets/url_import.py
 src/window.py
@@ -147,8 +158,10 @@ src/widgets/agent_view.py
 src/widgets/answering.py
 src/widgets/approval_card.py
 src/widgets/role_picker.py
+src/widgets/server_question.py
 src/widgets/session_guards.py
 src/widgets/mcp_clients.py
+src/widgets/mcp_servers.py
 src/widgets/recipe_dialogs.py
 src/widgets/recipe_form.py
 src/widgets/recipe_list.py

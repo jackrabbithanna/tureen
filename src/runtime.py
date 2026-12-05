@@ -96,6 +96,8 @@ class Runtime:
         # Tureen's own tools, before the engine re-arms the runs that wait: such a run must find its tool.
         self._context.tools.register(tureen_tools.SOURCE,
                                      [*tureen_tools.tureen_tools(self._context), *web_tools.web_tools()])
+        # And the outside MCP servers' tools the user accepted, from the lists kept: no server is started.
+        self._context.outside_tools.register_all()
         kinds = [kind if isinstance(kind, RunKind) else kind(self._context) for kind in self.kinds]
         self._engine = Engine(self._context.storage, kinds, context=self._context).start()
         self._context.engine = self._engine
@@ -171,6 +173,7 @@ class Runtime:
         context = self._context
         try:
             if context is not None:
+                context.outside_tools.close()
                 if self._engine is not None:
                     # Bounded: working runs are closed as cancelled, waiting ones left, and its threads joined.
                     self._engine.stop()

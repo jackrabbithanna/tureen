@@ -55,7 +55,7 @@ class ChatEditor(Gtk.Box):
             # Tureen's tools, as the window's directory keeps them; read again if it could not read them, and shown
             # when they come. The names a draft or a turn switched on wait for them.
             directory = context.directory
-            self.options_panel.set_tool_list(directory.tools)
+            self.options_panel.set_tool_list(directory.tools, getattr(directory, 'tool_limit', None))
             self._tools_heard = directory.connect('tools', self._tools_listed)
             if directory.tools is None:
                 directory.reload_tools()
@@ -85,7 +85,8 @@ class ChatEditor(Gtk.Box):
         if self.draft is not None:
             self.draft.restoring = True  # the list coming is no edit of the person's
         try:
-            self.options_panel.set_tool_list(self.context.directory.tools)
+            self.options_panel.set_tool_list(self.context.directory.tools,
+                                             getattr(self.context.directory, 'tool_limit', None))
         finally:
             if self.draft is not None:
                 self.draft.restoring = restoring

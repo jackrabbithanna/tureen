@@ -22,6 +22,8 @@ jobs:
   conformance:
     # The protocol's conformance suite, pinned in tools/conformance, against the MCP listener of a test daemon, at
     # both revisions Tureen serves; tools/conformance/expected-failures.json says what may fail and why (WP-141).
+    # Then its client scenarios against Tureen's MCP client (tools/mcp_client_conformance.py), at both revisions;
+    # tools/conformance/expected-client-failures.json says what may fail there and why (WP-161).
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
@@ -38,11 +40,15 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: tools/conformance
       - run: python tools/mcp_conformance.py --results conformance-results
+      - run: python tools/mcp_conformance.py --client --results conformance-client-results
+        if: ${{ !cancelled() }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: conformance-results
-          path: conformance-results/
+          path: |
+            conformance-results/
+            conformance-client-results/
   flatpak:
     strategy:
       fail-fast: false

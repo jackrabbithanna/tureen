@@ -35,7 +35,7 @@ A call's result is text the client's model can read, with a JSON object beside i
 
 - **Prompts, logging, completions and resource subscriptions** are not served. `resources/list` answers with an empty list: the only resources are the links to a session's own images and files.
 - **No tool changes your files or runs a command.** A client that can start `tureen mcp` can run commands itself.
-- **Tureen does not pass on the tools of other MCP servers,** and does not offer its agent as a tool.
+- **Tureen does not pass on the tools of other MCP servers** it uses (see [Outside MCP servers](mcp-client.md)), and does not offer its agent as a tool.
 - **Tools declare no output schema.** The tools that only look things up are marked read-only.
 
 ## Setting up a client

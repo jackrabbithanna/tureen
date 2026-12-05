@@ -82,18 +82,28 @@ class LineReader:
     """Gathers what a socket gives into whole lines: any number of lines in one read, a line over many reads.
 
     `feed` returns the lines completed, each without its newline. A line that grows past `limit` sets
-    `failed`: the lines before it are returned, and nothing more is taken.
+    `failed`: the lines before it are returned, and nothing more is taken. With `skip` such a line is left out
+    instead, counted in `skipped`, and the lines after it are taken (an outside MCP server's output, `mcp.client`).
     """
 
-    def __init__(self, limit: int = LINE_LIMIT):
+    def __init__(self, limit: int = LINE_LIMIT, skip: bool = False):
         self.limit = limit
+        self.skip = skip
+        self.skipped = 0
         self._pending = bytearray()
         self._scanned = 0  # how much of what is held has been looked through for a newline
+        self._skipping = False  # the rest of a line over the limit is still to come, and left out
         self.failed = False
 
     def feed(self, data: bytes) -> list:
         if self.failed:
             return []
+        if self._skipping:
+            end = data.find(b'\n')
+            if end < 0:
+                return []
+            self._skipping = False
+            data = data[end + 1:]
         self._pending += data
         lines: list = []
         start, scan = 0, self._scanned
@@ -102,13 +112,21 @@ class LineReader:
             if end < 0:
                 break
             if end + 1 - start > self.limit:
-                return self._fail(lines)
-            lines.append(bytes(self._pending[start:end]))
+                if not self.skip:
+                    return self._fail(lines)
+                self.skipped += 1
+            else:
+                lines.append(bytes(self._pending[start:end]))
             start = scan = end + 1
         del self._pending[:start]
         self._scanned = len(self._pending)
         if len(self._pending) >= self.limit:
-            return self._fail(lines)
+            if not self.skip:
+                return self._fail(lines)
+            self.skipped += 1
+            self._pending.clear()
+            self._scanned = 0
+            self._skipping = True
         return lines
 
     def _fail(self, lines):
@@ -120,7 +138,7 @@ class LineReader:
     @property
     def partial(self) -> bool:
         """Whether part of a line is held: a connection that ends now ended in the middle of a message."""
-        return bool(self._pending)
+        return bool(self._pending) or self._skipping
 
 
 def is_id(value) -> bool:
