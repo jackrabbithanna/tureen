@@ -1623,6 +1623,14 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "ما يُقال للوكيل عن عمله، بعد القواعد التي يعطيه إياها Tureen."
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "ملفات تحتوي على أسرار"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "أنماط لأسماء الملفات، إلى جانب قائمة Tureen الخاصة، يسأل الوكيل عنها قبل القراءة ولا يبحث في محتواها أبدًا، مثل *.secret أو private/*."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "الأدوات المعطّلة لعملاء MCP"
 
@@ -1947,6 +1955,16 @@ msgstr "هل تسمح لـ{0} بقراءة {1}؟ إنه خارج المجلدا�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "هل تسمح لـ{0} بقراءة {1}؟ يطابق اسمه نمطًا لملفات تحتوي على أسرار."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "سيُرسَل ما يحتويه إلى {0} على {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "هل تسمح لـ{0} باستخدام {1} على {2}؟"
 
@@ -2041,6 +2059,22 @@ msgstr "الأداة الخارجية {0} لم تعد موجودة: خادمها
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "الأداة الخارجية {0} لم تعد موجودة: لا يوجد خادم خارجي باسم {1}."
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "سرد المجلد"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "البحث عن ملفات"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "البحث في الملفات"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "قراءة ملف"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."

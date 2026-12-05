@@ -1653,6 +1653,14 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Що агентові кажуть про його роботу, після правил, які дає йому Tureen."
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "Файли із секретами"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "Шаблони назв файлів, на додачу до власного списку Tureen, про які агент питає перед читанням і в чиєму вмісті ніколи не шукає, як-от *.secret або private/*."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Інструменти, вимкнені для клієнтів MCP"
 
@@ -1974,6 +1982,16 @@ msgstr "Дозволити {0} прочитати {1}? Це поза текам�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Дозволити {0} прочитати {1}? Його назва відповідає шаблону файлів, що містять секрети."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "Його вміст буде надіслано до {0} на {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Дозволити {0} використати {1} на {2}?"
 
@@ -2068,6 +2086,22 @@ msgstr "Зовнішнього інструмента {0} більше нема�
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "Зовнішнього інструмента {0} більше немає: жоден зовнішній сервер не називається {1}."
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "Список теки"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "Знайти файли"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "Шукати у файлах"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "Прочитати файл"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."

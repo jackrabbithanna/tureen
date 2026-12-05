@@ -1625,6 +1625,14 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "किसी एजेंट को उसके काम के बारे में क्या बताया जाता है, Tureen के दिए नियमों के बाद।"
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "रहस्य वाली फ़ाइलें"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "फ़ाइल नामों के पैटर्न, Tureen की अपनी सूची के अलावा, जिनके बारे में एजेंट पढ़ने से पहले पूछता है और जिनकी सामग्री में वह कभी नहीं खोजता, जैसे *.secret या private/*।"
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "MCP क्लाइंट के लिए बंद किए गए टूल"
 
@@ -1945,6 +1953,16 @@ msgstr "{0} को {1} पढ़ने की अनुमति दें? य�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "{0} को {1} पढ़ने की अनुमति दें? इसका नाम ऐसी फ़ाइलों के पैटर्न से मेल खाता है जिनमें रहस्य होते हैं।"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "इसमें जो है वह {1} पर {0} को भेजा जाएगा।"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "{0} को {2} पर {1} का उपयोग करने की अनुमति दें?"
 
@@ -2039,6 +2057,22 @@ msgstr "बाहरी टूल {0} अब नहीं है: उसका �
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "बाहरी टूल {0} अब नहीं है: {1} नाम का कोई बाहरी सर्वर नहीं है।"
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "फ़ोल्डर की सूची"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "फ़ाइलें ढूँढें"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "फ़ाइलों में खोजें"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "फ़ाइल पढ़ें"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."

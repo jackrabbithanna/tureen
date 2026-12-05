@@ -18,6 +18,7 @@ from .image_run import ImageKind
 from .tool_run import ToolKind
 from .agent.loop import AgentKind
 from .agent.player import RecipeKind
+from .tools import os as os_tools
 from .tools import tureen as tureen_tools
 from .tools import web as web_tools
 from .engine import records as rec
@@ -96,6 +97,9 @@ class Runtime:
         # Tureen's own tools, before the engine re-arms the runs that wait: such a run must find its tool.
         self._context.tools.register(tureen_tools.SOURCE,
                                      [*tureen_tools.tureen_tools(self._context), *web_tools.web_tools()])
+        # The OS tools (step 7), listed nowhere and offered to no MCP client until the New Agent: a typed call reaches
+        # them (`ToolRegistry.listed`).
+        self._context.tools.register(os_tools.SOURCE, os_tools.os_tools())
         # And the outside MCP servers' tools the user accepted, from the lists kept: no server is started.
         self._context.outside_tools.register_all()
         kinds = [kind if isinstance(kind, RunKind) else kind(self._context) for kind in self.kinds]

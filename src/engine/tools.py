@@ -2,7 +2,8 @@
 shape. Calling one is a run of kind `tool` (`tool_run`), started with `SendMessage`.
 
 The tools are the registry's on the application's context the engine was made with (`context.tools`), outside MCP
-servers' accepted tools among them (`tools.mcp`); an engine made without one has none. A tool's risk class is not listed: it is given for each call."""
+servers' accepted tools among them (`tools.mcp`), the OS tools not (`ToolRegistry.listed`: reached by a typed call
+alone until the New Agent, WP-180); an engine made without one has none. A tool's risk class is not listed: it is given for each call."""
 from gettext import gettext as _
 from typing import Any
 
@@ -26,7 +27,7 @@ class ToolCalls(own.Part):
         preset there is not is refused."""
         params = own.params('tools/list', self._in(params or {}))
         registry = self.context.tools if self.context is not None else None
-        names = registry.names() if registry is not None else []
+        names = registry.listed() if registry is not None else []
         if 'preset' in params:
             if params['preset'] not in presets.PRESETS:
                 raise own.invalid(f"preset: no preset is named {params['preset']}", ('preset',))

@@ -1664,6 +1664,14 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Ciò che viene detto a un agente sul suo lavoro, dopo le regole che Tureen gli dà."
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "File che contengono segreti"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "Modelli di nomi di file, oltre all’elenco di Tureen, per cui l’agente chiede prima di leggere e il cui contenuto non cerca mai, come *.secret o private/*."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Strumenti disattivati per i client MCP"
 
@@ -1984,6 +1992,16 @@ msgstr "Consentire a {0} di leggere {1}? Si trova fuori dalle cartelle che quest
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Consentire a {0} di leggere {1}? Il suo nome corrisponde a un modello di file che contengono segreti."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "Ciò che contiene sarà inviato a {0} su {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Consentire a {0} di usare {1} su {2}?"
 
@@ -2078,6 +2096,22 @@ msgstr "Lo strumento esterno {0} non c’è più: il suo server {1} non lo elenc
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "Lo strumento esterno {0} non c’è più: nessun server esterno si chiama {1}."
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "Elenca cartella"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "Trova file"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "Cerca nei file"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "Leggi file"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."

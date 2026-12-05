@@ -1656,6 +1656,14 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Kile wakala anaambiwa kuhusu kazi yake, baada ya kanuni anazopewa na Tureen."
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "Faili zinazohifadhi siri"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "Mitindo ya majina ya faili, pamoja na orodha ya Tureen yenyewe, ambayo wakala huuliza kuihusu kabla ya kusoma na ambayo kamwe hatafuti maudhui yake, kama *.secret au private/*."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Zana zilizozimwa kwa wateja wa MCP"
 
@@ -1976,6 +1984,16 @@ msgstr "Ruhusu {0} isome {1}? Iko nje ya folda ambazo uendeshaji huu unaweza kut
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Ruhusu {0} isome {1}? Jina lake linalingana na mtindo wa faili zinazohifadhi siri."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "Kilichomo kitatumwa kwa {0} kwenye {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Ruhusu {0} itumie {1} kwenye {2}?"
 
@@ -2070,6 +2088,22 @@ msgstr "Zana ya nje {0} imeondoka: seva yake {1} haiiorodheshi tena."
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "Zana ya nje {0} imeondoka: hakuna seva ya nje inayoitwa {1}."
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "Orodhesha folda"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "Tafuta faili"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "Tafuta ndani ya faili"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "Soma faili"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."

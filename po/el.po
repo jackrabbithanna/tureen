@@ -1670,6 +1670,14 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Τι λέγεται σε έναν πράκτορα για τη δουλειά του, μετά τους κανόνες που του δίνει το Tureen."
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "Αρχεία που περιέχουν μυστικά"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "Μοτίβα ονομάτων αρχείων, πέρα από τη λίστα του ίδιου του Tureen, για τα οποία ο πράκτορας ρωτά πριν τα διαβάσει και των οποίων το περιεχόμενο δεν αναζητά ποτέ, όπως *.secret ή private/*."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Εργαλεία απενεργοποιημένα για προγράμματα-πελάτες MCP"
 
@@ -1990,6 +1998,16 @@ msgstr "Να επιτραπεί στο {0} να διαβάσει το {1}; Βρ�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Να επιτραπεί στο {0} να διαβάσει το {1}; Το όνομά του ταιριάζει με μοτίβο αρχείων που περιέχουν μυστικά."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "Ό,τι περιέχει θα σταλεί στο {0} στο {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Να επιτραπεί στο {0} να χρησιμοποιήσει το {1} στο {2};"
 
@@ -2084,6 +2102,22 @@ msgstr "Το εξωτερικό εργαλείο {0} δεν υπάρχει πι�
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "Το εξωτερικό εργαλείο {0} δεν υπάρχει πια: κανένας εξωτερικός διακομιστής δεν ονομάζεται {1}."
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "Εμφάνιση φακέλου"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "Εύρεση αρχείων"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "Αναζήτηση σε αρχεία"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "Ανάγνωση αρχείου"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."

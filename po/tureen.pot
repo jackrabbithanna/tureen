@@ -1554,6 +1554,14 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr ""
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr ""
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr ""
 
@@ -1874,6 +1882,16 @@ msgstr ""
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr ""
 
@@ -1967,6 +1985,22 @@ msgstr ""
 #: src/tools/mcp.py
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
+msgstr ""
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr ""
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr ""
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr ""
+
+#: src/tools/os.py
+msgid "Read File"
 msgstr ""
 
 #: src/widgets/tool_switches.py

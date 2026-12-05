@@ -147,7 +147,8 @@ the `command` rules `matching` finds (`policy.Call.command_rules`), and the deny
 through its wrappers (`commands.unwrapped`, `policy.Call.command_denies`); "always" and "never" on its question write
 a `command` rule for the prefix shown. Every question keeps the tool's `source` (`ToolSet.source`), by which an
 answer covers later calls; an answer kept before that takes the source its tool has now, and covers nothing when its
-tool is gone.
+tool is gone. A read's question (WP-173) names the model whose call it is and its host (`caller`), where what is read
+goes; one asked every time inside the folders (`Risk.ask_every`) says the name matches a secret pattern.
 
 An outside MCP server's tool (`Tool.server_id`) is checked with its own rules, `mcp_tool` ones matched by its
 server and its name there (`_own_name`), and its trust level read now (`Tool.trust`), which the policy puts in the
@@ -201,7 +202,7 @@ from ..engine import events as ev
 from ..model_summary import amount as _amount
 from ..settings_registry import MCP_TOOLS
 from . import commands, handles, paths, policy, questions
-from .registry import ToolSet
+from .registry import OS, ToolSet
 from .types import (ARTIFACT_KINDS, READ, RISKS, WRITE, Caller, Risk, RoleUnbound, Tool, ToolContext, ToolError,
                     ToolResult, as_risk)
 
@@ -1161,7 +1162,7 @@ class Executor:
         for call in waiting:
             if call.waits == _ROLE:
                 on_role.setdefault(call.role, []).append(call)
-        interrupts = [self._approval(context, call, call.verdict) if call.waits == _APPROVAL
+        interrupts = [self._approval(context, call, call.verdict, caller) if call.waits == _APPROVAL
                       else self._elicitation(context, call) if call.waits == _ELICIT
                       else self._role_question(context, call, on_role[call.role]) for call in waiting
                       if call.waits in (_APPROVAL, _ELICIT) or (call.waits == _ROLE and on_role[call.role][0] is call)]
@@ -1183,8 +1184,8 @@ class Executor:
         cannot be had ends it `error` with the code `risk`: in the tool's own words when it raised `ToolError`, else
         saying it could not say what the call may do. A role with no model the run may use (`RoleUnbound`) is asked
         about when `ask_role` (the call waits on `_ROLE`), and ends the call so otherwise. A call to a tool the set has switched off,
-        or an outside client's to one switched off for them (`outside_off`) or to another MCP server's tool (which
-        Tureen's MCP server never offers), is checked as any and marked so (`off`), and the policy refuses it
+        or an outside client's to one switched off for them (`outside_off`) or to another MCP server's tool or an OS
+        tool (which Tureen's MCP server never offers), is checked as any and marked so (`off`), and the policy refuses it
         (`policy.SWITCHED_OFF`); a name the set does not hold is an unknown tool, but for an outside tool's
         `server.tool`, read as the set's tool of that server and own name (`ToolSet.repaired`). A call its writer filled (`Written.filled`) has no handle in its text
         replaced: what was put in is not read again."""
@@ -1215,7 +1216,7 @@ class Executor:
             return
         call.tool, call.arguments, call.source = checked.tool, resolved, tools.source(name)
         call.off = (tools.is_off(name) or outside_off(tool_context, name)
-                    or tool_context.profile == 'mcp' and checked.tool.server_id is not None)
+                    or tool_context.profile == 'mcp' and (checked.tool.server_id is not None or call.source == OS))
         try:
             call.risk = as_risk(checked.tool.risk(resolved, tool_context))
         except RoleUnbound as exc:
@@ -1396,8 +1397,9 @@ class Executor:
 
     # Asking.
 
-    def _approval(self, context, call: _Call, verdict: policy.Ask) -> dict:
-        """The approval interrupt for a call the policy asks about, with the facts a later stretch takes it up by."""
+    def _approval(self, context, call: _Call, verdict: policy.Ask, caller: Optional[Caller] = None) -> dict:
+        """The approval interrupt for a call the policy asks about, with the facts a later stretch takes it up by. A
+        file tool's read names where what it reads goes: the model whose call it is (`caller`) and its host."""
         title = call.tool.title or call.tool.name
         server_id = call.tool.server_id
         risk = verdict.risk
@@ -1411,10 +1413,15 @@ class Executor:
             if verdict.risk_class == WRITE:
                 words = (_('Allow {0} to change {1}?') if where.inside
                          else _('Allow {0} to change {1}? It is outside the folders this run may use.'))
+            elif risk is not None and risk.ask_every and where.inside:  # a read of a secret file (`tools.os`)
+                words = _('Allow {0} to read {1}? Its name matches a pattern of files that hold secrets.')
             else:
                 words = (_('Allow {0} to read {1}?') if where.inside
                          else _('Allow {0} to read {1}? It is outside the folders this run may use.'))
             message = words.format(title, clean(where.path))
+            if verdict.risk_class == READ and caller is not None:
+                message += ' ' + _('What it holds will be sent to {0} on {1}.').format(
+                    clean(caller.model), clean(self._host_name(caller.host_id)))
         elif verdict.site and verdict.always_ask:
             message = _('Allow {0} to reach {1}? This address is on this computer or your local network.').format(
                 title, verdict.site)

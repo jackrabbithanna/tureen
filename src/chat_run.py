@@ -1240,7 +1240,7 @@ class ChatKind(RunKind):
                 schema_validator(record['format'])
             except (ValueError, RecursionError) as exc:
                 return str(exc) if isinstance(exc, ValueError) else _('The schema nests too deep.')
-        registered = set(self.app.tools.names())
+        registered = set(self.app.tools.listed())
         names = tool_names_of(record)
         for name in names:
             if name not in registered:
@@ -1277,10 +1277,10 @@ class ChatKind(RunKind):
         return chat_title(''.join(part['text'] for part in message.get('parts', []) if 'text' in part))
 
     def _tool_set(self, record):
-        """Tureen's tools the record switches on that are registered now; a name no longer registered is left out,
-        and a call to it is settled as unknown."""
+        """Tureen's tools the record switches on that are registered and listed now (`ToolRegistry.listed`: never
+        the OS tools); a name no longer registered is left out, and a call to it is settled as unknown."""
         registry = self.app.tools
-        known = set(registry.names())
+        known = set(registry.listed())
         return registry.tool_set([name for name in tool_names_of(record) if name in known])
 
     def run(self, context):

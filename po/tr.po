@@ -1637,6 +1637,14 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Tureen’in verdiği kurallardan sonra bir ajana işi hakkında söylenenler."
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "Sır içeren dosyalar"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "Tureen’in kendi listesine ek olarak, ajanın okumadan önce sorduğu ve içeriğinde asla arama yapmadığı dosya adı kalıpları; örneğin *.secret veya private/*."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "MCP istemcileri için kapatılan araçlar"
 
@@ -1957,6 +1965,16 @@ msgstr "{0}, {1} öğesini okuyabilsin mi? Bu çalıştırmanın kullanabileceğ
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "{0}, {1} öğesini okuyabilsin mi? Adı, sır içeren dosyaların bir kalıbıyla eşleşiyor."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "İçindekiler {1} üzerindeki {0} modeline gönderilecek."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "{0}, {2} üzerinde {1} kullanabilsin mi?"
 
@@ -2051,6 +2069,22 @@ msgstr "Harici araç {0} artık yok: sunucusu {1} onu artık listelemiyor."
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "Harici araç {0} artık yok: {1} adında harici sunucu yok."
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "Klasörü listele"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "Dosya bul"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "Dosyalarda ara"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "Dosyayı oku"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."

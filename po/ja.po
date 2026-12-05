@@ -1568,6 +1568,14 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Tureen が与える規則の後に、エージェントに伝える作業についての説明です。"
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "秘密を含むファイル"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "Tureen 独自のリストに加えて、エージェントが読み取る前に確認し、内容を決して検索しないファイル名のパターンです。例: *.secret や private/*。"
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "MCP クライアントに対してオフにしたツール"
 
@@ -1887,6 +1895,16 @@ msgstr "{0} が {1} を読み取ることを許可しますか？これはこの
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "{0} が {1} を読み取ることを許可しますか？この名前は秘密を含むファイルのパターンに一致します。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "内容は {1} の {0} に送信されます。"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "{0} が {2} の {1} を使用することを許可しますか？"
 
@@ -1981,6 +1999,22 @@ msgstr "外部ツール {0} はもうありません: そのサーバー {1} は
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "外部ツール {0} はもうありません: {1} という名前の外部サーバーはありません。"
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "フォルダーの一覧"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "ファイルを探す"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "ファイル内を検索"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "ファイルを読む"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."

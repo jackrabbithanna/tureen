@@ -1563,6 +1563,14 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "在 Tureen 给出的规则之后，告诉智能体的关于其工作的内容。"
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "存放机密的文件"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "除 Tureen 自带的列表外，智能体在读取前会先询问、且从不搜索其内容的文件名模式，例如 *.secret 或 private/*。"
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "对 MCP 客户端关闭的工具"
 
@@ -1882,6 +1890,16 @@ msgstr "允许 {0} 读取 {1} 吗？它位于此次运行可以使用的文件�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "允许 {0} 读取 {1} 吗？其名称与存放机密的文件模式相匹配。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "其内容将发送到 {1} 上的 {0}。"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "允许 {0} 使用 {2} 上的 {1} 吗？"
 
@@ -1976,6 +1994,22 @@ msgstr "外部工具 {0} 已不存在：其服务器 {1} 不再列出它。"
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "外部工具 {0} 已不存在：没有名为 {1} 的外部服务器。"
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "列出文件夹"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "查找文件"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "在文件中搜索"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "读取文件"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."

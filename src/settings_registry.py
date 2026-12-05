@@ -51,6 +51,10 @@ MCP_START_SECONDS = 'mcp_client.start_seconds'
 MCP_CALL_SECONDS = 'mcp_client.call_seconds'
 MCP_IDLE_SECONDS = 'mcp_client.idle_seconds'
 MCP_MAX_TOOLS = 'mcp_client.max_tools'
+# Patterns of file names an OS tool's `read` always asks about, beside the shipped list (step 7, WP-173, C9:
+# `tools.os.SECRET_PATTERNS`), and whose content `grep` skips: added to it, never in its place. Global only, read at
+# each call (`tools.os`); Preferences shows it with the folders (WP-183).
+SECRET_PATTERNS = 'agent.secret_patterns'
 DESCRIPTORS = (
     DEFAULT_MODEL,
     Descriptor(NOTIFY_APPROVAL, 'switch', True,
@@ -107,6 +111,10 @@ DESCRIPTORS = (
     Descriptor(MCP_MAX_TOOLS, 'number', 40, integer=True, minimum=1, maximum=500,
                label=lambda: _('Most outside tools in a run'),
                help=lambda: _('How many tools of outside MCP servers one run may offer its model.')),
+    Descriptor(SECRET_PATTERNS, 'names', [],
+               label=lambda: _('Files that hold secrets'),
+               help=lambda: _('Patterns of file names, beside Tureen’s own list, that the agent asks about before '
+                              'reading and whose content it never searches, such as *.secret or private/*.')),
     Descriptor(AGENT_PROMPT, 'text', DEFAULT_AGENT_PROMPT,
                label=lambda: _('Agent instructions'),
                help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.')),

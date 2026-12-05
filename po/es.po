@@ -1669,6 +1669,14 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Lo que se le dice a un agente sobre su trabajo, después de las reglas que le da Tureen."
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "Archivos que guardan secretos"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "Patrones de nombres de archivo, además de la lista propia de Tureen, por los que el agente pregunta antes de leer y cuyo contenido nunca busca, como *.secret o private/*."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Herramientas desactivadas para los clientes MCP"
 
@@ -1989,6 +1997,16 @@ msgstr "¿Permitir que {0} lea {1}? Está fuera de las carpetas que puede usar e
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "¿Permitir que {0} lea {1}? Su nombre coincide con un patrón de archivos que guardan secretos."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "Lo que contiene se enviará a {0} en {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "¿Permitir que {0} use {1} en {2}?"
 
@@ -2083,6 +2101,22 @@ msgstr "La herramienta externa {0} ya no existe: su servidor {1} ya no la incluy
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "La herramienta externa {0} ya no existe: ningún servidor externo se llama {1}."
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "Listar carpeta"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "Buscar archivos"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "Buscar en archivos"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "Leer archivo"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."

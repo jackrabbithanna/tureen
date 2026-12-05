@@ -20,6 +20,12 @@ NAME = re.compile(r'[A-Za-z0-9_-]{1,64}')
 NAME_LENGTH = 64
 # An outside server's tool is registered as `server__part` (`tools.mcp`, `mcp_servers`).
 OUTSIDE_JOIN = '__'
+# The source of the OS tools (`tools.os`, step 7): never offered to an outside MCP client (`mcp.server`, and a run of the
+# `mcp` profile refuses them, `executor`), and until the New Agent's preset (WP-180) listed nowhere: reached by a call
+# the user typed (`tool_run`) and by tests alone.
+OS = 'os'
+# The sources whose tools `ToolRegistry.listed` leaves out.
+UNLISTED = (OS,)
 # Why `ToolRegistry.replace` left a tool out: it is unfit (its name, schema or another field), or its name is given
 # twice or is another tool's.
 UNFIT = 'unfit'
@@ -330,6 +336,18 @@ class ToolRegistry:
             if source not in self._sources:
                 raise UnknownTool(f'Unknown source of tools: {source}')
             return list(self._sources[source])
+
+    def listed(self) -> list:
+        """The names of the tools of every source but those listed nowhere (`UNLISTED`): what a run, a chat, a
+        recipe and `tools/list` may name and offer. A call the user typed reaches any registered tool (`names`)."""
+        with self._lock:
+            hidden = {name for source in UNLISTED for name in self._sources.get(source, ())}
+            return [name for name in self._tools if name not in hidden]
+
+    def source(self, name: str) -> Optional[str]:
+        """The source the tool `name` is registered under; None for a name not registered."""
+        with self._lock:
+            return next((source for source, given in self._sources.items() if name in given), None)
 
     def tool_set(self, names: Iterable[str], off: Iterable[str] = ()) -> ToolSet:
         """The tools named, each once, in the order given, and the tools `off` names, switched off (`ToolSet`). An

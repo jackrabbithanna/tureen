@@ -758,7 +758,7 @@ class _Check:
                 self.add(field, _('{field}: this is named twice.'))
             else:
                 seen.append(name)
-                if self.tools is not None and name not in self.tools.names():
+                if self.tools is not None and name not in self.tools.listed():
                     self._no_tool(field, name)
         return seen
 
@@ -827,7 +827,7 @@ class _Check:
             self.add(field, _('{field}: {tool} is not among the recipe’s tools.'), tool=shown(name))
         if self.tools is None:
             return None
-        if name not in self.tools.names():
+        if name not in self.tools.listed():
             self._no_tool(field, name)
             return None
         return self.tools.tool_set([name]).get(name)
@@ -907,7 +907,8 @@ def _placed(args: Any) -> bool:
 def check(document: Any, tools=None, settings=None, profile: str = 'agent') -> list:
     """What is wrong with a recipe, as findings `{field, message}`, in the order the fields are checked, at most
     `MOST_FINDINGS` and one more that says there are more; none when it may be stored and run. `tools` is the tool
-    registry (`ToolRegistry`): without it no tool, no step's arguments and no handle's kind is checked. `settings` is
+    registry (`ToolRegistry`), whose listed tools alone a recipe may name (`listed`: never the OS tools): without it no
+    tool, no step's arguments and no handle's kind is checked. `settings` is
     the settings store (`SettingsDatabase`): without it no setting, role, host or allowed model is checked against
     what is stored. `profile` is the profile the recipe's run will have."""
     return _Check(document, tools, settings, profile).run()

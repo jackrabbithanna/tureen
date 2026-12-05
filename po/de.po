@@ -1679,6 +1679,14 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Was einem Agenten über seine Arbeit gesagt wird, nach den Regeln, die Tureen ihm gibt."
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "Dateien mit Geheimnissen"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "Muster für Dateinamen, zusätzlich zu Tureens eigener Liste, bei denen der Agent vor dem Lesen fragt und deren Inhalt er nie durchsucht, etwa *.secret oder private/*."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Für MCP-Clients abgeschaltete Werkzeuge"
 
@@ -1999,6 +2007,16 @@ msgstr "{0} erlauben, {1} zu lesen? Es liegt außerhalb der Ordner, die dieser L
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "{0} erlauben, {1} zu lesen? Der Name passt zu einem Muster für Dateien, die Geheimnisse enthalten."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "Was darin steht, wird an {0} auf {1} gesendet."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "{0} erlauben, {1} auf {2} zu verwenden?"
 
@@ -2093,6 +2111,22 @@ msgstr "Das externe Werkzeug {0} ist nicht mehr da: Sein Server {1} führt es ni
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "Das externe Werkzeug {0} ist nicht mehr da: Kein externer Server heißt {1}."
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "Ordner auflisten"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "Dateien finden"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "Dateien durchsuchen"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "Datei lesen"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."

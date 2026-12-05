@@ -119,6 +119,7 @@ src/tools/contain.py
 src/tools/executor.py
 src/tools/finding.py
 src/tools/mcp.py
+src/tools/os.py
 src/tools/starting.py
 src/tools/tureen.py
 src/tools/web.py

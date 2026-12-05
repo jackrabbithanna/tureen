@@ -1667,6 +1667,14 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "O que é dito a um agente sobre o seu trabalho, depois das regras que o Tureen lhe dá."
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "Ficheiros que guardam segredos"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "Padrões de nomes de ficheiro, além da lista própria do Tureen, sobre os quais o agente pergunta antes de ler e cujo conteúdo nunca pesquisa, como *.secret ou private/*."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Ferramentas desligadas para os clientes MCP"
 
@@ -1987,6 +1995,16 @@ msgstr "Permitir que {0} leia {1}? Está fora das pastas que esta execução pod
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Permitir que {0} leia {1}? O nome corresponde a um padrão de ficheiros que guardam segredos."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "O que contém será enviado para {0} em {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Permitir que {0} use {1} em {2}?"
 
@@ -2081,6 +2099,22 @@ msgstr "A ferramenta externa {0} já não existe: o seu servidor {1} já não a 
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "A ferramenta externa {0} já não existe: nenhum servidor externo se chama {1}."
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "Listar pasta"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "Encontrar ficheiros"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "Pesquisar nos ficheiros"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "Ler ficheiro"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."

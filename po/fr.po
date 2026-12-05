@@ -1681,6 +1681,14 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Ce qui est dit à un agent sur son travail, après les règles que Tureen lui donne."
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "Fichiers qui contiennent des secrets"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "Motifs de noms de fichiers, en plus de la liste propre à Tureen, pour lesquels l’agent demande avant de lire et dont il ne fouille jamais le contenu, comme *.secret ou private/*."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Outils désactivés pour les clients MCP"
 
@@ -2001,6 +2009,16 @@ msgstr "Autoriser {0} à lire {1} ? Il se trouve hors des dossiers que cette ex�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Autoriser {0} à lire {1} ? Son nom correspond à un motif de fichiers qui contiennent des secrets."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "Son contenu sera envoyé à {0} sur {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Autoriser {0} à utiliser {1} sur {2} ?"
 
@@ -2095,6 +2113,22 @@ msgstr "L’outil externe {0} n’existe plus : son serveur {1} ne le liste plus
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "L’outil externe {0} n’existe plus : aucun serveur externe ne s’appelle {1}."
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "Lister le dossier"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "Trouver des fichiers"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "Rechercher dans les fichiers"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "Lire le fichier"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."

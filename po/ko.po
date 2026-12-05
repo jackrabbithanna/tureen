@@ -1567,6 +1567,14 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Tureen이 주는 규칙 다음에 에이전트에게 작업에 대해 알려 주는 내용입니다."
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "비밀을 담은 파일"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "Tureen 자체 목록 외에, 에이전트가 읽기 전에 묻고 내용을 절대 검색하지 않는 파일 이름 패턴입니다. 예: *.secret 또는 private/*."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "MCP 클라이언트에 대해 끈 도구"
 
@@ -1886,6 +1894,16 @@ msgstr "{0}이(가) {1}을(를) 읽도록 허용할까요? 이 실행이 사용�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "{0}이(가) {1}을(를) 읽도록 허용할까요? 이름이 비밀을 담은 파일의 패턴과 일치합니다."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "담긴 내용은 {1}의 {0}(으)로 보내집니다."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "{0}이(가) {2}에서 {1}을(를) 사용하도록 허용할까요?"
 
@@ -1980,6 +1998,22 @@ msgstr "외부 도구 {0}이(가) 없어졌습니다: 서버 {1}이(가) 더 이
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "외부 도구 {0}이(가) 없어졌습니다: {1}(이)라는 외부 서버가 없습니다."
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "폴더 목록"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "파일 찾기"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "파일 내용 검색"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "파일 읽기"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
