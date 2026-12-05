@@ -54,6 +54,8 @@ def refused_at_connect(port: int) -> bool:
         socket.create_connection(('127.0.0.1', port), timeout=WAIT).close()
     except ConnectionRefusedError:
         return True
+    except ConnectionResetError:
+        return False  # the listener is closing as we connect: look again
     return False
 
 
