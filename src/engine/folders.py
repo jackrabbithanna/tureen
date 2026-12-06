@@ -23,14 +23,30 @@ line.
 granted with none recorded. `folders/update` with `repositories: "rescan"` has it looked at again: that is the user's
 look after a check found something in it, and it records what is there now and forgets what was found (`gitHeld`). A
 folder that cannot be looked through then is refused, in words, and nothing of the call is changed. A record shows `repositories` (None where none is
-recorded) and `gitHeld`."""
+recorded) and `gitHeld`.
+
+**For the window's page** (WP-183) a record also shows `suggestedBinds`, the bind-backs Tureen suggests for the folder
+and the user has not confirmed (`tools.contain.suggest`, made again at each read: a suggestion is no row),
+`holdsOwn`, whether the folder holds one of Tureen's own folders, which stay outside it and in which, while it is
+writable, no command runs (`tools.contain.fit`), and `networkSentence`, what a person is told of its network when it
+is on (`tools.contain.local_services`). `folders/add` takes `shown`, the folder resolved as the person was shown it,
+and refuses (`moved`) a path that resolves elsewhere now; a `home` refusal gives the folder it names in `data.path`,
+for the second confirmation to send as it is. The contained mode's `sentence` is made here, as each list is read,
+from `agent.hide_home` as a New Agent's runs get it (profile `agent`).
+
+**The notice** (WP-183): every listener of `listen_changes` is told `notifications/folders/list_changed` (`{}`: no
+path) once for each folder granted, changed, looked at again or forgotten here, and whenever a check after a command
+keeps what it found with a folder (`agent_folders.hold_git`, through the store's `git_held_changed`)."""
 import logging
+import os
 from gettext import gettext as _
 from typing import Any, Optional
 
 from ..agent_folders import SECRET, UNFIT, FolderNotFound, FolderRefused, check, secret_names
 from ..credentials import CredentialError
+from ..settings_registry import HIDE_HOME
 from ..tools import contain
+from ..tools.paths import home_folder, within
 from . import own
 from . import records as rec
 from .errors import CredentialRefusedError, FolderNotFoundError, FolderRefusedError, invalid
@@ -41,18 +57,20 @@ log = logging.getLogger(__name__)
 FIELDS = {'trust': 'trust', 'network': 'network', 'environment': 'environment', 'binds': 'binds'}
 
 
-def folder(row: dict) -> dict:
-    """A granted folder's record from its row."""
+def folder(row: dict, suggested=(), holds_own: bool = False) -> dict:
+    """A granted folder's record from its row, with the bind-backs `suggested` for it, whether it `holds_own`, and
+    what its network switch says when it is on."""
     return {'id': str(row['id']), 'path': row['path'], 'trust': row['trust'], 'network': row['network'],
             'environment': row['environment'], 'binds': row['binds'], 'addedBy': row['added_by'],
             'addedRef': row['added_ref'], 'addedAt': rec.timestamp(row['added_at']),
-            'repositories': row['repositories'], 'gitHeld': row['git_held']}
+            'repositories': row['repositories'], 'gitHeld': row['git_held'], 'suggestedBinds': list(suggested),
+            'holdsOwn': holds_own, 'networkSentence': contain.local_services()}
 
 
 def _refused(exc: FolderRefused):
     if exc.reason == UNFIT:
         return invalid(str(exc), (exc.field,))
-    return FolderRefusedError(str(exc), {'reason': exc.reason})
+    return FolderRefusedError(str(exc), {'reason': exc.reason, **({'path': exc.path} if exc.path else {})})
 
 
 # The shortest secret value a folder keeps: a shorter one could not be told apart in a command's output (the runner
@@ -92,14 +110,31 @@ def _secrets_given(fields: dict, old: Optional[dict]) -> dict:
 class FolderCalls(own.Part):
     """The engine's calls on the granted folders (`Engine` is made of this)."""
 
+    _changed: Any
+    settings_store: Any
+
+    def _folders_changed(self) -> None:
+        self._changed(own.FOLDERS_CHANGED, {})
+
+    def _hides_home(self) -> bool:
+        """`agent.hide_home` as a New Agent's commands get it from the store's global layers; hidden where it cannot
+        be read, as the shell tool takes it."""
+        try:
+            value = self.settings_store.resolve_global(HIDE_HOME, 'agent')[0]
+        except Exception:
+            return True
+        return contain.hides_home({HIDE_HOME: value})
+
     def list_folders(self, params: Any = None) -> dict:
         """`folders/list`: every granted folder, by path; and, once the daemon has decided it, the mode commands are in
         (`containment`: `mode`, `cause`, the `sentence` a person reads, the kernel's `landlock` ABI)."""
         own.params('folders/list', self._in(params or {}))
-        found: dict = {'folders': [folder(row) for row in self.folder_store.folders()]}
+        found: dict = {'folders': [self._folder_record(row) for row in self.folder_store.folders()]}
         mode = self.containment
         if mode is not None:
-            found['containment'] = {'mode': mode.mode, 'cause': mode.cause, 'sentence': mode.sentence,
+            sentence = (contain.contained_sentence(self._hides_home()) if mode.mode == contain.CONTAINED
+                        else mode.sentence)
+            found['containment'] = {'mode': mode.mode, 'cause': mode.cause, 'sentence': sentence,
                                     'landlock': mode.landlock}
         return self._out(found)
 
@@ -112,7 +147,7 @@ class FolderCalls(own.Part):
         store = self.folder_store
         try:
             row = self.write(lambda: store.add(params['path'], home_confirmed=params.get('homeConfirmed') is True,
-                                               **fields))
+                                               shown=params.get('shown'), **fields))
         except FolderRefused as exc:
             raise _refused(exc) from None
         try:
@@ -125,7 +160,14 @@ class FolderCalls(own.Part):
             row = self._look_through(row)
         except contain.Refused as exc:
             log.info('The folder %s was granted with no repositories recorded: %s', row['path'], exc)
-        return self._out(folder(row))
+        self._folders_changed()
+        return self._out(self._folder_record(row))
+
+    def _folder_record(self, row: dict) -> dict:
+        """A folder's record, with what the window's page shows of it beside its row (see the module)."""
+        store = self.folder_store
+        held = any(within(own, row['path']) and os.path.isdir(own) for own in store.own())
+        return folder(row, contain.suggest(row['path'], home_folder(store.environ), row['binds']), held)
 
     def _look_through(self, row: dict) -> dict:
         """Record the repositories the folder holds now, and forget what a check found in it; its row. Refused, in
@@ -173,7 +215,8 @@ class FolderCalls(own.Part):
         self._drop_folder_secrets(folder_id, secret_names(old) - secret_names(row))
         if rescan:
             row = self.write(lambda: store.set_repositories(folder_id, recorded)) or row
-        return self._out(folder(row))
+        self._folders_changed()
+        return self._out(self._folder_record(row))
 
     def remove_folder(self, params: Any) -> dict:
         """`folders/remove`: forget a granted folder, with its binds; whether there was one."""
@@ -191,7 +234,10 @@ class FolderCalls(own.Part):
             except CredentialError:
                 raise CredentialRefusedError(_('Could not remove the folder’s secret values from the keyring. Unlock '
                                                'the keyring and retry.')) from None
-        return self._out({'removed': bool(self.write(lambda: store.remove(folder_id)))})
+        removed = bool(self.write(lambda: store.remove(folder_id)))
+        if removed:
+            self._folders_changed()
+        return self._out({'removed': removed})
 
     def _keep_folder_secrets(self, folder_id: int, given: dict, fresh: bool = False) -> None:
         """Keep the secret values given, in the keyring; refused, those kept here are removed again. `fresh`, for a

@@ -1572,10 +1572,6 @@ msgid "Files that hold secrets"
 msgstr "秘密を含むファイル"
 
 #: src/settings_registry.py
-msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
-msgstr "Tureen 独自のリストに加えて、エージェントが読み取る前に確認し、内容を決して検索しないファイル名のパターンです。例: *.secret や private/*。"
-
-#: src/settings_registry.py
 msgid "Time for a command (seconds)"
 msgstr "コマンドの制限時間（秒）"
 
@@ -1586,10 +1582,6 @@ msgstr "エージェントが実行するコマンドを停止するまでの時
 #: src/settings_registry.py
 msgid "Longest time for a command (seconds)"
 msgstr "コマンドの最長時間（秒）"
-
-#: src/settings_registry.py
-msgid "The most time the agent may ask for one command."
-msgstr "エージェントが 1 つのコマンドに求められる最長の時間です。"
 
 #: src/settings_registry.py
 msgid "Contain commands"
@@ -10241,3 +10233,399 @@ msgstr[0] "この実行による {0} 件の変更を、最後のものから元�
 msgid "{0} change cannot be put back: what its file held before was not kept, the file is in a protected place or behind a link, or the run made the file and it has changed since."
 msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
 msgstr[0] "{0} 件の変更は元に戻せません。ファイルの以前の内容が保存されていない、ファイルが保護された場所やリンクの先にある、または実行がファイルを作成しその後変更された、のいずれかです。"
+
+#: src/widgets/agent_folders.py
+msgid "Read Only"
+msgstr "読み取り専用"
+
+#: src/widgets/agent_folders.py
+msgid "Ask Before Writing"
+msgstr "書き込む前に確認"
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking"
+msgstr "確認せずに書き込む"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may read files here but never change them."
+msgstr "エージェントはここでファイルを読めますが、変更はできません。"
+
+#: src/widgets/agent_folders.py
+msgid "The agent changes files here without asking."
+msgstr "エージェントはここで確認せずにファイルを変更します。"
+
+#: src/widgets/agent_folders.py
+msgid "The agent asks once in each run before it first changes files here."
+msgstr "エージェントは各実行で、ここで初めてファイルを変更する前に一度確認します。"
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, each command in this folder asks before it runs, and a command allowed can download and send out whatever it can read."
+msgstr "ネットワークをオンにすると、このフォルダーの各コマンドは実行前に確認し、許可されたコマンドは読み取れるものすべてをダウンロードしたり外部へ送信したりできます。"
+
+#: src/widgets/agent_folders.py
+msgid "Contained"
+msgstr "隔離"
+
+#: src/widgets/agent_folders.py
+msgid "Ask by Rule"
+msgstr "ルールに従って確認"
+
+#: src/widgets/agent_folders.py
+msgid "No Shell"
+msgstr "シェルなし"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known Yet"
+msgstr "まだ不明"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen has not yet found out whether it can contain commands here."
+msgstr "Tureen はここでコマンドを隔離できるかどうかをまだ確認していません。"
+
+#: src/widgets/agent_folders.py
+msgid "Commands run in a sandbox: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on."
+msgstr "コマンドはサンドボックス内で実行されます。変更できるのは実行のフォルダーだけで、ホームフォルダーも Tureen 自身のデータも見えず、フォルダーがオンにしない限りネットワークはオフです。"
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder"
+msgstr "フォルダーを選択"
+
+#: src/widgets/agent_folders.py
+msgid "Grant This Folder?"
+msgstr "このフォルダーを許可しますか?"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Folder"
+msgstr "フォルダーを許可"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Your Whole Home Folder?"
+msgstr "ホームフォルダー全体を許可しますか?"
+
+#: src/widgets/agent_folders.py
+msgid "Grant All the Same"
+msgstr "それでも許可"
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder…"
+msgstr "フォルダーを選択…"
+
+#: src/widgets/agent_folders.py
+msgid "Further Folders"
+msgstr "その他のフォルダー"
+
+#: src/widgets/agent_folders.py
+msgid "Add Folder…"
+msgstr "フォルダーを追加…"
+
+#: src/widgets/agent_folders.py
+msgid "No other folder is granted."
+msgstr "ほかに許可されたフォルダーはありません。"
+
+#: src/widgets/agent_folders.py
+msgid "{path} (not granted)"
+msgstr "{path} (未許可)"
+
+#: src/widgets/agent_folders.py
+msgid "{path} ({trust})"
+msgstr "{path} ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Not granted"
+msgstr "未許可"
+
+#: src/widgets/agent_folders.py src/settings_descriptors.py
+msgid "Granted Folders"
+msgstr "許可されたフォルダー"
+
+#: src/widgets/agent_folders.py
+msgid "Network on"
+msgstr "ネットワーク オン"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool waits for this folder to be looked at again."
+msgstr "git ツールは、このフォルダーが再確認されるのを待っています。"
+
+#: src/widgets/agent_folders.py
+msgid "Folder"
+msgstr "フォルダー"
+
+#: src/widgets/agent_folders.py
+msgid "Holds Tureen’s Own Folders"
+msgstr "Tureen 自身のフォルダーを含む"
+
+#: src/widgets/agent_folders.py
+msgid "Trust Level"
+msgstr "信頼レベル"
+
+#: src/widgets/agent_folders.py
+msgid "Network"
+msgstr "ネットワーク"
+
+#: src/widgets/agent_folders.py
+msgid "Given to each command run in this folder, beside Tureen’s short fixed list. A secret value is kept in the keyring and never shown again; enter a new one to replace it."
+msgstr "このフォルダーで実行される各コマンドに、Tureen の短い固定リストに加えて渡されます。秘密の値はキーリングに保存され、二度と表示されません。置き換えるには新しい値を入力してください。"
+
+#: src/widgets/agent_folders.py
+msgid "No variables"
+msgstr "変数なし"
+
+#: src/widgets/agent_folders.py
+msgid "Add or Change a Variable"
+msgstr "変数を追加または変更"
+
+#: src/widgets/agent_folders.py
+msgid "Secret Value"
+msgstr "秘密の値"
+
+#: src/widgets/agent_folders.py
+msgid "Kept in the keyring, and hidden once saved."
+msgstr "キーリングに保存され、保存後は非表示になります。"
+
+#: src/widgets/agent_folders.py
+msgid "Save Variable"
+msgstr "変数を保存"
+
+#: src/widgets/agent_folders.py
+msgid "Bound Back for Tools"
+msgstr "ツール用に戻してバインド"
+
+#: src/widgets/agent_folders.py
+msgid "Folders in your home folder that the sandbox shows, read-only, so that a project’s tools work there. Tureen suggests them from the project’s files; nothing is bound back until you confirm it. They are used only while the home folder is hidden from commands."
+msgstr "プロジェクトのツールが動作するよう、サンドボックスが読み取り専用で見せるホームフォルダー内のフォルダーです。Tureen はプロジェクトのファイルから候補を提案しますが、確認するまで何もバインドされません。ホームフォルダーがコマンドから隠されている間だけ使われます。"
+
+#: src/widgets/agent_folders.py
+msgid "Nothing is bound back, and nothing is suggested."
+msgstr "バインドされたものも提案もありません。"
+
+#: src/widgets/agent_folders.py
+msgid "Repositories"
+msgstr "リポジトリ"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool works only in the repositories recorded here, as the folder held them when it was granted or last looked at."
+msgstr "git ツールは、ここに記録されたリポジトリ、つまりフォルダーが許可されたとき、または最後に確認されたときに含んでいたものでのみ動作します。"
+
+#: src/widgets/agent_folders.py
+msgid "Look Again"
+msgstr "再確認"
+
+#: src/widgets/agent_folders.py
+msgid "Remove Folder"
+msgstr "フォルダーを削除"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it. Its files stay as they are."
+msgstr "エージェントはそこで作業できなくなります。ファイルはそのまま残ります。"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
+msgstr "その中の Tureen 自身のデータと設定はエージェントから隠されたままです。フォルダーが読み取り専用でない間は、そこでコマンドは実行されません。"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent."
+msgstr "その中の Tureen 自身のデータと設定はエージェントから隠されたままです。"
+
+#: src/widgets/agent_folders.py
+msgid "Off: commands in this folder cannot reach the network."
+msgstr "オフ: このフォルダーのコマンドはネットワークに接続できません。"
+
+#: src/widgets/agent_folders.py
+msgid "Secret: kept in the keyring"
+msgstr "秘密: キーリングに保存済み"
+
+#: src/widgets/agent_folders.py
+msgid "Change"
+msgstr "変更"
+
+#: src/widgets/agent_folders.py
+msgid "Change {name}"
+msgstr "{name} を変更"
+
+#: src/widgets/agent_folders.py
+msgid "Remove {name}"
+msgstr "{name} を削除"
+
+#: src/widgets/agent_folders.py
+msgid "Bound back, read-only"
+msgstr "バインド済み、読み取り専用"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Binding Back"
+msgstr "バインドをやめる"
+
+#: src/widgets/agent_folders.py
+msgid "Bind Back"
+msgstr "バインド"
+
+#: src/widgets/agent_folders.py
+msgid "None recorded: the git tool works here once the folder is looked at again."
+msgstr "記録なし: フォルダーが再確認されると、ここで git ツールが使えます。"
+
+#: src/widgets/agent_folders.py
+msgid "The folder held no repository when it was last looked at."
+msgstr "前回確認したとき、フォルダーにリポジトリはありませんでした。"
+
+#: src/widgets/agent_folders.py
+msgid "Found after a command"
+msgstr "コマンドの後に検出"
+
+#: src/widgets/agent_folders.py
+msgid "Turn the Network On?"
+msgstr "ネットワークをオンにしますか?"
+
+#: src/widgets/agent_folders.py
+msgid "Turn On"
+msgstr "オンにする"
+
+#: src/widgets/agent_folders.py
+msgid "Give the variable a name."
+msgstr "変数に名前を付けてください。"
+
+#: src/widgets/agent_folders.py
+msgid "Enter the secret value of {name}."
+msgstr "{name} の秘密の値を入力してください。"
+
+#: src/widgets/agent_folders.py
+msgid "Remove {path}?"
+msgstr "{path} を削除しますか?"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it, and its variables are removed with it. Its files stay as they are."
+msgstr "エージェントはそこで作業できなくなり、その変数も一緒に削除されます。ファイルはそのまま残ります。"
+
+#: src/settings_descriptors.py
+msgid "Folders"
+msgstr "フォルダー"
+
+#: src/settings_descriptors.py
+msgid "Choose one to change its trust level, its network, its variables and what is bound back for its tools."
+msgstr "信頼レベル、ネットワーク、変数、ツール用にバインドするものを変更するには、1 つ選んでください。"
+
+#: src/settings_descriptors.py
+msgid "Files"
+msgstr "ファイル"
+
+#: src/agent_folders.py
+msgid "{path} now leads to {found}, not to the folder you were shown, so nothing was granted. Choose the folder again."
+msgstr "{path} は現在 {found} を指しており、表示されたフォルダーではないため、何も許可されませんでした。もう一度フォルダーを選んでください。"
+
+#: src/preferences.py
+msgid "No command rule: each command asks as the mode above says"
+msgstr "コマンドのルールなし: 各コマンドは上のモードのとおりに確認します"
+
+#: src/preferences.py
+msgid "Allow: runs without asking"
+msgstr "許可: 確認せずに実行"
+
+#: src/preferences.py
+msgid "Never: refused without asking"
+msgstr "拒否: 確認せずに拒否"
+
+#: src/settings_descriptors.py
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "エージェントは、あなたが許可したフォルダーで作業します。その中ではファイルツールが確認せずにファイルを一覧、検索、読み取りし、各フォルダーの信頼レベルに従ってファイルを変更します。その外のものについては毎回確認します。Tureen 自身のデータと設定には決して触れず、リポジトリの .git も決して変更しません (変更するのは git ツールだけです)。コマンドが実行されるかどうか、何に触れられるかは、このコンピューターと設定によります。設定の「フォルダー」の「コマンド」の先頭に示されています。"
+
+#: src/settings_descriptors.py
+msgid "Command Rules"
+msgstr "コマンドのルール"
+
+#: src/settings_descriptors.py
+msgid "Commands that begin with these words run without asking where they would ask (Allow), or are refused without asking (Never), kept with Always Allow or Never Allow on a command’s card. Remove one to be asked again."
+msgstr "これらの語で始まるコマンドは、確認するはずの場面で確認せずに実行される (許可) か、確認せずに拒否されます (拒否)。コマンドのカードの「常に許可」または「許可しない」で保存されたものです。再び確認されるようにするには削除してください。"
+
+#: src/settings_registry.py
+msgid "Patterns of file names that the agent asks about before reading and whose content it never searches, such as *.secret or private/*. They are added to Tureen’s own list, so clearing the field removes only yours. Separate them with commas; a pattern cannot hold a comma."
+msgstr "エージェントが読む前に確認し、内容を決して検索しないファイル名のパターンです (*.secret や private/* など)。Tureen 自身のリストに追加されるので、欄を空にしても削除されるのはあなたの分だけです。コンマで区切ってください。パターンにコンマは含められません。"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command. Where it is below the time for a command, the lower of the two holds."
+msgstr "エージェントが 1 つのコマンドに求められる最長の時間です。コマンドの時間より短い場合は、2 つのうち短いほうが適用されます。"
+
+#: src/tools/contain.py
+msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
+msgstr "コマンドはサンドボックス内で実行されます。変更できるのは実行のフォルダーだけですが、ホームフォルダーの残りの部分は、そこに保存された鍵やパスワードも含めて読み取れます。Tureen 自身のデータは読めません。フォルダーがオンにしない限りネットワークはオフで、オンのフォルダーではコマンドが読み取ったものを送信できます。"
+
+#: src/widgets/agent_view.py
+msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."
+msgstr "作業フォルダー {path} は許可されなくなりました。別のフォルダーを選ぶか、「フォルダーを選択…」または設定の「フォルダー」で再び許可してください。"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
+msgstr "エージェントはその中のすべてのファイルを確認せずに一覧、検索、読み取りでき、各実行で一度確認した後はそこでファイルを変更できます。コマンドは、上の「コマンド」の先頭に示されたとおりにそこで実行できます。"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "エージェントはその中のすべてのファイルを確認せずに一覧、検索、読み取りでき、各実行で一度確認した後はそこでファイルを変更できます。コマンドは、設定の「フォルダー」の「コマンド」の先頭に示されたとおりにそこで実行できます。"
+
+#: src/widgets/agent_folders.py
+msgid "It lies inside {grant}, which is granted already. Granted on its own, it has a trust level of its own."
+msgstr "すでに許可されている {grant} の中にあります。単独で許可すると、独自の信頼レベルを持ちます。"
+
+#: src/widgets/agent_folders.py
+msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "{path} は Tureen 自身のフォルダーを含むため、読み取り専用でない間はそこでコマンドは実行されません。"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing Commands?"
+msgstr "コマンドの隔離をやめますか?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands then run on this computer, not in a sandbox: each asks before it runs, by your rules, and a command allowed can reach whatever you can, the network included."
+msgstr "コマンドはサンドボックスではなくこのコンピューター上で実行されます。各コマンドはルールに従って実行前に確認し、許可されたコマンドはネットワークを含め、あなたが触れられるものすべてに触れられます。"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing"
+msgstr "隔離をやめる"
+
+#: src/widgets/agent_folders.py
+msgid "Show Your Home Folder to Commands?"
+msgstr "ホームフォルダーをコマンドに見せますか?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in the sandbox can then read your whole home folder but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "サンドボックス内のコマンドは、Tureen 自身のフォルダーを除くホームフォルダー全体を、そこに保存された鍵やパスワードも含めて読み取れるようになり、ネットワークがオンのフォルダーではそれらを送信できます。"
+
+#: src/widgets/agent_folders.py
+msgid "Show Home Folder"
+msgstr "ホームフォルダーを見せる"
+
+#: src/widgets/agent_folders.py
+msgid "{path} (in {grant}, {trust})"
+msgstr "{path} ({grant} 内、{trust})"
+
+#: src/widgets/agent_folders.py
+msgid "In {grant}: {trust}"
+msgstr "{grant} 内: {trust}"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known"
+msgstr "不明"
+
+#: src/widgets/agent_folders.py
+msgid "Suggested for this folder’s tools. Bind Back shows {path}, read-only, to every command in this folder."
+msgstr "このフォルダーのツール用の候補です。「バインド」すると {path} をこのフォルダーのすべてのコマンドに読み取り専用で見せます。"
+
+#: src/widgets/agent_folders.py
+msgid "{path} is no longer granted."
+msgstr "{path} は許可されなくなりました。"
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking?"
+msgstr "確認せずに書き込みますか?"
+
+#: src/widgets/agent_folders.py
+msgid "The agent will then change files in {path} without asking, in every run."
+msgstr "エージェントは今後、各実行で確認せずに {path} のファイルを変更します。"
+
+#: src/widgets/agent_folders.py
+msgid "Looking again takes the repositories in this folder as they are now as the ones the git tool works in."
+msgstr "再確認すると、このフォルダーのリポジトリを現在の状態のまま、git ツールが作業するリポジトリとして扱います。"
+
+#: src/widgets/agent_folders.py
+msgid "Look Again?"
+msgstr "再確認しますか?"
+
+#: src/widgets/agent_folders.py
+msgid "A run working in this folder goes on; what it then does there is asked about every time."
+msgstr "このフォルダーで作業中の実行は続きます。その後そこで行うことは毎回確認されます。"

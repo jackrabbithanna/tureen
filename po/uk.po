@@ -1657,10 +1657,6 @@ msgid "Files that hold secrets"
 msgstr "Файли із секретами"
 
 #: src/settings_registry.py
-msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
-msgstr "Шаблони назв файлів, на додачу до власного списку Tureen, про які агент питає перед читанням і в чиєму вмісті ніколи не шукає, як-от *.secret або private/*."
-
-#: src/settings_registry.py
 msgid "Time for a command (seconds)"
 msgstr "Час для команди (секунди)"
 
@@ -1671,10 +1667,6 @@ msgstr "Скільки може тривати команда, яку запус
 #: src/settings_registry.py
 msgid "Longest time for a command (seconds)"
 msgstr "Найдовший час для команди (секунди)"
-
-#: src/settings_registry.py
-msgid "The most time the agent may ask for one command."
-msgstr "Найбільше часу, яке агент може попросити для однієї команди."
 
 #: src/settings_registry.py
 msgid "Contain commands"
@@ -10461,3 +10453,399 @@ msgid_plural "{0} changes cannot be put back: what their files held before was n
 msgstr[0] "{0} зміну не можна повернути: те, що файл містив раніше, не збережено, файл у захищеному місці чи за посиланням, або запуск створив файл і він відтоді змінився."
 msgstr[1] "{0} зміни не можна повернути: те, що файли містили раніше, не збережено, файли в захищеному місці чи за посиланням, або запуск створив їх і вони відтоді змінилися."
 msgstr[2] "{0} змін не можна повернути: те, що файли містили раніше, не збережено, файли в захищеному місці чи за посиланням, або запуск створив їх і вони відтоді змінилися."
+
+#: src/widgets/agent_folders.py
+msgid "Read Only"
+msgstr "Лише читання"
+
+#: src/widgets/agent_folders.py
+msgid "Ask Before Writing"
+msgstr "Питати перед записом"
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking"
+msgstr "Записувати без запитання"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may read files here but never change them."
+msgstr "Агент може читати файли тут, але ніколи не змінювати їх."
+
+#: src/widgets/agent_folders.py
+msgid "The agent changes files here without asking."
+msgstr "Агент змінює файли тут без запитання."
+
+#: src/widgets/agent_folders.py
+msgid "The agent asks once in each run before it first changes files here."
+msgstr "Агент питає один раз за кожен запуск, перш ніж уперше змінити тут файли."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, each command in this folder asks before it runs, and a command allowed can download and send out whatever it can read."
+msgstr "З увімкненою мережею кожна команда в цій теці питає перед запуском, а дозволена команда може завантажити й надіслати все, що здатна прочитати."
+
+#: src/widgets/agent_folders.py
+msgid "Contained"
+msgstr "Ізольовано"
+
+#: src/widgets/agent_folders.py
+msgid "Ask by Rule"
+msgstr "Питати за правилами"
+
+#: src/widgets/agent_folders.py
+msgid "No Shell"
+msgstr "Немає оболонки"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known Yet"
+msgstr "Ще невідомо"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen has not yet found out whether it can contain commands here."
+msgstr "Tureen ще не з’ясував, чи може ізолювати команди тут."
+
+#: src/widgets/agent_folders.py
+msgid "Commands run in a sandbox: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on."
+msgstr "Команди виконуються в пісочниці: вони можуть змінювати лише теки запуску, не бачать ні вашої домашньої теки, ні власних даних Tureen, а мережа вимкнена, якщо її не вмикає тека."
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder"
+msgstr "Вибрати теку"
+
+#: src/widgets/agent_folders.py
+msgid "Grant This Folder?"
+msgstr "Надати цю теку?"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Folder"
+msgstr "Надати теку"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Your Whole Home Folder?"
+msgstr "Надати всю вашу домашню теку?"
+
+#: src/widgets/agent_folders.py
+msgid "Grant All the Same"
+msgstr "Усе одно надати"
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder…"
+msgstr "Вибрати теку…"
+
+#: src/widgets/agent_folders.py
+msgid "Further Folders"
+msgstr "Додаткові теки"
+
+#: src/widgets/agent_folders.py
+msgid "Add Folder…"
+msgstr "Додати теку…"
+
+#: src/widgets/agent_folders.py
+msgid "No other folder is granted."
+msgstr "Жодну іншу теку не надано."
+
+#: src/widgets/agent_folders.py
+msgid "{path} (not granted)"
+msgstr "{path} (не надано)"
+
+#: src/widgets/agent_folders.py
+msgid "{path} ({trust})"
+msgstr "{path} ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Not granted"
+msgstr "Не надано"
+
+#: src/widgets/agent_folders.py src/settings_descriptors.py
+msgid "Granted Folders"
+msgstr "Надані теки"
+
+#: src/widgets/agent_folders.py
+msgid "Network on"
+msgstr "Мережу ввімкнено"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool waits for this folder to be looked at again."
+msgstr "Інструмент git чекає, доки цю теку буде переглянуто знову."
+
+#: src/widgets/agent_folders.py
+msgid "Folder"
+msgstr "Тека"
+
+#: src/widgets/agent_folders.py
+msgid "Holds Tureen’s Own Folders"
+msgstr "Містить власні теки Tureen"
+
+#: src/widgets/agent_folders.py
+msgid "Trust Level"
+msgstr "Рівень довіри"
+
+#: src/widgets/agent_folders.py
+msgid "Network"
+msgstr "Мережа"
+
+#: src/widgets/agent_folders.py
+msgid "Given to each command run in this folder, beside Tureen’s short fixed list. A secret value is kept in the keyring and never shown again; enter a new one to replace it."
+msgstr "Передаються кожній команді, що виконується в цій теці, на додачу до короткого сталого списку Tureen. Секретне значення зберігається у сховищі ключів і більше ніколи не показується; введіть нове, щоб замінити його."
+
+#: src/widgets/agent_folders.py
+msgid "No variables"
+msgstr "Немає змінних"
+
+#: src/widgets/agent_folders.py
+msgid "Add or Change a Variable"
+msgstr "Додати або змінити змінну"
+
+#: src/widgets/agent_folders.py
+msgid "Secret Value"
+msgstr "Секретне значення"
+
+#: src/widgets/agent_folders.py
+msgid "Kept in the keyring, and hidden once saved."
+msgstr "Зберігається у сховищі ключів і приховується після збереження."
+
+#: src/widgets/agent_folders.py
+msgid "Save Variable"
+msgstr "Зберегти змінну"
+
+#: src/widgets/agent_folders.py
+msgid "Bound Back for Tools"
+msgstr "Прив’язані для інструментів"
+
+#: src/widgets/agent_folders.py
+msgid "Folders in your home folder that the sandbox shows, read-only, so that a project’s tools work there. Tureen suggests them from the project’s files; nothing is bound back until you confirm it. They are used only while the home folder is hidden from commands."
+msgstr "Теки у вашій домашній теці, які пісочниця показує лише для читання, щоб інструменти проєкту працювали там. Tureen пропонує їх за файлами проєкту; нічого не прив’язується, доки ви не підтвердите. Вони використовуються лише тоді, коли домашню теку приховано від команд."
+
+#: src/widgets/agent_folders.py
+msgid "Nothing is bound back, and nothing is suggested."
+msgstr "Нічого не прив’язано і нічого не запропоновано."
+
+#: src/widgets/agent_folders.py
+msgid "Repositories"
+msgstr "Репозиторії"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool works only in the repositories recorded here, as the folder held them when it was granted or last looked at."
+msgstr "Інструмент git працює лише в записаних тут репозиторіях — таких, які тека містила, коли її було надано або востаннє переглянуто."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again"
+msgstr "Переглянути знову"
+
+#: src/widgets/agent_folders.py
+msgid "Remove Folder"
+msgstr "Вилучити теку"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it. Its files stay as they are."
+msgstr "Агент більше не може в ній працювати. Її файли залишаються як є."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
+msgstr "Власні дані й параметри Tureen у ній залишаються прихованими від агента. Доки тека не лише для читання, жодна команда в ній не виконується."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent."
+msgstr "Власні дані й параметри Tureen у ній залишаються прихованими від агента."
+
+#: src/widgets/agent_folders.py
+msgid "Off: commands in this folder cannot reach the network."
+msgstr "Вимкнено: команди в цій теці не мають доступу до мережі."
+
+#: src/widgets/agent_folders.py
+msgid "Secret: kept in the keyring"
+msgstr "Секрет: зберігається у сховищі ключів"
+
+#: src/widgets/agent_folders.py
+msgid "Change"
+msgstr "Змінити"
+
+#: src/widgets/agent_folders.py
+msgid "Change {name}"
+msgstr "Змінити {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Remove {name}"
+msgstr "Вилучити {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Bound back, read-only"
+msgstr "Прив’язано, лише читання"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Binding Back"
+msgstr "Більше не прив’язувати"
+
+#: src/widgets/agent_folders.py
+msgid "Bind Back"
+msgstr "Прив’язати"
+
+#: src/widgets/agent_folders.py
+msgid "None recorded: the git tool works here once the folder is looked at again."
+msgstr "Нічого не записано: інструмент git працюватиме тут, щойно теку буде переглянуто знову."
+
+#: src/widgets/agent_folders.py
+msgid "The folder held no repository when it was last looked at."
+msgstr "Під час останнього перегляду тека не містила жодного репозиторію."
+
+#: src/widgets/agent_folders.py
+msgid "Found after a command"
+msgstr "Знайдено після команди"
+
+#: src/widgets/agent_folders.py
+msgid "Turn the Network On?"
+msgstr "Увімкнути мережу?"
+
+#: src/widgets/agent_folders.py
+msgid "Turn On"
+msgstr "Увімкнути"
+
+#: src/widgets/agent_folders.py
+msgid "Give the variable a name."
+msgstr "Дайте змінній назву."
+
+#: src/widgets/agent_folders.py
+msgid "Enter the secret value of {name}."
+msgstr "Введіть секретне значення {name}."
+
+#: src/widgets/agent_folders.py
+msgid "Remove {path}?"
+msgstr "Вилучити {path}?"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it, and its variables are removed with it. Its files stay as they are."
+msgstr "Агент більше не може в ній працювати, а її змінні вилучаються разом із нею. Її файли залишаються як є."
+
+#: src/settings_descriptors.py
+msgid "Folders"
+msgstr "Теки"
+
+#: src/settings_descriptors.py
+msgid "Choose one to change its trust level, its network, its variables and what is bound back for its tools."
+msgstr "Виберіть одну, щоб змінити її рівень довіри, мережу, змінні та те, що прив’язано для її інструментів."
+
+#: src/settings_descriptors.py
+msgid "Files"
+msgstr "Файли"
+
+#: src/agent_folders.py
+msgid "{path} now leads to {found}, not to the folder you were shown, so nothing was granted. Choose the folder again."
+msgstr "{path} тепер веде до {found}, а не до теки, яку вам показали, тому нічого не надано. Виберіть теку знову."
+
+#: src/preferences.py
+msgid "No command rule: each command asks as the mode above says"
+msgstr "Немає правил команд: кожна команда питає так, як каже режим вище"
+
+#: src/preferences.py
+msgid "Allow: runs without asking"
+msgstr "Дозволити: виконується без запитання"
+
+#: src/preferences.py
+msgid "Never: refused without asking"
+msgstr "Ніколи: відхиляється без запитання"
+
+#: src/settings_descriptors.py
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "Агент працює в теках, які ви йому надаєте. У них його файлові інструменти без запитання перелічують, шукають і читають файли та змінюють файли так, як дозволяє рівень довіри кожної теки; про все поза ними вони питають щоразу. Вони ніколи не сягають власних даних і параметрів Tureen і ніколи не змінюють .git репозиторію, який змінює лише інструмент git. Чи виконуються його команди і що вони можуть охопити, залежить від цього комп’ютера та ваших параметрів, як кажуть Параметри в розділі «Теки», на початку «Команд»."
+
+#: src/settings_descriptors.py
+msgid "Command Rules"
+msgstr "Правила команд"
+
+#: src/settings_descriptors.py
+msgid "Commands that begin with these words run without asking where they would ask (Allow), or are refused without asking (Never), kept with Always Allow or Never Allow on a command’s card. Remove one to be asked again."
+msgstr "Команди, що починаються з цих слів, виконуються без запитання там, де питали б (Дозволити), або відхиляються без запитання (Ніколи), збережені кнопками «Завжди дозволяти» або «Ніколи не дозволяти» на картці команди. Вилучіть одне, щоб вас знову питали."
+
+#: src/settings_registry.py
+msgid "Patterns of file names that the agent asks about before reading and whose content it never searches, such as *.secret or private/*. They are added to Tureen’s own list, so clearing the field removes only yours. Separate them with commas; a pattern cannot hold a comma."
+msgstr "Шаблони назв файлів, про які агент питає перед читанням і вміст яких ніколи не шукає, наприклад *.secret або private/*. Вони додаються до власного списку Tureen, тому очищення поля вилучає лише ваші. Розділяйте їх комами; шаблон не може містити кому."
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command. Where it is below the time for a command, the lower of the two holds."
+msgstr "Найдовший час, який агент може попросити для однієї команди. Якщо він менший за час для команди, діє менше з двох значень."
+
+#: src/tools/contain.py
+msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
+msgstr "Команди виконуються в пісочниці: вони можуть змінювати лише теки запуску й читати решту вашої домашньої теки, разом із ключами й паролями, що там зберігаються, але не власні дані Tureen. Мережа вимкнена, якщо її не вмикає тека; там команда може надіслати те, що прочитає."
+
+#: src/widgets/agent_view.py
+msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."
+msgstr "Робочу теку {path} більше не надано. Виберіть іншу або надайте її знову кнопкою «Вибрати теку…» чи в Параметрах, у розділі «Теки»."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
+msgstr "Тоді агент зможе без запитання перелічувати, шукати й читати кожен файл у ній і змінювати там файли, запитавши один раз за кожен запуск. Його команди зможуть виконуватися там так, як каже початок «Команд» вище."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "Тоді агент зможе без запитання перелічувати, шукати й читати кожен файл у ній і змінювати там файли, запитавши один раз за кожен запуск. Його команди зможуть виконуватися там так, як кажуть Параметри в розділі «Теки», на початку «Команд»."
+
+#: src/widgets/agent_folders.py
+msgid "It lies inside {grant}, which is granted already. Granted on its own, it has a trust level of its own."
+msgstr "Вона лежить у {grant}, яку вже надано. Надана окремо, вона має власний рівень довіри."
+
+#: src/widgets/agent_folders.py
+msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "У {path} команди не виконуються, доки вона не лише для читання, бо містить власні теки Tureen."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing Commands?"
+msgstr "Більше не ізолювати команди?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands then run on this computer, not in a sandbox: each asks before it runs, by your rules, and a command allowed can reach whatever you can, the network included."
+msgstr "Тоді команди виконуватимуться на цьому комп’ютері, не в пісочниці: кожна питає перед запуском, за вашими правилами, і дозволена команда може сягнути всього, чого сягаєте ви, зокрема мережі."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing"
+msgstr "Більше не ізолювати"
+
+#: src/widgets/agent_folders.py
+msgid "Show Your Home Folder to Commands?"
+msgstr "Показати командам вашу домашню теку?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in the sandbox can then read your whole home folder but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "Тоді команди в пісочниці зможуть читати всю вашу домашню теку, крім власних тек Tureen, разом із ключами й паролями, що там зберігаються, а в теці з увімкненою мережею — надсилати їх."
+
+#: src/widgets/agent_folders.py
+msgid "Show Home Folder"
+msgstr "Показати домашню теку"
+
+#: src/widgets/agent_folders.py
+msgid "{path} (in {grant}, {trust})"
+msgstr "{path} (у {grant}, {trust})"
+
+#: src/widgets/agent_folders.py
+msgid "In {grant}: {trust}"
+msgstr "У {grant}: {trust}"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known"
+msgstr "Невідомо"
+
+#: src/widgets/agent_folders.py
+msgid "Suggested for this folder’s tools. Bind Back shows {path}, read-only, to every command in this folder."
+msgstr "Запропоновано для інструментів цієї теки. «Прив’язати» показує {path}, лише для читання, кожній команді в цій теці."
+
+#: src/widgets/agent_folders.py
+msgid "{path} is no longer granted."
+msgstr "{path} більше не надано."
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking?"
+msgstr "Записувати без запитання?"
+
+#: src/widgets/agent_folders.py
+msgid "The agent will then change files in {path} without asking, in every run."
+msgstr "Тоді агент змінюватиме файли в {path} без запитання, у кожному запуску."
+
+#: src/widgets/agent_folders.py
+msgid "Looking again takes the repositories in this folder as they are now as the ones the git tool works in."
+msgstr "Повторний перегляд бере репозиторії цієї теки такими, якими вони є зараз, як ті, в яких працює інструмент git."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again?"
+msgstr "Переглянути знову?"
+
+#: src/widgets/agent_folders.py
+msgid "A run working in this folder goes on; what it then does there is asked about every time."
+msgstr "Запуск, що працює в цій теці, триває; про все, що він робить там далі, питатимуть щоразу."

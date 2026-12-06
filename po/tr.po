@@ -1641,10 +1641,6 @@ msgid "Files that hold secrets"
 msgstr "Sır içeren dosyalar"
 
 #: src/settings_registry.py
-msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
-msgstr "Tureen’in kendi listesine ek olarak, ajanın okumadan önce sorduğu ve içeriğinde asla arama yapmadığı dosya adı kalıpları; örneğin *.secret veya private/*."
-
-#: src/settings_registry.py
 msgid "Time for a command (seconds)"
 msgstr "Bir komut için süre (saniye)"
 
@@ -1655,10 +1651,6 @@ msgstr "Ajanın çalıştırdığı bir komutun durdurulmadan önce ne kadar sü
 #: src/settings_registry.py
 msgid "Longest time for a command (seconds)"
 msgstr "Bir komut için en uzun süre (saniye)"
-
-#: src/settings_registry.py
-msgid "The most time the agent may ask for one command."
-msgstr "Ajanın tek bir komut için isteyebileceği en uzun süre."
 
 #: src/settings_registry.py
 msgid "Contain commands"
@@ -10411,3 +10403,399 @@ msgid "{0} change cannot be put back: what its file held before was not kept, th
 msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
 msgstr[0] "{0} değişiklik geri alınamaz: dosyanın önceki içeriği saklanmadı, dosya korunan bir yerde ya da bir bağlantının ardında, veya dosyayı çalıştırma oluşturdu ve o zamandan beri değişti."
 msgstr[1] "{0} değişiklik geri alınamaz: dosyaların önceki içeriği saklanmadı, dosyalar korunan bir yerde ya da bir bağlantının ardında, veya dosyaları çalıştırma oluşturdu ve o zamandan beri değiştiler."
+
+#: src/widgets/agent_folders.py
+msgid "Read Only"
+msgstr "Salt okunur"
+
+#: src/widgets/agent_folders.py
+msgid "Ask Before Writing"
+msgstr "Yazmadan önce sor"
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking"
+msgstr "Sormadan yaz"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may read files here but never change them."
+msgstr "Ajan buradaki dosyaları okuyabilir ama asla değiştiremez."
+
+#: src/widgets/agent_folders.py
+msgid "The agent changes files here without asking."
+msgstr "Ajan buradaki dosyaları sormadan değiştirir."
+
+#: src/widgets/agent_folders.py
+msgid "The agent asks once in each run before it first changes files here."
+msgstr "Ajan, buradaki dosyaları ilk kez değiştirmeden önce her çalıştırmada bir kez sorar."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, each command in this folder asks before it runs, and a command allowed can download and send out whatever it can read."
+msgstr "Ağ açıkken bu klasördeki her komut çalışmadan önce sorar ve izin verilen bir komut okuyabildiği her şeyi indirebilir ve dışarı gönderebilir."
+
+#: src/widgets/agent_folders.py
+msgid "Contained"
+msgstr "Yalıtılmış"
+
+#: src/widgets/agent_folders.py
+msgid "Ask by Rule"
+msgstr "Kurala göre sor"
+
+#: src/widgets/agent_folders.py
+msgid "No Shell"
+msgstr "Kabuk yok"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known Yet"
+msgstr "Henüz bilinmiyor"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen has not yet found out whether it can contain commands here."
+msgstr "Tureen komutları burada yalıtıp yalıtamayacağını henüz öğrenmedi."
+
+#: src/widgets/agent_folders.py
+msgid "Commands run in a sandbox: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on."
+msgstr "Komutlar korumalı bir alanda çalışır: yalnızca çalıştırmanın klasörlerini değiştirebilir, ne ev klasörünüzü ne de Tureen’in kendi verilerini görebilirler ve bir klasör açmadıkça ağ kapalıdır."
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder"
+msgstr "Klasör Seç"
+
+#: src/widgets/agent_folders.py
+msgid "Grant This Folder?"
+msgstr "Bu Klasöre İzin Verilsin mi?"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Folder"
+msgstr "Klasöre İzin Ver"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Your Whole Home Folder?"
+msgstr "Tüm Ev Klasörünüze İzin Verilsin mi?"
+
+#: src/widgets/agent_folders.py
+msgid "Grant All the Same"
+msgstr "Yine de İzin Ver"
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder…"
+msgstr "Klasör Seç…"
+
+#: src/widgets/agent_folders.py
+msgid "Further Folders"
+msgstr "Diğer Klasörler"
+
+#: src/widgets/agent_folders.py
+msgid "Add Folder…"
+msgstr "Klasör Ekle…"
+
+#: src/widgets/agent_folders.py
+msgid "No other folder is granted."
+msgstr "Başka hiçbir klasöre izin verilmedi."
+
+#: src/widgets/agent_folders.py
+msgid "{path} (not granted)"
+msgstr "{path} (izin verilmedi)"
+
+#: src/widgets/agent_folders.py
+msgid "{path} ({trust})"
+msgstr "{path} ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Not granted"
+msgstr "İzin verilmedi"
+
+#: src/widgets/agent_folders.py src/settings_descriptors.py
+msgid "Granted Folders"
+msgstr "İzin Verilen Klasörler"
+
+#: src/widgets/agent_folders.py
+msgid "Network on"
+msgstr "Ağ açık"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool waits for this folder to be looked at again."
+msgstr "Git aracı bu klasöre yeniden bakılmasını bekliyor."
+
+#: src/widgets/agent_folders.py
+msgid "Folder"
+msgstr "Klasör"
+
+#: src/widgets/agent_folders.py
+msgid "Holds Tureen’s Own Folders"
+msgstr "Tureen’in Kendi Klasörlerini İçeriyor"
+
+#: src/widgets/agent_folders.py
+msgid "Trust Level"
+msgstr "Güven Düzeyi"
+
+#: src/widgets/agent_folders.py
+msgid "Network"
+msgstr "Ağ"
+
+#: src/widgets/agent_folders.py
+msgid "Given to each command run in this folder, beside Tureen’s short fixed list. A secret value is kept in the keyring and never shown again; enter a new one to replace it."
+msgstr "Bu klasörde çalışan her komuta, Tureen’in kısa sabit listesine ek olarak verilir. Gizli bir değer anahtarlıkta saklanır ve bir daha asla gösterilmez; değiştirmek için yenisini girin."
+
+#: src/widgets/agent_folders.py
+msgid "No variables"
+msgstr "Değişken yok"
+
+#: src/widgets/agent_folders.py
+msgid "Add or Change a Variable"
+msgstr "Değişken Ekle veya Değiştir"
+
+#: src/widgets/agent_folders.py
+msgid "Secret Value"
+msgstr "Gizli Değer"
+
+#: src/widgets/agent_folders.py
+msgid "Kept in the keyring, and hidden once saved."
+msgstr "Anahtarlıkta saklanır ve kaydedildikten sonra gizlenir."
+
+#: src/widgets/agent_folders.py
+msgid "Save Variable"
+msgstr "Değişkeni Kaydet"
+
+#: src/widgets/agent_folders.py
+msgid "Bound Back for Tools"
+msgstr "Araçlar İçin Geri Bağlanan"
+
+#: src/widgets/agent_folders.py
+msgid "Folders in your home folder that the sandbox shows, read-only, so that a project’s tools work there. Tureen suggests them from the project’s files; nothing is bound back until you confirm it. They are used only while the home folder is hidden from commands."
+msgstr "Bir projenin araçlarının orada çalışması için korumalı alanın salt okunur gösterdiği, ev klasörünüzdeki klasörler. Tureen bunları projenin dosyalarından önerir; siz onaylayana kadar hiçbir şey geri bağlanmaz. Yalnızca ev klasörü komutlardan gizliyken kullanılırlar."
+
+#: src/widgets/agent_folders.py
+msgid "Nothing is bound back, and nothing is suggested."
+msgstr "Hiçbir şey geri bağlanmadı ve hiçbir şey önerilmiyor."
+
+#: src/widgets/agent_folders.py
+msgid "Repositories"
+msgstr "Depolar"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool works only in the repositories recorded here, as the folder held them when it was granted or last looked at."
+msgstr "Git aracı yalnızca burada kayıtlı depolarda, klasörün izin verildiğinde ya da en son bakıldığında içerdiği haliyle çalışır."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again"
+msgstr "Yeniden Bak"
+
+#: src/widgets/agent_folders.py
+msgid "Remove Folder"
+msgstr "Klasörü Kaldır"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it. Its files stay as they are."
+msgstr "Ajan artık içinde çalışamaz. Dosyaları olduğu gibi kalır."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
+msgstr "İçindeki Tureen’in kendi verileri ve ayarları ajandan gizli kalır. Klasör salt okunur olmadığı sürece içinde hiçbir komut çalışmaz."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent."
+msgstr "İçindeki Tureen’in kendi verileri ve ayarları ajandan gizli kalır."
+
+#: src/widgets/agent_folders.py
+msgid "Off: commands in this folder cannot reach the network."
+msgstr "Kapalı: bu klasördeki komutlar ağa ulaşamaz."
+
+#: src/widgets/agent_folders.py
+msgid "Secret: kept in the keyring"
+msgstr "Gizli: anahtarlıkta saklanıyor"
+
+#: src/widgets/agent_folders.py
+msgid "Change"
+msgstr "Değiştir"
+
+#: src/widgets/agent_folders.py
+msgid "Change {name}"
+msgstr "{name} değiştir"
+
+#: src/widgets/agent_folders.py
+msgid "Remove {name}"
+msgstr "{name} kaldır"
+
+#: src/widgets/agent_folders.py
+msgid "Bound back, read-only"
+msgstr "Geri bağlandı, salt okunur"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Binding Back"
+msgstr "Geri Bağlamayı Durdur"
+
+#: src/widgets/agent_folders.py
+msgid "Bind Back"
+msgstr "Geri Bağla"
+
+#: src/widgets/agent_folders.py
+msgid "None recorded: the git tool works here once the folder is looked at again."
+msgstr "Kayıt yok: klasöre yeniden bakıldığında git aracı burada çalışır."
+
+#: src/widgets/agent_folders.py
+msgid "The folder held no repository when it was last looked at."
+msgstr "Klasöre en son bakıldığında hiçbir depo içermiyordu."
+
+#: src/widgets/agent_folders.py
+msgid "Found after a command"
+msgstr "Bir komuttan sonra bulundu"
+
+#: src/widgets/agent_folders.py
+msgid "Turn the Network On?"
+msgstr "Ağ Açılsın mı?"
+
+#: src/widgets/agent_folders.py
+msgid "Turn On"
+msgstr "Aç"
+
+#: src/widgets/agent_folders.py
+msgid "Give the variable a name."
+msgstr "Değişkene bir ad verin."
+
+#: src/widgets/agent_folders.py
+msgid "Enter the secret value of {name}."
+msgstr "{name} için gizli değeri girin."
+
+#: src/widgets/agent_folders.py
+msgid "Remove {path}?"
+msgstr "{path} kaldırılsın mı?"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it, and its variables are removed with it. Its files stay as they are."
+msgstr "Ajan artık içinde çalışamaz ve değişkenleri de onunla birlikte kaldırılır. Dosyaları olduğu gibi kalır."
+
+#: src/settings_descriptors.py
+msgid "Folders"
+msgstr "Klasörler"
+
+#: src/settings_descriptors.py
+msgid "Choose one to change its trust level, its network, its variables and what is bound back for its tools."
+msgstr "Güven düzeyini, ağını, değişkenlerini ve araçları için geri bağlananları değiştirmek için birini seçin."
+
+#: src/settings_descriptors.py
+msgid "Files"
+msgstr "Dosyalar"
+
+#: src/agent_folders.py
+msgid "{path} now leads to {found}, not to the folder you were shown, so nothing was granted. Choose the folder again."
+msgstr "{path} artık size gösterilen klasöre değil {found} konumuna gidiyor, bu yüzden hiçbir şeye izin verilmedi. Klasörü yeniden seçin."
+
+#: src/preferences.py
+msgid "No command rule: each command asks as the mode above says"
+msgstr "Komut kuralı yok: her komut yukarıdaki kipin dediği gibi sorar"
+
+#: src/preferences.py
+msgid "Allow: runs without asking"
+msgstr "İzin ver: sormadan çalışır"
+
+#: src/preferences.py
+msgid "Never: refused without asking"
+msgstr "Asla: sormadan reddedilir"
+
+#: src/settings_descriptors.py
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "Ajan, izin verdiğiniz klasörlerde çalışır. Bunlarda dosya araçları dosyaları sormadan listeler, arar ve okur, dosyaları da her klasörün güven düzeyinin söylediği gibi değiştirir; bunların dışındaki her şey için her seferinde sorarlar. Tureen’in kendi verilerine ve ayarlarına asla ulaşmazlar ve bir deponun .git klasörünü, yalnızca git aracının değiştirdiği, asla değiştirmezler. Komutlarının çalışıp çalışmadığı ve nelere ulaşabildikleri bu bilgisayara ve ayarlarınıza bağlıdır; Tercihler’de Klasörler altında, Komutlar’ın başında yazdığı gibi."
+
+#: src/settings_descriptors.py
+msgid "Command Rules"
+msgstr "Komut Kuralları"
+
+#: src/settings_descriptors.py
+msgid "Commands that begin with these words run without asking where they would ask (Allow), or are refused without asking (Never), kept with Always Allow or Never Allow on a command’s card. Remove one to be asked again."
+msgstr "Bu sözcüklerle başlayan komutlar, soracakları yerde sormadan çalışır (İzin ver) ya da sormadan reddedilir (Asla); bir komutun kartındaki Her zaman izin ver veya Asla izin verme ile saklanır. Yeniden sorulması için birini kaldırın."
+
+#: src/settings_registry.py
+msgid "Patterns of file names that the agent asks about before reading and whose content it never searches, such as *.secret or private/*. They are added to Tureen’s own list, so clearing the field removes only yours. Separate them with commas; a pattern cannot hold a comma."
+msgstr "Ajanın okumadan önce sorduğu ve içeriğini asla aramadığı dosya adı kalıpları, örneğin *.secret ya da private/*. Tureen’in kendi listesine eklenirler, bu yüzden alanı temizlemek yalnızca sizinkileri kaldırır. Bunları virgülle ayırın; bir kalıp virgül içeremez."
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command. Where it is below the time for a command, the lower of the two holds."
+msgstr "Ajanın bir komut için isteyebileceği en uzun süre. Bir komut için süreden düşükse, ikisinden küçüğü geçerlidir."
+
+#: src/tools/contain.py
+msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
+msgstr "Komutlar korumalı bir alanda çalışır: yalnızca çalıştırmanın klasörlerini değiştirebilir ve ev klasörünüzün geri kalanını, orada saklanan anahtarlar ve parolalar dahil, okuyabilirler; ancak Tureen’in kendi verilerini okuyamazlar. Bir klasör açmadıkça ağ kapalıdır; orada bir komut okuduğunu dışarı gönderebilir."
+
+#: src/widgets/agent_view.py
+msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."
+msgstr "{path} çalışma klasörüne artık izin verilmiyor. Başka birini seçin ya da Klasör Seç… ile veya Tercihler’de Klasörler altında yeniden izin verin."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
+msgstr "Ajan bundan sonra içindeki her dosyayı sormadan listeleyebilir, arayabilir ve okuyabilir; her çalıştırmada bir kez sorduktan sonra oradaki dosyaları değiştirebilir. Komutları orada, yukarıda Komutlar’ın başında yazdığı gibi çalışabilir."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "Ajan bundan sonra içindeki her dosyayı sormadan listeleyebilir, arayabilir ve okuyabilir; her çalıştırmada bir kez sorduktan sonra oradaki dosyaları değiştirebilir. Komutları orada, Tercihler’de Klasörler altında, Komutlar’ın başında yazdığı gibi çalışabilir."
+
+#: src/widgets/agent_folders.py
+msgid "It lies inside {grant}, which is granted already. Granted on its own, it has a trust level of its own."
+msgstr "Zaten izin verilmiş olan {grant} içinde bulunuyor. Kendi başına izin verilirse kendi güven düzeyi olur."
+
+#: src/widgets/agent_folders.py
+msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "{path} salt okunur olmadığı sürece içinde komut çalışmaz, çünkü Tureen’in kendi klasörlerini içeriyor."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing Commands?"
+msgstr "Komutları Yalıtmayı Bırakmak mı?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands then run on this computer, not in a sandbox: each asks before it runs, by your rules, and a command allowed can reach whatever you can, the network included."
+msgstr "Komutlar bu durumda korumalı alanda değil, bu bilgisayarda çalışır: her biri kurallarınıza göre çalışmadan önce sorar ve izin verilen bir komut ağ dahil sizin ulaşabildiğiniz her şeye ulaşabilir."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing"
+msgstr "Yalıtmayı Bırak"
+
+#: src/widgets/agent_folders.py
+msgid "Show Your Home Folder to Commands?"
+msgstr "Ev Klasörünüz Komutlara Gösterilsin mi?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in the sandbox can then read your whole home folder but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "Korumalı alandaki komutlar bu durumda Tureen’in kendi klasörleri dışında, orada saklanan anahtarlar ve parolalar dahil, tüm ev klasörünüzü okuyabilir ve ağı açık bir klasörde bunları dışarı gönderebilir."
+
+#: src/widgets/agent_folders.py
+msgid "Show Home Folder"
+msgstr "Ev Klasörünü Göster"
+
+#: src/widgets/agent_folders.py
+msgid "{path} (in {grant}, {trust})"
+msgstr "{path} ({grant} içinde, {trust})"
+
+#: src/widgets/agent_folders.py
+msgid "In {grant}: {trust}"
+msgstr "{grant} içinde: {trust}"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known"
+msgstr "Bilinmiyor"
+
+#: src/widgets/agent_folders.py
+msgid "Suggested for this folder’s tools. Bind Back shows {path}, read-only, to every command in this folder."
+msgstr "Bu klasörün araçları için önerildi. Geri Bağla, {path} konumunu bu klasördeki her komuta salt okunur gösterir."
+
+#: src/widgets/agent_folders.py
+msgid "{path} is no longer granted."
+msgstr "{path} artık izinli değil."
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking?"
+msgstr "Sormadan Yazılsın mı?"
+
+#: src/widgets/agent_folders.py
+msgid "The agent will then change files in {path} without asking, in every run."
+msgstr "Ajan bu durumda {path} içindeki dosyaları her çalıştırmada sormadan değiştirir."
+
+#: src/widgets/agent_folders.py
+msgid "Looking again takes the repositories in this folder as they are now as the ones the git tool works in."
+msgstr "Yeniden bakmak, bu klasördeki depoları şimdiki halleriyle git aracının çalıştığı depolar olarak alır."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again?"
+msgstr "Yeniden Bakılsın mı?"
+
+#: src/widgets/agent_folders.py
+msgid "A run working in this folder goes on; what it then does there is asked about every time."
+msgstr "Bu klasörde çalışan bir çalıştırma sürer; orada bundan sonra yaptığı her şey her seferinde sorulur."

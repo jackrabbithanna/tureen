@@ -1571,10 +1571,6 @@ msgid "Files that hold secrets"
 msgstr "비밀을 담은 파일"
 
 #: src/settings_registry.py
-msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
-msgstr "Tureen 자체 목록 외에, 에이전트가 읽기 전에 묻고 내용을 절대 검색하지 않는 파일 이름 패턴입니다. 예: *.secret 또는 private/*."
-
-#: src/settings_registry.py
 msgid "Time for a command (seconds)"
 msgstr "명령 시간(초)"
 
@@ -1585,10 +1581,6 @@ msgstr "에이전트가 실행하는 명령이 중지되기 전까지 걸릴 수
 #: src/settings_registry.py
 msgid "Longest time for a command (seconds)"
 msgstr "명령의 최장 시간(초)"
-
-#: src/settings_registry.py
-msgid "The most time the agent may ask for one command."
-msgstr "에이전트가 명령 하나에 요청할 수 있는 최대 시간입니다."
 
 #: src/settings_registry.py
 msgid "Contain commands"
@@ -10242,3 +10234,399 @@ msgstr[0] "이 실행이 만든 변경 사항 {0}개를 마지막 것부터 되�
 msgid "{0} change cannot be put back: what its file held before was not kept, the file is in a protected place or behind a link, or the run made the file and it has changed since."
 msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
 msgstr[0] "변경 사항 {0}개는 되돌릴 수 없습니다. 파일의 이전 내용이 보관되지 않았거나, 파일이 보호된 위치나 링크 뒤에 있거나, 실행이 파일을 만들었고 그 뒤 파일이 바뀌었습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Read Only"
+msgstr "읽기 전용"
+
+#: src/widgets/agent_folders.py
+msgid "Ask Before Writing"
+msgstr "쓰기 전에 묻기"
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking"
+msgstr "묻지 않고 쓰기"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may read files here but never change them."
+msgstr "에이전트는 여기서 파일을 읽을 수 있지만 변경할 수는 없습니다."
+
+#: src/widgets/agent_folders.py
+msgid "The agent changes files here without asking."
+msgstr "에이전트는 여기서 묻지 않고 파일을 변경합니다."
+
+#: src/widgets/agent_folders.py
+msgid "The agent asks once in each run before it first changes files here."
+msgstr "에이전트는 실행마다 여기서 처음 파일을 변경하기 전에 한 번 묻습니다."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, each command in this folder asks before it runs, and a command allowed can download and send out whatever it can read."
+msgstr "네트워크를 켜면 이 폴더의 각 명령은 실행 전에 묻고, 허용된 명령은 읽을 수 있는 모든 것을 내려받고 외부로 보낼 수 있습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Contained"
+msgstr "격리됨"
+
+#: src/widgets/agent_folders.py
+msgid "Ask by Rule"
+msgstr "규칙에 따라 묻기"
+
+#: src/widgets/agent_folders.py
+msgid "No Shell"
+msgstr "셸 없음"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known Yet"
+msgstr "아직 알 수 없음"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen has not yet found out whether it can contain commands here."
+msgstr "Tureen은 여기서 명령을 격리할 수 있는지 아직 확인하지 못했습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Commands run in a sandbox: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on."
+msgstr "명령은 샌드박스에서 실행됩니다. 실행의 폴더만 변경할 수 있고, 홈 폴더도 Tureen 자체 데이터도 볼 수 없으며, 폴더가 켜지 않는 한 네트워크는 꺼져 있습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder"
+msgstr "폴더 선택"
+
+#: src/widgets/agent_folders.py
+msgid "Grant This Folder?"
+msgstr "이 폴더를 허용할까요?"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Folder"
+msgstr "폴더 허용"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Your Whole Home Folder?"
+msgstr "홈 폴더 전체를 허용할까요?"
+
+#: src/widgets/agent_folders.py
+msgid "Grant All the Same"
+msgstr "그래도 허용"
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder…"
+msgstr "폴더 선택…"
+
+#: src/widgets/agent_folders.py
+msgid "Further Folders"
+msgstr "추가 폴더"
+
+#: src/widgets/agent_folders.py
+msgid "Add Folder…"
+msgstr "폴더 추가…"
+
+#: src/widgets/agent_folders.py
+msgid "No other folder is granted."
+msgstr "허용된 다른 폴더가 없습니다."
+
+#: src/widgets/agent_folders.py
+msgid "{path} (not granted)"
+msgstr "{path} (허용되지 않음)"
+
+#: src/widgets/agent_folders.py
+msgid "{path} ({trust})"
+msgstr "{path} ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Not granted"
+msgstr "허용되지 않음"
+
+#: src/widgets/agent_folders.py src/settings_descriptors.py
+msgid "Granted Folders"
+msgstr "허용된 폴더"
+
+#: src/widgets/agent_folders.py
+msgid "Network on"
+msgstr "네트워크 켜짐"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool waits for this folder to be looked at again."
+msgstr "git 도구는 이 폴더를 다시 살펴볼 때까지 기다립니다."
+
+#: src/widgets/agent_folders.py
+msgid "Folder"
+msgstr "폴더"
+
+#: src/widgets/agent_folders.py
+msgid "Holds Tureen’s Own Folders"
+msgstr "Tureen 자체 폴더 포함"
+
+#: src/widgets/agent_folders.py
+msgid "Trust Level"
+msgstr "신뢰 수준"
+
+#: src/widgets/agent_folders.py
+msgid "Network"
+msgstr "네트워크"
+
+#: src/widgets/agent_folders.py
+msgid "Given to each command run in this folder, beside Tureen’s short fixed list. A secret value is kept in the keyring and never shown again; enter a new one to replace it."
+msgstr "이 폴더에서 실행되는 각 명령에 Tureen의 짧은 고정 목록과 함께 전달됩니다. 비밀 값은 키링에 보관되며 다시 표시되지 않습니다. 바꾸려면 새 값을 입력하세요."
+
+#: src/widgets/agent_folders.py
+msgid "No variables"
+msgstr "변수 없음"
+
+#: src/widgets/agent_folders.py
+msgid "Add or Change a Variable"
+msgstr "변수 추가 또는 변경"
+
+#: src/widgets/agent_folders.py
+msgid "Secret Value"
+msgstr "비밀 값"
+
+#: src/widgets/agent_folders.py
+msgid "Kept in the keyring, and hidden once saved."
+msgstr "키링에 보관되며 저장 후에는 숨겨집니다."
+
+#: src/widgets/agent_folders.py
+msgid "Save Variable"
+msgstr "변수 저장"
+
+#: src/widgets/agent_folders.py
+msgid "Bound Back for Tools"
+msgstr "도구를 위해 연결됨"
+
+#: src/widgets/agent_folders.py
+msgid "Folders in your home folder that the sandbox shows, read-only, so that a project’s tools work there. Tureen suggests them from the project’s files; nothing is bound back until you confirm it. They are used only while the home folder is hidden from commands."
+msgstr "프로젝트의 도구가 작동하도록 샌드박스가 읽기 전용으로 보여 주는 홈 폴더 안의 폴더입니다. Tureen이 프로젝트 파일을 보고 제안하며, 확인하기 전에는 아무것도 연결되지 않습니다. 홈 폴더가 명령에서 숨겨져 있는 동안에만 사용됩니다."
+
+#: src/widgets/agent_folders.py
+msgid "Nothing is bound back, and nothing is suggested."
+msgstr "연결된 것도 제안된 것도 없습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Repositories"
+msgstr "저장소"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool works only in the repositories recorded here, as the folder held them when it was granted or last looked at."
+msgstr "git 도구는 여기에 기록된 저장소, 즉 폴더가 허용되었거나 마지막으로 살펴본 때 들어 있던 저장소에서만 작동합니다."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again"
+msgstr "다시 살펴보기"
+
+#: src/widgets/agent_folders.py
+msgid "Remove Folder"
+msgstr "폴더 제거"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it. Its files stay as they are."
+msgstr "에이전트는 더 이상 그 안에서 작업할 수 없습니다. 파일은 그대로 남습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
+msgstr "그 안의 Tureen 자체 데이터와 설정은 에이전트에게 계속 숨겨집니다. 폴더가 읽기 전용이 아닌 동안에는 그 안에서 명령이 실행되지 않습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent."
+msgstr "그 안의 Tureen 자체 데이터와 설정은 에이전트에게 계속 숨겨집니다."
+
+#: src/widgets/agent_folders.py
+msgid "Off: commands in this folder cannot reach the network."
+msgstr "꺼짐: 이 폴더의 명령은 네트워크에 연결할 수 없습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Secret: kept in the keyring"
+msgstr "비밀: 키링에 보관됨"
+
+#: src/widgets/agent_folders.py
+msgid "Change"
+msgstr "변경"
+
+#: src/widgets/agent_folders.py
+msgid "Change {name}"
+msgstr "{name} 변경"
+
+#: src/widgets/agent_folders.py
+msgid "Remove {name}"
+msgstr "{name} 제거"
+
+#: src/widgets/agent_folders.py
+msgid "Bound back, read-only"
+msgstr "연결됨, 읽기 전용"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Binding Back"
+msgstr "연결 중지"
+
+#: src/widgets/agent_folders.py
+msgid "Bind Back"
+msgstr "연결"
+
+#: src/widgets/agent_folders.py
+msgid "None recorded: the git tool works here once the folder is looked at again."
+msgstr "기록 없음: 폴더를 다시 살펴보면 여기서 git 도구가 작동합니다."
+
+#: src/widgets/agent_folders.py
+msgid "The folder held no repository when it was last looked at."
+msgstr "마지막으로 살펴볼 때 폴더에 저장소가 없었습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Found after a command"
+msgstr "명령 후에 발견됨"
+
+#: src/widgets/agent_folders.py
+msgid "Turn the Network On?"
+msgstr "네트워크를 켤까요?"
+
+#: src/widgets/agent_folders.py
+msgid "Turn On"
+msgstr "켜기"
+
+#: src/widgets/agent_folders.py
+msgid "Give the variable a name."
+msgstr "변수 이름을 입력하세요."
+
+#: src/widgets/agent_folders.py
+msgid "Enter the secret value of {name}."
+msgstr "{name}의 비밀 값을 입력하세요."
+
+#: src/widgets/agent_folders.py
+msgid "Remove {path}?"
+msgstr "{path}을(를) 제거할까요?"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it, and its variables are removed with it. Its files stay as they are."
+msgstr "에이전트는 더 이상 그 안에서 작업할 수 없고, 변수도 함께 제거됩니다. 파일은 그대로 남습니다."
+
+#: src/settings_descriptors.py
+msgid "Folders"
+msgstr "폴더"
+
+#: src/settings_descriptors.py
+msgid "Choose one to change its trust level, its network, its variables and what is bound back for its tools."
+msgstr "신뢰 수준, 네트워크, 변수, 도구를 위해 연결된 항목을 바꾸려면 하나를 선택하세요."
+
+#: src/settings_descriptors.py
+msgid "Files"
+msgstr "파일"
+
+#: src/agent_folders.py
+msgid "{path} now leads to {found}, not to the folder you were shown, so nothing was granted. Choose the folder again."
+msgstr "{path}이(가) 이제 표시된 폴더가 아니라 {found}(으)로 이어지므로 아무것도 허용되지 않았습니다. 폴더를 다시 선택하세요."
+
+#: src/preferences.py
+msgid "No command rule: each command asks as the mode above says"
+msgstr "명령 규칙 없음: 각 명령은 위의 모드에 따라 묻습니다"
+
+#: src/preferences.py
+msgid "Allow: runs without asking"
+msgstr "허용: 묻지 않고 실행"
+
+#: src/preferences.py
+msgid "Never: refused without asking"
+msgstr "안 함: 묻지 않고 거부"
+
+#: src/settings_descriptors.py
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "에이전트는 허용한 폴더에서 작업합니다. 그 안에서 파일 도구는 묻지 않고 파일을 나열, 검색, 읽으며, 각 폴더의 신뢰 수준에 따라 파일을 변경합니다. 그 밖의 모든 것은 매번 묻습니다. Tureen 자체 데이터와 설정에는 절대 닿지 않으며, 저장소의 .git은 절대 변경하지 않습니다(git 도구만 변경합니다). 명령이 실행되는지, 무엇에 닿을 수 있는지는 이 컴퓨터와 설정에 따라 다르며, 기본 설정의 폴더에서 명령 맨 위에 나와 있습니다."
+
+#: src/settings_descriptors.py
+msgid "Command Rules"
+msgstr "명령 규칙"
+
+#: src/settings_descriptors.py
+msgid "Commands that begin with these words run without asking where they would ask (Allow), or are refused without asking (Never), kept with Always Allow or Never Allow on a command’s card. Remove one to be asked again."
+msgstr "이 단어로 시작하는 명령은 물어야 할 곳에서 묻지 않고 실행되거나(허용), 묻지 않고 거부됩니다(안 함). 명령 카드의 항상 허용 또는 허용 안 함으로 저장된 것입니다. 다시 묻게 하려면 제거하세요."
+
+#: src/settings_registry.py
+msgid "Patterns of file names that the agent asks about before reading and whose content it never searches, such as *.secret or private/*. They are added to Tureen’s own list, so clearing the field removes only yours. Separate them with commas; a pattern cannot hold a comma."
+msgstr "에이전트가 읽기 전에 묻고 내용을 절대 검색하지 않는 파일 이름 패턴입니다(예: *.secret, private/*). Tureen 자체 목록에 추가되므로 이 칸을 비우면 사용자가 추가한 것만 제거됩니다. 쉼표로 구분하세요. 패턴에는 쉼표를 넣을 수 없습니다."
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command. Where it is below the time for a command, the lower of the two holds."
+msgstr "에이전트가 명령 하나에 요청할 수 있는 가장 긴 시간입니다. 명령 시간보다 짧으면 둘 중 짧은 쪽이 적용됩니다."
+
+#: src/tools/contain.py
+msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
+msgstr "명령은 샌드박스에서 실행됩니다. 실행의 폴더만 변경할 수 있고, 홈 폴더의 나머지는 그곳에 보관된 키와 암호를 포함해 읽을 수 있지만 Tureen 자체 데이터는 읽을 수 없습니다. 폴더가 켜지 않는 한 네트워크는 꺼져 있으며, 켜진 폴더에서는 명령이 읽은 것을 보낼 수 있습니다."
+
+#: src/widgets/agent_view.py
+msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."
+msgstr "작업 폴더 {path}이(가) 더 이상 허용되지 않습니다. 다른 폴더를 선택하거나, 폴더 선택… 또는 기본 설정의 폴더에서 다시 허용하세요."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
+msgstr "그러면 에이전트는 그 안의 모든 파일을 묻지 않고 나열, 검색, 읽을 수 있으며, 실행마다 한 번 물은 뒤 그곳의 파일을 변경할 수 있습니다. 명령은 위의 명령 맨 위에 나온 대로 그곳에서 실행될 수 있습니다."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "그러면 에이전트는 그 안의 모든 파일을 묻지 않고 나열, 검색, 읽을 수 있으며, 실행마다 한 번 물은 뒤 그곳의 파일을 변경할 수 있습니다. 명령은 기본 설정의 폴더에서 명령 맨 위에 나온 대로 그곳에서 실행될 수 있습니다."
+
+#: src/widgets/agent_folders.py
+msgid "It lies inside {grant}, which is granted already. Granted on its own, it has a trust level of its own."
+msgstr "이미 허용된 {grant} 안에 있습니다. 따로 허용하면 자체 신뢰 수준을 갖습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "{path}에는 Tureen 자체 폴더가 들어 있으므로 읽기 전용이 아닌 동안에는 명령이 실행되지 않습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing Commands?"
+msgstr "명령 격리를 중지할까요?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands then run on this computer, not in a sandbox: each asks before it runs, by your rules, and a command allowed can reach whatever you can, the network included."
+msgstr "그러면 명령은 샌드박스가 아니라 이 컴퓨터에서 실행됩니다. 각 명령은 규칙에 따라 실행 전에 묻고, 허용된 명령은 네트워크를 포함해 사용자가 닿을 수 있는 모든 것에 닿을 수 있습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing"
+msgstr "격리 중지"
+
+#: src/widgets/agent_folders.py
+msgid "Show Your Home Folder to Commands?"
+msgstr "홈 폴더를 명령에 보여 줄까요?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in the sandbox can then read your whole home folder but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "그러면 샌드박스의 명령은 Tureen 자체 폴더를 제외한 홈 폴더 전체를 그곳에 보관된 키와 암호를 포함해 읽을 수 있고, 네트워크가 켜진 폴더에서는 그것을 보낼 수 있습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Show Home Folder"
+msgstr "홈 폴더 보여 주기"
+
+#: src/widgets/agent_folders.py
+msgid "{path} (in {grant}, {trust})"
+msgstr "{path} ({grant} 안, {trust})"
+
+#: src/widgets/agent_folders.py
+msgid "In {grant}: {trust}"
+msgstr "{grant} 안: {trust}"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known"
+msgstr "알 수 없음"
+
+#: src/widgets/agent_folders.py
+msgid "Suggested for this folder’s tools. Bind Back shows {path}, read-only, to every command in this folder."
+msgstr "이 폴더의 도구를 위해 제안됨. 연결하면 {path}을(를) 이 폴더의 모든 명령에 읽기 전용으로 보여 줍니다."
+
+#: src/widgets/agent_folders.py
+msgid "{path} is no longer granted."
+msgstr "{path}이(가) 더 이상 허용되지 않습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking?"
+msgstr "묻지 않고 쓸까요?"
+
+#: src/widgets/agent_folders.py
+msgid "The agent will then change files in {path} without asking, in every run."
+msgstr "그러면 에이전트는 실행마다 묻지 않고 {path}의 파일을 변경합니다."
+
+#: src/widgets/agent_folders.py
+msgid "Looking again takes the repositories in this folder as they are now as the ones the git tool works in."
+msgstr "다시 살펴보면 이 폴더의 저장소를 지금 상태 그대로 git 도구가 작업하는 저장소로 삼습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again?"
+msgstr "다시 살펴볼까요?"
+
+#: src/widgets/agent_folders.py
+msgid "A run working in this folder goes on; what it then does there is asked about every time."
+msgstr "이 폴더에서 작업 중인 실행은 계속됩니다. 그 뒤 그곳에서 하는 일은 매번 묻습니다."

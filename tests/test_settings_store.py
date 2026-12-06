@@ -480,14 +480,16 @@ class DescriptorTests(unittest.TestCase):
 
     def test_no_declared_setting_is_shown_in_preferences_until_something_reads_it(self):
         # What the policy reads is shown (WP-72), the turns and the budget among it (WP-105), and the agent's output
-        # cap beside the limits (WP-106), the notifications' switches (WP-109); default_model has no reader yet. A declared setting is not shown by default.
+        # cap beside the limits (WP-106), the notifications' switches (WP-109), the agent's commands and folders (WP-183);
+        # default_model has no reader yet. A declared setting is not shown by default.
         self.assertEqual([d.key for d in default_registry() if d.shown],
                          ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
                           'limits.cost_budget', 'limits.chat_tool_rounds',
                           'approval.paid', 'approval.read', 'approval.write', 'approval.execute', 'approval.network',
                           'approval.wait_seconds', 'notify.approval', 'notify.run_finished',
                           'notify.reply_finished', 'activity.record_commands', 'activity.keep_days',
-                          'agent.max_output_tokens'])
+                          'agent.max_output_tokens', 'agent.contain', 'agent.hide_home', 'agent.guarded_files',
+                          'agent.command_seconds', 'agent.command_seconds_max'])
         self.assertFalse(Descriptor('a', 'switch', False, group=Group('g', GENERAL)).shown)
 
     def test_each_type_is_validated(self):

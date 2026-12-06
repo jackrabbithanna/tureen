@@ -29,6 +29,9 @@ from src.providers import OllamaProvider, ProviderError
 from src.runtime import Runtime
 from src.tools import READ, ToolResult
 from src.widgets import timeline as tl
+from src.settings_descriptors import reach_words
+from src.widgets import agent_folders
+from src.widgets.agent_folders import AgentFolders
 from src.widgets.agent_view import AgentTab, decide_result
 from src.widgets.approval_card import ApprovalCard
 from src.widgets.decision_view import DecisionTab
@@ -1936,9 +1939,15 @@ def menu_items(model):
 
 
 class NewAgentTests(AgentCase):
-    """The New Agent's tab (WP-180): its entry in the main menu, its tools, and the folder's place: the granted
-    folders listed, none chosen keeping Run off with a line that says why, and the folder chosen sent with the run.
-    The folders are made under a temporary folder and granted in the store; no command runs."""
+    """The New Agent's tab (WP-180): its entry in the main menu, its tools, and its folder picker (WP-183): the
+    granted folders listed with their trust levels, none chosen keeping Run off with a line that says why (and, with
+    none granted, what the agent reaches), nothing offered until the folders are read, the working and further folders
+    sent with the run, read-only while a run is under way and chosen again between runs, a folder no longer granted
+    said with how to go on; a folder chosen in a faked dialog granted after the line that says what that allows, one at
+    a time (the home folder after the second question; a refusal in the engine's words), one granted already, through
+    a link or not, used as it is, one inside a grant used under it with no question; a grant made by another client or
+    on the Folders page seen without the picker being shown again; a line where commands do not run in the working
+    folder; and a path's direction mark shown. The folders are made under a temporary folder; no command runs."""
 
     def setUp(self):
         super().setUp()
@@ -1965,54 +1974,273 @@ class NewAgentTests(AgentCase):
         self.assertEqual((tab.mode, tab.preset, tab.title), ('agent', presets.AGENT, _('New Agent')))
         self.assertEqual(window.section_stack.get_visible_child_name(), 'agents')
         # Its switches show the OS tools, which Tureen's own list does not hold; a Conductor's neither.
-        pump_until(lambda: {'read', 'edit', 'git'} <= set(tab.switches.switches) and tab.folder_row.get_visible(),
+        pump_until(lambda: {'read', 'edit', 'git'} <= set(tab.switches.switches) and tab.folders.get_visible(),
                    timeout=WAIT)
         self.assertNotIn('read', [tool['name'] for tool in self.context.directory.tools])
         conductor = self.conductor(window)
         pump_until(lambda: conductor.switches.switches and not conductor.tools_unread(), timeout=WAIT)
         self.assertFalse({'read', 'edit', 'git'} & set(conductor.switches.switches))
-        self.assertFalse(conductor.folder_row.get_visible())
+        self.assertFalse(conductor.folders.get_visible())
         from src.main import NEW_TAB_ACTIONS
         self.assertIn('new_agent', NEW_TAB_ACTIONS)
 
-    def test_with_no_folder_granted_run_is_off_and_says_why(self):
+    def picker(self, tab):
+        pump_until(lambda: tab.folders.loaded and tab.folders.get_mapped() and self.context.services.idle,
+                   timeout=WAIT)
+        return tab.folders
+
+    def choose(self, granting, path):
+        """`granting` given a fake folder dialog that chooses `path` (no dialog is opened), then asked to choose; what
+        `done` was told."""
+        told = []
+        done = granting.done
+        granting.done = lambda folder, chosen: (told.append((folder['path'], chosen)), done(folder, chosen))
+        granting.chooser = lambda widget, chosen: chosen(path)
+        granting.choose()
+        return told
+
+    def listed(self):
+        return [(folder['path'], folder['trust']) for folder in self.storage.db.folders.folders()]
+
+    def test_with_no_folder_granted_run_is_off_and_says_why_and_what_the_agent_reaches(self):
         window, _first = self.window()
         tab = self.new_agent(window)
         tab.chat_input.entry.restore_draft('Tidy the notes.')
         tab.draft.changed()
+        picker = self.picker(tab)
         words = _('No folder is granted to the agent yet, so a New Agent run cannot start.')
-        pump_until(lambda: tab.folder_note.get_mapped() and tab.folder_note.get_text() == words, timeout=WAIT)
-        self.assertEqual(strings(tab.folder_choice), [_('No folder chosen')])
-        self.assertFalse(tab.folder_choice.get_sensitive())
+        pump_until(lambda: picker.note.get_mapped() and picker.note.get_text() == words, timeout=WAIT)
+        self.assertTrue(picker.reach.get_mapped())
+        self.assertEqual(picker.reach.get_text(), reach_words())
+        self.assertEqual(strings(picker.working_choice), [_('No folder chosen')])
+        self.assertFalse(picker.working_choice.get_sensitive())
+        self.assertTrue(picker.choose_button.get_visible() and picker.choose_button.get_sensitive())
         self.assertFalse(tab.run_button.get_sensitive())
 
-    def test_a_granted_folder_is_chosen_from_the_list_and_sent_with_the_run(self):
+    def test_nothing_is_offered_before_the_folders_are_read(self):
+        gate, real = threading.Event(), self.runtime.engine.list_folders
+
+        def held(params=None):
+            gate.wait(WAIT)
+            return real(params)
+        window, _first = self.window()
+        with patch.object(self.context.engine, 'list_folders', held):
+            tab = window.new_agent_tab()
+            pump_until(lambda: tab.folders.get_mapped() and tab.folders.active, timeout=WAIT)
+            picker = tab.folders
+            self.assertFalse(picker.loaded)
+            for button in (picker.choose_button, picker.add_button):
+                self.assertEqual((button.get_sensitive(), button.get_label()), (False, _('Loading…')))
+            picker.granting.chooser = lambda widget, chosen: self.fail('The folder dialog was opened')
+            picker.granting.choose()
+            gate.set()
+            pump_until(lambda: picker.loaded and picker.choose_button.get_sensitive()
+                       and picker.choose_button.get_label() == _('Choose Folder…')
+                       and picker.add_button.get_label() == _('Add Folder…'), timeout=WAIT)
+        self.opened(tab)
+
+    def test_granted_folders_are_chosen_with_their_trust_and_sent_with_the_run(self):
+        other = os.path.join(self.root, 'other')
+        os.makedirs(other)
         self.storage.db.folders.add(self.work, trust='ask')
+        self.storage.db.folders.add(other, trust='read_only')
         window, _first = self.window()
         tab = self.new_agent(window)
         tab.chat_input.entry.restore_draft('Tidy the notes.')
         tab.draft.changed()
+        picker = self.picker(tab)
         choose = _('Choose a working folder: a New Agent run works in one of the granted folders.')
-        pump_until(lambda: strings(tab.folder_choice) == [_('No folder chosen'), self.work]
-                   and tab.folder_note.get_mapped() and tab.folder_note.get_text() == choose, timeout=WAIT)
+        pump_until(lambda: strings(picker.working_choice) == [_('No folder chosen'), f'{other} (Read Only)',
+                                                              f'{self.work} (Ask Before Writing)']
+                   and picker.note.get_mapped() and picker.note.get_text() == choose, timeout=WAIT)
+        self.assertFalse(picker.reach.get_visible())
         self.assertFalse(tab.run_button.get_sensitive())
-        tab.folder_choice.set_selected(1)
-        pump_until(lambda: tab.run_button.get_sensitive() and not tab.folder_note.get_visible(), timeout=WAIT)
+        picker.working_choice.set_selected(2)
+        pump_until(lambda: tab.run_button.get_sensitive() and not picker.note.get_visible(), timeout=WAIT)
+        # The working folder is not among the further ones; the other is, with its level.
+        self.assertEqual(list(picker.checks), [other])
+        row = picker.checks[other].get_parent()
+        while not isinstance(row, Adw.ActionRow):
+            row = row.get_parent()
+        self.assertEqual((row.get_title(), row.get_subtitle()), (other, _('Read Only')))
+        picker.checks[other].set_active(True)
+        pump_until(lambda: tab.read_draft()['settings'].get('allowedFolders') == [other], timeout=WAIT)
         self.assertEqual(tab.read_draft()['settings']['folder'], self.work)
+        # While the run works the folders are read-only.
+        entered = threading.Event()
+        self.chat.side_effect = silent(entered)
+        self.click(tab.run_button)
+        self.assertTrue(entered.wait(WAIT))
+        self.status(tab, 'running')
+        pump_until(lambda: picker.read_only and not picker.working_choice.get_sensitive()
+                   and not picker.checks[other].get_sensitive()
+                   and not (picker.choose_button.get_visible() or picker.add_button.get_visible()), timeout=WAIT)
+        task = self.runtime.engine.get_task({'id': self.newest(tab)})
+        record = self.storage.db.runs.get_run(task['id'])['request']
+        self.assertEqual((record['preset'], record['folder'], record['allowedFolders']),
+                         (presets.AGENT, self.work, [other]))
+        session = self.runtime.engine.get_session({'contextId': task['contextId']})
+        given = presets.requested(session['settings'])
+        self.assertEqual((given.get('folder'), given.get('allowedFolders')), (self.work, [other]))
+        self.click(tab.stop_button)
+        self.reach(tab, rec.CANCELED)
+        # Between runs they are chosen again, and the next run is sent the new choice.
+        self.settled(tab)
+        pump_until(lambda: not picker.read_only and picker.working_choice.get_sensitive()
+                   and picker.choose_button.get_sensitive(), timeout=WAIT)
+        self.assertEqual(picker.working, self.work)
+        picker.working_choice.set_selected(1)
+        pump_until(lambda: picker.working == other and tab._folder == other and tab.folder_chosen(), timeout=WAIT)
+        first = task['id']
+        self.begin(tab, 'Read the notes.', answer('Read.'))
+        pump_until(lambda: self.newest(tab) != first, timeout=WAIT)
+        task = self.reach(tab, *rec.TERMINAL)
+        self.assertEqual(task['status']['state'], rec.COMPLETED, task['status'])
+        record = self.storage.db.runs.get_run(task['id'])['request']
+        self.assertEqual(record['folder'], other)
+
+    def test_a_working_folder_no_longer_granted_says_how_to_go_on(self):
+        made = self.runtime.engine.add_folder({'path': self.work})
+        window, _first = self.window()
+        tab = self.new_agent(window)
+        tab.chat_input.entry.restore_draft('Tidy the notes.')
+        tab.draft.changed()
+        picker = self.picker(tab)
+        pump_until(lambda: len(strings(picker.working_choice)) == 2, timeout=WAIT)
+        picker.working_choice.set_selected(1)
+        pump_until(lambda: tab.run_button.get_sensitive(), timeout=WAIT)
+        self.runtime.engine.remove_folder({'id': made['id']})  # as another client would
+        words = _('The working folder {path} is no longer granted. Choose another, or grant it again with Choose '
+                  'Folder… or in Preferences, under Folders.').format(path=self.work)
+        pump_until(lambda: picker.note.get_text() == words and not tab.run_button.get_sensitive()
+                   and strings(picker.working_choice) == [_('No folder chosen'), f'{self.work} (not granted)'],
+                   timeout=WAIT)
+        self.assertTrue(picker.choose_button.get_sensitive())
+        self.choose(picker.granting, self.work)
+        picker.granting.question.emit('response', 'grant')
+        pump_until(lambda: tab.run_button.get_sensitive() and not picker.note.get_visible(), timeout=WAIT)
+
+    def test_a_folder_chosen_that_is_not_granted_is_granted_after_saying_what_that_allows(self):
+        window, _first = self.window()
+        tab = self.new_agent(window)
+        tab.chat_input.entry.restore_draft('Tidy the notes.')
+        tab.draft.changed()
+        picker = self.picker(tab)
+        self.choose(picker.granting, self.work)
+        question = picker.granting.question
+        self.assertEqual((question.get_heading(), question.get_body()),
+                         (_('Grant This Folder?'), f'{self.work}\n\n{agent_folders.grant_words(False)}'))
+        # One grant at a time.
+        self.assertFalse(picker.choose_button.get_sensitive() or picker.add_button.get_sensitive())
+        question.emit('response', 'cancel')
+        pump_until(lambda: picker.granting.question is None and picker.choose_button.get_sensitive()
+                   and self.context.services.idle, timeout=WAIT)
+        self.assertEqual(self.listed(), [])
+        self.assertIsNone(picker.working)
+        self.choose(picker.granting, self.work)
+        picker.granting.question.emit('response', 'grant')
+        pump_until(lambda: picker.working == self.work and tab.run_button.get_sensitive()
+                   and strings(picker.working_choice)[picker.working_choice.get_selected()]
+                   == f'{self.work} (Ask Before Writing)', timeout=WAIT)
+        self.assertEqual(self.listed(), [(self.work, 'ask')])
+        # Granted already: used as it is, the folder told, nothing asked.
+        told = self.choose(picker.adding, self.work)
+        self.assertEqual((told, picker.adding.question), ([(self.work, self.work)], None))
+        # A further folder: the home folder, granted only after the second question, in the engine's words.
+        self.choose(picker.adding, self.home)
+        picker.adding.question.emit('response', 'grant')
+        pump_until(lambda: picker.adding.question is not None
+                   and picker.adding.question.get_heading() == _('Grant Your Whole Home Folder?'), timeout=WAIT)
+        self.assertIn('holds your whole home folder', picker.adding.question.get_body())
+        picker.adding.question.emit('response', 'grant')
+        pump_until(lambda: picker.further == [self.home] and self.home in picker.checks
+                   and picker.checks[self.home].get_active(), timeout=WAIT)
+        self.assertEqual(self.listed(), [(self.home, 'ask'), (self.work, 'ask')])
+        # A folder the engine refuses is said in its words, and nothing changes.
+        self.choose(picker.granting, '/')
+        picker.granting.question.emit('response', 'grant')
+        refused = 'The whole file system cannot be granted; choose a folder inside it.'
+        pump_until(lambda: picker.notice.get_mapped() and picker.notice.get_text() == refused, timeout=WAIT)
+        self.assertEqual((picker.working, len(self.listed())), (self.work, 2))
+
+    def test_a_folder_inside_a_grant_or_through_a_link_is_used_under_its_grant_with_no_question(self):
+        self.runtime.engine.add_folder({'path': self.work})
+        inside = os.path.join(self.work, 'notes', 'inside')
+        os.makedirs(inside)
+        link = os.path.join(self.root, 'link')
+        os.symlink(self.work, link)
+        window, _first = self.window()
+        tab = self.new_agent(window)
+        tab.chat_input.entry.restore_draft('Tidy the notes.')
+        tab.draft.changed()
+        picker = self.picker(tab)
+        with patch.object(self.context.engine, 'add_folder', side_effect=AssertionError('folders/add was called')):
+            told = self.choose(picker.granting, inside)
+            self.assertEqual((told, picker.granting.question), ([(self.work, inside)], None))
+            pump_until(lambda: picker.working == inside and tab.run_button.get_sensitive()
+                       and strings(picker.working_choice)[picker.working_choice.get_selected()]
+                       == f'{inside} (in {self.work}, Ask Before Writing)', timeout=WAIT)
+            told = self.choose(picker.adding, link)
+            self.assertEqual((told, picker.adding.question), ([(self.work, self.work)], None))
+            pump_until(lambda: picker.further == [self.work] and picker.checks[self.work].get_active(), timeout=WAIT)
+        self.assertEqual(self.listed(), [(self.work, 'ask')])
         self.chat.side_effect = script(answer('Tidied.'))
         self.click(tab.run_button)
         task = self.reach(tab, *rec.TERMINAL)
         self.assertEqual(task['status']['state'], rec.COMPLETED, task['status'])
         record = self.storage.db.runs.get_run(task['id'])['request']
-        self.assertEqual((record['preset'], record['folder']), (presets.AGENT, self.work))
-        session = self.runtime.engine.get_session({'contextId': task['contextId']})
-        self.assertEqual(presets.requested(session['settings']).get('folder'), self.work)
-        # None chosen again, Run is off again.
-        self.settled(tab)
-        tab.chat_input.entry.restore_draft('Again.')
-        tab.draft.changed()
-        tab.folder_choice.set_selected(0)
-        pump_until(lambda: not tab.run_button.get_sensitive() and tab.folder_note.get_text() == choose, timeout=WAIT)
+        self.assertEqual((record['folder'], record['allowedFolders']), (inside, [self.work]))
+
+    def test_a_working_folder_that_holds_tureen_s_own_has_a_line_that_commands_do_not_run_there(self):
+        share = os.path.join(self.home, '.local', 'share')
+        os.makedirs(os.path.join(share, 'tureen'))
+        window, _first = self.window()
+        tab = self.new_agent(window)
+        picker = self.picker(tab)
+        self.choose(picker.granting, share)
+        picker.granting.question.emit('response', 'grant')
+        words = agent_folders.holds_own_words(share)
+        pump_until(lambda: picker.working == share and picker.warning.get_mapped()
+                   and picker.warning.get_text() == words, timeout=WAIT)
+
+    def test_a_grant_made_elsewhere_is_seen_without_the_picker_being_shown_again(self):
+        window, _first = self.window()
+        tab = self.new_agent(window)
+        picker = self.picker(tab)
+        self.assertEqual(strings(picker.working_choice), [_('No folder chosen')])
+        maps = []
+        picker.connect('map', lambda *_args: maps.append(True))
+        # Another client's grant: the engine's call, not this window's.
+        self.runtime.engine.add_folder({'path': self.work})
+        pump_until(lambda: strings(picker.working_choice) == [_('No folder chosen'),
+                                                              f'{self.work} (Ask Before Writing)'], timeout=WAIT)
+        self.assertEqual(maps, [])
+        # And one made on the Folders page.
+        other = os.path.join(self.root, 'other')
+        os.makedirs(other)
+        window.lookup_action('preferences').activate(None)
+        pump_until(lambda: window.preferences is not None and window.preferences.get_mapped(), timeout=WAIT)
+        page = next(row for row in window.preferences.column_rows if isinstance(row, AgentFolders))
+        pump_until(lambda: page.loaded, timeout=WAIT)
+        self.choose(page.granting, other)
+        page.granting.question.emit('response', 'grant')
+        pump_until(lambda: strings(picker.working_choice) == [_('No folder chosen'), f'{other} (Ask Before Writing)',
+                                                              f'{self.work} (Ask Before Writing)'], timeout=WAIT)
+        window.preferences.force_close()
+        pump_until(lambda: window.preferences is None, timeout=WAIT)
+
+    def test_a_path_with_a_direction_mark_is_shown_with_the_mark(self):
+        marked = os.path.join(self.root, 'a\u202ecba')
+        os.makedirs(marked)
+        self.storage.db.folders.add(marked, trust='trusted')
+        window, _first = self.window()
+        tab = self.new_agent(window)
+        picker = self.picker(tab)
+        shown = os.path.join(self.root, 'a⟨U+202E⟩cba')
+        pump_until(lambda: strings(picker.working_choice) == [_('No folder chosen'),
+                                                              f'{shown} (Write Without Asking)'], timeout=WAIT)
+        picker.working_choice.set_selected(1)
+        pump_until(lambda: tab.read_draft()['settings']['folder'] == marked, timeout=WAIT)
 
 
 # The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store

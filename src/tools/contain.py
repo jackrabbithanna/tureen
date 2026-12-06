@@ -267,6 +267,17 @@ def local_services() -> str:
              'network, a model server among them.')
 
 
+def contained_sentence(hide_home: bool) -> str:
+    """Where contained commands run and what they reach, as `folders/list` says it (CF6), with the home folder
+    hidden from them or not (`agent.hide_home`)."""
+    if hide_home:
+        return _('Commands run in a sandbox: they can change only the run’s folders, they see neither your home folder '
+                 'nor Tureen’s own data, and the network is off unless a folder turns it on.')
+    return _('Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home '
+             'folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a '
+             'folder turns it on; there, a command can send out what it reads.')
+
+
 def suggest(folder: str, home: str, confirmed: Iterable[str] = (), system: Optional[System] = None) -> tuple:
     """The bind-backs to suggest for `folder`: from `BIND_BACKS`, each whose marker is at the top of `folder` and
     whose folder exists under `home`, full paths, less those `confirmed`."""

@@ -3,7 +3,8 @@ Read by the store, which checks each value against it, and by Preferences, which
 from gettext import gettext as _
 
 from . import settings_policy
-from .settings_descriptors import ACTIVITY, LIMITS, NOTIFICATIONS, Descriptor, Registry
+from .settings_descriptors import (ACTIVITY, FOLDER_COMMANDS, FOLDER_FILES, LIMITS, NOTIFICATIONS, Descriptor,
+                                   Registry)
 
 DEFAULT_MODEL = Descriptor('default_model', 'text', None, nullable=True,
                            label=lambda: _('Default model'),
@@ -53,7 +54,7 @@ MCP_IDLE_SECONDS = 'mcp_client.idle_seconds'
 MCP_MAX_TOOLS = 'mcp_client.max_tools'
 # Patterns of file names an OS tool's `read` always asks about, beside the shipped list (step 7, WP-173, C9:
 # `tools.os.SECRET_PATTERNS`), and whose content `grep` skips: added to it, never in its place. Global only, read at
-# each call (`tools.os`); Preferences shows it with the folders (WP-183).
+# each call (`tools.os`); Preferences shows it with the folders (WP-183, as names separated by commas).
 SECRET_PATTERNS = 'agent.guarded_files'
 # A command's time limit (step 7, WP-175): what it has unless its call asks for longer, and the most a call may ask
 # for. Global only, read as each command starts (`tools.runner.limit`); Preferences shows them with the folders
@@ -122,28 +123,36 @@ DESCRIPTORS = (
     Descriptor(MCP_MAX_TOOLS, 'number', 40, integer=True, minimum=1, maximum=500,
                label=lambda: _('Most outside tools in a run'),
                help=lambda: _('How many tools of outside MCP servers one run may offer its model.')),
-    Descriptor(SECRET_PATTERNS, 'names', [],
-               label=lambda: _('Files that hold secrets'),
-               help=lambda: _('Patterns of file names, beside Tureen’s own list, that the agent asks about before '
-                              'reading and whose content it never searches, such as *.secret or private/*.')),
-    Descriptor(COMMAND_SECONDS, 'number', 120, integer=True, minimum=1, maximum=86400,
-               label=lambda: _('Time for a command (seconds)'),
-               help=lambda: _('How long a command the agent runs may take before it is stopped, unless the agent '
-                              'asks for longer.')),
-    Descriptor(COMMAND_SECONDS_MAX, 'number', 3600, integer=True, minimum=1, maximum=86400,
-               label=lambda: _('Longest time for a command (seconds)'),
-               help=lambda: _('The most time the agent may ask for one command.')),
     Descriptor(CONTAIN, 'switch', True,
                label=lambda: _('Contain commands'),
                help=lambda: _('Run the agent’s commands in a sandbox, where only their folders can be changed and the '
                               'network is off unless a folder turns it on. Switched off, each command asks before it '
-                              'runs, by your rules.')),
+                              'runs, by your rules.'),
+               group=FOLDER_COMMANDS, shown=True),
     Descriptor(HIDE_HOME, 'switch', True,
                label=lambda: _('Hide the home folder from commands'),
                help=lambda: _('Commands in the sandbox see an empty home folder, apart from the folders bound back for '
                               'a project’s tools. Switched off, they can read it all but Tureen’s own folders, the '
                               'keys and passwords kept there included, and in a folder with the network on they '
-                              'can send them out.')),
+                              'can send them out.'),
+               group=FOLDER_COMMANDS, shown=True),
+    Descriptor(SECRET_PATTERNS, 'names', [],
+               label=lambda: _('Files that hold secrets'),
+               help=lambda: _('Patterns of file names that the agent asks about before reading and whose content it '
+                              'never searches, such as *.secret or private/*. They are added to Tureen’s own list, so '
+                              'clearing the field removes only yours. Separate them with commas; a pattern cannot hold '
+                              'a comma.'),
+               group=FOLDER_FILES, shown=True),
+    Descriptor(COMMAND_SECONDS, 'number', 120, integer=True, minimum=1, maximum=86400,
+               label=lambda: _('Time for a command (seconds)'),
+               help=lambda: _('How long a command the agent runs may take before it is stopped, unless the agent '
+                              'asks for longer.'),
+               group=FOLDER_COMMANDS, shown=True),
+    Descriptor(COMMAND_SECONDS_MAX, 'number', 3600, integer=True, minimum=1, maximum=86400,
+               label=lambda: _('Longest time for a command (seconds)'),
+               help=lambda: _('The most time the agent may ask for one command. Where it is below the time for a '
+                              'command, the lower of the two holds.'),
+               group=FOLDER_COMMANDS, shown=True),
     Descriptor(AGENT_PROMPT, 'text', DEFAULT_AGENT_PROMPT,
                label=lambda: _('Agent instructions'),
                help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.')),

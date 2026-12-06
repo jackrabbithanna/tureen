@@ -1660,10 +1660,6 @@ msgid "Files that hold secrets"
 msgstr "Faili zinazohifadhi siri"
 
 #: src/settings_registry.py
-msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
-msgstr "Mitindo ya majina ya faili, pamoja na orodha ya Tureen yenyewe, ambayo wakala huuliza kuihusu kabla ya kusoma na ambayo kamwe hatafuti maudhui yake, kama *.secret au private/*."
-
-#: src/settings_registry.py
 msgid "Time for a command (seconds)"
 msgstr "Muda wa amri (sekunde)"
 
@@ -1674,10 +1670,6 @@ msgstr "Muda ambao amri inayoendeshwa na wakala inaweza kuchukua kabla ya kusima
 #: src/settings_registry.py
 msgid "Longest time for a command (seconds)"
 msgstr "Muda mrefu zaidi wa amri (sekunde)"
-
-#: src/settings_registry.py
-msgid "The most time the agent may ask for one command."
-msgstr "Muda mwingi zaidi ambao wakala anaweza kuomba kwa amri moja."
 
 #: src/settings_registry.py
 msgid "Contain commands"
@@ -10450,3 +10442,399 @@ msgid "{0} change cannot be put back: what its file held before was not kept, th
 msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
 msgstr[0] "Badiliko {0} haliwezi kurejeshwa: kile faili yake ilichokuwa nacho awali hakikuhifadhiwa, faili iko mahali palipolindwa au nyuma ya kiungo, au uendeshaji uliunda faili na imebadilika tangu hapo."
 msgstr[1] "Mabadiliko {0} hayawezi kurejeshwa: kile faili zake zilichokuwa nacho awali hakikuhifadhiwa, faili ziko mahali palipolindwa au nyuma ya kiungo, au uendeshaji uliziunda na zimebadilika tangu hapo."
+
+#: src/widgets/agent_folders.py
+msgid "Read Only"
+msgstr "Kusoma Tu"
+
+#: src/widgets/agent_folders.py
+msgid "Ask Before Writing"
+msgstr "Uliza Kabla ya Kuandika"
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking"
+msgstr "Andika Bila Kuuliza"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may read files here but never change them."
+msgstr "Wakala anaweza kusoma faili hapa lakini kamwe asizibadilishe."
+
+#: src/widgets/agent_folders.py
+msgid "The agent changes files here without asking."
+msgstr "Wakala hubadilisha faili hapa bila kuuliza."
+
+#: src/widgets/agent_folders.py
+msgid "The agent asks once in each run before it first changes files here."
+msgstr "Wakala huuliza mara moja katika kila uendeshaji kabla ya kubadilisha faili hapa kwa mara ya kwanza."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, each command in this folder asks before it runs, and a command allowed can download and send out whatever it can read."
+msgstr "Mtandao ukiwa umewashwa, kila amri katika folda hii huuliza kabla ya kuendeshwa, na amri iliyoruhusiwa inaweza kupakua na kutuma nje chochote inachoweza kusoma."
+
+#: src/widgets/agent_folders.py
+msgid "Contained"
+msgstr "Imetengwa"
+
+#: src/widgets/agent_folders.py
+msgid "Ask by Rule"
+msgstr "Uliza kwa Kanuni"
+
+#: src/widgets/agent_folders.py
+msgid "No Shell"
+msgstr "Hakuna Shell"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known Yet"
+msgstr "Bado Haijulikani"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen has not yet found out whether it can contain commands here."
+msgstr "Tureen bado haijagundua kama inaweza kutenga amri hapa."
+
+#: src/widgets/agent_folders.py
+msgid "Commands run in a sandbox: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on."
+msgstr "Amri huendeshwa katika sanduku la mchanga: zinaweza kubadilisha folda za uendeshaji pekee, hazioni folda yako ya nyumbani wala data ya Tureen yenyewe, na mtandao umezimwa isipokuwa folda iuwashe."
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder"
+msgstr "Chagua Folda"
+
+#: src/widgets/agent_folders.py
+msgid "Grant This Folder?"
+msgstr "Ruhusu Folda Hii?"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Folder"
+msgstr "Ruhusu Folda"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Your Whole Home Folder?"
+msgstr "Ruhusu Folda Yako Yote ya Nyumbani?"
+
+#: src/widgets/agent_folders.py
+msgid "Grant All the Same"
+msgstr "Ruhusu Hata Hivyo"
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder…"
+msgstr "Chagua Folda…"
+
+#: src/widgets/agent_folders.py
+msgid "Further Folders"
+msgstr "Folda Zaidi"
+
+#: src/widgets/agent_folders.py
+msgid "Add Folder…"
+msgstr "Ongeza Folda…"
+
+#: src/widgets/agent_folders.py
+msgid "No other folder is granted."
+msgstr "Hakuna folda nyingine iliyoruhusiwa."
+
+#: src/widgets/agent_folders.py
+msgid "{path} (not granted)"
+msgstr "{path} (haijaruhusiwa)"
+
+#: src/widgets/agent_folders.py
+msgid "{path} ({trust})"
+msgstr "{path} ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Not granted"
+msgstr "Haijaruhusiwa"
+
+#: src/widgets/agent_folders.py src/settings_descriptors.py
+msgid "Granted Folders"
+msgstr "Folda Zilizoruhusiwa"
+
+#: src/widgets/agent_folders.py
+msgid "Network on"
+msgstr "Mtandao umewashwa"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool waits for this folder to be looked at again."
+msgstr "Zana ya git inasubiri folda hii iangaliwe tena."
+
+#: src/widgets/agent_folders.py
+msgid "Folder"
+msgstr "Folda"
+
+#: src/widgets/agent_folders.py
+msgid "Holds Tureen’s Own Folders"
+msgstr "Ina Folda za Tureen Yenyewe"
+
+#: src/widgets/agent_folders.py
+msgid "Trust Level"
+msgstr "Kiwango cha Uaminifu"
+
+#: src/widgets/agent_folders.py
+msgid "Network"
+msgstr "Mtandao"
+
+#: src/widgets/agent_folders.py
+msgid "Given to each command run in this folder, beside Tureen’s short fixed list. A secret value is kept in the keyring and never shown again; enter a new one to replace it."
+msgstr "Hupewa kila amri inayoendeshwa katika folda hii, pamoja na orodha fupi isiyobadilika ya Tureen. Thamani ya siri huhifadhiwa kwenye keyring na haionyeshwi tena kamwe; weka mpya ili kuibadilisha."
+
+#: src/widgets/agent_folders.py
+msgid "No variables"
+msgstr "Hakuna vigezo"
+
+#: src/widgets/agent_folders.py
+msgid "Add or Change a Variable"
+msgstr "Ongeza au Badilisha Kigezo"
+
+#: src/widgets/agent_folders.py
+msgid "Secret Value"
+msgstr "Thamani ya Siri"
+
+#: src/widgets/agent_folders.py
+msgid "Kept in the keyring, and hidden once saved."
+msgstr "Imehifadhiwa kwenye keyring, na hufichwa ikishahifadhiwa."
+
+#: src/widgets/agent_folders.py
+msgid "Save Variable"
+msgstr "Hifadhi Kigezo"
+
+#: src/widgets/agent_folders.py
+msgid "Bound Back for Tools"
+msgstr "Zilizounganishwa kwa Zana"
+
+#: src/widgets/agent_folders.py
+msgid "Folders in your home folder that the sandbox shows, read-only, so that a project’s tools work there. Tureen suggests them from the project’s files; nothing is bound back until you confirm it. They are used only while the home folder is hidden from commands."
+msgstr "Folda ndani ya folda yako ya nyumbani ambazo sanduku la mchanga huonyesha, kwa kusoma tu, ili zana za mradi zifanye kazi humo. Tureen huzipendekeza kutoka kwa faili za mradi; hakuna kinachounganishwa hadi uthibitishe. Hutumika tu wakati folda ya nyumbani imefichwa kutoka kwa amri."
+
+#: src/widgets/agent_folders.py
+msgid "Nothing is bound back, and nothing is suggested."
+msgstr "Hakuna kilichounganishwa, na hakuna kinachopendekezwa."
+
+#: src/widgets/agent_folders.py
+msgid "Repositories"
+msgstr "Hazina"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool works only in the repositories recorded here, as the folder held them when it was granted or last looked at."
+msgstr "Zana ya git hufanya kazi tu katika hazina zilizorekodiwa hapa, kama folda ilivyokuwa nazo ilipoaruhusiwa au ilipoangaliwa mara ya mwisho."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again"
+msgstr "Angalia Tena"
+
+#: src/widgets/agent_folders.py
+msgid "Remove Folder"
+msgstr "Ondoa Folda"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it. Its files stay as they are."
+msgstr "Wakala hawezi tena kufanya kazi ndani yake. Faili zake hubaki kama zilivyo."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
+msgstr "Data na mipangilio ya Tureen yenyewe ndani yake hubaki imefichwa kwa wakala. Maadamu folda si ya kusoma tu, hakuna amri inayoendeshwa ndani yake."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent."
+msgstr "Data na mipangilio ya Tureen yenyewe ndani yake hubaki imefichwa kwa wakala."
+
+#: src/widgets/agent_folders.py
+msgid "Off: commands in this folder cannot reach the network."
+msgstr "Umezimwa: amri katika folda hii haziwezi kufikia mtandao."
+
+#: src/widgets/agent_folders.py
+msgid "Secret: kept in the keyring"
+msgstr "Siri: imehifadhiwa kwenye keyring"
+
+#: src/widgets/agent_folders.py
+msgid "Change"
+msgstr "Badilisha"
+
+#: src/widgets/agent_folders.py
+msgid "Change {name}"
+msgstr "Badilisha {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Remove {name}"
+msgstr "Ondoa {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Bound back, read-only"
+msgstr "Imeunganishwa, kusoma tu"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Binding Back"
+msgstr "Acha Kuunganisha"
+
+#: src/widgets/agent_folders.py
+msgid "Bind Back"
+msgstr "Unganisha"
+
+#: src/widgets/agent_folders.py
+msgid "None recorded: the git tool works here once the folder is looked at again."
+msgstr "Hakuna iliyorekodiwa: zana ya git hufanya kazi hapa mara folda ikiangaliwa tena."
+
+#: src/widgets/agent_folders.py
+msgid "The folder held no repository when it was last looked at."
+msgstr "Folda haikuwa na hazina ilipoangaliwa mara ya mwisho."
+
+#: src/widgets/agent_folders.py
+msgid "Found after a command"
+msgstr "Imepatikana baada ya amri"
+
+#: src/widgets/agent_folders.py
+msgid "Turn the Network On?"
+msgstr "Washa Mtandao?"
+
+#: src/widgets/agent_folders.py
+msgid "Turn On"
+msgstr "Washa"
+
+#: src/widgets/agent_folders.py
+msgid "Give the variable a name."
+msgstr "Kipe kigezo jina."
+
+#: src/widgets/agent_folders.py
+msgid "Enter the secret value of {name}."
+msgstr "Weka thamani ya siri ya {name}."
+
+#: src/widgets/agent_folders.py
+msgid "Remove {path}?"
+msgstr "Ondoa {path}?"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it, and its variables are removed with it. Its files stay as they are."
+msgstr "Wakala hawezi tena kufanya kazi ndani yake, na vigezo vyake vinaondolewa pamoja nayo. Faili zake hubaki kama zilivyo."
+
+#: src/settings_descriptors.py
+msgid "Folders"
+msgstr "Folda"
+
+#: src/settings_descriptors.py
+msgid "Choose one to change its trust level, its network, its variables and what is bound back for its tools."
+msgstr "Chagua moja ili kubadilisha kiwango chake cha uaminifu, mtandao wake, vigezo vyake na kilichounganishwa kwa zana zake."
+
+#: src/settings_descriptors.py
+msgid "Files"
+msgstr "Faili"
+
+#: src/agent_folders.py
+msgid "{path} now leads to {found}, not to the folder you were shown, so nothing was granted. Choose the folder again."
+msgstr "{path} sasa inaelekea {found}, si kwenye folda uliyoonyeshwa, kwa hiyo hakuna kilichoruhusiwa. Chagua folda tena."
+
+#: src/preferences.py
+msgid "No command rule: each command asks as the mode above says"
+msgstr "Hakuna kanuni ya amri: kila amri huuliza kama hali iliyo juu inavyosema"
+
+#: src/preferences.py
+msgid "Allow: runs without asking"
+msgstr "Ruhusu: huendeshwa bila kuuliza"
+
+#: src/preferences.py
+msgid "Never: refused without asking"
+msgstr "Kamwe: hukataliwa bila kuuliza"
+
+#: src/settings_descriptors.py
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "Wakala hufanya kazi katika folda unazomruhusu. Ndani yake zana zake za faili huorodhesha, kutafuta na kusoma faili bila kuuliza, na kubadilisha faili kama kiwango cha uaminifu cha kila folda kinavyosema; chochote nje yake huuliza kila mara. Hazifikii kamwe data na mipangilio ya Tureen yenyewe, na hazibadilishi kamwe .git ya hazina, ambayo zana ya git pekee huibadilisha. Kama amri zake zinaendeshwa, na zinachoweza kufikia, hutegemea kompyuta hii na mipangilio yako, kama Mapendeleo yanavyosema chini ya Folda, mwanzoni mwa Amri."
+
+#: src/settings_descriptors.py
+msgid "Command Rules"
+msgstr "Kanuni za Amri"
+
+#: src/settings_descriptors.py
+msgid "Commands that begin with these words run without asking where they would ask (Allow), or are refused without asking (Never), kept with Always Allow or Never Allow on a command’s card. Remove one to be asked again."
+msgstr "Amri zinazoanza kwa maneno haya huendeshwa bila kuuliza mahali ambapo zingeuliza (Ruhusu), au hukataliwa bila kuuliza (Kamwe), zilizohifadhiwa kwa Ruhusu kila wakati au Usiruhusu kamwe kwenye kadi ya amri. Ondoa moja ili uulizwe tena."
+
+#: src/settings_registry.py
+msgid "Patterns of file names that the agent asks about before reading and whose content it never searches, such as *.secret or private/*. They are added to Tureen’s own list, so clearing the field removes only yours. Separate them with commas; a pattern cannot hold a comma."
+msgstr "Mifumo ya majina ya faili ambayo wakala huuliza kabla ya kusoma na ambayo maudhui yake hayatafuti kamwe, kama *.secret au private/*. Huongezwa kwenye orodha ya Tureen yenyewe, kwa hiyo kufuta sehemu hii huondoa yako tu. Zitenganishe kwa koma; mfumo hauwezi kuwa na koma."
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command. Where it is below the time for a command, the lower of the two holds."
+msgstr "Muda mrefu zaidi ambao wakala anaweza kuomba kwa amri moja. Ukiwa chini ya muda wa amri, ule mdogo kati ya hiyo miwili ndio hutumika."
+
+#: src/tools/contain.py
+msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
+msgstr "Amri huendeshwa katika sanduku la mchanga: zinaweza kubadilisha folda za uendeshaji pekee na kusoma sehemu iliyobaki ya folda yako ya nyumbani, pamoja na funguo na nenosiri zilizohifadhiwa humo, lakini si data ya Tureen yenyewe. Mtandao umezimwa isipokuwa folda iuwashe; humo, amri inaweza kutuma inachosoma."
+
+#: src/widgets/agent_view.py
+msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."
+msgstr "Folda ya kazi {path} haijaruhusiwa tena. Chagua nyingine, au iruhusu tena kwa Chagua Folda… au katika Mapendeleo, chini ya Folda."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
+msgstr "Kisha wakala anaweza kuorodhesha, kutafuta na kusoma kila faili ndani yake bila kuuliza, na kubadilisha faili humo baada ya kuuliza mara moja katika kila uendeshaji. Amri zake zinaweza kuendeshwa humo kama mwanzo wa Amri hapo juu unavyosema."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "Kisha wakala anaweza kuorodhesha, kutafuta na kusoma kila faili ndani yake bila kuuliza, na kubadilisha faili humo baada ya kuuliza mara moja katika kila uendeshaji. Amri zake zinaweza kuendeshwa humo kama Mapendeleo yanavyosema chini ya Folda, mwanzoni mwa Amri."
+
+#: src/widgets/agent_folders.py
+msgid "It lies inside {grant}, which is granted already. Granted on its own, it has a trust level of its own."
+msgstr "Iko ndani ya {grant}, ambayo tayari imeruhusiwa. Ikiruhusiwa peke yake, ina kiwango chake cha uaminifu."
+
+#: src/widgets/agent_folders.py
+msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "Amri haziendeshwi katika {path} maadamu si ya kusoma tu, kwa sababu ina folda za Tureen yenyewe."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing Commands?"
+msgstr "Acha Kutenga Amri?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands then run on this computer, not in a sandbox: each asks before it runs, by your rules, and a command allowed can reach whatever you can, the network included."
+msgstr "Kisha amri huendeshwa kwenye kompyuta hii, si katika sanduku la mchanga: kila moja huuliza kabla ya kuendeshwa, kwa kanuni zako, na amri iliyoruhusiwa inaweza kufikia chochote unachoweza kufikia, mtandao ukiwemo."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing"
+msgstr "Acha Kutenga"
+
+#: src/widgets/agent_folders.py
+msgid "Show Your Home Folder to Commands?"
+msgstr "Onyesha Folda Yako ya Nyumbani kwa Amri?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in the sandbox can then read your whole home folder but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "Kisha amri katika sanduku la mchanga zinaweza kusoma folda yako yote ya nyumbani isipokuwa folda za Tureen yenyewe, pamoja na funguo na nenosiri zilizohifadhiwa humo, na katika folda yenye mtandao umewashwa zinaweza kuzituma nje."
+
+#: src/widgets/agent_folders.py
+msgid "Show Home Folder"
+msgstr "Onyesha Folda ya Nyumbani"
+
+#: src/widgets/agent_folders.py
+msgid "{path} (in {grant}, {trust})"
+msgstr "{path} (ndani ya {grant}, {trust})"
+
+#: src/widgets/agent_folders.py
+msgid "In {grant}: {trust}"
+msgstr "Ndani ya {grant}: {trust}"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known"
+msgstr "Haijulikani"
+
+#: src/widgets/agent_folders.py
+msgid "Suggested for this folder’s tools. Bind Back shows {path}, read-only, to every command in this folder."
+msgstr "Imependekezwa kwa zana za folda hii. Unganisha huonyesha {path}, kwa kusoma tu, kwa kila amri katika folda hii."
+
+#: src/widgets/agent_folders.py
+msgid "{path} is no longer granted."
+msgstr "{path} haijaruhusiwa tena."
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking?"
+msgstr "Andika Bila Kuuliza?"
+
+#: src/widgets/agent_folders.py
+msgid "The agent will then change files in {path} without asking, in every run."
+msgstr "Kisha wakala atabadilisha faili katika {path} bila kuuliza, katika kila uendeshaji."
+
+#: src/widgets/agent_folders.py
+msgid "Looking again takes the repositories in this folder as they are now as the ones the git tool works in."
+msgstr "Kuangalia tena huchukua hazina za folda hii kama zilivyo sasa kuwa zile ambazo zana ya git hufanya kazi ndani yake."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again?"
+msgstr "Angalia Tena?"
+
+#: src/widgets/agent_folders.py
+msgid "A run working in this folder goes on; what it then does there is asked about every time."
+msgstr "Uendeshaji unaofanya kazi katika folda hii huendelea; anachofanya humo baadaye huulizwa kila mara."

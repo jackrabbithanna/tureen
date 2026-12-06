@@ -1674,10 +1674,6 @@ msgid "Files that hold secrets"
 msgstr "Αρχεία που περιέχουν μυστικά"
 
 #: src/settings_registry.py
-msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
-msgstr "Μοτίβα ονομάτων αρχείων, πέρα από τη λίστα του ίδιου του Tureen, για τα οποία ο πράκτορας ρωτά πριν τα διαβάσει και των οποίων το περιεχόμενο δεν αναζητά ποτέ, όπως *.secret ή private/*."
-
-#: src/settings_registry.py
 msgid "Time for a command (seconds)"
 msgstr "Χρόνος για μια εντολή (δευτερόλεπτα)"
 
@@ -1688,10 +1684,6 @@ msgstr "Πόσο μπορεί να διαρκέσει μια εντολή που
 #: src/settings_registry.py
 msgid "Longest time for a command (seconds)"
 msgstr "Μέγιστος χρόνος για μια εντολή (δευτερόλεπτα)"
-
-#: src/settings_registry.py
-msgid "The most time the agent may ask for one command."
-msgstr "Ο μέγιστος χρόνος που μπορεί να ζητήσει ο πράκτορας για μία εντολή."
 
 #: src/settings_registry.py
 msgid "Contain commands"
@@ -10487,3 +10479,399 @@ msgid "{0} change cannot be put back: what its file held before was not kept, th
 msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
 msgstr[0] "{0} αλλαγή δεν μπορεί να επαναφερθεί: όσα περιείχε πριν το αρχείο της δεν κρατήθηκαν, το αρχείο βρίσκεται σε προστατευμένη θέση ή πίσω από σύνδεσμο, ή η εκτέλεση δημιούργησε το αρχείο και αυτό άλλαξε από τότε."
 msgstr[1] "{0} αλλαγές δεν μπορούν να επαναφερθούν: όσα περιείχαν πριν τα αρχεία τους δεν κρατήθηκαν, τα αρχεία βρίσκονται σε προστατευμένη θέση ή πίσω από σύνδεσμο, ή η εκτέλεση τα δημιούργησε και άλλαξαν από τότε."
+
+#: src/widgets/agent_folders.py
+msgid "Read Only"
+msgstr "Μόνο ανάγνωση"
+
+#: src/widgets/agent_folders.py
+msgid "Ask Before Writing"
+msgstr "Ερώτηση πριν από την εγγραφή"
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking"
+msgstr "Εγγραφή χωρίς ερώτηση"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may read files here but never change them."
+msgstr "Ο πράκτορας μπορεί να διαβάζει αρχεία εδώ, αλλά ποτέ να τα αλλάζει."
+
+#: src/widgets/agent_folders.py
+msgid "The agent changes files here without asking."
+msgstr "Ο πράκτορας αλλάζει αρχεία εδώ χωρίς ερώτηση."
+
+#: src/widgets/agent_folders.py
+msgid "The agent asks once in each run before it first changes files here."
+msgstr "Ο πράκτορας ρωτά μία φορά σε κάθε εκτέλεση πριν αλλάξει για πρώτη φορά αρχεία εδώ."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, each command in this folder asks before it runs, and a command allowed can download and send out whatever it can read."
+msgstr "Με ενεργό το δίκτυο, κάθε εντολή σε αυτόν τον φάκελο ρωτά πριν εκτελεστεί, και μια επιτρεπόμενη εντολή μπορεί να κατεβάσει και να στείλει έξω ό,τι μπορεί να διαβάσει."
+
+#: src/widgets/agent_folders.py
+msgid "Contained"
+msgstr "Απομονωμένο"
+
+#: src/widgets/agent_folders.py
+msgid "Ask by Rule"
+msgstr "Ερώτηση κατά κανόνα"
+
+#: src/widgets/agent_folders.py
+msgid "No Shell"
+msgstr "Χωρίς κέλυφος"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known Yet"
+msgstr "Άγνωστο ακόμη"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen has not yet found out whether it can contain commands here."
+msgstr "Το Tureen δεν έχει ακόμη διαπιστώσει αν μπορεί να απομονώσει τις εντολές εδώ."
+
+#: src/widgets/agent_folders.py
+msgid "Commands run in a sandbox: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on."
+msgstr "Οι εντολές εκτελούνται σε απομονωμένο περιβάλλον: μπορούν να αλλάξουν μόνο τους φακέλους της εκτέλεσης, δεν βλέπουν ούτε τον προσωπικό σας φάκελο ούτε τα δεδομένα του Tureen, και το δίκτυο είναι κλειστό εκτός αν το ανοίξει ένας φάκελος."
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder"
+msgstr "Επιλογή φακέλου"
+
+#: src/widgets/agent_folders.py
+msgid "Grant This Folder?"
+msgstr "Παραχώρηση αυτού του φακέλου;"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Folder"
+msgstr "Παραχώρηση φακέλου"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Your Whole Home Folder?"
+msgstr "Παραχώρηση όλου του προσωπικού σας φακέλου;"
+
+#: src/widgets/agent_folders.py
+msgid "Grant All the Same"
+msgstr "Παραχώρηση παρ’ όλα αυτά"
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder…"
+msgstr "Επιλογή φακέλου…"
+
+#: src/widgets/agent_folders.py
+msgid "Further Folders"
+msgstr "Επιπλέον φάκελοι"
+
+#: src/widgets/agent_folders.py
+msgid "Add Folder…"
+msgstr "Προσθήκη φακέλου…"
+
+#: src/widgets/agent_folders.py
+msgid "No other folder is granted."
+msgstr "Δεν έχει παραχωρηθεί άλλος φάκελος."
+
+#: src/widgets/agent_folders.py
+msgid "{path} (not granted)"
+msgstr "{path} (δεν έχει παραχωρηθεί)"
+
+#: src/widgets/agent_folders.py
+msgid "{path} ({trust})"
+msgstr "{path} ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Not granted"
+msgstr "Δεν έχει παραχωρηθεί"
+
+#: src/widgets/agent_folders.py src/settings_descriptors.py
+msgid "Granted Folders"
+msgstr "Παραχωρημένοι φάκελοι"
+
+#: src/widgets/agent_folders.py
+msgid "Network on"
+msgstr "Δίκτυο ενεργό"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool waits for this folder to be looked at again."
+msgstr "Το εργαλείο git περιμένει να εξεταστεί ξανά αυτός ο φάκελος."
+
+#: src/widgets/agent_folders.py
+msgid "Folder"
+msgstr "Φάκελος"
+
+#: src/widgets/agent_folders.py
+msgid "Holds Tureen’s Own Folders"
+msgstr "Περιέχει τους φακέλους του Tureen"
+
+#: src/widgets/agent_folders.py
+msgid "Trust Level"
+msgstr "Επίπεδο εμπιστοσύνης"
+
+#: src/widgets/agent_folders.py
+msgid "Network"
+msgstr "Δίκτυο"
+
+#: src/widgets/agent_folders.py
+msgid "Given to each command run in this folder, beside Tureen’s short fixed list. A secret value is kept in the keyring and never shown again; enter a new one to replace it."
+msgstr "Δίνονται σε κάθε εντολή που εκτελείται σε αυτόν τον φάκελο, πέρα από τη σύντομη σταθερή λίστα του Tureen. Μια μυστική τιμή φυλάσσεται στην κλειδοθήκη και δεν εμφανίζεται ποτέ ξανά· εισαγάγετε νέα για να την αντικαταστήσετε."
+
+#: src/widgets/agent_folders.py
+msgid "No variables"
+msgstr "Χωρίς μεταβλητές"
+
+#: src/widgets/agent_folders.py
+msgid "Add or Change a Variable"
+msgstr "Προσθήκη ή αλλαγή μεταβλητής"
+
+#: src/widgets/agent_folders.py
+msgid "Secret Value"
+msgstr "Μυστική τιμή"
+
+#: src/widgets/agent_folders.py
+msgid "Kept in the keyring, and hidden once saved."
+msgstr "Φυλάσσεται στην κλειδοθήκη και κρύβεται μόλις αποθηκευτεί."
+
+#: src/widgets/agent_folders.py
+msgid "Save Variable"
+msgstr "Αποθήκευση μεταβλητής"
+
+#: src/widgets/agent_folders.py
+msgid "Bound Back for Tools"
+msgstr "Συνδεδεμένοι για τα εργαλεία"
+
+#: src/widgets/agent_folders.py
+msgid "Folders in your home folder that the sandbox shows, read-only, so that a project’s tools work there. Tureen suggests them from the project’s files; nothing is bound back until you confirm it. They are used only while the home folder is hidden from commands."
+msgstr "Φάκελοι μέσα στον προσωπικό σας φάκελο που το απομονωμένο περιβάλλον δείχνει μόνο για ανάγνωση, ώστε να λειτουργούν εκεί τα εργαλεία ενός έργου. Το Tureen τους προτείνει από τα αρχεία του έργου· τίποτα δεν συνδέεται μέχρι να το επιβεβαιώσετε. Χρησιμοποιούνται μόνο όσο ο προσωπικός φάκελος είναι κρυφός από τις εντολές."
+
+#: src/widgets/agent_folders.py
+msgid "Nothing is bound back, and nothing is suggested."
+msgstr "Τίποτα δεν είναι συνδεδεμένο και τίποτα δεν προτείνεται."
+
+#: src/widgets/agent_folders.py
+msgid "Repositories"
+msgstr "Αποθετήρια"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool works only in the repositories recorded here, as the folder held them when it was granted or last looked at."
+msgstr "Το εργαλείο git λειτουργεί μόνο στα αποθετήρια που καταγράφονται εδώ, όπως τα περιείχε ο φάκελος όταν παραχωρήθηκε ή εξετάστηκε τελευταία φορά."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again"
+msgstr "Νέα εξέταση"
+
+#: src/widgets/agent_folders.py
+msgid "Remove Folder"
+msgstr "Αφαίρεση φακέλου"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it. Its files stay as they are."
+msgstr "Ο πράκτορας δεν μπορεί πλέον να εργαστεί σε αυτόν. Τα αρχεία του μένουν ως έχουν."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
+msgstr "Τα δεδομένα και οι ρυθμίσεις του Tureen μέσα του μένουν κρυφά από τον πράκτορα. Όσο ο φάκελος δεν είναι μόνο για ανάγνωση, καμία εντολή δεν εκτελείται σε αυτόν."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent."
+msgstr "Τα δεδομένα και οι ρυθμίσεις του Tureen μέσα του μένουν κρυφά από τον πράκτορα."
+
+#: src/widgets/agent_folders.py
+msgid "Off: commands in this folder cannot reach the network."
+msgstr "Κλειστό: οι εντολές σε αυτόν τον φάκελο δεν έχουν πρόσβαση στο δίκτυο."
+
+#: src/widgets/agent_folders.py
+msgid "Secret: kept in the keyring"
+msgstr "Μυστική: φυλάσσεται στην κλειδοθήκη"
+
+#: src/widgets/agent_folders.py
+msgid "Change"
+msgstr "Αλλαγή"
+
+#: src/widgets/agent_folders.py
+msgid "Change {name}"
+msgstr "Αλλαγή {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Remove {name}"
+msgstr "Αφαίρεση {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Bound back, read-only"
+msgstr "Συνδεδεμένος, μόνο για ανάγνωση"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Binding Back"
+msgstr "Διακοπή σύνδεσης"
+
+#: src/widgets/agent_folders.py
+msgid "Bind Back"
+msgstr "Σύνδεση"
+
+#: src/widgets/agent_folders.py
+msgid "None recorded: the git tool works here once the folder is looked at again."
+msgstr "Κανένα καταγεγραμμένο: το εργαλείο git λειτουργεί εδώ μόλις ο φάκελος εξεταστεί ξανά."
+
+#: src/widgets/agent_folders.py
+msgid "The folder held no repository when it was last looked at."
+msgstr "Ο φάκελος δεν περιείχε αποθετήριο την τελευταία φορά που εξετάστηκε."
+
+#: src/widgets/agent_folders.py
+msgid "Found after a command"
+msgstr "Βρέθηκε μετά από εντολή"
+
+#: src/widgets/agent_folders.py
+msgid "Turn the Network On?"
+msgstr "Ενεργοποίηση του δικτύου;"
+
+#: src/widgets/agent_folders.py
+msgid "Turn On"
+msgstr "Ενεργοποίηση"
+
+#: src/widgets/agent_folders.py
+msgid "Give the variable a name."
+msgstr "Δώστε όνομα στη μεταβλητή."
+
+#: src/widgets/agent_folders.py
+msgid "Enter the secret value of {name}."
+msgstr "Εισαγάγετε τη μυστική τιμή του {name}."
+
+#: src/widgets/agent_folders.py
+msgid "Remove {path}?"
+msgstr "Αφαίρεση του {path};"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it, and its variables are removed with it. Its files stay as they are."
+msgstr "Ο πράκτορας δεν μπορεί πλέον να εργαστεί σε αυτόν, και οι μεταβλητές του αφαιρούνται μαζί του. Τα αρχεία του μένουν ως έχουν."
+
+#: src/settings_descriptors.py
+msgid "Folders"
+msgstr "Φάκελοι"
+
+#: src/settings_descriptors.py
+msgid "Choose one to change its trust level, its network, its variables and what is bound back for its tools."
+msgstr "Επιλέξτε έναν για να αλλάξετε το επίπεδο εμπιστοσύνης του, το δίκτυό του, τις μεταβλητές του και ό,τι συνδέεται για τα εργαλεία του."
+
+#: src/settings_descriptors.py
+msgid "Files"
+msgstr "Αρχεία"
+
+#: src/agent_folders.py
+msgid "{path} now leads to {found}, not to the folder you were shown, so nothing was granted. Choose the folder again."
+msgstr "Το {path} οδηγεί τώρα στο {found}, όχι στον φάκελο που σας δείχθηκε, οπότε δεν παραχωρήθηκε τίποτα. Επιλέξτε ξανά τον φάκελο."
+
+#: src/preferences.py
+msgid "No command rule: each command asks as the mode above says"
+msgstr "Κανένας κανόνας εντολών: κάθε εντολή ρωτά όπως λέει ο τρόπος λειτουργίας παραπάνω"
+
+#: src/preferences.py
+msgid "Allow: runs without asking"
+msgstr "Να επιτρέπεται: εκτελείται χωρίς ερώτηση"
+
+#: src/preferences.py
+msgid "Never: refused without asking"
+msgstr "Ποτέ: απορρίπτεται χωρίς ερώτηση"
+
+#: src/settings_descriptors.py
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "Ο πράκτορας εργάζεται στους φακέλους που του παραχωρείτε. Σε αυτούς τα εργαλεία αρχείων του απαριθμούν, αναζητούν και διαβάζουν αρχεία χωρίς ερώτηση, και αλλάζουν αρχεία όπως ορίζει το επίπεδο εμπιστοσύνης κάθε φακέλου· για οτιδήποτε έξω από αυτούς ρωτούν κάθε φορά. Δεν φτάνουν ποτέ στα δεδομένα και τις ρυθμίσεις του Tureen και δεν αλλάζουν ποτέ το .git ενός αποθετηρίου, που το αλλάζει μόνο το εργαλείο git. Το αν εκτελούνται οι εντολές του, και τι μπορούν να φτάσουν, εξαρτάται από αυτόν τον υπολογιστή και τις ρυθμίσεις σας, όπως λένε οι Προτιμήσεις στους Φακέλους, στην αρχή των Εντολών."
+
+#: src/settings_descriptors.py
+msgid "Command Rules"
+msgstr "Κανόνες εντολών"
+
+#: src/settings_descriptors.py
+msgid "Commands that begin with these words run without asking where they would ask (Allow), or are refused without asking (Never), kept with Always Allow or Never Allow on a command’s card. Remove one to be asked again."
+msgstr "Οι εντολές που αρχίζουν με αυτές τις λέξεις εκτελούνται χωρίς ερώτηση εκεί όπου θα ρωτούσαν (Να επιτρέπεται), ή απορρίπτονται χωρίς ερώτηση (Ποτέ), αποθηκευμένες με το «Να επιτρέπεται πάντα» ή «Να μην επιτρέπεται ποτέ» στην κάρτα μιας εντολής. Αφαιρέστε έναν για να ερωτηθείτε ξανά."
+
+#: src/settings_registry.py
+msgid "Patterns of file names that the agent asks about before reading and whose content it never searches, such as *.secret or private/*. They are added to Tureen’s own list, so clearing the field removes only yours. Separate them with commas; a pattern cannot hold a comma."
+msgstr "Μοτίβα ονομάτων αρχείων για τα οποία ο πράκτορας ρωτά πριν διαβάσει και των οποίων το περιεχόμενο δεν αναζητά ποτέ, όπως *.secret ή private/*. Προστίθενται στη λίστα του Tureen, οπότε το άδειασμα του πεδίου αφαιρεί μόνο τα δικά σας. Χωρίστε τα με κόμματα· ένα μοτίβο δεν μπορεί να περιέχει κόμμα."
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command. Where it is below the time for a command, the lower of the two holds."
+msgstr "Ο μέγιστος χρόνος που μπορεί να ζητήσει ο πράκτορας για μία εντολή. Αν είναι μικρότερος από τον χρόνο για μια εντολή, ισχύει ο μικρότερος από τους δύο."
+
+#: src/tools/contain.py
+msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
+msgstr "Οι εντολές εκτελούνται σε απομονωμένο περιβάλλον: μπορούν να αλλάξουν μόνο τους φακέλους της εκτέλεσης και να διαβάσουν τον υπόλοιπο προσωπικό σας φάκελο, μαζί με τα κλειδιά και τους κωδικούς που φυλάσσονται εκεί, αλλά όχι τα δεδομένα του Tureen. Το δίκτυο είναι κλειστό εκτός αν το ανοίξει ένας φάκελος· εκεί, μια εντολή μπορεί να στείλει ό,τι διαβάζει."
+
+#: src/widgets/agent_view.py
+msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."
+msgstr "Ο φάκελος εργασίας {path} δεν είναι πλέον παραχωρημένος. Επιλέξτε άλλον, ή παραχωρήστε τον ξανά με την «Επιλογή φακέλου…» ή στις Προτιμήσεις, στους Φακέλους."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
+msgstr "Ο πράκτορας θα μπορεί τότε να απαριθμεί, να αναζητά και να διαβάζει κάθε αρχείο του χωρίς ερώτηση, και να αλλάζει αρχεία εκεί αφού ρωτήσει μία φορά σε κάθε εκτέλεση. Οι εντολές του θα μπορούν να εκτελούνται εκεί όπως λέει η αρχή των Εντολών παραπάνω."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "Ο πράκτορας θα μπορεί τότε να απαριθμεί, να αναζητά και να διαβάζει κάθε αρχείο του χωρίς ερώτηση, και να αλλάζει αρχεία εκεί αφού ρωτήσει μία φορά σε κάθε εκτέλεση. Οι εντολές του θα μπορούν να εκτελούνται εκεί όπως λένε οι Προτιμήσεις στους Φακέλους, στην αρχή των Εντολών."
+
+#: src/widgets/agent_folders.py
+msgid "It lies inside {grant}, which is granted already. Granted on its own, it has a trust level of its own."
+msgstr "Βρίσκεται μέσα στο {grant}, που είναι ήδη παραχωρημένο. Αν παραχωρηθεί χωριστά, έχει δικό του επίπεδο εμπιστοσύνης."
+
+#: src/widgets/agent_folders.py
+msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "Στο {path} δεν εκτελούνται εντολές όσο δεν είναι μόνο για ανάγνωση, επειδή περιέχει τους φακέλους του Tureen."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing Commands?"
+msgstr "Διακοπή απομόνωσης εντολών;"
+
+#: src/widgets/agent_folders.py
+msgid "Commands then run on this computer, not in a sandbox: each asks before it runs, by your rules, and a command allowed can reach whatever you can, the network included."
+msgstr "Οι εντολές θα εκτελούνται τότε σε αυτόν τον υπολογιστή, όχι σε απομονωμένο περιβάλλον: καθεμία ρωτά πριν εκτελεστεί, σύμφωνα με τους κανόνες σας, και μια επιτρεπόμενη εντολή μπορεί να φτάσει ό,τι φτάνετε κι εσείς, μαζί και το δίκτυο."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing"
+msgstr "Διακοπή απομόνωσης"
+
+#: src/widgets/agent_folders.py
+msgid "Show Your Home Folder to Commands?"
+msgstr "Εμφάνιση του προσωπικού σας φακέλου στις εντολές;"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in the sandbox can then read your whole home folder but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "Οι εντολές στο απομονωμένο περιβάλλον θα μπορούν τότε να διαβάσουν όλο τον προσωπικό σας φάκελο εκτός από τους φακέλους του Tureen, μαζί με τα κλειδιά και τους κωδικούς που φυλάσσονται εκεί, και σε φάκελο με ενεργό δίκτυο μπορούν να τα στείλουν."
+
+#: src/widgets/agent_folders.py
+msgid "Show Home Folder"
+msgstr "Εμφάνιση προσωπικού φακέλου"
+
+#: src/widgets/agent_folders.py
+msgid "{path} (in {grant}, {trust})"
+msgstr "{path} (στο {grant}, {trust})"
+
+#: src/widgets/agent_folders.py
+msgid "In {grant}: {trust}"
+msgstr "Στο {grant}: {trust}"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known"
+msgstr "Άγνωστο"
+
+#: src/widgets/agent_folders.py
+msgid "Suggested for this folder’s tools. Bind Back shows {path}, read-only, to every command in this folder."
+msgstr "Προτείνεται για τα εργαλεία αυτού του φακέλου. Η Σύνδεση δείχνει το {path}, μόνο για ανάγνωση, σε κάθε εντολή αυτού του φακέλου."
+
+#: src/widgets/agent_folders.py
+msgid "{path} is no longer granted."
+msgstr "Το {path} δεν είναι πλέον παραχωρημένο."
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking?"
+msgstr "Εγγραφή χωρίς ερώτηση;"
+
+#: src/widgets/agent_folders.py
+msgid "The agent will then change files in {path} without asking, in every run."
+msgstr "Ο πράκτορας θα αλλάζει τότε αρχεία στο {path} χωρίς ερώτηση, σε κάθε εκτέλεση."
+
+#: src/widgets/agent_folders.py
+msgid "Looking again takes the repositories in this folder as they are now as the ones the git tool works in."
+msgstr "Η νέα εξέταση παίρνει τα αποθετήρια αυτού του φακέλου όπως είναι τώρα ως αυτά στα οποία λειτουργεί το εργαλείο git."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again?"
+msgstr "Νέα εξέταση;"
+
+#: src/widgets/agent_folders.py
+msgid "A run working in this folder goes on; what it then does there is asked about every time."
+msgstr "Μια εκτέλεση που εργάζεται σε αυτόν τον φάκελο συνεχίζει· ό,τι κάνει εκεί στη συνέχεια ερωτάται κάθε φορά."

@@ -12,13 +12,15 @@ RECIPE = 'recipe'
 
 def request_record(target: Optional[dict] = None, system: Optional[str] = None, thinking=None,
                    tools: Optional[Iterable[str]] = None, preset: Optional[str] = None,
-                   folder: Optional[str] = None) -> dict:
+                   folder: Optional[str] = None, allowed_folders: Optional[Iterable[str]] = None) -> dict:
     """The request record of an agent's run: the orchestrator's `target` (`records.target`), or none for the role
     `orchestrator`'s; `system`, the editable part of the system prompt in place of the preset's setting; `tools`, the
     names of the tools switched on, and `preset` (`presets.PRESETS`); `folder`, the working folder a New Agent's run
-    needs. What it leaves out of these is the session's, else the preset's."""
+    needs, and `allowed_folders`, its further folders. What it leaves out of these is the session's, else the
+    preset's; the two folders' fields go together."""
     return rec.request_record(KIND, target=target, system=system, thinking=thinking,
-                              tools=None if tools is None else list(tools), preset=preset, folder=folder)
+                              tools=None if tools is None else list(tools), preset=preset, folder=folder,
+                              allowed_folders=None if allowed_folders is None else list(allowed_folders))
 
 
 def request_message(prompt: str, context_id=None, message_id=None, draft: Optional[tuple] = None,
@@ -32,12 +34,12 @@ def request_message(prompt: str, context_id=None, message_id=None, draft: Option
 def send_params(prompt: str, target: Optional[dict] = None, system: Optional[str] = None, thinking=None,
                 context_id=None, tools: Optional[Iterable[str]] = None, preset: Optional[str] = None,
                 draft: Optional[tuple] = None, session_settings: Optional[dict] = None,
-                folder: Optional[str] = None) -> dict:
+                folder: Optional[str] = None, allowed_folders: Optional[Iterable[str]] = None) -> dict:
     """`SendMessage` params that start an agent on `prompt` in the session `context_id`, or in a new one; one that
     makes its session may give it its settings (`session_settings`, as `sessions/update` takes them), the session
     layer of its first run."""
     return rec.send_params(request_message(prompt, context_id, draft=draft, session_settings=session_settings),
-                           request_record(target, system, thinking, tools, preset, folder))
+                           request_record(target, system, thinking, tools, preset, folder, allowed_folders))
 
 
 def recipe_record(recipe_id: Optional[str] = None, name: Optional[str] = None, document: Optional[dict] = None,

@@ -85,6 +85,16 @@ def visible(text: Any) -> str:
     a carriage return before a newline is taken out with it."""
     return str(text if text is not None else '').replace('\r\n', '\n').translate(_SHOWN)
 
+
+# What `visible_line` shows besides: the newline, the carriage return and the tab, as their code points.
+_SHOWN_LINE = {**_SHOWN, **{code: f'⟨U+{code:04X}⟩' for code in (0x09, 0x0A, 0x0D)}}
+
+
+def visible_line(text: Any) -> str:
+    """`visible` for what is one line (a path, a name, a command's words) shown in a heading, a row or a sentence: the
+    newline, the carriage return and the tab shown as their code points too, so that one value cannot look like two."""
+    return str(text if text is not None else '').translate(_SHOWN_LINE)
+
 PAGE = 30          # runs in the first page: what the view opens with
 PIECE = 500        # runs in each later piece
 END_FRAMES = 30    # frames that going to the end may take before it gives up

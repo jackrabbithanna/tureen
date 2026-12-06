@@ -5,7 +5,8 @@ kind of refused grant, the home folder granted after the second confirmation, an
 granted while those stay outside. The engine's calls (`folders/*`) in both forms of the engine (`engine_modes`); over
 the socket only, a command and a marked connection may list and are refused every write. The list gives the mode
 commands are in once the daemon decided it (WP-176). A session's folders reach
-its run's record and the tool's context in a scripted run, and the request's own `folder` comes before them."""
+its run's record and the tool's context in a scripted run, and the request's own `folder` comes before them. A
+record gives the bind-backs suggested for its folder and whether it holds Tureen's own (WP-183)."""
 import os
 import shutil
 import tempfile
@@ -18,6 +19,8 @@ from src import agent_folders
 from src.agent_folders import FolderNotFound, FolderRefused
 from src.agent.loop import KIND, send_params
 from src.database import DatabaseManager
+from engine_kind import WAIT, until
+from src.engine import own
 from src.engine import records as rec
 from src.engine.calls import EngineService
 from src.engine.client import EngineClient
@@ -217,7 +220,8 @@ class FolderCallTests(FolderCase):
                                                                                         'missing')):
             with self.subTest(path=path), self.assertRaises(FolderRefusedError) as raised:
                 self.engine.add_folder({'path': path})
-            self.assertEqual(raised.exception.data, {'reason': reason})
+            # The home folder's refusal names the folder the second confirmation is for (WP-183).
+            self.assertEqual(raised.exception.data, {'reason': reason, **({'path': path} if reason == 'home' else {})})
         made = self.engine.add_folder({'path': self.home, 'homeConfirmed': True})
         self.assertEqual(made['path'], self.home)
         with self.assertRaises(FolderRefusedError) as raised:
@@ -233,14 +237,89 @@ class FolderCallTests(FolderCase):
         self.assertEqual(raised.exception.data, {'path': ['environment']})
         self.assertEqual([folder['path'] for folder in self.engine.list_folders()['folders']], [self.home])
 
+    def test_a_record_gives_the_bind_backs_suggested_and_whether_it_holds_tureen_s_own(self):
+        # WP-183's page: a toolchain's marker in the folder and its folder in the home folder make a suggestion,
+        # which a confirmed bind-back no longer is; a folder that holds Tureen's own says so.
+        cargo = self.place('home', '.cargo', 'bin')
+        with open(os.path.join(self.work, 'Cargo.toml'), 'w', encoding='utf-8') as stream:
+            stream.write('[package]\n')
+        made = self.engine.add_folder({'path': self.work})
+        self.assertEqual((made['suggestedBinds'], made['holdsOwn']), ([cargo], False))
+        changed = self.engine.update_folder({'id': made['id'], 'binds': [cargo]})
+        self.assertEqual((changed['binds'], changed['suggestedBinds']), ([cargo], []))
+        share = self.engine.add_folder({'path': self.share})
+        self.assertEqual((share['suggestedBinds'], share['holdsOwn']), ([], True))
+        self.assertEqual({folder['path']: (folder['suggestedBinds'], folder['holdsOwn'])
+                          for folder in self.engine.list_folders()['folders']},
+                         {self.work: ([], False), self.share: ([], True)})
+
     def test_the_list_gives_the_mode_commands_are_in_once_the_daemon_decided_it(self):
         self.assertNotIn('containment', self.engine.list_folders())
         self.engine.containment = contain.Check(contain.ASK_BY_RULE, contain.SWITCHED_OFF, 'Switched off.', '', 8)
         self.assertEqual(self.engine.list_folders(), {'folders': [], 'containment': {
             'mode': 'ask_by_rule', 'cause': 'switched_off', 'sentence': 'Switched off.', 'landlock': 8}})
+        # The contained mode's sentence is the engine's, as `agent.hide_home` is set (WP-183).
         self.engine.containment = contain.Check(contain.CONTAINED)
         self.assertEqual(self.engine.list_folders()['containment'],
-                         {'mode': 'contained', 'cause': None, 'sentence': '', 'landlock': 0})
+                         {'mode': 'contained', 'cause': None, 'sentence': contain.contained_sentence(True),
+                          'landlock': 0})
+        self.engine.set_setting({'key': 'agent.hide_home', 'value': False})
+        self.assertEqual(self.engine.list_folders()['containment']['sentence'], contain.contained_sentence(False))
+        self.assertIn('can read the rest of your home folder', contain.contained_sentence(False))
+        self.assertIn('see neither your home folder', contain.contained_sentence(True))
+
+    def test_a_path_that_resolves_elsewhere_than_the_folder_shown_is_refused(self):
+        # WP-183: the window sends the folder it showed; a link re-pointed meanwhile grants nothing.
+        link = os.path.join(self.root, 'link')
+        os.symlink(self.work, link)
+        made = self.engine.add_folder({'path': link, 'shown': self.work})
+        self.assertEqual(made['path'], self.work)
+        self.engine.remove_folder({'id': made['id']})
+        os.remove(link)
+        os.symlink(self.other, link)
+        with self.assertRaises(FolderRefusedError) as raised:
+            self.engine.add_folder({'path': link, 'shown': self.work})
+        self.assertEqual(raised.exception.data, {'reason': 'moved'})
+        self.assertIn(self.other, str(raised.exception))
+        self.assertEqual(self.engine.list_folders()['folders'], [])
+        # The home folder's second confirmation sends the path its refusal named, and is held to it as well.
+        with self.assertRaises(FolderRefusedError) as raised:
+            self.engine.add_folder({'path': self.home})
+        named = raised.exception.data['path']
+        with self.assertRaises(FolderRefusedError) as raised:
+            self.engine.add_folder({'path': named, 'shown': self.other, 'homeConfirmed': True})
+        self.assertEqual(raised.exception.data, {'reason': 'moved'})
+        made = self.engine.add_folder({'path': named, 'shown': named, 'homeConfirmed': True})
+        self.assertEqual(made['path'], self.home)
+
+    def test_a_record_says_what_the_network_reaches_when_it_is_on(self):
+        made = self.engine.add_folder({'path': self.work})
+        self.assertEqual(made['networkSentence'], contain.local_services())
+        self.assertEqual(self.engine.list_folders()['folders'][0]['networkSentence'], contain.local_services())
+
+    def test_each_change_of_the_granted_folders_is_told_once_with_no_path(self):
+        found: list = []
+        self.engine.listen_changes(found.append)
+
+        def told():
+            return [item for item in found if item['method'] == own.FOLDERS_CHANGED]
+        made = self.engine.add_folder({'path': self.work})
+        until(lambda: len(told()) == 1, WAIT)
+        self.engine.update_folder({'id': made['id'], 'trust': 'trusted'})
+        until(lambda: len(told()) == 2, WAIT)
+        self.engine.update_folder({'id': made['id'], 'repositories': 'rescan'})
+        until(lambda: len(told()) == 3, WAIT)
+        # What a check after a command keeps with the folder, as the shell tool keeps it (`hold_git`).
+        self.db.folders.hold_git(int(made['id']), ['Found.'])
+        until(lambda: len(told()) == 4, WAIT)
+        self.engine.remove_folder({'id': made['id']})
+        until(lambda: len(told()) == 5, WAIT)
+        # A call that changes nothing tells nothing.
+        self.engine.remove_folder({'id': made['id']})
+        with self.assertRaises(FolderRefusedError):
+            self.engine.add_folder({'path': '/'})
+        self.engine.list_folders()
+        self.assertEqual([item['params'] for item in told()], [{}] * 5)
 
 
 EXCLUDED: dict = {}

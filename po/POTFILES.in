@@ -172,6 +172,7 @@ src/widgets/server_question.py
 src/widgets/session_guards.py
 src/widgets/mcp_clients.py
 src/widgets/mcp_servers.py
+src/widgets/agent_folders.py
 src/widgets/recipe_dialogs.py
 src/widgets/recipe_form.py
 src/widgets/recipe_list.py

@@ -1567,10 +1567,6 @@ msgid "Files that hold secrets"
 msgstr "存放机密的文件"
 
 #: src/settings_registry.py
-msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
-msgstr "除 Tureen 自带的列表外，智能体在读取前会先询问、且从不搜索其内容的文件名模式，例如 *.secret 或 private/*。"
-
-#: src/settings_registry.py
 msgid "Time for a command (seconds)"
 msgstr "命令的时间（秒）"
 
@@ -1581,10 +1577,6 @@ msgstr "智能体运行的命令在被停止前可以持续的时间，除非智
 #: src/settings_registry.py
 msgid "Longest time for a command (seconds)"
 msgstr "命令的最长时间（秒）"
-
-#: src/settings_registry.py
-msgid "The most time the agent may ask for one command."
-msgstr "智能体可为一条命令要求的最长时间。"
 
 #: src/settings_registry.py
 msgid "Contain commands"
@@ -10227,3 +10219,399 @@ msgstr[0] "将撤销其所做的 {0} 项更改，从最后一项开始。"
 msgid "{0} change cannot be put back: what its file held before was not kept, the file is in a protected place or behind a link, or the run made the file and it has changed since."
 msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
 msgstr[0] "{0} 项更改无法撤销：其文件之前的内容未被保留、文件位于受保护的位置或链接之后，或者该文件由运行创建且之后又被更改。"
+
+#: src/widgets/agent_folders.py
+msgid "Read Only"
+msgstr "只读"
+
+#: src/widgets/agent_folders.py
+msgid "Ask Before Writing"
+msgstr "写入前询问"
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking"
+msgstr "无需询问即写入"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may read files here but never change them."
+msgstr "智能体可以读取此处的文件，但绝不会更改它们。"
+
+#: src/widgets/agent_folders.py
+msgid "The agent changes files here without asking."
+msgstr "智能体无需询问即可更改此处的文件。"
+
+#: src/widgets/agent_folders.py
+msgid "The agent asks once in each run before it first changes files here."
+msgstr "智能体在每次运行中首次更改此处的文件之前询问一次。"
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, each command in this folder asks before it runs, and a command allowed can download and send out whatever it can read."
+msgstr "开启网络后，此文件夹中的每条命令在运行前都会询问，而被允许的命令可以下载并发送出它能读取的任何内容。"
+
+#: src/widgets/agent_folders.py
+msgid "Contained"
+msgstr "已隔离"
+
+#: src/widgets/agent_folders.py
+msgid "Ask by Rule"
+msgstr "按规则询问"
+
+#: src/widgets/agent_folders.py
+msgid "No Shell"
+msgstr "无 Shell"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known Yet"
+msgstr "尚不清楚"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen has not yet found out whether it can contain commands here."
+msgstr "Tureen 尚未确定能否在此隔离命令。"
+
+#: src/widgets/agent_folders.py
+msgid "Commands run in a sandbox: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on."
+msgstr "命令在沙盒中运行：它们只能更改本次运行的文件夹，看不到您的主文件夹和 Tureen 自己的数据，除非某个文件夹开启网络，否则网络处于关闭状态。"
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder"
+msgstr "选择文件夹"
+
+#: src/widgets/agent_folders.py
+msgid "Grant This Folder?"
+msgstr "授予此文件夹？"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Folder"
+msgstr "授予文件夹"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Your Whole Home Folder?"
+msgstr "授予您的整个主文件夹？"
+
+#: src/widgets/agent_folders.py
+msgid "Grant All the Same"
+msgstr "仍然授予"
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder…"
+msgstr "选择文件夹…"
+
+#: src/widgets/agent_folders.py
+msgid "Further Folders"
+msgstr "其他文件夹"
+
+#: src/widgets/agent_folders.py
+msgid "Add Folder…"
+msgstr "添加文件夹…"
+
+#: src/widgets/agent_folders.py
+msgid "No other folder is granted."
+msgstr "未授予其他文件夹。"
+
+#: src/widgets/agent_folders.py
+msgid "{path} (not granted)"
+msgstr "{path}（未授予）"
+
+#: src/widgets/agent_folders.py
+msgid "{path} ({trust})"
+msgstr "{path}（{trust}）"
+
+#: src/widgets/agent_folders.py
+msgid "Not granted"
+msgstr "未授予"
+
+#: src/widgets/agent_folders.py src/settings_descriptors.py
+msgid "Granted Folders"
+msgstr "已授予的文件夹"
+
+#: src/widgets/agent_folders.py
+msgid "Network on"
+msgstr "网络已开启"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool waits for this folder to be looked at again."
+msgstr "git 工具正在等待重新查看此文件夹。"
+
+#: src/widgets/agent_folders.py
+msgid "Folder"
+msgstr "文件夹"
+
+#: src/widgets/agent_folders.py
+msgid "Holds Tureen’s Own Folders"
+msgstr "包含 Tureen 自己的文件夹"
+
+#: src/widgets/agent_folders.py
+msgid "Trust Level"
+msgstr "信任级别"
+
+#: src/widgets/agent_folders.py
+msgid "Network"
+msgstr "网络"
+
+#: src/widgets/agent_folders.py
+msgid "Given to each command run in this folder, beside Tureen’s short fixed list. A secret value is kept in the keyring and never shown again; enter a new one to replace it."
+msgstr "除 Tureen 简短的固定列表外，还会提供给在此文件夹中运行的每条命令。机密值保存在密钥环中，不会再次显示；输入新值即可替换。"
+
+#: src/widgets/agent_folders.py
+msgid "No variables"
+msgstr "无变量"
+
+#: src/widgets/agent_folders.py
+msgid "Add or Change a Variable"
+msgstr "添加或更改变量"
+
+#: src/widgets/agent_folders.py
+msgid "Secret Value"
+msgstr "机密值"
+
+#: src/widgets/agent_folders.py
+msgid "Kept in the keyring, and hidden once saved."
+msgstr "保存在密钥环中，保存后隐藏。"
+
+#: src/widgets/agent_folders.py
+msgid "Save Variable"
+msgstr "保存变量"
+
+#: src/widgets/agent_folders.py
+msgid "Bound Back for Tools"
+msgstr "为工具回绑"
+
+#: src/widgets/agent_folders.py
+msgid "Folders in your home folder that the sandbox shows, read-only, so that a project’s tools work there. Tureen suggests them from the project’s files; nothing is bound back until you confirm it. They are used only while the home folder is hidden from commands."
+msgstr "主文件夹中由沙盒以只读方式显示的文件夹，以便项目的工具在那里工作。Tureen 根据项目的文件提出建议；在您确认之前不会回绑任何内容。仅当主文件夹对命令隐藏时才会使用它们。"
+
+#: src/widgets/agent_folders.py
+msgid "Nothing is bound back, and nothing is suggested."
+msgstr "没有回绑任何内容，也没有建议。"
+
+#: src/widgets/agent_folders.py
+msgid "Repositories"
+msgstr "仓库"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool works only in the repositories recorded here, as the folder held them when it was granted or last looked at."
+msgstr "git 工具只在此处记录的仓库中工作，即文件夹在被授予或上次查看时所包含的仓库。"
+
+#: src/widgets/agent_folders.py
+msgid "Look Again"
+msgstr "重新查看"
+
+#: src/widgets/agent_folders.py
+msgid "Remove Folder"
+msgstr "移除文件夹"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it. Its files stay as they are."
+msgstr "智能体将无法再在其中工作。其文件保持原样。"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
+msgstr "其中 Tureen 自己的数据和设置仍对智能体隐藏。只要该文件夹不是只读的，就不会在其中运行命令。"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent."
+msgstr "其中 Tureen 自己的数据和设置仍对智能体隐藏。"
+
+#: src/widgets/agent_folders.py
+msgid "Off: commands in this folder cannot reach the network."
+msgstr "关闭：此文件夹中的命令无法访问网络。"
+
+#: src/widgets/agent_folders.py
+msgid "Secret: kept in the keyring"
+msgstr "机密：保存在密钥环中"
+
+#: src/widgets/agent_folders.py
+msgid "Change"
+msgstr "更改"
+
+#: src/widgets/agent_folders.py
+msgid "Change {name}"
+msgstr "更改 {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Remove {name}"
+msgstr "移除 {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Bound back, read-only"
+msgstr "已回绑，只读"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Binding Back"
+msgstr "停止回绑"
+
+#: src/widgets/agent_folders.py
+msgid "Bind Back"
+msgstr "回绑"
+
+#: src/widgets/agent_folders.py
+msgid "None recorded: the git tool works here once the folder is looked at again."
+msgstr "无记录：重新查看文件夹后，git 工具即可在此工作。"
+
+#: src/widgets/agent_folders.py
+msgid "The folder held no repository when it was last looked at."
+msgstr "上次查看时该文件夹不包含任何仓库。"
+
+#: src/widgets/agent_folders.py
+msgid "Found after a command"
+msgstr "在命令之后发现"
+
+#: src/widgets/agent_folders.py
+msgid "Turn the Network On?"
+msgstr "开启网络？"
+
+#: src/widgets/agent_folders.py
+msgid "Turn On"
+msgstr "开启"
+
+#: src/widgets/agent_folders.py
+msgid "Give the variable a name."
+msgstr "请为变量命名。"
+
+#: src/widgets/agent_folders.py
+msgid "Enter the secret value of {name}."
+msgstr "请输入 {name} 的机密值。"
+
+#: src/widgets/agent_folders.py
+msgid "Remove {path}?"
+msgstr "移除 {path}？"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it, and its variables are removed with it. Its files stay as they are."
+msgstr "智能体将无法再在其中工作，其变量也会随之移除。其文件保持原样。"
+
+#: src/settings_descriptors.py
+msgid "Folders"
+msgstr "文件夹"
+
+#: src/settings_descriptors.py
+msgid "Choose one to change its trust level, its network, its variables and what is bound back for its tools."
+msgstr "选择一个以更改其信任级别、网络、变量以及为其工具回绑的内容。"
+
+#: src/settings_descriptors.py
+msgid "Files"
+msgstr "文件"
+
+#: src/agent_folders.py
+msgid "{path} now leads to {found}, not to the folder you were shown, so nothing was granted. Choose the folder again."
+msgstr "{path} 现在指向 {found}，而不是向您显示的文件夹，因此没有授予任何内容。请重新选择文件夹。"
+
+#: src/preferences.py
+msgid "No command rule: each command asks as the mode above says"
+msgstr "没有命令规则：每条命令按上方的模式询问"
+
+#: src/preferences.py
+msgid "Allow: runs without asking"
+msgstr "允许：无需询问即运行"
+
+#: src/preferences.py
+msgid "Never: refused without asking"
+msgstr "从不：无需询问即拒绝"
+
+#: src/settings_descriptors.py
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "智能体在您授予它的文件夹中工作。在这些文件夹中，它的文件工具无需询问即可列出、搜索和读取文件，并按每个文件夹的信任级别更改文件；对于其外的任何内容，它们每次都会询问。它们永远不会触及 Tureen 自己的数据和设置，也永远不会更改仓库的 .git（只有 git 工具会更改）。它的命令是否运行、能触及什么，取决于这台计算机和您的设置，如首选项“文件夹”中“命令”开头所示。"
+
+#: src/settings_descriptors.py
+msgid "Command Rules"
+msgstr "命令规则"
+
+#: src/settings_descriptors.py
+msgid "Commands that begin with these words run without asking where they would ask (Allow), or are refused without asking (Never), kept with Always Allow or Never Allow on a command’s card. Remove one to be asked again."
+msgstr "以这些词开头的命令在本应询问之处无需询问即运行（允许），或无需询问即被拒绝（从不），通过命令卡片上的“始终允许”或“从不允许”保存。移除一条即可重新被询问。"
+
+#: src/settings_registry.py
+msgid "Patterns of file names that the agent asks about before reading and whose content it never searches, such as *.secret or private/*. They are added to Tureen’s own list, so clearing the field removes only yours. Separate them with commas; a pattern cannot hold a comma."
+msgstr "智能体在读取前会询问、且从不搜索其内容的文件名模式，例如 *.secret 或 private/*。它们会添加到 Tureen 自己的列表中，因此清空此字段只会移除您添加的。用逗号分隔；模式中不能包含逗号。"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command. Where it is below the time for a command, the lower of the two holds."
+msgstr "智能体可为一条命令请求的最长时间。如果它低于命令时间，则以两者中较小者为准。"
+
+#: src/tools/contain.py
+msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
+msgstr "命令在沙盒中运行：它们只能更改本次运行的文件夹，并可读取您主文件夹的其余部分（包括其中保存的密钥和密码），但不能读取 Tureen 自己的数据。除非某个文件夹开启网络，否则网络关闭；在开启的文件夹中，命令可以发送它读取的内容。"
+
+#: src/widgets/agent_view.py
+msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."
+msgstr "工作文件夹 {path} 已不再被授予。请选择另一个，或通过“选择文件夹…”或在首选项的“文件夹”中重新授予。"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
+msgstr "智能体随后可以无需询问地列出、搜索和读取其中的每个文件，并在每次运行中询问一次后更改那里的文件。它的命令可以按上方“命令”开头所示在那里运行。"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "智能体随后可以无需询问地列出、搜索和读取其中的每个文件，并在每次运行中询问一次后更改那里的文件。它的命令可以按首选项“文件夹”中“命令”开头所示在那里运行。"
+
+#: src/widgets/agent_folders.py
+msgid "It lies inside {grant}, which is granted already. Granted on its own, it has a trust level of its own."
+msgstr "它位于已授予的 {grant} 中。单独授予后，它有自己的信任级别。"
+
+#: src/widgets/agent_folders.py
+msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "由于 {path} 包含 Tureen 自己的文件夹，在它不是只读时不会在其中运行命令。"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing Commands?"
+msgstr "停止隔离命令？"
+
+#: src/widgets/agent_folders.py
+msgid "Commands then run on this computer, not in a sandbox: each asks before it runs, by your rules, and a command allowed can reach whatever you can, the network included."
+msgstr "命令随后将在这台计算机上运行，而不是在沙盒中：每条命令都会按您的规则在运行前询问，而被允许的命令可以触及您能触及的一切，包括网络。"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing"
+msgstr "停止隔离"
+
+#: src/widgets/agent_folders.py
+msgid "Show Your Home Folder to Commands?"
+msgstr "向命令显示您的主文件夹？"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in the sandbox can then read your whole home folder but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "沙盒中的命令随后可以读取除 Tureen 自己的文件夹之外的整个主文件夹，包括其中保存的密钥和密码；在开启网络的文件夹中，它们可以将其发送出去。"
+
+#: src/widgets/agent_folders.py
+msgid "Show Home Folder"
+msgstr "显示主文件夹"
+
+#: src/widgets/agent_folders.py
+msgid "{path} (in {grant}, {trust})"
+msgstr "{path}（在 {grant} 中，{trust}）"
+
+#: src/widgets/agent_folders.py
+msgid "In {grant}: {trust}"
+msgstr "在 {grant} 中：{trust}"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known"
+msgstr "未知"
+
+#: src/widgets/agent_folders.py
+msgid "Suggested for this folder’s tools. Bind Back shows {path}, read-only, to every command in this folder."
+msgstr "为此文件夹的工具建议。“回绑”会以只读方式向此文件夹中的每条命令显示 {path}。"
+
+#: src/widgets/agent_folders.py
+msgid "{path} is no longer granted."
+msgstr "{path} 已不再被授予。"
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking?"
+msgstr "无需询问即写入？"
+
+#: src/widgets/agent_folders.py
+msgid "The agent will then change files in {path} without asking, in every run."
+msgstr "智能体随后将在每次运行中无需询问即更改 {path} 中的文件。"
+
+#: src/widgets/agent_folders.py
+msgid "Looking again takes the repositories in this folder as they are now as the ones the git tool works in."
+msgstr "重新查看会将此文件夹中仓库的当前状态作为 git 工具工作的仓库。"
+
+#: src/widgets/agent_folders.py
+msgid "Look Again?"
+msgstr "重新查看？"
+
+#: src/widgets/agent_folders.py
+msgid "A run working in this folder goes on; what it then does there is asked about every time."
+msgstr "在此文件夹中工作的运行会继续；它之后在那里所做的每件事都会被询问。"

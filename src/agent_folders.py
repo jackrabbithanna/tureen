@@ -31,7 +31,7 @@ import re
 import sqlite3
 import time
 from gettext import gettext as _
-from typing import Iterable, Mapping, Optional
+from typing import Callable, Iterable, Mapping, Optional
 
 from .mcp_servers import DENIED
 from .settings_store import SET_BY
@@ -45,15 +45,17 @@ ENVIRONMENT_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 FIELDS = ('trust', 'network', 'environment', 'binds')
 # Why a folder is refused, as `FolderRefused.reason` gives it.
 NOT_ABSOLUTE, MISSING, ROOT, OWN, HOME, TAKEN, UNFIT = 'notAbsolute', 'missing', 'root', 'own', 'home', 'taken', 'unfit'
-REASONS = (NOT_ABSOLUTE, MISSING, ROOT, OWN, HOME, TAKEN, UNFIT)
+MOVED = 'moved'  # the path resolves elsewhere than the folder the person was shown (WP-183)
+REASONS = (NOT_ABSOLUTE, MISSING, ROOT, OWN, HOME, TAKEN, UNFIT, MOVED)
 
 
 class FolderRefused(ValueError):
-    """A folder that cannot be kept as given: the words say why, `reason` is one of `REASONS`, `field` names what."""
+    """A folder that cannot be kept as given: the words say why, `reason` is one of `REASONS`, `field` names what;
+    `path`, for `home`, the folder resolved that the second confirmation is for."""
 
-    def __init__(self, message: str, reason: str, field: str = 'path'):
+    def __init__(self, message: str, reason: str, field: str = 'path', path: Optional[str] = None):
         super().__init__(message)
-        self.reason, self.field = reason, field
+        self.reason, self.field, self.path = reason, field, path
 
 
 class FolderNotFound(KeyError):
@@ -61,12 +63,17 @@ class FolderNotFound(KeyError):
 
 
 def check_path(path, home_confirmed: bool = False, environ: Optional[Mapping[str, str]] = None,
-               data: Optional[str] = None) -> str:
+               data: Optional[str] = None, shown: Optional[str] = None) -> str:
     """`path` resolved, when it may be granted (see the module); FolderRefused, in words, when not. `environ` gives
-    the home folder and Tureen's own folders (`os.environ` when None), `data` the store's folder."""
+    the home folder and Tureen's own folders (`os.environ` when None), `data` the store's folder. Given `shown`, the
+    folder resolved as a person was shown it, refused (`MOVED`) where `path` resolves elsewhere now: a link changed
+    while the question was open."""
     if not isinstance(path, str) or '\0' in path or not os.path.isabs(path):
         raise FolderRefused(_('A folder is a full path, beginning with /.'), NOT_ABSOLUTE)
     found = os.path.realpath(path)
+    if shown is not None and found != shown:
+        raise FolderRefused(_('{path} now leads to {found}, not to the folder you were shown, so nothing was granted. '
+                              'Choose the folder again.').format(path=path, found=found), MOVED)
     if not os.path.isdir(found):
         raise FolderRefused(_('There is no folder at {path}.').format(path=found), MISSING)
     if found == '/':
@@ -76,7 +83,7 @@ def check_path(path, home_confirmed: bool = False, environ: Optional[Mapping[str
                             .format(path=found), OWN)
     if not home_confirmed and within(home_folder(environ), found):
         raise FolderRefused(_('{path} holds your whole home folder, so an agent could reach every file of yours. '
-                              'Confirm it to grant it all the same.').format(path=found), HOME)
+                              'Confirm it to grant it all the same.').format(path=found), HOME, path=found)
     return found
 
 
@@ -169,6 +176,9 @@ class AgentFolderDatabase(Repository):
         super().__init__(connections)
         self.data = data
         self.environ: Optional[Mapping[str, str]] = None
+        # Told, on the writer, when a check after a command has kept what it found with a folder (`hold_git`): the
+        # engine tells its clients the folders changed.
+        self.git_held_changed: Callable[[], None] = lambda: None
 
     # Reading.
 
@@ -208,9 +218,9 @@ class AgentFolderDatabase(Repository):
         found = Folders(granted=tuple(self.grants()), own=self.own()).where(path).grant
         return self.get(found.folder_id) if found is not None and found.folder_id is not None else None
 
-    def check_path(self, path, home_confirmed: bool = False) -> str:
+    def check_path(self, path, home_confirmed: bool = False, shown: Optional[str] = None) -> str:
         """`check_path` with this store's folder and environment, and that no folder is granted at it already."""
-        found = check_path(path, home_confirmed, self.environ, self.data)
+        found = check_path(path, home_confirmed, self.environ, self.data, shown)
         with self._get_conn() as conn:
             if conn.execute('SELECT 1 FROM agent_folders WHERE path=?', (found,)).fetchone():
                 raise FolderRefused(_('{path} is already granted.').format(path=found), TAKEN)
@@ -220,7 +230,7 @@ class AgentFolderDatabase(Repository):
 
     def add(self, path, trust: str = 'ask', network: bool = False, environment: Optional[dict] = None,
             binds: Optional[list] = None, home_confirmed: bool = False, added_by: str = 'preferences',
-            added_ref: Optional[str] = None, at: Optional[float] = None) -> dict:
+            added_ref: Optional[str] = None, at: Optional[float] = None, shown: Optional[str] = None) -> dict:
         """Grant a folder, resolved (see the module); its row. FolderRefused, in words, for one that may not be
         granted or does not fit."""
         if added_by not in SET_BY:
@@ -230,7 +240,7 @@ class AgentFolderDatabase(Repository):
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            found = self.check_path(path, home_confirmed)
+            found = self.check_path(path, home_confirmed, shown)
             try:
                 folder_id = conn.execute('''INSERT INTO agent_folders(path, trust, network, environment, added_by,
                                             added_ref, added_at) VALUES (?, ?, ?, ?, ?, ?, ?)''',
@@ -289,6 +299,8 @@ class AgentFolderDatabase(Repository):
                 conn.execute('UPDATE agent_folders SET git_held=? WHERE id=?', (_text(held), folder_id))
                 row = self._get(conn, folder_id)
             conn.commit()
+        if row is not None:
+            self.git_held_changed()
         return row
 
     def remove(self, folder_id: int) -> bool:

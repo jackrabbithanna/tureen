@@ -26,7 +26,7 @@ from ..providers import Capabilities
 from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
-from .names import (CHANGES, COLLECTIONS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
+from .names import (CHANGES, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
                     RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED, SETTINGS_CHANGED, STORAGE_FAILED,
                     TOOLS_CHANGED)
 
@@ -586,13 +586,16 @@ FOLDER_GIVEN = {'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
                 'environment': SERVER_VALUES_IN, 'binds': FOLDER_BINDS}
 # `repositories`: the `.git` entries the folder held when it was last looked through, None where none is recorded;
 # `gitHeld`: what a check after a command found in it (WP-178). `folders/update` with `repositories: "rescan"` has it
-# looked through again, which the git tool waits for.
+# looked through again, which the git tool waits for. `suggestedBinds`: the bind-backs Tureen suggests for the folder
+# and the user has not confirmed; `holdsOwn`: whether it holds one of Tureen's own folders; `networkSentence`: what a
+# person is told of the folder's network when it is on (`tools.contain.local_services`) (WP-183).
 DEFS.update({
     'Folder': _object({'id': ID, 'path': FOLDER_PATH, 'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
                        'environment': SERVER_VALUES, 'binds': FOLDER_BINDS, 'addedBy': {'enum': list(ADDED_BY)},
                        'addedRef': NULL_TEXT, 'addedAt': TIME,
                        'repositories': {'type': ['array', 'null'], 'items': FOLDER_PATH},
-                       'gitHeld': {'type': 'array', 'items': TEXT}}),
+                       'gitHeld': {'type': 'array', 'items': TEXT}, 'suggestedBinds': FOLDER_BINDS,
+                       'holdsOwn': FLAG, 'networkSentence': TEXT}),
     'folders/list#params': _object({}),
     # `containment`: the mode commands are in, as the daemon's start-up check decided it (`tools.contain`), once known.
     'Containment': _object({'mode': {'enum': ['contained', 'ask_by_rule', 'no_shell']}, 'cause': NULL_TEXT,
@@ -600,13 +603,16 @@ DEFS.update({
     'folders/list#result': _object({'folders': {'type': 'array', 'items': _ref('Folder')}},
                                    {'containment': _ref('Containment')}),
     # `homeConfirmed`: the user confirmed a second time that the home folder, or one that holds it, is granted.
-    'folders/add#params': _object({'path': FOLDER_PATH}, {**FOLDER_GIVEN, 'homeConfirmed': FLAG}),
+    # `shown`: the folder resolved as the person was shown it; refused (`moved`) where `path` resolves elsewhere now.
+    'folders/add#params': _object({'path': FOLDER_PATH}, {**FOLDER_GIVEN, 'homeConfirmed': FLAG,
+                                                          'shown': FOLDER_PATH}),
     'folders/add#result': _ref('Folder'),
     'folders/update#params': {**_object({'id': ID}, {**FOLDER_GIVEN, 'repositories': {'enum': ['rescan']}}),
                               'minProperties': 2},
     'folders/update#result': _ref('Folder'),
     'folders/remove#params': _object({'id': ID}),
     'folders/remove#result': _object({'removed': FLAG}),
+    FOLDERS_CHANGED: _object({}),
 })
 
 # What the file tools changed (`engine.changes`): a change as a record shows it, with what its file holds now, and

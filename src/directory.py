@@ -1,5 +1,6 @@
 """The window's one copy of the engine's hosts and of the knowledge library's collections, and its one listener of
-the notices of hosts, models, settings and rules, jobs, collections, recipes and outside MCP servers (`engine.own.CHANGES`), and of how the
+the notices of hosts, models, settings and rules, jobs, collections, recipes, outside MCP servers and the granted
+folders (`engine.own.CHANGES`), and of how the
 daemon's MCP over HTTP is (`engine.attach.HTTP_CHANGED`, signal `http`), shared by every view.
 
 A view reads the hosts (`hosts`, `host`, `default`), the type each is (`type_of`, `capabilities`) and the
@@ -48,7 +49,7 @@ from .lanes import host_key, model_key
 
 # Notices a view may follow by name, and what its callback is given.
 SIGNALS = ('hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
-           'servers', 'http')
+           'servers', 'http', 'folders')
 # The `jobs` notice given once attached again (`restart`).
 REATTACHED = 'reattached'
 
@@ -387,6 +388,7 @@ class Directory:
         # A job's notices were told to no one meanwhile, and a daemon that ended took its jobs with it: whoever
         # waits for one asks again.
         GLib.idle_add(lambda: self._emit('jobs', {REATTACHED: True}) and False)
+        GLib.idle_add(lambda: self._emit('folders') and False)  # a notice missed while away
 
     def stop(self):
         if self._subscription is not None:
@@ -404,8 +406,10 @@ class Directory:
         progress or `{id}` (or
         `{REATTACHED: True}` once attached again, when every job is to be read again), `storage`
         with the message of a write the engine's store could not make, `recipes` with the ids of the recipes stored,
-        replaced or deleted, `servers` with the ids of the outside MCP servers added, changed or removed, `http` with how the daemon's MCP over HTTP now is (`daemon/http`'s result). Returns
-        the disconnecter."""
+        replaced or deleted, `servers` with the ids of the outside MCP servers added, changed or removed, `http` with how the daemon's MCP over HTTP now is (`daemon/http`'s result),
+        `folders` with nothing, when the granted folders changed (`notifications/folders/list_changed`, from any
+        window or client, and once attached again).
+        Returns the disconnecter."""
         self._listeners[signal].append(callback)
 
         def disconnect():
@@ -444,6 +448,8 @@ class Directory:
             self._emit('recipes', params['recipeIds'])
         elif method == own.SERVERS_CHANGED:
             self._emit('servers', params['serverIds'])
+        elif method == own.FOLDERS_CHANGED:
+            self._emit('folders')
         elif method == own.TOOLS_CHANGED:
             self.reload_tools()
         elif method == HTTP_CHANGED:

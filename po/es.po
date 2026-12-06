@@ -1673,10 +1673,6 @@ msgid "Files that hold secrets"
 msgstr "Archivos que guardan secretos"
 
 #: src/settings_registry.py
-msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
-msgstr "Patrones de nombres de archivo, además de la lista propia de Tureen, por los que el agente pregunta antes de leer y cuyo contenido nunca busca, como *.secret o private/*."
-
-#: src/settings_registry.py
 msgid "Time for a command (seconds)"
 msgstr "Tiempo para un comando (segundos)"
 
@@ -1687,10 +1683,6 @@ msgstr "Cuánto puede tardar un comando que ejecuta el agente antes de detenerlo
 #: src/settings_registry.py
 msgid "Longest time for a command (seconds)"
 msgstr "Tiempo máximo para un comando (segundos)"
-
-#: src/settings_registry.py
-msgid "The most time the agent may ask for one command."
-msgstr "El tiempo máximo que el agente puede pedir para un comando."
 
 #: src/settings_registry.py
 msgid "Contain commands"
@@ -10464,3 +10456,399 @@ msgid "{0} change cannot be put back: what its file held before was not kept, th
 msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
 msgstr[0] "{0} cambio no puede restaurarse: lo que contenía su archivo antes no se guardó, el archivo está en un lugar protegido o tras un enlace, o la ejecución creó el archivo y ha cambiado desde entonces."
 msgstr[1] "{0} cambios no pueden restaurarse: lo que contenían sus archivos antes no se guardó, los archivos están en un lugar protegido o tras un enlace, o la ejecución los creó y han cambiado desde entonces."
+
+#: src/widgets/agent_folders.py
+msgid "Read Only"
+msgstr "Solo lectura"
+
+#: src/widgets/agent_folders.py
+msgid "Ask Before Writing"
+msgstr "Preguntar antes de escribir"
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking"
+msgstr "Escribir sin preguntar"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may read files here but never change them."
+msgstr "El agente puede leer los archivos de aquí, pero nunca cambiarlos."
+
+#: src/widgets/agent_folders.py
+msgid "The agent changes files here without asking."
+msgstr "El agente cambia los archivos de aquí sin preguntar."
+
+#: src/widgets/agent_folders.py
+msgid "The agent asks once in each run before it first changes files here."
+msgstr "El agente pregunta una vez en cada ejecución antes de cambiar por primera vez archivos de aquí."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, each command in this folder asks before it runs, and a command allowed can download and send out whatever it can read."
+msgstr "Con la red activada, cada comando en esta carpeta pregunta antes de ejecutarse, y un comando permitido puede descargar y enviar todo lo que pueda leer."
+
+#: src/widgets/agent_folders.py
+msgid "Contained"
+msgstr "Aislado"
+
+#: src/widgets/agent_folders.py
+msgid "Ask by Rule"
+msgstr "Preguntar según las reglas"
+
+#: src/widgets/agent_folders.py
+msgid "No Shell"
+msgstr "Sin shell"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known Yet"
+msgstr "Aún no se sabe"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen has not yet found out whether it can contain commands here."
+msgstr "Tureen aún no ha averiguado si puede aislar los comandos aquí."
+
+#: src/widgets/agent_folders.py
+msgid "Commands run in a sandbox: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on."
+msgstr "Los comandos se ejecutan en un entorno aislado: solo pueden cambiar las carpetas de la ejecución, no ven ni su carpeta personal ni los datos propios de Tureen, y la red está apagada a menos que una carpeta la active."
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder"
+msgstr "Elegir carpeta"
+
+#: src/widgets/agent_folders.py
+msgid "Grant This Folder?"
+msgstr "¿Conceder esta carpeta?"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Folder"
+msgstr "Conceder carpeta"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Your Whole Home Folder?"
+msgstr "¿Conceder toda su carpeta personal?"
+
+#: src/widgets/agent_folders.py
+msgid "Grant All the Same"
+msgstr "Conceder de todos modos"
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder…"
+msgstr "Elegir carpeta…"
+
+#: src/widgets/agent_folders.py
+msgid "Further Folders"
+msgstr "Otras carpetas"
+
+#: src/widgets/agent_folders.py
+msgid "Add Folder…"
+msgstr "Añadir carpeta…"
+
+#: src/widgets/agent_folders.py
+msgid "No other folder is granted."
+msgstr "No hay ninguna otra carpeta concedida."
+
+#: src/widgets/agent_folders.py
+msgid "{path} (not granted)"
+msgstr "{path} (no concedida)"
+
+#: src/widgets/agent_folders.py
+msgid "{path} ({trust})"
+msgstr "{path} ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Not granted"
+msgstr "No concedida"
+
+#: src/widgets/agent_folders.py src/settings_descriptors.py
+msgid "Granted Folders"
+msgstr "Carpetas concedidas"
+
+#: src/widgets/agent_folders.py
+msgid "Network on"
+msgstr "Red activada"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool waits for this folder to be looked at again."
+msgstr "La herramienta git espera a que se vuelva a examinar esta carpeta."
+
+#: src/widgets/agent_folders.py
+msgid "Folder"
+msgstr "Carpeta"
+
+#: src/widgets/agent_folders.py
+msgid "Holds Tureen’s Own Folders"
+msgstr "Contiene las carpetas propias de Tureen"
+
+#: src/widgets/agent_folders.py
+msgid "Trust Level"
+msgstr "Nivel de confianza"
+
+#: src/widgets/agent_folders.py
+msgid "Network"
+msgstr "Red"
+
+#: src/widgets/agent_folders.py
+msgid "Given to each command run in this folder, beside Tureen’s short fixed list. A secret value is kept in the keyring and never shown again; enter a new one to replace it."
+msgstr "Se dan a cada comando que se ejecuta en esta carpeta, además de la breve lista fija de Tureen. Un valor secreto se guarda en el llavero y no se vuelve a mostrar; introduzca uno nuevo para reemplazarlo."
+
+#: src/widgets/agent_folders.py
+msgid "No variables"
+msgstr "Sin variables"
+
+#: src/widgets/agent_folders.py
+msgid "Add or Change a Variable"
+msgstr "Añadir o cambiar una variable"
+
+#: src/widgets/agent_folders.py
+msgid "Secret Value"
+msgstr "Valor secreto"
+
+#: src/widgets/agent_folders.py
+msgid "Kept in the keyring, and hidden once saved."
+msgstr "Guardado en el llavero y oculto una vez guardado."
+
+#: src/widgets/agent_folders.py
+msgid "Save Variable"
+msgstr "Guardar variable"
+
+#: src/widgets/agent_folders.py
+msgid "Bound Back for Tools"
+msgstr "Vinculadas para las herramientas"
+
+#: src/widgets/agent_folders.py
+msgid "Folders in your home folder that the sandbox shows, read-only, so that a project’s tools work there. Tureen suggests them from the project’s files; nothing is bound back until you confirm it. They are used only while the home folder is hidden from commands."
+msgstr "Carpetas de su carpeta personal que el entorno aislado muestra en solo lectura, para que las herramientas de un proyecto funcionen allí. Tureen las sugiere a partir de los archivos del proyecto; nada se vincula hasta que usted lo confirma. Solo se usan mientras la carpeta personal está oculta a los comandos."
+
+#: src/widgets/agent_folders.py
+msgid "Nothing is bound back, and nothing is suggested."
+msgstr "No hay nada vinculado ni nada sugerido."
+
+#: src/widgets/agent_folders.py
+msgid "Repositories"
+msgstr "Repositorios"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool works only in the repositories recorded here, as the folder held them when it was granted or last looked at."
+msgstr "La herramienta git solo funciona en los repositorios registrados aquí, tal como la carpeta los contenía cuando se concedió o se examinó por última vez."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again"
+msgstr "Volver a examinar"
+
+#: src/widgets/agent_folders.py
+msgid "Remove Folder"
+msgstr "Quitar carpeta"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it. Its files stay as they are."
+msgstr "El agente ya no puede trabajar en ella. Sus archivos quedan como están."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
+msgstr "Los datos y ajustes propios de Tureen que contiene quedan ocultos al agente. Mientras la carpeta no sea de solo lectura, no se ejecuta ningún comando en ella."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent."
+msgstr "Los datos y ajustes propios de Tureen que contiene quedan ocultos al agente."
+
+#: src/widgets/agent_folders.py
+msgid "Off: commands in this folder cannot reach the network."
+msgstr "Desactivada: los comandos de esta carpeta no pueden acceder a la red."
+
+#: src/widgets/agent_folders.py
+msgid "Secret: kept in the keyring"
+msgstr "Secreto: guardado en el llavero"
+
+#: src/widgets/agent_folders.py
+msgid "Change"
+msgstr "Cambiar"
+
+#: src/widgets/agent_folders.py
+msgid "Change {name}"
+msgstr "Cambiar {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Remove {name}"
+msgstr "Quitar {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Bound back, read-only"
+msgstr "Vinculada, solo lectura"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Binding Back"
+msgstr "Dejar de vincular"
+
+#: src/widgets/agent_folders.py
+msgid "Bind Back"
+msgstr "Vincular"
+
+#: src/widgets/agent_folders.py
+msgid "None recorded: the git tool works here once the folder is looked at again."
+msgstr "Ninguno registrado: la herramienta git funciona aquí una vez que se vuelve a examinar la carpeta."
+
+#: src/widgets/agent_folders.py
+msgid "The folder held no repository when it was last looked at."
+msgstr "La carpeta no contenía ningún repositorio la última vez que se examinó."
+
+#: src/widgets/agent_folders.py
+msgid "Found after a command"
+msgstr "Encontrado tras un comando"
+
+#: src/widgets/agent_folders.py
+msgid "Turn the Network On?"
+msgstr "¿Activar la red?"
+
+#: src/widgets/agent_folders.py
+msgid "Turn On"
+msgstr "Activar"
+
+#: src/widgets/agent_folders.py
+msgid "Give the variable a name."
+msgstr "Dé un nombre a la variable."
+
+#: src/widgets/agent_folders.py
+msgid "Enter the secret value of {name}."
+msgstr "Introduzca el valor secreto de {name}."
+
+#: src/widgets/agent_folders.py
+msgid "Remove {path}?"
+msgstr "¿Quitar {path}?"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it, and its variables are removed with it. Its files stay as they are."
+msgstr "El agente ya no puede trabajar en ella, y sus variables se quitan con ella. Sus archivos quedan como están."
+
+#: src/settings_descriptors.py
+msgid "Folders"
+msgstr "Carpetas"
+
+#: src/settings_descriptors.py
+msgid "Choose one to change its trust level, its network, its variables and what is bound back for its tools."
+msgstr "Elija una para cambiar su nivel de confianza, su red, sus variables y lo que se vincula para sus herramientas."
+
+#: src/settings_descriptors.py
+msgid "Files"
+msgstr "Archivos"
+
+#: src/agent_folders.py
+msgid "{path} now leads to {found}, not to the folder you were shown, so nothing was granted. Choose the folder again."
+msgstr "{path} lleva ahora a {found}, no a la carpeta que se le mostró, así que no se concedió nada. Vuelva a elegir la carpeta."
+
+#: src/preferences.py
+msgid "No command rule: each command asks as the mode above says"
+msgstr "Ninguna regla de comandos: cada comando pregunta según dice el modo de arriba"
+
+#: src/preferences.py
+msgid "Allow: runs without asking"
+msgstr "Permitir: se ejecuta sin preguntar"
+
+#: src/preferences.py
+msgid "Never: refused without asking"
+msgstr "Nunca: se rechaza sin preguntar"
+
+#: src/settings_descriptors.py
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "El agente trabaja en las carpetas que usted le concede. En ellas sus herramientas de archivos listan, buscan y leen archivos sin preguntar, y cambian archivos según diga el nivel de confianza de cada carpeta; por todo lo que está fuera de ellas preguntan cada vez. Nunca alcanzan los datos y ajustes propios de Tureen y nunca cambian el .git de un repositorio, que solo cambia la herramienta git. Si sus comandos se ejecutan, y lo que pueden alcanzar, depende de este equipo y de sus ajustes, como dicen las Preferencias en Carpetas, al principio de Comandos."
+
+#: src/settings_descriptors.py
+msgid "Command Rules"
+msgstr "Reglas de comandos"
+
+#: src/settings_descriptors.py
+msgid "Commands that begin with these words run without asking where they would ask (Allow), or are refused without asking (Never), kept with Always Allow or Never Allow on a command’s card. Remove one to be asked again."
+msgstr "Los comandos que empiezan con estas palabras se ejecutan sin preguntar donde preguntarían (Permitir), o se rechazan sin preguntar (Nunca), guardados con Permitir siempre o No permitir nunca en la tarjeta de un comando. Quite una para que se vuelva a preguntar."
+
+#: src/settings_registry.py
+msgid "Patterns of file names that the agent asks about before reading and whose content it never searches, such as *.secret or private/*. They are added to Tureen’s own list, so clearing the field removes only yours. Separate them with commas; a pattern cannot hold a comma."
+msgstr "Patrones de nombres de archivo por los que el agente pregunta antes de leer y cuyo contenido nunca busca, como *.secret o private/*. Se añaden a la lista propia de Tureen, así que vaciar el campo solo quita los suyos. Sepárelos con comas; un patrón no puede contener una coma."
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command. Where it is below the time for a command, the lower of the two holds."
+msgstr "El tiempo máximo que el agente puede pedir para un comando. Si es menor que el tiempo de un comando, vale el menor de los dos."
+
+#: src/tools/contain.py
+msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
+msgstr "Los comandos se ejecutan en un entorno aislado: solo pueden cambiar las carpetas de la ejecución y pueden leer el resto de su carpeta personal, incluidas las claves y contraseñas que guarda allí, pero no los datos propios de Tureen. La red está apagada a menos que una carpeta la active; allí, un comando puede enviar lo que lee."
+
+#: src/widgets/agent_view.py
+msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."
+msgstr "La carpeta de trabajo {path} ya no está concedida. Elija otra, o vuelva a concederla con Elegir carpeta… o en Preferencias, en Carpetas."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
+msgstr "El agente podrá entonces listar, buscar y leer cada archivo que contiene sin preguntar, y cambiar archivos allí tras preguntar una vez en cada ejecución. Sus comandos podrán ejecutarse allí según diga el principio de Comandos, arriba."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "El agente podrá entonces listar, buscar y leer cada archivo que contiene sin preguntar, y cambiar archivos allí tras preguntar una vez en cada ejecución. Sus comandos podrán ejecutarse allí según digan las Preferencias en Carpetas, al principio de Comandos."
+
+#: src/widgets/agent_folders.py
+msgid "It lies inside {grant}, which is granted already. Granted on its own, it has a trust level of its own."
+msgstr "Está dentro de {grant}, que ya está concedida. Concedida por sí sola, tiene su propio nivel de confianza."
+
+#: src/widgets/agent_folders.py
+msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "Los comandos no se ejecutan en {path} mientras no sea de solo lectura, porque contiene las carpetas propias de Tureen."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing Commands?"
+msgstr "¿Dejar de aislar los comandos?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands then run on this computer, not in a sandbox: each asks before it runs, by your rules, and a command allowed can reach whatever you can, the network included."
+msgstr "Los comandos se ejecutarán entonces en este equipo, fuera de un entorno aislado: cada uno pregunta antes de ejecutarse, según sus reglas, y un comando permitido puede alcanzar todo lo que usted puede, red incluida."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing"
+msgstr "Dejar de aislar"
+
+#: src/widgets/agent_folders.py
+msgid "Show Your Home Folder to Commands?"
+msgstr "¿Mostrar su carpeta personal a los comandos?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in the sandbox can then read your whole home folder but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "Los comandos del entorno aislado podrán entonces leer toda su carpeta personal salvo las carpetas propias de Tureen, incluidas las claves y contraseñas que guarda allí, y en una carpeta con la red activada podrán enviarlas."
+
+#: src/widgets/agent_folders.py
+msgid "Show Home Folder"
+msgstr "Mostrar carpeta personal"
+
+#: src/widgets/agent_folders.py
+msgid "{path} (in {grant}, {trust})"
+msgstr "{path} (en {grant}, {trust})"
+
+#: src/widgets/agent_folders.py
+msgid "In {grant}: {trust}"
+msgstr "En {grant}: {trust}"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known"
+msgstr "No se sabe"
+
+#: src/widgets/agent_folders.py
+msgid "Suggested for this folder’s tools. Bind Back shows {path}, read-only, to every command in this folder."
+msgstr "Sugerida para las herramientas de esta carpeta. Vincular muestra {path}, en solo lectura, a cada comando de esta carpeta."
+
+#: src/widgets/agent_folders.py
+msgid "{path} is no longer granted."
+msgstr "{path} ya no está concedida."
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking?"
+msgstr "¿Escribir sin preguntar?"
+
+#: src/widgets/agent_folders.py
+msgid "The agent will then change files in {path} without asking, in every run."
+msgstr "El agente cambiará entonces los archivos de {path} sin preguntar, en cada ejecución."
+
+#: src/widgets/agent_folders.py
+msgid "Looking again takes the repositories in this folder as they are now as the ones the git tool works in."
+msgstr "Volver a examinar toma los repositorios de esta carpeta tal como están ahora como aquellos en los que trabaja la herramienta git."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again?"
+msgstr "¿Volver a examinar?"
+
+#: src/widgets/agent_folders.py
+msgid "A run working in this folder goes on; what it then does there is asked about every time."
+msgstr "Una ejecución que trabaje en esta carpeta sigue; lo que haga allí después se pregunta cada vez."

@@ -1,4 +1,4 @@
-"""Preferences rows built from settings descriptors: one builder for every kind but `model` and `names`.
+"""Preferences rows built from settings descriptors: one builder for every kind but `model`.
 
 A row shows what the `tab` profile gets from the global layer (`settings/get`, which its dialog makes for every
 row at once) and has a reset button while that layer holds a value. Given `profile`, it shows and writes that
@@ -8,10 +8,14 @@ writes another
 layer's value through them instead (`layer`: a session's own, which the session's panel keeps, `session_guards`), and
 has its reset button while that layer holds one. It writes the value for every profile with
 `settings/set` and `settings/clear` on its dialog's one ordered worker (`submit`), so they are stored in the order
-made: a switch or a choice at once, a text or a nullable number when applied, a number in a spin row once its edit
-has settled. A value the descriptor or the store refuses, or a write that fails, is shown on the row, and the
+made: a switch or a choice at once, a text, a list of names (separated by commas) or a nullable number when applied, a
+number in a spin row once its edit has settled. A value the descriptor or the store refuses, or a write that fails, is shown on the row, and the
 stored value stays as it was. Until its value has come the row cannot be changed; if it cannot be read, the row
 says so and can be. A value told while a spin row's edit has not settled leaves the edit as it is.
+
+Given `question`, `question(key, value)` gives (heading, body, answer) for a value to ask about before it is written,
+or None: the row then shows its stored value and cannot be changed until the question, with Cancel its default, is
+answered; the value is written only on that answer (the Folders page turning `agent.contain` or `agent.hide_home` off).
 """
 from gettext import gettext as _
 
@@ -30,13 +34,16 @@ class SettingRow:
     """One descriptor's row, bound to the engine's settings. `row` is the widget to add to a group; `submit` runs
     a call on a worker."""
 
-    def __init__(self, engine, submit, descriptor, write=None, clear=None, layer=None, profile=None):
-        if descriptor.kind in ('model', 'names'):
+    def __init__(self, engine, submit, descriptor, write=None, clear=None, layer=None, profile=None, question=None):
+        if descriptor.kind == 'model':
             raise ValueError(f'{descriptor.key}: Preferences has no row for a {descriptor.kind} setting yet')
         self.engine, self.submit, self.descriptor, self.profile = engine, submit, descriptor, profile
         self._write_value, self._clear_value = write, clear
         self.layer = layer or ('profile' if profile else 'global')
         self.loaded = False
+        self._question = question
+        self.question = None  # the question shown now, for tests
+        self._stored = None  # the value last told
         self._settle = 0
         self._closed = False
         self.row = self._build()
@@ -60,11 +67,11 @@ class SettingRow:
         descriptor = self.descriptor
         if descriptor.kind == 'switch':
             row = Adw.SwitchRow()
-            self._handler = row.connect('notify::active', lambda *args: self._write(row.get_active()))
+            self._handler = row.connect('notify::active', lambda *args: self._chosen(row.get_active()))
         elif descriptor.kind == 'choice':
             labels = descriptor.choice_labels() if descriptor.choice_labels else descriptor.choices
             row = Adw.ComboRow(model=Gtk.StringList.new(list(labels)))
-            self._handler = row.connect('notify::selected', lambda *args: self._write(self._choice()))
+            self._handler = row.connect('notify::selected', lambda *args: self._chosen(self._choice()))
         elif descriptor.kind == 'number' and not descriptor.nullable:
             low = -UNBOUNDED if descriptor.minimum is None else descriptor.minimum
             high = UNBOUNDED if descriptor.maximum is None else descriptor.maximum
@@ -72,12 +79,40 @@ class SettingRow:
             row.set_digits(0 if descriptor.integer else 2)
             self._handler = row.connect('notify::value', self._spun)
         else:
-            # Text, and a number that may be emptied: written when applied, never as it is typed.
+            # Text, names, and a number that may be emptied: written when applied, never as it is typed.
             row = Adw.EntryRow(show_apply_button=True)
             if descriptor.kind == 'number':
                 row.set_input_purpose(Gtk.InputPurpose.NUMBER)
             self._handler = row.connect('apply', lambda *args: self._write(self._entered()))
         return row
+
+    def _chosen(self, value):
+        """A switch or a choice changed: written at once, or after its question (see the module)."""
+        asked = self._question(self.key, value) if self._question is not None and self.loaded else None
+        if asked is None:
+            self._write(value)
+            return
+        heading, body, answer = asked
+        # The stored value shown again once this change has been told, not from within it.
+        GLib.idle_add(lambda: self._closed or self._show_value(self._stored) or False)
+        self.row.set_sensitive(False)
+        dialog = Adw.AlertDialog(heading=heading, body=body)
+        dialog.add_response('cancel', _('Cancel'))
+        dialog.add_response('change', answer)
+        dialog.set_response_appearance('change', Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response('cancel')
+        dialog.set_close_response('cancel')
+
+        def answered(_dialog, response):
+            self.question = None
+            if self._closed:
+                return
+            self.row.set_sensitive(True)
+            if response == 'change':
+                self._write(value)
+        dialog.connect('response', answered)
+        self.question = dialog
+        dialog.present(self.row)
 
     def _choice(self):
         index = self.row.get_selected()
@@ -89,6 +124,8 @@ class SettingRow:
         descriptor = self.descriptor
         if descriptor.kind == 'text':
             return None if descriptor.nullable and not text else text
+        if descriptor.kind == 'names':
+            return list(dict.fromkeys(name.strip() for name in text.split(',') if name.strip()))
         text = text.strip()
         if not text:
             return None
@@ -118,6 +155,8 @@ class SettingRow:
     def close(self):
         self.flush()
         self._closed = True
+        if self.question is not None:
+            self.question.force_close()
 
     def _write(self, value):
         try:
@@ -195,11 +234,17 @@ class SettingRow:
         if self._closed:
             return
         self.loaded = True
-        self.row.set_sensitive(True)
+        self._stored = value
+        self.row.set_sensitive(self.question is None)
         if self._settle:
             # An edit not yet written is the user's latest word: it is written as it settles, then told back.
             self.reset.set_visible(layer == self.layer)
             return
+        self._show_value(value)
+        self._show_help()
+        self.reset.set_visible(layer == self.layer)
+
+    def _show_value(self, value):
         row = self.row
         row.handler_block(self._handler)
         try:
@@ -209,9 +254,9 @@ class SettingRow:
                 row.set_selected(self.descriptor.choices.index(value))
             elif isinstance(row, Adw.SpinRow):
                 row.set_value(value)
+            elif self.descriptor.kind == 'names':
+                row.set_text(', '.join(value or ()))
             else:
                 row.set_text('' if value is None else str(value))
         finally:
             row.handler_unblock(self._handler)
-        self._show_help()
-        self.reset.set_visible(layer == self.layer)

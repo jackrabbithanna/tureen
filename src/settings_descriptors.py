@@ -57,10 +57,11 @@ def _no_text():
 
 @dataclass(frozen=True)
 class Page:
-    """A page of Preferences. `title` is called when it is shown."""
+    """A page of Preferences. `title` and `description` are called when it is shown."""
     id: str
     title: Callable[[], str] = _no_text
     icon: str = ''
+    description: Callable[[], str] = _no_text
 
 
 @dataclass(frozen=True)
@@ -84,6 +85,30 @@ APPROVALS = Group('approvals', TOOLS, lambda: _('When to Ask'))
 LIMITS = Group('limits', TOOLS, lambda: _('Limits'))
 RULES = Group('rules', TOOLS, lambda: _('Rules'),
               lambda: _('Answers kept with Always Allow or Never Allow. Remove one to be asked again.'))
+
+
+def reach_words() -> str:
+    """What the agent can reach and what it cannot, for a person meeting the folders first (WP-183): the Folders
+    page's description, and the New Agent's tab until a folder is granted."""
+    return _('The agent works in the folders you grant it. In them its file tools list, search and read files without '
+             'asking, and change files as each folder’s trust level says; anything outside them they ask about every '
+             'time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only '
+             'the git tool changes. Whether its commands run, and what they can reach, depends on this computer and '
+             'your settings, as Preferences says under Folders, at the head of Commands.')
+
+
+# The agent's folders (step 7, WP-183): where its commands run and why (CF6), with the settings of commands; the
+# granted folders (`widgets.agent_folders`); the command prefixes allowed; and the files that hold secrets.
+FOLDERS = Page('folders', lambda: _('Folders'), 'folder-symbolic', reach_words)
+FOLDER_COMMANDS = Group('folder_commands', FOLDERS, lambda: _('Commands'))
+FOLDER_LIST = Group('folder_list', FOLDERS, lambda: _('Granted Folders'),
+                    lambda: _('Choose one to change its trust level, its network, its variables and what is bound '
+                              'back for its tools.'))
+FOLDER_RULES = Group('folder_rules', FOLDERS, lambda: _('Command Rules'),
+                     lambda: _('Commands that begin with these words run without asking where they would ask (Allow), '
+                               'or are refused without asking (Never), kept with Always Allow or Never Allow on a '
+                               'command’s card. Remove one to be asked again.'))
+FOLDER_FILES = Group('folder_files', FOLDERS, lambda: _('Files'))
 
 
 @dataclass(frozen=True)

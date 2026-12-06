@@ -83,8 +83,10 @@ class FolderCase(AgentCase):
     def start(self, window, *replies, prompt='Tidy the notes.'):
         """A New Agent's tab in the working folder, its run started on `replies`."""
         tab = self.opened(window.new_agent_tab())
-        pump_until(lambda: strings(tab.folder_choice) == [_('No folder chosen'), self.work], timeout=WAIT)
-        tab.folder_choice.set_selected(1)
+        choice = tab.folders.working_choice
+        pump_until(lambda: strings(choice) == [_('No folder chosen'), f'{self.work} ({_("Write Without Asking")})'],
+                   timeout=WAIT)
+        choice.set_selected(1)
         self.begin(tab, prompt, *replies)
         return tab
 
