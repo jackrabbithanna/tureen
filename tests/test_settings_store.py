@@ -173,6 +173,7 @@ KEYS = {
     'agent.command_seconds_max': (3600, {}, False, False),
     'agent.contain': (True, {}, False, False),
     'agent.hide_home': (True, {}, False, False),
+    'agent.network_ports': ([22, 53, 80, 443], {}, False, False),
     'agent.system_prompt': (settings_registry.DEFAULT_AGENT_PROMPT, {}, False, False),
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,
@@ -489,7 +490,8 @@ class DescriptorTests(unittest.TestCase):
                           'approval.paid', 'approval.read', 'approval.write', 'approval.execute', 'approval.network',
                           'approval.wait_seconds', 'notify.approval', 'notify.run_finished',
                           'notify.reply_finished', 'activity.record_commands', 'activity.keep_days',
-                          'agent.max_output_tokens', 'agent.contain', 'agent.hide_home', 'agent.guarded_files',
+                          'agent.max_output_tokens', 'agent.contain', 'agent.hide_home', 'agent.network_ports',
+                          'agent.guarded_files',
                           'agent.command_seconds', 'agent.command_seconds_max'])
         self.assertFalse(Descriptor('a', 'switch', False, group=Group('g', GENERAL)).shown)
 
@@ -504,6 +506,8 @@ class DescriptorTests(unittest.TestCase):
                 [None, {'hostId': 'h', 'model': 'm'}],
                 [{'hostId': 'h'}, {'hostId': 'h', 'model': ''}, {'hostId': 'h', 'model': 'm', 'extra': 1}, 'h/m', {'hostId': 1, 'model': 'm'}])),
             (Descriptor('off', 'names', []), ([[], ['a'], ['a', 'b']], [None, 'a', ['a', 'a'], [''], [1], ('a',), {'a': 1}])),
+            (Descriptor('ports', 'numbers', [], integer=True, minimum=1, maximum=9, most=2),
+             ([[], [1], [9, 1]], [None, 1, [0], [10], [1, 1], [1, 2, 3], ['1'], [1.0], [True], (1,)])),
         ]
         for descriptor, (good, bad) in cases:
             for value in good:

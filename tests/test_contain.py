@@ -19,7 +19,8 @@ from pathlib import Path
 from unittest import mock
 
 from src.engine import reaper
-from src.settings_registry import HIDE_HOME
+from src.settings_descriptors import InvalidValue, validate
+from src.settings_registry import HIDE_HOME, NETWORK_PORTS, default_registry
 from src.tools import contain, runner
 from src.tools.paths import Folders, Grant
 
@@ -30,7 +31,8 @@ class Facts(contain.System):
     `links` says where a path leads."""
 
     def __init__(self, flatpak=False, bwrap=True, sysctls=None, attaches=True, code=0, said='', program=None,
-                 dirs=(), snap=True, links=None, landlock=8):
+                 dirs=(), snap=True, links=None, landlock=8, python='/usr/bin/python3.12',
+                 runnable=('/usr/bin/python3.12', '/usr/bin/python3.11')):
         self.flatpak, self.bwrap, self.attaches = flatpak, bwrap, attaches
         self.sysctls = {'user.max_user_namespaces': '63735', 'kernel.unprivileged_userns_clone': '1',
                         'kernel.apparmor_restrict_unprivileged_userns': '1', **(sysctls or {})}
@@ -38,6 +40,7 @@ class Facts(contain.System):
         self.dirs = set(dirs) | ({contain.SNAP_DATA} if snap else set())
         self.links = links or {}
         self.landlock = landlock
+        self.python, self.runs = python, set(runnable)
         self.started: list = []
         self.children: list = []
 
@@ -61,6 +64,12 @@ class Facts(contain.System):
 
     def landlock_abi(self):
         return self.landlock
+
+    def executable(self):
+        return self.python
+
+    def runnable(self, path):
+        return path in self.runs
 
     def spawn(self, args, **options):
         self.started.append(args)
@@ -796,6 +805,19 @@ class BindBackTests(Tree):
 
 
 class LandlockTests(unittest.TestCase):
+    """The Landlock rules under bubblewrap with the network on (WP-192), as data: the launcher in the arguments by
+    ABI, the spec, the interpreter chosen or refused, the record and the words in each case."""
+    PYTHON = '/usr/bin/python3.12'
+    PORTS = [22, 53, 80, 443]
+
+    def rules(self, abi, ports=None, avoid=(WORK, HOME), **facts):
+        return contain.network_rules(abi, ports, avoid, Facts(**facts))
+
+    def launched(self, rules, network=True):
+        found = contain.arguments(call(network=network, rules=rules), system=Facts(snap=False))
+        tail = found[found.index('--') + 1:]
+        return found[:found.index('--') + 1], tail
+
     def test_the_words_say_local_services_are_reachable(self):
         self.assertIn('services on this computer and on the local network', contain.local_services())
         self.assertIn('model', contain.local_services())
@@ -804,6 +826,166 @@ class LandlockTests(unittest.TestCase):
         self.assertGreaterEqual(contain.System().landlock_abi(), 0)
         with mock.patch.object(contain.ctypes, 'CDLL', side_effect=OSError('none')):
             self.assertEqual(contain.System().landlock_abi(), 0)
+
+    def test_the_launcher_follows_bubblewrap_s_dashes_by_abi(self):
+        base = contain.arguments(call(network=True), system=Facts(snap=False))
+        for abi, spec in ((8, '3:22,53,80,443'), (6, '3:22,53,80,443'), (5, '0:22,53,80,443'), (4, '0:22,53,80,443')):
+            with self.subTest(abi=abi):
+                rules = self.rules(abi)
+                front, tail = self.launched(rules)
+                self.assertEqual(front, base)
+                self.assertEqual(tail, [self.PYTHON, '-I', '-S', '-c', contain.LAUNCHER, spec, '--'])
+                self.assertEqual(rules.spec(), spec)
+        for abi in (3, 0):
+            with self.subTest(abi=abi):
+                self.assertEqual(self.launched(self.rules(abi)), (base, []))
+
+    def test_the_argument_list_at_abi_8_printed(self):
+        found = contain.arguments(call(network=True, rules=self.rules(8)), system=Facts(snap=False))
+        shown = [('<LAUNCHER>' if word == contain.LAUNCHER else word) for word in found] + ['/bin/sh', '-c',
+                                                                                             '<command>']
+        print('\nWP-192 argument list at ABI 8:', shown)
+        self.assertIn('<LAUNCHER>', shown)
+
+    def test_with_the_network_off_nothing_is_added(self):
+        for abi in (8, 6, 5, 4, 3, 0):
+            with self.subTest(abi=abi):
+                front, tail = self.launched(self.rules(abi), network=False)
+                self.assertEqual(tail, [])
+                self.assertIn('--unshare-net', front)
+
+    def test_the_spec_is_made_from_the_setting_and_an_empty_list_has_no_port_rule(self):
+        self.assertEqual(self.rules(8, [443, 8080]).spec(), '3:443,8080')
+        self.assertEqual(self.rules(8, [8080, 443]).ports, (443, 8080))
+        empty = self.rules(8, [])
+        self.assertEqual((empty.scoped, empty.ports, empty.active, empty.spec()), (True, None, True, '3:'))
+        self.assertEqual(self.launched(empty)[1][-2:], ['3:', '--'])
+        # At ABI 4 or 5 an empty list leaves nothing to put on: no launcher, and the words say why.
+        for abi in (4, 5):
+            with self.subTest(abi=abi):
+                rules = self.rules(abi, [])
+                self.assertFalse(rules.active)
+                self.assertEqual(self.launched(rules)[1], [])
+                self.assertIn('The list of ports is empty', contain.local_services(rules))
+
+    def test_a_value_the_setting_does_not_take_gives_the_default_never_fewer_rules(self):
+        for value in ('443', [0], [70000], ['443'], [True], [443, 443], list(range(1, 101)), {'a': 1}, None):
+            with self.subTest(value=value):
+                self.assertEqual(contain.allowed_ports(value), tuple(self.PORTS))
+        self.assertEqual(contain.allowed_ports([]), ())
+
+    def test_the_setting_s_descriptor_refuses_a_hostile_value(self):
+        descriptor = default_registry().get(NETWORK_PORTS)
+        self.assertEqual(descriptor.default, self.PORTS)
+        for value in ([], [1], [65535], self.PORTS, list(range(1, 65))):
+            with self.subTest(value=value):
+                self.assertEqual(validate(descriptor, value), value)
+        for value in (['22'], [0], [70000], [-1], [22, 22], list(range(1, 101)), [1.5], [True], '22', (22,)):
+            with self.subTest(value=value):
+                with self.assertRaises(InvalidValue) as raised:
+                    validate(descriptor, value)
+                self.assertIn('at most 64 whole numbers from 1 to 65535', str(raised.exception))
+        with self.assertRaises(InvalidValue):
+            validate(descriptor, None)
+
+    def test_the_interpreter_is_the_daemon_s_own_resolved_else_the_system_s(self):
+        self.assertEqual(contain.interpreter((WORK, HOME), Facts()), self.PYTHON)
+        found = contain.interpreter((WORK,), Facts(python='/usr/bin/python3', links={'/usr/bin/python3':
+                                                                                    '/usr/bin/python3.12'}))
+        self.assertEqual(found, '/usr/bin/python3.12')
+        # In a folder of the run, in the home folder, in Tureen's own, hidden by the sandbox, or not to be run: the
+        # system's, resolved.
+        system = {contain.PYTHON: '/usr/bin/python3.11'}
+        for given, avoid in ((WORK + '/venv/bin/python', (WORK,)), (HOME + '/.local/bin/python3', (HOME,)),
+                             ('/var/data/tureen/python', ('/var/data/tureen',)), ('/tmp/python3', ()),
+                             ('/opt/python-gone', ())):
+            with self.subTest(given=given):
+                runnable = {'/usr/bin/python3.11', given} - {'/opt/python-gone'}
+                self.assertEqual(contain.interpreter(avoid, Facts(python=given, links=system, runnable=runnable)),
+                                 '/usr/bin/python3.11')
+        # Neither: no interpreter, no launcher, and the words say why.
+        rules = self.rules(8, python=WORK + '/python', runnable=())
+        self.assertEqual((rules.python, rules.active), (None, False))
+        self.assertEqual(self.launched(rules)[1], [])
+        self.assertIn('No Python of the system was found', rules.why)
+        self.assertTrue(contain.local_services(rules).endswith(rules.why))
+        self.assertEqual(contain.network_where(rules), contain.NETWORK)
+
+    def test_the_record_by_abi(self):
+        cases = {8: (True, self.PORTS, None), 6: (True, self.PORTS, None), 5: (False, self.PORTS, 'Landlock ABI 6'),
+                 4: (False, self.PORTS, 'Landlock ABI 6'), 3: (False, None, 'Landlock ABI 4'),
+                 0: (False, None, 'Landlock ABI 4')}
+        for abi, (scoped, ports, why) in cases.items():
+            with self.subTest(abi=abi):
+                record = self.rules(abi).record()
+                self.assertEqual((record['scoped'], record['ports']), (scoped, ports))
+                if why is None:
+                    self.assertIsNone(record['why'])
+                else:
+                    self.assertIn(why, record['why'])
+        self.assertEqual(self.rules(8, []).record(), {'scoped': True, 'ports': None, 'why': None})
+
+    def test_each_sentence(self):
+        today = contain.local_services()
+        both = contain.local_services(self.rules(8))
+        self.assertEqual(both, 'With the network on, a command in this folder can connect to any computer, this one '
+                               'included, on TCP ports 22, 53, 80, 443 only, and cannot reach this computer’s abstract '
+                               'sockets; a local service on one of those ports is reachable, and so is anything over '
+                               'UDP.')
+        self.assertEqual(contain.local_services(self.rules(6, [443])),
+                         'With the network on, a command in this folder can connect to any computer, this one '
+                         'included, on TCP port 443 only, and cannot reach this computer’s abstract sockets; a local '
+                         'service on that port is reachable, and so is anything over UDP.')
+        self.assertEqual(contain.local_services(self.rules(8, [])),
+                         'With the network on, commands in this folder can also reach services on this computer and '
+                         'on the local network, a model server among them, but not this computer’s abstract sockets.')
+        self.assertEqual(contain.local_services(self.rules(5)),
+                         'With the network on, a command in this folder can connect to any computer, this one '
+                         'included, on TCP ports 22, 53, 80, 443 only; a local service on one of those ports is '
+                         'reachable, and so are this computer’s abstract sockets and anything over UDP.')
+        for abi in (3, 0):
+            with self.subTest(abi=abi):
+                self.assertEqual(contain.local_services(self.rules(abi)), today)
+
+    def test_the_model_is_told_once_which_ports_it_may_connect_to(self):
+        where = contain.network_where(self.rules(8))
+        self.assertTrue(where.startswith('in a sandbox with the network on, where a TCP connection may go only to '
+                                         'ports 22, 53, 80, 443, on any computer (to any other it fails with '
+                                         '"Permission denied")'))
+        self.assertIn('abstract Unix sockets cannot be reached', where)
+        self.assertIn('anything over UDP', where)
+        self.assertEqual(where.count('22, 53, 80, 443'), 1)
+        self.assertIn("this computer's abstract Unix sockets and anything over UDP can still be reached",
+                      contain.network_where(self.rules(4)))
+        self.assertEqual(contain.network_where(self.rules(8, [])),
+                         contain.NETWORK + ", but not this computer's abstract Unix sockets")
+        self.assertEqual(contain.network_where(self.rules(3)), contain.NETWORK)
+
+    def test_the_form_says_where_with_the_rules_and_ends_in_the_launcher_then_sh(self):
+        with tempfile.TemporaryDirectory(prefix='tureen-contain-') as temp:
+            work = os.path.join(temp, 'work')
+            os.mkdir(work)
+            rules = self.rules(8, avoid=(work,))
+            made = contain.form(contain.Call(Folders(work, (Grant(work, 'trusted'),)), os.path.join(temp, 'home'),
+                                             network=True, rules=rules), Facts(snap=False))
+            self.assertEqual(made.front[-10:], ('--', self.PYTHON, '-I', '-S', '-c', contain.LAUNCHER,
+                                                '3:22,53,80,443', '--', '/bin/sh', '-c'))
+            self.assertEqual(made.where, contain.network_where(rules))
+            off = contain.form(contain.Call(Folders(work, (Grant(work, 'trusted'),)), os.path.join(temp, 'home'),
+                                            rules=rules), Facts(snap=False))
+            self.assertEqual(off.where, contain.NO_NETWORK)
+            self.assertNotIn(contain.LAUNCHER, off.front)
+
+    def test_the_launcher_is_plain_and_imports_four_modules(self):
+        compile(contain.LAUNCHER, '<launcher>', 'exec')
+        imported = [line for line in contain.LAUNCHER.splitlines() if 'import' in line]
+        self.assertEqual(imported, ['import ctypes, os, struct, sys'])
+        self.assertIn(contain.LAUNCHER_MARK, contain.LAUNCHER)
+        self.assertIn('os._exit(125)', contain.LAUNCHER)
+        self.assertEqual(contain.LAUNCHER_FAILED, 125)
+        self.assertTrue(contain.failed_closed(125, contain.LAUNCHER_MARK + ', so the command was not run: x\n'))
+        self.assertFalse(contain.failed_closed(125, 'something else\n'))
+        self.assertFalse(contain.failed_closed(1, contain.LAUNCHER_MARK))
 
 
 class CheckTests(unittest.TestCase):

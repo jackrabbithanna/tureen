@@ -34,6 +34,13 @@ section); `ToolResult.facts` keeps `where`, `contained`, `network`, `exitCode`, 
 `runner.limit` of the run's settings and the call's `timeout`; its environment the runner's (`runner.environment`)
 with the folder's own values, a secret one read from the keyring and replaced in the output.
 
+**The network rules** (WP-192): contained, with the folder's network on, the command runs under the Landlock rules
+`contain.network_rules` gives from the kernel's ABI the daemon found (`Check.landlock`), the run's
+`agent.network_ports` and an interpreter outside the run's folders, the home folder and Tureen's own. The question's
+words and its fact `where` say what they hold (`contain.local_services`, `contain.network_where`), and so does the
+result's `where`, naming once the ports it may connect to. Where they could not be put on, the launcher ran nothing
+(`contain.failed_closed`), and the result, an error of code `NO_RULES`, says so.
+
 **Files that may hold secrets** (WP-191): contained, those the profile covers (`contain.prepared`, the run's
 `agent.guarded_files` beside Tureen's patterns, each granted folder's own switch) are counted in the question (a note
 of kind `info`, from a walk made for the question alone, left out where the walk is refused) and in the result: the
@@ -62,7 +69,7 @@ from gettext import gettext as _, ngettext
 from typing import Any, Callable, Iterable, Optional
 
 from ..cli.output import clean
-from ..settings_registry import HIDE_HOME
+from ..settings_registry import HIDE_HOME, NETWORK_PORTS
 from . import commands, contain, paths, runner
 from . import git as git_tool
 from . import os as reading
@@ -80,6 +87,8 @@ NOT_STOPPABLE = ('It was not contained: a command outside the sandbox may not be
                  'starts can outlive it.')
 # How many of the files and folders covered for holding secrets the model is told by name (WP-191).
 COVERED_NAMED = 5
+# A result's code where the network rules could not be put on and nothing ran (WP-192).
+NO_RULES = 'no_network_rules'
 
 
 def _working(ctx: ToolContext) -> tuple:
@@ -216,8 +225,9 @@ class Shell(Tool):
         if risk.command is None:
             return None
         if risk.contained:
-            where = contain.NETWORK if risk.network else contain.NO_NETWORK
-            words: list = [_('It would run in a sandbox with the network on.') + ' ' + contain.local_services()
+            rules = self._rules(ctx) if risk.network else contain.Rules()
+            where = contain.network_where(rules) if risk.network else contain.NO_NETWORK
+            words: list = [_('It would run in a sandbox with the network on.') + ' ' + contain.local_services(rules)
                            if risk.network else note(WHERE, _('It would run in a sandbox with no network.'))]
             count = self._covered(ctx, risk)
             if count:
@@ -273,7 +283,17 @@ class Shell(Tool):
     def _call(self, ctx: ToolContext, risk: Risk, folders: paths.Folders, working: str,
               row: Optional[dict]) -> contain.Call:
         return contain.Call(folders, paths.home_folder(), working, risk.network, self._hides_home(ctx.profile),
-                            tuple(row['binds']) if row is not None else (), tuple(reading._added(ctx)))
+                            tuple(row['binds']) if row is not None else (), tuple(reading._added(ctx)),
+                            self._rules(ctx) if risk.network else contain.Rules())
+
+    def _rules(self, ctx: ToolContext) -> contain.Rules:
+        """The Landlock rules a contained command with the network on runs under (see the module)."""
+        mode = self._mode()
+        abi = getattr(mode, 'landlock', 0) if getattr(mode, 'mode', None) == contain.CONTAINED else 0
+        folders = ctx.folders if ctx.folders is not None else paths.Folders()
+        avoid = (*(grant.path for grant in folders.granted), paths.home_folder(), *folders.own)
+        return contain.network_rules(abi if isinstance(abi, int) else 0, (ctx.settings or {}).get(NETWORK_PORTS),
+                                     avoid)
 
     def _host_name(self, host_id: str) -> str:
         try:
@@ -313,9 +333,12 @@ class Shell(Tool):
             return ToolResult(error=f'The working folder {clean(working)} is no longer granted, so the command was '
                                     'not run.')
         found = contain.Scan()
+        rules = contain.Rules()
         if contained:
             try:
-                form, found = contain.prepared(self._call(ctx, risk, folders, working, row), cancel=cancel)
+                call = self._call(ctx, risk, folders, working, row)
+                rules = call.rules if call.network else rules
+                form, found = contain.prepared(call, cancel=cancel)
             except contain.Refused as exc:
                 return ToolResult(error=str(exc), code='uncontainable')
         else:
@@ -333,6 +356,8 @@ class Shell(Tool):
                              started=watch.take if watch is not None else None)
         except runner.NotRun as exc:
             return ToolResult(error=str(exc), code=exc.reason)
+        if rules.active and contain.failed_closed(ran.code, ran.tail):
+            return _unguarded(ran, risk.network)
         held, notes = self._checked(watch, cancel)
         return _result(ran, contained, risk.network, held, notes, found, working)
 
@@ -374,6 +399,18 @@ def covered_words(found: contain.Scan, working: str) -> str:
             f'such a file, after asking the user. Hidden: {shown}{more}.')
 
 
+def _unguarded(ran: runner.Ran, network: bool) -> ToolResult:
+    """The result of a command the launcher did not run, its network rules not put on (see the module)."""
+    line = ran.tail.strip().splitlines()[0]
+    said = line.partition('was not run: ')[2] or line
+    facts = {'where': ran.where, 'contained': True, 'network': network, 'exitCode': None, 'signal': None,
+             'timedOut': False, 'cancelled': False, 'stoppable': True, 'left': [], 'seconds': round(ran.seconds, 3),
+             'outputBytes': 0, 'gitFound': [], 'covered': 0}
+    return ToolResult(error='The network rules (Landlock) could not be put on in the sandbox, so the command was not '
+                            f'run: {said}. Nothing of it ran; running it again will likely fail the same way.',
+                      code=NO_RULES, facts=facts)
+
+
 def _result(ran: runner.Ran, contained: bool, network: bool, found: Optional[list] = None,
             notes: Iterable[str] = (), covered: contain.Scan = contain.Scan(), working: str = '/') -> ToolResult:
     """The call's result from how the command went (see the module), what the check after it found, and what was
@@ -406,5 +443,5 @@ def shell_tools(containment: Optional[Callable[[], Any]] = None, folders: Any = 
     return [Shell(containment, folders, settings, secrets, hosts, submit)]
 
 
-__all__ = ['COVERED_NAMED', 'NOT_STOPPABLE', 'OUTSIDE', 'PROTECTED', 'SECRET', 'SOURCE', 'Shell', 'UNSURE',
+__all__ = ['COVERED_NAMED', 'NOT_STOPPABLE', 'NO_RULES', 'OUTSIDE', 'PROTECTED', 'SECRET', 'SOURCE', 'Shell', 'UNSURE',
            'covered_words', 'shell_tools']

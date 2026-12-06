@@ -30,7 +30,7 @@ from src.chat_run import ChatKind
 from src.engine import reaper
 from src.engine import records as rec
 from src.settings_descriptors import SettingRefused
-from src.settings_registry import COMMAND_SECONDS, HIDE_HOME, SECRET_PATTERNS
+from src.settings_registry import COMMAND_SECONDS, HIDE_HOME, NETWORK_PORTS, SECRET_PATTERNS
 from src.tools import contain, os_shell, paths, runner
 from src.tools import os as os_tools
 from test_contain_real import TEMPORARY, _why_not
@@ -85,7 +85,8 @@ class ShellCase(OsCase):
         sandbox's, and what was covered is `covers`."""
         def form(made, system=None, cancel=None, budget=contain.MOST_BINDS):
             self.forms.append(made)
-            return (runner.Form(('/bin/sh', '-c'), contain.NETWORK if made.network else contain.NO_NETWORK),
+            return (runner.Form(('/bin/sh', '-c'),
+                                contain.network_where(made.rules) if made.network else contain.NO_NETWORK),
                     self.covers)
         return patch.object(contain, 'prepared', side_effect=form)
 
@@ -172,6 +173,70 @@ class ContainedTests(ShellCase):
         with self.faked():
             listed, = self.ran(shell('ls'))
         self.assertEqual((listed.metadata.get('allowedBy'), listed.metadata['facts']['network']), ('unasked', True))
+
+    def test_with_the_network_on_the_landlock_rules_reach_the_form_the_result_and_the_question(self):
+        """WP-192: the run's `agent.network_ports` and the ABI the daemon found give the rules; the result names the
+        ports once, the question says what holds in the engine's sentence; with the ABI low, the old words."""
+        self.network()
+        self.script()
+        self.db.settings.set(NETWORK_PORTS, [8443, 443])
+        for abi, scoped, ports in ((8, True, (443, 8443)), (6, True, (443, 8443)), (5, False, (443, 8443)),
+                                   (4, False, (443, 8443)), (3, False, None), (0, False, None)):
+            with self.subTest(abi=abi):
+                self.mode(contain.Check(contain.CONTAINED, landlock=abi))
+                self.forms.clear()
+                with self.faked():
+                    found = self.typed('echo hi')
+                made, = self.forms
+                self.assertEqual((made.rules.scoped, made.rules.ports, made.rules.active), (scoped, ports, abi >= 4))
+                where = contain.network_where(made.rules)
+                self.assertIn(f'It ran {where}, in {self.work}', found.content)
+                self.assertEqual(found.metadata['facts']['where'], where)
+                if abi >= 4:
+                    self.assertEqual(found.content.count('443, 8443'), 1)
+                    self.assertIn('(to any other it fails with "Permission denied")', found.content)
+                else:
+                    self.assertEqual(where, contain.NETWORK)
+                with self.faked():
+                    task_id, (item,) = self.asking(shell('./say.sh hi'))
+                    facts = ours(item)
+                    self.assertEqual(facts['where'], where)
+                    self.assertIn(contain.local_services(made.rules), item['message'])
+                    self.assertEqual(facts['notes'][0]['text'], 'It would run in a sandbox with the network on. '
+                                                               + contain.local_services(made.rules))
+                    self.refused_all(task_id, 1)
+                if abi >= 6:
+                    self.assertIn('on TCP ports 443, 8443 only, and cannot reach this computer’s abstract sockets',
+                                  item['message'])
+                elif abi >= 4:
+                    self.assertIn('so are this computer’s abstract sockets', item['message'])
+                else:
+                    self.assertIn(contain.local_services(), item['message'])
+        # The network off: no rules, whatever the ABI.
+        self.network(False)
+        self.forms.clear()
+        with self.faked():
+            self.typed('echo hi')
+        made, = self.forms
+        self.assertEqual(made.rules, contain.Rules())
+
+    def test_where_the_rules_cannot_be_put_on_the_result_says_nothing_ran(self):
+        self.network()
+        self.mode(contain.Check(contain.CONTAINED, landlock=8))
+        marker = os.path.join(self.work, 'ran')
+        line = contain.LAUNCHER_MARK + ', so the command was not run: [Errno 22] landlock_add_rule: Invalid argument'
+        with self.faked():
+            found = self.typed(f'echo {shlex.quote(line)}; exit {contain.LAUNCHER_FAILED}')
+        self.assertEqual((found.ending, found.metadata.get('code')), ('error', os_shell.NO_RULES), found.content)
+        self.assertEqual(found.content, 'The network rules (Landlock) could not be put on in the sandbox, so the '
+                                        'command was not run: [Errno 22] landlock_add_rule: Invalid argument. Nothing '
+                                        'of it ran; running it again will likely fail the same way.')
+        self.assertFalse(os.path.lexists(marker))
+        # With no rules in force, an exit 125 is the command's own.
+        self.mode(contain.Check(contain.CONTAINED, landlock=3))
+        with self.faked():
+            found = self.typed(f'echo {shlex.quote(line)}; exit {contain.LAUNCHER_FAILED}')
+        self.assertEqual(found.metadata.get('code'), 'exit')
 
     def test_what_was_covered_is_told_to_the_model_by_name_and_counted_in_the_facts(self):
         """WP-191: the faked form says what its walk covered; the result says how many, that opening one fails, that

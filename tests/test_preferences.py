@@ -373,7 +373,8 @@ class SettingRowTests(unittest.TestCase):
         self.storage.submit(self.settings.clear, 't.text')
         pump_until(lambda: text.row.get_text() == 'hello' and not text.reset.get_visible())
         self.dialog.force_close()
-        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers - 1)
+        # The dialog's and the Folders page's folder list's (which follows `agent.network_ports`, WP-192).
+        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers - 2)
         self.storage.submit(self.settings.set, 't.text', 'after', set_by='command')
         self.settle()
         self.assertEqual(text.row.get_text(), 'hello')
@@ -478,8 +479,9 @@ class PreferencesWindowTests(unittest.TestCase):
         self.window.lookup_action('preferences').activate(None)
         self.assertEqual(self.window.get_dialogs().get_n_items(), 1)
         self.assertIs(self.window.preferences, dialog)
-        # The dialog's, the MCP clients page's tool switches' and HTTP's, and the Folders page's mode.
-        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 4)
+        # The dialog's, the MCP clients page's tool switches' and HTTP's, and the Folders page's mode and folder list
+        # (which reads the folders again when `agent.network_ports` changes, WP-192).
+        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 5)
         # What the app reads: the General page with the default host, and the Tools page with the built-in roles'
         # models and the policy.
         roles = next(row for row in dialog.column_rows if isinstance(row, RolesList))
@@ -506,7 +508,7 @@ class PreferencesWindowTests(unittest.TestCase):
                                           # The Folders page: where commands run, not known with no daemon, the
                                           # settings of commands, Add Folder, and the files that hold secrets.
                                           'Not Known Yet', 'Contain commands', 'Hide the home folder from commands',
-                                          'Time for a command (seconds)', 'Longest time for a command (seconds)',
+                                          'Ports commands may connect to', 'Time for a command (seconds)', 'Longest time for a command (seconds)',
                                           'Add Folder…', 'Files that hold secrets'])
         self.assertEqual(groups(dialog), [*TOOLS_GROUPS, *MCP_GROUPS, *SERVERS_GROUPS, *FOLDERS_GROUPS])
         page = dialog.get_visible_page()
@@ -717,8 +719,9 @@ class ToolsPageTests(PageCase):
                          + [settings_registry.MCP_HTTP, settings_registry.MCP_HTTP_PORT]
                          + [settings_registry.MCP_START_SECONDS, settings_registry.MCP_CALL_SECONDS,
                             settings_registry.MCP_IDLE_SECONDS]
-                         + [settings_registry.CONTAIN, settings_registry.HIDE_HOME, settings_registry.COMMAND_SECONDS,
-                            settings_registry.COMMAND_SECONDS_MAX, settings_registry.SECRET_PATTERNS])
+                         + [settings_registry.CONTAIN, settings_registry.HIDE_HOME, settings_registry.NETWORK_PORTS,
+                            settings_registry.COMMAND_SECONDS, settings_registry.COMMAND_SECONDS_MAX,
+                            settings_registry.SECRET_PATTERNS])
         self.assertNotIn('default_model', self.dialog.setting_rows)
         self.assertNotIn('approval.remember', self.settings.registry)  # removed: an answer says how long it holds
         self.assertEqual(groups(self.dialog), [*TOOLS_GROUPS, *MCP_GROUPS, *SERVERS_GROUPS, *FOLDERS_GROUPS])

@@ -1525,6 +1525,13 @@ msgstr "{key} doit être une liste de noms, sans doublon."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
+msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
+msgstr[0] "{key} doit être une liste d’au plus {most} nombre entier de {minimum} à {maximum}, sans doublon."
+msgstr[1] "{key} doit être une liste d’au plus {most} nombres entiers de {minimum} à {maximum}, sans doublon."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} doit être un nombre."
 
@@ -1711,6 +1718,14 @@ msgstr "Cacher le dossier personnel aux commandes"
 #: src/settings_registry.py
 msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
 msgstr "Les commandes du bac à sable voient un dossier personnel vide, à part les dossiers remontés pour les outils d’un projet. Désactivé, elles peuvent tout y lire sauf les dossiers de Tureen, y compris les clés et mots de passe qui y sont gardés, et dans un dossier où le réseau est activé elles peuvent les envoyer au dehors."
+
+#: src/settings_registry.py
+msgid "Ports commands may connect to"
+msgstr "Ports auxquels les commandes peuvent se connecter"
+
+#: src/settings_registry.py
+msgid "In a folder with the network on, the only TCP ports a command in the sandbox may connect to, on any computer, this one included, where the kernel can hold it to them. Separate them with commas. Empty, it may connect to any port, so every service on this computer can be reached."
+msgstr "Dans un dossier où le réseau est activé, les seuls ports TCP auxquels une commande dans le bac à sable peut se connecter, sur n’importe quel ordinateur, celui-ci compris, là où le noyau peut l’y limiter. Séparez-les par des virgules. Si la liste est vide, elle peut se connecter à n’importe quel port, et tout service de cet ordinateur est alors accessible."
 
 #: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
@@ -8224,6 +8239,40 @@ msgstr "Une telle commande peut lire tous les fichiers que vous pouvez lire, y c
 #: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "Avec le réseau activé, les commandes de ce dossier peuvent aussi atteindre les services de cet ordinateur et du réseau local, dont un serveur de modèles."
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot narrow what commands reach over the network: that needs Landlock ABI 4 or later."
+msgstr "Le noyau de cet ordinateur ne peut pas limiter ce que les commandes atteignent par le réseau : il faut Landlock ABI 4 ou ultérieure."
+
+#: src/tools/contain.py
+msgid "The list of ports is empty, and this computer’s kernel cannot keep commands from its abstract sockets (that needs Landlock ABI 6 or later), so nothing narrows what they reach over the network."
+msgstr "La liste des ports est vide, et le noyau de cet ordinateur ne peut pas tenir les commandes à l’écart de ses sockets abstraits (il faut Landlock ABI 6 ou ultérieure) : rien ne limite donc ce qu’elles atteignent par le réseau."
+
+#: src/tools/contain.py
+msgid "No Python of the system was found outside the run’s folders and the home folder to put the network rules on with, so nothing narrows what commands reach over the network."
+msgstr "Aucun Python du système n’a été trouvé hors des dossiers de l’exécution et du dossier personnel pour appliquer les règles réseau : rien ne limite donc ce que les commandes atteignent par le réseau."
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot keep commands from its abstract sockets: that needs Landlock ABI 6 or later."
+msgstr "Le noyau de cet ordinateur ne peut pas tenir les commandes à l’écart de ses sockets abstraits : il faut Landlock ABI 6 ou ultérieure."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them, but not this computer’s abstract sockets."
+msgstr "Avec le réseau activé, les commandes de ce dossier peuvent aussi atteindre les services de cet ordinateur et du réseau local, dont un serveur de modèles, mais pas les sockets abstraits de cet ordinateur."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only, and cannot reach this computer’s abstract sockets; a local service on that port is reachable, and so is anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only, and cannot reach this computer’s abstract sockets; a local service on one of those ports is reachable, and so is anything over UDP."
+msgstr[0] "Avec le réseau activé, une commande de ce dossier peut se connecter à n’importe quel ordinateur, celui-ci compris, sur le port TCP {ports} uniquement, et ne peut pas atteindre les sockets abstraits de cet ordinateur ; un service local sur ce port est accessible, de même que tout ce qui passe par UDP."
+msgstr[1] "Avec le réseau activé, une commande de ce dossier peut se connecter à n’importe quel ordinateur, celui-ci compris, sur les ports TCP {ports} uniquement, et ne peut pas atteindre les sockets abstraits de cet ordinateur ; un service local sur l’un de ces ports est accessible, de même que tout ce qui passe par UDP."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only; a local service on that port is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only; a local service on one of those ports is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgstr[0] "Avec le réseau activé, une commande de ce dossier peut se connecter à n’importe quel ordinateur, celui-ci compris, sur le port TCP {ports} uniquement ; un service local sur ce port est accessible, de même que les sockets abstraits de cet ordinateur et tout ce qui passe par UDP."
+msgstr[1] "Avec le réseau activé, une commande de ce dossier peut se connecter à n’importe quel ordinateur, celui-ci compris, sur les ports TCP {ports} uniquement ; un service local sur l’un de ces ports est accessible, de même que les sockets abstraits de cet ordinateur et tout ce qui passe par UDP."
 
 #: src/tools/contain.py
 #, python-brace-format

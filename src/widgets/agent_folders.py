@@ -23,7 +23,8 @@ calls (`folders/...`, `rules/...`) on a worker; the window holds no store and bu
   words of `folders/list`'s `containment` in every mode, read again when `agent.contain` or `agent.hide_home` changes;
   the list of granted folders, each opened as a subpage with its trust level (raised to Write Without Asking only after
   a question), its network switch (turned on only after a warning whose last sentence is the engine's,
-  `networkSentence`, and only once the call succeeded), its switch that lets commands read the files that may hold
+  `networkSentence`, which says what the Landlock rules hold, read again when `agent.network_ports` changes, and only
+  once the call succeeded), its switch that lets commands read the files that may hold
   secrets, which the sandbox otherwise covers (`showSecrets`, WP-191: turned on only after a question that says what
   they then read and where it goes, and off at once), its variables (a secret one typed into a password entry, kept
   in the keyring and never shown again, only said to be kept and replaceable), the bind-backs Tureen suggests and the
@@ -47,7 +48,7 @@ from gi.repository import Adw, GLib, GObject, Gtk
 
 from ..engine.errors import EngineError
 from ..settings_descriptors import reach_words
-from ..settings_registry import CONTAIN, HIDE_HOME
+from ..settings_registry import CONTAIN, HIDE_HOME, NETWORK_PORTS
 from .timeline import visible, visible_line
 
 log = logging.getLogger(__name__)
@@ -650,7 +651,8 @@ class FolderMode:
 
 class AgentFolders:
     """The granted folders on the Folders page (see the module): a row for each, which opens its editor, and Add
-    Folder. Read as it is made, as it is shown, and for each notice of the folders."""
+    Folder. Read as it is made, as it is shown, for each notice of the folders, and when `agent.network_ports`
+    changes, which changes what the engine says of a folder's network (`networkSentence`)."""
 
     def __init__(self, context) -> None:
         self.context, self.engine, self.directory = context, context.engine, context.directory
@@ -675,6 +677,8 @@ class AgentFolders:
         self.row.append(self.warning)
         self.row.connect('map', lambda *_args: self.refresh())
         self._disconnect = self.directory.connect('folders', self.refresh)
+        self._disconnect_settings = self.directory.connect(
+            'settings', lambda keys: self.refresh() if NETWORK_PORTS in (keys or ()) else None)
         self.refresh()
 
     @property
@@ -769,6 +773,7 @@ class AgentFolders:
             return
         self.closed = True
         self._disconnect()
+        self._disconnect_settings()
         self.granting.close()
         if self.editor is not None:
             self.editor.close()

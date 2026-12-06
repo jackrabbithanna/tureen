@@ -32,7 +32,8 @@ from src.app_context import AppContext
 from src.engine.errors import FolderRefusedError
 from src.preferences import CommandRulesList, PreferencesDialog
 from src.settings_descriptors import reach_words
-from src.settings_registry import COMMAND_SECONDS, COMMAND_SECONDS_MAX, CONTAIN, HIDE_HOME, SECRET_PATTERNS
+from src.settings_registry import (COMMAND_SECONDS, COMMAND_SECONDS_MAX, CONTAIN, HIDE_HOME, NETWORK_PORTS,
+                                   SECRET_PATTERNS)
 from src.tools import contain
 from src.widgets import agent_folders
 from src.widgets.agent_folders import AgentFolders, FolderEditor, FolderMode
@@ -413,6 +414,34 @@ class EditorTests(FoldersPageCase):
         pump_until(lambda: not self.stored(folder['id'])['network'] and not editor.busy, timeout=WAIT)
         self.assertIsNone(editor.question)
 
+    def test_the_network_question_says_what_the_landlock_rules_hold_and_follows_the_ports(self):
+        """WP-192: with commands contained on a kernel of ABI 8, the engine's sentence names the ports and the
+        abstract sockets; the page reads the folders again when `agent.network_ports` changes, and shows the new one."""
+        self.engine.containment = contain.Check(contain.CONTAINED, landlock=8)
+        folder = self.granted(self.work, network=True)
+        self.page.refresh()
+        editor = self.editor(folder)
+        sentence = self.stored(folder['id'])['networkSentence']
+        self.assertIn('on TCP ports 22, 53, 80, 443 only, and cannot reach this computer’s abstract sockets',
+                      sentence)
+        pump_until(lambda: editor.network.get_subtitle().endswith('\n' + sentence), timeout=WAIT)
+        self.engine.set_setting({'key': NETWORK_PORTS, 'value': [443]})
+        pump_until(lambda: 'on TCP port 443 only' in editor.network.get_subtitle(), timeout=WAIT)
+        self.assertEqual(editor.network.get_subtitle(), agent_folders.network_words(self.stored(folder['id'])))
+        found = self.engine.list_folders()['containment']['network']
+        self.assertEqual(found, {'scoped': True, 'ports': [443], 'why': None})
+        # Turned off and on again, the question's last sentence is the engine's, as sent.
+        editor.network.set_active(False)
+        pump_until(lambda: not self.stored(folder['id'])['network'] and not editor.busy, timeout=WAIT)
+        editor.network.set_active(True)
+        pump_until(lambda: editor.question is not None, timeout=WAIT)
+        self.assertTrue(editor.question.get_body().endswith('\n' + self.stored(folder['id'])['networkSentence']))
+        editor.question.emit('response', 'cancel')
+        pump_until(lambda: editor.question is None and editor.network.get_sensitive(), timeout=WAIT)
+        # A kernel with no network rules: today's sentence.
+        self.engine.containment = contain.Check(contain.CONTAINED, landlock=3)
+        self.assertEqual(self.stored(folder['id'])['networkSentence'], contain.local_services())
+
     def test_commands_are_let_read_secret_files_after_a_question_and_stopped_at_once(self):
         """WP-191: the switch is off as a folder is granted; turning it on asks first (Cancel the default), the
         switch showing what is stored and insensitive meanwhile; turning it off acts at once."""
@@ -663,7 +692,7 @@ class PageRowsTests(FoldersPageCase):
     def test_each_setting_of_the_page_writes_what_its_reader_reads(self):
         rows = self.dialog.setting_rows
         self.assertEqual([key for key in rows if key.startswith('agent.') and key != 'agent.max_output_tokens'],
-                         [CONTAIN, HIDE_HOME, COMMAND_SECONDS, COMMAND_SECONDS_MAX, SECRET_PATTERNS])
+                         [CONTAIN, HIDE_HOME, NETWORK_PORTS, COMMAND_SECONDS, COMMAND_SECONDS_MAX, SECRET_PATTERNS])
         # Turned off only after a question, Cancel its default; cancelled, the row shows the value stored.
         for key, heading in ((CONTAIN, 'Stop Containing Commands?'), (HIDE_HOME, 'Show Your Home Folder to Commands?')):
             with self.subTest(key=key):
@@ -699,6 +728,27 @@ class PageRowsTests(FoldersPageCase):
         guarded.emit('apply')
         pump_until(lambda: self.stored_setting(SECRET_PATTERNS) == {'': ['*.secret', 'private/*']}
                    and guarded.get_text() == '*.secret, private/*', timeout=WAIT)
+        # The ports (WP-192): typed with commas, written deduplicated and sorted, as the shell tool reads them.
+        ports = rows[NETWORK_PORTS]
+        pump_until(lambda: ports.loaded and ports.row.get_text() == '22, 53, 80, 443', timeout=WAIT)
+        self.assertIn('Empty, it may connect to any port, so every service on this computer can be reached',
+                      ports.row.get_tooltip_text())
+        ports.row.set_text('8443, 22, 443, 22')
+        ports.row.emit('apply')
+        pump_until(lambda: self.stored_setting(NETWORK_PORTS) == {'': [22, 443, 8443]}
+                   and ports.row.get_text() == '22, 443, 8443', timeout=WAIT)
+        for typed in ('22, http', '70000', '0', ', '.join(str(port) for port in range(1, 66))):
+            with self.subTest(typed=typed):
+                ports.row.set_text(typed)
+                ports.row.emit('apply')
+                pump_until(lambda: ports.error is not None, timeout=WAIT)
+                self.assertIn('at most 64 whole numbers from 1 to 65535', ports.error)
+                self.assertEqual(self.stored_setting(NETWORK_PORTS), {'': [22, 443, 8443]})
+        ports.row.set_text('')
+        ports.row.emit('apply')
+        pump_until(lambda: self.stored_setting(NETWORK_PORTS) == {'': []} and ports.error is None, timeout=WAIT)
+        self.assertEqual(contain.allowed_ports(self.engine.get_settings({'keys': [NETWORK_PORTS]})['values']
+                                               [NETWORK_PORTS]['value']), ())
 
     def test_the_command_rules_of_the_window_s_profile_are_listed_and_removed(self):
         rules = next(row for row in self.dialog.column_rows if isinstance(row, CommandRulesList))

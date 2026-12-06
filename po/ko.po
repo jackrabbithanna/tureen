@@ -1411,6 +1411,12 @@ msgstr "{key}은(는) 이름 목록이어야 하며 중복이 없어야 합니�
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
+msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
+msgstr[0] "{key}은(는) {minimum}부터 {maximum}까지의 정수를 최대 {most}개 담은 목록이어야 하며 중복이 없어야 합니다."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key}은(는) 숫자여야 합니다."
 
@@ -1597,6 +1603,14 @@ msgstr "명령에서 홈 폴더 숨기기"
 #: src/settings_registry.py
 msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
 msgstr "샌드박스 안의 명령에는 프로젝트 도구를 위해 다시 바인드한 폴더를 빼고 빈 홈 폴더가 보입니다. 끄면 Tureen 자체 폴더를 빼고 그곳에 보관된 키와 비밀번호까지 모두 읽을 수 있고, 네트워크가 켜진 폴더에서는 그것을 밖으로 보낼 수 있습니다."
+
+#: src/settings_registry.py
+msgid "Ports commands may connect to"
+msgstr "명령이 연결할 수 있는 포트"
+
+#: src/settings_registry.py
+msgid "In a folder with the network on, the only TCP ports a command in the sandbox may connect to, on any computer, this one included, where the kernel can hold it to them. Separate them with commas. Empty, it may connect to any port, so every service on this computer can be reached."
+msgstr "네트워크가 켜진 폴더에서 샌드박스 안의 명령이 연결할 수 있는 유일한 TCP 포트입니다. 이 컴퓨터를 포함한 모든 컴퓨터에 대해, 커널이 명령을 이 포트들로 제한할 수 있는 곳에서 적용됩니다. 쉼표로 구분하세요. 비워 두면 어떤 포트에도 연결할 수 있으므로 이 컴퓨터의 모든 서비스에 닿을 수 있습니다."
 
 #: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
@@ -7985,6 +7999,38 @@ msgstr "이런 명령은 비밀을 담고 있을 수 있는 파일을 포함해 
 #: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "네트워크가 켜져 있으면 이 폴더의 명령은 이 컴퓨터와 로컬 네트워크의 서비스(모델 서버 포함)에도 닿을 수 있습니다."
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot narrow what commands reach over the network: that needs Landlock ABI 4 or later."
+msgstr "이 컴퓨터의 커널은 명령이 네트워크로 닿는 곳을 좁힐 수 없습니다. 그러려면 Landlock ABI 4 이상이 필요합니다."
+
+#: src/tools/contain.py
+msgid "The list of ports is empty, and this computer’s kernel cannot keep commands from its abstract sockets (that needs Landlock ABI 6 or later), so nothing narrows what they reach over the network."
+msgstr "포트 목록이 비어 있고, 이 컴퓨터의 커널은 명령이 추상 소켓에 닿지 못하게 할 수 없습니다(그러려면 Landlock ABI 6 이상이 필요합니다). 그래서 명령이 네트워크로 닿는 곳을 좁히는 것이 없습니다."
+
+#: src/tools/contain.py
+msgid "No Python of the system was found outside the run’s folders and the home folder to put the network rules on with, so nothing narrows what commands reach over the network."
+msgstr "실행의 폴더와 홈 폴더 밖에서 네트워크 규칙을 적용할 시스템의 Python을 찾지 못했습니다. 그래서 명령이 네트워크로 닿는 곳을 좁히는 것이 없습니다."
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot keep commands from its abstract sockets: that needs Landlock ABI 6 or later."
+msgstr "이 컴퓨터의 커널은 명령이 추상 소켓에 닿지 못하게 할 수 없습니다. 그러려면 Landlock ABI 6 이상이 필요합니다."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them, but not this computer’s abstract sockets."
+msgstr "네트워크가 켜져 있으면 이 폴더의 명령은 이 컴퓨터와 로컬 네트워크의 서비스(모델 서버 포함)에도 닿을 수 있지만, 이 컴퓨터의 추상 소켓에는 닿을 수 없습니다."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only, and cannot reach this computer’s abstract sockets; a local service on that port is reachable, and so is anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only, and cannot reach this computer’s abstract sockets; a local service on one of those ports is reachable, and so is anything over UDP."
+msgstr[0] "네트워크가 켜져 있으면 이 폴더의 명령은 이 컴퓨터를 포함한 어떤 컴퓨터에도 TCP 포트 {ports}로만 연결할 수 있고, 이 컴퓨터의 추상 소켓에는 닿을 수 없습니다. 그 포트의 로컬 서비스에는 닿을 수 있으며 UDP를 통한 것도 마찬가지입니다."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only; a local service on that port is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only; a local service on one of those ports is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgstr[0] "네트워크가 켜져 있으면 이 폴더의 명령은 이 컴퓨터를 포함한 어떤 컴퓨터에도 TCP 포트 {ports}로만 연결할 수 있습니다. 그 포트의 로컬 서비스에는 닿을 수 있으며, 이 컴퓨터의 추상 소켓과 UDP를 통한 것도 마찬가지입니다."
 
 #: src/tools/contain.py
 #, python-brace-format

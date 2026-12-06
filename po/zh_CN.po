@@ -1407,6 +1407,12 @@ msgstr "{key} 必须是名称列表，且不能重复。"
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
+msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
+msgstr[0] "{key} 必须是最多 {most} 个从 {minimum} 到 {maximum} 的整数组成的列表，且不能重复。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} 必须是数字。"
 
@@ -1593,6 +1599,14 @@ msgstr "对命令隐藏主文件夹"
 #: src/settings_registry.py
 msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
 msgstr "沙盒中的命令看到的是空的主文件夹，为项目工具重新绑定的文件夹除外。关闭后，它们可以读取其中除 Tureen 自身文件夹以外的全部内容，包括保存在那里的密钥和密码；在开启网络的文件夹中还能把它们发送出去。"
+
+#: src/settings_registry.py
+msgid "Ports commands may connect to"
+msgstr "命令可以连接的端口"
+
+#: src/settings_registry.py
+msgid "In a folder with the network on, the only TCP ports a command in the sandbox may connect to, on any computer, this one included, where the kernel can hold it to them. Separate them with commas. Empty, it may connect to any port, so every service on this computer can be reached."
+msgstr "在开启网络的文件夹中，沙盒里的命令唯一可以连接的 TCP 端口，适用于任何计算机，包括本机，前提是内核能将它限制在这些端口上。用逗号分隔。留空时它可以连接任何端口，因此本机的每个服务都可以访问。"
 
 #: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
@@ -7970,6 +7984,38 @@ msgstr "这样的命令可以读取你能读取的每个文件，包括可能存
 #: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "网络开启时，此文件夹中的命令还可以访问本机和局域网上的服务，其中包括模型服务器。"
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot narrow what commands reach over the network: that needs Landlock ABI 4 or later."
+msgstr "本机内核无法限制命令通过网络能访问什么：这需要 Landlock ABI 4 或更高版本。"
+
+#: src/tools/contain.py
+msgid "The list of ports is empty, and this computer’s kernel cannot keep commands from its abstract sockets (that needs Landlock ABI 6 or later), so nothing narrows what they reach over the network."
+msgstr "端口列表为空，而本机内核无法阻止命令访问其抽象套接字（这需要 Landlock ABI 6 或更高版本），因此没有任何东西限制命令通过网络能访问什么。"
+
+#: src/tools/contain.py
+msgid "No Python of the system was found outside the run’s folders and the home folder to put the network rules on with, so nothing narrows what commands reach over the network."
+msgstr "在运行的文件夹和主文件夹之外没有找到可用于施加网络规则的系统 Python，因此没有任何东西限制命令通过网络能访问什么。"
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot keep commands from its abstract sockets: that needs Landlock ABI 6 or later."
+msgstr "本机内核无法阻止命令访问其抽象套接字：这需要 Landlock ABI 6 或更高版本。"
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them, but not this computer’s abstract sockets."
+msgstr "网络开启时，此文件夹中的命令还可以访问本机和局域网上的服务，其中包括模型服务器，但不能访问本机的抽象套接字。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only, and cannot reach this computer’s abstract sockets; a local service on that port is reachable, and so is anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only, and cannot reach this computer’s abstract sockets; a local service on one of those ports is reachable, and so is anything over UDP."
+msgstr[0] "网络开启时，此文件夹中的命令只能通过 TCP 端口 {ports} 连接任何计算机（包括本机），且不能访问本机的抽象套接字；这些端口上的本地服务可以访问，通过 UDP 的任何内容也可以。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only; a local service on that port is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only; a local service on one of those ports is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgstr[0] "网络开启时，此文件夹中的命令只能通过 TCP 端口 {ports} 连接任何计算机（包括本机）；这些端口上的本地服务可以访问，本机的抽象套接字和通过 UDP 的任何内容也可以。"
 
 #: src/tools/contain.py
 #, python-brace-format

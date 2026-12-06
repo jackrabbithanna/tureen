@@ -67,6 +67,13 @@ COMMAND_SECONDS_MAX = 'agent.command_seconds_max'
 # hidden all the same). Global only; Preferences shows them with the folders (WP-183).
 CONTAIN = 'agent.contain'
 HIDE_HOME = 'agent.hide_home'
+# The TCP ports a contained command whose folder's network is on may connect to (step 7, WP-192), where the kernel
+# has Landlock's network rules: what D15 measured, the lead's choice, which the user may change. Empty, no port rule
+# (abstract sockets are kept out all the same). Global only, read from a run's settings as each command starts
+# (`tools.contain.network_rules`); Preferences shows it with the folders.
+NETWORK_PORTS = 'agent.network_ports'
+DEFAULT_NETWORK_PORTS = (22, 53, 80, 443)
+MOST_NETWORK_PORTS = 64
 DESCRIPTORS = (
     DEFAULT_MODEL,
     Descriptor(NOTIFY_APPROVAL, 'switch', True,
@@ -135,6 +142,14 @@ DESCRIPTORS = (
                               'a project’s tools. Switched off, they can read it all but Tureen’s own folders, the '
                               'keys and passwords kept there included, and in a folder with the network on they '
                               'can send them out.'),
+               group=FOLDER_COMMANDS, shown=True),
+    Descriptor(NETWORK_PORTS, 'numbers', list(DEFAULT_NETWORK_PORTS), integer=True, minimum=1, maximum=65535,
+               most=MOST_NETWORK_PORTS,
+               label=lambda: _('Ports commands may connect to'),
+               help=lambda: _('In a folder with the network on, the only TCP ports a command in the sandbox may connect '
+                              'to, on any computer, this one included, where the kernel can hold it to them. Separate '
+                              'them with commas. Empty, it may connect to any port, so every service on this computer '
+                              'can be reached.'),
                group=FOLDER_COMMANDS, shown=True),
     Descriptor(SECRET_PATTERNS, 'names', [],
                label=lambda: _('Files that hold secrets'),

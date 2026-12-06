@@ -1412,6 +1412,12 @@ msgstr "{key} は名前のリストで、重複があってはいけません。
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
+msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
+msgstr[0] "{key} は {minimum} から {maximum} までの整数を最大 {most} 個並べたリストで、重複があってはいけません。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} は数値である必要があります。"
 
@@ -1598,6 +1604,14 @@ msgstr "コマンドからホームフォルダーを隠す"
 #: src/settings_registry.py
 msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
 msgstr "サンドボックス内のコマンドには、プロジェクトのツール用に戻してバインドしたフォルダーを除き、空のホームフォルダーが見えます。オフにすると、Tureen 自身のフォルダーを除いてすべて読めるようになり、そこに保存された鍵やパスワードも含まれます。ネットワークがオンのフォルダーではそれらを外部に送ることもできます。"
+
+#: src/settings_registry.py
+msgid "Ports commands may connect to"
+msgstr "コマンドが接続できるポート"
+
+#: src/settings_registry.py
+msgid "In a folder with the network on, the only TCP ports a command in the sandbox may connect to, on any computer, this one included, where the kernel can hold it to them. Separate them with commas. Empty, it may connect to any port, so every service on this computer can be reached."
+msgstr "ネットワークがオンのフォルダーで、サンドボックス内のコマンドが接続できる唯一の TCP ポートです。このコンピューターを含むどのコンピューターに対しても、カーネルがそれらに制限できる場合に適用されます。コンマで区切ってください。空にすると任意のポートに接続できるため、このコンピューターのすべてのサービスに届きます。"
 
 #: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
@@ -7984,6 +7998,38 @@ msgstr "そのようなコマンドは、秘密を含むかもしれないファ
 #: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "ネットワークがオンのとき、このフォルダーのコマンドはこのコンピューターとローカルネットワーク上のサービス（モデルサーバーを含む）にも届きます。"
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot narrow what commands reach over the network: that needs Landlock ABI 4 or later."
+msgstr "このコンピューターのカーネルは、コマンドがネットワーク越しに届く先を絞れません。それには Landlock ABI 4 以降が必要です。"
+
+#: src/tools/contain.py
+msgid "The list of ports is empty, and this computer’s kernel cannot keep commands from its abstract sockets (that needs Landlock ABI 6 or later), so nothing narrows what they reach over the network."
+msgstr "ポートのリストが空で、このコンピューターのカーネルはコマンドを抽象ソケットから遠ざけられません（それには Landlock ABI 6 以降が必要です）。そのため、ネットワーク越しに届く先を絞るものは何もありません。"
+
+#: src/tools/contain.py
+msgid "No Python of the system was found outside the run’s folders and the home folder to put the network rules on with, so nothing narrows what commands reach over the network."
+msgstr "実行のフォルダーとホームフォルダーの外に、ネットワークの規則を適用するためのシステムの Python が見つかりませんでした。そのため、コマンドがネットワーク越しに届く先を絞るものは何もありません。"
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot keep commands from its abstract sockets: that needs Landlock ABI 6 or later."
+msgstr "このコンピューターのカーネルはコマンドを抽象ソケットから遠ざけられません。それには Landlock ABI 6 以降が必要です。"
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them, but not this computer’s abstract sockets."
+msgstr "ネットワークがオンのとき、このフォルダーのコマンドはこのコンピューターとローカルネットワーク上のサービス（モデルサーバーを含む）にも届きますが、このコンピューターの抽象ソケットには届きません。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only, and cannot reach this computer’s abstract sockets; a local service on that port is reachable, and so is anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only, and cannot reach this computer’s abstract sockets; a local service on one of those ports is reachable, and so is anything over UDP."
+msgstr[0] "ネットワークがオンのとき、このフォルダーのコマンドはこのコンピューターを含むどのコンピューターにも TCP ポート {ports} でのみ接続でき、このコンピューターの抽象ソケットには届きません。それらのポートのローカルサービスには届き、UDP 経由のものにも届きます。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only; a local service on that port is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only; a local service on one of those ports is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgstr[0] "ネットワークがオンのとき、このフォルダーのコマンドはこのコンピューターを含むどのコンピューターにも TCP ポート {ports} でのみ接続できます。それらのポートのローカルサービスには届き、このコンピューターの抽象ソケットや UDP 経由のものにも届きます。"
 
 #: src/tools/contain.py
 #, python-brace-format

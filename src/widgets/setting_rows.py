@@ -8,7 +8,8 @@ writes another
 layer's value through them instead (`layer`: a session's own, which the session's panel keeps, `session_guards`), and
 has its reset button while that layer holds one. It writes the value for every profile with
 `settings/set` and `settings/clear` on its dialog's one ordered worker (`submit`), so they are stored in the order
-made: a switch or a choice at once, a text, a list of names (separated by commas) or a nullable number when applied, a
+made: a switch or a choice at once, a text, a list of names or of whole numbers (separated by commas, a list of
+numbers written sorted) or a nullable number when applied, a
 number in a spin row once its edit has settled. A value the descriptor or the store refuses, or a write that fails, is shown on the row, and the
 stored value stays as it was. Until its value has come the row cannot be changed; if it cannot be read, the row
 says so and can be. A value told while a spin row's edit has not settled leaves the edit as it is.
@@ -79,7 +80,7 @@ class SettingRow:
             row.set_digits(0 if descriptor.integer else 2)
             self._handler = row.connect('notify::value', self._spun)
         else:
-            # Text, names, and a number that may be emptied: written when applied, never as it is typed.
+            # Text, names, numbers, and a number that may be emptied: written when applied, never as it is typed.
             row = Adw.EntryRow(show_apply_button=True)
             if descriptor.kind == 'number':
                 row.set_input_purpose(Gtk.InputPurpose.NUMBER)
@@ -126,6 +127,11 @@ class SettingRow:
             return None if descriptor.nullable and not text else text
         if descriptor.kind == 'names':
             return list(dict.fromkeys(name.strip() for name in text.split(',') if name.strip()))
+        if descriptor.kind == 'numbers':
+            # A piece that is not a whole number is kept as written, for the descriptor to refuse with its message.
+            items = list(dict.fromkeys(int(piece) if piece.isascii() and piece.isdigit() else piece
+                                       for piece in (part.strip() for part in text.split(',')) if piece))
+            return sorted(items) if all(isinstance(item, int) for item in items) else items
         text = text.strip()
         if not text:
             return None
@@ -254,8 +260,8 @@ class SettingRow:
                 row.set_selected(self.descriptor.choices.index(value))
             elif isinstance(row, Adw.SpinRow):
                 row.set_value(value)
-            elif self.descriptor.kind == 'names':
-                row.set_text(', '.join(value or ()))
+            elif self.descriptor.kind in ('names', 'numbers'):
+                row.set_text(', '.join(str(item) for item in value or ()))
             else:
                 row.set_text('' if value is None else str(value))
         finally:

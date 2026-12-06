@@ -87,10 +87,25 @@ none of which holds credentials. `suggest` gives those whose marker is in a fold
 the user has not confirmed. A confirmed bind-back is a row of `agent_folder_binds` (`agent_folders`); a suggestion is
 none, made again each time it is asked for (WP-183 shows it and confirms it). Only confirmed ones reach the profile.
 
-**Landlock** (D15, decided on 2026-11-28): where the kernel has ABI `LANDLOCK_SOCKETS`, a folder with the network on
-was to reach the internet and not this computer's own services. The rules are not built (step 7, left open): the
-kernel's ABI is read (`System.landlock_abi`) and kept with the start-up check, and with the network on a command
-reaches services on this computer and on the local network whatever the ABI, as `local_services` says.
+**Landlock under bubblewrap with the network on** (WP-192, decided by the user on 2026-12-05, from D15): where a
+folder's network is on and the kernel's Landlock ABI (`System.landlock_abi`, read once with the start-up check and kept
+on it) has the rules, the command runs in a Landlock domain put on inside the sandbox, after bubblewrap's `--` and
+before `/bin/sh`, by `LAUNCHER`: a few lines of Python run by the system's own interpreter (`interpreter`) with `-I -S`
+(no site, no user site, no `PYTHON*` variable, no import from the working folder), which imports only `ctypes`, `os`,
+`struct` and `sys`, makes the ruleset, sets `no_new_privs` (bubblewrap has set it already; again is harmless),
+restricts itself, closes the ruleset and `exec`s the command, adding nothing to the environment and printing nothing.
+Its one argument, the spec, is made by Tureen from whole numbers alone (`Rules.spec`); the command follows `--`
+untouched. Any step that fails (no Landlock after all, a rule refused, the restriction refused, a spec it cannot read)
+prints one line beginning `LAUNCHER_MARK` and exits with `LAUNCHER_FAILED` without running the command: it never runs
+it unrestricted (`failed_closed`). The rules (`network_rules`): at ABI `LANDLOCK_SCOPED` and later, abstract Unix
+sockets made outside the domain cannot be connected to, and signals cannot reach a process outside it (the command's
+own children are inside it; bubblewrap's own process 1 is not); at ABI `LANDLOCK_NET` and later, a TCP connect may go
+only to the ports of `agent.network_ports` (none: no port rule), whatever the address. Binding a port is not held, so
+a command may listen, but it cannot connect to its own listener on a port not in the list. Nothing about files is
+handled (`handled_access_fs` 0: bubblewrap is the file boundary), UDP is not covered at these ABIs, so name lookup
+works and a local UDP service is reachable, and a local service on an allowed port is reachable. Below ABI 4, with no
+interpreter of the system to be had, or with nothing to put on (ABI 4 or 5 and no ports), nothing changes, and
+`local_services` says what holds. With the network off nothing is added: bubblewrap's own empty network holds.
 
 **The check** (`check`) runs the profile once, with a real folder and the command `true`, through `reaper.spawn`, for
 at most `CHECK_SECONDS`; a sandbox that outlasts it is ended by `reaper.end`, its one PID. It answers with the mode:
@@ -108,15 +123,16 @@ import os
 import re
 import shutil
 import stat
+import sys
 import tempfile
 import time
 from dataclasses import dataclass
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 from typing import Any, Iterable, NamedTuple, Optional
 
 from .. import flatpak
 from ..engine import reaper
-from ..settings_registry import HIDE_HOME
+from ..settings_registry import DEFAULT_NETWORK_PORTS, HIDE_HOME, MOST_NETWORK_PORTS
 from . import paths
 from .os import guarded as patterns
 from .runner import Form
@@ -145,11 +161,65 @@ WALK_ENTRIES = 200_000
 WALK_SECONDS = 10.0
 # The bytes of a `.git` file read for the folder it names.
 GITDIR_BYTES = 4096
-# The Landlock ABI that can refuse a Unix socket by path, and Landlock's call for its ABI (the same number on every
-# architecture), asked with `LANDLOCK_CREATE_RULESET_VERSION`.
-LANDLOCK_SOCKETS = 9
+# Landlock's call for its ABI and for a ruleset (444 on every architecture: asm-generic/unistd.h), asked with
+# `LANDLOCK_CREATE_RULESET_VERSION` (linux/landlock.h); the ABIs that bring TCP port rules and scopes (landlock(7)).
 LANDLOCK_CREATE_RULESET = 444
 LANDLOCK_CREATE_RULESET_VERSION = 1
+LANDLOCK_NET = 4
+LANDLOCK_SCOPED = 6
+# `LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET | LANDLOCK_SCOPE_SIGNAL` (linux/landlock.h).
+LANDLOCK_SCOPES = 1 | 2
+# The interpreter tried when the daemon's own cannot be used, the launcher's exit status and first words when it puts
+# nothing on and runs nothing.
+PYTHON = '/usr/bin/python3'
+LAUNCHER_FAILED = 125
+LAUNCHER_MARK = 'tureen: the network rules could not be put on'
+# The launcher (see the module), run as `python -I -S -c LAUNCHER SPEC -- PROGRAM ARGUMENT...`; SPEC is
+# "SCOPED:PORT,PORT,...". Plain Python that any interpreter from 3.8 on runs. From linux/landlock.h: the struct
+# landlock_ruleset_attr (handled_access_fs, handled_access_net, scoped: three __u64; 16 bytes, the first two, where
+# nothing is scoped, so that a kernel of ABI 4 or 5 takes it), LANDLOCK_ACCESS_NET_CONNECT_TCP 1 << 1,
+# LANDLOCK_RULE_NET_PORT 2 and struct landlock_net_port_attr (allowed_access, port: two __u64); landlock_add_rule 445
+# and landlock_restrict_self 446 (asm-generic/unistd.h); PR_SET_NO_NEW_PRIVS 38 (linux/prctl.h). Python ignores
+# SIGPIPE (13) and SIGXFSZ (25, asm-generic/signal.h) as it starts, and an ignored signal outlasts `exec`: both are
+# given back their default, as the runner started it with them; and Python's start may add `LC_CTYPE` to its own
+# environment (PEP 538), so the command is given the environment as the launcher was, from /proc/self/environ.
+LAUNCHER = r'''import ctypes, os, struct, sys
+def main():
+    with open("/proc/self/environ", "rb") as given:
+        environ = dict(item.partition(b"=")[::2] for item in given.read().split(b"\0") if item)
+    scoped, ports = sys.argv[1].split(":")
+    scoped, ports = int(scoped), [int(port) for port in ports.split(",") if port]
+    if sys.argv[2:3] != ["--"] or len(sys.argv) < 4 or not (scoped or ports):
+        raise ValueError("a malformed call")
+    libc = ctypes.CDLL(None, use_errno=True)
+    syscall = libc.syscall
+    syscall.restype = libc.signal.restype = ctypes.c_long
+    def done(result, what):
+        if result < 0:
+            raise OSError(ctypes.get_errno(), what + ": " + os.strerror(ctypes.get_errno()))
+        return result
+    abi = done(syscall(ctypes.c_long(444), None, ctypes.c_size_t(0), ctypes.c_uint32(1)), "landlock_create_ruleset")
+    if abi < (6 if scoped else 4):
+        raise ValueError("Landlock ABI %d is too old" % abi)
+    attr = struct.pack("QQQ", 0, 2 if ports else 0, scoped) if scoped else struct.pack("QQ", 0, 2)
+    fd = done(syscall(ctypes.c_long(444), attr, ctypes.c_size_t(len(attr)), ctypes.c_uint32(0)),
+              "landlock_create_ruleset")
+    for port in ports:
+        done(syscall(ctypes.c_long(445), ctypes.c_int(fd), ctypes.c_int(2), struct.pack("QQ", 2, port),
+                     ctypes.c_uint32(0)), "landlock_add_rule")
+    done(libc.prctl(38, 1, 0, 0, 0), "prctl")
+    done(syscall(ctypes.c_long(446), ctypes.c_int(fd), ctypes.c_uint32(0)), "landlock_restrict_self")
+    os.close(fd)
+    for number in (13, 25):
+        done(libc.signal(number, None), "signal")
+    os.execve(sys.argv[3], sys.argv[3:], environ)
+try:
+    main()
+except BaseException as error:
+    sys.stderr.write("tureen: the network rules could not be put on, so the command was not run: %s\n" % (error,))
+    sys.stderr.flush()
+    os._exit(125)
+'''
 
 CONTAINED, ASK_BY_RULE, NO_SHELL = 'contained', 'ask_by_rule', 'no_shell'
 FLATPAK, MISSING, USERNS_OFF, APPARMOR, OTHER, SWITCHED_OFF = (
@@ -196,6 +266,33 @@ class Check(NamedTuple):
     landlock: int = 0
 
 
+class Rules(NamedTuple):
+    """The Landlock rules a contained command whose folder's network is on runs under (`network_rules`, see the
+    module): whether abstract Unix sockets and signals outside its own domain are out of its reach (`scoped`); the
+    only TCP ports it may connect to, sorted (`ports`; None: no port rule); the system's interpreter that puts them on
+    (`python`; None: nothing is put on); whether the kernel has Landlock's network rules at all (`kernel`, ABI 4 or
+    later); and, for a person, translated, what is not narrowed and why (`why`; None where all that may hold does)."""
+    scoped: bool = False
+    ports: Optional[tuple] = None
+    python: Optional[str] = None
+    kernel: bool = False
+    why: Optional[str] = None
+
+    @property
+    def active(self) -> bool:
+        """Whether the launcher is put in front of the command."""
+        return self.python is not None and (self.scoped or bool(self.ports))
+
+    def spec(self) -> str:
+        """The launcher's one argument, made from whole numbers alone: "SCOPED:PORT,PORT,..."."""
+        return f'{LANDLOCK_SCOPES if self.scoped else 0}:' + ','.join(str(int(port)) for port in self.ports or ())
+
+    def record(self) -> dict:
+        """As `folders/list`'s `containment.network` shows it: what is in force, and why not more."""
+        return {'scoped': self.active and self.scoped,
+                'ports': list(self.ports) if self.active and self.ports else None, 'why': self.why}
+
+
 class Refused(Exception):
     """A folder in which commands cannot be contained: the words, in English, are for the model and the log;
     `sentence` is a person's, translated; `reason` is one of `NO_FOLDER`, `TOO_LARGE`, `TOO_LINKED`, `STOPPED`,
@@ -211,8 +308,9 @@ class Call:
     """What one contained command is given: the run's folders (`paths.Folders`: the working folder, the grants, and
     Tureen's own folders), the home folder (resolved), where it starts (the working folder when None), whether its
     folder's network is on, whether the home folder is hidden (`agent.hide_home`), the bind-backs the user
-    confirmed for the working folder, and the patterns of files that hold secrets the user added
-    (`agent.guarded_files`, beside `tools.os.SECRET_PATTERNS`)."""
+    confirmed for the working folder, the patterns of files that hold secrets the user added
+    (`agent.guarded_files`, beside `tools.os.SECRET_PATTERNS`), and, with the network on, the Landlock rules
+    (`network_rules`; none by default)."""
     folders: paths.Folders
     home: str
     cwd: Optional[str] = None
@@ -220,6 +318,7 @@ class Call:
     hide_home: bool = True
     binds: tuple = ()
     guarded: tuple = ()
+    rules: Rules = Rules()
 
 
 class Scan(NamedTuple):
@@ -290,6 +389,13 @@ class System:
             return 0
         return found if isinstance(found, int) and found > 0 else 0
 
+    def executable(self) -> str:
+        """The daemon's own interpreter."""
+        return sys.executable or ''
+
+    def runnable(self, path: str) -> bool:
+        return os.path.isfile(path) and os.access(path, os.X_OK)
+
     def spawn(self, args: list, **options) -> reaper.Child:
         return reaper.spawn(args, **options)
 
@@ -299,11 +405,109 @@ def hides_home(settings: Optional[dict]) -> bool:
     return (settings or {}).get(HIDE_HOME) is not False
 
 
-def local_services() -> str:
-    """What a person is told of a folder whose network is on, on its switch and on every card: services on this
-    computer are reachable. True on every kernel until Landlock's rules are built (see the module)."""
-    return _('With the network on, commands in this folder can also reach services on this computer and on the local '
-             'network, a model server among them.')
+def allowed_ports(value: Any) -> tuple:
+    """`agent.network_ports` as a run's settings give it: the ports, sorted; the default where the value is not one the
+    setting takes (whole numbers from 1 to 65535, each once, at most `MOST_NETWORK_PORTS`), never fewer rules."""
+    if isinstance(value, list) and len(value) <= MOST_NETWORK_PORTS and len(set(value)) == len(value) and all(
+            isinstance(port, int) and not isinstance(port, bool) and 1 <= port <= 65535 for port in value):
+        return tuple(sorted(value))
+    return tuple(DEFAULT_NETWORK_PORTS)
+
+
+def interpreter(avoid: Iterable[str] = (), system: Optional[System] = None) -> Optional[str]:
+    """The system's Python that puts the network rules on (see the module): the daemon's own, resolved, else `PYTHON`
+    resolved; each only an absolute path to a file that can be run, outside every path of `avoid` (the run's folders,
+    the home folder, Tureen's own folders: what a run could change) and outside what the sandbox hides (`HIDDEN`), where
+    it would not be seen. None where neither is. In the Flatpak (WP-185 and after) the sandbox's own interpreter is
+    another: this is the one place to choose it."""
+    system = system or System()
+    avoid = tuple(path for path in avoid if path) + HIDDEN
+    for candidate in (system.executable(), PYTHON):
+        path = system.real_path(candidate) if candidate else ''
+        if os.path.isabs(path) and not _under(path, avoid) and system.runnable(path):
+            return path
+    return None
+
+
+def network_rules(abi: int, ports: Any = None, avoid: Iterable[str] = (), system: Optional[System] = None) -> Rules:
+    """The Landlock rules for a contained command with the network on (see the module), from the kernel's Landlock
+    `abi` (0 for none, or where commands are not contained), `agent.network_ports` (`allowed_ports`) and an interpreter
+    of the system outside `avoid` (`interpreter`)."""
+    if abi < LANDLOCK_NET:
+        return Rules(why=_('This computer’s kernel cannot narrow what commands reach over the network: that needs '
+                           'Landlock ABI 4 or later.'))
+    ports = allowed_ports(ports)
+    scoped = abi >= LANDLOCK_SCOPED
+    if not scoped and not ports:
+        return Rules(kernel=True, why=_('The list of ports is empty, and this computer’s kernel cannot keep commands '
+                                        'from its abstract sockets (that needs Landlock ABI 6 or later), so nothing '
+                                        'narrows what they reach over the network.'))
+    python = interpreter(avoid, system)
+    if python is None:
+        return Rules(kernel=True, why=_('No Python of the system was found outside the run’s folders and the home '
+                                        'folder to put the network rules on with, so nothing narrows what commands '
+                                        'reach over the network.'))
+    return Rules(scoped, ports or None, python, True,
+                 None if scoped else _('This computer’s kernel cannot keep commands from its abstract sockets: that '
+                                       'needs Landlock ABI 6 or later.'))
+
+
+def failed_closed(code: Optional[int], output: str) -> bool:
+    """Whether a command run behind the launcher was not run because its rules could not be put on: its exit status
+    and the first words of its output are the launcher's (a command that printed them and exited so itself would be
+    taken as not run)."""
+    return code == LAUNCHER_FAILED and output.startswith(LAUNCHER_MARK)
+
+
+def _ports(ports: tuple) -> str:
+    return ', '.join(str(port) for port in ports)
+
+
+def network_where(rules: Rules = Rules()) -> str:
+    """Where a contained command with the network on runs, in words for the model (CF6), with the rules in force
+    (`network_rules`): once, which ports it may connect to, so that a refused connect is not tried again blindly."""
+    if not rules.active:
+        return NETWORK
+    if not rules.ports:
+        return NETWORK + ', but not this computer\'s abstract Unix sockets'
+    many = len(rules.ports) > 1
+    where = (f'in a sandbox with the network on, where a TCP connection may go only to port{"s" if many else ""} '
+             f'{_ports(rules.ports)}, on any computer (to any other it fails with "Permission denied")')
+    if rules.scoped:
+        return (where + ' and this computer\'s abstract Unix sockets cannot be reached; a service on this computer or '
+                f'the local network on {"one of those ports" if many else "that port"}, and anything over UDP, can '
+                'still be reached')
+    return (where + f'; a service on this computer or the local network on {"one of those ports" if many else "that port"}, '
+            'this computer\'s abstract Unix sockets and anything over UDP can still be reached')
+
+
+def local_services(rules: Rules = Rules()) -> str:
+    """What a person is told of a folder whose network is on, on its switch and on every card, by the rules in force
+    (`network_rules`): with none, that services on this computer are reachable, and why where the kernel could have
+    narrowed it."""
+    if not rules.active:
+        words = _('With the network on, commands in this folder can also reach services on this computer and on the '
+                  'local network, a model server among them.')
+        return words + ' ' + rules.why if rules.kernel and rules.why else words
+    if not rules.ports:
+        return _('With the network on, commands in this folder can also reach services on this computer and on the '
+                 'local network, a model server among them, but not this computer’s abstract sockets.')
+    count = len(rules.ports)
+    if rules.scoped:
+        return ngettext('With the network on, a command in this folder can connect to any computer, this one included, '
+                        'on TCP port {ports} only, and cannot reach this computer’s abstract sockets; a local service '
+                        'on that port is reachable, and so is anything over UDP.',
+                        'With the network on, a command in this folder can connect to any computer, this one included, '
+                        'on TCP ports {ports} only, and cannot reach this computer’s abstract sockets; a local service '
+                        'on one of those ports is reachable, and so is anything over UDP.',
+                        count).format(ports=_ports(rules.ports))
+    return ngettext('With the network on, a command in this folder can connect to any computer, this one included, on '
+                    'TCP port {ports} only; a local service on that port is reachable, and so are this computer’s '
+                    'abstract sockets and anything over UDP.',
+                    'With the network on, a command in this folder can connect to any computer, this one included, on '
+                    'TCP ports {ports} only; a local service on one of those ports is reachable, and so are this '
+                    'computer’s abstract sockets and anything over UDP.',
+                    count).format(ports=_ports(rules.ports))
 
 
 def contained_sentence(hide_home: bool) -> str:
@@ -807,6 +1011,8 @@ def arguments(call: Call, found: Scan = Scan(), system: Optional[System] = None)
     args += ['--unshare-user', '--unshare-pid'] + ([] if call.network else ['--unshare-net'])
     args += ['--unshare-ipc', '--new-session', '--die-with-parent', '--cap-drop', 'ALL',
              '--chdir', call.cwd or working or '/', '--']
+    if call.network and call.rules.active:
+        args += [str(call.rules.python), '-I', '-S', '-c', LAUNCHER, call.rules.spec(), '--']
     return args
 
 
@@ -828,7 +1034,7 @@ def prepared(call: Call, system: Optional[System] = None, cancel: Any = None, bu
     binds = _binds(call)
     found = scan(folders, cancel, budget=budget, binds=binds, guarded=call.guarded)
     _still(call, binds, found)
-    where = NETWORK if call.network else NO_NETWORK
+    where = network_where(call.rules) if call.network else NO_NETWORK
 
     def shown(items: list) -> str:
         named = [os.path.relpath(path, working) if paths.within(path, working) else path

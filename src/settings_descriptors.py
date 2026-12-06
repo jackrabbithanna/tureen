@@ -7,14 +7,15 @@ once something reads it, so declaring one never puts a control in the dialog.
 """
 import math
 from dataclasses import dataclass, field
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 from typing import Any, Callable, Mapping, Optional
 
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The layering rule's seven layers, from the bottom up.
 LAYERS = ('default', 'profile_default', 'global', 'profile', 'session', 'recipe', 'request')
-# `names` is a list of names, each a text, none twice (`mcp_server.tools`).
-KINDS = ('switch', 'number', 'text', 'choice', 'model', 'names')
+# `names` is a list of names, each a text, none twice (`mcp_server.tools`); `numbers` a list of whole numbers, each
+# within `minimum` and `maximum`, none twice, at most `most` of them (`agent.network_ports`).
+KINDS = ('switch', 'number', 'text', 'choice', 'model', 'names', 'numbers')
 # Which way a policy setting is tighter: a smaller number, or a choice later in its order.
 DIRECTIONS = ('smaller', 'later')
 
@@ -132,6 +133,8 @@ class Descriptor:
     choice_labels: Optional[Callable[[], tuple]] = None
     group: Optional[Group] = None
     shown: bool = False
+    # The most items a `numbers` list may hold.
+    most: Optional[int] = None
 
     def __post_init__(self):
         if self.kind not in KINDS:
@@ -146,6 +149,8 @@ class Descriptor:
             raise ValueError(f'{self.key}: unknown profile in {sorted(self.profile_defaults)}')
         if self.choice_labels is not None and self.kind != 'choice':
             raise ValueError(f'{self.key}: labels for choices on a {self.kind}')
+        if self.kind == 'numbers' and None in (self.minimum, self.maximum, self.most):
+            raise ValueError(f'{self.key}: a list of numbers needs its bounds and its most')
         if self.shown and self.group is None:
             raise ValueError(f'{self.key}: shown in Preferences with no group to be shown in')
 
@@ -197,6 +202,17 @@ def validate(descriptor, value, layer=None):
     if kind == 'names' and not (isinstance(value, list) and all(isinstance(name, str) and name for name in value)
                                 and len(set(value)) == len(value)):
         refuse(_('{key} must be a list of names, none twice.'))
+    if kind == 'numbers' and not (
+            isinstance(value, list) and all(isinstance(item, int) and not isinstance(item, bool) for item in value)
+            and all((descriptor.minimum is None or item >= descriptor.minimum)
+                    and (descriptor.maximum is None or item <= descriptor.maximum) for item in value)
+            and len(set(value)) == len(value) and (descriptor.most is None or len(value) <= descriptor.most)):
+        raise InvalidValue(ngettext('{key} must be a list of at most {most} whole number from {minimum} to {maximum}, '
+                                    'none twice.',
+                                    '{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, '
+                                    'none twice.', descriptor.most or 0)
+                           .format(key=key, most=descriptor.most, minimum=descriptor.minimum,
+                                   maximum=descriptor.maximum), key, layer)
     if kind == 'number':
         if not finite_number(value):
             refuse(_('{key} must be a number.'))

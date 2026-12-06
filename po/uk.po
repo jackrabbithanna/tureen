@@ -1497,6 +1497,14 @@ msgstr "{key} має бути списком назв, без повторів."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
+msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
+msgstr[0] "{key} має бути списком щонайбільше з {most} цілого числа від {minimum} до {maximum}, без повторів."
+msgstr[1] "{key} має бути списком щонайбільше з {most} цілих чисел від {minimum} до {maximum}, без повторів."
+msgstr[2] "{key} має бути списком щонайбільше з {most} цілих чисел від {minimum} до {maximum}, без повторів."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} має бути числом."
 
@@ -1683,6 +1691,14 @@ msgstr "Ховати домашню теку від команд"
 #: src/settings_registry.py
 msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
 msgstr "Команди в пісочниці бачать порожню домашню теку, крім тек, підключених назад для інструментів проєкту. Якщо вимкнено, вони можуть прочитати її всю, крім власних тек Tureen, разом із ключами й паролями, що там зберігаються, а в теці з увімкненою мережею можуть надіслати їх назовні."
+
+#: src/settings_registry.py
+msgid "Ports commands may connect to"
+msgstr "Порти, до яких можуть під’єднуватися команди"
+
+#: src/settings_registry.py
+msgid "In a folder with the network on, the only TCP ports a command in the sandbox may connect to, on any computer, this one included, where the kernel can hold it to them. Separate them with commas. Empty, it may connect to any port, so every service on this computer can be reached."
+msgstr "У теці з увімкненою мережею — єдині порти TCP, до яких може під’єднатися команда в пісочниці, на будь-якому комп’ютері, цей включно, де ядро може її ними обмежити. Розділяйте їх комами. Якщо список порожній, вона може під’єднатися до будь-якого порту, тож будь-яка служба цього комп’ютера досяжна."
 
 #: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
@@ -8176,6 +8192,42 @@ msgstr "Така команда може читати кожен файл, як�
 #: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "Коли мережу ввімкнено, команди в цій теці також можуть дістатися служб цього комп’ютера й локальної мережі, серед них сервера моделей."
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot narrow what commands reach over the network: that needs Landlock ABI 4 or later."
+msgstr "Ядро цього комп’ютера не може обмежити, чого команди досягають через мережу: для цього потрібен Landlock ABI 4 або новіший."
+
+#: src/tools/contain.py
+msgid "The list of ports is empty, and this computer’s kernel cannot keep commands from its abstract sockets (that needs Landlock ABI 6 or later), so nothing narrows what they reach over the network."
+msgstr "Список портів порожній, а ядро цього комп’ютера не може тримати команди подалі від своїх абстрактних сокетів (для цього потрібен Landlock ABI 6 або новіший), тож ніщо не обмежує, чого вони досягають через мережу."
+
+#: src/tools/contain.py
+msgid "No Python of the system was found outside the run’s folders and the home folder to put the network rules on with, so nothing narrows what commands reach over the network."
+msgstr "Поза теками запуску й домашньою текою не знайдено системного Python, яким можна застосувати мережеві правила, тож ніщо не обмежує, чого команди досягають через мережу."
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot keep commands from its abstract sockets: that needs Landlock ABI 6 or later."
+msgstr "Ядро цього комп’ютера не може тримати команди подалі від своїх абстрактних сокетів: для цього потрібен Landlock ABI 6 або новіший."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them, but not this computer’s abstract sockets."
+msgstr "Коли мережу ввімкнено, команди в цій теці також можуть дістатися служб цього комп’ютера й локальної мережі, серед них сервера моделей, але не абстрактних сокетів цього комп’ютера."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only, and cannot reach this computer’s abstract sockets; a local service on that port is reachable, and so is anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only, and cannot reach this computer’s abstract sockets; a local service on one of those ports is reachable, and so is anything over UDP."
+msgstr[0] "Коли мережу ввімкнено, команда в цій теці може під’єднатися до будь-якого комп’ютера, цього включно, лише через порт TCP {ports} і не може дістатися абстрактних сокетів цього комп’ютера; локальна служба на цьому порту досяжна, як і все через UDP."
+msgstr[1] "Коли мережу ввімкнено, команда в цій теці може під’єднатися до будь-якого комп’ютера, цього включно, лише через порти TCP {ports} і не може дістатися абстрактних сокетів цього комп’ютера; локальна служба на одному з цих портів досяжна, як і все через UDP."
+msgstr[2] "Коли мережу ввімкнено, команда в цій теці може під’єднатися до будь-якого комп’ютера, цього включно, лише через порти TCP {ports} і не може дістатися абстрактних сокетів цього комп’ютера; локальна служба на одному з цих портів досяжна, як і все через UDP."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only; a local service on that port is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only; a local service on one of those ports is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgstr[0] "Коли мережу ввімкнено, команда в цій теці може під’єднатися до будь-якого комп’ютера, цього включно, лише через порт TCP {ports}; локальна служба на цьому порту досяжна, як і абстрактні сокети цього комп’ютера та все через UDP."
+msgstr[1] "Коли мережу ввімкнено, команда в цій теці може під’єднатися до будь-якого комп’ютера, цього включно, лише через порти TCP {ports}; локальна служба на одному з цих портів досяжна, як і абстрактні сокети цього комп’ютера та все через UDP."
+msgstr[2] "Коли мережу ввімкнено, команда в цій теці може під’єднатися до будь-якого комп’ютера, цього включно, лише через порти TCP {ports}; локальна служба на одному з цих портів досяжна, як і абстрактні сокети цього комп’ютера та все через UDP."
 
 #: src/tools/contain.py
 #, python-brace-format

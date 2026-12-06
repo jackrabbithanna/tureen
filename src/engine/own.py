@@ -590,7 +590,8 @@ FOLDER_GIVEN = {'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
 # `gitHeld`: what a check after a command found in it (WP-178). `folders/update` with `repositories: "rescan"` has it
 # looked through again, which the git tool waits for. `suggestedBinds`: the bind-backs Tureen suggests for the folder
 # and the user has not confirmed; `holdsOwn`: whether it holds one of Tureen's own folders; `networkSentence`: what a
-# person is told of the folder's network when it is on (`tools.contain.local_services`) (WP-183). `remotes`: each
+# person is told of the folder's network when it is on (`tools.contain.local_services`) (WP-183), by the Landlock
+# rules a command there would have (WP-192). `remotes`: each
 # repository with remotes, its remotes as recorded at the last look (name and address with no user part), whether
 # they could not be read then, and as they are now where they differ (`tools.git.remotes_shown`, WP-179).
 FOLDER_REMOTE = _object({'name': TEXT, 'address': TEXT})
@@ -607,9 +608,16 @@ DEFS.update({
                        'gitHeld': {'type': 'array', 'items': TEXT}, 'suggestedBinds': FOLDER_BINDS,
                        'holdsOwn': FLAG, 'networkSentence': TEXT, 'remotes': FOLDER_REMOTES}),
     'folders/list#params': _object({}),
-    # `containment`: the mode commands are in, as the daemon's start-up check decided it (`tools.contain`), once known.
+    # `containment`: the mode commands are in, as the daemon's start-up check decided it (`tools.contain`), once known;
+    # `network`: the Landlock rules a contained command whose folder's network is on runs under (WP-192): abstract
+    # sockets `scoped`, the TCP `ports` it may connect to (None: no port rule), and `why` not more, for a person.
     'Containment': _object({'mode': {'enum': ['contained', 'ask_by_rule', 'no_shell']}, 'cause': NULL_TEXT,
-                            'sentence': TEXT, 'landlock': COUNT}),
+                            'sentence': TEXT, 'landlock': COUNT,
+                            'network': _object({'scoped': FLAG,
+                                                'ports': {'type': ['array', 'null'],
+                                                          'items': {'type': 'integer', 'minimum': 1,
+                                                                    'maximum': 65535}},
+                                                'why': NULL_TEXT})}),
     'folders/list#result': _object({'folders': {'type': 'array', 'items': _ref('Folder')}},
                                    {'containment': _ref('Containment')}),
     # `homeConfirmed`: the user confirmed a second time that the home folder, or one that holds it, is granted.

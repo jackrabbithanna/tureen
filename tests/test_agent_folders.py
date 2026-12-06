@@ -289,12 +289,14 @@ class FolderCallTests(FolderCase):
         self.assertNotIn('containment', self.engine.list_folders())
         self.engine.containment = contain.Check(contain.ASK_BY_RULE, contain.SWITCHED_OFF, 'Switched off.', '', 8)
         self.assertEqual(self.engine.list_folders(), {'folders': [], 'containment': {
-            'mode': 'ask_by_rule', 'cause': 'switched_off', 'sentence': 'Switched off.', 'landlock': 8}})
+            'mode': 'ask_by_rule', 'cause': 'switched_off', 'sentence': 'Switched off.', 'landlock': 8,
+            'network': {'scoped': False, 'ports': None, 'why': None}}})
         # The contained mode's sentence is the engine's, as `agent.hide_home` is set (WP-183).
         self.engine.containment = contain.Check(contain.CONTAINED)
         self.assertEqual(self.engine.list_folders()['containment'],
                          {'mode': 'contained', 'cause': None, 'sentence': contain.contained_sentence(True),
-                          'landlock': 0})
+                          'landlock': 0, 'network': {'scoped': False, 'ports': None,
+                                                     'why': contain.network_rules(0).why}})
         self.engine.set_setting({'key': 'agent.hide_home', 'value': False})
         self.assertEqual(self.engine.list_folders()['containment']['sentence'], contain.contained_sentence(False))
         self.assertIn('can read the rest of your home folder', contain.contained_sentence(False))
@@ -328,6 +330,37 @@ class FolderCallTests(FolderCase):
         made = self.engine.add_folder({'path': self.work})
         self.assertEqual(made['networkSentence'], contain.local_services())
         self.assertEqual(self.engine.list_folders()['folders'][0]['networkSentence'], contain.local_services())
+
+    def test_the_landlock_rules_by_abi_and_setting_in_the_record_and_its_sentence(self):
+        """WP-192: `containment.network` and each record's `networkSentence` are made from the ABI the daemon found,
+        the global `agent.network_ports` and an interpreter outside the folders and the home folder."""
+        self.engine.add_folder({'path': self.work, 'network': True})
+        python = contain.interpreter((self.work, self.home))
+        self.assertIsNotNone(python)
+        cases = ((8, None, {'scoped': True, 'ports': [22, 53, 80, 443], 'why': None}),
+                 (6, [8443, 443], {'scoped': True, 'ports': [443, 8443], 'why': None}),
+                 (8, [], {'scoped': True, 'ports': None, 'why': None}),
+                 (5, None, {'scoped': False, 'ports': [22, 53, 80, 443],
+                            'why': contain.network_rules(5, None, (), contain.System()).why}),
+                 (4, [], {'scoped': False, 'ports': None, 'why': contain.network_rules(4, []).why}),
+                 (3, None, {'scoped': False, 'ports': None, 'why': contain.network_rules(3).why}))
+        for abi, ports, network in cases:
+            with self.subTest(abi=abi, ports=ports):
+                if ports is None:
+                    self.engine.clear_setting({'key': 'agent.network_ports'})
+                else:
+                    self.engine.set_setting({'key': 'agent.network_ports', 'value': ports})
+                self.engine.containment = contain.Check(contain.CONTAINED, landlock=abi)
+                found = self.engine.list_folders()
+                self.assertEqual(found['containment']['network'], network)
+                rules = contain.network_rules(abi, ports, (self.work, self.home))
+                self.assertEqual(found['folders'][0]['networkSentence'], contain.local_services(rules))
+        self.assertIn('The list of ports is empty', contain.local_services(contain.network_rules(4, [])))
+        # Not contained: no rules, and today's sentence.
+        self.engine.containment = contain.Check(contain.ASK_BY_RULE, contain.SWITCHED_OFF, 'Off.', '', 8)
+        found = self.engine.list_folders()
+        self.assertEqual(found['containment']['network'], {'scoped': False, 'ports': None, 'why': None})
+        self.assertEqual(found['folders'][0]['networkSentence'], contain.local_services())
 
     def test_each_change_of_the_granted_folders_is_told_once_with_no_path(self):
         found: list = []

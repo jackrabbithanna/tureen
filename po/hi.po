@@ -1469,6 +1469,13 @@ msgstr "{key} नामों की सूची होनी चाहिए, 
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
+msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
+msgstr[0] "{key} {minimum} से {maximum} तक की अधिकतम {most} पूर्ण संख्या की सूची होनी चाहिए, कोई भी दो बार नहीं।"
+msgstr[1] "{key} {minimum} से {maximum} तक की अधिकतम {most} पूर्ण संख्याओं की सूची होनी चाहिए, कोई भी दो बार नहीं।"
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} एक संख्या होना चाहिए।"
 
@@ -1655,6 +1662,14 @@ msgstr "होम फ़ोल्डर को कमांड से छिप�
 #: src/settings_registry.py
 msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
 msgstr "सैंडबॉक्स में कमांड एक खाली होम फ़ोल्डर देखते हैं, सिवाय उन फ़ोल्डरों के जो किसी प्रोजेक्ट के टूल के लिए वापस जोड़े गए हैं। बंद होने पर, वे Tureen के अपने फ़ोल्डरों को छोड़कर उसे पूरा पढ़ सकते हैं, वहाँ रखी कुंजियाँ और पासवर्ड भी, और नेटवर्क चालू वाले फ़ोल्डर में वे उन्हें बाहर भेज सकते हैं।"
+
+#: src/settings_registry.py
+msgid "Ports commands may connect to"
+msgstr "वे पोर्ट जिनसे कमांड जुड़ सकते हैं"
+
+#: src/settings_registry.py
+msgid "In a folder with the network on, the only TCP ports a command in the sandbox may connect to, on any computer, this one included, where the kernel can hold it to them. Separate them with commas. Empty, it may connect to any port, so every service on this computer can be reached."
+msgstr "नेटवर्क चालू वाले फ़ोल्डर में, वे एकमात्र TCP पोर्ट जिनसे सैंडबॉक्स में चलने वाला कमांड जुड़ सकता है, किसी भी कंप्यूटर पर, यह कंप्यूटर भी, जहाँ कर्नेल उसे इन्हीं तक सीमित रख सकता है। इन्हें अल्पविराम से अलग करें। सूची खाली हो तो वह किसी भी पोर्ट से जुड़ सकता है, इसलिए इस कंप्यूटर की हर सेवा तक पहुँचा जा सकता है।"
 
 #: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
@@ -8121,6 +8136,40 @@ msgstr "ऐसा कमांड हर वह फ़ाइल पढ़ सक
 #: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "नेटवर्क चालू होने पर, इस फ़ोल्डर के कमांड इस कंप्यूटर और स्थानीय नेटवर्क की सेवाओं तक भी पहुँच सकते हैं, जिनमें एक मॉडल सर्वर भी है।"
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot narrow what commands reach over the network: that needs Landlock ABI 4 or later."
+msgstr "इस कंप्यूटर का कर्नेल यह सीमित नहीं कर सकता कि कमांड नेटवर्क पर कहाँ तक पहुँचते हैं: इसके लिए Landlock ABI 4 या बाद का चाहिए।"
+
+#: src/tools/contain.py
+msgid "The list of ports is empty, and this computer’s kernel cannot keep commands from its abstract sockets (that needs Landlock ABI 6 or later), so nothing narrows what they reach over the network."
+msgstr "पोर्ट की सूची खाली है, और इस कंप्यूटर का कर्नेल कमांड को अपने एब्स्ट्रैक्ट सॉकेट से दूर नहीं रख सकता (इसके लिए Landlock ABI 6 या बाद का चाहिए), इसलिए कुछ भी सीमित नहीं करता कि वे नेटवर्क पर कहाँ तक पहुँचते हैं।"
+
+#: src/tools/contain.py
+msgid "No Python of the system was found outside the run’s folders and the home folder to put the network rules on with, so nothing narrows what commands reach over the network."
+msgstr "रन के फ़ोल्डरों और होम फ़ोल्डर के बाहर सिस्टम का कोई Python नहीं मिला जिससे नेटवर्क नियम लागू किए जा सकें, इसलिए कुछ भी सीमित नहीं करता कि कमांड नेटवर्क पर कहाँ तक पहुँचते हैं।"
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot keep commands from its abstract sockets: that needs Landlock ABI 6 or later."
+msgstr "इस कंप्यूटर का कर्नेल कमांड को अपने एब्स्ट्रैक्ट सॉकेट से दूर नहीं रख सकता: इसके लिए Landlock ABI 6 या बाद का चाहिए।"
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them, but not this computer’s abstract sockets."
+msgstr "नेटवर्क चालू होने पर, इस फ़ोल्डर के कमांड इस कंप्यूटर और स्थानीय नेटवर्क की सेवाओं तक भी पहुँच सकते हैं, जिनमें एक मॉडल सर्वर भी है, पर इस कंप्यूटर के एब्स्ट्रैक्ट सॉकेट तक नहीं।"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only, and cannot reach this computer’s abstract sockets; a local service on that port is reachable, and so is anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only, and cannot reach this computer’s abstract sockets; a local service on one of those ports is reachable, and so is anything over UDP."
+msgstr[0] "नेटवर्क चालू होने पर, इस फ़ोल्डर का कमांड किसी भी कंप्यूटर से, यह कंप्यूटर भी, केवल TCP पोर्ट {ports} पर जुड़ सकता है, और इस कंप्यूटर के एब्स्ट्रैक्ट सॉकेट तक नहीं पहुँच सकता; उस पोर्ट पर कोई स्थानीय सेवा पहुँच में है, और UDP पर कुछ भी।"
+msgstr[1] "नेटवर्क चालू होने पर, इस फ़ोल्डर का कमांड किसी भी कंप्यूटर से, यह कंप्यूटर भी, केवल TCP पोर्ट {ports} पर जुड़ सकता है, और इस कंप्यूटर के एब्स्ट्रैक्ट सॉकेट तक नहीं पहुँच सकता; उनमें से किसी पोर्ट पर कोई स्थानीय सेवा पहुँच में है, और UDP पर कुछ भी।"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only; a local service on that port is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only; a local service on one of those ports is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgstr[0] "नेटवर्क चालू होने पर, इस फ़ोल्डर का कमांड किसी भी कंप्यूटर से, यह कंप्यूटर भी, केवल TCP पोर्ट {ports} पर जुड़ सकता है; उस पोर्ट पर कोई स्थानीय सेवा पहुँच में है, और इस कंप्यूटर के एब्स्ट्रैक्ट सॉकेट तथा UDP पर कुछ भी।"
+msgstr[1] "नेटवर्क चालू होने पर, इस फ़ोल्डर का कमांड किसी भी कंप्यूटर से, यह कंप्यूटर भी, केवल TCP पोर्ट {ports} पर जुड़ सकता है; उनमें से किसी पोर्ट पर कोई स्थानीय सेवा पहुँच में है, और इस कंप्यूटर के एब्स्ट्रैक्ट सॉकेट तथा UDP पर कुछ भी।"
 
 #: src/tools/contain.py
 #, python-brace-format

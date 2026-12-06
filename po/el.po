@@ -1514,6 +1514,13 @@ msgstr "Το {key} πρέπει να είναι λίστα ονομάτων, χ�
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
+msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
+msgstr[0] "Το {key} πρέπει να είναι λίστα με το πολύ {most} ακέραιο αριθμό από {minimum} έως {maximum}, χωρίς επαναλήψεις."
+msgstr[1] "Το {key} πρέπει να είναι λίστα με το πολύ {most} ακέραιους αριθμούς από {minimum} έως {maximum}, χωρίς επαναλήψεις."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "Το {key} πρέπει να είναι αριθμός."
 
@@ -1700,6 +1707,14 @@ msgstr "Απόκρυψη του προσωπικού φακέλου από τι�
 #: src/settings_registry.py
 msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
 msgstr "Οι εντολές στο απομονωμένο περιβάλλον βλέπουν έναν κενό προσωπικό φάκελο, εκτός από τους φακέλους που προσαρτώνται ξανά για τα εργαλεία ενός έργου. Απενεργοποιημένο, μπορούν να τον διαβάσουν όλο εκτός από τους φακέλους του Tureen, μαζί με τα κλειδιά και τους κωδικούς που φυλάσσονται εκεί, και σε φάκελο με ενεργό δίκτυο μπορούν να τα στείλουν έξω."
+
+#: src/settings_registry.py
+msgid "Ports commands may connect to"
+msgstr "Θύρες στις οποίες μπορούν να συνδεθούν οι εντολές"
+
+#: src/settings_registry.py
+msgid "In a folder with the network on, the only TCP ports a command in the sandbox may connect to, on any computer, this one included, where the kernel can hold it to them. Separate them with commas. Empty, it may connect to any port, so every service on this computer can be reached."
+msgstr "Σε φάκελο με το δίκτυο ενεργό, οι μόνες θύρες TCP στις οποίες μπορεί να συνδεθεί μια εντολή μέσα στο απομονωμένο περιβάλλον, σε οποιονδήποτε υπολογιστή, και σε αυτόν, όπου ο πυρήνας μπορεί να την περιορίσει σε αυτές. Χωρίστε τες με κόμματα. Αν η λίστα είναι κενή, μπορεί να συνδεθεί σε οποιαδήποτε θύρα, οπότε κάθε υπηρεσία αυτού του υπολογιστή είναι προσβάσιμη."
 
 #: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
@@ -8216,6 +8231,40 @@ msgstr "Μια τέτοια εντολή μπορεί να διαβάσει κά
 #: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "Με το δίκτυο ενεργό, οι εντολές σε αυτόν τον φάκελο μπορούν επίσης να φτάσουν σε υπηρεσίες αυτού του υπολογιστή και του τοπικού δικτύου, ανάμεσά τους έναν διακομιστή μοντέλων."
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot narrow what commands reach over the network: that needs Landlock ABI 4 or later."
+msgstr "Ο πυρήνας αυτού του υπολογιστή δεν μπορεί να περιορίσει τι φτάνουν οι εντολές μέσω δικτύου: χρειάζεται Landlock ABI 4 ή νεότερο."
+
+#: src/tools/contain.py
+msgid "The list of ports is empty, and this computer’s kernel cannot keep commands from its abstract sockets (that needs Landlock ABI 6 or later), so nothing narrows what they reach over the network."
+msgstr "Η λίστα θυρών είναι κενή, και ο πυρήνας αυτού του υπολογιστή δεν μπορεί να κρατήσει τις εντολές μακριά από τις αφηρημένες υποδοχές του (χρειάζεται Landlock ABI 6 ή νεότερο), οπότε τίποτα δεν περιορίζει τι φτάνουν μέσω δικτύου."
+
+#: src/tools/contain.py
+msgid "No Python of the system was found outside the run’s folders and the home folder to put the network rules on with, so nothing narrows what commands reach over the network."
+msgstr "Δεν βρέθηκε Python του συστήματος έξω από τους φακέλους της εκτέλεσης και τον προσωπικό φάκελο για να εφαρμοστούν οι κανόνες δικτύου, οπότε τίποτα δεν περιορίζει τι φτάνουν οι εντολές μέσω δικτύου."
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot keep commands from its abstract sockets: that needs Landlock ABI 6 or later."
+msgstr "Ο πυρήνας αυτού του υπολογιστή δεν μπορεί να κρατήσει τις εντολές μακριά από τις αφηρημένες υποδοχές του: χρειάζεται Landlock ABI 6 ή νεότερο."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them, but not this computer’s abstract sockets."
+msgstr "Με το δίκτυο ενεργό, οι εντολές σε αυτόν τον φάκελο μπορούν επίσης να φτάσουν σε υπηρεσίες αυτού του υπολογιστή και του τοπικού δικτύου, ανάμεσά τους έναν διακομιστή μοντέλων, αλλά όχι στις αφηρημένες υποδοχές αυτού του υπολογιστή."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only, and cannot reach this computer’s abstract sockets; a local service on that port is reachable, and so is anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only, and cannot reach this computer’s abstract sockets; a local service on one of those ports is reachable, and so is anything over UDP."
+msgstr[0] "Με το δίκτυο ενεργό, μια εντολή σε αυτόν τον φάκελο μπορεί να συνδεθεί σε οποιονδήποτε υπολογιστή, και σε αυτόν, μόνο στη θύρα TCP {ports}, και δεν μπορεί να φτάσει στις αφηρημένες υποδοχές αυτού του υπολογιστή· μια τοπική υπηρεσία σε αυτή τη θύρα είναι προσβάσιμη, όπως και οτιδήποτε μέσω UDP."
+msgstr[1] "Με το δίκτυο ενεργό, μια εντολή σε αυτόν τον φάκελο μπορεί να συνδεθεί σε οποιονδήποτε υπολογιστή, και σε αυτόν, μόνο στις θύρες TCP {ports}, και δεν μπορεί να φτάσει στις αφηρημένες υποδοχές αυτού του υπολογιστή· μια τοπική υπηρεσία σε μία από αυτές τις θύρες είναι προσβάσιμη, όπως και οτιδήποτε μέσω UDP."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only; a local service on that port is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only; a local service on one of those ports is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgstr[0] "Με το δίκτυο ενεργό, μια εντολή σε αυτόν τον φάκελο μπορεί να συνδεθεί σε οποιονδήποτε υπολογιστή, και σε αυτόν, μόνο στη θύρα TCP {ports}· μια τοπική υπηρεσία σε αυτή τη θύρα είναι προσβάσιμη, όπως και οι αφηρημένες υποδοχές αυτού του υπολογιστή και οτιδήποτε μέσω UDP."
+msgstr[1] "Με το δίκτυο ενεργό, μια εντολή σε αυτόν τον φάκελο μπορεί να συνδεθεί σε οποιονδήποτε υπολογιστή, και σε αυτόν, μόνο στις θύρες TCP {ports}· μια τοπική υπηρεσία σε μία από αυτές τις θύρες είναι προσβάσιμη, όπως και οι αφηρημένες υποδοχές αυτού του υπολογιστή και οτιδήποτε μέσω UDP."
 
 #: src/tools/contain.py
 #, python-brace-format

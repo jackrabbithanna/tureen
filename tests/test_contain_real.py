@@ -11,8 +11,9 @@ sandbox must not write, or a stand-in home folder it must hide, is one it could 
 What a command tries to write outside its folder is always a new file with a name of its own, in a folder the test made
 or under `/usr`, where it fails with a read-only error even if the sandbox did not hold. The stand-in home folder and
 data folder are the test's; the real home folder is only hidden (by an empty tmpfs) and counted, never listed or read.
-The network is tried only against a listener the test opened on 127.0.0.1, and a Unix socket only against one the
-test made in its folder. A link a command makes leads to a folder the test made. Every command ends by itself within 10
+The network is tried only against a listener the test opened on 127.0.0.1, on a port the kernel chose, an abstract
+Unix socket the test made with a random name, and a Unix socket the test made in its folder; a command's own listeners
+are its own, inside the sandbox. A link a command makes leads to a folder the test made. Every command ends by itself within 10
 seconds, or is ended at its time limit by the runner (`reaper.end`, bubblewrap's one PID); nothing here sends a signal.
 """
 import os
@@ -22,6 +23,8 @@ import shutil
 import socket
 import tempfile
 import threading
+import statistics
+import subprocess
 import time
 import unittest
 import uuid
@@ -29,6 +32,8 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
+from src.engine import reaper
+from src.settings_registry import NETWORK_PORTS
 from src.tools import ToolContext, contain, os_shell, paths, runner
 from src.tools.contain import Call
 from src.tools.paths import Folders, Grant
@@ -85,6 +90,40 @@ class Listener:
         self.socket.close()
 
 
+class AbstractListener(Listener):
+    """An abstract Unix socket listener with a random name, counting the connections it accepts."""
+
+    def __init__(self):
+        self.name = f'tureen-test-{uuid.uuid4().hex}'
+        self.socket = socket.socket(socket.AF_UNIX)
+        self.socket.bind('\0' + self.name)
+        self.socket.listen(4)
+        self.socket.settimeout(0.1)
+        self.accepted = 0
+        self.done = threading.Event()
+        self.thread = threading.Thread(target=self._accept, daemon=True)
+        self.thread.start()
+
+
+def probe(*targets) -> str:
+    """A command that tries each target, `('tcp', port)` on 127.0.0.1 or `('abstract', name)`, and prints `ok` or
+    the errno of its connect, one line each, by a short Python run with no site."""
+    lines = ['import socket', 'def t(family, address):', ' s = socket.socket(family)', ' s.settimeout(3)',
+             ' try:', '  s.connect(address)', '  print("ok")', ' except OSError as error:', '  print(error.errno)',
+             ' s.close()']
+    for kind, value in targets:
+        lines.append(f't(socket.AF_INET, ("127.0.0.1", {int(value)}))' if kind == 'tcp'
+                     else f't(socket.AF_UNIX, "\\0" + {value!r})')
+    return f'{PYTHON} -I -S -c {shlex.quote(chr(10).join(lines))}'
+
+
+def counted(listener, least, seconds=5.0):
+    deadline = time.monotonic() + seconds
+    while listener.accepted < least and time.monotonic() < deadline:
+        time.sleep(0.05)
+    return listener.accepted
+
+
 class RealCase(unittest.TestCase):
     """Folders the test made under `TEMPORARY`, and a command run contained in them."""
     why = None
@@ -121,11 +160,11 @@ class RealCase(unittest.TestCase):
         return path
 
     def run_contained(self, command, grants=None, network=False, hide_home=True, own=None, home=None,
-                      seconds=SECONDS) -> runner.Ran:
+                      seconds=SECONDS, rules=contain.Rules(), variables=None) -> runner.Ran:
         folders = Folders(self.work, tuple(grants or (Grant(self.work, 'trusted'),)),
                           (self.data,) if own is None else tuple(own))
-        made = contain.form(Call(folders, home or self.home, network=network, hide_home=hide_home))
-        return runner.run(command, self.work, form=made, seconds=seconds)
+        made = contain.form(Call(folders, home or self.home, network=network, hide_home=hide_home, rules=rules))
+        return runner.run(command, self.work, form=made, seconds=seconds, variables=variables)
 
 
 class RealSandboxTests(RealCase):
@@ -321,6 +360,167 @@ class RealSandboxTests(RealCase):
         self.assertFalse(os.path.lexists(os.path.join(self.work, 'moved.sock')))
 
 
+class NetworkRuleTests(RealCase):
+    """The Landlock rules under bubblewrap with the network on (WP-192), on this kernel: against the test's own two
+    loopback listeners on ports the kernel chose (one put in the list of ports, one not), its own abstract socket, and
+    a command's own sockets inside; each refusal with its control. The list of ports is a parameter, since a port
+    below 1024 cannot be listened on here."""
+
+    def setUp(self):
+        super().setUp()
+        self.abi = contain.System().landlock_abi()
+        if self.abi < contain.LANDLOCK_SCOPED:
+            self.skipTest(f'the kernel has Landlock ABI {self.abi}, below {contain.LANDLOCK_SCOPED}')
+        if not os.path.exists(PYTHON):
+            self.skipTest(f'{PYTHON} is not installed')
+
+    def rules(self, ports):
+        found = contain.network_rules(self.abi, list(ports), (self.root, self.home))
+        self.assertTrue(found.active, found)
+        return found
+
+    def networked(self, command, ports=(), rules=None, seconds=SECONDS) -> runner.Ran:
+        return self.run_contained(command, network=True, seconds=seconds,
+                                  rules=self.rules(ports) if rules is None else rules)
+
+    def listen(self, kind=Listener):
+        listener = kind()
+        self.addCleanup(listener.close)
+        return listener
+
+    def test_a_port_not_in_the_list_is_refused_and_one_in_it_is_reached(self):
+        out, allowed = self.listen(), self.listen()
+        ran = self.networked(probe(('tcp', out.port), ('tcp', allowed.port)), ports=[allowed.port])
+        self.assertEqual((ran.code, ran.tail.split()), (0, ['13', 'ok']), ran.tail)  # EACCES, "Permission denied"
+        self.assertEqual((counted(allowed, 1), out.accepted), (1, 0))
+        self.assertIn(f'may go only to port {allowed.port}, on any computer', ran.where)
+        # The control: the same probe with the other port in the list.
+        ran = self.networked(probe(('tcp', out.port), ('tcp', allowed.port)), ports=[out.port])
+        self.assertEqual(ran.tail.split(), ['ok', '13'])
+        self.assertEqual((counted(out, 1), allowed.accepted), (1, 1))
+
+    def test_an_abstract_socket_outside_is_refused_and_reached_without_the_rules(self):
+        outside = self.listen(AbstractListener)
+        ran = self.networked(probe(('abstract', outside.name)))
+        self.assertEqual((ran.code, ran.tail.split()), (0, ['1']), ran.tail)  # EPERM
+        self.assertEqual(outside.accepted, 0)
+        # The control: the network on and no Landlock rules (the setting's machinery bypassed), the probe reaches it.
+        ran = self.run_contained(probe(('abstract', outside.name)), network=True)
+        self.assertEqual(ran.tail.split(), ['ok'])
+        self.assertEqual(counted(outside, 1), 1)
+
+    def test_an_empty_list_keeps_abstract_sockets_out_and_lets_every_port_through(self):
+        outside, tcp = self.listen(AbstractListener), self.listen()
+        ran = self.networked(probe(('abstract', outside.name), ('tcp', tcp.port)), ports=[])
+        self.assertEqual(ran.tail.split(), ['1', 'ok'])
+        self.assertEqual((outside.accepted, counted(tcp, 1)), (0, 1))
+
+    def test_a_command_s_own_sockets_inside(self):
+        """A command may listen; its own path and abstract sockets are reached; its own TCP listener is not, on a
+        port not in the list. A socket the test made in the folder is covered (WP-176), with or without the rules."""
+        path = os.path.join(self.work, 'service.sock')
+        listener = socket.socket(socket.AF_UNIX)
+        self.addCleanup(listener.close)
+        listener.bind(path)
+        listener.listen(1)
+        own = '\n'.join([
+            'import os, socket', 'def t(family, address):', ' s = socket.socket(family)', ' s.settimeout(3)',
+            ' try:', '  s.connect(address)', '  print("ok")', ' except OSError as error:', '  print(error.errno)',
+            ' s.close()',
+            'tcp = socket.socket(); tcp.bind(("127.0.0.1", 0)); tcp.listen(1); print("listening")',
+            'here = socket.socket(socket.AF_UNIX); here.bind("own.sock"); here.listen(1)',
+            'name = "\\0tureen-own-%d" % os.getpid()',
+            'mine = socket.socket(socket.AF_UNIX); mine.bind(name); mine.listen(1)',
+            't(socket.AF_INET, tcp.getsockname()); t(socket.AF_UNIX, "own.sock"); t(socket.AF_UNIX, name)',
+            't(socket.AF_UNIX, "service.sock")'])
+        ran = self.networked(f'{PYTHON} -I -S -c {shlex.quote(own)}', ports=[22, 53, 80, 443])
+        self.assertEqual((ran.code, ran.tail.split()), (0, ['listening', '13', 'ok', 'ok', '111']), ran.tail)
+
+    def test_the_command_s_exit_output_children_and_signals_are_its_own(self):
+        """Its exit code and output, as without the rules; it signals its own child; with the rules, signals are
+        scoped too, so the one process outside its domain it could see, bubblewrap's own process 1 inside the
+        sandbox's PID namespace, cannot be reached (`kill -0`: a look, no signal is sent)."""
+        command = ('echo out; echo err >&2; sleep 5 & k=$!; kill $k; wait $k; echo "child=$?"; '
+                   'kill -0 1 2>/dev/null; echo "outside=$?"; exit 7')
+        plain = self.run_contained(command, network=True)
+        ran = self.networked(command, ports=[443])
+        for each in (plain, ran):
+            self.assertEqual((each.code, each.signal, each.timed_out, each.left), (7, None, False, ()))
+        self.assertEqual(plain.tail.split(), ['out', 'err', 'Terminated', 'child=143', 'outside=0'])
+        self.assertEqual(ran.tail.split(), ['out', 'err', 'Terminated', 'child=143', 'outside=1'])
+
+    def test_what_the_command_is_given_is_unchanged(self):
+        """The environment (with `LANG=C`, where Python would add `LC_CTYPE` to its own), the signals ignored and
+        blocked, the open descriptors, the folder it starts in, and files: no file rule is put on, so a file moves and
+        links across folders as without the rules."""
+        look = ('env | sort; grep -E "SigIgn|SigBlk|NoNewPrivs" /proc/self/status; ls /proc/self/fd | tr "\\n" " "; '
+                'echo; pwd; yes | head -n 1; mkdir -p a b; echo x > a/f; mv a/f b/f && ln b/f a/g && echo moved; '
+                'rm -rf a b')
+        variables = {**runner.environment(None, None)[0], 'LANG': 'C'}
+        plain = self.run_contained(look, network=True, variables=variables)
+        ruled = self.run_contained(look, network=True, variables=variables, rules=self.rules([443]))
+        self.assertEqual((plain.code, ruled.code), (0, 0), ruled.tail)
+        self.assertEqual(ruled.tail, plain.tail)
+        self.assertNotIn('LC_CTYPE', ruled.tail)
+        self.assertIn('SigIgn:\t0000000000000000', ruled.tail)
+        self.assertIn('moved', ruled.tail.split())
+
+    def test_the_time_limit_still_ends_everything(self):
+        late = [os.path.join(self.work, name) for name in ('late-a', 'late-b', 'late-c')]
+        ran = self.networked(f'(sleep 3; touch {late[0]}) & (setsid sh -c "sleep 3; touch {late[1]}") & '
+                             f'sh -c "sleep 3; touch {late[2]}" & sleep 9', ports=[443], seconds=1)
+        self.assertTrue(ran.timed_out)
+        self.assertEqual(ran.left, ())
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and not any(os.path.exists(path) for path in late):
+            time.sleep(0.1)
+        self.assertEqual([path for path in late if os.path.exists(path)], [])
+
+    def test_the_launcher_fails_closed(self):
+        """A rule the kernel refuses (a port past 65535), a scope it does not know (a forged bit) and a spec it
+        cannot read: each prints the launcher's one line, exits 125 and runs nothing."""
+        python = contain.interpreter((self.root, self.home))
+        marker = os.path.join(self.work, 'ran')
+        for name, rules, scopes in (
+                ('a refused rule', contain.Rules(True, (70000,), python, True), contain.LANDLOCK_SCOPES),
+                ('a forged scope', contain.Rules(True, (443,), python, True), 1 << 20)):
+            with self.subTest(name=name), patch.object(contain, 'LANDLOCK_SCOPES', scopes):
+                ran = self.networked(f'touch {shlex.quote(marker)}', rules=rules)
+                self.assertEqual(ran.code, contain.LAUNCHER_FAILED, ran.tail)
+                self.assertTrue(contain.failed_closed(ran.code, ran.tail), ran.tail)
+                self.assertIn('Invalid argument', ran.tail)
+                self.assertFalse(os.path.lexists(marker))
+        with patch.object(contain.Rules, 'spec', lambda _self: 'x'):
+            ran = self.networked(f'touch {shlex.quote(marker)}', ports=[443])
+        self.assertTrue(contain.failed_closed(ran.code, ran.tail), ran.tail)
+        self.assertFalse(os.path.lexists(marker))
+
+    def test_the_cost_of_the_launcher(self):
+        """The median of 20 starts of `sh -c true`, with the network on, with and without the rules, from the start
+        to its end (looked at every half millisecond: the runner looks only every 50); printed."""
+        times: dict = {'without': [], 'with': []}
+        rules = self.rules([22, 53, 80, 443])
+        folders = Folders(self.work, (Grant(self.work, 'trusted'),), (self.data,))
+        fronts = {name: contain.form(Call(folders, self.home, network=True, rules=given)).front
+                  for name, given in (('without', contain.Rules()), ('with', rules))}
+        for _round in range(20):
+            for name, front in fronts.items():
+                began = time.monotonic()
+                child = reaper.spawn([*front, 'true'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                     stderr=subprocess.DEVNULL, cwd=self.work, start_new_session=True)
+                while reaper.poll(child) is None and time.monotonic() - began < SECONDS:
+                    time.sleep(0.0005)
+                if child.returncode is None:
+                    reaper.end(child)
+                self.assertEqual(child.returncode, 0)
+                times[name].append((time.monotonic() - began) * 1000)
+        medians = {name: statistics.median(found) for name, found in times.items()}
+        print(f'\nWP-192 cost: median of 20 starts of true, network on: without the rules '
+              f'{medians["without"]:.1f} ms, with them {medians["with"]:.1f} ms '
+              f'(+{medians["with"] - medians["without"]:.1f} ms)')
+        self.assertLess(medians['with'], 5000)
+
+
 class SecretFileTests(RealCase):
     """WP-191 in the real sandbox: files that may hold secrets, written by the test with made-up content, covered in the
     folder the test made; the ordinary file beside them read. What a command sees of one, and that it can neither
@@ -461,6 +661,37 @@ class ShellToolTests(unittest.TestCase):
                       'denied"', found.error)
         self.assertIn('Hidden: .env, keys/server.key.', found.error)
         self.assertEqual(found.facts['covered'], 2)
+
+    def networked_tool(self, command, port, abi=None):
+        abi = contain.System().landlock_abi() if abi is None else abi
+        if abi < contain.LANDLOCK_SCOPED or not os.path.exists(PYTHON):
+            self.skipTest(f'the kernel has Landlock ABI {abi}, or {PYTHON} is not installed')
+        tool = os_shell.Shell(lambda: contain.Check(contain.CONTAINED, landlock=abi))
+        context = replace(self.context, settings={NETWORK_PORTS: [port]},
+                          folders=Folders(self.work, (Grant(self.work, 'ask', network=True),), (self.data,)))
+        risk = tool.risk({'command': command}, context)
+        self.assertEqual((risk.contained, risk.network), (True, True))
+        return tool.run({'command': command}, replace(context, risk=risk), None)
+
+    def test_with_the_network_on_the_result_names_the_ports_once(self):
+        listener, other = Listener(), Listener()
+        self.addCleanup(listener.close)
+        self.addCleanup(other.close)
+        found = self.networked_tool(probe(('tcp', other.port), ('tcp', listener.port)), listener.port)
+        self.assertIsNone(found.error, found.error)
+        self.assertEqual(found.summary.splitlines()[-2:], ['13', 'ok'])
+        self.assertEqual(found.summary.count(f'may go only to port {listener.port}'), 1)
+        self.assertEqual(found.facts['where'], contain.network_where(
+            contain.network_rules(contain.System().landlock_abi(), [listener.port], (self.root,))))
+
+    def test_where_the_rules_cannot_be_put_on_nothing_runs_and_the_result_says_so(self):
+        marker = os.path.join(self.work, 'ran')
+        with patch.object(contain, 'LANDLOCK_SCOPES', 1 << 20):
+            found = self.networked_tool(f'touch {shlex.quote(marker)}', 443)
+        self.assertEqual(found.code, os_shell.NO_RULES)
+        self.assertIn('could not be put on in the sandbox, so the command was not run', found.error)
+        self.assertIn('Invalid argument', found.error)
+        self.assertFalse(os.path.lexists(marker))
 
     def test_a_command_cannot_write_outside_its_folder(self):
         target = os.path.join(self.other, 'made-outside.txt')

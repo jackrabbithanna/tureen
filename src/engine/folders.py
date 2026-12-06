@@ -35,7 +35,9 @@ repository's config file changed since), for the window's Look Again question.
 and the user has not confirmed (`tools.contain.suggest`, made again at each read: a suggestion is no row),
 `holdsOwn`, whether the folder holds one of Tureen's own folders, which stay outside it and in which, while it is
 writable, no command runs (`tools.contain.fit`), and `networkSentence`, what a person is told of its network when it
-is on (`tools.contain.local_services`). `folders/add` takes `shown`, the folder resolved as the person was shown it,
+is on (`tools.contain.local_services`, with the Landlock rules a command there would have, WP-192:
+`tools.contain.network_rules` from the kernel's ABI the daemon found, the global `agent.network_ports` and an
+interpreter outside the folder, the home folder and Tureen's own). `folders/add` takes `shown`, the folder resolved as the person was shown it,
 and refuses (`moved`) a path that resolves elsewhere now; a `home` refusal gives the folder it names in `data.path`,
 for the second confirmation to send as it is. The contained mode's `sentence` is made here, as each list is read,
 from `agent.hide_home` as a New Agent's runs get it (profile `agent`).
@@ -58,7 +60,7 @@ from typing import Any, Optional
 
 from ..agent_folders import SECRET, UNFIT, FolderNotFound, FolderRefused, check, check_path, secret_names
 from ..credentials import CredentialError
-from ..settings_registry import HIDE_HOME
+from ..settings_registry import HIDE_HOME, NETWORK_PORTS
 from ..tools import contain
 from ..tools import git as git_tool
 from ..tools.paths import home_folder, within
@@ -73,15 +75,16 @@ FIELDS = {'trust': 'trust', 'network': 'network', 'environment': 'environment', 
           'showSecrets': 'show_secrets'}
 
 
-def folder(row: dict, suggested=(), holds_own: bool = False, remotes=()) -> dict:
+def folder(row: dict, suggested=(), holds_own: bool = False, remotes=(), rules: contain.Rules = contain.Rules()) -> dict:
     """A granted folder's record from its row, with the bind-backs `suggested` for it, whether it `holds_own`, what
-    its network switch says when it is on, and its repositories' `remotes` (`tools.git.remotes_shown`)."""
+    its network switch says when it is on (by the Landlock `rules` a command there would have), and its repositories'
+    `remotes` (`tools.git.remotes_shown`)."""
     return {'id': str(row['id']), 'path': row['path'], 'trust': row['trust'], 'network': row['network'],
             'environment': row['environment'], 'binds': row['binds'], 'addedBy': row['added_by'],
             'addedRef': row['added_ref'], 'addedAt': rec.timestamp(row['added_at']),
             'showSecrets': row['show_secrets'], 'repositories': row['repositories'], 'gitHeld': row['git_held'],
             'suggestedBinds': list(suggested),
-            'holdsOwn': holds_own, 'networkSentence': contain.local_services(), 'remotes': list(remotes)}
+            'holdsOwn': holds_own, 'networkSentence': contain.local_services(rules), 'remotes': list(remotes)}
 
 
 def _refused(exc: FolderRefused):
@@ -142,17 +145,34 @@ class FolderCalls(own.Part):
             return True
         return contain.hides_home({HIDE_HOME: value})
 
+    def _network_rules(self, folders) -> contain.Rules:
+        """The Landlock rules a contained command with the network on would have in `folders` (see the module): none
+        until the daemon has found commands contained."""
+        mode = self.containment
+        if mode is None or mode.mode != contain.CONTAINED:
+            return contain.Rules()
+        try:
+            ports = self.settings_store.resolve_global(NETWORK_PORTS, 'agent')[0]
+        except Exception:
+            ports = None
+        store = self.folder_store
+        return contain.network_rules(mode.landlock, ports, (*folders, home_folder(store.environ), *store.own()))
+
     def list_folders(self, params: Any = None) -> dict:
         """`folders/list`: every granted folder, by path; and, once the daemon has decided it, the mode commands are in
-        (`containment`: `mode`, `cause`, the `sentence` a person reads, the kernel's `landlock` ABI)."""
+        (`containment`: `mode`, `cause`, the `sentence` a person reads, the kernel's `landlock` ABI, and `network`, the
+        Landlock rules a contained command with the network on has in any of the granted folders: `scoped`, `ports`
+        and `why`, `tools.contain.Rules.record`)."""
         own.params('folders/list', self._in(params or {}))
-        found: dict = {'folders': [self._folder_record(row) for row in self.folder_store.folders()]}
+        rows = self.folder_store.folders()
+        found: dict = {'folders': [self._folder_record(row) for row in rows]}
         mode = self.containment
         if mode is not None:
             sentence = (contain.contained_sentence(self._hides_home()) if mode.mode == contain.CONTAINED
                         else mode.sentence)
             found['containment'] = {'mode': mode.mode, 'cause': mode.cause, 'sentence': sentence,
-                                    'landlock': mode.landlock}
+                                    'landlock': mode.landlock,
+                                    'network': self._network_rules([row['path'] for row in rows]).record()}
         return self._out(found)
 
     def add_folder(self, params: Any) -> dict:
@@ -203,7 +223,7 @@ class FolderCalls(own.Part):
         store = self.folder_store
         held = any(within(own, row['path']) and os.path.isdir(own) for own in store.own())
         return folder(row, contain.suggest(row['path'], home_folder(store.environ), row['binds']), held,
-                      git_tool.remotes_shown(row, self._unsafe()))
+                      git_tool.remotes_shown(row, self._unsafe()), self._network_rules([row['path']]))
 
     def _look_through(self, row: dict) -> dict:
         """Record the repositories the folder holds now, and forget what a check found in it; its row. Refused, in
