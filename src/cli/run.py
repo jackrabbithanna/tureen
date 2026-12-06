@@ -146,7 +146,7 @@ def run_agent(arguments, service) -> int:
     if arguments.max_turns is not None and arguments.max_turns < 1:
         output.say(_('--max-turns is a whole number, 1 or more.'))
         return statuses.USAGE
-    where = folders.read(arguments, output)
+    where = folders.read(arguments, output, service)
     if where is None:
         return statuses.USAGE
     model = model_options.read(arguments, service, default=False)

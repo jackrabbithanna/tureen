@@ -18,11 +18,17 @@ terminal, or answered no, nothing is granted and the run is not started: refused
 question.
 
 **For a typed call** (decision 6, typing is the approval) the folders must already be granted: one that is not is
-refused in the same words, with nothing asked."""
+refused in the same words, with nothing asked.
+
+**In the Flatpak** (WP-186) a folder chosen in the window's file dialog is seen by Tureen at another path than its
+real one: a path typed real or as Tureen sees it is taken the same way, mapped by the granted folders' paths as
+`folders/list` gives them (`path`, the real one, and `seen`), and the real path is what is shown and sent
+(`flatpak.to_seen`, `flatpak.to_real`). Natively nothing is mapped and the list is not read for it."""
 import os
 from gettext import gettext as _
 from typing import NamedTuple, Optional
 
+from .. import flatpak
 from . import statuses
 from .output import INDENT, PROGRAM, visible_line
 
@@ -48,24 +54,36 @@ def add(parser, working: str, allowed: str):
                         help=allowed)
 
 
-def resolved(given: str) -> str:
-    """`given` made absolute against the current directory and resolved, every link and `..` followed."""
-    return os.path.realpath(os.path.abspath(given))
+def resolved(given: str, views: tuple = ()) -> str:
+    """`given` made absolute against the current directory and resolved, every link and `..` followed; real or seen,
+    the real path by `views` (see the module)."""
+    return flatpak.to_real(os.path.realpath(flatpak.to_seen(os.path.abspath(given), views)), views)
 
 
-def read(arguments, output) -> Optional[Chosen]:
+def views(service) -> tuple:
+    """In the Flatpak, the granted folders' (real, seen) pairs as `folders/list` gives them (see the module); natively
+    none, and nothing is read."""
+    if service is None or not flatpak.in_flatpak():
+        return ()
+    return tuple((folder['path'], folder['seen']) for folder in granted(service)
+                 if isinstance(folder, dict) and isinstance(folder.get('path'), str)
+                 and isinstance(folder.get('seen'), str))
+
+
+def read(arguments, output, service=None) -> Optional[Chosen]:
     """The folders the options give, resolved; None once what is wrong has been said (bad arguments): a further folder
-    with no working folder, a path that is no folder."""
+    with no working folder, a path that is no folder. `service` gives the granted folders, for the Flatpak's paths."""
     if arguments.allow_folder and arguments.folder is None:
         output.say(_('--allow-folder needs --folder: the folder the run works in comes first.'))
         return None
     found = []
+    pairs = views(service) if arguments.folder is not None else ()
     for given in [arguments.folder, *arguments.allow_folder] if arguments.folder is not None else []:
         if not given or '\0' in given:
             output.say(_('A folder is a path that is not empty.'))
             return None
-        path = resolved(given)
-        if not os.path.isdir(path):
+        path = resolved(given, pairs)
+        if not os.path.isdir(flatpak.to_seen(path, pairs)):
             output.say(_('There is no folder at {path}.').format(path=visible_line(path)))
             return None
         found.append(path)

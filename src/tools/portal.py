@@ -44,6 +44,11 @@ the command would get every variable the Flatpak instance started with. A comman
 refused in words before anything starts. The portal starts the process, never the
 daemon: `engine.reaper.spawn` stays the one place a child of the daemon is started.
 
+**A folder the portal drops** (WP-186): one Tureen sees through a mount of its own, whose path the portal cannot
+match on the host, reaches the sandbox as nothing, and bubblewrap stops as it sets up (`CHDIR`, D3): no command of
+the person's ran, so where the sandbox never said it started and its last words are those, the command is refused in
+words (`dropped_words`, the result's code `DROPPED`, the check's own cause), never run outside the sandbox.
+
 **Reading** the output goes on until the portal says the command ended (`SpawnExited`), never until the end of the
 pipe, which a process the command left behind holds open; then for at most `runner.DRAIN_SECONDS`. The output is kept,
 cut and told as the runner does (`tools.runner`), and the result is the runner's `Ran`.
@@ -122,6 +127,9 @@ MOST_EVENTS = 64
 NO_BUS, PORTAL_MISSING, PORTAL_OLD, PORTAL_REFUSED = 'no_bus', 'portal_missing', 'portal_old', 'portal_refused'
 DROPPED, FOLDER, TIMED_OUT, OTHER = 'dropped', 'folder', 'timed_out', 'other'
 MISSING_NAMES = ('ServiceUnknown', 'NameHasNoOwner')
+# What bubblewrap says, as the sandbox is set up, of a working folder the portal did not give it (D3).
+CHDIR = 'bwrap: Can\'t chdir'
+
 
 # Where a command runs, in words for the model and the record (CF6).
 NO_NETWORK_WHERE = 'in the Flatpak\'s sandbox with no network'
@@ -141,22 +149,31 @@ NOT_ENDED = ('The Flatpak portal did not take the signal that ends the command (
 
 def contained_words() -> str:
     """Where commands run in the Flatpak, and what they reach, as `folders/list` says it (CF6)."""
-    return _('Commands run in the Flatpak’s own sandbox: they can change only the workspace, they see neither your '
-             'home folder nor Tureen’s own data, and the network is off unless the workspace turns it on. Only the '
-             'Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler.') \
-        + ' ' + readable_words()
+    return _('Commands run in the Flatpak’s own sandbox, in the workspace and in folders you gave Tureen a filesystem '
+             'permission for: they can change only those folders, they see neither the rest of your home folder nor '
+             'Tureen’s own data, and the network is off unless the folder turns it on. In a folder chosen in the file '
+             'dialog there is no shell. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and '
+             'Python, but no git and no compiler.') + ' ' + readable_words()
 
 
 def readable_words() -> str:
     """What a person is told of files that may hold secrets in the Flatpak: nothing is hidden from a command."""
-    return _('A command there can read every file of the workspace, files that may hold secrets among them, without '
-             'asking.')
+    return _('A command there can read every file of the folders it is given, files that may hold secrets among them, '
+             'without asking.')
 
 
 def network_words() -> str:
     """What a person is told of a folder's network in the Flatpak, on its switch and on every card."""
     return _('With the network on, a command here can reach everything this computer can, services running on it, '
              'a model server among them, included: the Flatpak’s sandbox has the network whole or not at all.')
+
+
+def dropped_words(folder: str) -> str:
+    """What the model is told of a command whose folder the portal did not give the sandbox (`bwrap: Can't chdir`,
+    D3): nothing of it ran, and it is never run outside the sandbox (WP-186)."""
+    return (f'Commands cannot run in {folder}: the Flatpak portal did not give it to the sandbox for commands (it said '
+            '"bwrap: Can\'t chdir"), which happens with a folder Tureen does not see through a real mount of its own. '
+            'Nothing of the command ran, and it is not run outside the sandbox. The file tools still work there.')
 
 
 def _failed(cause: str, reason: str, detail: str = '') -> contain.Check:
@@ -687,9 +704,9 @@ def run(command: str, folder: str, *, where: str, cwd: Optional[str] = None,
     if len(writable) + len(read_only) > MOST_EXPOSED:
         raise runner.NotRun(f'This command would give the Flatpak\'s sandbox {len(writable) + len(read_only)} folders '
                             f'({len(writable)} writable, {len(read_only)} read-only: the .git folders and folders of '
-                            f'linked files in the workspace), more than the {MOST_EXPOSED} one start can carry over '
-                            'the session bus, so it was not run. Fewer repositories or linked files in the workspace '
-                            'let it run.', runner.UNSTARTED)
+                            f'linked files in its folders), more than the {MOST_EXPOSED} one start can carry over '
+                            'the session bus, so it was not run. Fewer folders, repositories or linked files let it '
+                            'run.', runner.UNSTARTED)
     if _still_unended(folder):
         raise runner.NotRun(f'A command in {folder} may still be running in the Flatpak\'s sandbox, unseen since '
                             'Tureen lost sight of it, so no other command runs there until it is seen to have ended'
@@ -734,8 +751,10 @@ def run(command: str, folder: str, *, where: str, cwd: Optional[str] = None,
         running = _Command(portal, bus, pid, read, cancel, runner._Hidden(hidden), progress, began_at,
                            began_at + seconds, folder)
         running.watch()
+        said = runner._text(running.output.last(runner.TAIL_BYTES)).strip().splitlines()
+        if running.relpid is None and any(CHDIR in line for line in said[-3:]):
+            raise runner.NotRun(dropped_words(folder), DROPPED)  # the check's cause, as the result's code
         if running.given_up is not None:
-            said = runner._text(running.output.last(runner.TAIL_BYTES)).strip().splitlines()
             raise runner.NotRun('The Flatpak\'s sandbox did not say the command had started within '
                                 f'{START_SECONDS:g} seconds, so it was ended'
                                 + (f'; it said: {said[-1]}' if said else '') + '.', runner.UNSTARTED)

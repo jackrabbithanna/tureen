@@ -61,17 +61,28 @@ window) copies them into a folder the person chose, refused in words (`FolderRef
 `data.reason`, the files it names in `data.paths`) where a file is there already unless `overwrite`, where there are
 too many or too large, where the folder chosen does not fit, or is among Tureen's own folders. Natively there is none: the list gives no
 `workspace`, and the two calls are refused. There the mode's sentence and a folder's network sentence are the
-Flatpak's (`tools.portal`): the network is whole or none, with no Landlock under it."""
+Flatpak's (`tools.portal`): the network is whole or none, with no Landlock under it.
+
+**A granted folder in the Flatpak** (WP-186): `folders/add` takes the path the file dialog gave, which lies under the
+document portal's mount; the folder is kept under its real path, and the path it is opened at beside it
+(`agent_folders`). Every record, answer and refusal names the real path. In the Flatpak a record also shows `seen`,
+the path opened where it is not the real one, `place` (`flatpak.place`: `workspace`, `dialog`, `permission`) and
+`placeSentence`, the words of that place: for a folder of the file dialog, that commands cannot run there and what
+would let them (a filesystem permission, as the command to type, or the workspace); for the others, where commands
+run there, while they run in the Flatpak's sandbox. Natively a record is as it was. A folder is looked through for
+its repositories at the path it is opened at, and they are recorded by their real paths."""
 import logging
 import os
 from gettext import gettext as _
 from typing import Any, Optional
 
+from .. import flatpak
 from ..agent_folders import SECRET, UNFIT, FolderNotFound, FolderRefused, check, check_path, secret_names
 from ..credentials import CredentialError
 from ..settings_registry import HIDE_HOME, NETWORK_PORTS
 from ..tools import contain, portal, workspace
 from ..tools import git as git_tool
+from ..tools import paths
 from ..tools.paths import home_folder, owned, within
 from . import own
 from . import records as rec
@@ -137,6 +148,12 @@ def _secrets_given(fields: dict, old: Optional[dict]) -> dict:
             values[name] = value
     fields['environment'] = values
     return given
+
+
+def _repositories(path: str, own_folders) -> tuple:
+    """`tools.contain.repositories` of a granted folder, looked through at the path it is opened at and named by real
+    paths (see the module)."""
+    return tuple(paths.real(found) for found in contain.repositories(paths.seen(path), own_folders))
 
 
 class FolderCalls(own.Part):
@@ -250,9 +267,27 @@ class FolderCalls(own.Part):
         held = any(within(own, row['path']) and os.path.isdir(own) for own in store.own())
         mode = self.containment
         flat = mode is not None and mode.kind == contain.FLATPAK_SANDBOX
-        return folder(row, contain.suggest(row['path'], home_folder(store.environ), row['binds']), held,
+        made = folder(row, contain.suggest(row['path'], home_folder(store.environ), row['binds']), held,
                       git_tool.remotes_shown(row, self._unsafe()), self._network_rules([row['path']]),
                       portal.network_words() if flat else None)
+        place = store.workspace()
+        if place is not None:
+            made.update(self._place(row, place, flat and mode.mode == contain.CONTAINED))
+        return made
+
+    @staticmethod
+    def _place(row: dict, workspace: str, contained: bool) -> dict:
+        """What a record shows in the Flatpak of where the folder lies (see the module); `contained`, whether commands
+        run in the Flatpak's sandbox."""
+        kind = paths.Folders(workspace=workspace).place(row['path'])
+        found: dict = {'seen': row['seen']} if row.get('seen') else {}
+        if kind == flatpak.DIALOG:
+            sentence = flatpak.dialog_words(row['path'] if row.get('seen') else None)
+        elif contained:
+            sentence = flatpak.permission_words(flatpak.read_only(row['path']))
+        else:
+            sentence = ''
+        return {**found, 'place': kind, 'placeSentence': sentence}
 
     def _workspace(self) -> str:
         """The Flatpak's workspace; refused, in words, where there is none (natively)."""
@@ -294,7 +329,7 @@ class FolderCalls(own.Part):
         """Record the repositories the folder holds now, and forget what a check found in it; its row. Refused, in
         words, where it cannot be looked through."""
         store, folder_id = self.folder_store, row['id']
-        found = contain.repositories(row['path'], store.own())
+        found = _repositories(row['path'], store.own())
         remotes = git_tool.remotes(found, self._unsafe())
         return self.write(lambda: store.set_repositories(folder_id, found, remotes)) or row
 
@@ -318,7 +353,7 @@ class FolderCalls(own.Part):
         recorded = remotes = None
         if rescan:  # looked through first: refused, nothing changes
             try:
-                recorded = contain.repositories(old['path'], store.own())
+                recorded = _repositories(old['path'], store.own())
             except contain.Refused as exc:
                 raise invalid(exc.sentence, ('repositories',)) from None
             remotes = git_tool.remotes(recorded, self._unsafe())

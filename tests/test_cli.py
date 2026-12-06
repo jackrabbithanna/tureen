@@ -646,7 +646,7 @@ COMMAND_MODULES = sorted(PARSER_MODULES + [
     'src.cli.run', 'src.cli.search', 'src.cli.service', 'src.cli.settings', 'src.cli.tools', 'src.engine', 'src.engine.attach',
     'src.engine.client', 'src.engine.connection', 'src.engine.errors', 'src.engine.events', 'src.engine.feed',
     'src.engine.lock', 'src.engine.names', 'src.engine.peer', 'src.engine.records', 'src.engine.schema',
-    'src.engine.server', 'src.engine.wire', 'src.run_words', 'src.sent_files', 'src.settings_descriptors',
+    'src.engine.server', 'src.engine.wire', 'src.flatpak', 'src.run_words', 'src.sent_files', 'src.settings_descriptors',
     'src.settings_policy'])  # `SKIPPABLE`, for a request's `yes` (WP-82); it loads no more than its descriptors
 # What a command that starts a run loads besides (`tools call`): the runner, and the reader it follows the run with.
 RUN_MODULES = sorted(COMMAND_MODULES + ['src.artifact_ids', 'src.cli.runner', 'src.engine.reader'])

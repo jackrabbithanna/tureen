@@ -83,6 +83,7 @@ from typing import Any, Optional
 
 from gi.repository import Gio
 
+from .. import flatpak
 from ..chat_run import (COMPLETE, FAILED, NOTE, TOO_LONG, Spent, agui_tools, ask_model, asking, chat_title,
                         check_target, close, context_of, encoder, exported_runs, prepare, reply_cost, reply_figures,
                         round_end, said_nothing, stream_model, transcript, usage_of)
@@ -162,6 +163,9 @@ NO_GIT = 'There is no git here: no git tool, and no git for commands.'
 # Said in its place in the Flatpak, whose sandbox shows a folder whole (WP-185).
 GUARDED_FLATPAK = ('A file that may hold keys or passwords (.env, key files and the like) is asked about when read, '
                    'edit or write use it; commands can read it unasked.')
+# Said in place of where commands run, in the Flatpak, where the working folder was chosen in the file dialog (WP-186).
+NO_SHELL_DIALOG = ('There is no shell in your working folder: it was chosen in the file dialog, and the Flatpak\'s '
+                   'sandbox for commands cannot be given it. Work with the file tools.')
 # Said in its place where commands are contained and the working folder does not show such files to them (WP-191).
 GUARDED_HIDDEN = ('A file that may hold keys or passwords (.env, key files and the like) is hidden from commands; read, '
                   'edit and write ask first.')
@@ -199,8 +203,8 @@ def uncommitted_words(folder: str) -> str:
 def folder_rules(folders: paths.Folders, mode: Any, edit: str = EDIT_FORMAT) -> str:
     """The folder's rules (see `EDIT_FORMAT`): the working folder and the other folders of the run (`folders`, with
     their grants), read-only ones said so; reading before editing; the edit format's own part (`edit`); where
-    commands run, from the daemon's `mode` and the working folder's network switch; git; files that hold keys. Words
-    a model reads: English."""
+    commands run, from the daemon's `mode` and the working folder's network switch (in the Flatpak, none in a
+    working folder chosen in the file dialog, WP-186); git; files that hold keys. Words a model reads: English."""
     working = folders.working or ''
     grant = folders.where(working).grant if working else None
     lines = [f'Your working folder is {working}; a relative path is taken from there.'
@@ -212,11 +216,13 @@ def folder_rules(folders: paths.Folders, mode: Any, edit: str = EDIT_FORMAT) -> 
             found.path + (' (read-only)' if found.trust == 'read_only' else '') for found in others) + '.')
     flat = presets.has_shell(mode) and mode.mode == contain.CONTAINED \
         and getattr(mode, 'kind', None) == contain.FLATPAK_SANDBOX
+    dialog = flat and bool(working) and folders.place(working) == flatpak.DIALOG
     hidden = presets.has_shell(mode) and mode.mode == contain.CONTAINED and not (grant and grant.show_secrets) \
         and not flat
     lines += ['A path outside these folders is asked about every time, and may be refused.', FILES, edit,
-              _commands(mode, bool(grant and grant.network)), GIT if presets.has_git() else NO_GIT,
-              GUARDED_HIDDEN if hidden else GUARDED_FLATPAK if flat else GUARDED]
+              NO_SHELL_DIALOG if dialog else _commands(mode, bool(grant and grant.network)),
+              GIT if presets.has_git() else NO_GIT,
+              GUARDED_HIDDEN if hidden else GUARDED_FLATPAK if flat and not dialog else GUARDED]
     return '\n'.join(lines)
 
 

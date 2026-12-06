@@ -160,7 +160,7 @@ def call_tool(arguments, service) -> int:
     target = files.target(arguments.to, service.output) if arguments.to is not None else None
     if arguments.to is not None and target is None:
         return statuses.USAGE
-    where = folders.read(arguments, service.output)
+    where = folders.read(arguments, service.output, service)
     if where is None:
         return statuses.USAGE
     if arguments.name == SHELL and where.working is None:

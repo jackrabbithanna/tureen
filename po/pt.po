@@ -11143,8 +11143,8 @@ msgid "It also takes the remotes listed here, as they are now, as the ones fetch
 msgstr "Também toma os remotos listados aqui, como estão agora, como os que fetch, pull e push podem usar."
 
 #: src/tools/portal.py
-msgid "Commands run in the Flatpak’s own sandbox: they can change only the workspace, they see neither your home folder nor Tureen’s own data, and the network is off unless the workspace turns it on. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
-msgstr "Os comandos correm no próprio sandbox do Flatpak: só podem alterar a área de trabalho, não veem nem a sua pasta pessoal nem os dados do próprio Tureen, e a rede está desligada a menos que a área de trabalho a ligue. Só lá estão as ferramentas do runtime do Flatpak: uma shell, as ferramentas de texto habituais e o Python, mas nem git nem compilador."
+msgid "Commands run in the Flatpak’s own sandbox, in the workspace and in folders you gave Tureen a filesystem permission for: they can change only those folders, they see neither the rest of your home folder nor Tureen’s own data, and the network is off unless the folder turns it on. In a folder chosen in the file dialog there is no shell. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "Os comandos são executados no ambiente isolado próprio do Flatpak, no espaço de trabalho e nas pastas para as quais você deu ao Tureen uma permissão de sistema de arquivos: só podem alterar essas pastas, não veem nem o resto da sua pasta pessoal nem os dados do próprio Tureen, e a rede fica desligada a menos que a pasta a ligue. Numa pasta escolhida no diálogo de arquivos não há shell. Ali só estão as ferramentas do runtime do Flatpak: um shell, as ferramentas de texto habituais e Python, mas sem git e sem compilador."
 
 #: src/tools/portal.py
 msgid "With the network on, a command here can reach everything this computer can, services running on it, a model server among them, included: the Flatpak’s sandbox has the network whole or not at all."
@@ -11295,10 +11295,37 @@ msgid "The sandbox for commands did not start within {seconds} seconds."
 msgstr "O sandbox para comandos não iniciou em {seconds} segundos."
 
 #: src/tools/portal.py
-msgid "A command there can read every file of the workspace, files that may hold secrets among them, without asking."
-msgstr "Um comando ali pode ler todos os arquivos da área de trabalho, incluindo os que podem conter segredos, sem perguntar."
+msgid "A command there can read every file of the folders it is given, files that may hold secrets among them, without asking."
+msgstr "Um comando ali pode ler todos os arquivos das pastas que recebe, inclusive arquivos que podem conter segredos, sem perguntar."
 
 #: src/engine/folders.py
 #, python-brace-format
 msgid "The workspace cannot be exported into {path}: it is among Tureen’s own folders, which hold its data, settings and logs."
 msgstr "A área de trabalho não pode ser exportada para {path}: ela está entre as pastas próprias do Tureen, que guardam seus dados, configurações e registros."
+
+#: src/flatpak.py
+msgid "Commands cannot run in this folder: it was chosen in the file dialog, and the Flatpak’s sandbox for commands can be given only folders Tureen sees at their real place. The file tools work here."
+msgstr "Não é possível executar comandos nesta pasta: ela foi escolhida no diálogo de arquivos, e ao ambiente isolado de comandos do Flatpak só podem ser dadas pastas que o Tureen vê no seu local real. As ferramentas de arquivos funcionam aqui."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "Its real place on this computer is not known. To run commands in it, give Tureen a filesystem permission for the folder with flatpak override --user --filesystem=FOLDER {app}, or work in the workspace."
+msgstr "O local real dela neste computador não é conhecido. Para executar comandos nela, dê ao Tureen uma permissão de sistema de arquivos para a pasta com flatpak override --user --filesystem=FOLDER {app}, ou trabalhe no espaço de trabalho."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "To run commands here, give Tureen a filesystem permission for it by typing this in a terminal, then start Tureen again: {command}. Or work in the workspace."
+msgstr "Para executar comandos aqui, dê ao Tureen uma permissão de sistema de arquivos para ela digitando isto num terminal e inicie o Tureen de novo: {command}. Ou trabalhe no espaço de trabalho."
+
+#: src/flatpak.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "Aqui os comandos são executados no ambiente isolado do Flatpak, só com as ferramentas do runtime do Flatpak: um shell, as ferramentas de texto habituais e Python, mas sem git e sem compilador."
+
+#: src/flatpak.py
+msgid "Tureen’s permission for this folder is read-only, so neither commands nor the file tools can change it."
+msgstr "A permissão do Tureen para esta pasta é somente leitura, então nem os comandos nem as ferramentas de arquivos podem alterá-la."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{path} was chosen in the file dialog, so the command cannot see it."
+msgstr "{path} foi escolhida no diálogo de arquivos, então o comando não pode vê-la."

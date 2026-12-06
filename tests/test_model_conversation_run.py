@@ -1003,7 +1003,7 @@ class UpgradeTests(unittest.TestCase):
         self.addCleanup(upgraded.close)
         self.assertIn('Upgrading the database to version 12…', progress)
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 29)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 30)
             for table in ('model_conversation_runs', 'model_conversation_attempts'):
                 self.assertIsNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (table,)).fetchone())
         with sqlite3.connect(upgraded.backup_path) as backup:

@@ -7,7 +7,8 @@ from pathlib import Path
 from typing import Callable, List, Optional, Union
 
 from . import legacy_tables
-from .agent_folders import AgentFolderDatabase, migrate_folder_repositories, migrate_folder_secrets
+from .agent_folders import (AgentFolderDatabase, migrate_folder_repositories, migrate_folder_secrets,
+                            migrate_folder_seen)
 from .artifact_store import ArtifactDatabase
 from .collections_store import MIGRATION as COLLECTIONS_MIGRATION
 from .connections import ConnectionProvider
@@ -94,6 +95,8 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_folder_secrets,
     # Version 29: whether each outside MCP server started over stdio runs in a sandbox, and its sandbox's folders.
     migrate_server_sandbox,
+    # Version 30: the path a granted folder is opened at where it is not its real one (the Flatpak's file dialog).
+    migrate_folder_seen,
 ]
 
 

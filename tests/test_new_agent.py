@@ -13,7 +13,7 @@ is checked as the run starts, used at `ask` and kept nowhere but in the run's re
 with no tools. In the Flatpak (`flatpak.FLATPAK_INFO` faked, the portal's `run` faked to run the command here; WP-185):
 a run in the workspace, granted in the window or on the terminal, runs its command through the portal with the
 workspace writable and its `.git` read-only, offers no git, and has the Flatpak's rules in its prompt; a command in
-another folder is refused in words; nothing else of the data folder can be a run's folder, and natively the workspace
+a folder seen through a permission runs there too (WP-186); nothing else of the data folder can be a run's folder, and natively the workspace
 is Tureen's own like the rest. Every command is harmless (`cat` of a test file) and ends by itself."""
 import os
 import shutil
@@ -391,14 +391,16 @@ class WorkspaceTests(NewAgentCase):
         self.assertIn(loop.NO_GIT, self.system())
         self.assertIn('in the Flatpak\'s sandbox', self.system())
 
-    def test_a_command_in_another_folder_is_refused_in_words_and_the_file_tools_still_work(self):
+    def test_a_command_in_a_folder_seen_through_a_permission_runs_there_too(self):
+        """WP-186: a folder the Flatpak sees at its real path (not the document portal's) is given to its sandbox as
+        the workspace is; a folder of the file dialog is refused (`test_flatpak_folders`)."""
         task = self.new_agent([piece(calls=[call('shell', command='cat notes.txt'),
-                                            call('read', path='notes.txt')]), done()], [piece('Could not.'), done()])
+                                            call('read', path='notes.txt')]), done()], [piece('Ran.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED, self.results(task['id']))
         results = self.results(task['id'])
-        self.assertIn('In the Flatpak, commands run only in the workspace', results[0])
+        self.assertIn('two', results[0])
         self.assertIn('two', results[1])
-        self.assertEqual(self.ported, [])
+        self.assertEqual([(found['folder'], found['writable']) for found in self.ported], [(self.work, [self.work])])
 
     def test_a_run_granted_on_the_terminal_in_the_workspace_starts_and_natively_it_is_tureen_s_own(self):
         task = self.command_run([piece('Hello.'), done()], folder=self.space)

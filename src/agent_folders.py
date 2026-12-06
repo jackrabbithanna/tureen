@@ -30,7 +30,13 @@ value hash], …], with the remotes' names and addresses as a person is shown th
 from it has `remotes` None, as one whose remotes could not be read. A recorded entry not named `.git` is a bare
 repository (`bare_of`), protected as a `.git` is (`tools.paths.Grant.bare`).
 
-The path a row keeps is as the daemon sees it. Callers write on the writer thread.
+**The path a row keeps is the folder's real one** (WP-186). In the Flatpak, a folder chosen in the file dialog is
+opened at another path, under the document portal's mount: the row keeps that one too (`seen`, version 30), the
+path given resolved, and its real path is the portal's attribute (`flatpak.host_path`); where that cannot be read,
+the folder is kept under the path as seen, with no `seen`. The granted folders' pairs are `tools.paths`'s table
+(`set_views`), kept again at each read and change here. A folder whose mount is read-only (a filesystem permission
+given read-only) is a `read_only` grant whatever its row says (`grants`). Natively `seen` is NULL and nothing is
+mapped. Callers write on the writer thread.
 """
 import json
 import os
@@ -44,6 +50,7 @@ from . import flatpak
 from .mcp_servers import DENIED
 from .settings_store import SET_BY
 from .store_common import Repository
+from .tools import paths
 from .tools.paths import (BIND_FORM, BIND_HOME, BIND_OWN, TRUST, Folders, Grant, bind_fault, home_folder, owned,
                           own_folders, within, workspace_of)
 
@@ -70,30 +77,52 @@ class FolderNotFound(KeyError):
     """No folder of that id."""
 
 
+def located(path: str, mounts: Optional[Iterable[str]] = None) -> tuple:
+    """(the real path, the path opened, or None where they are the same) of a full `path`, real or seen, resolved
+    (see the module): in the Flatpak, a path under the document portal's mount (`mounts`, `flatpak.doc_mounts` where
+    None) has its real path from the portal's attribute, or none where that cannot be read."""
+    opened = os.path.realpath(paths.seen(path))
+    found = paths.real(opened)
+    if found != opened or not flatpak.in_flatpak():
+        return found, (opened if found != opened else None)
+    if not flatpak.under_doc(opened, flatpak.doc_mounts() if mounts is None else mounts):
+        return opened, None
+    host = flatpak.host_path(opened)
+    return (host, opened) if host is not None and host != opened else (opened, None)
+
+
 def check_path(path, home_confirmed: bool = False, environ: Optional[Mapping[str, str]] = None,
                data: Optional[str] = None, shown: Optional[str] = None, workspace: Optional[str] = None) -> str:
     """`path` resolved, when it may be granted (see the module); FolderRefused, in words, when not. `environ` gives
     the home folder and Tureen's own folders (`os.environ` when None), `data` the store's folder; `workspace`, the
     Flatpak's (`workspace`, None natively), is the one folder of Tureen's own that may be granted, itself alone. Given
     `shown`, the folder resolved as a person was shown it, refused (`MOVED`) where `path` resolves elsewhere now: a
-    link changed while the question was open."""
+    link changed while the question was open. In the Flatpak the path given may be the one the file dialog gave: the
+    real path is what is checked and answered (`located`)."""
+    return _checked(path, home_confirmed, environ, data, shown, workspace)[0]
+
+
+def _checked(path, home_confirmed: bool = False, environ: Optional[Mapping[str, str]] = None,
+             data: Optional[str] = None, shown: Optional[str] = None, workspace: Optional[str] = None) -> tuple:
+    """`check_path`'s (the real path, the path opened or None)."""
     if not isinstance(path, str) or '\0' in path or not os.path.isabs(path):
         raise FolderRefused(_('A folder is a full path, beginning with /.'), NOT_ABSOLUTE)
-    found = os.path.realpath(path)
-    if shown is not None and found != shown:
+    found, opened = located(path)
+    if shown is not None and shown not in (found, opened):
         raise FolderRefused(_('{path} now leads to {found}, not to the folder you were shown, so nothing was granted. '
                               'Choose the folder again.').format(path=path, found=found), MOVED)
-    if not os.path.isdir(found):
+    if not os.path.isdir(opened or found):
         raise FolderRefused(_('There is no folder at {path}.').format(path=found), MISSING)
     if found == '/':
         raise FolderRefused(_('The whole file system cannot be granted; choose a folder inside it.'), ROOT)
-    if owned(found, own_folders(environ, data)) and found != workspace:
+    own = own_folders(environ, data)
+    if (owned(found, own) or opened is not None and owned(opened, own)) and found != workspace:
         raise FolderRefused(_('{path} holds Tureen’s own data or settings, which an agent may not reach.')
                             .format(path=found), OWN)
     if not home_confirmed and within(home_folder(environ), found):
         raise FolderRefused(_('{path} holds your whole home folder, so an agent could reach every file of yours. '
                               'Confirm it to grant it all the same.').format(path=found), HOME, path=found)
-    return found
+    return found, opened
 
 
 def _environment(values) -> dict:
@@ -166,6 +195,8 @@ def _row(row, binds: Iterable[str]) -> dict:
     found['repositories'] = kept['paths'] if isinstance(kept, dict) else kept
     found['remotes'] = kept.get('remotes') if isinstance(kept, dict) else None
     found['git_held'] = json.loads(found['git_held'])
+    if found.get('seen') is None:  # natively always: a row as it was before version 30
+        found.pop('seen', None)
     return found
 
 
@@ -187,6 +218,12 @@ def migrate_folder_secrets(conn, progress=None):
     """Version 28: whether contained commands in each granted folder may read its files that may hold secrets (WP-191);
     off for every folder granted before, so they are covered."""
     conn.execute('ALTER TABLE agent_folders ADD COLUMN show_secrets INTEGER NOT NULL DEFAULT 0')
+
+
+def migrate_folder_seen(conn, progress=None):
+    """Version 30: the path a granted folder is opened at where it differs from its real one, in the Flatpak a folder
+    chosen in the file dialog (WP-186); none for every folder granted before."""
+    conn.execute('ALTER TABLE agent_folders ADD COLUMN seen TEXT')
 
 
 def _text(value) -> str:
@@ -214,7 +251,15 @@ class AgentFolderDatabase(Repository):
             binds: dict = {}
             for folder_id, path in conn.execute('SELECT folder_id, path FROM agent_folder_binds'):
                 binds.setdefault(folder_id, []).append(path)
+        paths.set_views((row['path'], row['seen']) for row in rows if row['seen'] is not None)
         return [_row(row, binds.get(row['id'], ())) for row in rows]
+
+    def views(self) -> tuple:
+        """Keep the granted folders' (real, seen) pairs as `tools.paths`'s table again (see the module); the table."""
+        with self._get_conn() as conn:
+            found = conn.execute('SELECT path, seen FROM agent_folders WHERE seen IS NOT NULL').fetchall()
+        paths.set_views((row['path'], row['seen']) for row in found)
+        return paths.views()
 
     def get(self, folder_id: int) -> Optional[dict]:
         with self._get_conn() as conn:
@@ -240,7 +285,9 @@ class AgentFolderDatabase(Repository):
 
     def grants(self) -> list:
         """Every granted folder as `tools.paths` takes it, with the bare repositories its record holds."""
-        return [Grant(row['path'], row['trust'], row['id'], row['network'], bare_of(row), row['show_secrets'])
+        flat = flatpak.in_flatpak()
+        return [Grant(row['path'], 'read_only' if flat and flatpak.read_only(row.get('seen') or row['path'])
+                      else row['trust'], row['id'], row['network'], bare_of(row), row['show_secrets'])
                 for row in self.folders()]
 
     def holding(self, path: str) -> Optional[dict]:
@@ -251,11 +298,16 @@ class AgentFolderDatabase(Repository):
 
     def check_path(self, path, home_confirmed: bool = False, shown: Optional[str] = None) -> str:
         """`check_path` with this store's folder and environment, and that no folder is granted at it already."""
-        found = check_path(path, home_confirmed, self.environ, self.data, shown, self.workspace())
+        return self._check_path(path, home_confirmed, shown)[0]
+
+    def _check_path(self, path, home_confirmed: bool = False, shown: Optional[str] = None) -> tuple:
+        """`check_path`'s (the real path, the path opened or None), checked as `check_path` checks it."""
+        found, opened = _checked(path, home_confirmed, self.environ, self.data, shown, self.workspace())
         with self._get_conn() as conn:
-            if conn.execute('SELECT 1 FROM agent_folders WHERE path=?', (found,)).fetchone():
+            if conn.execute('SELECT 1 FROM agent_folders WHERE path=? OR seen=? OR path=?',
+                            (found, found, opened or found)).fetchone():
                 raise FolderRefused(_('{path} is already granted.').format(path=found), TAKEN)
-        return found
+        return found, opened
 
     # Writing.
 
@@ -272,12 +324,13 @@ class AgentFolderDatabase(Repository):
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            found = self.check_path(path, home_confirmed, shown)
+            found, opened = self._check_path(path, home_confirmed, shown)
             try:
                 folder_id = conn.execute('''INSERT INTO agent_folders(path, trust, network, environment, added_by,
-                                            added_ref, added_at, show_secrets) VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+                                            added_ref, added_at, show_secrets, seen)
+                                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)''',
                                          (found, made['trust'], int(made['network']), _text(made['environment']),
-                                          added_by, added_ref, at, int(made['show_secrets']))).lastrowid
+                                          added_by, added_ref, at, int(made['show_secrets']), opened)).lastrowid
             except sqlite3.IntegrityError:
                 raise FolderRefused(_('{path} is already granted.').format(path=found), TAKEN) from None
             conn.executemany('INSERT INTO agent_folder_binds(folder_id, path) VALUES (?, ?)',
@@ -285,6 +338,7 @@ class AgentFolderDatabase(Repository):
             row = self._get(conn, folder_id)
             conn.commit()
         assert row is not None
+        self.views()
         return row
 
     def update(self, folder_id: int, changes: dict) -> dict:
@@ -345,4 +399,5 @@ class AgentFolderDatabase(Repository):
             conn.execute('DELETE FROM agent_folder_binds WHERE folder_id=?', (folder_id,))
             removed = conn.execute('DELETE FROM agent_folders WHERE id=?', (folder_id,)).rowcount > 0
             conn.commit()
+        self.views()
         return removed

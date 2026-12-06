@@ -58,9 +58,12 @@ there before is said in the result, in English, and kept with the granted folder
 checked is said and nothing is held; an error in the check is logged and leaves the result as it was.
 
 **In the Flatpak** (WP-185), contained means the Flatpak's own sandbox (`contain.Check.kind`, `tools.portal`): the
-command is started through the Flatpak portal, in the workspace alone for now (a run with any other folder is
-refused in words: a granted folder there is WP-186's), with the workspace writable (read-only for a `read_only`
-grant) and its `.git` folders and folders of linked files read-only (`contain.scan`'s walk; a Unix socket in it, which
+command is started through the Flatpak portal, in the workspace or a folder Tureen sees through a filesystem
+permission (WP-186, `flatpak.place`); a working folder chosen in the file dialog, which that sandbox cannot be given,
+is refused in words that say what would let commands run there (`dialog_refused`), and a further folder of the file
+dialog is not shown to the command, which its question says. Each folder shown is writable (read-only for a
+`read_only` grant, a filesystem permission given read-only among them, `agent_folders`), with its `.git` folders and
+folders of linked files read-only (`contain.scan`'s walk; a Unix socket in it, which
 the portal cannot cover, refuses the command), the network whole or not at all by the folder's switch (no Landlock
 there: the question and the result say a command reaches everything this computer can), and only the runtime's
 programs. Nothing that may hold secrets is covered there: the portal cannot hide a file inside a folder it shows.
@@ -78,6 +81,7 @@ from dataclasses import replace
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, Iterable, Optional
 
+from .. import flatpak
 from ..cli.output import clean
 from ..settings_registry import HIDE_HOME, NETWORK_PORTS
 from . import commands, contain, paths, portal, runner
@@ -231,7 +235,7 @@ class Shell(Tool):
                             'it.')
         contained = mode.mode == contain.CONTAINED
         if _flatpak(mode):
-            _workspace_alone(folders)
+            _in_reach(folders)
         # Contained, the folder's switch; not contained, nothing holds the network back.
         network = where.grant.network if contained else True
         every = not contained and _named(command, ctx) is not None
@@ -246,6 +250,12 @@ class Shell(Tool):
                 _('It would run in the Flatpak’s sandbox with the network on.') + ' ' + portal.network_words()
                 if risk.network else note(WHERE, _('It would run in the Flatpak’s sandbox with no network.')),
                 note(INFO, portal.readable_words())]
+            try:
+                unseen = _in_reach(_working(ctx)[0])[1]
+            except ToolError:
+                unseen = []
+            words += [note(INFO, _('{path} was chosen in the file dialog, so the command cannot see it.').format(
+                path=clean(path))) for path in unseen]
         elif risk.contained:
             rules = self._rules(ctx) if risk.network else contain.Rules()
             where = contain.network_where(rules) if risk.network else contain.NO_NETWORK
@@ -389,7 +399,7 @@ class Shell(Tool):
                     row: Optional[dict]) -> ToolResult:
         """The command in the Flatpak's sandbox, through the portal (see the module)."""
         try:
-            _workspace_alone(folders)
+            folders = _in_reach(folders)[0]
             writable, read_only, identities = _exposed(folders, cancel)
         except ToolError as exc:
             return ToolResult(error=str(exc), code='uncontainable')
@@ -423,14 +433,25 @@ def _flatpak(mode: Any) -> bool:
     return getattr(mode, 'mode', None) == contain.CONTAINED and getattr(mode, 'kind', None) == contain.FLATPAK_SANDBOX
 
 
-def _workspace_alone(folders: paths.Folders) -> None:
-    """ToolError, in words, for a run in the Flatpak whose folders are other than its workspace (WP-186's)."""
-    others = [grant.path for grant in folders.granted if grant.path != folders.workspace]
-    if folders.workspace is None or folders.working != folders.workspace or others:
-        named = clean(others[0] if others else folders.working or '')
-        raise ToolError(f'In the Flatpak, commands run only in the workspace ({clean(folders.workspace or "none")}) '
-                        f'for now, and this run also has {named}, which its sandbox cannot be given; the file tools '
-                        'still work there. Work in the workspace alone to run commands.')
+def _in_reach(folders: paths.Folders) -> tuple:
+    """(the run's `folders` with those the Flatpak's sandbox can be given alone, the paths of the further folders of
+    the file dialog it cannot) (WP-186); ToolError, in words, where the working folder is one of the file dialog."""
+    if folders.working is not None and folders.place(folders.working) == flatpak.DIALOG:
+        raise ToolError(dialog_refused(folders.working))
+    kept = tuple(grant for grant in folders.granted if folders.place(grant.path) != flatpak.DIALOG)
+    unseen = [grant.path for grant in folders.granted if grant not in kept]
+    return replace(folders, granted=kept), unseen
+
+
+def dialog_refused(working: str) -> str:
+    """Why a command does not run in `working`, a folder chosen in the file dialog, in words for the model: what would
+    let one run there (WP-186)."""
+    real = working if paths.seen(working) != working else None
+    command = flatpak.override_command(real if real is not None else 'FOLDER')
+    return (f'Commands cannot run in {clean(working)}: it was chosen in the file dialog, and the Flatpak\'s sandbox '
+            'for commands can be given only folders Tureen sees at their real place. The file tools work there. '
+            f'The user can give Tureen a filesystem permission for it ({command}) and start Tureen again, or the run '
+            'can work in the workspace.')
 
 
 def _exposed(folders: paths.Folders, cancel: Any) -> tuple:

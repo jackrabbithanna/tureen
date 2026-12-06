@@ -10911,8 +10911,8 @@ msgid "It also takes the remotes listed here, as they are now, as the ones fetch
 msgstr "它还会将此处列出的远程仓库按其当前状态，作为 fetch、pull 和 push 可以使用的远程仓库。"
 
 #: src/tools/portal.py
-msgid "Commands run in the Flatpak’s own sandbox: they can change only the workspace, they see neither your home folder nor Tureen’s own data, and the network is off unless the workspace turns it on. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
-msgstr "命令在 Flatpak 自己的沙盒中运行：它们只能更改工作区，看不到您的主文件夹和 Tureen 自己的数据，除非工作区开启网络，否则网络处于关闭状态。那里只有 Flatpak 运行时的工具：一个 shell、常用的文本工具和 Python，但没有 git，也没有编译器。"
+msgid "Commands run in the Flatpak’s own sandbox, in the workspace and in folders you gave Tureen a filesystem permission for: they can change only those folders, they see neither the rest of your home folder nor Tureen’s own data, and the network is off unless the folder turns it on. In a folder chosen in the file dialog there is no shell. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "命令在 Flatpak 自己的沙箱中运行，位于工作区以及你为 Tureen 授予了文件系统权限的文件夹中：它们只能更改这些文件夹，看不到主文件夹的其余部分，也看不到 Tureen 自己的数据；除非文件夹开启网络，否则网络是关闭的。在文件对话框中选择的文件夹里没有 shell。那里只有 Flatpak 运行时的工具：一个 shell、常用的文本工具和 Python，但没有 git，也没有编译器。"
 
 #: src/tools/portal.py
 msgid "With the network on, a command here can reach everything this computer can, services running on it, a model server among them, included: the Flatpak’s sandbox has the network whole or not at all."
@@ -11063,10 +11063,37 @@ msgid "The sandbox for commands did not start within {seconds} seconds."
 msgstr "用于命令的沙盒未在 {seconds} 秒内启动。"
 
 #: src/tools/portal.py
-msgid "A command there can read every file of the workspace, files that may hold secrets among them, without asking."
-msgstr "那里的命令无需询问即可读取工作区中的每个文件，包括可能含有机密的文件。"
+msgid "A command there can read every file of the folders it is given, files that may hold secrets among them, without asking."
+msgstr "那里的命令可以不经询问读取它所获得的文件夹中的每个文件，包括可能含有机密的文件。"
 
 #: src/engine/folders.py
 #, python-brace-format
 msgid "The workspace cannot be exported into {path}: it is among Tureen’s own folders, which hold its data, settings and logs."
 msgstr "无法将工作区导出到 {path}：它属于 Tureen 自己的文件夹，其中保存着它的数据、设置和日志。"
+
+#: src/flatpak.py
+msgid "Commands cannot run in this folder: it was chosen in the file dialog, and the Flatpak’s sandbox for commands can be given only folders Tureen sees at their real place. The file tools work here."
+msgstr "无法在此文件夹中运行命令：它是在文件对话框中选择的，而 Flatpak 的命令沙箱只能获得 Tureen 在其真实位置看到的文件夹。文件工具在这里可以使用。"
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "Its real place on this computer is not known. To run commands in it, give Tureen a filesystem permission for the folder with flatpak override --user --filesystem=FOLDER {app}, or work in the workspace."
+msgstr "不知道它在这台计算机上的真实位置。要在其中运行命令，请用 flatpak override --user --filesystem=FOLDER {app} 为 Tureen 授予该文件夹的文件系统权限，或在工作区中工作。"
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "To run commands here, give Tureen a filesystem permission for it by typing this in a terminal, then start Tureen again: {command}. Or work in the workspace."
+msgstr "要在这里运行命令，请在终端中输入以下内容为 Tureen 授予它的文件系统权限，然后重新启动 Tureen：{command}。或在工作区中工作。"
+
+#: src/flatpak.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "这里的命令在 Flatpak 的沙箱中运行，只有 Flatpak 运行时的工具：一个 shell、常用的文本工具和 Python，但没有 git，也没有编译器。"
+
+#: src/flatpak.py
+msgid "Tureen’s permission for this folder is read-only, so neither commands nor the file tools can change it."
+msgstr "Tureen 对此文件夹的权限是只读的，因此命令和文件工具都不能更改它。"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{path} was chosen in the file dialog, so the command cannot see it."
+msgstr "{path} 是在文件对话框中选择的，因此命令看不到它。"

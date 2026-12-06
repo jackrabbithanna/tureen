@@ -511,7 +511,7 @@ class _FileTool(Tool):
     def _open(self, where: paths.Where) -> tuple:
         """(the folder's descriptor, the name) of a checked path; _Failed in words."""
         shown = reading._name(where.path)
-        make = self.makes and where.grant is not None and os.path.isdir(where.grant.path)
+        make = self.makes and where.grant is not None and os.path.isdir(paths.seen(where.grant.path))
         try:
             return paths.open_parent(where.path, make=make)
         except paths.PathChanged:

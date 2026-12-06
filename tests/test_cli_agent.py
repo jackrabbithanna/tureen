@@ -476,6 +476,38 @@ class MarkedTests(Case):
         self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
 
 
+class FlatpakFolderTests(Case):
+    """WP-186: in the Flatpak (faked as `test_flatpak_folders` fakes it: a folder of the test's own stands for the
+    document portal's mount), `tureen run --folder` given a folder of the file dialog by its real path or by the path
+    Tureen sees it at runs in the real one, and nothing it prints names the other."""
+
+    def setUp(self):
+        super().setUp()
+        from test_flatpak_folders import Portal
+        self.root = os.path.realpath(tempfile.mkdtemp(dir=BASES[0]))
+        self.portal = Portal(self, self.root)
+        self.seen, self.real = self.portal.document('AB', 'proj')
+        with open(os.path.join(self.seen, 'notes.txt'), 'w', encoding='utf-8') as stream:
+            stream.write('one\ntwo\n')
+        home = os.path.join(self.root, 'home')
+        os.makedirs(home)
+        self.db.folders.environ = {'HOME': home}
+        self.db.folders.add(self.seen, trust='ask', shown=self.real)
+        self.runtime.engine.containment = contain.Check(contain.CONTAINED, sentence='In the Flatpak.',
+                                                        kind=contain.FLATPAK_SANDBOX)
+
+    def test_the_real_path_and_the_path_seen_run_in_the_real_one(self):
+        for given in (self.real, self.seen):
+            with self.subTest(given=given):
+                self.replies([piece(calls=[call('read', path='notes.txt')]), done()], [piece('Read.'), done()])
+                status, out, err = self.ask(*MODEL, '--folder', given, 'Read it.')
+                self.assertEqual((status, out), (statuses.OK, 'Read.\n'), err)
+                self.assertEqual(self.request()['folder'], self.real)
+                self.assertNotIn('runGrants', self.request())
+                self.assertEqual(self.ended(self.task_of()['id']), [('read', 'ok', None)])
+                self.assertNotIn(self.portal.doc, err)
+
+
 class FolderTests(Case):
     """`tureen run --folder` (step 7, WP-184): a New Agent's run, in folders the test made under a temporary folder,
     the folder store's home folder the test's own; commands in "ask by rule" and never run here."""

@@ -26,12 +26,23 @@ for it alone (`with_run_grants`, WP-184): each at `ask`, kept with the run and n
 **Opening what was checked** (`open_checked`, `open_parent`): a resolved path holds no link, so a tool opens it one
 part at a time from `/`, each with `O_NOFOLLOW`: a part that became a link since the check, or a folder that became
 something else, fails (`PathChanged`), and nothing is opened through it. What this does not close is written in
-the open function's own words."""
+the open function's own words.
+
+**The Flatpak's document portal** (WP-186): a folder chosen in the file dialog is opened at another path than its
+real one (`seen`, under the portal's mount), and every path a person or a model reads is the real one. The daemon's
+table of (real, seen) pairs is the granted folders' (`set_views`, kept by the store of folders, `agent_folders`), and
+two functions map with it, one each way, by whole parts of a path (`flatpak.to_seen`, `flatpak.to_real`): `seen`, as
+a path is opened (`open_parent`, `open_checked`), and `real`, as one is resolved (`resolve`): a path given real or
+seen is mapped to the path opened, its links and `..` followed there, then mapped back, so that `Where.path` and
+everything said from it is real. A seen path no pair holds (another document) stays as it is, outside the folders.
+Natively the table is empty and nothing is mapped."""
 import errno
 import os
 import pwd
 from dataclasses import dataclass, field
 from typing import Iterable, Mapping, Optional
+
+from .. import flatpak
 
 TRUST = ('read_only', 'ask', 'trusted')
 GIT = 'git'
@@ -44,6 +55,31 @@ NAME = 'tureen'
 WORKSPACES, WORKSPACE = 'workspaces', 'default'
 # A part of a path opened by `open_parent`: a folder, never followed through a link.
 _FOLDER = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC | getattr(os, 'O_PATH', os.O_RDONLY)
+
+
+# The daemon's (real, seen) pairs (see the module): empty natively.
+_views: tuple = ()
+
+
+def set_views(pairs: Iterable[tuple]) -> None:
+    """Keep the table of (real, seen) pairs the granted folders give (see the module)."""
+    global _views
+    _views = tuple((str(real), str(seen)) for real, seen in pairs)
+
+
+def views() -> tuple:
+    """The table of (real, seen) pairs kept now."""
+    return _views
+
+
+def seen(path: str) -> str:
+    """The path Tureen opens for `path` (see the module); `path` itself where no granted folder maps it."""
+    return flatpak.to_seen(path, _views)
+
+
+def real(path: str) -> str:
+    """The real path of `path`, a path Tureen opens (see the module); `path` itself where no granted folder maps it."""
+    return flatpak.to_real(path, _views)
 
 
 class PathError(ValueError):
@@ -99,7 +135,7 @@ def resolve(path: str, working: Optional[str] = None) -> str:
         if working is None:
             raise PathError(f'{path} is relative, and this run has no working folder; give a full path.')
         path = os.path.join(working, path)
-    return os.path.realpath(path)
+    return real(os.path.realpath(seen(path)))
 
 
 def is_git(path: str) -> bool:
@@ -186,6 +222,11 @@ class Folders:
         bare = any(within(found, repository) for grant in self.granted for repository in grant.bare)
         return Where(found, holder, GIT if is_git(found) or bare else None)
 
+    def place(self, path: str) -> str:
+        """Where the granted folder `path` lies in the Flatpak (`flatpak.place`: the workspace, a folder of the file
+        dialog, or one seen through a filesystem permission), by the path Tureen opens it at."""
+        return flatpak.place(seen(path), self.workspace, flatpak.doc_mounts())
+
     def bare(self) -> tuple:
         """Every bare repository the records of the run's granted folders hold, once."""
         return tuple(dict.fromkeys(repository for grant in self.granted for repository in grant.bare))
@@ -197,9 +238,9 @@ def run_folders(working: Optional[str], allowed: Iterable[str], grants: Iterable
     absolute path is left out) resolved, each with the trust level of the deepest of `grants` that holds it, and each
     of `grants` inside one of them; `own`, Tureen's own folders (`own_folders`); `workspace`, the Flatpak's."""
     grants = list(grants)
-    working = os.path.realpath(working) if isinstance(working, str) and os.path.isabs(working) else None
+    working = resolve(working) if isinstance(working, str) and os.path.isabs(working) else None
     run = [working] if working is not None else []
-    run += [os.path.realpath(path) for path in allowed or () if isinstance(path, str) and os.path.isabs(path)]
+    run += [resolve(path) for path in allowed or () if isinstance(path, str) and os.path.isabs(path)]
     granted: dict = {}
     for folder in dict.fromkeys(run):
         holders = [grant for grant in grants if within(folder, grant.path)]
@@ -241,6 +282,7 @@ def open_parent(path: str, make: bool = False) -> tuple:
     entered. The trust level answered is that of the check."""
     if not os.path.isabs(path) or path != os.path.normpath(path) or path == '/':
         raise PathError(f'{path} is not a resolved path of a file.')
+    given, path = path, seen(path)
     *folders, name = path.split('/')[1:]
     fd = os.open('/', _FOLDER)
     try:
@@ -257,7 +299,7 @@ def open_parent(path: str, make: bool = False) -> tuple:
                 found = os.open(part, _FOLDER, dir_fd=fd)
             except OSError as exc:
                 if exc.errno in (errno.ELOOP, errno.ENOTDIR):
-                    raise PathChanged(exc.errno, f'{path} changed since it was checked') from None
+                    raise PathChanged(exc.errno, f'{given} changed since it was checked') from None
                 raise
             os.close(fd)
             fd = found

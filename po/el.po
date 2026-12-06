@@ -11177,8 +11177,8 @@ msgid "It also takes the remotes listed here, as they are now, as the ones fetch
 msgstr "Παίρνει επίσης τα απομακρυσμένα που αναφέρονται εδώ, όπως είναι τώρα, ως αυτά που μπορούν να χρησιμοποιούν τα fetch, pull και push."
 
 #: src/tools/portal.py
-msgid "Commands run in the Flatpak’s own sandbox: they can change only the workspace, they see neither your home folder nor Tureen’s own data, and the network is off unless the workspace turns it on. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
-msgstr "Οι εντολές εκτελούνται στο sandbox του ίδιου του Flatpak: μπορούν να αλλάξουν μόνο τον χώρο εργασίας, δεν βλέπουν ούτε τον προσωπικό σας φάκελο ούτε τα δεδομένα του Tureen, και το δίκτυο είναι κλειστό εκτός αν το ανοίξει ο χώρος εργασίας. Εκεί υπάρχουν μόνο τα εργαλεία του περιβάλλοντος εκτέλεσης του Flatpak: ένα shell, τα συνήθη εργαλεία κειμένου και η Python, αλλά ούτε git ούτε μεταγλωττιστής."
+msgid "Commands run in the Flatpak’s own sandbox, in the workspace and in folders you gave Tureen a filesystem permission for: they can change only those folders, they see neither the rest of your home folder nor Tureen’s own data, and the network is off unless the folder turns it on. In a folder chosen in the file dialog there is no shell. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "Οι εντολές εκτελούνται στο δικό του sandbox του Flatpak, στον χώρο εργασίας και σε φακέλους για τους οποίους δώσατε στο Tureen άδεια συστήματος αρχείων: μπορούν να αλλάξουν μόνο αυτούς τους φακέλους, δεν βλέπουν ούτε τον υπόλοιπο προσωπικό σας φάκελο ούτε τα δεδομένα του ίδιου του Tureen, και το δίκτυο είναι κλειστό εκτός αν ο φάκελος το ανοίξει. Σε φάκελο που επιλέχθηκε στον διάλογο αρχείων δεν υπάρχει shell. Εκεί υπάρχουν μόνο τα εργαλεία του περιβάλλοντος εκτέλεσης Flatpak: ένα shell, τα συνήθη εργαλεία κειμένου και Python, αλλά χωρίς git και χωρίς μεταγλωττιστή."
 
 #: src/tools/portal.py
 msgid "With the network on, a command here can reach everything this computer can, services running on it, a model server among them, included: the Flatpak’s sandbox has the network whole or not at all."
@@ -11329,10 +11329,37 @@ msgid "The sandbox for commands did not start within {seconds} seconds."
 msgstr "Το sandbox για εντολές δεν ξεκίνησε μέσα σε {seconds} δευτερόλεπτα."
 
 #: src/tools/portal.py
-msgid "A command there can read every file of the workspace, files that may hold secrets among them, without asking."
-msgstr "Μια εντολή εκεί μπορεί να διαβάσει κάθε αρχείο του χώρου εργασίας, και όσα μπορεί να περιέχουν μυστικά, χωρίς να ρωτήσει."
+msgid "A command there can read every file of the folders it is given, files that may hold secrets among them, without asking."
+msgstr "Μια εντολή εκεί μπορεί να διαβάσει κάθε αρχείο των φακέλων που της δίνονται, και αρχεία που ίσως περιέχουν μυστικά, χωρίς να ρωτήσει."
 
 #: src/engine/folders.py
 #, python-brace-format
 msgid "The workspace cannot be exported into {path}: it is among Tureen’s own folders, which hold its data, settings and logs."
 msgstr "Ο χώρος εργασίας δεν μπορεί να εξαχθεί στο {path}: ανήκει στους φακέλους του ίδιου του Tureen, που περιέχουν τα δεδομένα, τις ρυθμίσεις και τα αρχεία καταγραφής του."
+
+#: src/flatpak.py
+msgid "Commands cannot run in this folder: it was chosen in the file dialog, and the Flatpak’s sandbox for commands can be given only folders Tureen sees at their real place. The file tools work here."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν σε αυτόν τον φάκελο: επιλέχθηκε στον διάλογο αρχείων, και στο sandbox εντολών του Flatpak μπορούν να δοθούν μόνο φάκελοι που το Tureen βλέπει στην πραγματική τους θέση. Τα εργαλεία αρχείων λειτουργούν εδώ."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "Its real place on this computer is not known. To run commands in it, give Tureen a filesystem permission for the folder with flatpak override --user --filesystem=FOLDER {app}, or work in the workspace."
+msgstr "Η πραγματική του θέση σε αυτόν τον υπολογιστή δεν είναι γνωστή. Για να εκτελείτε εντολές σε αυτόν, δώστε στο Tureen άδεια συστήματος αρχείων για τον φάκελο με flatpak override --user --filesystem=FOLDER {app}, ή δουλέψτε στον χώρο εργασίας."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "To run commands here, give Tureen a filesystem permission for it by typing this in a terminal, then start Tureen again: {command}. Or work in the workspace."
+msgstr "Για να εκτελείτε εντολές εδώ, δώστε στο Tureen άδεια συστήματος αρχείων γι’ αυτόν πληκτρολογώντας αυτό σε ένα τερματικό και ξεκινήστε ξανά το Tureen: {command}. Ή δουλέψτε στον χώρο εργασίας."
+
+#: src/flatpak.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "Οι εντολές εδώ εκτελούνται στο sandbox του Flatpak, μόνο με τα εργαλεία του περιβάλλοντος εκτέλεσης Flatpak: ένα shell, τα συνήθη εργαλεία κειμένου και Python, αλλά χωρίς git και χωρίς μεταγλωττιστή."
+
+#: src/flatpak.py
+msgid "Tureen’s permission for this folder is read-only, so neither commands nor the file tools can change it."
+msgstr "Η άδεια του Tureen για αυτόν τον φάκελο είναι μόνο ανάγνωσης, οπότε ούτε οι εντολές ούτε τα εργαλεία αρχείων μπορούν να τον αλλάξουν."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{path} was chosen in the file dialog, so the command cannot see it."
+msgstr "Ο φάκελος {path} επιλέχθηκε στον διάλογο αρχείων, οπότε η εντολή δεν μπορεί να τον δει."

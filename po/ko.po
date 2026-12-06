@@ -10926,8 +10926,8 @@ msgid "It also takes the remotes listed here, as they are now, as the ones fetch
 msgstr "여기에 나열된 원격 저장소도 지금 상태 그대로 fetch, pull, push가 사용할 수 있는 원격 저장소로 받아들입니다."
 
 #: src/tools/portal.py
-msgid "Commands run in the Flatpak’s own sandbox: they can change only the workspace, they see neither your home folder nor Tureen’s own data, and the network is off unless the workspace turns it on. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
-msgstr "명령은 Flatpak 자체 샌드박스에서 실행됩니다. 작업 공간만 변경할 수 있고, 홈 폴더도 Tureen 자체 데이터도 볼 수 없으며, 작업 공간이 켜지 않는 한 네트워크는 꺼져 있습니다. 그곳에는 Flatpak 런타임의 도구만 있습니다. 셸, 일반적인 텍스트 도구, Python은 있지만 git과 컴파일러는 없습니다."
+msgid "Commands run in the Flatpak’s own sandbox, in the workspace and in folders you gave Tureen a filesystem permission for: they can change only those folders, they see neither the rest of your home folder nor Tureen’s own data, and the network is off unless the folder turns it on. In a folder chosen in the file dialog there is no shell. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "명령은 Flatpak 자체 샌드박스에서, 작업 공간과 Tureen에 파일 시스템 권한을 준 폴더에서 실행됩니다. 그 폴더들만 바꿀 수 있고, 홈 폴더의 나머지 부분도 Tureen 자체 데이터도 보지 못하며, 폴더가 켜지 않는 한 네트워크는 꺼져 있습니다. 파일 대화 상자에서 고른 폴더에는 셸이 없습니다. 그곳에는 Flatpak 런타임의 도구만 있습니다. 셸, 일반 텍스트 도구, Python은 있지만 git과 컴파일러는 없습니다."
 
 #: src/tools/portal.py
 msgid "With the network on, a command here can reach everything this computer can, services running on it, a model server among them, included: the Flatpak’s sandbox has the network whole or not at all."
@@ -11078,10 +11078,37 @@ msgid "The sandbox for commands did not start within {seconds} seconds."
 msgstr "명령용 샌드박스가 {seconds}초 안에 시작되지 않았습니다."
 
 #: src/tools/portal.py
-msgid "A command there can read every file of the workspace, files that may hold secrets among them, without asking."
-msgstr "그곳의 명령은 비밀이 담겼을 수 있는 파일을 포함해 작업 공간의 모든 파일을 묻지 않고 읽을 수 있습니다."
+msgid "A command there can read every file of the folders it is given, files that may hold secrets among them, without asking."
+msgstr "그곳의 명령은 받은 폴더의 모든 파일을, 비밀이 들어 있을 수 있는 파일까지 포함해, 묻지 않고 읽을 수 있습니다."
 
 #: src/engine/folders.py
 #, python-brace-format
 msgid "The workspace cannot be exported into {path}: it is among Tureen’s own folders, which hold its data, settings and logs."
 msgstr "작업 공간을 {path}(으)로 내보낼 수 없습니다. 이곳은 Tureen의 데이터, 설정, 로그를 보관하는 Tureen 자체 폴더 중 하나입니다."
+
+#: src/flatpak.py
+msgid "Commands cannot run in this folder: it was chosen in the file dialog, and the Flatpak’s sandbox for commands can be given only folders Tureen sees at their real place. The file tools work here."
+msgstr "이 폴더에서는 명령을 실행할 수 없습니다. 파일 대화 상자에서 고른 폴더이며, Flatpak의 명령용 샌드박스에는 Tureen이 실제 위치에서 보는 폴더만 줄 수 있기 때문입니다. 여기서는 파일 도구가 작동합니다."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "Its real place on this computer is not known. To run commands in it, give Tureen a filesystem permission for the folder with flatpak override --user --filesystem=FOLDER {app}, or work in the workspace."
+msgstr "이 컴퓨터에서의 실제 위치를 알 수 없습니다. 여기서 명령을 실행하려면 flatpak override --user --filesystem=FOLDER {app} 명령으로 Tureen에 이 폴더의 파일 시스템 권한을 주거나, 작업 공간에서 작업하세요."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "To run commands here, give Tureen a filesystem permission for it by typing this in a terminal, then start Tureen again: {command}. Or work in the workspace."
+msgstr "여기서 명령을 실행하려면 터미널에 다음을 입력해 Tureen에 이 폴더의 파일 시스템 권한을 준 다음 Tureen을 다시 시작하세요: {command}. 또는 작업 공간에서 작업하세요."
+
+#: src/flatpak.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "여기서 명령은 Flatpak의 샌드박스에서 Flatpak 런타임의 도구만으로 실행됩니다. 셸, 일반 텍스트 도구, Python은 있지만 git과 컴파일러는 없습니다."
+
+#: src/flatpak.py
+msgid "Tureen’s permission for this folder is read-only, so neither commands nor the file tools can change it."
+msgstr "이 폴더에 대한 Tureen의 권한은 읽기 전용이므로 명령도 파일 도구도 이 폴더를 바꿀 수 없습니다."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{path} was chosen in the file dialog, so the command cannot see it."
+msgstr "{path}은(는) 파일 대화 상자에서 골랐으므로 명령이 볼 수 없습니다."

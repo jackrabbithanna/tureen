@@ -287,6 +287,24 @@ class EndingTests(PortalCase):
         self.assertEqual(self.bus.signals, [(101, signal.SIGKILL, True)])
         self.assertEqual(self.kills, [])
 
+    def test_a_folder_the_portal_dropped_is_refused_in_words_never_run_outside(self):
+        """WP-186: bubblewrap could not enter the working folder the portal did not give it (D3): no command ran, and
+        the refusal has the check's cause, whether the portal said it ended or never said it started."""
+        line = 'bwrap: Can\'t chdir to /run/flatpak/doc/AB/proj: No such file or directory\n'
+        _started, signalled = until_signalled()
+        for made in (self.portal(writes(line, status=256, start=False)),
+                     self.portal(writes(line, status=None, start=False), signalled)):
+            with self.subTest(made=made), mock.patch.object(portal, 'START_SECONDS', 0.3), \
+                    mock.patch.object(portal, 'KILL_SECONDS', 0.5), self.assertRaises(runner.NotRun) as refused:
+                self.run_command(made, seconds=5)
+            self.assertEqual(refused.exception.reason, portal.DROPPED)
+            self.assertIn('the Flatpak portal did not give it to the sandbox for commands', str(refused.exception))
+            self.assertIn('it is not run outside the sandbox', str(refused.exception))
+        self.assertEqual(self.kills, [])
+        # A command of the person's that says so, in a sandbox that started, is its own output.
+        ran = self.run_command(self.portal(writes(line, status=256)), seconds=5)
+        self.assertEqual(ran.code, 1)
+
     def test_given_up_and_not_seen_to_end_it_is_said_unended_and_its_folder_held(self):
         made = self.portal(writes('', status=None, start=False))
         with mock.patch.object(portal, 'START_SECONDS', 0.3), mock.patch.object(portal, 'KILL_SECONDS', 0.2):

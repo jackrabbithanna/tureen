@@ -11148,8 +11148,8 @@ msgid "It also takes the remotes listed here, as they are now, as the ones fetch
 msgstr "ويأخذ أيضًا المستودعات البعيدة المدرجة هنا، كما هي الآن، على أنها التي يمكن أن تستخدمها عمليات fetch وpull وpush."
 
 #: src/tools/portal.py
-msgid "Commands run in the Flatpak’s own sandbox: they can change only the workspace, they see neither your home folder nor Tureen’s own data, and the network is off unless the workspace turns it on. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
-msgstr "تعمل الأوامر داخل صندوق العزل الخاص بـ Flatpak: لا يمكنها تغيير سوى مساحة العمل، ولا ترى مجلد منزلك ولا بيانات Tureen الخاصة، والشبكة مطفأة ما لم تشغّلها مساحة العمل. لا توجد هناك سوى أدوات بيئة تشغيل Flatpak: shell، وأدوات النصوص المعتادة، وPython، لكن لا git ولا مُصرّف."
+msgid "Commands run in the Flatpak’s own sandbox, in the workspace and in folders you gave Tureen a filesystem permission for: they can change only those folders, they see neither the rest of your home folder nor Tureen’s own data, and the network is off unless the folder turns it on. In a folder chosen in the file dialog there is no shell. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "تعمل الأوامر في صندوق عزل Flatpak الخاص، في مساحة العمل وفي المجلدات التي منحت Tureen إذنًا بنظام الملفات لها: لا تستطيع تغيير شيء سوى تلك المجلدات، ولا ترى بقية مجلد المنزل ولا بيانات Tureen نفسه، والشبكة مطفأة ما لم يشغّلها المجلد. في مجلد اختير في مربع حوار الملفات لا توجد shell. لا يوجد هناك إلا أدوات بيئة تشغيل Flatpak: shell وأدوات النصوص المعتادة وPython، دون git ودون مترجم برمجي."
 
 #: src/tools/portal.py
 msgid "With the network on, a command here can reach everything this computer can, services running on it, a model server among them, included: the Flatpak’s sandbox has the network whole or not at all."
@@ -11300,10 +11300,37 @@ msgid "The sandbox for commands did not start within {seconds} seconds."
 msgstr "لم يبدأ صندوق العزل للأوامر خلال {seconds} ثانية."
 
 #: src/tools/portal.py
-msgid "A command there can read every file of the workspace, files that may hold secrets among them, without asking."
-msgstr "يمكن للأمر هناك قراءة كل ملف في مساحة العمل، ومنها الملفات التي قد تحتوي على أسرار، دون أن يسأل."
+msgid "A command there can read every file of the folders it is given, files that may hold secrets among them, without asking."
+msgstr "يستطيع الأمر هناك قراءة كل ملف في المجلدات التي يُعطاها، ومنها ملفات قد تحتوي أسرارًا، دون أن يسأل."
 
 #: src/engine/folders.py
 #, python-brace-format
 msgid "The workspace cannot be exported into {path}: it is among Tureen’s own folders, which hold its data, settings and logs."
 msgstr "لا يمكن تصدير مساحة العمل إلى {path}: فهو من مجلدات Tureen الخاصة التي تحفظ بياناته وإعداداته وسجلاته."
+
+#: src/flatpak.py
+msgid "Commands cannot run in this folder: it was chosen in the file dialog, and the Flatpak’s sandbox for commands can be given only folders Tureen sees at their real place. The file tools work here."
+msgstr "لا يمكن تشغيل الأوامر في هذا المجلد: فقد اختير في مربع حوار الملفات، ولا يمكن أن يُعطى صندوق عزل الأوامر في Flatpak إلا المجلدات التي يراها Tureen في مكانها الحقيقي. أدوات الملفات تعمل هنا."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "Its real place on this computer is not known. To run commands in it, give Tureen a filesystem permission for the folder with flatpak override --user --filesystem=FOLDER {app}, or work in the workspace."
+msgstr "مكانه الحقيقي على هذا الحاسوب غير معروف. لتشغيل الأوامر فيه، امنح Tureen إذنًا بنظام الملفات لهذا المجلد باستخدام flatpak override --user --filesystem=FOLDER {app}، أو اعمل في مساحة العمل."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "To run commands here, give Tureen a filesystem permission for it by typing this in a terminal, then start Tureen again: {command}. Or work in the workspace."
+msgstr "لتشغيل الأوامر هنا، امنح Tureen إذنًا بنظام الملفات له بكتابة هذا في الطرفية، ثم شغّل Tureen من جديد: {command}. أو اعمل في مساحة العمل."
+
+#: src/flatpak.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "تعمل الأوامر هنا في صندوق عزل Flatpak، بأدوات بيئة تشغيل Flatpak وحدها: shell وأدوات النصوص المعتادة وPython، دون git ودون مترجم برمجي."
+
+#: src/flatpak.py
+msgid "Tureen’s permission for this folder is read-only, so neither commands nor the file tools can change it."
+msgstr "إذن Tureen لهذا المجلد للقراءة فقط، لذا لا تستطيع الأوامر ولا أدوات الملفات تغييره."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{path} was chosen in the file dialog, so the command cannot see it."
+msgstr "اختير {path} في مربع حوار الملفات، لذا لا يستطيع الأمر رؤيته."

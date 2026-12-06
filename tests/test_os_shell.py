@@ -595,6 +595,31 @@ class FlatpakTests(ShellCase):
         self.assertIn(f'it holds a Unix socket ({os.path.join(self.space, "s.sock")})', found.content)
         self.assertEqual(self.ported, [])
 
+    def test_a_folder_of_the_file_dialog_is_refused_as_the_working_one_and_unseen_as_a_further_one(self):
+        """WP-186: the Flatpak's sandbox cannot be given a folder of the file dialog (a folder of the test's own stands
+        for the document portal's mount): as the working folder the command is refused in words before the portal is
+        asked; as a further folder it is not given, and the question says the command cannot see it."""
+        from test_flatpak_folders import Portal
+        faked = Portal(self, self.root)
+        seen, real = faked.document('AB', 'proj')
+        self.db.folders.add(seen, trust='ask', shown=real)
+        (settled,), _stored, _items = self.one([shell('echo hi')], {'kind': 'agent', 'folder': real})
+        self.assertIn(f'Commands cannot run in {real}: it was chosen in the file dialog', settled.content)
+        self.assertIn(f'--filesystem={real} {flatpak.app_id(os.environ)}', settled.content)
+        self.assertNotIn(faked.doc, settled.content)
+        self.assertEqual(self.ported, [])
+        self.db.folders.update(self.space_id, {'network': True})
+        os.chmod(self.write('say.sh', SAY, folder=self.space), stat.S_IRWXU)
+        task_id, (item,) = self.asking(shell('./say.sh hi'), record={'kind': 'agent', 'folder': self.space,
+                                                                 'allowedFolders': [real]})
+        notes = [found['text'] for found in ours(item)['notes']]
+        self.assertIn(f'{real} was chosen in the file dialog, so the command cannot see it.', notes)
+        self.refused_all(task_id, 1)
+        self.db.folders.update(self.space_id, {'network': False})
+        found, = self.ran(shell('echo hi'))
+        self.assertIn('hi', found.content)
+        self.assertEqual(self.ported, [('echo hi', False, portal.NO_NETWORK_WHERE)])
+
     def test_the_git_tool_is_refused_in_words_and_not_offered(self):
         from src.tools import git as git_tool
         from src.tools.types import ToolError

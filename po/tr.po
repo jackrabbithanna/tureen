@@ -11101,8 +11101,8 @@ msgid "It also takes the remotes listed here, as they are now, as the ones fetch
 msgstr "Burada listelenen uzak depoları da şimdiki halleriyle fetch, pull ve push işlemlerinin kullanabileceği depolar olarak alır."
 
 #: src/tools/portal.py
-msgid "Commands run in the Flatpak’s own sandbox: they can change only the workspace, they see neither your home folder nor Tureen’s own data, and the network is off unless the workspace turns it on. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
-msgstr "Komutlar Flatpak’in kendi korumalı alanında çalışır: yalnızca çalışma alanını değiştirebilir, ne ev klasörünüzü ne de Tureen’in kendi verilerini görebilirler ve çalışma alanı açmadıkça ağ kapalıdır. Orada yalnızca Flatpak çalışma ortamının araçları vardır: bir shell, alışılmış metin araçları ve Python; ama git ve derleyici yoktur."
+msgid "Commands run in the Flatpak’s own sandbox, in the workspace and in folders you gave Tureen a filesystem permission for: they can change only those folders, they see neither the rest of your home folder nor Tureen’s own data, and the network is off unless the folder turns it on. In a folder chosen in the file dialog there is no shell. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "Komutlar Flatpak’ın kendi korumalı alanında, çalışma alanında ve Tureen’e dosya sistemi izni verdiğiniz klasörlerde çalışır: yalnızca bu klasörleri değiştirebilir, ne ev klasörünüzün geri kalanını ne de Tureen’in kendi verilerini görür ve klasör açmadıkça ağ kapalıdır. Dosya iletişim kutusunda seçilen bir klasörde kabuk yoktur. Orada yalnızca Flatpak çalışma zamanının araçları vardır: bir kabuk, olağan metin araçları ve Python; ama git ve derleyici yok."
 
 #: src/tools/portal.py
 msgid "With the network on, a command here can reach everything this computer can, services running on it, a model server among them, included: the Flatpak’s sandbox has the network whole or not at all."
@@ -11253,10 +11253,37 @@ msgid "The sandbox for commands did not start within {seconds} seconds."
 msgstr "Komutlar için korumalı alan {seconds} saniye içinde başlamadı."
 
 #: src/tools/portal.py
-msgid "A command there can read every file of the workspace, files that may hold secrets among them, without asking."
-msgstr "Oradaki bir komut, gizli bilgi içerebilecek dosyalar dahil çalışma alanındaki her dosyayı sormadan okuyabilir."
+msgid "A command there can read every file of the folders it is given, files that may hold secrets among them, without asking."
+msgstr "Oradaki bir komut, kendisine verilen klasörlerin her dosyasını, sır içerebilecek dosyalar dahil, sormadan okuyabilir."
 
 #: src/engine/folders.py
 #, python-brace-format
 msgid "The workspace cannot be exported into {path}: it is among Tureen’s own folders, which hold its data, settings and logs."
 msgstr "Çalışma alanı {path} konumuna dışa aktarılamaz: bu, Tureen’in verilerini, ayarlarını ve günlüklerini tutan kendi klasörlerinden biridir."
+
+#: src/flatpak.py
+msgid "Commands cannot run in this folder: it was chosen in the file dialog, and the Flatpak’s sandbox for commands can be given only folders Tureen sees at their real place. The file tools work here."
+msgstr "Bu klasörde komut çalıştırılamaz: dosya iletişim kutusunda seçildi ve Flatpak’ın komut korumalı alanına yalnızca Tureen’in gerçek yerinde gördüğü klasörler verilebilir. Dosya araçları burada çalışır."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "Its real place on this computer is not known. To run commands in it, give Tureen a filesystem permission for the folder with flatpak override --user --filesystem=FOLDER {app}, or work in the workspace."
+msgstr "Bu bilgisayardaki gerçek yeri bilinmiyor. İçinde komut çalıştırmak için flatpak override --user --filesystem=FOLDER {app} ile Tureen’e klasör için dosya sistemi izni verin ya da çalışma alanında çalışın."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "To run commands here, give Tureen a filesystem permission for it by typing this in a terminal, then start Tureen again: {command}. Or work in the workspace."
+msgstr "Burada komut çalıştırmak için bunu bir uçbirime yazarak Tureen’e bu klasör için dosya sistemi izni verin, sonra Tureen’i yeniden başlatın: {command}. Ya da çalışma alanında çalışın."
+
+#: src/flatpak.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "Burada komutlar Flatpak’ın korumalı alanında, yalnızca Flatpak çalışma zamanının araçlarıyla çalışır: bir kabuk, olağan metin araçları ve Python; ama git ve derleyici yok."
+
+#: src/flatpak.py
+msgid "Tureen’s permission for this folder is read-only, so neither commands nor the file tools can change it."
+msgstr "Tureen’in bu klasör için izni salt okunurdur; bu yüzden ne komutlar ne de dosya araçları onu değiştirebilir."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{path} was chosen in the file dialog, so the command cannot see it."
+msgstr "{path} dosya iletişim kutusunda seçildi, bu yüzden komut onu göremez."

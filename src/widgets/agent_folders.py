@@ -41,8 +41,14 @@ calls (`folders/...`, `rules/...`) on a worker; the window holds no store and bu
 
 Paths, variable names, repositories, prefixes and the engine's sentences come from outside the window: a value of one
 line is shown through `timeline.visible_line` (newlines, tabs, direction marks and control characters as their code
-points), what may hold lines through `timeline.visible`, and no label here uses markup. A path is the one the daemon
-sees; the Flatpak's document portal gives another (WP-186).
+points), what may hold lines through `timeline.visible`, and no label here uses markup.
+
+**A path shown is the real one** (WP-186). In the Flatpak the folder dialog gives a folder chosen there at the
+document portal's path: it is shown, matched against the granted folders and asked about by its real path, the
+portal's attribute (`flatpak.host_path`, where it lies under the portal's mount; the path itself where that cannot be
+read), and `folders/add` is sent the dialog's path with the real one as `shown`; the engine keeps both. Where the
+working folder is one of the file dialog, the picker shows the engine's words on why commands do not run there and
+what would let them (`placeSentence`).
 """
 import logging
 import os
@@ -51,6 +57,7 @@ from typing import Any, Callable, Optional
 
 from gi.repository import Adw, GLib, GObject, Gtk
 
+from .. import flatpak
 from ..engine.errors import EngineError
 from ..settings_descriptors import reach_words
 from ..settings_registry import CONTAIN, HIDE_HOME, NETWORK_PORTS
@@ -210,6 +217,15 @@ def _refusal_words(error: Any) -> str:
     return visible_line(str(error) or _('Error occurred.'))
 
 
+def located(path: str) -> tuple:
+    """(the path shown, the path opened) of a folder the dialog gave, resolved (see the module): in the Flatpak, one
+    under the document portal's mount is shown by its real path, where that can be read."""
+    opened = os.path.realpath(path)
+    if not flatpak.in_flatpak() or not flatpak.under_doc(opened, flatpak.doc_mounts()):
+        return opened, opened
+    return flatpak.host_path(opened) or opened, opened
+
+
 def select_folder(widget: Gtk.Widget, chosen: Callable[[Optional[str]], None]) -> None:
     """Ask for a folder with the desktop's folder dialog; `chosen(path)`, or `chosen(None)` when none was chosen or
     the one chosen has no path on this computer."""
@@ -291,9 +307,10 @@ class Granting:
         if path is None:
             self._end()
             return
-        real = os.path.realpath(path)
+        real, opened = located(path)
         folders = self.granted() or []
-        found = next((folder for folder in folders if folder['path'] == real), None)
+        found = next((folder for folder in folders if folder['path'] == real
+                      or opened != real and folder.get('seen') == opened), None)
         held = holder(folders, real)
         if found is not None or (held is not None and self.nested):
             self._end()
@@ -303,19 +320,22 @@ class Granting:
         if held is not None:
             body += f'\n\n{inside_words(held["path"])}'
         self.question = ask(self.widget, _('Grant This Folder?'), body, 'grant', _('Grant Folder'),
-                            lambda: self._add(real, False), closed=self._answered, cancelled=self._end)
+                            lambda: self._add(opened, False, real), closed=self._answered, cancelled=self._end)
 
     def _answered(self) -> None:
         self.question = None
 
-    def _add(self, path: str, home: bool) -> None:
+    def _add(self, path: str, home: bool, shown: Optional[str] = None) -> None:
+        """`folders/add` of `path`, as the dialog gave it resolved, shown as `shown` (the path itself where None)."""
         if self.closed:
             return
-        params = {'path': path, 'shown': path, 'trust': 'ask', **({'homeConfirmed': True} if home else {})}
-        self.directory.call(self.engine.add_folder, lambda found, error: self._added(path, home, found, error),
-                            params)
+        shown = path if shown is None else shown
+        params = {'path': path, 'shown': shown, 'trust': 'ask', **({'homeConfirmed': True} if home else {})}
+        self.directory.call(self.engine.add_folder,
+                            lambda found, error: self._added(path, shown, home, found, error), params)
 
-    def _added(self, path: str, home: bool, found: Optional[dict], error: Any) -> None:
+    def _added(self, given: str, path: str, home: bool, found: Optional[dict], error: Any) -> None:
+        """What `folders/add` of `given`, shown as `path`, answered."""
         if self.closed:
             return
         if found is not None:
@@ -327,7 +347,7 @@ class Granting:
         if not home and reason == 'home' and isinstance(data.get('path'), str):  # type: ignore[union-attr]
             named = data['path']  # type: ignore[index]
             self.question = ask(self.widget, _('Grant Your Whole Home Folder?'), _refusal_words(error), 'grant',
-                                _('Grant All the Same'), lambda: self._add(named, True), destructive=True,
+                                _('Grant All the Same'), lambda: self._add(given, True, named), destructive=True,
                                 closed=self._answered, cancelled=self._end)
             return
         if reason == 'taken':  # granted meanwhile: read again, and used
@@ -600,11 +620,15 @@ class FolderPicker(Gtk.Box):
         self.export_question = None
 
     def _show_warning(self) -> None:
-        """A line where the working folder's grant holds Tureen's own folders, and commands do not run in it."""
+        """A line where commands do not run in the working folder: its grant holds Tureen's own folders, or, in the
+        Flatpak, it was chosen in the file dialog (the engine's words)."""
         grant = self.holder(self.working)
         held = grant is not None and grant.get('holdsOwn') and grant['trust'] != 'read_only'
-        self.warning.set_text(holds_own_words(grant['path']) if held else '')  # type: ignore[index]
-        self.warning.set_visible(bool(held))
+        dialog = grant is not None and grant.get('place') == flatpak.DIALOG and bool(grant.get('placeSentence'))
+        words = (holds_own_words(grant['path']) if held  # type: ignore[index]
+                 else visible(grant['placeSentence']) if dialog else '')  # type: ignore[index]
+        self.warning.set_text(words)
+        self.warning.set_visible(bool(words))
 
     def _show_further(self) -> None:
         """A check for each granted folder but the working one, and for a further folder not itself granted."""

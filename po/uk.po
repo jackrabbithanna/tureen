@@ -11157,8 +11157,8 @@ msgid "It also takes the remotes listed here, as they are now, as the ones fetch
 msgstr "Також бере перелічені тут віддалені репозиторії, такими, як вони є зараз, як ті, якими можуть користуватися fetch, pull і push."
 
 #: src/tools/portal.py
-msgid "Commands run in the Flatpak’s own sandbox: they can change only the workspace, they see neither your home folder nor Tureen’s own data, and the network is off unless the workspace turns it on. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
-msgstr "Команди виконуються у власній пісочниці Flatpak: вони можуть змінювати лише робочий простір, не бачать ні вашої домашньої теки, ні власних даних Tureen, а мережа вимкнена, якщо її не вмикає робочий простір. Там є лише інструменти середовища виконання Flatpak: shell, звичні текстові інструменти й Python, але немає ні git, ні компілятора."
+msgid "Commands run in the Flatpak’s own sandbox, in the workspace and in folders you gave Tureen a filesystem permission for: they can change only those folders, they see neither the rest of your home folder nor Tureen’s own data, and the network is off unless the folder turns it on. In a folder chosen in the file dialog there is no shell. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "Команди виконуються у власній пісочниці Flatpak, у робочому просторі та в теках, для яких ви дали Tureen дозвіл файлової системи: вони можуть змінювати лише ці теки, не бачать ні решти вашої домашньої теки, ні власних даних Tureen, а мережу вимкнено, якщо тека її не вмикає. У теці, вибраній у діалозі файлів, оболонки немає. Там є лише інструменти середовища виконання Flatpak: оболонка, звичайні текстові інструменти та Python, але без git і без компілятора."
 
 #: src/tools/portal.py
 msgid "With the network on, a command here can reach everything this computer can, services running on it, a model server among them, included: the Flatpak’s sandbox has the network whole or not at all."
@@ -11309,10 +11309,37 @@ msgid "The sandbox for commands did not start within {seconds} seconds."
 msgstr "Пісочниця для команд не запустилася протягом {seconds} с."
 
 #: src/tools/portal.py
-msgid "A command there can read every file of the workspace, files that may hold secrets among them, without asking."
-msgstr "Команда там може читати кожен файл робочого простору, зокрема й ті, що можуть містити секрети, не питаючи."
+msgid "A command there can read every file of the folders it is given, files that may hold secrets among them, without asking."
+msgstr "Команда там може без запиту прочитати кожен файл тек, які їй дано, зокрема файли, що можуть містити секрети."
 
 #: src/engine/folders.py
 #, python-brace-format
 msgid "The workspace cannot be exported into {path}: it is among Tureen’s own folders, which hold its data, settings and logs."
 msgstr "Робочий простір не можна експортувати в {path}: ця тека належить до власних тек Tureen, де зберігаються його дані, налаштування й журнали."
+
+#: src/flatpak.py
+msgid "Commands cannot run in this folder: it was chosen in the file dialog, and the Flatpak’s sandbox for commands can be given only folders Tureen sees at their real place. The file tools work here."
+msgstr "У цій теці не можна виконувати команди: її вибрано в діалозі файлів, а пісочниці Flatpak для команд можна дати лише теки, які Tureen бачить у їхньому справжньому місці. Інструменти для файлів тут працюють."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "Its real place on this computer is not known. To run commands in it, give Tureen a filesystem permission for the folder with flatpak override --user --filesystem=FOLDER {app}, or work in the workspace."
+msgstr "Її справжнє місце на цьому комп’ютері невідоме. Щоб виконувати в ній команди, дайте Tureen дозвіл файлової системи для теки за допомогою flatpak override --user --filesystem=FOLDER {app} або працюйте в робочому просторі."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "To run commands here, give Tureen a filesystem permission for it by typing this in a terminal, then start Tureen again: {command}. Or work in the workspace."
+msgstr "Щоб виконувати тут команди, дайте Tureen дозвіл файлової системи для неї, ввівши це в терміналі, а потім знову запустіть Tureen: {command}. Або працюйте в робочому просторі."
+
+#: src/flatpak.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "Тут команди виконуються в пісочниці Flatpak лише з інструментами середовища виконання Flatpak: оболонка, звичайні текстові інструменти та Python, але без git і без компілятора."
+
+#: src/flatpak.py
+msgid "Tureen’s permission for this folder is read-only, so neither commands nor the file tools can change it."
+msgstr "Дозвіл Tureen для цієї теки — лише для читання, тож ні команди, ні інструменти для файлів не можуть її змінити."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{path} was chosen in the file dialog, so the command cannot see it."
+msgstr "{path} вибрано в діалозі файлів, тож команда не може її бачити."
