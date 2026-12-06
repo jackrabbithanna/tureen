@@ -9991,3 +9991,57 @@ msgstr "Το αποτέλεσμά της δεν ελέγχθηκε: η εκτέ�
 #, python-brace-format
 msgid "Step {0}"
 msgstr "Βήμα {0}"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} cannot be looked through for repositories: {path} cannot be listed."
+msgstr "Δεν είναι δυνατή η αναζήτηση αποθετηρίων στο {folder}: δεν είναι δυνατή η απαρίθμηση του {path}."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} is too large to look through for repositories. Grant a smaller folder."
+msgstr "Το {folder} είναι πολύ μεγάλο για αναζήτηση αποθετηρίων. Παραχωρήστε έναν μικρότερο φάκελο."
+
+#: src/tools/git.py
+msgid "Git"
+msgstr "Git"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox."
+msgstr "Θα εκτελούσε το git {0} στο {1}, σε αυτόν τον υπολογιστή και όχι στο sandbox."
+
+#: src/tools/git.py
+msgid "The files whose changes it would discard could not be listed."
+msgstr "Δεν ήταν δυνατή η απαρίθμηση των αρχείων των οποίων οι αλλαγές θα απορρίπτονταν."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would discard the uncommitted changes to these files: {0}."
+msgstr "Θα απέρριπτε τις μη δεσμευμένες αλλαγές σε αυτά τα αρχεία: {0}."
+
+#: src/tools/git.py
+msgid "None of these paths has changes to discard."
+msgstr "Καμία από αυτές τις διαδρομές δεν έχει αλλαγές προς απόρριψη."
+
+#: src/tools/git.py
+msgid "It discards uncommitted changes, which Tureen cannot put back, so it is asked about every time."
+msgstr "Απορρίπτει μη δεσμευμένες αλλαγές, τις οποίες το Tureen δεν μπορεί να επαναφέρει, γι’ αυτό ρωτά κάθε φορά."
+
+#: src/tools/git.py
+msgid "The files it would stage could not be listed."
+msgstr "Δεν ήταν δυνατή η απαρίθμηση των αρχείων που θα προετοίμαζε."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would stage: {0}."
+msgstr "Θα προετοίμαζε: {0}."
+
+#: src/tools/git.py
+msgid "There is nothing to stage in these paths."
+msgstr "Δεν υπάρχει τίποτα προς προετοιμασία σε αυτές τις διαδρομές."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "{0} and {1} more"
+msgstr "{0} και {1} ακόμη"

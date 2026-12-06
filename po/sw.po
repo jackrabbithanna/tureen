@@ -9954,3 +9954,57 @@ msgstr "Matokeo yake hayakukaguliwa: uendeshaji haukuisha kwa jibu la mwisho."
 #, python-brace-format
 msgid "Step {0}"
 msgstr "Hatua {0}"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} cannot be looked through for repositories: {path} cannot be listed."
+msgstr "Haiwezekani kutafuta hazina katika {folder}: {path} haiwezi kuorodheshwa."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} is too large to look through for repositories. Grant a smaller folder."
+msgstr "{folder} ni kubwa mno kutafuta hazina ndani yake. Ruhusu folda ndogo zaidi."
+
+#: src/tools/git.py
+msgid "Git"
+msgstr "Git"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox."
+msgstr "Ingeendesha git {0} katika {1}, kwenye kompyuta hii na si ndani ya sandbox."
+
+#: src/tools/git.py
+msgid "The files whose changes it would discard could not be listed."
+msgstr "Faili ambazo mabadiliko yake yangetupwa hazikuweza kuorodheshwa."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would discard the uncommitted changes to these files: {0}."
+msgstr "Ingetupa mabadiliko ambayo hayajahifadhiwa katika faili hizi: {0}."
+
+#: src/tools/git.py
+msgid "None of these paths has changes to discard."
+msgstr "Hakuna njia kati ya hizi yenye mabadiliko ya kutupa."
+
+#: src/tools/git.py
+msgid "It discards uncommitted changes, which Tureen cannot put back, so it is asked about every time."
+msgstr "Inatupa mabadiliko ambayo hayajahifadhiwa, ambayo Tureen haiwezi kuyarudisha, kwa hivyo inaulizwa kila mara."
+
+#: src/tools/git.py
+msgid "The files it would stage could not be listed."
+msgstr "Faili ambazo ingeziandaa hazikuweza kuorodheshwa."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would stage: {0}."
+msgstr "Ingeandaa: {0}."
+
+#: src/tools/git.py
+msgid "There is nothing to stage in these paths."
+msgstr "Hakuna cha kuandaa katika njia hizi."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "{0} and {1} more"
+msgstr "{0} na {1} zaidi"

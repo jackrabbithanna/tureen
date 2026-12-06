@@ -16,13 +16,21 @@ A secret no longer there, or no longer secret, leaves the keyring; a folder whos
 is not forgotten. Forgetting a folder that has secret values clears every value the keyring keeps under its id (its
 `folder` attribute alone), and a new folder's values are kept after whatever was left under its id is cleared; a folder
 with none does not ask the keyring. A secret value is at least `SECRET_LEAST` bytes, on one
-line."""
+line.
+
+**Repositories** (WP-178): a folder granted is looked through for the repositories it holds (`tools.contain
+.repositories`, bounded), and the git tool works only on those (`agent_folders`); one too large to look through is
+granted with none recorded. `folders/update` with `repositories: "rescan"` has it looked at again: that is the user's
+look after a check found something in it, and it records what is there now and forgets what was found (`gitHeld`). A
+folder that cannot be looked through then is refused, in words, and nothing of the call is changed. A record shows `repositories` (None where none is
+recorded) and `gitHeld`."""
 import logging
 from gettext import gettext as _
 from typing import Any, Optional
 
 from ..agent_folders import SECRET, UNFIT, FolderNotFound, FolderRefused, check, secret_names
 from ..credentials import CredentialError
+from ..tools import contain
 from . import own
 from . import records as rec
 from .errors import CredentialRefusedError, FolderNotFoundError, FolderRefusedError, invalid
@@ -37,7 +45,8 @@ def folder(row: dict) -> dict:
     """A granted folder's record from its row."""
     return {'id': str(row['id']), 'path': row['path'], 'trust': row['trust'], 'network': row['network'],
             'environment': row['environment'], 'binds': row['binds'], 'addedBy': row['added_by'],
-            'addedRef': row['added_ref'], 'addedAt': rec.timestamp(row['added_at'])}
+            'addedRef': row['added_ref'], 'addedAt': rec.timestamp(row['added_at']),
+            'repositories': row['repositories'], 'gitHeld': row['git_held']}
 
 
 def _refused(exc: FolderRefused):
@@ -112,7 +121,18 @@ class FolderCalls(own.Part):
             folder_id = row['id']
             self.write(lambda: store.remove(folder_id))
             raise
+        try:
+            row = self._look_through(row)
+        except contain.Refused as exc:
+            log.info('The folder %s was granted with no repositories recorded: %s', row['path'], exc)
         return self._out(folder(row))
+
+    def _look_through(self, row: dict) -> dict:
+        """Record the repositories the folder holds now, and forget what a check found in it; its row. Refused, in
+        words, where it cannot be looked through."""
+        store, folder_id = self.folder_store, row['id']
+        found = contain.repositories(row['path'], store.own())
+        return self.write(lambda: store.set_repositories(folder_id, found)) or row
 
     def update_folder(self, params: Any) -> dict:
         """`folders/update`: change what is given of a folder (its binds whole); the folder."""
@@ -124,6 +144,13 @@ class FolderCalls(own.Part):
         if found is None or old is None:
             raise FolderNotFoundError(_('This folder is no longer granted.'), {'id': params['id']})
         folder_id = found
+        rescan = params.get('repositories') == 'rescan'
+        recorded = None
+        if rescan:  # looked through first: refused, nothing changes
+            try:
+                recorded = contain.repositories(old['path'], store.own())
+            except contain.Refused as exc:
+                raise invalid(exc.sentence, ('repositories',)) from None
         given = _secrets_given(fields, old)
         try:
             check(fields, store.environ, store.data)
@@ -144,6 +171,8 @@ class FolderCalls(own.Part):
             self._drop_folder_secrets(folder_id, new)
             raise
         self._drop_folder_secrets(folder_id, secret_names(old) - secret_names(row))
+        if rescan:
+            row = self.write(lambda: store.set_repositories(folder_id, recorded)) or row
         return self._out(folder(row))
 
     def remove_folder(self, params: Any) -> dict:

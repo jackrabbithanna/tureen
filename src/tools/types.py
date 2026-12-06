@@ -32,7 +32,8 @@ class Risk:
     (`tools.commands`), the trust level and the protected paths from `where`. `ask_every` marks a call asked about
     every time, offered once or no, unless it was typed: what a path outside the folders is, set by a tool for what
     the policy cannot see (a secret file inside a folder, a listed command whose operand lies outside); `risk` or
-    `confirm` may set it.
+    `confirm` may set it. `ask_words` says why, in words a person reads, where that is not a file that holds secrets
+    (the git tool's `restore`, WP-178): its question asks to change the path and says them.
 
     `carried` is what a tool's `confirm` worked out and `run` must use (`ToolContext.risk`), as `fetch_url` carries
     the addresses it checked: the executor and the policy never read it, it is in no log, interrupt or rule, and it
@@ -47,6 +48,7 @@ class Risk:
     contained: bool = False
     network: bool = False
     ask_every: bool = False
+    ask_words: Optional[str] = field(default=None, compare=False)
     carried: Any = field(default=None, compare=False, repr=False)
 
     def __post_init__(self):

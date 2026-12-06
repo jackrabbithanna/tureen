@@ -34,21 +34,33 @@ section); `ToolResult.facts` keeps `where`, `contained`, `network`, `exitCode`, 
 `runner.limit` of the run's settings and the call's `timeout`; its environment the runner's (`runner.environment`)
 with the folder's own values, a secret one read from the keyring and replaced in the output.
 
+**Git** (WP-178): a command line that runs a git which may change a repository (`commands.git_refused`) is refused
+in words that name the git tool, contained or not, typed or not; one that only reads it runs as any command. After
+every command, contained or not, the repositories of the run's folders are looked at again (`git.Watch`: its "before"
+taken once the command holds its folder, the runner's `started`): what could make git run a program that was not
+there before is said in the result, in English, and kept with the granted folder (`agent_folders.hold_git`, through
+`submit`), and the git tool refuses the folder until the user has had it looked at again. A folder that could not be
+checked is said and nothing is held; an error in the check is logged and leaves the result as it was.
+
 `runner.run` starts the command on the thread that calls `run`, the executor's thread for the call, and returns only
 once the command has ended: bubblewrap's `--die-with-parent` is tied to that thread, which so lives as long as the
 command. When the executor gives a call up at a stop, the thread goes on until the runner has ended the command.
 
 Words a model reads are English and not translated; a question's words are."""
+import logging
 import os
 import posixpath
 from gettext import gettext as _
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from ..cli.output import clean
 from ..settings_registry import HIDE_HOME
 from . import commands, contain, paths, runner
+from . import git as git_tool
 from . import os as reading
 from .types import EXECUTE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult
+
+log = logging.getLogger(__name__)
 
 SOURCE = reading.SOURCE
 
@@ -157,11 +169,12 @@ class Shell(Tool):
     kind = 'text'
 
     def __init__(self, containment: Optional[Callable[[], Any]] = None, folders: Any = None, settings: Any = None,
-                 secrets: Optional[Callable[[], Any]] = None, hosts: Any = None):
+                 secrets: Optional[Callable[[], Any]] = None, hosts: Any = None, submit: Optional[Callable] = None):
         self.title = _('Run Command')
         self.containment = containment or (lambda: None)
         self.folders, self.settings, self.hosts = folders, settings, hosts
         self.secrets = secrets or (lambda: None)
+        self.submit = submit or (lambda job: job())
 
     def _mode(self) -> Any:
         try:
@@ -173,6 +186,7 @@ class Shell(Tool):
         command = args['command']
         if not isinstance(command, str) or not command.strip():
             raise ToolError('The command is empty.')
+        _git(command)
         folders, working = _working(ctx)
         mode = self._mode()
         unready = _unready(mode)
@@ -238,6 +252,7 @@ class Shell(Tool):
     def run(self, args, ctx, cancel):
         try:
             risk = ctx.risk if ctx.risk is not None and ctx.risk.command is not None else self.risk(args, ctx)
+            _git(risk.command)
             folders, working = _working(ctx)
         except ToolError as exc:
             return ToolResult(error=str(exc))
@@ -256,8 +271,6 @@ class Shell(Tool):
             if row is None:
                 return ToolResult(error=f'The working folder {clean(working)} is no longer granted, so the command '
                                         'was not run.')
-        # WP-178: a `git` command that would change the repository is refused here, with words naming the git tool.
-        # Until then `.git` is read-only in the sandbox, and such a command fails in git's own words.
         if contained:
             call = contain.Call(folders, paths.home_folder(), working, risk.network, self._hides_home(ctx.profile),
                                 tuple(row['binds']) if row is not None else ())
@@ -267,24 +280,79 @@ class Shell(Tool):
                 return ToolResult(error=str(exc), code='uncontainable')
         else:
             form = runner.PLAIN
+        watch = None
+        try:
+            watch = git_tool.Watch(working, folders, self.folders, contained)
+        except Exception:
+            log.exception('The folders of a command could not be made ready to check')
         try:
             variables, hidden = runner.environment(row, self.secrets())
             ran = runner.run(risk.command, working, cwd=working, form=form,
                              seconds=runner.limit(ctx.settings, args.get('timeout')), variables=variables,
-                             hidden=hidden, cancel=cancel, progress=ctx.progress, store=ctx.store_artifact)
+                             hidden=hidden, cancel=cancel, progress=ctx.progress, store=ctx.store_artifact,
+                             started=watch.take if watch is not None else None)
         except runner.NotRun as exc:
             return ToolResult(error=str(exc), code=exc.reason)
-        return _result(ran, contained, risk.network)
+        found, notes = self._checked(watch, cancel)
+        return _result(ran, contained, risk.network, found, notes)
+
+    def _checked(self, watch: Any, cancel: Any) -> tuple:
+        """(what the check after the command found and holds, notes to say) (see the module); an exception in it is
+        logged and nothing is said."""
+        if watch is None:
+            return [], []
+        try:
+            held, notes = watch.after(cancel)
+        except Exception:
+            log.exception('The repositories could not be checked after a command')
+            return [], []
+        found = [sentence for sentences in held.values() for sentence in sentences]
+        store = self.folders
+        for folder_id, sentences in held.items():
+            try:
+                if store is None:
+                    raise RuntimeError('No store of folders')
+                self.submit(lambda folder_id=folder_id, sentences=sentences: store.hold_git(folder_id, sentences))
+            except Exception:
+                log.exception('What a check found could not be kept with folder %s', folder_id)
+                notes.append('Tureen could not keep what it found with the folder, so the git tool may still work '
+                             'there; the user should look at it.')
+        return found, notes
 
 
-def _result(ran: runner.Ran, contained: bool, network: bool) -> ToolResult:
-    """The call's result from how the command went (see the module)."""
+def _git(command: str) -> None:
+    """ToolError, in words naming the git tool, for a command line that runs a git a command may not (see the
+    module)."""
+    refused = commands.git_refused(commands.parse(command))
+    if refused is None:
+        return
+    rule = (f'a command may run git only to read, with these subcommands: {", ".join(commands.GIT_READS)} (and none '
+            f'of the options {", ".join((*commands.GIT_GLOBAL_REFUSED, *commands.GIT_READ_REFUSED))}); to change the '
+            'repository use the git tool: git{operation: …}, for example git{operation: "commit", message: "…"}.')
+    if refused == commands.GIT_UNREAD:
+        raise ToolError('This command runs git in a way Tureen cannot take apart (a redirection, a substitution, too '
+                        'many words), so it is not run: ' + rule)
+    if refused.split()[1:2] and refused.split()[1] in commands.GIT_UNOFFERED:
+        raise ToolError(f'This command runs {clean(refused)}: neither the shell nor the git tool offers git init or git '
+                        'clone.')
+    raise ToolError(f'This command runs {clean(refused)}, which a command may not: ' + rule)
+
+
+def _result(ran: runner.Ran, contained: bool, network: bool, found: Optional[list] = None,
+            notes: Iterable[str] = ()) -> ToolResult:
+    """The call's result from how the command went (see the module), and what the check after it found."""
     words = ran.words()
     if not contained:
         words += '\n' + NOT_STOPPABLE
+    if found:
+        words += ('\nAfter the command, Tureen found in the repository what could make git run a program: '
+                  + ' '.join(found) + ' The git tool does not work in that folder until the user has looked at it.')
+    for note in notes:
+        words += '\n' + note
     facts = {'where': ran.where, 'contained': contained, 'network': network, 'exitCode': ran.code,
              'signal': ran.signal, 'timedOut': ran.timed_out, 'cancelled': ran.cancelled, 'stoppable': contained,
-             'left': list(ran.left), 'seconds': round(ran.seconds, 3), 'outputBytes': ran.size}
+             'left': list(ran.left), 'seconds': round(ran.seconds, 3), 'outputBytes': ran.size,
+             'gitFound': list(found or ())}
     if ran.timed_out or ran.cancelled or ran.failed or ran.code != 0:
         code = ('timed_out' if ran.timed_out else 'cancelled' if ran.cancelled else 'unwatched' if ran.failed
                 else 'exit')
@@ -293,9 +361,10 @@ def _result(ran: runner.Ran, contained: bool, network: bool) -> ToolResult:
 
 
 def shell_tools(containment: Optional[Callable[[], Any]] = None, folders: Any = None, settings: Any = None,
-                secrets: Optional[Callable[[], Any]] = None, hosts: Any = None) -> list:
+                secrets: Optional[Callable[[], Any]] = None, hosts: Any = None,
+                submit: Optional[Callable] = None) -> list:
     """The OS tool that runs commands, registered under `SOURCE` with the file tools (see `Shell`)."""
-    return [Shell(containment, folders, settings, secrets, hosts)]
+    return [Shell(containment, folders, settings, secrets, hosts, submit)]
 
 
 __all__ = ['NOT_STOPPABLE', 'OUTSIDE', 'PROTECTED', 'SECRET', 'SOURCE', 'Shell', 'UNSURE', 'shell_tools']

@@ -18,6 +18,7 @@ from .image_run import ImageKind
 from .tool_run import ToolKind
 from .agent.loop import AgentKind
 from .agent.player import RecipeKind
+from .tools import git as git_tools
 from .tools import os as os_tools
 from .tools import os_shell
 from .tools import os_write
@@ -105,12 +106,15 @@ class Runtime:
         storage = self._context.storage
         db = storage.db
         context = self._context
+        def submit(job):
+            return write_guarded(storage.writer, job, os_write.KEEP_SECONDS)
         self._context.tools.register(os_tools.SOURCE, [
             *os_tools.os_tools(),
-            *os_write.write_tools(db.changes, lambda job: write_guarded(storage.writer, job, os_write.KEEP_SECONDS)),
+            *os_write.write_tools(db.changes, submit),
             # `shell` reads the mode the daemon decided on the engine, made below (`Engine.containment`).
             *os_shell.shell_tools(lambda: context.engine.containment if context.engine is not None else None,
-                                  db.folders, db.settings, lambda: storage.credentials, db.hosts)])
+                                  db.folders, db.settings, lambda: storage.credentials, db.hosts, submit),
+            *git_tools.git_tools(db.folders, submit, db.hosts)])
         # And the outside MCP servers' tools the user accepted, from the lists kept: no server is started.
         self._context.outside_tools.register_all()
         kinds = [kind if isinstance(kind, RunKind) else kind(self._context) for kind in self.kinds]

@@ -9952,3 +9952,57 @@ msgstr "Його результат не перевірено: запуск не
 #, python-brace-format
 msgid "Step {0}"
 msgstr "Крок {0}"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} cannot be looked through for repositories: {path} cannot be listed."
+msgstr "Не вдається шукати репозиторії в {folder}: неможливо перелічити {path}."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} is too large to look through for repositories. Grant a smaller folder."
+msgstr "{folder} завеликий, щоб шукати в ньому репозиторії. Надайте меншу теку."
+
+#: src/tools/git.py
+msgid "Git"
+msgstr "Git"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox."
+msgstr "Буде запущено git {0} у {1}, на цьому комп’ютері, а не в пісочниці."
+
+#: src/tools/git.py
+msgid "The files whose changes it would discard could not be listed."
+msgstr "Не вдалося перелічити файли, зміни в яких буде відкинуто."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would discard the uncommitted changes to these files: {0}."
+msgstr "Буде відкинуто незафіксовані зміни в цих файлах: {0}."
+
+#: src/tools/git.py
+msgid "None of these paths has changes to discard."
+msgstr "Жоден із цих шляхів не має змін, які можна відкинути."
+
+#: src/tools/git.py
+msgid "It discards uncommitted changes, which Tureen cannot put back, so it is asked about every time."
+msgstr "Відкидає незафіксовані зміни, які Tureen не може повернути, тому щоразу питає."
+
+#: src/tools/git.py
+msgid "The files it would stage could not be listed."
+msgstr "Не вдалося перелічити файли, які буде додано до індексу."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would stage: {0}."
+msgstr "Буде додано до індексу: {0}."
+
+#: src/tools/git.py
+msgid "There is nothing to stage in these paths."
+msgstr "У цих шляхах нічого додавати до індексу."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "{0} and {1} more"
+msgstr "{0} і ще {1}"

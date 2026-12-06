@@ -49,7 +49,8 @@ folders and the bind-backs too, finds the Unix sockets, each one bind, counted w
 `MOST_BINDS`. A walk
 costs one `lstat` a file, about 6 microseconds a file when the tree is in memory (D15: 294 ms for 50,000), more from
 a cold disk. Nothing is cached: anything outside the sandbox (an install the user runs, the git tool) can add a link
-or a repository between two commands, and nothing cheaper tells, so each command walks again.
+or a repository between two commands, and nothing cheaper tells, so each command walks again. The git tool (WP-178)
+takes the repositories a folder holds by the same walk (`repositories`).
 
 **The contained form** (`form`) is the runner's (`tools.runner.Form`): the profile, then `/bin/sh -c`, and where the
 command runs, in words for the model: the network, the folders made read-only for linked files (and a writable folder
@@ -396,6 +397,41 @@ def scan(folders: paths.Folders, cancel: Any = None, entries: int = WALK_ENTRIES
     return Scan(tuple(dict.fromkeys(walk.gits)), tuple(links), made, tuple(dict.fromkeys(walk.sockets)))
 
 
+def repositories(folder: str, own: Iterable[str] = (), cancel: Any = None, entries: int = WALK_ENTRIES,
+                 seconds: float = WALK_SECONDS) -> tuple:
+    """Every entry named `.git` under `folder`, at any depth, a folder, a file or a link (its own path), and every
+    folder that holds a bare repository's `HEAD`, `objects` and `refs` (`BARE`), sorted: the repositories it holds, by
+    `scan`'s walk with its bounds, which enters no `.git` and none of Tureen's `own` folders (the git tool's record of a
+    granted folder, WP-178). Refused, in words, as `scan` refuses a folder the walk cannot finish or list."""
+    return git_entries(folder, own, cancel, entries, seconds)[0]
+
+
+def git_entries(folder: str, own: Iterable[str] = (), cancel: Any = None, entries: int = WALK_ENTRIES,
+                seconds: float = WALK_SECONDS) -> tuple:
+    """(the repositories `folder` holds, as `repositories` gives them; every `.gitattributes` file in it, sorted), by
+    one walk."""
+    walk = _Walk([folder], {folder}, tuple(own), cancel, time.monotonic() + seconds, entries)
+    try:
+        walk.folder(folder, True)
+    except _Unreadable as unreadable:
+        raise Refused(f'{folder} cannot be looked through for repositories: {unreadable} cannot be listed.',
+                      UNREADABLE, _('{folder} cannot be looked through for repositories: {path} cannot be listed.')
+                      .format(folder=folder, path=str(unreadable))) from None
+    except _TooLarge:
+        if walk.hit == STOPPED:
+            raise Refused('The call was stopped while the folder was looked through.', STOPPED) from None
+        bound = f'{entries} entries' if walk.hit == 'entries' else f'{seconds:g} seconds'
+        raise Refused(f'{folder} cannot be looked through for repositories: it went past {bound}. Use a smaller '
+                      'folder.', TOO_LARGE, _('{folder} is too large to look through for repositories. Grant a smaller '
+                                              'folder.').format(folder=folder)) from None
+    return tuple(sorted(set(walk.named))), tuple(sorted(set(walk.attributes)))
+
+
+# What a folder holding a bare repository has (the git tool's record, WP-178): `HEAD`, not a folder, and the folders
+# `objects` and `refs`.
+BARE = frozenset(('HEAD', 'objects', 'refs'))
+
+
 class _Walk:
     """One walk of a run's folders: in the writable ones, each folder's linked and ordinary files and the `.git` met;
     in every one, the Unix sockets."""
@@ -406,6 +442,10 @@ class _Walk:
         self.met = 0
         self.hit = ''  # the bound the walk went past: 'entries', 'seconds', or `STOPPED`
         self.gits: list = []
+        self.named: list = []  # every entry named `.git` met in a writable folder, a link's own path too, and every
+        # folder holding a bare repository's `HEAD`, `objects` and `refs` (`BARE`)
+        self.attributes: list = []  # every `.gitattributes` met in a writable folder
+        self.bare: dict = {}  # folder -> the names of `BARE` met in it
         self.sockets: list = []
         self.parent: dict = {}  # folder -> the folder it is in (None for a root)
         self.top: dict = {}  # folder -> the root its walk began at
@@ -466,11 +506,18 @@ class _Walk:
                         self._entry(entry, folder, root, writable, waiting)
                     except OSError:
                         continue  # gone since it was listed
+            if writable and self.bare.pop(folder, None) == BARE:
+                self.named.append(folder)
 
     def _entry(self, entry: os.DirEntry, folder: str, root: str, writable: bool, waiting: list):
         path = entry.path
+        if writable and entry.name in BARE and (entry.name == 'HEAD') != entry.is_dir(follow_symlinks=False):
+            self.bare.setdefault(folder, set()).add(entry.name)
+        if writable and entry.name == '.gitattributes':
+            self.attributes.append(path)
         if entry.name.casefold() == '.git':
             if writable:
+                self.named.append(path)
                 self._git(entry)
         elif entry.is_dir(follow_symlinks=False):
             if path not in self.skip and not any(paths.within(path, own) for own in self.own):

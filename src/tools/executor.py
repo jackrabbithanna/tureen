@@ -1491,7 +1491,9 @@ class Executor:
         elif risk is not None and risk.command is not None:
             message = _('Allow {0} to run the command {1}?').format(title, clean(risk.command))
         elif where is not None and verdict.risk_class in (READ, WRITE):
-            if verdict.risk_class == WRITE and risk is not None and risk.ask_every and where.inside:
+            if verdict.risk_class == WRITE and risk is not None and risk.ask_every and risk.ask_words:
+                words = _('Allow {0} to change {1}?') + ' ' + risk.ask_words.replace('{', '{{').replace('}', '}}')
+            elif verdict.risk_class == WRITE and risk is not None and risk.ask_every and where.inside:
                 words = _('Allow {0} to change {1}? Its name matches a pattern of files that hold secrets.')
             elif verdict.risk_class == WRITE:
                 words = (_('Allow {0} to change {1}?') if where.inside

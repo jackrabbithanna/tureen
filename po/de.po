@@ -9999,3 +9999,57 @@ msgstr "Sein Ergebnis wurde nicht geprüft: Der Lauf endete nicht mit einer absc
 #, python-brace-format
 msgid "Step {0}"
 msgstr "Schritt {0}"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} cannot be looked through for repositories: {path} cannot be listed."
+msgstr "{folder} kann nicht nach Repositorys durchsucht werden: {path} kann nicht aufgelistet werden."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} is too large to look through for repositories. Grant a smaller folder."
+msgstr "{folder} ist zu groß, um es nach Repositorys zu durchsuchen. Geben Sie einen kleineren Ordner frei."
+
+#: src/tools/git.py
+msgid "Git"
+msgstr "Git"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox."
+msgstr "Es würde git {0} in {1} ausführen, auf diesem Computer und nicht in der Sandbox."
+
+#: src/tools/git.py
+msgid "The files whose changes it would discard could not be listed."
+msgstr "Die Dateien, deren Änderungen verworfen würden, konnten nicht aufgelistet werden."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would discard the uncommitted changes to these files: {0}."
+msgstr "Es würde die nicht committeten Änderungen an diesen Dateien verwerfen: {0}."
+
+#: src/tools/git.py
+msgid "None of these paths has changes to discard."
+msgstr "Keiner dieser Pfade hat Änderungen, die verworfen werden könnten."
+
+#: src/tools/git.py
+msgid "It discards uncommitted changes, which Tureen cannot put back, so it is asked about every time."
+msgstr "Es verwirft nicht committete Änderungen, die Tureen nicht wiederherstellen kann, daher wird jedes Mal nachgefragt."
+
+#: src/tools/git.py
+msgid "The files it would stage could not be listed."
+msgstr "Die Dateien, die es vormerken würde, konnten nicht aufgelistet werden."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would stage: {0}."
+msgstr "Es würde vormerken: {0}."
+
+#: src/tools/git.py
+msgid "There is nothing to stage in these paths."
+msgstr "In diesen Pfaden gibt es nichts vorzumerken."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "{0} and {1} more"
+msgstr "{0} und {1} weitere"

@@ -9957,3 +9957,57 @@ msgstr "O seu resultado não foi verificado: a execução não terminou com uma 
 #, python-brace-format
 msgid "Step {0}"
 msgstr "Passo {0}"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} cannot be looked through for repositories: {path} cannot be listed."
+msgstr "Não é possível procurar repositórios em {folder}: não é possível listar {path}."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} is too large to look through for repositories. Grant a smaller folder."
+msgstr "{folder} é grande demais para procurar repositórios. Conceda uma pasta menor."
+
+#: src/tools/git.py
+msgid "Git"
+msgstr "Git"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox."
+msgstr "Executaria git {0} em {1}, neste computador e não na sandbox."
+
+#: src/tools/git.py
+msgid "The files whose changes it would discard could not be listed."
+msgstr "Não foi possível listar os arquivos cujas alterações seriam descartadas."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would discard the uncommitted changes to these files: {0}."
+msgstr "Descartaria as alterações não confirmadas destes arquivos: {0}."
+
+#: src/tools/git.py
+msgid "None of these paths has changes to discard."
+msgstr "Nenhum destes caminhos tem alterações a descartar."
+
+#: src/tools/git.py
+msgid "It discards uncommitted changes, which Tureen cannot put back, so it is asked about every time."
+msgstr "Descarta alterações não confirmadas, que o Tureen não consegue repor, por isso é perguntado sempre."
+
+#: src/tools/git.py
+msgid "The files it would stage could not be listed."
+msgstr "Não foi possível listar os arquivos que prepararia."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would stage: {0}."
+msgstr "Prepararia: {0}."
+
+#: src/tools/git.py
+msgid "There is nothing to stage in these paths."
+msgstr "Não há nada a preparar nestes caminhos."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "{0} and {1} more"
+msgstr "{0} e mais {1}"

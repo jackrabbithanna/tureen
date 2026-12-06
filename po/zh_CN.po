@@ -9744,3 +9744,57 @@ msgstr "其结果未经检查：运行没有以最终回答结束。"
 #, python-brace-format
 msgid "Step {0}"
 msgstr "步骤 {0}"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} cannot be looked through for repositories: {path} cannot be listed."
+msgstr "无法在 {folder} 中查找仓库：无法列出 {path}。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} is too large to look through for repositories. Grant a smaller folder."
+msgstr "{folder} 太大，无法查找其中的仓库。请授予一个更小的文件夹。"
+
+#: src/tools/git.py
+msgid "Git"
+msgstr "Git"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox."
+msgstr "它会在 {1} 中运行 git {0}，在这台计算机上，而不是在沙箱中。"
+
+#: src/tools/git.py
+msgid "The files whose changes it would discard could not be listed."
+msgstr "无法列出其更改将被丢弃的文件。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would discard the uncommitted changes to these files: {0}."
+msgstr "它会丢弃这些文件中未提交的更改：{0}。"
+
+#: src/tools/git.py
+msgid "None of these paths has changes to discard."
+msgstr "这些路径都没有可丢弃的更改。"
+
+#: src/tools/git.py
+msgid "It discards uncommitted changes, which Tureen cannot put back, so it is asked about every time."
+msgstr "它会丢弃未提交的更改，Tureen 无法恢复这些更改，因此每次都会询问。"
+
+#: src/tools/git.py
+msgid "The files it would stage could not be listed."
+msgstr "无法列出它将暂存的文件。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would stage: {0}."
+msgstr "它会暂存：{0}。"
+
+#: src/tools/git.py
+msgid "There is nothing to stage in these paths."
+msgstr "这些路径中没有可暂存的内容。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "{0} and {1} more"
+msgstr "{0} 及另外 {1} 项"

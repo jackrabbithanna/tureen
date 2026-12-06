@@ -64,7 +64,7 @@ class DecisionStoreTests(unittest.TestCase):
         progress = []
         upgraded = DatabaseManager(path, progress=progress.append)
         self.addCleanup(upgraded.close)
-        self.assertIn('.pre-v26-', upgraded.backup_path)
+        self.assertIn('.pre-v27-', upgraded.backup_path)
         with sqlite3.connect(upgraded.backup_path) as backup:
             self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 13)
             self.assertEqual(backup.execute("SELECT content FROM messages WHERE uid='question'").fetchone()[0], 'kept words')
@@ -72,7 +72,7 @@ class DecisionStoreTests(unittest.TestCase):
         # Version 14 made the table, on the way; version 19 dropped it with the old sessions.
         self.assertIn('Upgrading the database to version 14…', progress)
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 26)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 27)
             for name in ('decision_runs', 'chats', 'legacy_messages', 'legacy_drafts'):
                 self.assertIsNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (name,)).fetchone(), name)
         reopened = DatabaseManager(path)

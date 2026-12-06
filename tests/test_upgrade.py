@@ -183,9 +183,9 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertGreater(size, 9 * 1024 * 1024)
         self.assertEqual(free, 0)
         db = self.open()
-        self.assertEqual(self.version(self.path), 26)
+        self.assertEqual(self.version(self.path), 27)
         # The backup holds the database as it was, old sessions and all.
-        self.assertIn('.pre-v26-', db.backup_path)
+        self.assertIn('.pre-v27-', db.backup_path)
         self.assertEqual(db.upgraded_from, 16)
         self.assertTrue(db.removed_old_sessions)
         # The warning is owed, naming the backup, until the user has read it.
@@ -255,7 +255,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         before = self.read(self.path, kept)
         with patch.object(DatabaseManager, '_vacuum', side_effect=sqlite3.OperationalError('database or disk is full')):
             db = self.open()
-        self.assertEqual(self.version(self.path), 26)
+        self.assertEqual(self.version(self.path), 27)
         self.assertTrue(db.removed_old_sessions)
         self.assertTrue((self.folder / 'artifacts').is_dir())
         with db._get_conn() as conn:
@@ -289,22 +289,22 @@ class ReleaseUpgradeTests(UpgradeCase):
             self.assertEqual({name: conn.execute(f'SELECT count(*) FROM {name}').fetchone()[0] for name in OLD_TABLES}, rows)
         self.assertEqual(rows['chats'], 6)
         db = self.open()
-        self.assertEqual(self.version(self.path), 26)
+        self.assertEqual(self.version(self.path), 27)
         self.assertTrue(db.removed_old_sessions)
         self.assertEqual(db.notices.owed(), {'backup_path': db.backup_path})
 
     def test_a_database_from_a_newer_version_is_refused_and_left_alone(self):
         version_0_21_0(self.path)
         with sqlite3.connect(self.path) as conn:
-            conn.execute('PRAGMA user_version=27')
+            conn.execute('PRAGMA user_version=28')
         with self.assertRaisesRegex(DatabaseUpgradeError, 'newer'):
             DatabaseManager(str(self.path))
-        self.assertEqual(self.version(self.path), 27)
+        self.assertEqual(self.version(self.path), 28)
         self.assertEqual(list(self.folder.glob('*.bak')), [])
 
     def test_a_new_database_has_none_of_the_old_tables(self):
         db = self.open()
-        self.assertEqual(self.version(self.path), 26)
+        self.assertEqual(self.version(self.path), 27)
         self.assertEqual((db.backup_path, db.upgraded_from, db.removed_old_sessions), (None, 0, False))
         self.assertIsNone(db.notices.owed())
         with db._get_conn() as conn:
@@ -333,8 +333,8 @@ class FileChangesUpgradeTests(UpgradeCase):
                 conn.commit()
         self.assertEqual(self.version(self.path), 25)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (26, 25))
-        self.assertIn('.pre-v26-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (27, 25))
+        self.assertIn('.pre-v27-', db.backup_path)
         self.assertEqual(db.changes.changes(run_id='r'), [])
         change = db.changes.add('r', 'c1', '/made/by/test', db.changes.keep_file(b'before'), 0o644, 'a' * 64)
         self.assertEqual(db.changes.before(db.changes.get(change)), b'before')
@@ -343,6 +343,30 @@ class FileChangesUpgradeTests(UpgradeCase):
             conn.execute("DELETE FROM sessions WHERE id='s'")
             conn.commit()
         self.assertIsNone(db.changes.get(change))
+
+
+class FolderRepositoriesUpgradeTests(UpgradeCase):
+    """Version 27 (WP-178) keeps the repositories each granted folder held: a database of version 26 keeps its folders,
+    each with none recorded (the git tool asks for it to be looked at again) and nothing held against it."""
+
+    def test_a_version_26_database_keeps_its_folders_with_no_repositories_recorded(self):
+        granted = str(self.folder / 'granted')
+        with contextlib.closing(database_at(self.path, 26)) as older:
+            with older._get_conn() as conn:
+                conn.execute("INSERT INTO agent_folders(id, path, trust, network, environment, added_by, added_at) "
+                             "VALUES (1, ?, 'ask', 0, '{}', 'preferences', 1)", (granted,))
+                columns = [row[1] for row in conn.execute('PRAGMA table_info(agent_folders)')]
+                self.assertNotIn('repositories', columns)
+                conn.commit()
+        db = self.open()
+        self.assertEqual((self.version(self.path), db.upgraded_from), (27, 26))
+        self.assertIn('.pre-v27-', db.backup_path)
+        row = db.folders.get(1)
+        self.assertEqual((row['path'], row['repositories'], row['git_held']), (granted, None, []))
+        row = db.folders.hold_git(1, ['found'])
+        self.assertEqual(row['git_held'], ['found'])
+        row = db.folders.set_repositories(1, [granted + '/.git'])
+        self.assertEqual((row['repositories'], row['git_held']), ([granted + '/.git'], []))
 
 
 class DevelopmentUpgradeTests(UpgradeCase):
@@ -398,7 +422,7 @@ class DevelopmentUpgradeTests(UpgradeCase):
         files = sorted(str(path.relative_to(self.folder)) for path in (self.folder / 'artifacts').rglob('*') if path.is_file())
         self.assertEqual(len(files), 2)
         db = self.open()
-        self.assertIn('.pre-v26-', db.backup_path)
+        self.assertIn('.pre-v27-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 18)
         self.assertEqual((db.upgraded_from, db.removed_old_sessions), (18, True))
         self.assertEqual(db.notices.owed(), {'backup_path': db.backup_path})

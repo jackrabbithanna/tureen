@@ -45,11 +45,24 @@ that runs whatever it is given (`NO_PREFIX`, `NO_PREFIX_SUBCOMMANDS`: a shell, a
 or one whose rule would allow too much (`NO_PREFIX` too: one that deletes, overwrites, moves or links files, changes
 their modes or owners, unpacks an archive, signals, transfers over the network, mounts, or installs for the system).
 Such a question offers once, for this run and no.
+
+**Git** (`git_refused`, WP-178): a git that would change a repository is the git tool's, never a command's. Each
+command a line runs (`unwrapped`: through wrappers, a shell's `-c`, `env -S`, `eval`, `find -exec`), whose program is
+`git` or a dashed `git-…` by name, is read past git's own options (those taking a value, `GIT_TAKES`) to its
+subcommand: one of `GIT_READS` (`branch` only listing, `GIT_BRANCH_LISTS`) runs as any command, by the rules above,
+unless git is given an option that points it at another repository or configuration (`GIT_GLOBAL_REFUSED`: `-c`,
+`--config-env`, `--git-dir`, `--work-tree`, `--exec-path`, `-C`) or the subcommand one that writes a file, runs a
+program or reads outside the repository (`GIT_READ_REFUSED`: `--output`, `--ext-diff`, `--textconv`, `--no-index`,
+`--contents`, `--filters`, and `grep`'s `-O`); any other subcommand (`init` and `clone` among them, which neither the
+shell nor the git tool offers), a git whose subcommand cannot be found in the words read, and any git in a line the
+parser does not take apart (a redirection of a reading git's output, `git diff > p.txt`, among them) are refused,
+contained or not, typed or not. Nothing else changes for git: it is on no list that lets a command through and no
+prefix is offered for it.
 """
 import posixpath
 import re
 from dataclasses import dataclass
-from typing import Callable, Iterator, Optional
+from typing import Callable, Iterable, Iterator, Optional
 
 JOINS = ('&&', '||', ';', '|')
 # What made a line one unknown command (`Line.why`).
@@ -809,6 +822,83 @@ def prefix(line: Line) -> Optional[tuple]:
     return words[:2]
 
 
+# Git (see the module): the subcommands a command line may run, which only read; `branch` only with these words
+# (and names only after `--list` or `-l`); git's options before its subcommand that take the next word as their value.
+GIT_READS = ('status', 'diff', 'log', 'show', 'rev-parse', 'ls-files', 'ls-tree', 'cat-file', 'rev-list', 'shortlog',
+             'grep', 'blame', 'describe', 'branch', 'version')
+# What neither the shell nor the git tool offers; git's own options and a reading subcommand's that are refused.
+GIT_UNOFFERED = frozenset(('init', 'clone'))
+GIT_GLOBAL_REFUSED = ('-c', '--config-env', '--git-dir', '--work-tree', '--exec-path', '-C')
+GIT_READ_REFUSED = ('--output', '--ext-diff', '--textconv', '--no-index', '--contents', '--filters')
+GIT_GREP_REFUSED = ('-O', '--open-files-in-pager')
+GIT_BRANCH_LISTS = frozenset(('--list', '-l', '-a', '--all', '-r', '--remotes', '-v', '-vv', '--verbose',
+                              '--show-current', '--no-color', '--no-column'))
+GIT_TAKES = frozenset(('-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--super-prefix',
+                       '--attr-source', '--list-cmds'))
+GIT_UNREAD = 'git'  # what `git_refused` gives for a git whose subcommand cannot be found
+
+
+def _git_subcommand(name: str, args: tuple) -> Optional[tuple]:
+    """(git's subcommand, the words after it) for a command whose program is `name` (`git`, or `git-…` dashed), or
+    None where none is found in `args`; ('', ()) for git with no subcommand (its version, help or usage)."""
+    if name != 'git':
+        return name[4:], args
+    taking = False
+    for index, word in enumerate(args):
+        if taking:
+            taking = False
+        elif word in GIT_TAKES:
+            taking = True
+        elif not word.startswith('-'):
+            return word, args[index + 1:]
+    return None if taking else ('', ())
+
+
+def _option(words: Iterable[str], options: Iterable[str]) -> Optional[str]:
+    """The first of `options` among `words`, alone, with `=` and its value, or a short one with its value joined."""
+    for word in words:
+        for option in options:
+            if word == option or word.startswith(option + '=') or len(option) == 2 and word.startswith(option):
+                return option
+    return None
+
+
+def _git_reads(subcommand: str, args: tuple) -> bool:
+    if subcommand not in GIT_READS:
+        return False
+    if subcommand != 'branch':
+        return True
+    listing = any(word in ('--list', '-l') for word in args)
+    return all(word in GIT_BRANCH_LISTS if word.startswith('-') else listing for word in args)
+
+
+def git_refused(line: Line) -> Optional[str]:
+    """The git command a line runs that a command may not (its words to the subcommand, or `GIT_UNREAD` where it
+    cannot be read); None where it runs none (see the module)."""
+    for command in unwrapped(line):
+        name = _name(command[0])
+        if name is None or not (name == 'git' or name.startswith('git-')):
+            continue
+        if line.unknown:
+            return GIT_UNREAD
+        found = _git_subcommand(name, command[1:])
+        if found is None or len(command) >= RULE_WORDS:  # its words may go on past those read
+            return GIT_UNREAD
+        subcommand, args = found
+        before = command[1:len(command) - len(args) - (1 if subcommand and name == 'git' else 0)]
+        given = _option(before, GIT_GLOBAL_REFUSED)
+        if given is not None:
+            return f'git {given}'
+        if subcommand and not _git_reads(subcommand, args):
+            return f'git {subcommand}'
+        given = _option(args, GIT_READ_REFUSED + (GIT_GREP_REFUSED if subcommand == 'grep' else ()))
+        if given is not None:
+            return f'git {subcommand} {given}'
+    return None
+
+
 __all__ = ['BARE_TARGETS', 'BLOCKED', 'DEVICE', 'FIND_REFUSED', 'FORK', 'FORK_BOMB', 'Line', 'NESTED', 'NO_PREFIX',
            'NO_PREFIX_SUBCOMMANDS', 'READS', 'REFUSED_LONG', 'Reads', 'SHELLS', 'SUBCOMMANDS', 'WRAPPERS', 'blocked',
-           'blocked_text', 'parse', 'prefix', 'reads', 'through', 'unasked', 'unwrapped']
+           'blocked_text', 'GIT_BRANCH_LISTS', 'GIT_GLOBAL_REFUSED', 'GIT_GREP_REFUSED', 'GIT_READ_REFUSED',
+           'GIT_READS', 'GIT_TAKES', 'GIT_UNOFFERED', 'GIT_UNREAD', 'git_refused', 'parse',
+           'prefix', 'reads', 'through', 'unasked', 'unwrapped']

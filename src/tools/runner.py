@@ -2,8 +2,9 @@
 
 **A form** (`Form`) is how a command is started: the words put in front of its command line, and where it runs, in
 words (CF6). The plain form, `PLAIN`, is the command itself through `sh -c`, on this computer, not contained; the
-sandbox (WP-176) puts bubblewrap's words in front of the same `sh -c`, and the Flatpak's forms theirs. Nothing
-registers a tool on the runner yet: here it is reached by tests alone.
+sandbox (WP-176) puts bubblewrap's words in front of the same `sh -c`, and the Flatpak's forms theirs. The git tool
+(WP-178) gives no command line: it starts git as a list of arguments, with no shell (`run`'s `argv`), and its form
+says only where it runs.
 
 **Starting** (`run`): through `reaper.spawn`, the form's words and the command line as one list of arguments; where
 it starts (`cwd`, the working folder unless the call says) set for that call alone; standard input `/dev/null` and no
@@ -549,14 +550,18 @@ class _Command:
 def run(command: str, folder: str, *, cwd: Optional[str] = None, form: Form = PLAIN,
         seconds: float = COMMAND_SECONDS, variables: Optional[dict] = None, hidden: Iterable[str] = (), cancel: Any = None,
         progress: Optional[Callable[[dict], None]] = None, store: Optional[Callable[..., str]] = None,
-        ending: tuple = ENDING_SECONDS, kill_seconds: float = KILL_SECONDS) -> Ran:
+        ending: tuple = ENDING_SECONDS, kill_seconds: float = KILL_SECONDS, argv: Optional[Iterable[str]] = None,
+        started: Optional[Callable[[], None]] = None) -> Ran:
     """Run `command` (a command line) in the working folder `folder` in `form`, for at most `seconds` from its start,
-    and say how it went (see the module). It starts in `cwd`, the working folder when None: nothing here checks that
+    and say how it went (see the module). With `argv`, those arguments are started as they are, a program and its
+    arguments with no shell (the git tool's, WP-178): `form` then gives only where it runs, and `command` only how the
+    result names it. It starts in `cwd`, the working folder when None: nothing here checks that
     `cwd` lies inside it. `variables` is its environment (`environment`'s, with the fixed list alone when None), `hidden` the
     secret values to replace in its output; `cancel` is the call's stop (anything with `is_cancelled()`);
     `progress` is told the latest of its output (`ToolContext.progress`); `store` keeps the whole as a `text`
-    artifact and gives its handle (`ToolContext.store_artifact`). NotRun when it was not started; ValueError for
-    `seconds` that is not a finite number above 0."""
+    artifact and gives its handle (`ToolContext.store_artifact`). `started` is called once the command holds its
+    folder, just before it starts (`shell`'s look at the repositories, WP-178): what it raises is the caller's, and the
+    command is not run. NotRun when it was not started; ValueError for `seconds` that is not a finite number above 0."""
     if not _fits(seconds):
         raise ValueError(f'A time limit is a finite number of seconds above 0, not {seconds!r}')
     began = time.monotonic()
@@ -573,15 +578,18 @@ def run(command: str, folder: str, *, cwd: Optional[str] = None, form: Form = PL
             raise NotRun('The command was stopped before it started; it was not run.', STOPPED)
         if variables is None:
             variables = environment(None, None)[0]
-        started = time.monotonic()
+        if started is not None:
+            started()
+        began_at = time.monotonic()
+        started_with = list(argv) if argv is not None else [*form.front, command]
         try:
             with open(os.devnull, 'rb') as null:
-                child = reaper.spawn([*form.front, command], stdin=null, stdout=reaper.PIPE, stderr=reaper.STDOUT,
-                                     bufsize=0, env=variables, cwd=cwd or folder, start_new_session=True)
+                child = reaper.spawn(started_with, stdin=null, stdout=reaper.PIPE, stderr=reaper.STDOUT, bufsize=0,
+                                     env=variables, cwd=cwd or folder, start_new_session=True)
         except (OSError, ValueError, TypeError) as error:
             raise NotRun(f'The command could not be started: {error}', UNSTARTED) from None
-        running = _Command(child, started + seconds, cancel, _Hidden(hidden), ending, kill_seconds, progress)
-        running.started_at = started
+        running = _Command(child, began_at + seconds, cancel, _Hidden(hidden), ending, kill_seconds, progress)
+        running.started_at = began_at
         try:
             running.start()
         except Exception as error:  # no thread to be had: the command is ended here, and nothing reports on it
@@ -590,8 +598,8 @@ def run(command: str, folder: str, *, cwd: Optional[str] = None, form: Form = PL
         running.done.wait()
     finally:
         _turns.give(folder)
-    return _result(running, command, folder, form, seconds, (running.ended_at or time.monotonic()) - started,
-                   started - began, store)
+    return _result(running, command, folder, form, seconds, (running.ended_at or time.monotonic()) - began_at,
+                   began_at - began, store)
 
 
 def _result(running: _Command, command: str, folder: str, form: Form, seconds: float, ran_for: float,

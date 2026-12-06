@@ -9758,3 +9758,57 @@ msgstr "結果はチェックされていません: 実行が最終的な答え�
 #, python-brace-format
 msgid "Step {0}"
 msgstr "ステップ {0}"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} cannot be looked through for repositories: {path} cannot be listed."
+msgstr "{folder} でリポジトリを探せません: {path} を一覧できません。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} is too large to look through for repositories. Grant a smaller folder."
+msgstr "{folder} はリポジトリを探すには大きすぎます。もっと小さなフォルダーを許可してください。"
+
+#: src/tools/git.py
+msgid "Git"
+msgstr "Git"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox."
+msgstr "{1} で git {0} を、このコンピューター上でサンドボックスの外で実行します。"
+
+#: src/tools/git.py
+msgid "The files whose changes it would discard could not be listed."
+msgstr "変更が破棄されるファイルを一覧できませんでした。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would discard the uncommitted changes to these files: {0}."
+msgstr "次のファイルのコミットされていない変更を破棄します: {0}。"
+
+#: src/tools/git.py
+msgid "None of these paths has changes to discard."
+msgstr "これらのパスには破棄する変更がありません。"
+
+#: src/tools/git.py
+msgid "It discards uncommitted changes, which Tureen cannot put back, so it is asked about every time."
+msgstr "コミットされていない変更を破棄し、Tureen はそれを元に戻せないため、毎回確認します。"
+
+#: src/tools/git.py
+msgid "The files it would stage could not be listed."
+msgstr "ステージするファイルを一覧できませんでした。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would stage: {0}."
+msgstr "次をステージします: {0}。"
+
+#: src/tools/git.py
+msgid "There is nothing to stage in these paths."
+msgstr "これらのパスにステージするものはありません。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "{0} and {1} more"
+msgstr "{0} ほか {1} 件"

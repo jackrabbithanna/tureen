@@ -402,7 +402,8 @@ class TimeTests(ShellCase):
 class WhereItIsNotTests(ShellCase):
     def test_no_list_no_conductor_run_and_no_chat_has_it_but_a_typed_call_does(self):
         registry = self.runtime.context.tools
-        self.assertEqual(registry.names(os_tools.SOURCE), ['ls', 'find', 'grep', 'read', 'write', 'edit', 'shell'])
+        self.assertEqual(registry.names(os_tools.SOURCE),
+                         ['ls', 'find', 'grep', 'read', 'write', 'edit', 'shell', 'git'])
         self.assertEqual(registry.source('shell'), 'os')
         for params in ({}, {'preset': presets.CONDUCTOR}):
             self.assertNotIn('shell', [tool['name'] for tool in self.engine.list_tools(params)['tools']])

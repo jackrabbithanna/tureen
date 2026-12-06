@@ -17,6 +17,12 @@ program runs (`mcp_servers.DENIED`, as for a server) is refused. This store keep
 a suggestion is no row, `tools.contain.suggest`): each a full path as `normpath` leaves it, strictly inside the home
 folder, and not one of Tureen's own folders, nor holding nor inside one. WP-176's profile uses them.
 
+**Repositories** (WP-178, version 27): what the git tool rests on. `repositories` is every entry named `.git` the
+folder held when it was granted, or when a window last had it looked at again (`set_repositories`, from
+`tools.contain.repositories`), and None where nobody has looked (a folder granted before version 27, or one too large to
+look through); `git_held` is what a check after a command found in it, in sentences (`hold_git`), and the git tool
+refuses the folder until a window has had it looked at again, which clears them.
+
 The path a row keeps is as the daemon sees it. Callers write on the writer thread.
 """
 import json
@@ -138,7 +144,17 @@ def _row(row, binds: Iterable[str]) -> dict:
     found['network'] = bool(found['network'])
     found['environment'] = json.loads(found['environment'])
     found['binds'] = sorted(binds)
+    found['repositories'] = json.loads(found['repositories']) if found['repositories'] is not None else None
+    found['git_held'] = json.loads(found['git_held'])
     return found
+
+
+def migrate_folder_repositories(conn, progress=None):
+    """Version 27: the repositories each granted folder held when it was looked at, and what a check after a command
+    found in it (the git tool, WP-178). A folder granted before has none recorded, and is looked at again in a
+    window before the git tool works in it."""
+    conn.execute('ALTER TABLE agent_folders ADD COLUMN repositories TEXT')
+    conn.execute("ALTER TABLE agent_folders ADD COLUMN git_held TEXT NOT NULL DEFAULT '[]'")
 
 
 def _text(value) -> str:
@@ -249,6 +265,30 @@ class AgentFolderDatabase(Repository):
             row = self._get(conn, folder_id)
             conn.commit()
         assert row is not None
+        return row
+
+    def set_repositories(self, folder_id: int, found: Optional[Iterable[str]]) -> Optional[dict]:
+        """Record the repositories the folder holds now (`found`, the `.git` entries; None: it could not be looked
+        through), and forget what a check found in it; its row, None for an id no folder has."""
+        kept = _text(sorted(set(found))) if found is not None else None
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            conn.execute("UPDATE agent_folders SET repositories=?, git_held='[]' WHERE id=?", (kept, folder_id))
+            row = self._get(conn, folder_id)
+            conn.commit()
+        return row
+
+    def hold_git(self, folder_id: int, found: Iterable[str]) -> Optional[dict]:
+        """Add what a check after a command found in the folder (sentences), so that the git tool refuses it until it
+        is looked at again; its row, None for an id no folder has."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            row = self._get(conn, folder_id)
+            if row is not None:
+                held = list(dict.fromkeys([*row['git_held'], *found]))
+                conn.execute('UPDATE agent_folders SET git_held=? WHERE id=?', (_text(held), folder_id))
+                row = self._get(conn, folder_id)
+            conn.commit()
         return row
 
     def remove(self, folder_id: int) -> bool:

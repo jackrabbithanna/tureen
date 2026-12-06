@@ -9886,3 +9886,57 @@ msgstr "لم تُفحص نتيجتها: لم تنتهِ العملية بإجا�
 #, python-brace-format
 msgid "Step {0}"
 msgstr "الخطوة {0}"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} cannot be looked through for repositories: {path} cannot be listed."
+msgstr "لا يمكن البحث في {folder} عن المستودعات: لا يمكن سرد {path}."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} is too large to look through for repositories. Grant a smaller folder."
+msgstr "{folder} كبير جدًا للبحث فيه عن المستودعات. امنح مجلدًا أصغر."
+
+#: src/tools/git.py
+msgid "Git"
+msgstr "Git"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox."
+msgstr "سيشغّل git {0} في {1}، على هذا الحاسوب وليس في صندوق العزل."
+
+#: src/tools/git.py
+msgid "The files whose changes it would discard could not be listed."
+msgstr "تعذّر سرد الملفات التي ستُتجاهَل تغييراتها."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would discard the uncommitted changes to these files: {0}."
+msgstr "سيتجاهل التغييرات غير المُودَعة في هذه الملفات: {0}."
+
+#: src/tools/git.py
+msgid "None of these paths has changes to discard."
+msgstr "لا يوجد في أيٍّ من هذه المسارات تغييرات لتجاهلها."
+
+#: src/tools/git.py
+msgid "It discards uncommitted changes, which Tureen cannot put back, so it is asked about every time."
+msgstr "يتجاهل التغييرات غير المُودَعة، ولا يستطيع Tureen استعادتها، لذا يُسأل عنه في كل مرة."
+
+#: src/tools/git.py
+msgid "The files it would stage could not be listed."
+msgstr "تعذّر سرد الملفات التي سيضيفها إلى منطقة التجهيز."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would stage: {0}."
+msgstr "سيضيف إلى منطقة التجهيز: {0}."
+
+#: src/tools/git.py
+msgid "There is nothing to stage in these paths."
+msgstr "لا يوجد ما يُضاف إلى منطقة التجهيز في هذه المسارات."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "{0} and {1} more"
+msgstr "{0} و{1} أخرى"

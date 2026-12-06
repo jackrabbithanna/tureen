@@ -288,6 +288,7 @@ tureen_tools_sources = [
   'tools/contain.py',
   'tools/executor.py',
   'tools/finding.py',
+  'tools/git.py',
   'tools/handles.py',
   'tools/mcp.py',
   'tools/os.py',

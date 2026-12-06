@@ -9962,3 +9962,57 @@ msgstr "Il suo risultato non è stato controllato: l’esecuzione non è termina
 #, python-brace-format
 msgid "Step {0}"
 msgstr "Passaggio {0}"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} cannot be looked through for repositories: {path} cannot be listed."
+msgstr "Impossibile cercare repository in {folder}: impossibile elencare {path}."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} is too large to look through for repositories. Grant a smaller folder."
+msgstr "{folder} è troppo grande per cercarvi repository. Concedi una cartella più piccola."
+
+#: src/tools/git.py
+msgid "Git"
+msgstr "Git"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox."
+msgstr "Eseguirebbe git {0} in {1}, su questo computer e non nella sandbox."
+
+#: src/tools/git.py
+msgid "The files whose changes it would discard could not be listed."
+msgstr "Non è stato possibile elencare i file le cui modifiche verrebbero scartate."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would discard the uncommitted changes to these files: {0}."
+msgstr "Scarterebbe le modifiche non salvate in commit di questi file: {0}."
+
+#: src/tools/git.py
+msgid "None of these paths has changes to discard."
+msgstr "Nessuno di questi percorsi ha modifiche da scartare."
+
+#: src/tools/git.py
+msgid "It discards uncommitted changes, which Tureen cannot put back, so it is asked about every time."
+msgstr "Scarta modifiche non salvate in commit, che Tureen non può ripristinare, quindi viene chiesto ogni volta."
+
+#: src/tools/git.py
+msgid "The files it would stage could not be listed."
+msgstr "Non è stato possibile elencare i file che aggiungerebbe all’area di stage."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would stage: {0}."
+msgstr "Aggiungerebbe all’area di stage: {0}."
+
+#: src/tools/git.py
+msgid "There is nothing to stage in these paths."
+msgstr "In questi percorsi non c’è nulla da aggiungere all’area di stage."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "{0} and {1} more"
+msgstr "{0} e altri {1}"

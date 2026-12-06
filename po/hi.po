@@ -9896,3 +9896,57 @@ msgstr "इसका परिणाम जाँचा नहीं गया: 
 #, python-brace-format
 msgid "Step {0}"
 msgstr "चरण {0}"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} cannot be looked through for repositories: {path} cannot be listed."
+msgstr "{folder} में रिपॉज़िटरी नहीं खोजी जा सकतीं: {path} की सूची नहीं बन सकती।"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} is too large to look through for repositories. Grant a smaller folder."
+msgstr "{folder} रिपॉज़िटरी खोजने के लिए बहुत बड़ा है। कोई छोटा फ़ोल्डर दें।"
+
+#: src/tools/git.py
+msgid "Git"
+msgstr "Git"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox."
+msgstr "यह {1} में git {0} चलाएगा, इस कंप्यूटर पर, सैंडबॉक्स में नहीं।"
+
+#: src/tools/git.py
+msgid "The files whose changes it would discard could not be listed."
+msgstr "जिन फ़ाइलों के बदलाव हटाए जाएँगे, उनकी सूची नहीं बन सकी।"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would discard the uncommitted changes to these files: {0}."
+msgstr "यह इन फ़ाइलों के बिना कमिट किए बदलाव हटा देगा: {0}।"
+
+#: src/tools/git.py
+msgid "None of these paths has changes to discard."
+msgstr "इनमें से किसी पथ में हटाने के लिए कोई बदलाव नहीं है।"
+
+#: src/tools/git.py
+msgid "It discards uncommitted changes, which Tureen cannot put back, so it is asked about every time."
+msgstr "यह बिना कमिट किए बदलाव हटा देता है, जिन्हें Tureen वापस नहीं ला सकता, इसलिए हर बार पूछा जाता है।"
+
+#: src/tools/git.py
+msgid "The files it would stage could not be listed."
+msgstr "जिन फ़ाइलों को यह स्टेज करेगा, उनकी सूची नहीं बन सकी।"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would stage: {0}."
+msgstr "यह स्टेज करेगा: {0}।"
+
+#: src/tools/git.py
+msgid "There is nothing to stage in these paths."
+msgstr "इन पथों में स्टेज करने के लिए कुछ नहीं है।"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "{0} and {1} more"
+msgstr "{0} और {1} अन्य"

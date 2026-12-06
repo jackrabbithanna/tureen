@@ -9915,3 +9915,57 @@ msgstr "Sonucu denetlenmedi: çalıştırma son bir yanıtla bitmedi."
 #, python-brace-format
 msgid "Step {0}"
 msgstr "Adım {0}"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} cannot be looked through for repositories: {path} cannot be listed."
+msgstr "{folder} içinde depo aranamıyor: {path} listelenemiyor."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} is too large to look through for repositories. Grant a smaller folder."
+msgstr "{folder} içinde depo aramak için çok büyük. Daha küçük bir klasöre izin verin."
+
+#: src/tools/git.py
+msgid "Git"
+msgstr "Git"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox."
+msgstr "{1} içinde git {0} komutunu, bu bilgisayarda ve korumalı alanın dışında çalıştırırdı."
+
+#: src/tools/git.py
+msgid "The files whose changes it would discard could not be listed."
+msgstr "Değişiklikleri atılacak dosyalar listelenemedi."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would discard the uncommitted changes to these files: {0}."
+msgstr "Bu dosyalardaki işlenmemiş değişiklikleri atardı: {0}."
+
+#: src/tools/git.py
+msgid "None of these paths has changes to discard."
+msgstr "Bu yolların hiçbirinde atılacak değişiklik yok."
+
+#: src/tools/git.py
+msgid "It discards uncommitted changes, which Tureen cannot put back, so it is asked about every time."
+msgstr "İşlenmemiş değişiklikleri atar ve Tureen bunları geri getiremez, bu yüzden her seferinde sorulur."
+
+#: src/tools/git.py
+msgid "The files it would stage could not be listed."
+msgstr "Hazırlanacak dosyalar listelenemedi."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would stage: {0}."
+msgstr "Şunları hazırlardı: {0}."
+
+#: src/tools/git.py
+msgid "There is nothing to stage in these paths."
+msgstr "Bu yollarda hazırlanacak bir şey yok."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "{0} and {1} more"
+msgstr "{0} ve {1} tane daha"
