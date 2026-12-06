@@ -809,7 +809,8 @@ class PageRowsTests(FoldersPageCase):
     def test_switching_containment_off_reads_the_mode_again_until_it_changes(self):
         self.engine.containment = contain.Check(contain.CONTAINED)
         self.mode.refresh()
-        pump_until(lambda: self.mode.row.get_title() == 'Contained', timeout=WAIT)
+        pump_until(lambda: self.mode.row.get_title() == 'Contained' and not self.mode._reading
+                   and (self.mode.containment or {}).get('cause') is None, timeout=WAIT)
         row = self.dialog.setting_rows[CONTAIN]
         row.row.set_active(False)
         pump_until(lambda: row.question is not None, timeout=WAIT)

@@ -572,6 +572,11 @@ class FolderPicker(Gtk.Box):
         self.adding.close()
 
 
+def _decided(containment: Optional[dict]) -> tuple:
+    """What the daemon decided of where commands run, of a `containment` record: its mode and why."""
+    return ((containment or {}).get('mode'), (containment or {}).get('cause'))
+
+
 class FolderMode:
     """The head of the Folders page: where the agent's commands run, and why (CF6), from `folders/list`'s
     `containment`; read as it is made, as the page is shown and when `agent.hide_home` changes, and, after
@@ -618,8 +623,8 @@ class FolderMode:
         self.loaded = True
         self.row.set_title(mode_title(self.containment))
         self.row.set_subtitle(mode_words(self.containment))
-        if self._follow and self.containment != before:
-            self._stop_following()
+        if self._follow and _decided(self.containment) != _decided(before):
+            self._stop_following()  # the daemon's new decision; a record that differs otherwise is not it
 
     def _settings(self, keys) -> None:
         if CONTAIN in (keys or ()):
