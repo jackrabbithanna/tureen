@@ -164,6 +164,7 @@ tureen_widget_sources = [
   'widgets/agent_view.py',
   'widgets/approval_card.py',
   'widgets/answering.py',
+  'widgets/reverting.py',
   'widgets/role_picker.py',
   'widgets/server_question.py',
   'widgets/session_guards.py',

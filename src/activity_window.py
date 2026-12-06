@@ -203,6 +203,11 @@ class SessionPage(Adw.NavigationPage):
             box.append(child)
         view.set_content(box)
         actions = Gtk.Box(spacing=6, margin_start=12, margin_end=12, margin_top=6, margin_bottom=6)
+        # The newest run's file changes put back, once asked, as the Agents tab does (`reverting`).
+        self.revert_all_button = Gtk.Button(label=_('Revert All…'), visible=False)
+        self.revert_all_button.connect('clicked', lambda *args: self.rows.reverting.revert_all(newest(self.timeline)))
+        self.rows.changes_read = self._refresh
+        actions.append(self.revert_all_button)
         self.keep_button = Gtk.Button(label=_('Keep in History'), visible=False)
         self.keep_button.connect('clicked', lambda *args: self.keep())
         self.delete_button = Gtk.Button(label=_('Delete'), css_classes=['destructive-action'])
@@ -301,6 +306,10 @@ class SessionPage(Adw.NavigationPage):
         if self.closed:
             return
         self.timeline.relabel()
+        can, left = self.rows.reverting.run_state(newest(self.timeline))
+        self.revert_all_button.set_visible(bool(left))
+        self.revert_all_button.set_sensitive(can)
+        self.revert_all_button.set_tooltip_text(self.rows.reverting.why_not())
         self.facts.set_text(self.facts_words())
         self.notice.set_text(self.error)
         self.notice.set_visible(bool(self.error))

@@ -10022,3 +10022,392 @@ msgstr "Bu yollarda hazırlanacak bir şey yok."
 #, python-brace-format
 msgid "{0} and {1} more"
 msgstr "{0} ve {1} tane daha"
+
+#: src/activity_window.py src/widgets/agent_view.py
+msgid "Revert All…"
+msgstr "Tümünü geri al…"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
+msgstr "{0} içindeki depoda işlenmemiş değişiklikler var. Git bunları bu çalıştırmanın yaptığı değişikliklerden ayıramaz ve Geri al yalnızca Tureen’in dosya araçlarının değiştirdiklerini geri getirir, komutların ya da git’in değiştirdiklerini değil."
+
+#: src/widgets/json_view.py src/widgets/tool_view.py
+msgid "Diff"
+msgstr "Fark"
+
+#: src/widgets/timeline.py src/widgets/tool_view.py
+msgid "Output"
+msgstr "Çıktı"
+
+#: src/widgets/timeline.py
+msgid "Output so far"
+msgstr "Şimdiye kadarki çıktı"
+
+#: src/widgets/timeline.py
+msgid "Uncommitted Changes"
+msgstr "İşlenmemiş değişiklikler"
+
+#: src/widgets/tool_view.py
+msgid "Loading…"
+msgstr "Yükleniyor…"
+
+#: src/widgets/tool_view.py
+msgid "It could not be read."
+msgstr "Okunamadı."
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Diff"
+msgstr "Farkın tamamını aç"
+
+#: src/widgets/tool_view.py
+msgid "Stopped at its time limit."
+msgstr "Süre sınırında durduruldu."
+
+#: src/widgets/tool_view.py
+msgid "Stopped before it finished: the call was cancelled."
+msgstr "Bitmeden durduruldu: çağrı iptal edildi."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Exit code {0}"
+msgstr "Çıkış kodu {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Ended by signal {0}"
+msgstr "{0} sinyaliyle sonlandırıldı"
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, not contained."
+msgstr "Bu bilgisayarda, kısıtlanmadan çalıştı."
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with the network on."
+msgstr "Ağı açık bir korumalı alanda çalıştı."
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with no network."
+msgstr "Ağı olmayan bir korumalı alanda çalıştı."
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, outside the sandbox."
+msgstr "Bu bilgisayarda, korumalı alanın dışında çalıştı."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "It took {0} second."
+msgid_plural "It took {0} seconds."
+msgstr[0] "{0} saniye sürdü."
+msgstr[1] "{0} saniye sürdü."
+
+#: src/widgets/tool_view.py
+msgid "It took less than a second."
+msgstr "Bir saniyeden kısa sürdü."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} process it started was still running as it ended, and may stay until it ends by itself."
+msgid_plural "{0} processes it started were still running as it ended, and may stay until they end by themselves."
+msgstr[0] "Başlattığı {0} süreç o bittiğinde hâlâ çalışıyordu ve kendiliğinden bitene kadar kalabilir."
+msgstr[1] "Başlattığı {0} süreç o bittiğinde hâlâ çalışıyordu ve kendiliğinden bitene kadar kalabilir."
+
+#: src/widgets/tool_view.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Operation: git {0}"
+msgstr "İşlem: git {0}"
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Output"
+msgstr "Çıktının tamamını aç"
+
+#: src/widgets/agent_view.py
+msgid "Revert…"
+msgstr "Geri al…"
+
+#: src/widgets/agent_view.py
+msgid "Reverted"
+msgstr "Geri alındı"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0}: {1} …"
+msgstr "{0}: {1} …"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for every command that starts with {0}."
+msgstr "{0} ile başlayan her komut için bir kural yazar."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Folder: {0}"
+msgstr "Klasör: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Time limit: {0} second"
+msgid_plural "Time limit: {0} seconds"
+msgstr[0] "Süre sınırı: {0} saniye"
+msgstr[1] "Süre sınırı: {0} saniye"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{added}, {removed}"
+msgstr "{added}, {removed}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line added"
+msgid_plural "{0} lines added"
+msgstr[0] "{0} satır eklendi"
+msgstr[1] "{0} satır eklendi"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line removed"
+msgid_plural "{0} lines removed"
+msgstr[0] "{0} satır kaldırıldı"
+msgstr[1] "{0} satır kaldırıldı"
+
+#: src/widgets/approval_card.py
+msgid "It is outside the folders this run may use."
+msgstr "Bu çalıştırmanın kullanabileceği klasörlerin dışında."
+
+#: src/widgets/approval_card.py
+msgid "It is in a protected place: a .git folder or one of Tureen’s own folders."
+msgstr "Korunan bir yerde: bir .git klasörü ya da Tureen’in kendi klasörlerinden biri."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The edit would fail: {0}"
+msgstr "Düzenleme başarısız olurdu: {0}"
+
+#: src/widgets/approval_card.py
+msgid "A new file."
+msgstr "Yeni bir dosya."
+
+#: src/widgets/approval_card.py
+msgid "What the file holds now is not text: it would be replaced whole."
+msgstr "Dosyanın şu anki içeriği metin değil: tümüyle değiştirilirdi."
+
+#: src/widgets/approval_card.py
+msgid "No line of it is shown: its name matches a pattern of files that hold secrets."
+msgstr "Hiçbir satırı gösterilmiyor: adı, gizli bilgi tutan dosyaların bir kalıbıyla eşleşiyor."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} more line is not shown."
+msgid_plural "{0} more lines are not shown."
+msgstr[0] "{0} satır daha gösterilmiyor."
+msgstr[1] "{0} satır daha gösterilmiyor."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Paths: {0}"
+msgstr "Yollar: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "New branch: {0}"
+msgstr "Yeni dal: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Branch: {0}"
+msgstr "Dal: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Stash: {0}"
+msgstr "Stash: {0}"
+
+#: src/widgets/approval_card.py
+msgid "Only what is staged changes: the files themselves are left as they are."
+msgstr "Yalnızca hazırlananlar değişir: dosyaların kendisi olduğu gibi kalır."
+
+#: src/widgets/approval_card.py
+msgid "Message"
+msgstr "İleti"
+
+#: src/widgets/reverting.py
+msgid "Reverted: the file is as it was before this change."
+msgstr "Geri alındı: dosya bu değişiklikten önceki hâlinde."
+
+#: src/widgets/reverting.py
+msgid "Not reverted again: it was reverted already."
+msgstr "Yeniden geri alınmadı: zaten geri alınmıştı."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: what the file held before was not kept."
+msgstr "Geri alınmadı: dosyanın önceki içeriği saklanmadı."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file is in a protected place."
+msgstr "Geri alınmadı: dosya korunan bir yerde."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: its path now goes through a link."
+msgstr "Geri alınmadı: yolu artık bir bağlantıdan geçiyor."
+
+#: src/widgets/reverting.py
+msgid "Not removed: the run made this file, and it has changed since, so it was kept."
+msgstr "Kaldırılmadı: bu dosyayı çalıştırma oluşturdu ve o zamandan beri değişti, bu yüzden tutuldu."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file could not be written."
+msgstr "Geri alınmadı: dosya yazılamadı."
+
+#: src/widgets/reverting.py
+msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
+msgstr "Geri al, komutların değiştirdiklerini (bunlar izlenmez) ya da git’in değiştirdiklerini geri getiremez; dosya araçlarının oluşturduğu klasörler kalır."
+
+#: src/widgets/reverting.py
+msgid "This change was reverted."
+msgstr "Bu değişiklik geri alındı."
+
+#: src/widgets/reverting.py
+msgid "This change cannot be reverted."
+msgstr "Bu değişiklik geri alınamaz."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this change."
+msgstr "{0} bu değişiklikten önceki hâline getirilir."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} later change of this file in the run is put back with it."
+msgid_plural "{0} later changes of this file in the run are put back with it."
+msgstr[0] "Bu dosyanın çalıştırmadaki sonraki {0} değişikliği de onunla birlikte geri alınır."
+msgstr[1] "Bu dosyanın çalıştırmadaki sonraki {0} değişikliği de onunla birlikte geri alınır."
+
+#: src/widgets/reverting.py
+msgid "Revert This Change?"
+msgstr "Bu değişiklik geri alınsın mı?"
+
+#: src/widgets/reverting.py
+msgid "Revert"
+msgstr "Geri al"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} file is affected."
+msgid_plural "{0} files are affected."
+msgstr[0] "{0} dosya etkilenir."
+msgstr[1] "{0} dosya etkilenir."
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Run?"
+msgstr "Bu çalıştırmanın tüm değişiklikleri geri alınsın mı?"
+
+#: src/widgets/reverting.py
+msgid "Revert All"
+msgstr "Tümünü geri al"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "Not reverted: {0}"
+msgstr "Geri alınmadı: {0}"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file changed after the run changed it."
+msgstr "Geri alınmadı: dosya, çalıştırma onu değiştirdikten sonra değişti."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "This file changed after the run changed it: {0}. Revert Anyway puts it back and loses what changed since."
+msgid_plural "These files changed after the run changed them: {0}. Revert Anyway puts them back and loses what changed since."
+msgstr[0] "Bu dosya, çalıştırma onu değiştirdikten sonra değişti: {0}. Yine de geri al onu geri getirir ve o zamandan beri değişenler kaybolur."
+msgstr[1] "Bu dosyalar, çalıştırma onları değiştirdikten sonra değişti: {0}. Yine de geri al onları geri getirir ve o zamandan beri değişenler kaybolur."
+
+#: src/widgets/reverting.py
+msgid "Files Changed Since"
+msgstr "O zamandan beri değişen dosyalar"
+
+#: src/widgets/reverting.py
+msgid "Revert Anyway"
+msgstr "Yine de geri al"
+
+#: src/widgets/approval_card.py
+msgid "Text to Replace"
+msgstr "Değiştirilecek metin"
+
+#: src/widgets/approval_card.py
+msgid "Replacement"
+msgstr "Yerine gelecek metin"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The new content is {0} byte."
+msgid_plural "The new content is {0} bytes."
+msgstr[0] "Yeni içerik {0} bayt."
+msgstr[1] "Yeni içerik {0} bayt."
+
+#: src/widgets/approval_card.py
+msgid "New Content"
+msgstr "Yeni içerik"
+
+#: src/widgets/approval_card.py
+msgid "Nor is what the call asks shown: its old text quotes the file, and its new text would be written to it."
+msgstr "Çağrının istediği de gösterilmez: eski metni dosyadan alıntı yapar, yeni metni de dosyaya yazılır."
+
+#: src/widgets/approval_card.py
+msgid "The file is too large to show the change line by line: what the call asks is shown instead."
+msgstr "Dosya, değişikliği satır satır göstermek için çok büyük: bunun yerine çağrının istediği gösteriliyor."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line"
+msgid_plural "{0} lines"
+msgstr[0] "{0} satır"
+msgstr[1] "{0} satır"
+
+#: src/widgets/approval_card.py
+msgid "A rule would cover every command that starts with:"
+msgstr "Bir kural şununla başlayan her komutu kapsardı:"
+
+#: src/widgets/reverting.py
+msgid "It is taking long; the list will show what was put back."
+msgstr "Uzun sürüyor; liste neyin geri alındığını gösterecek."
+
+#: src/widgets/reverting.py
+msgid "A change can be reverted once no run of this session is working or waiting for an answer."
+msgstr "Bu oturumun hiçbir çalıştırması çalışmıyor ya da yanıt beklemiyorken bir değişiklik geri alınabilir."
+
+#: src/widgets/reverting.py
+msgid "A revert is under way."
+msgstr "Bir geri alma sürüyor."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”, started {1}."
+msgstr "“{0}” çalıştırması, {1} başladı."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”."
+msgstr "“{0}” çalıştırması."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run started {0}."
+msgstr "{0} başlayan çalıştırma."
+
+#: src/widgets/reverting.py
+msgid "The newest run of this session."
+msgstr "Bu oturumun en yeni çalıştırması."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change it made is put back."
+msgid_plural "{0} changes it made are put back, the last first."
+msgstr[0] "Yaptığı {0} değişiklik geri alınır."
+msgstr[1] "Yaptığı {0} değişiklik, en sondan başlayarak geri alınır."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change cannot be put back: what its file held before was not kept, the file is in a protected place or behind a link, or the run made the file and it has changed since."
+msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
+msgstr[0] "{0} değişiklik geri alınamaz: dosyanın önceki içeriği saklanmadı, dosya korunan bir yerde ya da bir bağlantının ardında, veya dosyayı çalıştırma oluşturdu ve o zamandan beri değişti."
+msgstr[1] "{0} değişiklik geri alınamaz: dosyaların önceki içeriği saklanmadı, dosyalar korunan bir yerde ya da bir bağlantının ardında, veya dosyaları çalıştırma oluşturdu ve o zamandan beri değiştiler."

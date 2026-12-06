@@ -9865,3 +9865,379 @@ msgstr "これらのパスにステージするものはありません。"
 #, python-brace-format
 msgid "{0} and {1} more"
 msgstr "{0} ほか {1} 件"
+
+#: src/activity_window.py src/widgets/agent_view.py
+msgid "Revert All…"
+msgstr "すべて元に戻す…"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
+msgstr "{0} のリポジトリにはコミットされていない変更があります。Git はそれをこの実行が行う変更と区別できず、「元に戻す」は Tureen のファイルツールが変更したものだけを戻し、コマンドや git が変更したものは戻しません。"
+
+#: src/widgets/json_view.py src/widgets/tool_view.py
+msgid "Diff"
+msgstr "差分"
+
+#: src/widgets/timeline.py src/widgets/tool_view.py
+msgid "Output"
+msgstr "出力"
+
+#: src/widgets/timeline.py
+msgid "Output so far"
+msgstr "これまでの出力"
+
+#: src/widgets/timeline.py
+msgid "Uncommitted Changes"
+msgstr "コミットされていない変更"
+
+#: src/widgets/tool_view.py
+msgid "Loading…"
+msgstr "読み込み中…"
+
+#: src/widgets/tool_view.py
+msgid "It could not be read."
+msgstr "読み込めませんでした。"
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Diff"
+msgstr "差分全体を開く"
+
+#: src/widgets/tool_view.py
+msgid "Stopped at its time limit."
+msgstr "制限時間で停止しました。"
+
+#: src/widgets/tool_view.py
+msgid "Stopped before it finished: the call was cancelled."
+msgstr "終了前に停止しました: 呼び出しはキャンセルされました。"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Exit code {0}"
+msgstr "終了コード {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Ended by signal {0}"
+msgstr "シグナル {0} で終了しました"
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, not contained."
+msgstr "このコンピューター上で、隔離されずに実行されました。"
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with the network on."
+msgstr "ネットワークが有効なサンドボックスで実行されました。"
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with no network."
+msgstr "ネットワークのないサンドボックスで実行されました。"
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, outside the sandbox."
+msgstr "このコンピューター上で、サンドボックスの外で実行されました。"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "It took {0} second."
+msgid_plural "It took {0} seconds."
+msgstr[0] "{0} 秒かかりました。"
+
+#: src/widgets/tool_view.py
+msgid "It took less than a second."
+msgstr "1 秒未満で終わりました。"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} process it started was still running as it ended, and may stay until it ends by itself."
+msgid_plural "{0} processes it started were still running as it ended, and may stay until they end by themselves."
+msgstr[0] "起動した {0} 個のプロセスが終了時にまだ動いており、自然に終わるまで残ることがあります。"
+
+#: src/widgets/tool_view.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Operation: git {0}"
+msgstr "操作: git {0}"
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Output"
+msgstr "出力全体を開く"
+
+#: src/widgets/agent_view.py
+msgid "Revert…"
+msgstr "元に戻す…"
+
+#: src/widgets/agent_view.py
+msgid "Reverted"
+msgstr "元に戻しました"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0}: {1} …"
+msgstr "{0}: {1} …"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for every command that starts with {0}."
+msgstr "{0} で始まるすべてのコマンドのルールを書き込みます。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Folder: {0}"
+msgstr "フォルダー: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Time limit: {0} second"
+msgid_plural "Time limit: {0} seconds"
+msgstr[0] "制限時間: {0} 秒"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{added}, {removed}"
+msgstr "{added}、{removed}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line added"
+msgid_plural "{0} lines added"
+msgstr[0] "{0} 行追加"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line removed"
+msgid_plural "{0} lines removed"
+msgstr[0] "{0} 行削除"
+
+#: src/widgets/approval_card.py
+msgid "It is outside the folders this run may use."
+msgstr "この実行が使えるフォルダーの外にあります。"
+
+#: src/widgets/approval_card.py
+msgid "It is in a protected place: a .git folder or one of Tureen’s own folders."
+msgstr "保護された場所にあります: .git フォルダー、または Tureen 自身のフォルダーのいずれかです。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The edit would fail: {0}"
+msgstr "編集は失敗します: {0}"
+
+#: src/widgets/approval_card.py
+msgid "A new file."
+msgstr "新しいファイルです。"
+
+#: src/widgets/approval_card.py
+msgid "What the file holds now is not text: it would be replaced whole."
+msgstr "ファイルの現在の内容はテキストではありません: 全体が置き換えられます。"
+
+#: src/widgets/approval_card.py
+msgid "No line of it is shown: its name matches a pattern of files that hold secrets."
+msgstr "行は表示されません: 名前が秘密情報を含むファイルのパターンに一致します。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} more line is not shown."
+msgid_plural "{0} more lines are not shown."
+msgstr[0] "さらに {0} 行は表示されていません。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Paths: {0}"
+msgstr "パス: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "New branch: {0}"
+msgstr "新しいブランチ: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Branch: {0}"
+msgstr "ブランチ: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Stash: {0}"
+msgstr "Stash: {0}"
+
+#: src/widgets/approval_card.py
+msgid "Only what is staged changes: the files themselves are left as they are."
+msgstr "ステージされた内容だけが変わります: ファイル自体はそのままです。"
+
+#: src/widgets/approval_card.py
+msgid "Message"
+msgstr "メッセージ"
+
+#: src/widgets/reverting.py
+msgid "Reverted: the file is as it was before this change."
+msgstr "元に戻しました: ファイルはこの変更の前の状態です。"
+
+#: src/widgets/reverting.py
+msgid "Not reverted again: it was reverted already."
+msgstr "再度は戻していません: すでに元に戻されていました。"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: what the file held before was not kept."
+msgstr "元に戻していません: ファイルの以前の内容は保存されていませんでした。"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file is in a protected place."
+msgstr "元に戻していません: ファイルが保護された場所にあります。"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: its path now goes through a link."
+msgstr "元に戻していません: パスがリンクを経由するようになっています。"
+
+#: src/widgets/reverting.py
+msgid "Not removed: the run made this file, and it has changed since, so it was kept."
+msgstr "削除していません: 実行がこのファイルを作成し、その後変更されたため、残しました。"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file could not be written."
+msgstr "元に戻していません: ファイルを書き込めませんでした。"
+
+#: src/widgets/reverting.py
+msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
+msgstr "「元に戻す」は、追跡されないコマンドによる変更も、git による変更も戻せません。ファイルツールが作成したフォルダーは残ります。"
+
+#: src/widgets/reverting.py
+msgid "This change was reverted."
+msgstr "この変更は元に戻されました。"
+
+#: src/widgets/reverting.py
+msgid "This change cannot be reverted."
+msgstr "この変更は元に戻せません。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this change."
+msgstr "{0} はこの変更の前の状態に戻ります。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} later change of this file in the run is put back with it."
+msgid_plural "{0} later changes of this file in the run are put back with it."
+msgstr[0] "実行内でのこのファイルの以降の変更 {0} 件も一緒に戻ります。"
+
+#: src/widgets/reverting.py
+msgid "Revert This Change?"
+msgstr "この変更を元に戻しますか?"
+
+#: src/widgets/reverting.py
+msgid "Revert"
+msgstr "元に戻す"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} file is affected."
+msgid_plural "{0} files are affected."
+msgstr[0] "{0} 個のファイルが対象です。"
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Run?"
+msgstr "この実行のすべての変更を元に戻しますか?"
+
+#: src/widgets/reverting.py
+msgid "Revert All"
+msgstr "すべて元に戻す"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "Not reverted: {0}"
+msgstr "元に戻していません: {0}"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file changed after the run changed it."
+msgstr "元に戻していません: 実行が変更した後にファイルが変わりました。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "This file changed after the run changed it: {0}. Revert Anyway puts it back and loses what changed since."
+msgid_plural "These files changed after the run changed them: {0}. Revert Anyway puts them back and loses what changed since."
+msgstr[0] "実行が変更した後に次のファイルが変わりました: {0}。「それでも元に戻す」はそれらを戻し、その後の変更は失われます。"
+
+#: src/widgets/reverting.py
+msgid "Files Changed Since"
+msgstr "その後変更されたファイル"
+
+#: src/widgets/reverting.py
+msgid "Revert Anyway"
+msgstr "それでも元に戻す"
+
+#: src/widgets/approval_card.py
+msgid "Text to Replace"
+msgstr "置き換えるテキスト"
+
+#: src/widgets/approval_card.py
+msgid "Replacement"
+msgstr "置き換え後"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The new content is {0} byte."
+msgid_plural "The new content is {0} bytes."
+msgstr[0] "新しい内容は {0} バイトです。"
+
+#: src/widgets/approval_card.py
+msgid "New Content"
+msgstr "新しい内容"
+
+#: src/widgets/approval_card.py
+msgid "Nor is what the call asks shown: its old text quotes the file, and its new text would be written to it."
+msgstr "呼び出しが求める内容も表示しません。古いテキストはファイルを引用し、新しいテキストはファイルに書き込まれるためです。"
+
+#: src/widgets/approval_card.py
+msgid "The file is too large to show the change line by line: what the call asks is shown instead."
+msgstr "ファイルが大きすぎて変更を行ごとに表示できません。代わりに呼び出しが求める内容を表示します。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line"
+msgid_plural "{0} lines"
+msgstr[0] "{0} 行"
+
+#: src/widgets/approval_card.py
+msgid "A rule would cover every command that starts with:"
+msgstr "ルールは次で始まるすべてのコマンドに適用されます:"
+
+#: src/widgets/reverting.py
+msgid "It is taking long; the list will show what was put back."
+msgstr "時間がかかっています。元に戻した内容は一覧に表示されます。"
+
+#: src/widgets/reverting.py
+msgid "A change can be reverted once no run of this session is working or waiting for an answer."
+msgstr "このセッションの実行がどれも作業中でも応答待ちでもなくなると、変更を元に戻せます。"
+
+#: src/widgets/reverting.py
+msgid "A revert is under way."
+msgstr "元に戻す処理を実行中です。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”, started {1}."
+msgstr "実行「{0}」、{1} に開始。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”."
+msgstr "実行「{0}」。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run started {0}."
+msgstr "{0} に開始した実行。"
+
+#: src/widgets/reverting.py
+msgid "The newest run of this session."
+msgstr "このセッションの最新の実行。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change it made is put back."
+msgid_plural "{0} changes it made are put back, the last first."
+msgstr[0] "この実行による {0} 件の変更を、最後のものから元に戻します。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change cannot be put back: what its file held before was not kept, the file is in a protected place or behind a link, or the run made the file and it has changed since."
+msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
+msgstr[0] "{0} 件の変更は元に戻せません。ファイルの以前の内容が保存されていない、ファイルが保護された場所やリンクの先にある、または実行がファイルを作成しその後変更された、のいずれかです。"

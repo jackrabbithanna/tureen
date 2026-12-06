@@ -440,6 +440,8 @@ class AskingTests(WriteCase):
                          (False, 0, 27, ['shrinks'], False))
         self.assertIn('-line 30', change['diff'])
         self.assertIn('much smaller: 3 lines in place of 30', item['message'])
+        self.assertEqual([note['kind'] for note in facts['notes']], ['warning'])
+        self.assertIn('much smaller: 3 lines in place of 30', facts['notes'][0]['text'])
         self.respond(task_id, 'allow_once')
         self.reach(task_id, rec.COMPLETED)
         self.assertEqual([(found['ending'], found.get('allowedBy')) for _i, _c, found in self.results(task_id)],
@@ -479,6 +481,10 @@ class AskingTests(WriteCase):
                          {'diff': '', 'added': 1, 'removed': 1, 'hidden': 'secret'})
         self.assertIn('matches a pattern of files that hold secrets', item['message'])
         self.assertIn(f'The change comes from {MODEL} on {HOST_NAME}', item['message'])
+        # The sentences after the question, each with its kind: what goes to which model is `sent`, and the message
+        # is the question and those sentences, as before.
+        self.assertEqual([note['kind'] for note in facts['notes']], ['sent'])
+        self.assertTrue(item['message'].endswith(' ' + facts['notes'][0]['text']))
         self.assertNotIn('KEY', str(facts))
         self.respond(task_id, 'allow_once')
         self.reach(task_id, rec.COMPLETED)
@@ -608,6 +614,35 @@ class RevertTests(WriteCase):
         self.assertEqual((forced['reverted'], forced['refused']),
                          ([changes[0]['id']], [{'id': changes[1]['id'], 'path': changes[1]['path'], 'reason': KEPT}]))
         self.assertEqual((self.read_file('a.txt'), self.read_file('new.txt')), (b'one\n', b'theirs\n'))
+
+    def test_revert_anyway_forces_only_the_changes_shown_and_names_another_changed_in_between(self):
+        self.write('a.txt', 'one\n')
+        self.write('b.txt', 'bee\n')
+        task_id = self.run_calls([edit('a.txt', 'one', 'two')], [edit('b.txt', 'bee', 'BEE')])
+        first, second = self.engine.list_changes({'runId': task_id})['changes']
+        self.write('a.txt', 'someone else\n')
+        answer = self.engine.revert_changes({'runId': task_id})
+        self.assertEqual((answer['reverted'], [one['id'] for one in answer['changedSince']]), ([], [first['id']]))
+        # Before Revert Anyway, b.txt changes too: it was not shown, so it is named, and nothing is put back.
+        self.write('b.txt', 'another\n')
+        again = self.engine.revert_changes({'runId': task_id, 'forced': [first['id']]})
+        self.assertEqual((again['reverted'], [one['id'] for one in again['changedSince']]), ([], [second['id']]))
+        self.assertEqual((self.read_file('a.txt'), self.read_file('b.txt')), (b'someone else\n', b'another\n'))
+        # Both shown: both put back.
+        both = self.engine.revert_changes({'runId': task_id, 'forced': [first['id'], second['id']]})
+        self.assertEqual((sorted(both['reverted']), both['changedSince']), (sorted([first['id'], second['id']]), []))
+        self.assertEqual((self.read_file('a.txt'), self.read_file('b.txt')), (b'one\n', b'bee\n'))
+        # One change by its id, forced, with its file changed since.
+        self.write('a.txt', 'one\n')
+        task_id = self.run_calls([edit('a.txt', 'one', 'uno')])
+        change, = self.engine.list_changes({'runId': task_id})['changes']
+        self.write('a.txt', 'later\n')
+        self.assertEqual(self.engine.revert_changes({'id': change['id'], 'forced': ['999']})['reverted'], [])
+        self.assertEqual(self.engine.revert_changes({'id': change['id'], 'forced': [change['id']]})['reverted'],
+                         [change['id']])
+        self.assertEqual(self.read_file('a.txt'), b'one\n')
+        with self.assertRaises(InvalidParamsError):
+            self.engine.revert_changes({'id': change['id'], 'forced': 'all'})
 
     def test_putting_back_checks_the_path_again(self):
         self.write('a.txt', 'one\n')
@@ -742,3 +777,21 @@ class ReasonsTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class DiffCountTests(unittest.TestCase):
+    def test_a_removed_sql_comment_and_an_added_yaml_marker_are_counted_and_only_the_headings_are_left_out(self):
+        before = b'SELECT 1;\n-- a comment\nkey: one\n'
+        after = b'SELECT 1;\n---\nkey: one\n++ plus\n'
+        said: list = []
+        change = os_write._changed(before, after, 'x.sql', 0, said, True, False)
+        self.assertEqual(change.diff[:2], ['--- a/x.sql', '+++ b/x.sql'])
+        self.assertIn('--- a comment', change.diff)
+        self.assertIn('+---', change.diff)
+        self.assertEqual((change.added, change.removed), (2, 1))
+        self.assertNotIn(os_write.ONLY_DELETES, change.warnings)
+        # A deletion of a line that begins with dashes alone is one that only deletes.
+        only = os_write._changed(b'a\n-- gone\nb\n', b'a\nb\n', 'x.sql', 0, [], True, False)
+        self.assertEqual((only.added, only.removed), (0, 1))
+        self.assertIn(os_write.ONLY_DELETES, only.warnings)
+        self.assertEqual(os_write.diff_counts(['--- a/x', '+++ b/x', '@@ -1 +1 @@', '----', '+++++']), (1, 1))

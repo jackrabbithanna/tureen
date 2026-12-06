@@ -158,6 +158,9 @@ class ContainedTests(ShellCase):
             self.assertIn('allow_always', [option['optionId'] for option in facts['options']])
             self.assertIn('It would run in a sandbox with the network on.', item['message'])
             self.assertIn(contain.local_services(), item['message'])
+            # With the network on, where it runs is a warning; the time limit is the run's.
+            self.assertEqual([note['kind'] for note in facts['notes']], ['warning'])
+            self.assertGreater(facts['seconds'], 0)
             ending, = self.refused_all(task_id, 1)
         self.assertEqual((ending['ending'], ending['code']), ('refused', 'rejected'))
         self.assertEqual((self.started, self.forms), ([], []))
@@ -255,6 +258,7 @@ class AskByRuleTests(ShellCase):
                           'askEvery': None})
         self.assertIn('It would run on this computer, not contained', item['message'])
         self.assertIn('programs it started may keep running', item['message'])
+        self.assertEqual([note['kind'] for note in facts['notes']], ['warning'])
         ending, = self.refused_all(task_id, 1)
         self.assertEqual(ending['code'], 'rejected')
         self.assertEqual(self.started, [])

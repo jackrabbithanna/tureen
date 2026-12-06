@@ -9993,3 +9993,444 @@ msgstr "لا يوجد ما يُضاف إلى منطقة التجهيز في هذ
 #, python-brace-format
 msgid "{0} and {1} more"
 msgstr "{0} و{1} أخرى"
+
+#: src/activity_window.py src/widgets/agent_view.py
+msgid "Revert All…"
+msgstr "التراجع عن الكل…"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
+msgstr "في المستودع في {0} تغييرات غير مودعة. لا يستطيع Git تمييزها عن التغييرات التي يجريها هذا التشغيل، والتراجع يعيد فقط ما غيّرته أدوات الملفات في Tureen، لا ما غيّرته الأوامر أو git."
+
+#: src/widgets/json_view.py src/widgets/tool_view.py
+msgid "Diff"
+msgstr "الفروق"
+
+#: src/widgets/timeline.py src/widgets/tool_view.py
+msgid "Output"
+msgstr "المخرجات"
+
+#: src/widgets/timeline.py
+msgid "Output so far"
+msgstr "المخرجات حتى الآن"
+
+#: src/widgets/timeline.py
+msgid "Uncommitted Changes"
+msgstr "تغييرات غير مودعة"
+
+#: src/widgets/tool_view.py
+msgid "Loading…"
+msgstr "جارٍ التحميل…"
+
+#: src/widgets/tool_view.py
+msgid "It could not be read."
+msgstr "تعذّرت قراءته."
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Diff"
+msgstr "فتح الفروق كاملة"
+
+#: src/widgets/tool_view.py
+msgid "Stopped at its time limit."
+msgstr "أُوقف عند حدّه الزمني."
+
+#: src/widgets/tool_view.py
+msgid "Stopped before it finished: the call was cancelled."
+msgstr "أُوقف قبل أن ينتهي: أُلغي الاستدعاء."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Exit code {0}"
+msgstr "رمز الخروج {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Ended by signal {0}"
+msgstr "أنهته الإشارة {0}"
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, not contained."
+msgstr "عمل على هذا الحاسوب، دون احتواء."
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with the network on."
+msgstr "عمل في بيئة معزولة والشبكة مفعّلة."
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with no network."
+msgstr "عمل في بيئة معزولة دون شبكة."
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, outside the sandbox."
+msgstr "عمل على هذا الحاسوب، خارج البيئة المعزولة."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "It took {0} second."
+msgid_plural "It took {0} seconds."
+msgstr[0] "استغرق {0} ثانية."
+msgstr[1] "استغرق {0} ثانية."
+msgstr[2] "استغرق {0} ثانيتين."
+msgstr[3] "استغرق {0} ثوانٍ."
+msgstr[4] "استغرق {0} ثانية."
+msgstr[5] "استغرق {0} ثانية."
+
+#: src/widgets/tool_view.py
+msgid "It took less than a second."
+msgstr "استغرق أقل من ثانية."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} process it started was still running as it ended, and may stay until it ends by itself."
+msgid_plural "{0} processes it started were still running as it ended, and may stay until they end by themselves."
+msgstr[0] "{0} عملية بدأها كانت لا تزال تعمل عند انتهائه، وقد تبقى حتى تنتهي من تلقاء نفسها."
+msgstr[1] "{0} عملية بدأها كانت لا تزال تعمل عند انتهائه، وقد تبقى حتى تنتهي من تلقاء نفسها."
+msgstr[2] "{0} عمليتان بدأهما كانتا لا تزالان تعملان عند انتهائه، وقد تبقيان حتى تنتهيا من تلقاء نفسيهما."
+msgstr[3] "{0} عمليات بدأها كانت لا تزال تعمل عند انتهائه، وقد تبقى حتى تنتهي من تلقاء نفسها."
+msgstr[4] "{0} عملية بدأها كانت لا تزال تعمل عند انتهائه، وقد تبقى حتى تنتهي من تلقاء نفسها."
+msgstr[5] "{0} عملية بدأها كانت لا تزال تعمل عند انتهائه، وقد تبقى حتى تنتهي من تلقاء نفسها."
+
+#: src/widgets/tool_view.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Operation: git {0}"
+msgstr "العملية: git {0}"
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Output"
+msgstr "فتح المخرجات كاملة"
+
+#: src/widgets/agent_view.py
+msgid "Revert…"
+msgstr "تراجع…"
+
+#: src/widgets/agent_view.py
+msgid "Reverted"
+msgstr "تم التراجع"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0}: {1} …"
+msgstr "{0}: {1} …"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for every command that starts with {0}."
+msgstr "يكتب قاعدة لكل أمر يبدأ بـ {0}."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Folder: {0}"
+msgstr "المجلد: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Time limit: {0} second"
+msgid_plural "Time limit: {0} seconds"
+msgstr[0] "الحد الزمني: {0} ثانية"
+msgstr[1] "الحد الزمني: {0} ثانية"
+msgstr[2] "الحد الزمني: {0} ثانيتان"
+msgstr[3] "الحد الزمني: {0} ثوانٍ"
+msgstr[4] "الحد الزمني: {0} ثانية"
+msgstr[5] "الحد الزمني: {0} ثانية"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{added}, {removed}"
+msgstr "{added}، {removed}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line added"
+msgid_plural "{0} lines added"
+msgstr[0] "أُضيف {0} سطر"
+msgstr[1] "أُضيف {0} سطر"
+msgstr[2] "أُضيف {0} سطران"
+msgstr[3] "أُضيفت {0} أسطر"
+msgstr[4] "أُضيف {0} سطرًا"
+msgstr[5] "أُضيف {0} سطر"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line removed"
+msgid_plural "{0} lines removed"
+msgstr[0] "أُزيل {0} سطر"
+msgstr[1] "أُزيل {0} سطر"
+msgstr[2] "أُزيل {0} سطران"
+msgstr[3] "أُزيلت {0} أسطر"
+msgstr[4] "أُزيل {0} سطرًا"
+msgstr[5] "أُزيل {0} سطر"
+
+#: src/widgets/approval_card.py
+msgid "It is outside the folders this run may use."
+msgstr "إنه خارج المجلدات التي يجوز لهذا التشغيل استخدامها."
+
+#: src/widgets/approval_card.py
+msgid "It is in a protected place: a .git folder or one of Tureen’s own folders."
+msgstr "إنه في مكان محمي: مجلد .git أو أحد مجلدات Tureen الخاصة."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The edit would fail: {0}"
+msgstr "سيفشل التعديل: {0}"
+
+#: src/widgets/approval_card.py
+msgid "A new file."
+msgstr "ملف جديد."
+
+#: src/widgets/approval_card.py
+msgid "What the file holds now is not text: it would be replaced whole."
+msgstr "ما يحويه الملف الآن ليس نصًا: سيُستبدل كاملًا."
+
+#: src/widgets/approval_card.py
+msgid "No line of it is shown: its name matches a pattern of files that hold secrets."
+msgstr "لا يُعرض أي سطر منه: اسمه يطابق نمطًا للملفات التي تحوي أسرارًا."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} more line is not shown."
+msgid_plural "{0} more lines are not shown."
+msgstr[0] "{0} سطر آخر غير معروض."
+msgstr[1] "{0} سطر آخر غير معروض."
+msgstr[2] "{0} سطران آخران غير معروضين."
+msgstr[3] "{0} أسطر أخرى غير معروضة."
+msgstr[4] "{0} سطرًا آخر غير معروض."
+msgstr[5] "{0} سطر آخر غير معروض."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Paths: {0}"
+msgstr "المسارات: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "New branch: {0}"
+msgstr "فرع جديد: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Branch: {0}"
+msgstr "الفرع: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Stash: {0}"
+msgstr "Stash: {0}"
+
+#: src/widgets/approval_card.py
+msgid "Only what is staged changes: the files themselves are left as they are."
+msgstr "لا يتغير إلا ما هو مُجهّز: الملفات نفسها تبقى كما هي."
+
+#: src/widgets/approval_card.py
+msgid "Message"
+msgstr "الرسالة"
+
+#: src/widgets/reverting.py
+msgid "Reverted: the file is as it was before this change."
+msgstr "تم التراجع: الملف كما كان قبل هذا التغيير."
+
+#: src/widgets/reverting.py
+msgid "Not reverted again: it was reverted already."
+msgstr "لم يُتراجع عنه مجددًا: كان قد تُرُوجع عنه من قبل."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: what the file held before was not kept."
+msgstr "لم يُتراجع عنه: لم يُحفظ ما كان في الملف من قبل."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file is in a protected place."
+msgstr "لم يُتراجع عنه: الملف في مكان محمي."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: its path now goes through a link."
+msgstr "لم يُتراجع عنه: مساره يمر الآن عبر رابط."
+
+#: src/widgets/reverting.py
+msgid "Not removed: the run made this file, and it has changed since, so it was kept."
+msgstr "لم يُحذف: أنشأ التشغيل هذا الملف، وقد تغيّر منذ ذلك، فأُبقي عليه."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file could not be written."
+msgstr "لم يُتراجع عنه: تعذّرت كتابة الملف."
+
+#: src/widgets/reverting.py
+msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
+msgstr "لا يستطيع التراجع إعادة ما غيّرته الأوامر، فهو غير متتبَّع، ولا ما غيّره git؛ وتبقى المجلدات التي أنشأتها أدوات الملفات."
+
+#: src/widgets/reverting.py
+msgid "This change was reverted."
+msgstr "تم التراجع عن هذا التغيير."
+
+#: src/widgets/reverting.py
+msgid "This change cannot be reverted."
+msgstr "لا يمكن التراجع عن هذا التغيير."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this change."
+msgstr "يُعاد {0} كما كان قبل هذا التغيير."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} later change of this file in the run is put back with it."
+msgid_plural "{0} later changes of this file in the run are put back with it."
+msgstr[0] "يُتراجع معه عن {0} تغيير لاحق لهذا الملف في التشغيل."
+msgstr[1] "يُتراجع معه عن {0} تغيير لاحق لهذا الملف في التشغيل."
+msgstr[2] "يُتراجع معه عن {0} تغييرين لاحقين لهذا الملف في التشغيل."
+msgstr[3] "يُتراجع معه عن {0} تغييرات لاحقة لهذا الملف في التشغيل."
+msgstr[4] "يُتراجع معه عن {0} تغييرًا لاحقًا لهذا الملف في التشغيل."
+msgstr[5] "يُتراجع معه عن {0} تغيير لاحق لهذا الملف في التشغيل."
+
+#: src/widgets/reverting.py
+msgid "Revert This Change?"
+msgstr "التراجع عن هذا التغيير؟"
+
+#: src/widgets/reverting.py
+msgid "Revert"
+msgstr "تراجع"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} file is affected."
+msgid_plural "{0} files are affected."
+msgstr[0] "يتأثر {0} ملف."
+msgstr[1] "يتأثر {0} ملف."
+msgstr[2] "يتأثر {0} ملفان."
+msgstr[3] "تتأثر {0} ملفات."
+msgstr[4] "يتأثر {0} ملفًا."
+msgstr[5] "يتأثر {0} ملف."
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Run?"
+msgstr "التراجع عن كل تغييرات هذا التشغيل؟"
+
+#: src/widgets/reverting.py
+msgid "Revert All"
+msgstr "التراجع عن الكل"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "Not reverted: {0}"
+msgstr "لم يُتراجع عنه: {0}"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file changed after the run changed it."
+msgstr "لم يُتراجع عنه: تغيّر الملف بعد أن غيّره التشغيل."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "This file changed after the run changed it: {0}. Revert Anyway puts it back and loses what changed since."
+msgid_plural "These files changed after the run changed them: {0}. Revert Anyway puts them back and loses what changed since."
+msgstr[0] "تغيّر هذا الملف بعد أن غيّره التشغيل: {0}. التراجع على أي حال يعيده ويضيع ما تغيّر منذ ذلك."
+msgstr[1] "تغيّر هذا الملف بعد أن غيّره التشغيل: {0}. التراجع على أي حال يعيده ويضيع ما تغيّر منذ ذلك."
+msgstr[2] "تغيّر هذان الملفان بعد أن غيّرهما التشغيل: {0}. التراجع على أي حال يعيدهما ويضيع ما تغيّر منذ ذلك."
+msgstr[3] "تغيّرت هذه الملفات بعد أن غيّرها التشغيل: {0}. التراجع على أي حال يعيدها ويضيع ما تغيّر منذ ذلك."
+msgstr[4] "تغيّرت هذه الملفات بعد أن غيّرها التشغيل: {0}. التراجع على أي حال يعيدها ويضيع ما تغيّر منذ ذلك."
+msgstr[5] "تغيّرت هذه الملفات بعد أن غيّرها التشغيل: {0}. التراجع على أي حال يعيدها ويضيع ما تغيّر منذ ذلك."
+
+#: src/widgets/reverting.py
+msgid "Files Changed Since"
+msgstr "ملفات تغيّرت منذ ذلك"
+
+#: src/widgets/reverting.py
+msgid "Revert Anyway"
+msgstr "التراجع على أي حال"
+
+#: src/widgets/approval_card.py
+msgid "Text to Replace"
+msgstr "النص المراد استبداله"
+
+#: src/widgets/approval_card.py
+msgid "Replacement"
+msgstr "البديل"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The new content is {0} byte."
+msgid_plural "The new content is {0} bytes."
+msgstr[0] "المحتوى الجديد {0} بايت."
+msgstr[1] "المحتوى الجديد {0} بايت."
+msgstr[2] "المحتوى الجديد {0} بايت."
+msgstr[3] "المحتوى الجديد {0} بايتات."
+msgstr[4] "المحتوى الجديد {0} بايتًا."
+msgstr[5] "المحتوى الجديد {0} بايت."
+
+#: src/widgets/approval_card.py
+msgid "New Content"
+msgstr "المحتوى الجديد"
+
+#: src/widgets/approval_card.py
+msgid "Nor is what the call asks shown: its old text quotes the file, and its new text would be written to it."
+msgstr "ولا يُعرض ما يطلبه الاستدعاء: نصه القديم يقتبس من الملف، ونصه الجديد سيُكتب فيه."
+
+#: src/widgets/approval_card.py
+msgid "The file is too large to show the change line by line: what the call asks is shown instead."
+msgstr "الملف أكبر من أن يُعرض التغيير سطرًا بسطر: يُعرض بدلًا من ذلك ما يطلبه الاستدعاء."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line"
+msgid_plural "{0} lines"
+msgstr[0] "{0} سطر"
+msgstr[1] "سطر واحد"
+msgstr[2] "سطران"
+msgstr[3] "{0} أسطر"
+msgstr[4] "{0} سطرًا"
+msgstr[5] "{0} سطر"
+
+#: src/widgets/approval_card.py
+msgid "A rule would cover every command that starts with:"
+msgstr "ستشمل القاعدة كل أمر يبدأ بـ:"
+
+#: src/widgets/reverting.py
+msgid "It is taking long; the list will show what was put back."
+msgstr "يستغرق الأمر وقتًا طويلًا؛ ستُظهر القائمة ما أُعيد."
+
+#: src/widgets/reverting.py
+msgid "A change can be reverted once no run of this session is working or waiting for an answer."
+msgstr "يمكن التراجع عن تغيير حين لا يكون أي تشغيل في هذه الجلسة يعمل أو ينتظر إجابة."
+
+#: src/widgets/reverting.py
+msgid "A revert is under way."
+msgstr "يجري التراجع الآن."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”, started {1}."
+msgstr "التشغيل «{0}»، الذي بدأ {1}."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”."
+msgstr "التشغيل «{0}»."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run started {0}."
+msgstr "التشغيل الذي بدأ {0}."
+
+#: src/widgets/reverting.py
+msgid "The newest run of this session."
+msgstr "أحدث تشغيل في هذه الجلسة."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change it made is put back."
+msgid_plural "{0} changes it made are put back, the last first."
+msgstr[0] "يُعاد {0} تغيير أجراه."
+msgstr[1] "يُعاد تغيير واحد أجراه."
+msgstr[2] "يُعاد تغييران أجراهما، الأخير أولًا."
+msgstr[3] "تُعاد {0} تغييرات أجراها، الأخير أولًا."
+msgstr[4] "يُعاد {0} تغييرًا أجراه، الأخير أولًا."
+msgstr[5] "يُعاد {0} تغيير أجراه، الأخير أولًا."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change cannot be put back: what its file held before was not kept, the file is in a protected place or behind a link, or the run made the file and it has changed since."
+msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
+msgstr[0] "لا يمكن إعادة {0} تغيير: لم يُحفظ ما كان في ملفاته من قبل، أو الملفات في مكان محمي أو خلف رابط، أو أنشأها التشغيل وتغيّرت منذ ذلك الحين."
+msgstr[1] "لا يمكن إعادة تغيير واحد: لم يُحفظ ما كان في ملفه من قبل، أو الملف في مكان محمي أو خلف رابط، أو أنشأه التشغيل وتغيّر منذ ذلك الحين."
+msgstr[2] "لا يمكن إعادة تغييرين: لم يُحفظ ما كان في ملفيهما من قبل، أو الملفان في مكان محمي أو خلف رابط، أو أنشأهما التشغيل وتغيّرا منذ ذلك الحين."
+msgstr[3] "لا يمكن إعادة {0} تغييرات: لم يُحفظ ما كان في ملفاتها من قبل، أو الملفات في مكان محمي أو خلف رابط، أو أنشأها التشغيل وتغيّرت منذ ذلك الحين."
+msgstr[4] "لا يمكن إعادة {0} تغييرًا: لم يُحفظ ما كان في ملفاتها من قبل، أو الملفات في مكان محمي أو خلف رابط، أو أنشأها التشغيل وتغيّرت منذ ذلك الحين."
+msgstr[5] "لا يمكن إعادة {0} تغيير: لم يُحفظ ما كان في ملفاتها من قبل، أو الملفات في مكان محمي أو خلف رابط، أو أنشأها التشغيل وتغيّرت منذ ذلك الحين."

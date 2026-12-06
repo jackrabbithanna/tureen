@@ -154,7 +154,9 @@ answer covers later calls; an answer kept before that takes the source its tool 
 tool is gone. A read's question (WP-173) names the model whose call it is and its host (`caller`), where what is read
 goes; one asked every time inside the folders (`Risk.ask_every`) says the name matches a secret pattern. A write's
 question (WP-174) carries what its tool previews of the change (`Tool.preview`): its facts under `change` (the diff and
-its warnings) and its warnings' words after the message. `edit` calls whose old_text did not match are counted by the
+its warnings) and its warnings' words after the message, each sentence put after the message also kept in `notes`
+(step 7, WP-182) with its kind (`types.WHERE`, `WARNING`, `SENT`, `INFO`), so a card can show each on a line of its
+own, styled by its kind. `edit` calls whose old_text did not match are counted by the
 path each named, an edit of it that was made starting the count again: at `policy.EDIT_TRIES` in a row, the run's next
 request is held by a `tureen:limit` question (`request_limit`, the limit `edit_failures` with its `path`), raised as
 the others are, for that path. A write of a secret file is asked about every time as a read of one is, in words that
@@ -219,8 +221,9 @@ from ..model_summary import amount as _amount
 from ..settings_registry import MCP_TOOLS
 from . import commands, handles, paths, policy, questions
 from .registry import OS, ToolSet
-from .types import (ARTIFACT_KINDS, READ, RISKS, WRITE, Caller, Preview, Risk, RoleUnbound, Tool, ToolContext,
-                    ToolError, ToolResult, as_risk)
+from .types import (ARTIFACT_KINDS, READ, RISKS, SENT, WRITE, Caller, Preview, Risk, RoleUnbound, Tool,
+                    ToolContext, ToolError, ToolResult, as_risk)
+from .types import notes as note_list
 
 log = logging.getLogger(__name__)
 
@@ -1548,6 +1551,7 @@ class Executor:
         server_id = call.tool.server_id
         risk = verdict.risk
         where = risk.where if risk is not None else None
+        notes: list = []  # sentences after the question, each a line of its own on the card (`notes`: {kind, text})
         if server_id is not None:
             message = _('Allow {0} of the outside server {1} to run? This tool comes from outside Tureen.').format(
                 title, _server_name(call.tool))
@@ -1571,8 +1575,9 @@ class Executor:
                 message += ' ' + _('What it holds will be sent to {0} on {1}.').format(
                     clean(caller.model), clean(self._host_name(caller.host_id)))
             elif risk is not None and risk.ask_every and caller is not None:
-                message += ' ' + _('The change comes from {0} on {1}; what the file holds is not sent to it.').format(
-                    clean(caller.model), clean(self._host_name(caller.host_id)))
+                notes.append({'kind': SENT, 'text': _('The change comes from {0} on {1}; what the file holds is not '
+                                                      'sent to it.').format(
+                    clean(caller.model), clean(self._host_name(caller.host_id)))})
         elif verdict.site and verdict.always_ask:
             message = _('Allow {0} to reach {1}? This address is on this computer or your local network.').format(
                 title, verdict.site)
@@ -1601,7 +1606,10 @@ class Executor:
         preview = self._preview(context, call, tool_context) if tool_context is not None else None
         if preview is not None:
             facts.update(preview.facts)
-            message = ' '.join([message, *preview.words])
+            notes += note_list(preview.words)
+        if notes:
+            facts['notes'] = notes
+            message = ' '.join([message, *(each['text'] for each in notes)])
         return context.interrupt(ev.APPROVAL, message, call.written.call_id, ev.approval_schema(options), options,
                                  verdict.risk_class, metadata=facts)
 

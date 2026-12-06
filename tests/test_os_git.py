@@ -555,12 +555,16 @@ class OperationTests(GitCase):
         self.assertIn(f'It would run git restore in {self.work}, on this computer and not in the sandbox.',
                       item['message'])
         self.assertIn('It would discard the uncommitted changes to these files: a.txt.', item['message'])
+        # Each sentence after the question with its kind: which model asks, where it runs, then what it discards.
+        self.assertEqual([note['kind'] for note in facts['notes']], ['sent', 'where', 'warning'])
         ending, = self.refused_all(task_id, 1)
         self.assertEqual(ending['code'], 'rejected')
         self.assertEqual(self.read_file('a.txt'), b'changed\n')
         task_id, (item,) = self.asking(git('add', paths=['b.txt']))
         self.assertEqual(ours(item)['git'], {'operation': 'add', 'paths': ['b.txt'], 'toStage': ['b.txt']})
         self.assertIn('It would stage: b.txt.', item['message'])
+        self.assertEqual([(note['kind'], note['text']) for note in ours(item)['notes']][-1],
+                         ('info', 'It would stage: b.txt.'))
         self.respond(task_id, 'allow_once')
         self.reach(task_id, rec.COMPLETED)
         self.assertEqual([found['ending'] for _i, _c, found in self.results(task_id)], ['ok'])

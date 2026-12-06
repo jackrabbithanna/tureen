@@ -168,14 +168,17 @@ class FileChangeDatabase(Repository):
     # Putting back.
 
     def revert(self, change_id: Optional[int] = None, run_id: Optional[str] = None, force: bool = False,
-               own: Iterable[str] = (), submit: Optional[Callable] = None) -> dict:
+               own: Iterable[str] = (), submit: Optional[Callable] = None,
+               forced: Optional[Iterable[int]] = None) -> dict:
         """Put back the change `change_id`, or every change of the run `run_id` not yet put back, the last first (see
         the module). `own` are Tureen's own folders. KeyError for a change there is none of. The answer:
         `reverted`, the ids put back; `changedSince`, the changes whose files changed since ({id, path}), none put
         back unless `force`; `refused`, the changes not put back ({id, path, reason}, `REASONS`). `submit(job)` runs
         the store's write of each change put back on the storage writer (in place when None): this runs on a thread
         that may wait for a file's lock, which the writer never does, since a file tool waits for the writer while
-        it holds one."""
+        it holds one. `forced`, the ids of the changes a person was shown as changed since and chose to put back
+        anyway: only those are put back over what changed since (`force` puts back every one); any other change found
+        changed since is answered as such again, and nothing is put back."""
         if change_id is not None:
             found = self.get(change_id)
             if found is None:
@@ -203,13 +206,17 @@ class FileChangeDatabase(Repository):
                 continue
             planned.append((row, now))
             expected[path] = row['before_sha256'] if row['before_mode'] is not None else None
-        changed = [row for row, now in planned if now != row['after_sha256']]
-        if changed and not force:
+        allowed = set(forced or ())
+
+        def overwrites(row) -> bool:
+            return force or row['id'] in allowed
+        changed = [row for row, now in planned if now != row['after_sha256'] and not overwrites(row)]
+        if changed:
             answer['changedSince'] = [_named(row) for row in changed]
             return answer
         for row, now in planned:
             with files.held(row['path']):
-                reason = self._put_back(row, now, force, own, submit or (lambda job: job()))
+                reason = self._put_back(row, now, overwrites(row), own, submit or (lambda job: job()))
             if reason is None:
                 answer['reverted'].append(str(row['id']))
             elif reason == 'changed':

@@ -42,6 +42,7 @@ from src.engine.errors import EngineError
 from src.engine.reader import Follower, find_all, MESSAGE
 from src.engine.run import Finish
 from src.engine.server import Server
+from src.tools import os_write
 from src.runtime import Runtime
 from test_daemon import CHILD, cmdline, gone, signal_exactly
 
@@ -147,6 +148,8 @@ class MemberTests(unittest.TestCase):
                                hosts.HOST_SECONDS + max(library.SEARCH_SECONDS, library.CHECK_SECONDS))
         for method in ('models/unload', 'models/delete'):
             self.assertGreater(client_module.TIMEOUTS[method], hosts.HOST_SECONDS + models.WRITE_SECONDS)
+        self.assertEqual(client_module.KEEP_SECONDS, os_write.KEEP_SECONDS)
+        self.assertGreater(client_module.TIMEOUTS['changes/revert'], 2 * os_write.KEEP_SECONDS)
 
 
 class ClientCase(unittest.TestCase):
@@ -450,8 +453,10 @@ class DeadlineTests(ClientCase):
         for method in ('collections/update', 'collections/remove', 'collections/delete', 'documents/update',
                        'documents/delete', 'indexes/delete', 'documents/extract'):
             self.assertEqual(found.pop(method), models.WRITE_SECONDS + CALL_SECONDS)
+        # A revert puts files back each as a file tool keeps one, several of them: a few times its bound.
+        self.assertEqual(found.pop('changes/revert'), 4 * os_write.KEEP_SECONDS + CALL_SECONDS)
         self.assertEqual(set(found.values()), {CALL_SECONDS})
-        self.assertEqual(len(found), 83)  # with hosts/address, the library's 20 others, the store's 3, the rules' 2,
+        self.assertEqual(len(found), 82)  # with hosts/address, the library's 20 others, the store's 3, the rules' 2,
         # tools/list, models/resolve, the roles' 3, the allowed models' 2, the recipes' 6, the servers' 2 reads, and
         # their test (a job: the call returns at once), accept, setTool and log, the granted folders' 4, and the file
         # changes' 2, and a model's own settings' 2

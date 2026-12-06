@@ -10061,3 +10061,392 @@ msgstr "Hakuna cha kuandaa katika njia hizi."
 #, python-brace-format
 msgid "{0} and {1} more"
 msgstr "{0} na {1} zaidi"
+
+#: src/activity_window.py src/widgets/agent_view.py
+msgid "Revert All…"
+msgstr "Rejesha yote…"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
+msgstr "Hazina katika {0} ina mabadiliko ambayo hayajahifadhiwa. Git haiwezi kuyatofautisha na mabadiliko ya uendeshaji huu, na Rejesha hurejesha tu kile ambacho zana za faili za Tureen zilibadilisha, si kile ambacho amri au git zilibadilisha."
+
+#: src/widgets/json_view.py src/widgets/tool_view.py
+msgid "Diff"
+msgstr "Tofauti"
+
+#: src/widgets/timeline.py src/widgets/tool_view.py
+msgid "Output"
+msgstr "Matokeo"
+
+#: src/widgets/timeline.py
+msgid "Output so far"
+msgstr "Matokeo hadi sasa"
+
+#: src/widgets/timeline.py
+msgid "Uncommitted Changes"
+msgstr "Mabadiliko ambayo hayajahifadhiwa"
+
+#: src/widgets/tool_view.py
+msgid "Loading…"
+msgstr "Inapakia…"
+
+#: src/widgets/tool_view.py
+msgid "It could not be read."
+msgstr "Haikuweza kusomwa."
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Diff"
+msgstr "Fungua tofauti zote"
+
+#: src/widgets/tool_view.py
+msgid "Stopped at its time limit."
+msgstr "Ilisimamishwa kwenye kikomo chake cha muda."
+
+#: src/widgets/tool_view.py
+msgid "Stopped before it finished: the call was cancelled."
+msgstr "Ilisimamishwa kabla ya kumaliza: mwito ulighairiwa."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Exit code {0}"
+msgstr "Msimbo wa kutoka {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Ended by signal {0}"
+msgstr "Ilikomeshwa na ishara {0}"
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, not contained."
+msgstr "Iliendeshwa kwenye kompyuta hii, bila kuzuiliwa."
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with the network on."
+msgstr "Iliendeshwa katika sandbox yenye mtandao umewashwa."
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with no network."
+msgstr "Iliendeshwa katika sandbox isiyo na mtandao."
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, outside the sandbox."
+msgstr "Iliendeshwa kwenye kompyuta hii, nje ya sandbox."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "It took {0} second."
+msgid_plural "It took {0} seconds."
+msgstr[0] "Ilichukua sekunde {0}."
+msgstr[1] "Ilichukua sekunde {0}."
+
+#: src/widgets/tool_view.py
+msgid "It took less than a second."
+msgstr "Ilichukua chini ya sekunde moja."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} process it started was still running as it ended, and may stay until it ends by itself."
+msgid_plural "{0} processes it started were still running as it ended, and may stay until they end by themselves."
+msgstr[0] "Mchakato {0} iliouanzisha ulikuwa bado unaendelea ilipomalizika, na unaweza kubaki hadi umalizike wenyewe."
+msgstr[1] "Michakato {0} iliyoianzisha ilikuwa bado inaendelea ilipomalizika, na inaweza kubaki hadi imalizike yenyewe."
+
+#: src/widgets/tool_view.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Operation: git {0}"
+msgstr "Operesheni: git {0}"
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Output"
+msgstr "Fungua matokeo yote"
+
+#: src/widgets/agent_view.py
+msgid "Revert…"
+msgstr "Rejesha…"
+
+#: src/widgets/agent_view.py
+msgid "Reverted"
+msgstr "Imerejeshwa"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0}: {1} …"
+msgstr "{0}: {1} …"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for every command that starts with {0}."
+msgstr "Huandika kanuni kwa kila amri inayoanza na {0}."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Folder: {0}"
+msgstr "Folda: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Time limit: {0} second"
+msgid_plural "Time limit: {0} seconds"
+msgstr[0] "Kikomo cha muda: sekunde {0}"
+msgstr[1] "Kikomo cha muda: sekunde {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{added}, {removed}"
+msgstr "{added}, {removed}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line added"
+msgid_plural "{0} lines added"
+msgstr[0] "Mstari {0} umeongezwa"
+msgstr[1] "Mistari {0} imeongezwa"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line removed"
+msgid_plural "{0} lines removed"
+msgstr[0] "Mstari {0} umeondolewa"
+msgstr[1] "Mistari {0} imeondolewa"
+
+#: src/widgets/approval_card.py
+msgid "It is outside the folders this run may use."
+msgstr "Iko nje ya folda ambazo uendeshaji huu unaweza kutumia."
+
+#: src/widgets/approval_card.py
+msgid "It is in a protected place: a .git folder or one of Tureen’s own folders."
+msgstr "Iko mahali palipolindwa: folda ya .git au mojawapo ya folda za Tureen yenyewe."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The edit would fail: {0}"
+msgstr "Uhariri ungeshindwa: {0}"
+
+#: src/widgets/approval_card.py
+msgid "A new file."
+msgstr "Faili jipya."
+
+#: src/widgets/approval_card.py
+msgid "What the file holds now is not text: it would be replaced whole."
+msgstr "Kilichomo kwenye faili sasa si maandishi: lingebadilishwa lote."
+
+#: src/widgets/approval_card.py
+msgid "No line of it is shown: its name matches a pattern of files that hold secrets."
+msgstr "Hakuna mstari wake unaoonyeshwa: jina lake linalingana na mtindo wa faili zinazohifadhi siri."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} more line is not shown."
+msgid_plural "{0} more lines are not shown."
+msgstr[0] "Mstari {0} zaidi hauonyeshwi."
+msgstr[1] "Mistari {0} zaidi haionyeshwi."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Paths: {0}"
+msgstr "Njia: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "New branch: {0}"
+msgstr "Tawi jipya: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Branch: {0}"
+msgstr "Tawi: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Stash: {0}"
+msgstr "Stash: {0}"
+
+#: src/widgets/approval_card.py
+msgid "Only what is staged changes: the files themselves are left as they are."
+msgstr "Kinachobadilika ni kilichoandaliwa tu: faili zenyewe zinabaki kama zilivyo."
+
+#: src/widgets/approval_card.py
+msgid "Message"
+msgstr "Ujumbe"
+
+#: src/widgets/reverting.py
+msgid "Reverted: the file is as it was before this change."
+msgstr "Imerejeshwa: faili liko kama lilivyokuwa kabla ya badiliko hili."
+
+#: src/widgets/reverting.py
+msgid "Not reverted again: it was reverted already."
+msgstr "Haijarejeshwa tena: lilikuwa limerejeshwa tayari."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: what the file held before was not kept."
+msgstr "Haijarejeshwa: kilichokuwa kwenye faili awali hakikuhifadhiwa."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file is in a protected place."
+msgstr "Haijarejeshwa: faili liko mahali palipolindwa."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: its path now goes through a link."
+msgstr "Haijarejeshwa: njia yake sasa inapita kupitia kiungo."
+
+#: src/widgets/reverting.py
+msgid "Not removed: the run made this file, and it has changed since, so it was kept."
+msgstr "Halijaondolewa: uendeshaji uliunda faili hili, na limebadilika tangu hapo, kwa hiyo limebakizwa."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file could not be written."
+msgstr "Haijarejeshwa: faili halikuweza kuandikwa."
+
+#: src/widgets/reverting.py
+msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
+msgstr "Rejesha haiwezi kurejesha kile ambacho amri zilibadilisha, ambacho hakifuatiliwi, wala kile ambacho git ilibadilisha; folda ambazo zana za faili ziliunda zinabaki."
+
+#: src/widgets/reverting.py
+msgid "This change was reverted."
+msgstr "Badiliko hili limerejeshwa."
+
+#: src/widgets/reverting.py
+msgid "This change cannot be reverted."
+msgstr "Badiliko hili haliwezi kurejeshwa."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this change."
+msgstr "{0} inarejeshwa kama ilivyokuwa kabla ya badiliko hili."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} later change of this file in the run is put back with it."
+msgid_plural "{0} later changes of this file in the run are put back with it."
+msgstr[0] "Badiliko {0} la baadaye la faili hili katika uendeshaji linarejeshwa pamoja nalo."
+msgstr[1] "Mabadiliko {0} ya baadaye ya faili hili katika uendeshaji yanarejeshwa pamoja nalo."
+
+#: src/widgets/reverting.py
+msgid "Revert This Change?"
+msgstr "Rejesha badiliko hili?"
+
+#: src/widgets/reverting.py
+msgid "Revert"
+msgstr "Rejesha"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} file is affected."
+msgid_plural "{0} files are affected."
+msgstr[0] "Faili {0} linaathiriwa."
+msgstr[1] "Faili {0} zinaathiriwa."
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Run?"
+msgstr "Rejesha mabadiliko yote ya uendeshaji huu?"
+
+#: src/widgets/reverting.py
+msgid "Revert All"
+msgstr "Rejesha yote"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "Not reverted: {0}"
+msgstr "Haijarejeshwa: {0}"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file changed after the run changed it."
+msgstr "Haijarejeshwa: faili lilibadilika baada ya uendeshaji kulibadilisha."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "This file changed after the run changed it: {0}. Revert Anyway puts it back and loses what changed since."
+msgid_plural "These files changed after the run changed them: {0}. Revert Anyway puts them back and loses what changed since."
+msgstr[0] "Faili hili lilibadilika baada ya uendeshaji kulibadilisha: {0}. Rejesha hata hivyo hulirejesha na kupoteza kilichobadilika tangu hapo."
+msgstr[1] "Faili hizi zilibadilika baada ya uendeshaji kuzibadilisha: {0}. Rejesha hata hivyo huzirejesha na kupoteza kilichobadilika tangu hapo."
+
+#: src/widgets/reverting.py
+msgid "Files Changed Since"
+msgstr "Faili zilizobadilika tangu hapo"
+
+#: src/widgets/reverting.py
+msgid "Revert Anyway"
+msgstr "Rejesha hata hivyo"
+
+#: src/widgets/approval_card.py
+msgid "Text to Replace"
+msgstr "Maandishi ya kubadilishwa"
+
+#: src/widgets/approval_card.py
+msgid "Replacement"
+msgstr "Mbadala"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The new content is {0} byte."
+msgid_plural "The new content is {0} bytes."
+msgstr[0] "Maudhui mapya ni baiti {0}."
+msgstr[1] "Maudhui mapya ni baiti {0}."
+
+#: src/widgets/approval_card.py
+msgid "New Content"
+msgstr "Maudhui mapya"
+
+#: src/widgets/approval_card.py
+msgid "Nor is what the call asks shown: its old text quotes the file, and its new text would be written to it."
+msgstr "Wala kile ambacho mwito unaomba hakionyeshwi: maandishi yake ya zamani yananukuu faili, na maandishi yake mapya yangeandikwa ndani yake."
+
+#: src/widgets/approval_card.py
+msgid "The file is too large to show the change line by line: what the call asks is shown instead."
+msgstr "Faili ni kubwa mno kuonyesha badiliko mstari kwa mstari: kile ambacho mwito unaomba kinaonyeshwa badala yake."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line"
+msgid_plural "{0} lines"
+msgstr[0] "Mstari {0}"
+msgstr[1] "Mistari {0}"
+
+#: src/widgets/approval_card.py
+msgid "A rule would cover every command that starts with:"
+msgstr "Kanuni ingeshughulikia kila amri inayoanza na:"
+
+#: src/widgets/reverting.py
+msgid "It is taking long; the list will show what was put back."
+msgstr "Inachukua muda mrefu; orodha itaonyesha kilichorejeshwa."
+
+#: src/widgets/reverting.py
+msgid "A change can be reverted once no run of this session is working or waiting for an answer."
+msgstr "Badiliko linaweza kurejeshwa mara tu hakuna uendeshaji wa kipindi hiki unaofanya kazi au kusubiri jibu."
+
+#: src/widgets/reverting.py
+msgid "A revert is under way."
+msgstr "Urejeshaji unaendelea."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”, started {1}."
+msgstr "Uendeshaji “{0}”, ulioanza {1}."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”."
+msgstr "Uendeshaji “{0}”."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run started {0}."
+msgstr "Uendeshaji ulioanza {0}."
+
+#: src/widgets/reverting.py
+msgid "The newest run of this session."
+msgstr "Uendeshaji mpya zaidi wa kipindi hiki."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change it made is put back."
+msgid_plural "{0} changes it made are put back, the last first."
+msgstr[0] "Badiliko {0} lililofanywa nalo linarejeshwa."
+msgstr[1] "Mabadiliko {0} yaliyofanywa nalo yanarejeshwa, la mwisho kwanza."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change cannot be put back: what its file held before was not kept, the file is in a protected place or behind a link, or the run made the file and it has changed since."
+msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
+msgstr[0] "Badiliko {0} haliwezi kurejeshwa: kile faili yake ilichokuwa nacho awali hakikuhifadhiwa, faili iko mahali palipolindwa au nyuma ya kiungo, au uendeshaji uliunda faili na imebadilika tangu hapo."
+msgstr[1] "Mabadiliko {0} hayawezi kurejeshwa: kile faili zake zilichokuwa nacho awali hakikuhifadhiwa, faili ziko mahali palipolindwa au nyuma ya kiungo, au uendeshaji uliziunda na zimebadilika tangu hapo."

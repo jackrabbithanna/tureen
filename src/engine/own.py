@@ -612,12 +612,16 @@ DEFS.update({
 # What the file tools changed (`engine.changes`): a change as a record shows it, with what its file holds now, and
 # what putting back did. `id` names one change; `runId` all of a run's; `contextId` a session's.
 CHANGE_NAMED = _object({'id': ID, 'path': FOLDER_PATH})
+CHANGE_IDS = {'type': 'array', 'items': ID, 'maxItems': 10000}
 DEFS.update({
     'FileChange': _object({'id': ID, 'runId': ID, 'toolCallId': NULL_TEXT, 'path': FOLDER_PATH, 'at': TIME,
                            'created': FLAG, 'reverted': FLAG, 'canRevert': FLAG, 'changedSince': FLAG}),
     'changes/list#params': {'oneOf': [_object({'runId': ID}), _object({'contextId': ID})]},
     'changes/list#result': _object({'changes': {'type': 'array', 'items': _ref('FileChange')}}),
-    'changes/revert#params': {'oneOf': [_object({'id': ID}, {'force': FLAG}), _object({'runId': ID}, {'force': FLAG})]},
+    # `force`: put back over every file changed since; `forced`: over those of these changes alone, which a person was
+    # shown as changed since (any other found changed since is answered so again, and nothing put back).
+    'changes/revert#params': {'oneOf': [_object({'id': ID}, {'force': FLAG, 'forced': CHANGE_IDS}),
+                                        _object({'runId': ID}, {'force': FLAG, 'forced': CHANGE_IDS})]},
     'changes/revert#result': _object({
         'reverted': {'type': 'array', 'items': ID},
         'changedSince': {'type': 'array', 'items': CHANGE_NAMED},

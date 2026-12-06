@@ -166,6 +166,7 @@ src/widgets/model_conversation_view.py
 src/widgets/agent_view.py
 src/widgets/answering.py
 src/widgets/approval_card.py
+src/widgets/reverting.py
 src/widgets/role_picker.py
 src/widgets/server_question.py
 src/widgets/session_guards.py

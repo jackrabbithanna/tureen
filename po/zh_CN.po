@@ -9851,3 +9851,379 @@ msgstr "这些路径中没有可暂存的内容。"
 #, python-brace-format
 msgid "{0} and {1} more"
 msgstr "{0} 及另外 {1} 项"
+
+#: src/activity_window.py src/widgets/agent_view.py
+msgid "Revert All…"
+msgstr "全部还原…"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
+msgstr "{0} 中的仓库有未提交的更改。Git 无法将它们与本次运行所做的更改区分开，而“还原”只恢复 Tureen 的文件工具所做的更改，不恢复命令或 git 所做的更改。"
+
+#: src/widgets/json_view.py src/widgets/tool_view.py
+msgid "Diff"
+msgstr "差异"
+
+#: src/widgets/timeline.py src/widgets/tool_view.py
+msgid "Output"
+msgstr "输出"
+
+#: src/widgets/timeline.py
+msgid "Output so far"
+msgstr "目前的输出"
+
+#: src/widgets/timeline.py
+msgid "Uncommitted Changes"
+msgstr "未提交的更改"
+
+#: src/widgets/tool_view.py
+msgid "Loading…"
+msgstr "正在加载…"
+
+#: src/widgets/tool_view.py
+msgid "It could not be read."
+msgstr "无法读取。"
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Diff"
+msgstr "打开完整差异"
+
+#: src/widgets/tool_view.py
+msgid "Stopped at its time limit."
+msgstr "在时间限制处停止。"
+
+#: src/widgets/tool_view.py
+msgid "Stopped before it finished: the call was cancelled."
+msgstr "完成前已停止：调用已取消。"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Exit code {0}"
+msgstr "退出码 {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Ended by signal {0}"
+msgstr "被信号 {0} 终止"
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, not contained."
+msgstr "在这台计算机上运行，未受隔离。"
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with the network on."
+msgstr "在开启网络的沙盒中运行。"
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with no network."
+msgstr "在无网络的沙盒中运行。"
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, outside the sandbox."
+msgstr "在这台计算机上、沙盒之外运行。"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "It took {0} second."
+msgid_plural "It took {0} seconds."
+msgstr[0] "用时 {0} 秒。"
+
+#: src/widgets/tool_view.py
+msgid "It took less than a second."
+msgstr "用时不到一秒。"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} process it started was still running as it ended, and may stay until it ends by itself."
+msgid_plural "{0} processes it started were still running as it ended, and may stay until they end by themselves."
+msgstr[0] "它启动的 {0} 个进程在它结束时仍在运行，可能会一直留到自行结束。"
+
+#: src/widgets/tool_view.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Operation: git {0}"
+msgstr "操作：git {0}"
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Output"
+msgstr "打开完整输出"
+
+#: src/widgets/agent_view.py
+msgid "Revert…"
+msgstr "还原…"
+
+#: src/widgets/agent_view.py
+msgid "Reverted"
+msgstr "已还原"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0}: {1} …"
+msgstr "{0}：{1} …"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for every command that starts with {0}."
+msgstr "为每个以 {0} 开头的命令写入一条规则。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Folder: {0}"
+msgstr "文件夹：{0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Time limit: {0} second"
+msgid_plural "Time limit: {0} seconds"
+msgstr[0] "时间限制：{0} 秒"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{added}, {removed}"
+msgstr "{added}，{removed}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line added"
+msgid_plural "{0} lines added"
+msgstr[0] "添加 {0} 行"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line removed"
+msgid_plural "{0} lines removed"
+msgstr[0] "删除 {0} 行"
+
+#: src/widgets/approval_card.py
+msgid "It is outside the folders this run may use."
+msgstr "它在本次运行可用的文件夹之外。"
+
+#: src/widgets/approval_card.py
+msgid "It is in a protected place: a .git folder or one of Tureen’s own folders."
+msgstr "它在受保护的位置：.git 文件夹或 Tureen 自己的文件夹之一。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The edit would fail: {0}"
+msgstr "编辑将会失败：{0}"
+
+#: src/widgets/approval_card.py
+msgid "A new file."
+msgstr "新文件。"
+
+#: src/widgets/approval_card.py
+msgid "What the file holds now is not text: it would be replaced whole."
+msgstr "文件现在的内容不是文本：将被整体替换。"
+
+#: src/widgets/approval_card.py
+msgid "No line of it is shown: its name matches a pattern of files that hold secrets."
+msgstr "不显示任何行：其名称匹配保存机密的文件模式。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} more line is not shown."
+msgid_plural "{0} more lines are not shown."
+msgstr[0] "还有 {0} 行未显示。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Paths: {0}"
+msgstr "路径：{0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "New branch: {0}"
+msgstr "新分支：{0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Branch: {0}"
+msgstr "分支：{0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Stash: {0}"
+msgstr "Stash：{0}"
+
+#: src/widgets/approval_card.py
+msgid "Only what is staged changes: the files themselves are left as they are."
+msgstr "只更改暂存的内容：文件本身保持不变。"
+
+#: src/widgets/approval_card.py
+msgid "Message"
+msgstr "消息"
+
+#: src/widgets/reverting.py
+msgid "Reverted: the file is as it was before this change."
+msgstr "已还原：文件恢复为此更改之前的样子。"
+
+#: src/widgets/reverting.py
+msgid "Not reverted again: it was reverted already."
+msgstr "未再次还原：它已经还原过。"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: what the file held before was not kept."
+msgstr "未还原：文件之前的内容没有保留。"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file is in a protected place."
+msgstr "未还原：文件位于受保护的位置。"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: its path now goes through a link."
+msgstr "未还原：它的路径现在经过一个链接。"
+
+#: src/widgets/reverting.py
+msgid "Not removed: the run made this file, and it has changed since, so it was kept."
+msgstr "未删除：此文件由本次运行创建，之后又有更改，因此保留。"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file could not be written."
+msgstr "未还原：无法写入文件。"
+
+#: src/widgets/reverting.py
+msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
+msgstr "“还原”无法恢复命令所做的更改（这些不被跟踪），也无法恢复 git 所做的更改；文件工具创建的文件夹会保留。"
+
+#: src/widgets/reverting.py
+msgid "This change was reverted."
+msgstr "此更改已还原。"
+
+#: src/widgets/reverting.py
+msgid "This change cannot be reverted."
+msgstr "此更改无法还原。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this change."
+msgstr "{0} 将恢复为此更改之前的样子。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} later change of this file in the run is put back with it."
+msgid_plural "{0} later changes of this file in the run are put back with it."
+msgstr[0] "本次运行中此文件之后的 {0} 处更改也会一并还原。"
+
+#: src/widgets/reverting.py
+msgid "Revert This Change?"
+msgstr "还原此更改？"
+
+#: src/widgets/reverting.py
+msgid "Revert"
+msgstr "还原"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} file is affected."
+msgid_plural "{0} files are affected."
+msgstr[0] "影响 {0} 个文件。"
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Run?"
+msgstr "还原本次运行的所有更改？"
+
+#: src/widgets/reverting.py
+msgid "Revert All"
+msgstr "全部还原"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "Not reverted: {0}"
+msgstr "未还原：{0}"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file changed after the run changed it."
+msgstr "未还原：运行更改文件之后，文件又有了更改。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "This file changed after the run changed it: {0}. Revert Anyway puts it back and loses what changed since."
+msgid_plural "These files changed after the run changed them: {0}. Revert Anyway puts them back and loses what changed since."
+msgstr[0] "以下文件在运行更改之后又有了更改：{0}。“仍然还原”会将其恢复，并丢失之后的更改。"
+
+#: src/widgets/reverting.py
+msgid "Files Changed Since"
+msgstr "之后更改的文件"
+
+#: src/widgets/reverting.py
+msgid "Revert Anyway"
+msgstr "仍然还原"
+
+#: src/widgets/approval_card.py
+msgid "Text to Replace"
+msgstr "要替换的文本"
+
+#: src/widgets/approval_card.py
+msgid "Replacement"
+msgstr "替换为"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The new content is {0} byte."
+msgid_plural "The new content is {0} bytes."
+msgstr[0] "新内容为 {0} 字节。"
+
+#: src/widgets/approval_card.py
+msgid "New Content"
+msgstr "新内容"
+
+#: src/widgets/approval_card.py
+msgid "Nor is what the call asks shown: its old text quotes the file, and its new text would be written to it."
+msgstr "调用所要求的内容也不显示：其旧文本引用了该文件，而其新文本将被写入该文件。"
+
+#: src/widgets/approval_card.py
+msgid "The file is too large to show the change line by line: what the call asks is shown instead."
+msgstr "文件太大，无法逐行显示更改：改为显示调用所要求的内容。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line"
+msgid_plural "{0} lines"
+msgstr[0] "{0} 行"
+
+#: src/widgets/approval_card.py
+msgid "A rule would cover every command that starts with:"
+msgstr "规则将涵盖以下列内容开头的每条命令："
+
+#: src/widgets/reverting.py
+msgid "It is taking long; the list will show what was put back."
+msgstr "耗时较长；列表将显示已恢复的内容。"
+
+#: src/widgets/reverting.py
+msgid "A change can be reverted once no run of this session is working or waiting for an answer."
+msgstr "当此会话中没有正在工作或等待回答的运行时，才能撤销更改。"
+
+#: src/widgets/reverting.py
+msgid "A revert is under way."
+msgstr "正在撤销。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”, started {1}."
+msgstr "运行“{0}”，开始于 {1}。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”."
+msgstr "运行“{0}”。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run started {0}."
+msgstr "开始于 {0} 的运行。"
+
+#: src/widgets/reverting.py
+msgid "The newest run of this session."
+msgstr "此会话最新的运行。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change it made is put back."
+msgid_plural "{0} changes it made are put back, the last first."
+msgstr[0] "将撤销其所做的 {0} 项更改，从最后一项开始。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change cannot be put back: what its file held before was not kept, the file is in a protected place or behind a link, or the run made the file and it has changed since."
+msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
+msgstr[0] "{0} 项更改无法撤销：其文件之前的内容未被保留、文件位于受保护的位置或链接之后，或者该文件由运行创建且之后又被更改。"

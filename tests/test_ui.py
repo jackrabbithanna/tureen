@@ -69,6 +69,13 @@ class UITests(unittest.TestCase):
             if isinstance(tab, ChatTab) and not tab.closing:
                 tab.close_session(lambda: None)  # its timeline stops following
         pump_until(lambda: store_reads.settled(self.storage))
+        # A window's link reloads its lists a moment after a notice (`window_link.NOTICE_MS`), on the services: closed
+        # before the engine and the services stop, as the window closes it as it quits, so no reload is left to run
+        # in a later test against services shut down.
+        for window in self.windows:
+            link = getattr(window, 'link', None)
+            if link is not None:
+                link.close()
         self.runtime.stop()
         for window in self.windows:
             window.destroy()

@@ -53,6 +53,8 @@ from .chat_input import ChatInput
 from .chat_view import ChatReplyRow, ChatUserRow, find_sent
 from .decision_answers import CARDS, answer_card
 from .model_target import TargetPicker
+from . import reverting
+from .reverting import FILE_TOOLS, Reverting
 from .session_guards import GuardPanel
 from .tool_switches import ToolSwitches
 from .tool_view import figures, text_result, tool_renderers
@@ -168,7 +170,9 @@ class AgentStepRow(tl.StepRow):
 
 class AgentToolRow(tl.ToolRow):
     """A call: its tool's title and state, the role, host and model it used, its arguments collapsed, its result,
-    and, for a call that asked a model, a button that opens what it asked in a tab of its own."""
+    and, for a call that asked a model, a button that opens what it asked in a tab of its own. A file tool's call that
+    changed a file (`file`, `reverting.Reverting.step`) has Revert, pressable as that says, says when its change was
+    reverted, and how the last revert went for its file."""
 
     def __init__(self, timeline):
         super().__init__(timeline)
@@ -177,6 +181,16 @@ class AgentToolRow(tl.ToolRow):
         self.open_button = Gtk.Button(halign=Gtk.Align.START, visible=False)
         self.open_button.connect('clicked', lambda *args: self._open())
         self.card.append(self.open_button)
+        self.revert_button = Gtk.Button(label=_('Revert…'), halign=Gtk.Align.START, visible=False)
+        self.revert_button.connect('clicked', lambda *args: self._revert())
+        self.card.append(self.revert_button)
+        self.reverted = tl._label(css_classes=['dim-label'], visible=False)
+        self.card.append(self.reverted)
+
+    def _revert(self):
+        found = self.said().get('revert') if self.row is not None else None
+        if found is not None:
+            found()
 
     def _open(self):
         found = self.said().get('open') if self.row is not None else None
@@ -201,6 +215,16 @@ class AgentToolRow(tl.ToolRow):
         self.open_button.set_visible(found is not None)
         if found is not None:
             self.open_button.set_label(found[0])
+        changed = said.get('file')
+        self.revert_button.set_visible(changed is not None and not changed['reverted'])
+        if changed is not None:
+            self.revert_button.set_sensitive(changed['can'])
+            self.revert_button.set_tooltip_text(changed['why'])
+            if changed['reverted']:
+                self.state.set_text(_('Reverted'))
+        outcome = changed.get('outcome') if changed is not None else None
+        self.reverted.set_text(outcome or '')
+        self.reverted.set_visible(bool(outcome))
         self.footnote(said.get('note'))
 
 
@@ -286,6 +310,35 @@ class AgentRows:
         self.answers: Optional[Answering] = None
         # The replies drawn as nothing (`_quiet`), by row id: one once quiet stays left out.
         self.quiet: set = set()
+        # A command's output as it came, left out once its call has its result (`_output_done`), by row id.
+        self.outputs: set = set()
+        # Putting back what the file tools changed; `changes_read()` the owner's, called once the list is read again.
+        self.reverting = Reverting(engine, self.call, self._session_id, self._reverting_changed,
+                                   lambda: self.timeline)
+        self.changes_read: Optional[Callable[[], None]] = None
+
+    def call(self, call, then=None) -> None:
+        """An engine call on a worker; `then(result, error)` on the main loop after it."""
+        def work():
+            result = error = None
+            try:
+                result = call()
+            except Exception as exc:
+                error = exc
+            if then is not None:
+                GLib.idle_add(lambda: then(result, error) and False)
+        if not self.submit(work) and then is not None:
+            then(None, RuntimeError(_('Error occurred.')))
+
+    def _session_id(self):
+        session = self.timeline.session if self.timeline is not None else None
+        return session.session_id if session is not None else None
+
+    def _reverting_changed(self) -> None:
+        if self.timeline is not None:
+            self.timeline.relabel()
+        if self.changes_read is not None:
+            self.changes_read()
 
     def make_timeline(self, **kwargs) -> tl.Timeline:
         """The timeline these rows are drawn on, with the tools' renderers (`decide` as the decision tab draws it)."""
@@ -303,7 +356,23 @@ class AgentRows:
         session = self.timeline.session if self.timeline is not None else None
         return session.runs.get(row.task_id) if session is not None else None
 
+    def _output_done(self, row) -> bool:
+        """Whether a row is a command's output as it came whose call has its result now, which shows the output, or
+        whose run has ended (a stopped run's call that never got one)."""
+        if row.kind != tl.NOTE or tl.progress_output(row.fields) is None:
+            return False
+        reader = self.reader_of(row)
+        if reader is None:
+            return False
+        if reverting.ended(reader):
+            return True
+        call_id = (row.fields.get('content') or {}).get('toolCallId')
+        item = reader.item(f'{row.task_id}/{rd.TOOL_CALL}:{call_id}') if call_id else None
+        return item is not None and item.fields.get('state') == rd.CALL_ANSWERED
+
     def hidden(self, row) -> bool:
+        if row.kind == tl.NOTE:
+            return row.id in self.outputs or self._output_done(row)
         if row.kind == tl.STEP:
             # A turn the engine opened again in a later stretch (after a question was answered) is the same turn:
             # no second heading, its rows simply follow; after a summary it has its heading again.
@@ -317,10 +386,14 @@ class AgentRows:
         quiet = set()
         for reader in (session.runs.values() if session is not None else ()):
             quiet |= {item.id for item in _walk(reader.root) if item.kind == rd.MESSAGE and _quiet(item.fields)}
-        if not quiet <= self.quiet:
+        outputs = {row.id for row in (self.timeline.store if self.timeline is not None else ())
+                   if row.kind == tl.NOTE and row.id not in self.outputs and self._output_done(row)}
+        if not quiet <= self.quiet or outputs:
             self.quiet |= quiet
+            self.outputs |= outputs
             if self.timeline is not None:
                 self.timeline.refilter()
+        self.reverting.runs_changed(session.runs.values() if session is not None else ())
 
     def note_of(self, row):
         reader = self.reader_of(row)
@@ -347,6 +420,12 @@ class AgentRows:
         run = reader.root.fields
         said = {'title': tool['title'] if tool else name, 'line': ' · '.join(parts), 'note': self.note_of(row),
                 'working': run.get('state') in (rd.NEW, rd.WORKING) and not run.get('truncated')}
+        if name in FILE_TOOLS:
+            prefix = f'{row.task_id}/{rd.TOOL_CALL}:'
+            step = self.reverting.step(reader, row.id[len(prefix):] if row.id.startswith(prefix) else None)
+            if step is not None:
+                said['file'] = step
+                said['revert'] = lambda change=step['change']: self.reverting.revert(change)
         # Only a call that ended well asked something that reads: one refused or failed is not opened.
         opened = (self.opener(name, arguments, ours) if self.opener is not None and fields.get('ending') == ev.ENDED_OK
                   else None)
@@ -562,8 +641,12 @@ class AgentTab(Gtk.Box):
         self.save_run_button.connect('clicked', self.save_run)
         self.save_task_button = Gtk.Button(label=_('Save Task as Recipe…'), css_classes=['flat'])
         self.save_task_button.connect('clicked', self.save_task)
+        # The newest run's file changes put back, once asked (`reverting`); shown while it has some not put back.
+        self.revert_all_button = Gtk.Button(label=_('Revert All…'), css_classes=['flat'], visible=False)
+        self.revert_all_button.connect('clicked', lambda *args: self.rows.reverting.revert_all(self._newest()))
+        self.rows.changes_read = self._changed
         for button in (self.run_button, self.stop_button, self.discard_button, self.save_run_button,
-                       self.save_task_button):
+                       self.save_task_button, self.revert_all_button):
             buttons.append(button)
         self.editor.append(buttons)
         if recipe is not None:
@@ -1636,6 +1719,10 @@ class AgentTab(Gtk.Box):
         self.discard_button.set_sensitive(not sending)
         if self.recipe is None:
             self._savable(reader, status, sending)
+        can, left = self.rows.reverting.run_state(reader)
+        self.revert_all_button.set_visible(bool(left))
+        self.revert_all_button.set_sensitive(can and not sending)
+        self.revert_all_button.set_tooltip_text(self.rows.reverting.why_not())
         self.steer_box.set_visible(running and self._steers(reader))
         self.steer_box.set_sensitive(not self._stopping)
         self.controls.set_visible(running or status == 'paused')

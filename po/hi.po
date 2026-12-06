@@ -10003,3 +10003,392 @@ msgstr "इन पथों में स्टेज करने के लि
 #, python-brace-format
 msgid "{0} and {1} more"
 msgstr "{0} और {1} अन्य"
+
+#: src/activity_window.py src/widgets/agent_view.py
+msgid "Revert All…"
+msgstr "सब वापस लाएँ…"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
+msgstr "{0} की रिपॉज़िटरी में बिना कमिट किए बदलाव हैं। Git उन्हें इस रन के बदलावों से अलग नहीं कर सकता, और वापस लाएँ केवल वही लौटाता है जो Tureen के फ़ाइल टूल ने बदला, वह नहीं जो कमांड या git ने बदला।"
+
+#: src/widgets/json_view.py src/widgets/tool_view.py
+msgid "Diff"
+msgstr "अंतर"
+
+#: src/widgets/timeline.py src/widgets/tool_view.py
+msgid "Output"
+msgstr "आउटपुट"
+
+#: src/widgets/timeline.py
+msgid "Output so far"
+msgstr "अब तक का आउटपुट"
+
+#: src/widgets/timeline.py
+msgid "Uncommitted Changes"
+msgstr "बिना कमिट किए बदलाव"
+
+#: src/widgets/tool_view.py
+msgid "Loading…"
+msgstr "लोड हो रहा है…"
+
+#: src/widgets/tool_view.py
+msgid "It could not be read."
+msgstr "इसे पढ़ा नहीं जा सका।"
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Diff"
+msgstr "पूरा अंतर खोलें"
+
+#: src/widgets/tool_view.py
+msgid "Stopped at its time limit."
+msgstr "अपनी समय सीमा पर रोका गया।"
+
+#: src/widgets/tool_view.py
+msgid "Stopped before it finished: the call was cancelled."
+msgstr "पूरा होने से पहले रोका गया: कॉल रद्द कर दी गई।"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Exit code {0}"
+msgstr "निकास कोड {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Ended by signal {0}"
+msgstr "सिग्नल {0} से समाप्त हुआ"
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, not contained."
+msgstr "यह इस कंप्यूटर पर चला, बिना सीमित किए।"
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with the network on."
+msgstr "यह नेटवर्क चालू वाले सैंडबॉक्स में चला।"
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with no network."
+msgstr "यह बिना नेटवर्क वाले सैंडबॉक्स में चला।"
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, outside the sandbox."
+msgstr "यह इस कंप्यूटर पर, सैंडबॉक्स के बाहर चला।"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "It took {0} second."
+msgid_plural "It took {0} seconds."
+msgstr[0] "इसमें {0} सेकंड लगा।"
+msgstr[1] "इसमें {0} सेकंड लगे।"
+
+#: src/widgets/tool_view.py
+msgid "It took less than a second."
+msgstr "इसमें एक सेकंड से कम लगा।"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} process it started was still running as it ended, and may stay until it ends by itself."
+msgid_plural "{0} processes it started were still running as it ended, and may stay until they end by themselves."
+msgstr[0] "इसकी शुरू की गई {0} प्रक्रिया इसके समाप्त होने पर भी चल रही थी, और अपने आप समाप्त होने तक रह सकती है।"
+msgstr[1] "इसकी शुरू की गई {0} प्रक्रियाएँ इसके समाप्त होने पर भी चल रही थीं, और अपने आप समाप्त होने तक रह सकती हैं।"
+
+#: src/widgets/tool_view.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Operation: git {0}"
+msgstr "कार्य: git {0}"
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Output"
+msgstr "पूरा आउटपुट खोलें"
+
+#: src/widgets/agent_view.py
+msgid "Revert…"
+msgstr "वापस लाएँ…"
+
+#: src/widgets/agent_view.py
+msgid "Reverted"
+msgstr "वापस लाया गया"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0}: {1} …"
+msgstr "{0}: {1} …"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for every command that starts with {0}."
+msgstr "{0} से शुरू होने वाली हर कमांड के लिए नियम लिखता है।"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Folder: {0}"
+msgstr "फ़ोल्डर: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Time limit: {0} second"
+msgid_plural "Time limit: {0} seconds"
+msgstr[0] "समय सीमा: {0} सेकंड"
+msgstr[1] "समय सीमा: {0} सेकंड"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{added}, {removed}"
+msgstr "{added}, {removed}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line added"
+msgid_plural "{0} lines added"
+msgstr[0] "{0} पंक्ति जोड़ी गई"
+msgstr[1] "{0} पंक्तियाँ जोड़ी गईं"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line removed"
+msgid_plural "{0} lines removed"
+msgstr[0] "{0} पंक्ति हटाई गई"
+msgstr[1] "{0} पंक्तियाँ हटाई गईं"
+
+#: src/widgets/approval_card.py
+msgid "It is outside the folders this run may use."
+msgstr "यह उन फ़ोल्डरों के बाहर है जिनका यह रन उपयोग कर सकता है।"
+
+#: src/widgets/approval_card.py
+msgid "It is in a protected place: a .git folder or one of Tureen’s own folders."
+msgstr "यह एक सुरक्षित जगह पर है: एक .git फ़ोल्डर या Tureen के अपने फ़ोल्डरों में से एक।"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The edit would fail: {0}"
+msgstr "संपादन विफल होगा: {0}"
+
+#: src/widgets/approval_card.py
+msgid "A new file."
+msgstr "एक नई फ़ाइल।"
+
+#: src/widgets/approval_card.py
+msgid "What the file holds now is not text: it would be replaced whole."
+msgstr "फ़ाइल में अभी जो है वह टेक्स्ट नहीं है: इसे पूरा बदल दिया जाएगा।"
+
+#: src/widgets/approval_card.py
+msgid "No line of it is shown: its name matches a pattern of files that hold secrets."
+msgstr "इसकी कोई पंक्ति नहीं दिखाई जाती: इसका नाम रहस्य रखने वाली फ़ाइलों के पैटर्न से मेल खाता है।"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} more line is not shown."
+msgid_plural "{0} more lines are not shown."
+msgstr[0] "{0} और पंक्ति नहीं दिखाई गई।"
+msgstr[1] "{0} और पंक्तियाँ नहीं दिखाई गईं।"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Paths: {0}"
+msgstr "पथ: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "New branch: {0}"
+msgstr "नई ब्रांच: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Branch: {0}"
+msgstr "ब्रांच: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Stash: {0}"
+msgstr "Stash: {0}"
+
+#: src/widgets/approval_card.py
+msgid "Only what is staged changes: the files themselves are left as they are."
+msgstr "केवल स्टेज किया गया बदलता है: फ़ाइलें स्वयं जैसी हैं वैसी रहती हैं।"
+
+#: src/widgets/approval_card.py
+msgid "Message"
+msgstr "संदेश"
+
+#: src/widgets/reverting.py
+msgid "Reverted: the file is as it was before this change."
+msgstr "वापस लाया गया: फ़ाइल इस बदलाव से पहले जैसी है।"
+
+#: src/widgets/reverting.py
+msgid "Not reverted again: it was reverted already."
+msgstr "फिर से वापस नहीं लाया गया: यह पहले ही वापस लाया जा चुका था।"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: what the file held before was not kept."
+msgstr "वापस नहीं लाया गया: फ़ाइल में पहले जो था वह रखा नहीं गया था।"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file is in a protected place."
+msgstr "वापस नहीं लाया गया: फ़ाइल एक सुरक्षित जगह पर है।"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: its path now goes through a link."
+msgstr "वापस नहीं लाया गया: इसका पथ अब एक लिंक से होकर जाता है।"
+
+#: src/widgets/reverting.py
+msgid "Not removed: the run made this file, and it has changed since, so it was kept."
+msgstr "हटाया नहीं गया: रन ने यह फ़ाइल बनाई थी, और तब से यह बदल गई है, इसलिए इसे रखा गया।"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file could not be written."
+msgstr "वापस नहीं लाया गया: फ़ाइल लिखी नहीं जा सकी।"
+
+#: src/widgets/reverting.py
+msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
+msgstr "वापस लाएँ वह नहीं लौटा सकता जो कमांड ने बदला, जिसका हिसाब नहीं रखा जाता, न ही वह जो git ने बदला; फ़ाइल टूल के बनाए फ़ोल्डर बने रहते हैं।"
+
+#: src/widgets/reverting.py
+msgid "This change was reverted."
+msgstr "यह बदलाव वापस लाया गया।"
+
+#: src/widgets/reverting.py
+msgid "This change cannot be reverted."
+msgstr "यह बदलाव वापस नहीं लाया जा सकता।"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this change."
+msgstr "{0} को इस बदलाव से पहले जैसा कर दिया जाता है।"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} later change of this file in the run is put back with it."
+msgid_plural "{0} later changes of this file in the run are put back with it."
+msgstr[0] "रन में इस फ़ाइल का {0} बाद का बदलाव भी इसके साथ वापस लाया जाता है।"
+msgstr[1] "रन में इस फ़ाइल के {0} बाद के बदलाव भी इसके साथ वापस लाए जाते हैं।"
+
+#: src/widgets/reverting.py
+msgid "Revert This Change?"
+msgstr "यह बदलाव वापस लाएँ?"
+
+#: src/widgets/reverting.py
+msgid "Revert"
+msgstr "वापस लाएँ"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} file is affected."
+msgid_plural "{0} files are affected."
+msgstr[0] "{0} फ़ाइल प्रभावित है।"
+msgstr[1] "{0} फ़ाइलें प्रभावित हैं।"
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Run?"
+msgstr "इस रन के सभी बदलाव वापस लाएँ?"
+
+#: src/widgets/reverting.py
+msgid "Revert All"
+msgstr "सब वापस लाएँ"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "Not reverted: {0}"
+msgstr "वापस नहीं लाया गया: {0}"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file changed after the run changed it."
+msgstr "वापस नहीं लाया गया: रन के बदलने के बाद फ़ाइल बदल गई।"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "This file changed after the run changed it: {0}. Revert Anyway puts it back and loses what changed since."
+msgid_plural "These files changed after the run changed them: {0}. Revert Anyway puts them back and loses what changed since."
+msgstr[0] "रन के बदलने के बाद यह फ़ाइल बदल गई: {0}। फिर भी वापस लाएँ इसे लौटाता है और तब से हुए बदलाव खो जाते हैं।"
+msgstr[1] "रन के बदलने के बाद ये फ़ाइलें बदल गईं: {0}। फिर भी वापस लाएँ इन्हें लौटाता है और तब से हुए बदलाव खो जाते हैं।"
+
+#: src/widgets/reverting.py
+msgid "Files Changed Since"
+msgstr "तब से बदली फ़ाइलें"
+
+#: src/widgets/reverting.py
+msgid "Revert Anyway"
+msgstr "फिर भी वापस लाएँ"
+
+#: src/widgets/approval_card.py
+msgid "Text to Replace"
+msgstr "बदला जाने वाला पाठ"
+
+#: src/widgets/approval_card.py
+msgid "Replacement"
+msgstr "प्रतिस्थापन"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The new content is {0} byte."
+msgid_plural "The new content is {0} bytes."
+msgstr[0] "नई सामग्री {0} बाइट है।"
+msgstr[1] "नई सामग्री {0} बाइट है।"
+
+#: src/widgets/approval_card.py
+msgid "New Content"
+msgstr "नई सामग्री"
+
+#: src/widgets/approval_card.py
+msgid "Nor is what the call asks shown: its old text quotes the file, and its new text would be written to it."
+msgstr "कॉल जो माँगती है वह भी नहीं दिखाया जाता: उसका पुराना पाठ फ़ाइल को उद्धृत करता है, और उसका नया पाठ उसमें लिखा जाएगा।"
+
+#: src/widgets/approval_card.py
+msgid "The file is too large to show the change line by line: what the call asks is shown instead."
+msgstr "फ़ाइल इतनी बड़ी है कि बदलाव पंक्ति-दर-पंक्ति नहीं दिखाया जा सकता: इसके बजाय कॉल जो माँगती है वह दिखाया गया है।"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line"
+msgid_plural "{0} lines"
+msgstr[0] "{0} पंक्ति"
+msgstr[1] "{0} पंक्तियाँ"
+
+#: src/widgets/approval_card.py
+msgid "A rule would cover every command that starts with:"
+msgstr "एक नियम हर उस कमांड पर लागू होगा जो इससे शुरू होती है:"
+
+#: src/widgets/reverting.py
+msgid "It is taking long; the list will show what was put back."
+msgstr "इसमें देर लग रही है; सूची दिखाएगी कि क्या वापस रखा गया।"
+
+#: src/widgets/reverting.py
+msgid "A change can be reverted once no run of this session is working or waiting for an answer."
+msgstr "कोई बदलाव तब वापस किया जा सकता है जब इस सत्र का कोई भी रन काम न कर रहा हो या उत्तर की प्रतीक्षा न कर रहा हो।"
+
+#: src/widgets/reverting.py
+msgid "A revert is under way."
+msgstr "एक वापसी चल रही है।"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”, started {1}."
+msgstr "रन “{0}”, {1} को शुरू हुआ।"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”."
+msgstr "रन “{0}”।"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run started {0}."
+msgstr "{0} को शुरू हुआ रन।"
+
+#: src/widgets/reverting.py
+msgid "The newest run of this session."
+msgstr "इस सत्र का सबसे नया रन।"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change it made is put back."
+msgid_plural "{0} changes it made are put back, the last first."
+msgstr[0] "इसके द्वारा किया गया {0} बदलाव वापस रखा जाता है।"
+msgstr[1] "इसके द्वारा किए गए {0} बदलाव वापस रखे जाते हैं, सबसे आख़िरी पहले।"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change cannot be put back: what its file held before was not kept, the file is in a protected place or behind a link, or the run made the file and it has changed since."
+msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
+msgstr[0] "{0} बदलाव वापस नहीं रखा जा सकता: उसकी फ़ाइल में पहले जो था वह रखा नहीं गया, फ़ाइल किसी संरक्षित स्थान पर या किसी लिंक के पीछे है, या रन ने फ़ाइल बनाई और तब से वह बदल गई है।"
+msgstr[1] "{0} बदलाव वापस नहीं रखे जा सकते: उनकी फ़ाइलों में पहले जो था वह रखा नहीं गया, फ़ाइलें किसी संरक्षित स्थान पर या किसी लिंक के पीछे हैं, या रन ने उन्हें बनाया और तब से वे बदल गई हैं।"

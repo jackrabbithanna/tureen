@@ -60,17 +60,21 @@ class ChangeCalls(own.Part):
 
     def revert_changes(self, params: Any) -> dict:
         """`changes/revert`: put back one change (`id`), or every change of a run not yet put back (`runId`), the last
-        first; with `force`, a file changed since too. The files are put back on this thread, under each one's lock,
-        and only what the store keeps of it on the writer (`FileChangeDatabase.revert`)."""
+        first; with `force`, a file changed since too; with `forced`, the files of those changes alone. The files are
+        put back on this thread, under each one's lock, and only what the store keeps of it on the writer
+        (`FileChangeDatabase.revert`)."""
         params = own.params('changes/revert', self._in(params))
         store, own_paths, force = self.change_store, self._own_paths(), params.get('force') is True
+        forced = [int(each) for each in params.get('forced') or () if each.isascii() and each.isdigit()]
         if 'id' in params:
             change_id = _id(params['id'])
             try:
-                answer = store.revert(change_id=change_id, force=force, own=own_paths, submit=self.write)
+                answer = store.revert(change_id=change_id, force=force, own=own_paths, submit=self.write,
+                                      forced=forced)
             except KeyError:
                 raise invalid(_('There is no such change.'), ('id',)) from None
         else:
-            answer = store.revert(run_id=params['runId'], force=force, own=own_paths, submit=self.write)
+            answer = store.revert(run_id=params['runId'], force=force, own=own_paths, submit=self.write,
+                                  forced=forced)
         return self._out(answer)
 

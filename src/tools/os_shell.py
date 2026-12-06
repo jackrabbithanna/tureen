@@ -23,7 +23,7 @@ resolves inside and changes nothing. A line the parser does not take apart (a re
 let through unasked by the list or a rule, so nothing is looked for in it.
 
 **The question** says where the command would run (`preview`: the fact `where`, in English as the record keeps it, and
-the words a person reads), and for one not contained that it may not be fully stoppable (decision 3); for one asked
+the words a person reads) and its time limit (`seconds`, `runner.limit`, as the run would give it), and for one not contained that it may not be fully stoppable (decision 3); for one asked
 every time, the word that made it so, and for a file that holds secrets the model and host what it prints goes to.
 
 **The result** is the runner's (`Ran.words`): how it ended, where it ran, for how long, and the end of its output,
@@ -58,7 +58,7 @@ from ..settings_registry import HIDE_HOME
 from . import commands, contain, paths, runner
 from . import git as git_tool
 from . import os as reading
-from .types import EXECUTE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult
+from .types import EXECUTE, SENT, WHERE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult, note
 
 log = logging.getLogger(__name__)
 
@@ -207,8 +207,8 @@ class Shell(Tool):
             return None
         if risk.contained:
             where = contain.NETWORK if risk.network else contain.NO_NETWORK
-            words = [_('It would run in a sandbox with the network on.') + ' ' + contain.local_services()
-                     if risk.network else _('It would run in a sandbox with no network.')]
+            words: list = [_('It would run in a sandbox with the network on.') + ' ' + contain.local_services()
+                           if risk.network else note(WHERE, _('It would run in a sandbox with no network.'))]
         else:
             where = runner.PLAIN.where
             words = [_('It would run on this computer, not contained: it can do whatever you can, and if it is '
@@ -226,11 +226,12 @@ class Shell(Tool):
                 elif why == SECRET:
                     words.append(_('{0} matches a pattern of files that hold secrets.').format(shown))
                     if ctx.caller is not None:
-                        words.append(_('What it holds will be sent to {0} on {1}.').format(
-                            clean(ctx.caller.model), clean(self._host_name(ctx.caller.host_id))))
+                        words.append(note(SENT, _('What it holds will be sent to {0} on {1}.').format(
+                            clean(ctx.caller.model), clean(self._host_name(ctx.caller.host_id)))))
                 else:
                     words.append(_('It names {0}, which Tureen cannot check.').format(shown))
-        return Preview({'where': where, 'stoppable': risk.contained}, tuple(words))
+        return Preview({'where': where, 'stoppable': risk.contained,
+                        'seconds': runner.limit(ctx.settings, args.get('timeout'))}, tuple(words))
 
     def _host_name(self, host_id: str) -> str:
         try:
@@ -347,8 +348,8 @@ def _result(ran: runner.Ran, contained: bool, network: bool, found: Optional[lis
     if found:
         words += ('\nAfter the command, Tureen found in the repository what could make git run a program: '
                   + ' '.join(found) + ' The git tool does not work in that folder until the user has looked at it.')
-    for note in notes:
-        words += '\n' + note
+    for line in notes:
+        words += '\n' + line
     facts = {'where': ran.where, 'contained': contained, 'network': network, 'exitCode': ran.code,
              'signal': ran.signal, 'timedOut': ran.timed_out, 'cancelled': ran.cancelled, 'stoppable': contained,
              'left': list(ran.left), 'seconds': round(ran.seconds, 3), 'outputBytes': ran.size,

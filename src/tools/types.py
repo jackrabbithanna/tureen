@@ -129,9 +129,28 @@ class RoleUnbound(ToolError):
 class Preview:
     """What a question about a call shows beyond the call's facts (`Tool.preview`): `facts` added to the question's
     metadata as they are (a file tool's change under `change`), and `words`, sentences put after its message, shown to
-    a person and so translated."""
+    a person and so translated. A sentence is a warning (`WARNING`) unless it is given with its kind (`note`)."""
     facts: dict
     words: tuple = ()
+
+
+# The kinds of a sentence after a question (`Preview.words`, the executor's `notes`, step 7, WP-182): where a call
+# would run when nothing about that needs care (`WHERE`), a warning, the sentence that says what is sent to which model
+# on which host (`SENT`, a warning on every card), and a plain fact (`INFO`).
+WHERE, WARNING, SENT, INFO = 'where', 'warning', 'sent', 'info'
+NOTE_KINDS = (WHERE, WARNING, SENT, INFO)
+
+
+def note(kind: str, text: str) -> tuple:
+    """A sentence of `Preview.words` with its kind."""
+    assert kind in NOTE_KINDS, kind
+    return (kind, text)
+
+
+def notes(words) -> list:
+    """`Preview.words` as the executor keeps them in `notes`: [{kind, text}], a bare sentence a warning."""
+    return [{'kind': word[0], 'text': word[1]} if isinstance(word, tuple) else {'kind': WARNING, 'text': word}
+            for word in words]
 
 
 @dataclass(frozen=True)

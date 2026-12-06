@@ -9850,3 +9850,392 @@ msgstr ""
 #, python-brace-format
 msgid "{0} and {1} more"
 msgstr ""
+
+#: src/activity_window.py src/widgets/agent_view.py
+msgid "Revert All…"
+msgstr ""
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
+msgstr ""
+
+#: src/widgets/json_view.py src/widgets/tool_view.py
+msgid "Diff"
+msgstr ""
+
+#: src/widgets/timeline.py src/widgets/tool_view.py
+msgid "Output"
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Output so far"
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Uncommitted Changes"
+msgstr ""
+
+#: src/widgets/tool_view.py
+msgid "Loading…"
+msgstr ""
+
+#: src/widgets/tool_view.py
+msgid "It could not be read."
+msgstr ""
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Diff"
+msgstr ""
+
+#: src/widgets/tool_view.py
+msgid "Stopped at its time limit."
+msgstr ""
+
+#: src/widgets/tool_view.py
+msgid "Stopped before it finished: the call was cancelled."
+msgstr ""
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Exit code {0}"
+msgstr ""
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Ended by signal {0}"
+msgstr ""
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, not contained."
+msgstr ""
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with the network on."
+msgstr ""
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with no network."
+msgstr ""
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, outside the sandbox."
+msgstr ""
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "It took {0} second."
+msgid_plural "It took {0} seconds."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/tool_view.py
+msgid "It took less than a second."
+msgstr ""
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} process it started was still running as it ended, and may stay until it ends by itself."
+msgid_plural "{0} processes it started were still running as it ended, and may stay until they end by themselves."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/tool_view.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Operation: git {0}"
+msgstr ""
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Output"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Revert…"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Reverted"
+msgstr ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0}: {1} …"
+msgstr ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for every command that starts with {0}."
+msgstr ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Folder: {0}"
+msgstr ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Time limit: {0} second"
+msgid_plural "Time limit: {0} seconds"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{added}, {removed}"
+msgstr ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line added"
+msgid_plural "{0} lines added"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line removed"
+msgid_plural "{0} lines removed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/approval_card.py
+msgid "It is outside the folders this run may use."
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "It is in a protected place: a .git folder or one of Tureen’s own folders."
+msgstr ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The edit would fail: {0}"
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "A new file."
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "What the file holds now is not text: it would be replaced whole."
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "No line of it is shown: its name matches a pattern of files that hold secrets."
+msgstr ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} more line is not shown."
+msgid_plural "{0} more lines are not shown."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Paths: {0}"
+msgstr ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "New branch: {0}"
+msgstr ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Branch: {0}"
+msgstr ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Stash: {0}"
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "Only what is staged changes: the files themselves are left as they are."
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "Message"
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "Reverted: the file is as it was before this change."
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "Not reverted again: it was reverted already."
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "Not reverted: what the file held before was not kept."
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file is in a protected place."
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "Not reverted: its path now goes through a link."
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "Not removed: the run made this file, and it has changed since, so it was kept."
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file could not be written."
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "This change was reverted."
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "This change cannot be reverted."
+msgstr ""
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this change."
+msgstr ""
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} later change of this file in the run is put back with it."
+msgid_plural "{0} later changes of this file in the run are put back with it."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/reverting.py
+msgid "Revert This Change?"
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "Revert"
+msgstr ""
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} file is affected."
+msgid_plural "{0} files are affected."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Run?"
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "Revert All"
+msgstr ""
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "Not reverted: {0}"
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file changed after the run changed it."
+msgstr ""
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "This file changed after the run changed it: {0}. Revert Anyway puts it back and loses what changed since."
+msgid_plural "These files changed after the run changed them: {0}. Revert Anyway puts them back and loses what changed since."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/reverting.py
+msgid "Files Changed Since"
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "Revert Anyway"
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "Text to Replace"
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "Replacement"
+msgstr ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The new content is {0} byte."
+msgid_plural "The new content is {0} bytes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/approval_card.py
+msgid "New Content"
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "Nor is what the call asks shown: its old text quotes the file, and its new text would be written to it."
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "The file is too large to show the change line by line: what the call asks is shown instead."
+msgstr ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line"
+msgid_plural "{0} lines"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/approval_card.py
+msgid "A rule would cover every command that starts with:"
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "It is taking long; the list will show what was put back."
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "A change can be reverted once no run of this session is working or waiting for an answer."
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "A revert is under way."
+msgstr ""
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”, started {1}."
+msgstr ""
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”."
+msgstr ""
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run started {0}."
+msgstr ""
+
+#: src/widgets/reverting.py
+msgid "The newest run of this session."
+msgstr ""
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change it made is put back."
+msgid_plural "{0} changes it made are put back, the last first."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change cannot be put back: what its file held before was not kept, the file is in a protected place or behind a link, or the run made the file and it has changed since."
+msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
+msgstr[0] ""
+msgstr[1] ""

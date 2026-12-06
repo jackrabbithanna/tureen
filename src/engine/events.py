@@ -49,6 +49,10 @@ SUMMARY = TUREEN + ':summary'
 # edits that did not match (`agent.blocks`, step 7, WP-181): its `value` names the model, its host, the form the run
 # uses and the one suggested, and holds the words a person reads (`text`).
 EDIT_FORMAT = TUREEN + ':editFormat'
+# The name of the `CUSTOM` event by which a run with the OS tools warns, once, as it starts, that the repository of its
+# working folder has uncommitted changes (C10, step 7, WP-182): its `value` names the `folder` and holds the words a
+# person reads (`text`). It never goes to the model.
+UNCOMMITTED = TUREEN + ':uncommitted'
 RESOLVED, CANCELLED = 'resolved', 'cancelled'
 ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS = 'allow_once', 'allow_always', 'reject_once', 'reject_always'
 OPTION_KINDS = (ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)

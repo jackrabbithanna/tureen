@@ -10059,3 +10059,405 @@ msgstr "У цих шляхах нічого додавати до індексу
 #, python-brace-format
 msgid "{0} and {1} more"
 msgstr "{0} і ще {1}"
+
+#: src/activity_window.py src/widgets/agent_view.py
+msgid "Revert All…"
+msgstr "Скасувати все…"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
+msgstr "Репозиторій у {0} має незафіксовані зміни. Git не може відрізнити їх від змін цього запуску, а Скасування повертає лише те, що змінили файлові інструменти Tureen, а не те, що змінили команди чи git."
+
+#: src/widgets/json_view.py src/widgets/tool_view.py
+msgid "Diff"
+msgstr "Відмінності"
+
+#: src/widgets/timeline.py src/widgets/tool_view.py
+msgid "Output"
+msgstr "Вивід"
+
+#: src/widgets/timeline.py
+msgid "Output so far"
+msgstr "Вивід дотепер"
+
+#: src/widgets/timeline.py
+msgid "Uncommitted Changes"
+msgstr "Незафіксовані зміни"
+
+#: src/widgets/tool_view.py
+msgid "Loading…"
+msgstr "Завантаження…"
+
+#: src/widgets/tool_view.py
+msgid "It could not be read."
+msgstr "Не вдалося прочитати."
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Diff"
+msgstr "Відкрити всі відмінності"
+
+#: src/widgets/tool_view.py
+msgid "Stopped at its time limit."
+msgstr "Зупинено на межі часу."
+
+#: src/widgets/tool_view.py
+msgid "Stopped before it finished: the call was cancelled."
+msgstr "Зупинено до завершення: виклик скасовано."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Exit code {0}"
+msgstr "Код виходу {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Ended by signal {0}"
+msgstr "Завершено сигналом {0}"
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, not contained."
+msgstr "Виконано на цьому комп’ютері, без ізоляції."
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with the network on."
+msgstr "Виконано в пісочниці з увімкненою мережею."
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with no network."
+msgstr "Виконано в пісочниці без мережі."
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, outside the sandbox."
+msgstr "Виконано на цьому комп’ютері, поза пісочницею."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "It took {0} second."
+msgid_plural "It took {0} seconds."
+msgstr[0] "Тривало {0} секунду."
+msgstr[1] "Тривало {0} секунди."
+msgstr[2] "Тривало {0} секунд."
+
+#: src/widgets/tool_view.py
+msgid "It took less than a second."
+msgstr "Тривало менше секунди."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} process it started was still running as it ended, and may stay until it ends by itself."
+msgid_plural "{0} processes it started were still running as it ended, and may stay until they end by themselves."
+msgstr[0] "{0} процес, який він запустив, ще працював, коли він завершився, і може залишатися, доки не завершиться сам."
+msgstr[1] "{0} процеси, які він запустив, ще працювали, коли він завершився, і можуть залишатися, доки не завершаться самі."
+msgstr[2] "{0} процесів, які він запустив, ще працювали, коли він завершився, і можуть залишатися, доки не завершаться самі."
+
+#: src/widgets/tool_view.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Operation: git {0}"
+msgstr "Операція: git {0}"
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Output"
+msgstr "Відкрити весь вивід"
+
+#: src/widgets/agent_view.py
+msgid "Revert…"
+msgstr "Скасувати…"
+
+#: src/widgets/agent_view.py
+msgid "Reverted"
+msgstr "Скасовано"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0}: {1} …"
+msgstr "{0}: {1} …"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for every command that starts with {0}."
+msgstr "Записує правило для кожної команди, що починається з {0}."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Folder: {0}"
+msgstr "Тека: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Time limit: {0} second"
+msgid_plural "Time limit: {0} seconds"
+msgstr[0] "Межа часу: {0} секунда"
+msgstr[1] "Межа часу: {0} секунди"
+msgstr[2] "Межа часу: {0} секунд"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{added}, {removed}"
+msgstr "{added}, {removed}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line added"
+msgid_plural "{0} lines added"
+msgstr[0] "{0} рядок додано"
+msgstr[1] "{0} рядки додано"
+msgstr[2] "{0} рядків додано"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line removed"
+msgid_plural "{0} lines removed"
+msgstr[0] "{0} рядок вилучено"
+msgstr[1] "{0} рядки вилучено"
+msgstr[2] "{0} рядків вилучено"
+
+#: src/widgets/approval_card.py
+msgid "It is outside the folders this run may use."
+msgstr "Він поза теками, якими може користуватися цей запуск."
+
+#: src/widgets/approval_card.py
+msgid "It is in a protected place: a .git folder or one of Tureen’s own folders."
+msgstr "Він у захищеному місці: теці .git або одній із власних тек Tureen."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The edit would fail: {0}"
+msgstr "Редагування не вдалося б: {0}"
+
+#: src/widgets/approval_card.py
+msgid "A new file."
+msgstr "Новий файл."
+
+#: src/widgets/approval_card.py
+msgid "What the file holds now is not text: it would be replaced whole."
+msgstr "Те, що файл містить зараз, не текст: його було б замінено цілком."
+
+#: src/widgets/approval_card.py
+msgid "No line of it is shown: its name matches a pattern of files that hold secrets."
+msgstr "Жоден його рядок не показано: його назва відповідає шаблону файлів, що містять секрети."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} more line is not shown."
+msgid_plural "{0} more lines are not shown."
+msgstr[0] "Ще {0} рядок не показано."
+msgstr[1] "Ще {0} рядки не показано."
+msgstr[2] "Ще {0} рядків не показано."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Paths: {0}"
+msgstr "Шляхи: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "New branch: {0}"
+msgstr "Нова гілка: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Branch: {0}"
+msgstr "Гілка: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Stash: {0}"
+msgstr "Stash: {0}"
+
+#: src/widgets/approval_card.py
+msgid "Only what is staged changes: the files themselves are left as they are."
+msgstr "Змінюється лише індексоване: самі файли залишаються як є."
+
+#: src/widgets/approval_card.py
+msgid "Message"
+msgstr "Повідомлення"
+
+#: src/widgets/reverting.py
+msgid "Reverted: the file is as it was before this change."
+msgstr "Скасовано: файл такий, як був до цієї зміни."
+
+#: src/widgets/reverting.py
+msgid "Not reverted again: it was reverted already."
+msgstr "Не скасовано вдруге: його вже було скасовано."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: what the file held before was not kept."
+msgstr "Не скасовано: те, що файл містив раніше, не збережено."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file is in a protected place."
+msgstr "Не скасовано: файл у захищеному місці."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: its path now goes through a link."
+msgstr "Не скасовано: його шлях тепер проходить через посилання."
+
+#: src/widgets/reverting.py
+msgid "Not removed: the run made this file, and it has changed since, so it was kept."
+msgstr "Не вилучено: запуск створив цей файл, і відтоді він змінився, тож його залишено."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file could not be written."
+msgstr "Не скасовано: не вдалося записати файл."
+
+#: src/widgets/reverting.py
+msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
+msgstr "Скасування не може повернути те, що змінили команди, бо це не відстежується, ані те, що змінив git; теки, створені файловими інструментами, залишаються."
+
+#: src/widgets/reverting.py
+msgid "This change was reverted."
+msgstr "Цю зміну скасовано."
+
+#: src/widgets/reverting.py
+msgid "This change cannot be reverted."
+msgstr "Цю зміну не можна скасувати."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this change."
+msgstr "{0} повертається до стану перед цією зміною."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} later change of this file in the run is put back with it."
+msgid_plural "{0} later changes of this file in the run are put back with it."
+msgstr[0] "Разом з нею скасовується {0} пізніша зміна цього файлу в запуску."
+msgstr[1] "Разом з нею скасовуються {0} пізніші зміни цього файлу в запуску."
+msgstr[2] "Разом з нею скасовуються {0} пізніших змін цього файлу в запуску."
+
+#: src/widgets/reverting.py
+msgid "Revert This Change?"
+msgstr "Скасувати цю зміну?"
+
+#: src/widgets/reverting.py
+msgid "Revert"
+msgstr "Скасувати"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} file is affected."
+msgid_plural "{0} files are affected."
+msgstr[0] "Зачеплено {0} файл."
+msgstr[1] "Зачеплено {0} файли."
+msgstr[2] "Зачеплено {0} файлів."
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Run?"
+msgstr "Скасувати всі зміни цього запуску?"
+
+#: src/widgets/reverting.py
+msgid "Revert All"
+msgstr "Скасувати все"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "Not reverted: {0}"
+msgstr "Не скасовано: {0}"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file changed after the run changed it."
+msgstr "Не скасовано: файл змінився після того, як його змінив запуск."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "This file changed after the run changed it: {0}. Revert Anyway puts it back and loses what changed since."
+msgid_plural "These files changed after the run changed them: {0}. Revert Anyway puts them back and loses what changed since."
+msgstr[0] "Цей файл змінився після того, як його змінив запуск: {0}. Усе одно скасувати повертає його і втрачає те, що змінилося відтоді."
+msgstr[1] "Ці файли змінилися після того, як їх змінив запуск: {0}. Усе одно скасувати повертає їх і втрачає те, що змінилося відтоді."
+msgstr[2] "Ці файли змінилися після того, як їх змінив запуск: {0}. Усе одно скасувати повертає їх і втрачає те, що змінилося відтоді."
+
+#: src/widgets/reverting.py
+msgid "Files Changed Since"
+msgstr "Файли, змінені відтоді"
+
+#: src/widgets/reverting.py
+msgid "Revert Anyway"
+msgstr "Усе одно скасувати"
+
+#: src/widgets/approval_card.py
+msgid "Text to Replace"
+msgstr "Текст для заміни"
+
+#: src/widgets/approval_card.py
+msgid "Replacement"
+msgstr "Заміна"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The new content is {0} byte."
+msgid_plural "The new content is {0} bytes."
+msgstr[0] "Новий вміст має {0} байт."
+msgstr[1] "Новий вміст має {0} байти."
+msgstr[2] "Новий вміст має {0} байтів."
+
+#: src/widgets/approval_card.py
+msgid "New Content"
+msgstr "Новий вміст"
+
+#: src/widgets/approval_card.py
+msgid "Nor is what the call asks shown: its old text quotes the file, and its new text would be written to it."
+msgstr "Не показано й того, що просить виклик: його старий текст цитує файл, а новий текст було б записано в нього."
+
+#: src/widgets/approval_card.py
+msgid "The file is too large to show the change line by line: what the call asks is shown instead."
+msgstr "Файл завеликий, щоб показати зміну рядок за рядком: натомість показано, що просить виклик."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line"
+msgid_plural "{0} lines"
+msgstr[0] "{0} рядок"
+msgstr[1] "{0} рядки"
+msgstr[2] "{0} рядків"
+
+#: src/widgets/approval_card.py
+msgid "A rule would cover every command that starts with:"
+msgstr "Правило охопило б кожну команду, що починається з:"
+
+#: src/widgets/reverting.py
+msgid "It is taking long; the list will show what was put back."
+msgstr "Це триває довго; список покаже, що було повернуто."
+
+#: src/widgets/reverting.py
+msgid "A change can be reverted once no run of this session is working or waiting for an answer."
+msgstr "Зміну можна скасувати, щойно жоден запуск цього сеансу не працює й не чекає на відповідь."
+
+#: src/widgets/reverting.py
+msgid "A revert is under way."
+msgstr "Триває скасування."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”, started {1}."
+msgstr "Запуск «{0}», розпочатий {1}."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”."
+msgstr "Запуск «{0}»."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run started {0}."
+msgstr "Запуск, розпочатий {0}."
+
+#: src/widgets/reverting.py
+msgid "The newest run of this session."
+msgstr "Найновіший запуск цього сеансу."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change it made is put back."
+msgid_plural "{0} changes it made are put back, the last first."
+msgstr[0] "Буде повернуто {0} зміну, яку він зробив, від останньої."
+msgstr[1] "Буде повернуто {0} зміни, які він зробив, від останньої."
+msgstr[2] "Буде повернуто {0} змін, які він зробив, від останньої."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change cannot be put back: what its file held before was not kept, the file is in a protected place or behind a link, or the run made the file and it has changed since."
+msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
+msgstr[0] "{0} зміну не можна повернути: те, що файл містив раніше, не збережено, файл у захищеному місці чи за посиланням, або запуск створив файл і він відтоді змінився."
+msgstr[1] "{0} зміни не можна повернути: те, що файли містили раніше, не збережено, файли в захищеному місці чи за посиланням, або запуск створив їх і вони відтоді змінилися."
+msgstr[2] "{0} змін не можна повернути: те, що файли містили раніше, не збережено, файли в захищеному місці чи за посиланням, або запуск створив їх і вони відтоді змінилися."

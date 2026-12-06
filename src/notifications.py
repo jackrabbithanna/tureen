@@ -51,14 +51,16 @@ BUS = ('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus')
 ACTIVATE_SECONDS = 30.0
 
 # Characters a model's or a server's text may hold that would change how the rest reads: controls but the newline
-# and the tab, and the bidirectional embeddings, overrides and isolates. Each is shown as U+FFFD.
-_UNSAFE = {code: '�' for code in [*range(0x00, 0x09), 0x0b, 0x0c, *range(0x0e, 0x20), *range(0x7f, 0xa0),
-                                       *range(0x202a, 0x202f), *range(0x2066, 0x206a)]}
+# and the tab, the bidirectional embeddings, overrides and isolates, and the marks that set a direction (left-to-right,
+# right-to-left, the Arabic letter mark). Each is shown as U+FFFD.
+UNSAFE_CODES = (*range(0x00, 0x09), 0x0b, 0x0c, *range(0x0e, 0x20), *range(0x7f, 0xa0), 0x061c, 0x200e, 0x200f,
+                *range(0x202a, 0x202f), *range(0x2066, 0x206a))
+_UNSAFE = {code: '�' for code in UNSAFE_CODES}
 
 
 def plain(text: Any) -> str:
     """Text written by a model or a server, safe to set in a label: every control character but the newline and
-    the tab, and every bidirectional override, shown as U+FFFD."""
+    the tab, every bidirectional override and every direction mark, shown as U+FFFD."""
     return str(text or '').translate(_UNSAFE)
 
 

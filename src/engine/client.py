@@ -61,6 +61,10 @@ SEARCH_SECONDS = 120.0
 LIBRARY_HOST_SECONDS = SEARCH_SECONDS + HOST_SECONDS + 10.0
 # A write of the library waits for the storage writer, which may be deleting many vectors.
 LIBRARY_WRITE_SECONDS = WRITE_SECONDS + CALL_SECONDS
+# A revert puts back each file under its lock, keeping what it did through the storage writer, each as a file tool
+# waits for it (`tools.os_write.KEEP_SECONDS`); a run's revert holds several: its bound is a few times that.
+KEEP_SECONDS = 30.0
+REVERT_SECONDS = 4 * KEEP_SECONDS + CALL_SECONDS
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
             'sessions/deleteAll': DELETE_ALL_SECONDS,
             'hosts/test': HOST_CALL_SECONDS, 'models/list': EMBEDDING_SECONDS + CALL_SECONDS,
@@ -73,7 +77,8 @@ TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_S
             'collections/delete': LIBRARY_WRITE_SECONDS, 'documents/update': LIBRARY_WRITE_SECONDS,
             'documents/delete': LIBRARY_WRITE_SECONDS, 'indexes/delete': LIBRARY_WRITE_SECONDS,
             'documents/extract': LIBRARY_WRITE_SECONDS, HTTP_TOKEN: KEYRING_SECONDS, NEW_HTTP_TOKEN: KEYRING_SECONDS,
-            'servers/add': KEYRING_SECONDS, 'servers/update': KEYRING_SECONDS, 'servers/remove': KEYRING_SECONDS}
+            'servers/add': KEYRING_SECONDS, 'servers/update': KEYRING_SECONDS, 'servers/remove': KEYRING_SECONDS,
+            'changes/revert': REVERT_SECONDS}
 
 # The engine's public members a client has, and those it has not, with why. A test holds these to `Engine`.
 MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', 'subscribe_events', 'unsubscribe',

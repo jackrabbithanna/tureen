@@ -119,6 +119,7 @@ import os
 import posixpath
 import re
 import stat
+import threading
 from dataclasses import dataclass
 from gettext import gettext as _
 from typing import Any, Callable, Iterable, Optional
@@ -127,7 +128,7 @@ from .. import flatpak
 from ..cli.output import MARK, clean
 from . import contain, paths, runner
 from . import os as reading
-from .types import READ, WRITE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult
+from .types import INFO, READ, WHERE as RUNS_WHERE, WRITE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult, note
 
 log = logging.getLogger(__name__)
 
@@ -150,6 +151,8 @@ FORM = runner.Form((), WHERE)
 # How long a question's preview waits for git, at most; how many names it shows.
 PREVIEW_SECONDS = 10.0
 SHOWN = 50
+# How long a run's start waits at most for the look at its repository's uncommitted changes (C10, `Git.uncommitted`).
+UNCOMMITTED_SECONDS = 3.0
 # The most files that hold secrets an operation leaves out by name.
 LEFT_OUT_MOST = 500
 # The oldest git the tool runs (see the module).
@@ -534,6 +537,16 @@ class _Plan:
     secrets: tuple = ()
 
 
+class _Stop:
+    """A stop for a look the caller no longer waits for: what the runner and the walk ask (`is_cancelled`)."""
+
+    def __init__(self) -> None:
+        self.event = threading.Event()
+
+    def is_cancelled(self) -> bool:
+        return self.event.is_set()
+
+
 def _pending(dot: str) -> Optional[str]:
     return next((what for name, what in PENDING if os.path.lexists(os.path.join(dot, name))), None)
 
@@ -792,8 +805,8 @@ class Git(Tool):
             return None
         facts: dict = {'operation': operation, 'paths': [path.relative for path in named]}
         facts.update({key: fields[key] for key in ('message', 'name', 'create', 'staged', 'action') if key in fields})
-        words = [_('It would run git {0} in {1}, on this computer and not in the sandbox.').format(
-            operation, clean(state.working))]
+        words: list = [note(RUNS_WHERE, _('It would run git {0} in {1}, on this computer and not in the sandbox.').format(
+            operation, clean(state.working)))]
         if operation == 'restore' and not fields.get('staged'):
             discarded = self._listed(fields, state, named, ctx, 'restore')
             facts['discarded'] = discarded
@@ -803,17 +816,50 @@ class Git(Tool):
                 words.append(_('It would discard the uncommitted changes to these files: {0}.').format(
                     _shown(discarded, True)))
             else:
-                words.append(_('None of these paths has changes to discard.'))
+                words.append(note(INFO, _('None of these paths has changes to discard.')))
         if operation == 'add':
             staged = self._listed(fields, state, named, ctx, 'add')
             facts['toStage'] = staged
             if staged is None:
                 words.append(_('The files it would stage could not be listed.'))
             elif staged:
-                words.append(_('It would stage: {0}.').format(_shown(staged, True)))
+                words.append(note(INFO, _('It would stage: {0}.').format(_shown(staged, True))))
             else:
-                words.append(_('There is nothing to stage in these paths.'))
+                words.append(note(INFO, _('There is nothing to stage in these paths.')))
         return Preview({'git': facts}, tuple(words))
+
+    def uncommitted(self, folders: paths.Folders, seconds: float = UNCOMMITTED_SECONDS) -> Optional[bool]:
+        """Whether the repository at the top of a run's working folder (`folders`) has changes not committed, files
+        git does not track among them (C10): `git status --porcelain`, after every check an operation has (the
+        folder's record, the walk, which git, its version, the repository's configuration) and started as every
+        other git of the tool. None where the tool would refuse, where there is no repository, and where no answer
+        came within `seconds`: the look is then stopped, and ends by itself on its own thread."""
+        found: list = []
+        stop = _Stop()
+
+        def look():
+            try:
+                found.append(self._uncommitted(folders, seconds, stop))
+            except Exception:
+                log.exception('The repository of %s could not be looked at for uncommitted changes', folders.working)
+        thread = threading.Thread(target=look, name='TureenGitLook', daemon=True)
+        thread.start()
+        thread.join(seconds)
+        if thread.is_alive():
+            stop.event.set()
+            return None
+        return found[0] if found else None
+
+    def _uncommitted(self, folders: paths.Folders, seconds: float, cancel: Any) -> Optional[bool]:
+        ctx = ToolContext(folders=folders)
+        try:
+            state = self._state(ctx, False)
+            plan = self._plan({'operation': 'status'}, state, [], ctx, seconds, cancel)
+            text = self._quiet([*front(plan.git), 'status', '--porcelain', '-z', '--ignore-submodules=all'],
+                               'git status', state, plan.unsafe, seconds, cancel)
+        except ToolError:
+            return None
+        return bool(text.replace(MARK, '').strip())
 
     def _listed(self, fields: dict, state: _State, named: list, ctx: ToolContext, kind: str) -> Optional[list]:
         """The files with changes among the paths, by name: those a `restore` would discard, or those an `add` would
@@ -1042,6 +1088,6 @@ def git_tools(folders: Any = None, submit: Optional[Callable] = None, hosts: Any
 
 __all__ = ['ADDED_ENVIRONMENT', 'ADDED_OPTIONS', 'CHANGING', 'D15_ENVIRONMENT', 'D15_OPTIONS', 'FIELDS', 'FILTERED',
            'FLOOR', 'FORM', 'GIT_OWN', 'Git', 'LOG_COUNT', 'LOG_MOST', 'Look', 'OPERATIONS', 'PATCH', 'PENDING',
-           'READING', 'REFUSED_KEYS', 'REQUIRED', 'SOURCE', 'STASH_ACTIONS', 'WATCHED', 'WHERE', 'Watch', 'arguments',
-           'asked', 'attributes_filter', 'changes', 'entries', 'environment', 'excludes', 'front', 'git_tools',
+           'READING', 'REFUSED_KEYS', 'REQUIRED', 'SOURCE', 'STASH_ACTIONS', 'UNCOMMITTED_SECONDS', 'WATCHED',
+           'WHERE', 'Watch', 'arguments', 'asked', 'attributes_filter', 'changes', 'entries', 'environment', 'excludes', 'front', 'git_tools',
            'listing', 'look', 'patterns', 'program', 'refused_key', 'safe_path', 'values', 'version_of']

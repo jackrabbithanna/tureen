@@ -75,6 +75,7 @@ said is answered by another turn instead.
 """
 from dataclasses import dataclass, replace
 from gettext import gettext as _
+import logging
 import math
 import os
 import time
@@ -94,6 +95,7 @@ from ..records import WireOptions
 from ..settings_registry import DEFAULT_AGENT_PROMPT, DEFAULT_MAX_OUTPUT, MAX_OUTPUT
 from ..settings_store import ORCHESTRATOR
 from ..tools import contain, finding, paths, starting
+from ..tools import git as git_tool
 from ..tools import target as targets
 from ..tools.executor import released, spent_by
 from ..tools.policy import EDIT_TOOL
@@ -105,6 +107,8 @@ from . import questions
 from . import stuck as stuck_loops
 from . import summary as summaries
 from .request import KIND, request_message, request_record, send_params
+
+log = logging.getLogger(__name__)
 
 # The name of a turn's step, and its number in it.
 TURN = 'turn'
@@ -167,6 +171,13 @@ def _commands(mode: Any, network: bool) -> str:
         return where + 'There is no network. ' + NO_INPUT
     return ('shell runs a command line in the working folder, on this computer and not in a sandbox, with the '
             'network on, so each command may be asked about before it runs. ' + NO_INPUT)
+
+
+def uncommitted_words(folder: str) -> str:
+    """The warning of C10 (`events.UNCOMMITTED`), in a person's words."""
+    return _('The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run '
+             'makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git '
+             'changed.').format(folder)
 
 
 def folder_rules(folders: paths.Folders, mode: Any, edit: str = EDIT_FORMAT) -> str:
@@ -709,6 +720,7 @@ class AgentKind(RunKind):
         fresh = context.first or question is not None
         if context.first:
             context.spent(None, ev.tureen_metadata(asked=False))  # a stop before the host is asked says so
+            self._uncommitted(context)
         if not fresh:
             tools = starting.without(tools, starting.left_out(context))
         plain = tools
@@ -806,6 +818,32 @@ class AgentKind(RunKind):
                 return self._answered(context, outcome.text, stretch.spent)
             if outcome is not None:
                 return outcome
+
+    def _uncommitted(self, context) -> None:
+        """Once, as a run with the OS tools starts (its first stretch), a warning that the repository at the top of its
+        working folder has uncommitted changes (C10): a `CUSTOM` event `events.UNCOMMITTED` the timeline shows, which
+        never goes to the model. The git tool looks (`Git.uncommitted`: hardened, bounded by its seconds); where it
+        would refuse, there is no repository or no git, or no answer came in time, nothing is said, and the run goes
+        on either way."""
+        record = context.request
+        if not presets.works_in_folders(presets.preset(record.get('preset'))):
+            return
+        tool = self.app.tools.get(git_tool.Git.name)
+        store = self.app.executor.folders
+        if not isinstance(tool, git_tool.Git) or store is None or not record.get('folder'):
+            return
+        try:
+            folders = paths.run_folders(record.get('folder'), record.get('allowedFolders') or (), store.grants(),
+                                        store.own())
+            dirty = tool.uncommitted(folders)
+        except Exception:
+            log.exception('Whether the working folder of run %s has uncommitted changes could not be found',
+                          context.task_id)
+            return
+        if dirty and folders.working is not None:
+            with context.holding():
+                context.emit(ev.custom(ev.UNCOMMITTED, {'folder': folders.working, 'text': uncommitted_words(
+                    folders.working)}))
 
     def _suggest(self, context, stretch, history):
         """Once a run, after `blocks.SUGGEST_AFTER` edits that did not match in the form the run uses, suggest the

@@ -393,6 +393,14 @@ class _Change:
     hidden: Optional[str] = None
 
 
+def diff_counts(diff: list) -> tuple:
+    """(lines added, lines removed) of a unified diff of one file: its first two lines are its headings (`---`,
+    `+++`) and a line starting `@@` a range's, so a removed line that begins `--` or an added one that begins `++` (an
+    SQL comment, a YAML document marker) is counted as one."""
+    body = [line for line in diff[2:] if not line.startswith('@@')]
+    return sum(1 for line in body if line.startswith('+')), sum(1 for line in body if line.startswith('-'))
+
+
 def _changed(before: Optional[bytes], after: bytes, shown: str, links: int, said: list, deletes: bool,
              secret: bool) -> _Change:
     """The `_Change` from `before` (None: no file) to `after`. `deletes`: an edit's, flagged when it only deletes.
@@ -416,8 +424,7 @@ def _changed(before: Optional[bytes], after: bytes, shown: str, links: int, said
     else:
         diff = list(difflib.unified_diff(old_lines, new_lines, f'a/{shown}' if before is not None else '/dev/null',
                                          f'b/{shown}', n=3, lineterm=''))
-        added = sum(1 for line in diff if line.startswith('+') and not line.startswith('+++'))
-        removed = sum(1 for line in diff if line.startswith('-') and not line.startswith('---'))
+        added, removed = diff_counts(diff)
     if hidden == SECRET:
         said.append('Its name matches a pattern of files that hold secrets, so no line of it is shown or kept.')
     elif hidden == TOO_LARGE:

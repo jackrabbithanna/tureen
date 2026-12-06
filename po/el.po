@@ -10098,3 +10098,392 @@ msgstr "Δεν υπάρχει τίποτα προς προετοιμασία σ�
 #, python-brace-format
 msgid "{0} and {1} more"
 msgstr "{0} και {1} ακόμη"
+
+#: src/activity_window.py src/widgets/agent_view.py
+msgid "Revert All…"
+msgstr "Επαναφορά όλων…"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
+msgstr "Το αποθετήριο στο {0} έχει αλλαγές που δεν έχουν υποβληθεί. Το Git δεν μπορεί να τις ξεχωρίσει από τις αλλαγές αυτής της εκτέλεσης, και η Επαναφορά επαναφέρει μόνο ό,τι άλλαξαν τα εργαλεία αρχείων του Tureen, όχι ό,τι άλλαξαν οι εντολές ή το git."
+
+#: src/widgets/json_view.py src/widgets/tool_view.py
+msgid "Diff"
+msgstr "Διαφορές"
+
+#: src/widgets/timeline.py src/widgets/tool_view.py
+msgid "Output"
+msgstr "Έξοδος"
+
+#: src/widgets/timeline.py
+msgid "Output so far"
+msgstr "Έξοδος μέχρι τώρα"
+
+#: src/widgets/timeline.py
+msgid "Uncommitted Changes"
+msgstr "Αλλαγές που δεν έχουν υποβληθεί"
+
+#: src/widgets/tool_view.py
+msgid "Loading…"
+msgstr "Φόρτωση…"
+
+#: src/widgets/tool_view.py
+msgid "It could not be read."
+msgstr "Δεν ήταν δυνατή η ανάγνωση."
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Diff"
+msgstr "Άνοιγμα όλων των διαφορών"
+
+#: src/widgets/tool_view.py
+msgid "Stopped at its time limit."
+msgstr "Σταμάτησε στο χρονικό του όριο."
+
+#: src/widgets/tool_view.py
+msgid "Stopped before it finished: the call was cancelled."
+msgstr "Σταμάτησε πριν τελειώσει: η κλήση ακυρώθηκε."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Exit code {0}"
+msgstr "Κωδικός εξόδου {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Ended by signal {0}"
+msgstr "Τερματίστηκε από το σήμα {0}"
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, not contained."
+msgstr "Εκτελέστηκε σε αυτόν τον υπολογιστή, χωρίς περιορισμό."
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with the network on."
+msgstr "Εκτελέστηκε σε απομονωμένο περιβάλλον με ενεργό δίκτυο."
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with no network."
+msgstr "Εκτελέστηκε σε απομονωμένο περιβάλλον χωρίς δίκτυο."
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, outside the sandbox."
+msgstr "Εκτελέστηκε σε αυτόν τον υπολογιστή, εκτός απομονωμένου περιβάλλοντος."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "It took {0} second."
+msgid_plural "It took {0} seconds."
+msgstr[0] "Χρειάστηκε {0} δευτερόλεπτο."
+msgstr[1] "Χρειάστηκε {0} δευτερόλεπτα."
+
+#: src/widgets/tool_view.py
+msgid "It took less than a second."
+msgstr "Χρειάστηκε λιγότερο από ένα δευτερόλεπτο."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} process it started was still running as it ended, and may stay until it ends by itself."
+msgid_plural "{0} processes it started were still running as it ended, and may stay until they end by themselves."
+msgstr[0] "{0} διεργασία που ξεκίνησε εκτελούνταν ακόμη όταν τελείωσε και μπορεί να μείνει μέχρι να τελειώσει μόνη της."
+msgstr[1] "{0} διεργασίες που ξεκίνησε εκτελούνταν ακόμη όταν τελείωσε και μπορεί να μείνουν μέχρι να τελειώσουν μόνες τους."
+
+#: src/widgets/tool_view.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Operation: git {0}"
+msgstr "Λειτουργία: git {0}"
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Output"
+msgstr "Άνοιγμα όλης της εξόδου"
+
+#: src/widgets/agent_view.py
+msgid "Revert…"
+msgstr "Επαναφορά…"
+
+#: src/widgets/agent_view.py
+msgid "Reverted"
+msgstr "Επαναφέρθηκε"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0}: {1} …"
+msgstr "{0}: {1} …"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for every command that starts with {0}."
+msgstr "Γράφει κανόνα για κάθε εντολή που αρχίζει με {0}."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Folder: {0}"
+msgstr "Φάκελος: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Time limit: {0} second"
+msgid_plural "Time limit: {0} seconds"
+msgstr[0] "Χρονικό όριο: {0} δευτερόλεπτο"
+msgstr[1] "Χρονικό όριο: {0} δευτερόλεπτα"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{added}, {removed}"
+msgstr "{added}, {removed}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line added"
+msgid_plural "{0} lines added"
+msgstr[0] "{0} γραμμή προστέθηκε"
+msgstr[1] "{0} γραμμές προστέθηκαν"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line removed"
+msgid_plural "{0} lines removed"
+msgstr[0] "{0} γραμμή αφαιρέθηκε"
+msgstr[1] "{0} γραμμές αφαιρέθηκαν"
+
+#: src/widgets/approval_card.py
+msgid "It is outside the folders this run may use."
+msgstr "Βρίσκεται εκτός των φακέλων που μπορεί να χρησιμοποιήσει αυτή η εκτέλεση."
+
+#: src/widgets/approval_card.py
+msgid "It is in a protected place: a .git folder or one of Tureen’s own folders."
+msgstr "Βρίσκεται σε προστατευμένη θέση: έναν φάκελο .git ή έναν από τους φακέλους του ίδιου του Tureen."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The edit would fail: {0}"
+msgstr "Η επεξεργασία θα αποτύγχανε: {0}"
+
+#: src/widgets/approval_card.py
+msgid "A new file."
+msgstr "Νέο αρχείο."
+
+#: src/widgets/approval_card.py
+msgid "What the file holds now is not text: it would be replaced whole."
+msgstr "Ό,τι περιέχει τώρα το αρχείο δεν είναι κείμενο: θα αντικαθίστατο ολόκληρο."
+
+#: src/widgets/approval_card.py
+msgid "No line of it is shown: its name matches a pattern of files that hold secrets."
+msgstr "Δεν εμφανίζεται καμία γραμμή: το όνομά του ταιριάζει με μοτίβο αρχείων που περιέχουν μυστικά."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} more line is not shown."
+msgid_plural "{0} more lines are not shown."
+msgstr[0] "{0} ακόμη γραμμή δεν εμφανίζεται."
+msgstr[1] "{0} ακόμη γραμμές δεν εμφανίζονται."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Paths: {0}"
+msgstr "Διαδρομές: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "New branch: {0}"
+msgstr "Νέος κλάδος: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Branch: {0}"
+msgstr "Κλάδος: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Stash: {0}"
+msgstr "Stash: {0}"
+
+#: src/widgets/approval_card.py
+msgid "Only what is staged changes: the files themselves are left as they are."
+msgstr "Αλλάζει μόνο ό,τι είναι προετοιμασμένο: τα ίδια τα αρχεία μένουν όπως είναι."
+
+#: src/widgets/approval_card.py
+msgid "Message"
+msgstr "Μήνυμα"
+
+#: src/widgets/reverting.py
+msgid "Reverted: the file is as it was before this change."
+msgstr "Επαναφέρθηκε: το αρχείο είναι όπως ήταν πριν από αυτή την αλλαγή."
+
+#: src/widgets/reverting.py
+msgid "Not reverted again: it was reverted already."
+msgstr "Δεν επαναφέρθηκε ξανά: είχε ήδη επαναφερθεί."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: what the file held before was not kept."
+msgstr "Δεν επαναφέρθηκε: ό,τι περιείχε πριν το αρχείο δεν φυλάχτηκε."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file is in a protected place."
+msgstr "Δεν επαναφέρθηκε: το αρχείο βρίσκεται σε προστατευμένη θέση."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: its path now goes through a link."
+msgstr "Δεν επαναφέρθηκε: η διαδρομή του περνά τώρα από σύνδεσμο."
+
+#: src/widgets/reverting.py
+msgid "Not removed: the run made this file, and it has changed since, so it was kept."
+msgstr "Δεν αφαιρέθηκε: η εκτέλεση δημιούργησε αυτό το αρχείο, και έχει αλλάξει από τότε, οπότε κρατήθηκε."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file could not be written."
+msgstr "Δεν επαναφέρθηκε: δεν ήταν δυνατή η εγγραφή του αρχείου."
+
+#: src/widgets/reverting.py
+msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
+msgstr "Η Επαναφορά δεν μπορεί να επαναφέρει ό,τι άλλαξαν οι εντολές, που δεν καταγράφεται, ούτε ό,τι άλλαξε το git· οι φάκελοι που δημιούργησαν τα εργαλεία αρχείων μένουν."
+
+#: src/widgets/reverting.py
+msgid "This change was reverted."
+msgstr "Αυτή η αλλαγή επαναφέρθηκε."
+
+#: src/widgets/reverting.py
+msgid "This change cannot be reverted."
+msgstr "Αυτή η αλλαγή δεν μπορεί να επαναφερθεί."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this change."
+msgstr "Το {0} επανέρχεται όπως ήταν πριν από αυτή την αλλαγή."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} later change of this file in the run is put back with it."
+msgid_plural "{0} later changes of this file in the run are put back with it."
+msgstr[0] "{0} μεταγενέστερη αλλαγή αυτού του αρχείου στην εκτέλεση επαναφέρεται μαζί."
+msgstr[1] "{0} μεταγενέστερες αλλαγές αυτού του αρχείου στην εκτέλεση επαναφέρονται μαζί."
+
+#: src/widgets/reverting.py
+msgid "Revert This Change?"
+msgstr "Επαναφορά αυτής της αλλαγής;"
+
+#: src/widgets/reverting.py
+msgid "Revert"
+msgstr "Επαναφορά"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} file is affected."
+msgid_plural "{0} files are affected."
+msgstr[0] "Επηρεάζεται {0} αρχείο."
+msgstr[1] "Επηρεάζονται {0} αρχεία."
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Run?"
+msgstr "Επαναφορά όλων των αλλαγών αυτής της εκτέλεσης;"
+
+#: src/widgets/reverting.py
+msgid "Revert All"
+msgstr "Επαναφορά όλων"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "Not reverted: {0}"
+msgstr "Δεν επαναφέρθηκε: {0}"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file changed after the run changed it."
+msgstr "Δεν επαναφέρθηκε: το αρχείο άλλαξε αφού το άλλαξε η εκτέλεση."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "This file changed after the run changed it: {0}. Revert Anyway puts it back and loses what changed since."
+msgid_plural "These files changed after the run changed them: {0}. Revert Anyway puts them back and loses what changed since."
+msgstr[0] "Αυτό το αρχείο άλλαξε αφού το άλλαξε η εκτέλεση: {0}. Η Επαναφορά παρ’ όλα αυτά το επαναφέρει και χάνεται ό,τι άλλαξε από τότε."
+msgstr[1] "Αυτά τα αρχεία άλλαξαν αφού τα άλλαξε η εκτέλεση: {0}. Η Επαναφορά παρ’ όλα αυτά τα επαναφέρει και χάνεται ό,τι άλλαξε από τότε."
+
+#: src/widgets/reverting.py
+msgid "Files Changed Since"
+msgstr "Αρχεία που άλλαξαν από τότε"
+
+#: src/widgets/reverting.py
+msgid "Revert Anyway"
+msgstr "Επαναφορά παρ’ όλα αυτά"
+
+#: src/widgets/approval_card.py
+msgid "Text to Replace"
+msgstr "Κείμενο προς αντικατάσταση"
+
+#: src/widgets/approval_card.py
+msgid "Replacement"
+msgstr "Αντικατάσταση"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The new content is {0} byte."
+msgid_plural "The new content is {0} bytes."
+msgstr[0] "Το νέο περιεχόμενο είναι {0} byte."
+msgstr[1] "Το νέο περιεχόμενο είναι {0} byte."
+
+#: src/widgets/approval_card.py
+msgid "New Content"
+msgstr "Νέο περιεχόμενο"
+
+#: src/widgets/approval_card.py
+msgid "Nor is what the call asks shown: its old text quotes the file, and its new text would be written to it."
+msgstr "Ούτε όσα ζητά η κλήση εμφανίζονται: το παλιό της κείμενο παραθέτει το αρχείο και το νέο της κείμενο θα γραφόταν σε αυτό."
+
+#: src/widgets/approval_card.py
+msgid "The file is too large to show the change line by line: what the call asks is shown instead."
+msgstr "Το αρχείο είναι πολύ μεγάλο για να εμφανιστεί η αλλαγή γραμμή προς γραμμή: εμφανίζεται αντί γι’ αυτό ό,τι ζητά η κλήση."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line"
+msgid_plural "{0} lines"
+msgstr[0] "{0} γραμμή"
+msgstr[1] "{0} γραμμές"
+
+#: src/widgets/approval_card.py
+msgid "A rule would cover every command that starts with:"
+msgstr "Ένας κανόνας θα κάλυπτε κάθε εντολή που ξεκινά με:"
+
+#: src/widgets/reverting.py
+msgid "It is taking long; the list will show what was put back."
+msgstr "Αργεί· η λίστα θα δείξει τι επαναφέρθηκε."
+
+#: src/widgets/reverting.py
+msgid "A change can be reverted once no run of this session is working or waiting for an answer."
+msgstr "Μια αλλαγή μπορεί να αναιρεθεί όταν καμία εκτέλεση αυτής της συνεδρίας δεν εργάζεται ή δεν περιμένει απάντηση."
+
+#: src/widgets/reverting.py
+msgid "A revert is under way."
+msgstr "Μια αναίρεση βρίσκεται σε εξέλιξη."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”, started {1}."
+msgstr "Η εκτέλεση «{0}», που ξεκίνησε {1}."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”."
+msgstr "Η εκτέλεση «{0}»."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run started {0}."
+msgstr "Η εκτέλεση που ξεκίνησε {0}."
+
+#: src/widgets/reverting.py
+msgid "The newest run of this session."
+msgstr "Η νεότερη εκτέλεση αυτής της συνεδρίας."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change it made is put back."
+msgid_plural "{0} changes it made are put back, the last first."
+msgstr[0] "Επαναφέρεται {0} αλλαγή που έκανε."
+msgstr[1] "Επαναφέρονται {0} αλλαγές που έκανε, η τελευταία πρώτα."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change cannot be put back: what its file held before was not kept, the file is in a protected place or behind a link, or the run made the file and it has changed since."
+msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
+msgstr[0] "{0} αλλαγή δεν μπορεί να επαναφερθεί: όσα περιείχε πριν το αρχείο της δεν κρατήθηκαν, το αρχείο βρίσκεται σε προστατευμένη θέση ή πίσω από σύνδεσμο, ή η εκτέλεση δημιούργησε το αρχείο και αυτό άλλαξε από τότε."
+msgstr[1] "{0} αλλαγές δεν μπορούν να επαναφερθούν: όσα περιείχαν πριν τα αρχεία τους δεν κρατήθηκαν, τα αρχεία βρίσκονται σε προστατευμένη θέση ή πίσω από σύνδεσμο, ή η εκτέλεση τα δημιούργησε και άλλαξαν από τότε."
