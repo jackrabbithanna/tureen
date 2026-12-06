@@ -10918,3 +10918,66 @@ msgstr "Un’altra cartella concessa che la chiamata può usare; può essere dat
 #: src/cli/tools.py
 msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
 msgstr "Una chiamata shell digitata richiede --folder: la cartella in cui viene eseguito il suo comando, una che una concessione comprende."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "It connects to {0}: what it sends leaves this computer."
+msgstr "Si connette a {0}: ciò che invia lascia questo computer."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Remote: {0}"
+msgstr "Remoto: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "The remote has no such branch: all {0} commit of it would be pushed."
+msgid_plural "The remote has no such branch: all {0} commits of it would be pushed."
+msgstr[0] "Il remoto non ha questo ramo: verrebbe inviato il suo {0} commit."
+msgstr[1] "Il remoto non ha questo ramo: verrebbero inviati tutti i suoi {0} commit."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} commit would be pushed."
+msgid_plural "{0} commits would be pushed."
+msgstr[0] "Verrebbe inviato {0} commit."
+msgstr[1] "Verrebbero inviati {0} commit."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "What it would reach could not be worked out; the git tool checks again as it runs, and refuses it then."
+msgstr "Non è stato possibile stabilire cosa raggiungerebbe; lo strumento git ricontrolla durante l’esecuzione e allora lo rifiuta."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox, and connect to {2} over the network."
+msgstr "Eseguirebbe git {0} in {1}, su questo computer e non nella sandbox, e si connetterebbe a {2} in rete."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox; the remote is a folder on this computer."
+msgstr "Eseguirebbe git {0} in {1}, su questo computer e non nella sandbox; il remoto è una cartella di questo computer."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "A push publishes commits, so it is asked about every time: no rule, earlier answer or --yes covers it."
+msgstr "Un push pubblica commit, quindi viene chiesto ogni volta: nessuna regola, risposta precedente o --yes lo copre."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}, changed since the last look:"
+msgstr "I remoti di {0}, cambiati dall’ultimo controllo:"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0} could not be read at the last look."
+msgstr "Non è stato possibile leggere i remoti di {0} all’ultimo controllo."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}:"
+msgstr "I remoti di {0}:"
+
+#: src/widgets/agent_folders.py
+msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
+msgstr "Prende anche i remoti elencati qui, così come sono ora, come quelli che fetch, pull e push possono usare."

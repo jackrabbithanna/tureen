@@ -35,6 +35,10 @@ class Risk:
     `confirm` may set it. `ask_words` says why, in words a person reads, where that is not a file that holds secrets
     (the git tool's `restore`, WP-178): its question asks to change the path and says them.
 
+    `reaches` marks a write that also reaches the network (the git tool's `pull`, WP-179): its folder's trust level
+    alone does not let it through, `--yes` must name the network too, and an answer covers it only from a call that
+    also reaches.
+
     `carried` is what a tool's `confirm` worked out and `run` must use (`ToolContext.risk`), as `fetch_url` carries
     the addresses it checked: the executor and the policy never read it, it is in no log, interrupt or rule, and it
     takes no part in comparing two risks."""
@@ -48,6 +52,7 @@ class Risk:
     contained: bool = False
     network: bool = False
     ask_every: bool = False
+    reaches: bool = False
     ask_words: Optional[str] = field(default=None, compare=False)
     carried: Any = field(default=None, compare=False, repr=False)
 
@@ -70,6 +75,8 @@ class Risk:
             raise ValueError('contained and network are true or false')
         if not isinstance(self.ask_every, bool):
             raise ValueError('ask_every is true or false')
+        if not isinstance(self.reaches, bool) or self.reaches and (self.risk_class != WRITE or self.command is not None):
+            raise ValueError('Only a write that runs no command reaches the network besides')
         if self.command is None:
             if self.contained or self.network:
                 raise ValueError('Only a command runs contained or with the network')
@@ -217,6 +224,9 @@ class ToolContext:
     folders: Optional[Folders] = None  # the run's working folder and the folders it may reach
     call_id: Optional[str] = None  # the call's id in the log, handed to `run`
     whole_lines: bool = False  # a block's edit: matched by whole lines (`tools.os_write.matched`)
+    # the facts of the question a person answered yes to for this call, handed to `run` (the git tool's push compares
+    # what it is about to push with them, WP-179); None where nobody was asked
+    answered: Optional[dict] = None
 
 
 class Tool:

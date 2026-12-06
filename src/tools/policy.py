@@ -32,7 +32,10 @@ names a path, its deny is. `--yes write` lets a write in an `ask` folder run as 
 trust level (`by` `yes`): it is read before either. A write to a protected path is refused, typed or not.
 "Always" and "never" are not offered for a path: no rule kind names one, and a folder's trust level is how the user
 says "always" for it. A tool marks any other call so (`Risk.ask_every`) where it knows what the policy cannot see:
-a secret file inside a folder, a listed command whose operand lies outside; from `risk`, or from `confirm`.
+a secret file inside a folder, a listed command whose operand lies outside; from `risk`, or from `confirm`. A write
+that also reaches the network (`Risk.reaches`, the git tool's pull, WP-179) is a write in its folder and a network call
+besides: a `trusted` folder lets it through only as `approval.network` would, `--yes` needs `network` named as well as
+`write`, and an earlier answer covers it only from a call that also reaches.
 
 **Commands** (`Risk.command`, step 7), after the refusals and typing: contained with the network off, it runs
 (`by` `contained`); then a single plain command on the unasked list runs (`unasked`); then the prefix rules: a line
@@ -64,7 +67,7 @@ from typing import Any, Mapping, Optional, Sequence, Union
 from ..settings_descriptors import PROFILES
 from ..settings_policy import ASKING, DESCRIPTORS, SKIPPABLE
 from . import commands
-from .types import EXECUTE, WRITE, Risk, Tool, as_risk
+from .types import EXECUTE, NETWORK, WRITE, Risk, Tool, as_risk
 
 # The answers an approval may offer, in the order they are offered.
 ALLOW_ONCE = 'allow_once'
@@ -145,6 +148,7 @@ class Answer:
     command: Optional[str] = None
     contained: Optional[bool] = None
     network: Optional[bool] = None
+    reaches: bool = False  # the call was a write that also reaches the network (`Risk.reaches`)
 
 
 @dataclass(frozen=True)
@@ -270,13 +274,14 @@ def _scope(risk: Risk) -> tuple:
     network."""
     file_call = risk.command is None and risk.where is not None
     ran = risk.command is not None
-    return (file_call, _folder(risk), ran, risk.contained if ran else None, risk.network if ran else None)
+    return (file_call, _folder(risk), ran, risk.contained if ran else None, risk.network if ran else None,
+            risk.reaches)
 
 
 def _answer_scope(answer: Answer) -> tuple:
     ran = answer.command is not None
     return (answer.path is not None and not ran, answer.folder if not ran else None, ran,
-            bool(answer.contained) if ran else None, bool(answer.network) if ran else None)
+            bool(answer.contained) if ran else None, bool(answer.network) if ran else None, bool(answer.reaches))
 
 
 def _once(answer: Answer, call: Call, risk: Risk) -> bool:
@@ -455,15 +460,24 @@ def check(call: Call) -> Verdict:
         if allowed is not None:
             return allowed
     key = f'approval.{risk.risk_class}'
-    if risk.risk_class in call.yes and risk.risk_class in SKIPPABLE and call.profile == 'cli':
+    if (risk.risk_class in call.yes and risk.risk_class in SKIPPABLE and call.profile == 'cli'
+            and (not risk.reaches or NETWORK in call.yes)):
         return Allow(BY_YES, key=key)
     if outside:
         if call.trust == NEVER_ASK or call.trust == ASK_WRITES and risk.risk_class != WRITE:
             return Allow(BY_TRUST)
     elif where is not None and where.grant is not None and risk.risk_class == WRITE:
-        if where.grant.trust == FOLDER_TRUSTED:
+        if where.grant.trust == FOLDER_TRUSTED and not risk.reaches:
             return Allow(BY_TRUST)
-        if where.grant.trust == FOLDER_ASK:
+        if where.grant.trust == FOLDER_TRUSTED:  # a write that reaches the network: the network's setting decides
+            asking = _setting(call, f'approval.{NETWORK}')
+            if asking == ASKING[0]:
+                return Allow(BY_SETTING, key=f'approval.{NETWORK}')
+            if asking == ASKING[1]:
+                for answer in call.answers:
+                    if _once(answer, call, risk):
+                        return Allow(BY_ANSWER, key=f'approval.{NETWORK}', answer=answer)
+        elif where.grant.trust == FOLDER_ASK:
             for answer in call.answers:
                 if _once(answer, call, risk):
                     return Allow(BY_ANSWER, answer=answer)

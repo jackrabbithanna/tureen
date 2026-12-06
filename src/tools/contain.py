@@ -7,7 +7,9 @@ an empty tmpfs unless `agent.hide_home` is off (then it is seen read-only, as th
 hidden where it exists (the CUPS snap's socket, D15); with the network on, the file `/etc/resolv.conf` leads to bound
 back read-only when the profile hides it (D15); the bind-backs the user confirmed, read-only; each of the run's folders
 at its own path, writable, or read-only for a `read_only` one, shallow first and the working folder first among equals;
-over them, read-only, the folders that hold files linked to files outside (C33) and every `.git` (C31); each Unix
+over them, read-only, the folders that hold files linked to files outside (C33), every `.git` (C31) and every bare
+repository (a folder holding `HEAD`, `objects` and `refs`, met by the walk, and every one a granted folder's record
+holds, `paths.Folders.bare`: a remote the git tool reaches, WP-179); each Unix
 socket in the run's folders and bind-backs covered by `/dev/null` (bubblewrap binds over a socket file: a connect then
 meets a device, and the socket can be neither removed nor renamed); and Tureen's own folders hidden by an empty tmpfs
 wherever they would be seen, inside a granted folder or a bind-back included. A stored bind-back that is not strictly
@@ -405,7 +407,11 @@ def scan(folders: paths.Folders, cancel: Any = None, entries: int = WALK_ENTRIES
                       f'outside and for sockets went past {bound}. Use a smaller folder.', TOO_LARGE,
                       _('Commands cannot run in {path}: it is too large to check for files linked to files outside '
                         'it. Grant a smaller folder.').format(path=root)) from None
-    return Scan(tuple(dict.fromkeys(walk.gits)), tuple(links), made, tuple(dict.fromkeys(walk.sockets)))
+    # The bare repositories the records hold, where one no longer looks bare to the walk: bound read-only all the same.
+    recorded = [path for path in folders.bare() if any(paths.within(path, root) for root in writable)
+                and os.path.isdir(path) and not os.path.islink(path)]
+    return Scan(tuple(dict.fromkeys([*walk.gits, *recorded])), tuple(links), made,
+                tuple(dict.fromkeys(walk.sockets)))
 
 
 def repositories(folder: str, own: Iterable[str] = (), cancel: Any = None, entries: int = WALK_ENTRIES,
@@ -519,6 +525,7 @@ class _Walk:
                         continue  # gone since it was listed
             if writable and self.bare.pop(folder, None) == BARE:
                 self.named.append(folder)
+                self.gits.append(folder)  # a bare repository: bound read-only, as a `.git` is
 
     def _entry(self, entry: os.DirEntry, folder: str, root: str, writable: bool, waiting: list):
         path = entry.path

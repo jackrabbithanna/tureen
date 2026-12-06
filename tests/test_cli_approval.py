@@ -1302,6 +1302,28 @@ class OsCardTests(unittest.TestCase):
                      '  It would run git commit in /w, on this computer and not in the sandbox.'):
             self.assertIn(line, lines)
 
+    def test_a_push_question_shows_its_remote_address_branch_commits_and_that_it_leaves(self):
+        made = os_question(message='Allow Git to run?', tool='git', risk='network',
+                           git={'operation': 'push', 'remote': 'origin', 'address': 'git@example.invalid:me/x\u202e',
+                                'transport': 'ssh', 'host': 'example.invalid', 'leaves': True, 'branch': 'main',
+                                'commits': 2, 'newBranch': False},
+                           notes=[('where', 'It would run git push in /w, on this computer and not in the sandbox, '
+                                            'and connect to example.invalid over the network.'),
+                                  ('info', 'A push publishes commits, so it is asked about every time: no rule, '
+                                           'earlier answer or --yes covers it.')])
+        lines = approver.question_lines(made, {'name': 'git', 'arguments': '{}'}, width=200)
+        for line in ('  Operation: git push', '  Remote: origin', '  Address: git@example.invalid:me/x⟨U+202E⟩',
+                     '  Branch: main', '  2 commits would be pushed.',
+                     '! It connects to example.invalid: what it sends leaves this computer.',
+                     '  A push publishes commits, so it is asked about every time: no rule, earlier answer or --yes '
+                     'covers it.'):
+            self.assertIn(line, lines)
+        made['metadata'][ev.TUREEN]['git'].update(leaves=False, host=None, commits=1, newBranch=True,
+                                               address='/srv/remote.git')
+        lines = approver.question_lines(made, {'name': 'git', 'arguments': '{}'}, width=200)
+        self.assertIn('  The remote has no such branch: all 1 commit of it would be pushed.', lines)
+        self.assertFalse([line for line in lines if 'leaves this computer' in line])
+
     def test_hostile_text_from_a_run_is_shown_by_its_code_points(self):
         made = os_question(message='Allow Shell to run ls?', tool='shell', path='/w/a\nb\u202e',
                            command='echo \u202eevil\x1b[2J\x07\ttab', seconds=5,

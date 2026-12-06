@@ -10894,3 +10894,74 @@ msgstr "مجلد ممنوح إضافي يمكن للاستدعاء استخدا�
 #: src/cli/tools.py
 msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
 msgstr "يحتاج استدعاء shell المكتوب إلى ‎--folder‎: المجلد الذي يعمل فيه أمره، مجلد تشمله منحة."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "It connects to {0}: what it sends leaves this computer."
+msgstr "يتصل بـ {0}: ما يرسله يغادر هذا الحاسوب."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Remote: {0}"
+msgstr "المستودع البعيد: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "The remote has no such branch: all {0} commit of it would be pushed."
+msgid_plural "The remote has no such branch: all {0} commits of it would be pushed."
+msgstr[0] "لا يحتوي المستودع البعيد على هذا الفرع: لن يُدفع أي إيداع ({0})."
+msgstr[1] "لا يحتوي المستودع البعيد على هذا الفرع: سيُدفع إيداعه الوحيد ({0})."
+msgstr[2] "لا يحتوي المستودع البعيد على هذا الفرع: سيُدفع إيداعاه ({0})."
+msgstr[3] "لا يحتوي المستودع البعيد على هذا الفرع: ستُدفع إيداعاته الـ {0} كلها."
+msgstr[4] "لا يحتوي المستودع البعيد على هذا الفرع: ستُدفع إيداعاته الـ {0} كلها."
+msgstr[5] "لا يحتوي المستودع البعيد على هذا الفرع: ستُدفع إيداعاته الـ {0} كلها."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} commit would be pushed."
+msgid_plural "{0} commits would be pushed."
+msgstr[0] "لن يُدفع أي إيداع ({0})."
+msgstr[1] "سيُدفع إيداع واحد ({0})."
+msgstr[2] "سيُدفع إيداعان ({0})."
+msgstr[3] "ستُدفع {0} إيداعات."
+msgstr[4] "سيُدفع {0} إيداعًا."
+msgstr[5] "سيُدفع {0} إيداع."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "What it would reach could not be worked out; the git tool checks again as it runs, and refuses it then."
+msgstr "تعذّر تحديد ما سيصل إليه؛ تتحقق أداة git مجددًا أثناء التشغيل، وترفضه حينها."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox, and connect to {2} over the network."
+msgstr "سيشغّل git {0} في {1}، على هذا الحاسوب وليس في صندوق العزل، ويتصل بـ {2} عبر الشبكة."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox; the remote is a folder on this computer."
+msgstr "سيشغّل git {0} في {1}، على هذا الحاسوب وليس في صندوق العزل؛ المستودع البعيد مجلد على هذا الحاسوب."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "A push publishes commits, so it is asked about every time: no rule, earlier answer or --yes covers it."
+msgstr "الدفع ينشر الإيداعات، لذا يُسأل عنه في كل مرة: لا تغطيه أي قاعدة أو إجابة سابقة أو --yes."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}, changed since the last look:"
+msgstr "المستودعات البعيدة لـ {0}، وقد تغيّرت منذ آخر نظرة:"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0} could not be read at the last look."
+msgstr "تعذّرت قراءة المستودعات البعيدة لـ {0} في آخر نظرة."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}:"
+msgstr "المستودعات البعيدة لـ {0}:"
+
+#: src/widgets/agent_folders.py
+msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
+msgstr "ويأخذ أيضًا المستودعات البعيدة المدرجة هنا، كما هي الآن، على أنها التي يمكن أن تستخدمها عمليات fetch وpull وpush."

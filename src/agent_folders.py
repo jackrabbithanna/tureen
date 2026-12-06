@@ -21,7 +21,12 @@ folder, and not one of Tureen's own folders, nor holding nor inside one. WP-176'
 folder held when it was granted, or when a window last had it looked at again (`set_repositories`, from
 `tools.contain.repositories`), and None where nobody has looked (a folder granted before version 27, or one too large to
 look through); `git_held` is what a check after a command found in it, in sentences (`hold_git`), and the git tool
-refuses the folder until a window has had it looked at again, which clears them.
+refuses the folder until a window has had it looked at again, which clears them. **Remotes** (WP-179): the same
+column keeps, beside those paths, where each `.git` folder's remotes were at that look (`remotes`: {its path: [[key,
+value hash], …], with the remotes' names and addresses as a person is shown them and a hash of its config file;
+`tools.git.remotes`), as `{"paths": […], "remotes": …}`; a column written before keeps the paths alone, and a row read
+from it has `remotes` None, as one whose remotes could not be read. A recorded entry not named `.git` is a bare
+repository (`bare_of`), protected as a `.git` is (`tools.paths.Grant.bare`).
 
 The path a row keeps is as the daemon sees it. Callers write on the writer thread.
 """
@@ -151,9 +156,17 @@ def _row(row, binds: Iterable[str]) -> dict:
     found['network'] = bool(found['network'])
     found['environment'] = json.loads(found['environment'])
     found['binds'] = sorted(binds)
-    found['repositories'] = json.loads(found['repositories']) if found['repositories'] is not None else None
+    kept = json.loads(found['repositories']) if found['repositories'] is not None else None
+    found['repositories'] = kept['paths'] if isinstance(kept, dict) else kept
+    found['remotes'] = kept.get('remotes') if isinstance(kept, dict) else None
     found['git_held'] = json.loads(found['git_held'])
     return found
+
+
+def bare_of(row: dict) -> tuple:
+    """The bare repositories a folder's record holds (every recorded entry not named `.git`, WP-179), protected as a
+    `.git` is (`tools.paths.Grant.bare`)."""
+    return tuple(entry for entry in row.get('repositories') or () if os.path.basename(entry) != '.git')
 
 
 def migrate_folder_repositories(conn, progress=None):
@@ -209,8 +222,8 @@ class AgentFolderDatabase(Repository):
         return own_folders(self.environ, self.data)
 
     def grants(self) -> list:
-        """Every granted folder as `tools.paths` takes it."""
-        return [Grant(row['path'], row['trust'], row['id'], row['network']) for row in self.folders()]
+        """Every granted folder as `tools.paths` takes it, with the bare repositories its record holds."""
+        return [Grant(row['path'], row['trust'], row['id'], row['network'], bare_of(row)) for row in self.folders()]
 
     def holding(self, path: str) -> Optional[dict]:
         """The granted folder that holds `path` once resolved, the deepest where folders nest; None for a path no
@@ -277,10 +290,12 @@ class AgentFolderDatabase(Repository):
         assert row is not None
         return row
 
-    def set_repositories(self, folder_id: int, found: Optional[Iterable[str]]) -> Optional[dict]:
+    def set_repositories(self, folder_id: int, found: Optional[Iterable[str]],
+                         remotes: Optional[dict] = None) -> Optional[dict]:
         """Record the repositories the folder holds now (`found`, the `.git` entries; None: it could not be looked
-        through), and forget what a check found in it; its row, None for an id no folder has."""
-        kept = _text(sorted(set(found))) if found is not None else None
+        through) and where their remotes are (`remotes`, None: not known), and forget what a check found in it; its
+        row, None for an id no folder has."""
+        kept = (_text({'paths': sorted(set(found)), 'remotes': remotes}) if found is not None else None)
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             conn.execute("UPDATE agent_folders SET repositories=?, git_held='[]' WHERE id=?", (kept, folder_id))

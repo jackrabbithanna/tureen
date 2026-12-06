@@ -26,7 +26,8 @@ calls (`folders/...`, `rules/...`) on a worker; the window holds no store and bu
   `networkSentence`, and only once the call succeeded), its variables (a secret one typed into a password entry, kept
   in the keyring and never shown again, only said to be kept and replaceable), the bind-backs Tureen suggests and the
   user confirms (`suggestedBinds`, `binds`; C32), its repositories and what holds the git tool (`repositories`,
-  `gitHeld`, with Look Again: `folders/update {repositories: "rescan"}`, asked first where something is held), a line
+  `gitHeld`, with Look Again: `folders/update {repositories: "rescan"}`, asked first where something is held or a
+  repository has remotes, whose question lists them as the engine's `remotes` gives them, WP-179), a line
   when it holds Tureen's own folders (`holdsOwn`), and Remove; and Add Folder, by the same grant. Turning
   `agent.contain` or `agent.hide_home` off is asked first too (`setting_question`).
 
@@ -1067,16 +1068,36 @@ class FolderEditor:
         self._update({'binds': [*binds, path] if on else binds})
 
     def _rescan(self) -> None:
-        """Look again: at once where nothing holds the git tool, else after a question that repeats what was found."""
+        """Look again: at once where nothing holds the git tool and no repository has remotes, else after a question
+        that repeats what was found and lists each repository's remotes (as the engine's record gives them: as they
+        are now where they changed since the last look), which looking again takes as the ones fetch, pull and push
+        may use (WP-179)."""
         held = self.folder['gitHeld']
-        if not held:
+        remotes = self.folder.get('remotes') or []
+        if not held and not remotes:
             self._update({'repositories': 'rescan'})
             return
         if self.question is not None:
             return
-        body = '\n'.join([*(visible(sentence) for sentence in held), '',
-                          _('Looking again takes the repositories in this folder as they are now as the ones the git '
-                            'tool works in.')])
+        lines = [*(visible(sentence) for sentence in held)]
+        for found in remotes:
+            if lines:
+                lines.append('')
+            shown = visible_line(found['repository'])
+            if found.get('now') is not None:
+                lines.append(_('The remotes of {0}, changed since the last look:').format(shown))
+            elif found.get('unread'):
+                lines.append(_('The remotes of {0} could not be read at the last look.').format(shown))
+            else:
+                lines.append(_('The remotes of {0}:').format(shown))
+            for remote in found['now'] if found.get('now') is not None else found['remotes']:
+                lines.append('  ' + visible_line(remote['name']) + '  ' + visible_line(remote['address']))
+        lines += ['', _('Looking again takes the repositories in this folder as they are now as the ones the git '
+                        'tool works in.')]
+        if remotes:
+            lines.append(_('It also takes the remotes listed here, as they are now, as the ones fetch, pull and push '
+                           'may use.'))
+        body = '\n'.join(lines)
         self.question = ask(self.look_again, _('Look Again?'), body, 'look', _('Look Again'),
                             lambda: self._update({'repositories': 'rescan'}), closed=self._answered)
 

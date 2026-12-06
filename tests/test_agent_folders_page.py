@@ -521,6 +521,40 @@ class EditorTests(FoldersPageCase):
         self.assertIsNone(editor.question)
         pump_until(lambda: not editor.busy, timeout=WAIT)
 
+    def test_look_again_is_asked_where_a_repository_has_remotes_and_lists_them(self):
+        folder = self.granted(self.work)
+        dot = os.path.join(self.work, '.git')
+        os.makedirs(dot)
+        # The control: a repository with no remotes is looked at again at once.
+        self.written(self.store.set_repositories, int(folder['id']), [dot], {dot: {'keys': [], 'shown': [],
+                                                                                   'config': None}})
+        self.page.refresh()
+        editor = self.editor(folder)
+        pump_until(lambda: self.stored(folder['id'])['remotes'] == [], timeout=WAIT)
+        editor.look_again.emit('clicked')
+        self.assertIsNone(editor.question)
+        pump_until(lambda: not editor.busy, timeout=WAIT)
+        shown = [['origin', 'https://…@example.invalid/x‮.git'], ['backup', os.path.join(self.work, 'b.git')]]
+        self.written(self.store.set_repositories, int(folder['id']), [dot],
+                     {dot: {'keys': [['remote.origin.url', 'h']], 'shown': shown, 'config': None}})
+        self.page.refresh()
+        listed = [{'repository': dot, 'remotes': [{'name': name, 'address': address} for name, address in shown],
+                   'unread': False}]
+        self.assertEqual(self.stored(folder['id'])['remotes'], listed)
+        editor = self.page.editor
+        pump_until(lambda: editor.folder.get('remotes') == listed, timeout=WAIT)
+        editor.look_again.emit('clicked')
+        pump_until(lambda: editor.question is not None, timeout=WAIT)
+        self.assertEqual(editor.question.get_body(),
+                         f'The remotes of {dot}:\n'
+                         '  origin  https://…@example.invalid/x⟨U+202E⟩.git\n'
+                         f'  backup  {self.work}/b.git\n\n'
+                         'Looking again takes the repositories in this folder as they are now as the ones the git '
+                         'tool works in.\nIt also takes the remotes listed here, as they are now, as the ones fetch, '
+                         'pull and push may use.')
+        editor.question.emit('response', 'cancel')
+        pump_until(lambda: editor.question is None and not editor.busy, timeout=WAIT)
+
     def test_a_folder_that_holds_tureen_s_own_says_no_command_runs_there_while_writable(self):
         share = self.place('home', '.local', 'share')
         self.place('home', '.local', 'share', 'tureen')

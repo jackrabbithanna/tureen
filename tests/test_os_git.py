@@ -19,11 +19,15 @@ anywhere.
 names is a script that only touches a marker in the test's own folder (`GitCase.planted`), so that it did not run is
 proved by the marker's absence; a made-up `git` that says an old version only echoes it. Every git ends by itself; nothing is signalled. Without git where the tests run, the
 cases that need it are skipped, in words."""
+import logging
 import os
+import shlex
 import shutil
 import stat
 import subprocess
 import tempfile
+import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -39,6 +43,7 @@ from src.tools import paths, runner
 from src.tools.types import ToolError
 from test_os_read import HOST_NAME, MODEL
 from test_os_shell import BY_RULE, CONTAINED, ShellCase
+from engine_kind import until
 from test_tool_executor import call, ours
 
 GIT = shutil.which('git')
@@ -74,7 +79,7 @@ class FieldTests(unittest.TestCase):
             with self.subTest(operation=operation), self.assertRaises(ToolError) as raised:
                 git_tool.asked({'operation': operation})
             self.assertIn(f'{operation} needs {needed[0]}', str(raised.exception))
-        for wrong in ({'operation': 'push'}, {'operation': 'rebase'}, {}):
+        for wrong in ({'operation': 'merge'}, {'operation': 'rebase'}, {'operation': 'clone'}, {}):
             with self.subTest(wrong=wrong), self.assertRaises(ToolError):
                 git_tool.asked(wrong)
 
@@ -301,6 +306,7 @@ class GitCase(ShellCase):
         super().setUp()
         self.assertFalse(paths.within(self.root, PROJECT) or paths.within(PROJECT, self.root), self.root)
         self.mode(BY_RULE)
+        self.records: list = []
         self.markers = self.place('markers')
         environ = patch.dict(os.environ, {'HOME': self.home, 'XDG_CONFIG_HOME': os.path.join(self.home, '.config')})
         environ.start()
@@ -357,7 +363,18 @@ class GitCase(ShellCase):
         return sorted(name for name in os.listdir(self.markers) if not name.endswith('.sh'))
 
     def rescan(self):
-        return self.engine.update_folder({'id': str(self.folder_id), 'repositories': 'rescan'})
+        return self.recording(lambda: self.engine.update_folder({'id': str(self.folder_id),
+                                                                 'repositories': 'rescan'}))
+
+    def recording(self, act):
+        """`act()`, a look at a folder's repositories, whose own git starts (one a repository, to record its remotes)
+        are kept in `self.records` and not among the tool's (`git_runs`, `started`)."""
+        count, started = len(self.ran_with), len(self.started)
+        made = act()
+        self.records.extend(self.ran_with[count:])
+        del self.ran_with[count:]
+        del self.started[started:]
+        return made
 
     def read_file(self, relative):
         with open(os.path.join(self.work, relative), 'rb') as stream:
@@ -410,9 +427,15 @@ class GitCase(ShellCase):
         dot = os.path.join(self.work, '.git')
         for given in self.git_runs():
             variables = given['variables']
-            self.assertEqual((variables['GIT_DIR'], variables['GIT_COMMON_DIR'], variables['GIT_WORK_TREE'],
-                              variables['GIT_CONFIG_GLOBAL'], variables['GIT_CONFIG_NOSYSTEM']),
-                             (dot, dot, self.work, '/dev/null', '1'))
+            if variables['GIT_DIR'] != dot and 'GIT_WORK_TREE' not in variables:  # a remote's configuration (WP-179)
+                self.assertEqual(given['argv'][2:], ['config', '--list', '-z', '--no-includes'])
+                self.assertEqual(variables['GIT_COMMON_DIR'], variables['GIT_DIR'])
+                self.assertTrue(paths.within(variables['GIT_DIR'], self.root))
+                self.assertEqual((variables['GIT_CONFIG_GLOBAL'], variables['GIT_CONFIG_NOSYSTEM']), ('/dev/null', '1'))
+            else:
+                self.assertEqual((variables['GIT_DIR'], variables['GIT_COMMON_DIR'], variables['GIT_WORK_TREE'],
+                                  variables['GIT_CONFIG_GLOBAL'], variables['GIT_CONFIG_NOSYSTEM']),
+                                 (dot, dot, self.work, '/dev/null', '1'))
             self.assertNotIn('TUREEN_TEST_FOLDER_VALUE', variables)
             self.assertNotIn('GIT_CEILING_DIRECTORIES', variables)
             if not paths.within(given['argv'][0], self.root):  # but a test's made-up git
@@ -816,7 +839,7 @@ class RepositoryTests(GitCase):
     def test_a_folder_granted_through_the_engine_records_its_repositories(self):
         self.setup('init', '-q', folder=self.place('work/sub'))
         self.db.folders.remove(self.folder_id)
-        made = self.engine.add_folder({'path': self.work, 'trust': 'ask'})
+        made = self.recording(lambda: self.engine.add_folder({'path': self.work, 'trust': 'ask'}))
         self.assertEqual(made['repositories'], [os.path.join(self.work, '.git'),
                                                 os.path.join(self.work, 'sub', '.git')])
         self.assertEqual(made['gitHeld'], [])
@@ -1285,6 +1308,1032 @@ class WhereItIsTests(GitCase):
         self.assertEqual(ChatKind(self.runtime.context).refuse({'toolNames': ['git']}, {}),
                          'There is no tool named git.')
         self.ok('status')
+
+
+
+class RemoteCase(GitCase):
+    """A bare repository the test made on disk inside the working folder (`remote.git`), the working repository's
+    `origin`, its `main` pushed there and tracked; a second clone of it outside the run's folders (`clone`), where the
+    test makes the commits another person would; the folder's record taken again. No remote on the network is named
+    but in the transports' refusals, which start no git that would reach it; the daemon's `SSH_AUTH_SOCK` names a
+    path in the test's folder where no socket is (an agent appears only in `SshTests`, as a socket file nobody listens
+    on, and nothing is started against it)."""
+
+    def setUp(self):
+        super().setUp()
+        environ = patch.dict(os.environ, {'SSH_AUTH_SOCK': os.path.join(self.root, 'no-agent.sock')})
+        environ.start()
+        self.addCleanup(environ.stop)
+        self.bare = os.path.join(self.work, 'remote.git')
+        self.bare_git('init', '-q', '--bare')
+        self.bare_git('symbolic-ref', 'HEAD', 'refs/heads/main')
+        self.setup('remote', 'add', 'origin', self.bare)
+        self.setup('push', '-q', '-u', 'origin', 'main')
+        self.clone = self.place('clone')
+        self.setup('init', '-q', folder=self.clone)
+        for args in (('remote', 'add', 'origin', self.bare), ('fetch', '-q', 'origin'),
+                     ('switch', '-q', '-c', 'main', '--track', 'origin/main'), ('config', 'user.name', 'Other'),
+                     ('config', 'user.email', 'other@example.invalid')):
+            self.setup(*args, folder=self.clone)
+        self.rescan()
+
+    def bare_git(self, *args, bare=None):
+        return self.setup(*args, git_dir=bare or self.bare, work_tree=False)
+
+    def other_commit(self, name='b.txt', content='from the other clone\n', branch='main'):
+        """A commit made in the second clone and pushed to the bare repository: its name."""
+        self.write(name, content, self.clone)
+        self.setup('add', name, folder=self.clone)
+        self.setup('commit', '-q', '-m', 'other ' + name, folder=self.clone)
+        self.setup('push', '-q', 'origin', f'HEAD:refs/heads/{branch}', folder=self.clone)
+        return self.setup('rev-parse', 'HEAD', folder=self.clone).strip()
+
+    def own_commit(self, name='c.txt', content='made here\n'):
+        self.write(name, content)
+        self.setup('add', name)
+        self.setup('commit', '-q', '-m', 'own ' + name)
+        return self.head()
+
+    def remote_head(self, branch='main', bare=None):
+        return self.setup('rev-parse', '--verify', '--quiet', f'refs/heads/{branch}', git_dir=bare or self.bare,
+                          work_tree=False, check=False).strip()
+
+    def tracking(self, branch='main'):
+        return self.setup('rev-parse', f'refs/remotes/origin/{branch}').strip()
+
+    def started_with(self, operation):
+        """The starts of the tool's git that ran `operation` (after their options)."""
+        return [given for given in self.git_runs() if operation in self.operations([given])]
+
+    def config(self, text, dot=None):
+        """Add `text` to a repository's own configuration, as a command not contained could write it."""
+        with open(os.path.join(dot or os.path.join(self.work, '.git'), 'config'), 'a', encoding='utf-8') as stream:
+            stream.write(text)
+
+    def control(self, name):
+        self.assertIn(name, self.marked())
+        for found in self.marked():
+            os.unlink(os.path.join(self.markers, found))
+
+
+class RemoteTests(RemoteCase):
+    def test_fetch_brings_a_commit_made_in_another_clone_into_refs_remotes(self):
+        self.write('.netrc', 'machine example.invalid login someone password made-up\n', self.home)
+        made = self.other_commit()
+        before = self.head()
+        said = self.ok('fetch')
+        self.assertEqual(self.tracking(), made)
+        self.assertEqual(self.head(), before)
+        self.assertIn(f'Remote origin, {self.bare}.', said)
+        self.assertIn('git fetch: Exit code 0', said)
+        given, = self.started_with('fetch')
+        real = os.path.realpath(GIT)
+        self.assertEqual(given['argv'], [*git_tool.network_front(real, git_tool.LOCAL), 'fetch',
+                                         '--no-recurse-submodules', '--no-auto-maintenance', '--no-tags', '--no-prune',
+                                         '--no-write-fetch-head', '--refmap=',
+                                         '--upload-pack=' + git_tool.pack(real, 'upload-pack'), '--', 'origin',
+                                         '+refs/heads/*:refs/remotes/origin/*'])
+        options = given['argv'][given['argv'].index('--no-pager') + 1:given['argv'].index('fetch')]
+        for wanted in ('protocol.allow=never', 'protocol.file.allow=always', 'http.followRedirects=false',
+                       'http.cookieFile=', 'http.saveCookies=false', 'http.proxy='):
+            self.assertIn(wanted, options)
+        self.assertFalse([word for word in options if word.startswith(('protocol.ssh', 'protocol.https'))])
+        variables = given['variables']
+        self.assertEqual({key: variables[key] for key, _value in git_tool.REACHING_ENVIRONMENT},
+                         dict(git_tool.REACHING_ENVIRONMENT))
+        for name in ('SSH_AUTH_SOCK', 'GIT_SSH_COMMAND', 'GIT_SSH', 'GIT_SSH_VARIANT', 'http_proxy', 'https_proxy',
+                     'HTTPS_PROXY', 'ALL_PROXY', 'XDG_CONFIG_HOME'):
+            self.assertNotIn(name, variables)
+        # git's HOME is an empty folder Tureen made, not the one that holds the .netrc, and it is gone after.
+        self.assertNotEqual(variables['HOME'], self.home)
+        self.assertTrue(os.path.basename(variables['HOME']).startswith('tureen-git-home-'))
+        self.assertFalse(os.path.exists(variables['HOME']))
+        self.assertEqual(given['form'], git_tool.REACHING_FORM)
+        self.assertEqual(self.row()['git_held'], [])
+        self.assertEqual(self.marked(), [])
+
+    def test_a_fast_forward_pull_moves_the_working_tree(self):
+        made = self.other_commit()
+        said = self.ok('pull')
+        self.assertEqual(self.head(), made)
+        self.assertEqual(self.read_file('b.txt'), b'from the other clone\n')
+        self.assertIn(git_tool.NOT_PUT_BACK, said)
+        self.assertEqual(self.operations(self.git_runs())[-5:], ['fetch', 'rev-list', 'ls-tree', 'grep', 'merge'])
+        self.assertEqual(self.git_runs()[-1]['argv'][-len(git_tool.MERGE) - 1:],
+                         git_tool.merge_arguments('refs/remotes/origin/main'))
+        self.assertIn('Already up to date', self.ok('pull'))
+        self.assertEqual(self.row()['git_held'], [])
+
+    def test_a_pull_that_is_not_a_fast_forward_is_refused_in_words_and_changes_nothing(self):
+        made = self.other_commit()
+        own = self.own_commit()
+        found, runs = self.refused('pull', 'have diverged', 'nothing was merged', 'in a terminal')
+        self.assertEqual(self.operations(runs)[-2:], ['fetch', 'rev-list'])
+        self.assertEqual(self.head(), own)
+        self.assertEqual(self.tracking(), made)  # the fetch stands
+        self.assertFalse(os.path.exists(os.path.join(self.work, 'b.txt')))
+        self.assertEqual(self.setup('status', '--porcelain', '--untracked-files=no'), '')
+
+    def test_a_pull_that_would_overwrite_changes_is_git_s_own_refusal(self):
+        self.other_commit('a.txt', 'theirs\n')
+        self.write('a.txt', 'unsaved\n')
+        found = self.typed_git('pull')
+        self.assertEqual((found.ending, found.metadata.get('code')), ('error', 'exit'), found.content)
+        self.assertIn('would be overwritten', found.content)
+        self.assertEqual(self.read_file('a.txt'), b'unsaved\n')
+
+    def test_a_pull_with_no_upstream_an_upstream_with_no_value_or_a_filter_is_refused(self):
+        self.setup('config', '--unset', 'branch.main.remote')
+        self.refused('pull', 'has no upstream branch')
+        self.setup('config', 'branch.main.remote', 'origin')
+        self.setup('config', '--unset', 'branch.main.merge')
+        self.config('[branch "main"]\n\tmerge\n')  # a key with no value
+        self.rescan()
+        self.refused('pull', 'has no upstream branch')
+        self.setup('config', '--unset-all', 'branch.main.merge')
+        self.setup('config', 'branch.main.merge', 'refs/heads/main')
+        self.write('.gitattributes', '*.bin filter=lfs\n')
+        self.refused('pull', 'names a filter')
+        os.unlink(os.path.join(self.work, '.gitattributes'))
+        self.ok('pull')
+
+    def test_a_push_is_asked_about_with_its_address_branch_count_and_head_and_answered(self):
+        own = self.own_commit()
+        task_id, (item,) = self.asking(git('push'))
+        facts = ours(item)
+        self.assertEqual(facts['git'], {'operation': 'push', 'remote': 'origin', 'address': self.bare,
+                                        'transport': 'file', 'host': None, 'leaves': False, 'branch': 'main',
+                                        'commits': 1, 'newBranch': False, 'head': own})
+        self.assertEqual((facts.get('askEvery'), [option['optionId'] for option in facts['options']]), (True, EVERY))
+        self.assertEqual([note['kind'] for note in facts['notes']], ['where', 'info'])
+        self.assertIn(f'It would run git push in {self.work}, on this computer and not in the sandbox; the remote is '
+                      'a folder on this computer.', item['message'])
+        self.assertIn('A push publishes commits, so it is asked about every time', item['message'])
+        self.respond(task_id, 'allow_once')
+        self.reach(task_id, rec.COMPLETED)
+        (_id, content, ended), = self.results(task_id)
+        self.assertEqual(ended['ending'], 'ok', content)
+        self.assertEqual(self.remote_head(), own)
+        self.assertIn('refs/heads/main:refs/heads/main', content)  # git's porcelain words
+        self.assertEqual((ended['facts']['commits'], ended['facts']['head']), (1, own))
+        self.assertEqual(ended['facts']['address'], self.bare)
+        given, = self.started_with('push')
+        self.assertEqual(given['argv'][-3:], ['--', 'origin', 'refs/heads/main:refs/heads/main'])
+        for word in ('--porcelain', '--no-verify', '--no-signed', '--no-follow-tags', '--recurse-submodules=no',
+                     '--receive-pack=' + git_tool.pack(os.path.realpath(GIT), 'receive-pack')):
+            self.assertIn(word, given['argv'])
+        self.assertFalse([word for word in given['argv'] if word.startswith(('--force', '--tags', '--mirror',
+                                                                             '--all', '--delete', '+'))])
+        self.own_commit('d.txt')
+        task_id, (item,) = self.asking(git('push'))
+        self.assertEqual(ours(item)['git']['commits'], 1)
+        self.refused_all(task_id, 1)
+        self.assertEqual(self.remote_head(), own)
+
+    def test_a_branch_the_remote_does_not_have_counts_all_of_its_commits(self):
+        self.setup('switch', '-q', '-c', 'topic')
+        self.own_commit()
+        task_id, (item,) = self.asking(git('push'))
+        self.assertEqual({key: ours(item)['git'][key] for key in ('branch', 'commits', 'newBranch')},
+                         {'branch': 'topic', 'commits': 2, 'newBranch': True})
+        self.refused_all(task_id, 1)
+        self.assertEqual(self.remote_head('topic'), '')
+
+    def test_a_typed_push_is_not_asked_about(self):
+        own = self.own_commit()
+        found = self.typed_git('push', remote='origin', branch='main')
+        self.assertEqual((found.ending, found.metadata.get('allowedBy')), ('ok', 'typed'), found.content)
+        self.assertEqual(self.remote_head(), own)
+        found, runs = self.refused('push', 'sends the current branch alone', branch='other')
+        self.assertEqual(self.operations(runs).count('push'), 0)
+
+    def test_a_folder_the_agent_may_not_change_has_no_fetch_pull_or_push(self):
+        self.db.folders.update(self.folder_id, {'trust': 'read_only'})
+        for operation in git_tool.REACHING:
+            with self.subTest(operation=operation):
+                found, runs = self.refused(operation, 'is read-only to the agent')
+                self.assertEqual(runs, [])
+
+    def test_the_folder_s_record_lists_the_remotes_and_them_as_they_are_now_where_they_changed(self):
+        dot = os.path.join(self.work, '.git')
+        del self.records[:]
+        listed = self.recording(lambda: self.engine.list_folders()['folders'][0]['remotes'])
+        self.assertEqual(listed, [{'repository': dot, 'remotes': [{'name': 'origin', 'address': self.bare}],
+                                   'unread': False}])
+        self.assertEqual(self.records, [])  # the config file is as it was: no git started
+        second = os.path.join(self.work, 'second.git')
+        self.setup('config', 'remote.origin.url', second)
+        listed = self.recording(lambda: self.engine.list_folders()['folders'][0]['remotes'])
+        self.assertEqual(listed, [{'repository': dot, 'remotes': [{'name': 'origin', 'address': self.bare}],
+                                   'unread': False, 'now': [{'name': 'origin', 'address': second}]}])
+        self.assertEqual(len(self.records), 1)
+        self.rescan()
+        listed = self.recording(lambda: self.engine.list_folders()['folders'][0]['remotes'])
+        self.assertEqual(listed[0]['remotes'], [{'name': 'origin', 'address': second}])
+        self.assertNotIn('now', listed[0])
+
+    def test_a_reftable_repository_is_refused_for_the_three(self):
+        self.ok('fetch')  # the control
+        os.makedirs(os.path.join(self.work, '.git', 'reftable'))
+        for operation in git_tool.REACHING:
+            with self.subTest(operation=operation):
+                found, runs = self.refused(operation, 'reftable')
+                self.assertFalse(set(self.operations(runs)) & {'fetch', 'push', 'merge'})
+        self.ok('status')
+
+    def test_the_operation_holds_the_turns_of_the_working_folder_and_the_remote_s_folder(self):
+        real = runner.run
+        held: list = []
+
+        def looking(command, folder, **given):
+            if 'fetch' in (given.get('argv') or ()):
+                held.append(sorted(runner._turns.locks))
+            return real(command, folder, **given)
+        with patch.object(runner, 'run', side_effect=looking):
+            self.ok('fetch')
+        self.assertEqual(held, [sorted({self.work, self.bare})])
+        self.assertEqual(runner._turns.locks, {})
+
+
+class TurnTests(unittest.TestCase):
+    """`runner.turns`: several folders' turns held across an operation, taken in sorted order, again at once by the
+    thread that holds them, and waited for by any other."""
+
+    def test_a_held_turn_is_taken_again_by_its_thread_and_waited_for_by_another(self):
+        with tempfile.TemporaryDirectory(prefix='tureen-turns-') as root:
+            first, second = (os.path.realpath(os.path.join(root, name)) for name in ('a', 'b'))
+            other: list = []
+            with runner.turns([second, first], time.monotonic() + 5):
+                self.assertEqual(sorted(runner._turns.locks), [first, second])
+                self.assertIsNone(runner._turns.take(second, time.monotonic() + 1, None))  # this thread: at once
+                runner._turns.give(second)
+                thread = threading.Thread(
+                    target=lambda: other.append(runner._turns.take(first, time.monotonic() + 0.3, None)))
+                thread.start()
+                thread.join(5)
+            self.assertEqual(other, [runner.BUSY])
+            self.assertEqual(runner._turns.locks, {})
+            with self.assertRaises(runner.NotRun):
+                stop = threading.Event()
+                taken = threading.Event()
+
+                def holding():
+                    with runner.turns([first], time.monotonic() + 5):
+                        taken.set()
+                        stop.wait(5)
+                thread = threading.Thread(target=holding)
+                thread.start()
+                taken.wait(5)
+                try:
+                    with runner.turns([first, second], time.monotonic() + 0.3):
+                        pass
+                finally:
+                    stop.set()
+                    thread.join(5)
+            self.assertEqual(runner._turns.locks, {})
+
+
+class PushPinnedTests(RemoteCase):
+    """A push runs as it was answered: what it is about to push is compared with the question's facts, and one whose
+    question could not say what it would push is refused, not asked."""
+
+    def answered_after(self, change):
+        """A push asked about, `change()` made between the question and the answer yes: the result."""
+        self.own_commit()
+        task_id, (item,) = self.asking(git('push'))
+        change()
+        self.respond(task_id, 'allow_once')
+        self.reach(task_id, rec.COMPLETED)
+        (_id, content, ended), = self.results(task_id)
+        return content, ended
+
+    def test_a_commit_between_the_question_and_the_answer_refuses_the_push(self):
+        before = self.remote_head()
+        content, ended = self.answered_after(lambda: self.own_commit('late.txt'))
+        self.assertNotEqual(ended['ending'], 'ok')
+        self.assertIn('What would be pushed changed since the user was asked (commits, head)', content)
+        self.assertEqual(self.remote_head(), before)
+        self.assertEqual(self.started_with('push'), [])
+
+    def test_a_switch_between_the_question_and_the_answer_refuses_the_push(self):
+        before = self.remote_head()
+        content, ended = self.answered_after(lambda: self.setup('switch', '-q', '-c', 'elsewhere'))
+        self.assertNotEqual(ended['ending'], 'ok')
+        self.assertIn('changed since the user was asked (branch', content)
+        self.assertEqual((self.remote_head(), self.remote_head('elsewhere')), (before, ''))
+
+    def test_nothing_between_the_question_and_the_answer_pushes(self):  # the control
+        content, ended = self.answered_after(lambda: None)
+        self.assertEqual(ended['ending'], 'ok', content)
+        self.assertEqual(self.remote_head(), self.head())
+
+    def test_a_push_whose_question_cannot_say_what_it_would_push_is_refused_not_asked(self):
+        self.setup('config', '--add', 'remote.origin.url', os.path.join(self.work, 'other.git'))
+        self.rescan()
+        self.own_commit()
+        found, runs = self.refused('push', 'The push is not asked about', 'has 2 addresses')
+        self.assertEqual(self.started_with('push'), [])
+        pushed, = self.ran(git('push'))  # from a run: refused too, nothing asked
+        self.assertNotEqual(pushed.ending, 'ok')
+        self.assertIn('The push is not asked about', pushed.content)
+        # The control: a fetch is asked about, with a warning that it could not be worked out.
+        task_id, (item,) = self.asking(git('fetch'))
+        self.assertIn('could not be worked out', item['message'])
+        self.refused_all(task_id, 1)
+
+
+class WhoAsksTests(RemoteCase):
+    """Who decides each: a fetch is a network call in the working folder, offered once, for this run or no; a pull is
+    a write there that also reaches the network; nothing that covers one covers the other."""
+
+    def test_a_fetch_offers_once_for_this_run_or_no_and_a_rule_for_git_does_not_cover_it(self):
+        task_id, (item,) = self.asking(git('fetch'))
+        facts = ours(item)
+        self.assertEqual([option['optionId'] for option in facts['options']], ['allow_once', 'allow_run',
+                                                                               'reject_once'])
+        self.assertEqual((facts['risk'], facts['path'], facts['folder']), ('network', self.work, self.work))
+        self.refused_all(task_id, 1)
+        self.db.rules.add('tool', 'allow', tool='git')
+        task_id, (item,) = self.asking(git('fetch'))
+        self.refused_all(task_id, 1)
+        self.db.settings.set('approval.network', 'never')  # the control: the network's setting decides
+        fetched, = self.ran(git('fetch'))
+        self.assertEqual((fetched.ending, fetched.metadata.get('allowedBy')), ('ok', 'setting'), fetched.content)
+
+    def test_a_pull_is_a_write_in_its_folder_that_reaches_the_network(self):
+        self.other_commit()
+        task_id, (item,) = self.asking(git('pull'))
+        facts = ours(item)
+        self.assertEqual((facts['risk'], facts.get('reaches'), facts['path']), ('write', True, self.work))
+        self.assertEqual([option['optionId'] for option in facts['options']], ['allow_once', 'allow_run',
+                                                                               'reject_once'])
+        self.refused_all(task_id, 1)
+        self.db.folders.update(self.folder_id, {'trust': 'trusted'})
+        committed, = self.ran(git('commit', message='nothing'))  # the control: a write there runs by trust
+        self.assertEqual(committed.metadata.get('allowedBy'), 'trust', committed.content)
+        task_id, (item,) = self.asking(git('pull'))  # the network's setting, always by default, still asks
+        self.refused_all(task_id, 1)
+        self.db.settings.set('approval.network', 'never')
+        pulled, = self.ran(git('pull'))
+        self.assertEqual((pulled.ending, pulled.metadata.get('allowedBy')), ('ok', 'setting'), pulled.content)
+
+    def test_an_answer_for_the_run_on_a_fetch_does_not_cover_a_pull(self):
+        task_id = self.run_script([[self.calling([git('fetch')])],
+                                   [self.resuming(), self.calling([git('fetch'), git('pull')])], [self.resuming()]],
+                                  self.record(), state=rec.AUTH_REQUIRED)
+        self.respond(task_id, 'allow_run')
+        until(lambda: len(self.rounds) == 3, message='The second reply was not settled')
+        self.reach(task_id, rec.AUTH_REQUIRED)
+        covered, = self.rounds[2].settled
+        self.assertEqual(covered.metadata['allowedBy'], 'answer')
+        (item,) = self.asked(task_id)
+        self.assertEqual((ours(item)['git']['operation'], ours(item)['risk']), ('pull', 'write'))
+        self.respond(task_id, 'reject_once')
+        self.reach(task_id, rec.COMPLETED)
+
+    def test_yes_lets_a_pull_through_only_naming_the_network_too(self):
+        record = {'kind': 'agent', 'folder': self.work, 'yes': ['write']}
+        (pulled,), _stored, _items = self.one([git('pull')], record, 'cli')
+        self.assertEqual(pulled.code, 'nobody', pulled.content)
+        committed, = self.one([git('commit', message='nothing')], record, 'cli')[0]  # the control
+        self.assertEqual(committed.metadata.get('allowedBy'), 'yes', committed.content)
+        record['yes'] = ['write', 'network']
+        (pulled,), _stored, _items = self.one([git('pull')], record, 'cli')
+        self.assertEqual((pulled.ending, pulled.metadata.get('allowedBy')), ('ok', 'yes'), pulled.content)
+
+
+class PushAsksTests(RemoteCase):
+    """A push is asked about every time: no rule, no answer for the run and no `--yes` covers it, as each of them
+    covers a fetch (the control)."""
+
+    def test_a_push_asks_though_a_rule_allows_git(self):
+        self.db.rules.add('tool', 'allow', tool='git')
+        self.db.settings.set('approval.network', 'never')
+        fetched, = self.ran(git('fetch'))
+        self.assertEqual(fetched.ending, 'ok', fetched.content)
+        self.own_commit()
+        task_id, (item,) = self.asking(git('push'))
+        self.assertTrue(ours(item).get('askEvery'))
+        self.refused_all(task_id, 1)
+        self.assertEqual(self.started_with('push'), [])
+
+    def test_a_push_asks_though_the_run_answered_for_this_run(self):
+        self.own_commit()
+        task_id = self.run_script([[self.calling([git('fetch')])],
+                                   [self.resuming(), self.calling([git('fetch'), git('push')])], [self.resuming()]],
+                                  self.record(), state=rec.AUTH_REQUIRED)
+        (item,) = self.asked(task_id)
+        self.assertIn('allow_run', [option['optionId'] for option in ours(item)['options']])
+        self.respond(task_id, 'allow_run')
+        until(lambda: len(self.rounds) == 3, message='The second reply was not settled')
+        self.reach(task_id, rec.AUTH_REQUIRED)
+        covered, = self.rounds[2].settled
+        self.assertEqual(covered.metadata['allowedBy'], 'answer')
+        (item,) = self.asked(task_id)
+        self.assertEqual((ours(item)['tool'], ours(item)['git']['operation'], ours(item).get('askEvery')),
+                         ('git', 'push', True))
+        self.respond(task_id, 'reject_once')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.started_with('push'), [])
+
+    def test_a_push_asks_though_yes_names_its_class(self):
+        record = {'kind': 'agent', 'folder': self.work, 'yes': ['network', 'write']}
+        (fetched,), _stored, _items = self.one([git('fetch')], record, 'cli')
+        self.assertEqual((fetched.ending, fetched.metadata.get('allowedBy')), ('ok', 'yes'), fetched.content)
+        self.own_commit()
+        (pushed,), _stored, _items = self.one([git('push')], record, 'cli')
+        self.assertEqual(pushed.code, 'nobody', pushed.content)  # it asks, and nobody is there to answer
+        self.assertEqual(self.started_with('push'), [])
+
+
+class RemoteRefusalTests(RemoteCase):
+    def test_a_forced_push_is_refused_each_way_it_is_asked_for(self):
+        for fields in ({'force': True}, {'forceWithLease': True}, {'branch': '+main'}, {'remote': '+origin'}):
+            with self.subTest(fields=fields), self.assertRaises(ToolError) as raised:
+                git_tool.asked({'operation': 'push', **fields})
+            self.assertEqual(str(raised.exception), git_tool.FORCE_WORDS)
+        with self.assertRaises(ToolError) as raised:
+            git_tool.asked({'operation': 'push', 'branch': 'main:main'})
+        self.assertIn('not a refspec', str(raised.exception))
+        for fields in ({'force': True}, {'branch': '+main'}, {'branch': 'main:other'}):
+            with self.subTest(typed=fields):
+                found, runs = self.refused('push', **fields)
+                self.assertEqual(runs, [])
+        # A push that is not a fast-forward is git's own refusal, shown once and not retried.
+        theirs = self.other_commit()
+        self.own_commit()
+        found = self.typed_git('push')
+        self.assertEqual((found.ending, found.metadata.get('code')), ('error', 'exit'), found.content)
+        self.assertIn('rejected', found.content)
+        self.assertEqual(self.remote_head(), theirs)
+        self.assertEqual(len(self.started_with('push')), 1)
+
+    def test_tags_are_refused(self):
+        for operation in ('push', 'fetch'):
+            with self.subTest(operation=operation), self.assertRaises(ToolError) as raised:
+                git_tool.asked({'operation': operation, 'tags': True})
+            self.assertEqual(str(raised.exception), git_tool.TAGS_WORDS)
+        found, runs = self.refused('push', tags=True)
+        self.assertEqual(runs, [])
+        self.setup('tag', 'v1')
+        self.own_commit()
+        self.ok('push')
+        self.assertEqual(self.bare_git('tag', '--list'), '')  # the branch went alone
+        self.setup('tag', 'v2', 'HEAD', folder=self.clone)
+        self.setup('push', '-q', 'origin', 'v2', folder=self.clone)
+        self.ok('fetch')
+        self.assertEqual(self.setup('tag', '--list'), 'v1\n')  # no tag fetched
+
+    def test_a_remote_added_after_the_grant_is_refused_until_it_is_looked_at_again(self):
+        self.ok('fetch')  # the control: the recorded remote
+        self.config(f'[remote "other"]\n\turl = {self.bare}\n\tfetch = +refs/heads/*:refs/remotes/other/*\n')
+        for operation, fields in (('fetch', {'remote': 'other'}), ('push', {'remote': 'other'})):
+            with self.subTest(operation=operation):
+                found, runs = self.refused(operation, 'was not in the repository', 'Look Again',
+                                           'Preferences, Folders', **fields)
+                self.assertFalse(set(self.operations(runs)) & {'fetch', 'push', 'remote'})
+        self.setup('config', 'branch.main.remote', 'other')
+        found, runs = self.refused('pull', 'was not in the repository', 'Look Again')
+        self.assertFalse(set(self.operations(runs)) & {'fetch', 'merge'})
+        self.rescan()
+        self.ok('pull')
+        self.ok('fetch', remote='other')
+
+    def test_a_remote_whose_address_changed_is_refused_until_it_is_looked_at_again(self):
+        second = os.path.join(self.work, 'second.git')
+        self.bare_git('init', '-q', '--bare', bare=second)
+        self.rescan()
+        self.setup('config', 'remote.origin.url', second)
+        for operation in git_tool.REACHING:
+            with self.subTest(operation=operation):
+                self.refused(operation, 'has another address or settings', 'Look Again')
+        self.rescan()
+        self.ok('fetch')
+
+    def test_an_instead_of_of_the_repository_is_followed_and_held_to_the_record(self):
+        second = os.path.join(self.work, 'second.git')
+        self.bare_git('init', '-q', '--bare', bare=second)
+        self.rescan()
+        self.config(f'[url "{second}"]\n\tinsteadOf = {self.bare}\n')
+        self.refused('fetch', 'has another address or settings', 'Look Again')
+        self.rescan()
+        self.own_commit()
+        task_id, (item,) = self.asking(git('push'))
+        self.assertEqual(ours(item)['git']['address'], second)  # the address as git resolves it
+        self.refused_all(task_id, 1)
+
+    def test_a_record_with_no_remotes_or_one_left_unread_is_refused_until_it_is_looked_at_again(self):
+        self.db.folders.set_repositories(self.folder_id, self.row()['repositories'])
+        self.assertIsNone(self.row()['remotes'])
+        self.refused('fetch', 'no record of the remotes', 'Look Again')
+        with patch.object(git_tool, 'REMOTES_SECONDS', 0.0):  # the bound in time, hit at once
+            with patch.object(git_tool.remotes, '__defaults__', (10.0, 0.0)):
+                self.rescan()
+        dot = os.path.join(self.work, '.git')
+        self.assertEqual(self.row()['remotes'], {dot: None})
+        self.refused('fetch', 'no record of the remotes', 'could not be read then')
+        self.rescan()
+        self.assertIn(['remote.origin.url', git_tool.digest(self.bare)],
+                      git_tool.recorded_keys(self.row()['remotes'][dot]))
+        self.assertEqual(self.row()['remotes'][dot]['shown'], [['origin', self.bare]])
+        self.ok('fetch')
+
+    def test_transports_other_than_ssh_https_and_the_run_s_folders_are_refused(self):
+        marker = os.path.join(self.markers, 'ext')
+        outside = os.path.join(self.elsewhere, 'outside.git')
+        self.bare_git('init', '-q', '--bare', bare=outside)
+        # The controls: a plain git runs what ext:: names, and reaches a repository outside the run's folders.
+        ext = f'ext::sh -c touch% {marker}'
+        self.setup('-c', 'protocol.ext.allow=always', 'ls-remote', ext, plain=True, check=False)
+        self.assertEqual(self.marked(), ['ext'])
+        os.unlink(marker)
+        self.setup('ls-remote', outside)
+        cases = ((ext, 'transport ext::'), ('fd::3', 'transport fd::'),
+                 ('git://example.invalid/x.git', 'git protocol (git://)'),
+                 ('http' + '://example.invalid/x.git', 'plain http'), ('ftp://example.invalid/x', 'ftp://'),
+                 ('file://' + outside, 'outside the folders of this run'), (outside, 'outside the folders of this run'),
+                 (os.path.join(self.work, 'not-a-repository'), 'is not a repository its folder held'))
+        for address, words in cases:
+            with self.subTest(address=address):
+                self.setup('config', 'remote.origin.url', address)
+                self.rescan()
+                for operation in git_tool.REACHING:
+                    found, runs = self.refused(operation, words, **({'remote': 'origin'}
+                                                                    if operation != 'pull' else {}))
+                    self.assertFalse(set(self.operations(runs)) & {'fetch', 'push', 'merge'})
+        self.assertEqual(self.marked(), [])
+
+    def test_a_user_part_of_an_https_address_is_refused_and_never_shown(self):
+        for address, secret in (('https://someone:made-up-word@example.invalid/x.git', 'made-up-word'),
+                                ('https://token-made-up-1234@example.invalid/x', 'token-made-up-1234')):
+            with self.subTest(secret=secret):
+                self.setup('config', 'remote.origin.url', address)
+                self.rescan()
+                logged = []
+                handler = logging.Handler(logging.DEBUG)
+                handler.emit = lambda record: logged.append(record.getMessage() + str(record.exc_info or ''))
+                root = logging.getLogger()
+                old = root.level
+                root.addHandler(handler)
+                root.setLevel(logging.DEBUG)
+                try:
+                    found, runs = self.refused('fetch', 'holds a user name, a token or a password')
+                    task_id, (item,) = self.asking(git('fetch'))
+                    self.refused_all(task_id, 1)
+                    pushed = self.typed_git('push')
+                    record = self.engine.list_folders()['folders'][0]
+                finally:
+                    root.removeHandler(handler)
+                    root.setLevel(old)
+                for text in (found.content, str(found.metadata), item['message'], str(ours(item)), pushed.content,
+                             str(pushed.metadata), str(record), str(self.row()['remotes']), *logged):
+                    self.assertNotIn(secret, text)
+                self.assertIn('could not be worked out', item['message'])
+                self.assertIn('…@example.invalid', str(record['remotes']))
+
+    def test_a_push_over_https_is_refused_before_git_starts(self):
+        self.setup('config', 'remote.origin.url', 'https://example.invalid/x.git')
+        self.rescan()
+        self.own_commit()
+        found, runs = self.refused('push', 'needs a password or a token')
+        self.assertFalse(set(self.operations(runs)) & {'push'})
+
+    def test_the_repository_s_own_keys_that_reach_elsewhere_are_refused_naming_them(self):
+        planted = self.planted('remote-program')
+        # The control: a plain fetch runs what uploadpack names, and git credential fill runs a helper.
+        self.setup('-c', f'remote.origin.uploadpack={planted}', 'fetch', 'origin', plain=True, check=False)
+        self.control('remote-program')
+        self.setup('-c', f'credential.helper=!{planted}', 'credential', 'fill', plain=True, check=False,
+                   given='protocol=https\nhost=example.invalid\n\n')
+        self.control('remote-program')
+        cases = (('core.sshCommand', planted), ('core.gitProxy', planted), ('core.alternateRefsCommand', planted),
+                 ('credential.helper', '!' + planted), ('credential.https://example.invalid.helper', planted),
+                 ('remote.origin.uploadpack', planted), ('remote.origin.receivepack', planted),
+                 ('remote.origin.proxy', 'example.invalid:1'), ('remote.origin.vcs', 'made-up'),
+                 ('remote.origin.mirror', 'true'), ('http.proxy', 'example.invalid:1'),
+                 ('http.extraHeader', 'X-Made-Up: 1'), ('fetch.bundleURI', 'file:///x'))
+        for key, value in cases:
+            with self.subTest(key=key):
+                self.setup('config', key, value)
+                self.rescan()
+                listed = key.split('.')
+                shown = '.'.join([listed[0].lower(), *listed[1:-1], listed[-1].lower()])
+                for operation in git_tool.REACHING:
+                    found, runs = self.refused(operation, shown)
+                    self.assertEqual(set(self.operations(runs)), {'config'})
+                self.ok('status')  # local work goes on
+                self.setup('config', '--unset', key)
+        self.rescan()
+        self.ok('fetch')
+        self.assertEqual(self.marked(), [])
+
+    def test_a_configured_fetch_refspec_does_not_decide_what_a_fetch_writes(self):
+        first = self.head()
+        self.setup('branch', 'side')
+        theirs = self.other_commit('s.txt', 'side\n', branch='side')
+        # A refspec that writes local branches (git refuses `refs/heads/*` itself only for the branch checked out).
+        self.setup('config', '--replace-all', 'remote.origin.fetch', '+refs/heads/side:refs/heads/side')
+        # The control: a plain fetch takes the configured refspec and overwrites the local branch side.
+        self.setup('fetch', '-q', 'origin', plain=True)
+        self.assertEqual(self.setup('rev-parse', 'refs/heads/side').strip(), theirs)
+        self.setup('update-ref', 'refs/heads/side', first)
+        self.rescan()
+        self.ok('fetch')
+        self.assertEqual(self.setup('rev-parse', 'refs/heads/side').strip(), first)
+        self.assertEqual(self.tracking('side'), theirs)
+
+    def test_core_askpass_of_the_repository_is_beaten_by_the_pinned_one(self):
+        self.setup('config', 'core.askPass', self.planted('askpass'))
+        self.rescan()
+        self.ok('fetch')
+        given, = self.started_with('fetch')
+        self.assertEqual(given['variables']['GIT_ASKPASS'], git_tool.FAILING)
+        self.assertEqual(self.marked(), [])
+
+    def test_a_remote_repository_s_own_hooks_and_keys_do_not_run(self):
+        # The control: a plain push runs the bare repository's own hooks; the tool's never does.
+        for name in ('pre-receive', 'update', 'post-receive', 'post-update', 'reference-transaction'):
+            shutil.copy(self.planted('bare-' + name), os.path.join(self.bare, 'hooks', name))
+        self.own_commit()
+        self.setup('push', '-q', 'origin', 'main', plain=True)
+        self.assertEqual(self.marked(), ['bare-post-receive', 'bare-post-update', 'bare-pre-receive',
+                                         'bare-reference-transaction', 'bare-update'])
+        for name in self.marked():
+            os.unlink(os.path.join(self.markers, name))
+        self.rescan()  # the hooks were changed in the bare repository, which the record holds
+        own = self.own_commit('d.txt')
+        self.ok('push')
+        self.assertEqual(self.remote_head(), own)
+        self.ok('fetch')
+        self.assertEqual(self.marked(), [])
+        self.bare_git('config', 'core.alternateRefsCommand', self.planted('alternates'))
+        found, runs = self.refused('fetch', 'configuration of the remote repository', 'core.alternaterefscommand')
+        self.assertFalse(set(self.operations(runs)) & {'fetch'})
+        self.assertEqual(self.marked(), [])
+
+
+class LocalRemoteTests(RemoteCase):
+    """A remote that is a folder, protected as a `.git` is and refused where it would point git elsewhere."""
+
+    def foreign(self):
+        """A repository outside the run's folders with a branch of its own: what a planted `.git` would point at."""
+        foreign = self.place('foreign')
+        self.setup('init', '-q', folder=foreign)
+        self.write('f.txt', 'foreign\n', foreign)
+        self.setup('add', 'f.txt', folder=foreign)
+        self.setup('-c', 'user.name=F', '-c', 'user.email=f@example.invalid', 'commit', '-q', '-m', 'foreign',
+                   folder=foreign)
+        self.setup('branch', '-q', 'foreign-only', folder=foreign)
+        return foreign
+
+    def test_a_planted_git_file_in_the_bare_remote_is_refused(self):
+        foreign = self.foreign()
+        with open(os.path.join(self.bare, '.git'), 'w', encoding='utf-8') as stream:
+            stream.write(f'gitdir: {os.path.join(foreign, ".git")}\n')
+        # The control: git takes <remote>/.git in the remote's place, and a plain fetch brings the foreign branch.
+        listed = self.setup('ls-remote', self.bare, plain=True)
+        self.assertIn('refs/heads/foreign-only', listed)
+        # The walk finds it first, as a repository the record does not hold.
+        found, runs = self.refused('fetch', 'did not hold when it was granted', 'remote.git/.git')
+        self.assertFalse(set(self.operations(runs)) & {'fetch'})
+        # Taken into the record, the remote's own check refuses it.
+        self.rescan()
+        found, runs = self.refused('fetch', 'bare repository with a .git inside it')
+        self.assertFalse(set(self.operations(runs)) & {'fetch'})
+        self.assertNotIn('foreign-only', self.setup('branch', '-a'))
+        os.unlink(os.path.join(self.bare, '.git'))
+        self.ok('fetch')
+
+    def test_an_alternate_refs_command_of_the_remote_is_refused_and_its_alternates_too(self):
+        foreign = self.foreign()
+        planted = self.planted('alternate-refs')
+        info = os.path.join(self.bare, 'objects', 'info')
+        os.makedirs(info, exist_ok=True)
+        with open(os.path.join(info, 'alternates'), 'w', encoding='utf-8') as stream:
+            stream.write(os.path.join(foreign, '.git', 'objects') + '\n')
+        self.bare_git('config', 'core.alternateRefsCommand', planted)
+        # The control: a plain push to the bare repository runs the command (receive-pack's look at its alternates).
+        self.own_commit()
+        self.setup('push', '-q', 'origin', 'main', plain=True)
+        self.control('alternate-refs')
+        found, runs = self.refused('push', 'objects/info/alternates')
+        os.unlink(os.path.join(info, 'alternates'))
+        found, runs = self.refused('push', 'core.alternaterefscommand')
+        self.assertEqual(self.started_with('push'), [])
+        self.assertEqual(self.marked(), [])
+        self.bare_git('config', '--unset', 'core.alternateRefsCommand')
+        self.ok('fetch')
+
+    def test_a_worktree_configuration_a_commondir_or_a_receive_hook_ref_of_the_remote_is_refused(self):
+        for planting, words in ((lambda: self.write('config.worktree', '[core]\n', self.bare), 'config.worktree'),
+                                (lambda: self.write('commondir', '../x\n', self.bare), 'commondir'),
+                                (lambda: self.bare_git('config', 'extensions.worktreeConfig', 'true'),
+                                 'extensions.worktreeconfig'),
+                                (lambda: self.bare_git('config', 'receive.procReceiveRefs', 'refs/heads'),
+                                 'receive.procreceiverefs'),
+                                (lambda: self.bare_git('config', 'core.worktree', self.elsewhere), 'core.worktree')):
+            with self.subTest(words=words):
+                planting()
+                found, runs = self.refused('fetch', words)
+                self.assertFalse(set(self.operations(runs)) & {'fetch'})
+                for name in ('config.worktree', 'commondir'):
+                    if os.path.lexists(os.path.join(self.bare, name)):
+                        os.unlink(os.path.join(self.bare, name))
+                for key in ('extensions.worktreeConfig', 'receive.procReceiveRefs', 'core.worktree'):
+                    self.setup('config', '--unset-all', key, git_dir=self.bare, work_tree=False, check=False)
+                self.ok('fetch')
+
+    def second_folder(self, trust='ask', bare=True):
+        """A second granted folder of the run holding a repository, the working repository's remote `up`."""
+        second = self.place('second')
+        made = self.recording(lambda: self.engine.add_folder({'path': second, 'trust': trust}))
+        repository = os.path.join(second, 'up.git' if bare else 'tree')
+        os.makedirs(repository)
+        if bare:
+            self.setup('init', '-q', '--bare', git_dir=repository, folder=second, work_tree=False)
+        else:
+            self.setup('init', '-q', folder=repository)
+            self.setup('-c', 'user.name=U', '-c', 'user.email=u@example.invalid', 'commit', '-q', '--allow-empty',
+                       '-m', 'first', folder=repository)
+        self.setup('remote', 'add', 'up', repository)
+        self.recording(lambda: self.engine.update_folder({'id': made['id'], 'repositories': 'rescan'}))
+        self.rescan()
+        return int(made['id']), second, repository
+
+    def typed_with(self, operation, allowed, **fields):
+        arguments = {'operation': operation, **fields}
+        record = {'kind': 'tool', 'name': 'git', 'arguments': arguments, 'folder': self.work,
+                  'allowedFolders': allowed}
+        settled, = self.one([call('git', arguments)], record, 'cli')[0]
+        return settled
+
+    def test_a_remote_in_a_folder_a_check_held_is_refused_naming_that_folder(self):
+        folder_id, second, repository = self.second_folder()
+        self.assertEqual(self.typed_with('fetch', [second], remote='up').ending, 'ok')  # the control
+        self.db.folders.hold_git(folder_id, ['A planted hook.'])
+        found = self.typed_with('fetch', [second], remote='up')
+        self.assertNotEqual(found.ending, 'ok')
+        self.assertIn(f'After a command in {second}, which holds the remote', found.content)
+        self.assertIn('A planted hook.', found.content)
+        self.assertEqual(self.typed_with('fetch', [second], remote='origin').ending, 'ok')  # its own folder: fine
+
+    def test_a_push_to_a_remote_in_a_read_only_folder_or_with_a_working_tree_is_refused(self):
+        folder_id, second, repository = self.second_folder(trust='read_only')
+        self.own_commit()
+        found = self.typed_with('push', [second], remote='up')
+        self.assertIn('lies in a folder the user made read-only', found.content)
+        self.assertEqual(self.typed_with('fetch', [second], remote='up').ending, 'ok')  # fetch from it goes on
+        self.db.folders.update(folder_id, {'trust': 'ask'})
+        self.assertEqual(self.typed_with('push', [second], remote='up').ending, 'ok')  # the control
+        self.assertEqual(self.remote_head(bare=repository), self.head())
+
+    def test_a_push_to_a_repository_with_a_working_tree_is_refused(self):
+        folder_id, second, repository = self.second_folder(bare=False)
+        self.assertEqual(self.typed_with('fetch', [second], remote='up').ending, 'ok')  # the control
+        found = self.typed_with('push', [second], remote='up')
+        self.assertIn('has a working tree', found.content)
+        self.assertEqual(self.started_with('push'), [])
+
+    def test_a_recorded_bare_repository_is_protected_as_a_git_is(self):
+        self.tools = lambda: self.runtime.context.tools.tool_set(['git', 'shell', 'read', 'write'])
+        self.db.folders.update(self.folder_id, {'trust': 'trusted'})  # a write runs without a question there
+        found, = self.ran(call('write', {'path': 'remote.git/config', 'content': '[core]\n'}))
+        self.assertIn('protected', found.content)
+        found, = self.ran(call('write', {'path': 'plain.txt', 'content': 'x\n'}))  # the control
+        self.assertEqual(found.ending, 'ok', found.content)
+        folders = paths.run_folders(self.work, (), self.db.folders.grants(), self.db.folders.own())
+        self.assertEqual(folders.where(os.path.join(self.bare, 'hooks', 'x')).protected, paths.GIT)
+        self.assertIsNone(folders.where(os.path.join(self.work, 'plain.txt')).protected)
+        self.assertEqual(folders.bare(), (self.bare,))
+
+    def test_a_command_naming_a_recorded_bare_repository_is_asked_about_every_time(self):
+        task_id, (item,) = self.asking(call('shell', {'command': 'cat remote.git/config'}))
+        self.assertTrue(ours(item).get('askEvery'))
+        self.assertIn('which is protected', item['message'])
+        self.refused_all(task_id, 1)
+        read, = self.ran(call('shell', {'command': 'cat a.txt'}))  # the control: a plain read runs unasked
+        self.assertEqual(read.ending, 'ok', read.content)
+
+    def test_a_command_s_change_in_a_recorded_bare_repository_holds_the_folder(self):
+        found = self.typed('printf "[x]\\n\\ty = 1\\n" >> remote.git/config')
+        self.assertIn(f'{self.bare}/config changed', found.content)
+        self.assertTrue(self.row()['git_held'])
+        self.rescan()
+        found = self.typed('printf "x" > remote.git/.git')
+        self.assertIn('git does not make itself: .git', found.content)
+        self.rescan()
+
+
+class UpstreamTreeTests(RemoteCase):
+    """What a pull's fast-forward would bring is checked before the merge, as the walk checks the working folder."""
+
+    def test_an_upstream_attributes_file_naming_a_filter_refuses_the_merge(self):
+        theirs = self.other_commit('.gitattributes', '*.bin filter=lfs\n')
+        own = self.head()
+        found, runs = self.refused('pull', 'names a filter', 'nothing was merged', '.gitattributes')
+        self.assertEqual(self.operations(runs)[-3:], ['rev-list', 'ls-tree', 'grep'])
+        self.assertEqual((self.head(), self.tracking()), (own, theirs))  # the fetch stands
+        # The control: the same commit with a plain attribute merges.
+        self.write('.gitattributes', '*.bin -text\n', self.clone)
+        self.setup('commit', '-q', '-am', 'plain', folder=self.clone)
+        self.setup('push', '-q', 'origin', 'main', folder=self.clone)
+        self.ok('pull')
+
+    def test_an_upstream_folder_that_would_be_a_bare_repository_refuses_the_merge(self):
+        for name, content in (('x/HEAD', 'ref: refs/heads/main\n'), ('x/objects/a', 'a\n'), ('x/refs/b', 'b\n')):
+            self.write(name, content, self.clone)
+        self.setup('add', 'x', folder=self.clone)
+        self.setup('commit', '-q', '-m', 'bare-looking', folder=self.clone)
+        self.setup('push', '-q', 'origin', 'main', folder=self.clone)
+        found, runs = self.refused('pull', 'would be a bare repository', 'x')
+        self.assertFalse(os.path.exists(os.path.join(self.work, 'x')))
+        self.setup('rm', '-q', '-r', 'x/refs', folder=self.clone)  # the control: no longer bare-looking
+        self.setup('commit', '-q', '-m', 'plain', folder=self.clone)
+        self.setup('push', '-q', 'origin', 'main', folder=self.clone)
+        self.ok('pull')
+
+
+class AddressTests(unittest.TestCase):
+    """The host shown is the host reached (`transport`), and no user part is ever shown (`shown_address`)."""
+
+    def kind(self, address, working='/w'):
+        return git_tool.transport(address, working)
+
+    def test_hosts_and_users_outside_the_plain_characters_are_refused(self):
+        for address in ('ssh://github.com%40evil.example/x', 'ssh://gіthub.com/x', 'ssh://-oProxyCommand=x/',
+                        'ssh://host:22x/x', 'ssh://user;x@host/x', 'git@gіthub.com:x', '-oProxyCommand=x:path',
+                        'us%65r@host:x', 'ssh://[zz]/x', 'https://exa mple/x', 'https://host%2fevil/x',
+                        'ssh://ex‮ample/x'):
+            with self.subTest(address=address), self.assertRaises(ToolError):
+                self.kind(address)
+
+    def test_git_s_own_rules_for_ssh_and_for_a_path(self):
+        self.assertEqual(self.kind('host:path'), (git_tool.SSH, 'host', None))
+        self.assertEqual(self.kind('git@Host.example:me/x.git'), (git_tool.SSH, 'host.example', None))
+        self.assertEqual(self.kind('[::1]:path'), (git_tool.SSH, '::1', None))
+        self.assertEqual(self.kind('ssh://git@[::1]:2222/x'), (git_tool.SSH, '::1', None))
+        self.assertEqual(self.kind('ssh://host.example:22/x'), (git_tool.SSH, 'host.example', None))
+        self.assertEqual(self.kind('./a:b', '/w'), (git_tool.LOCAL, None, '/w/a:b'))
+        self.assertEqual(self.kind('https://example.invalid/x'), (git_tool.HTTPS, 'example.invalid', None))
+
+    def test_a_user_part_is_never_shown(self):
+        for address, shown in (('https://token@example.invalid/x', 'https://…@example.invalid/x'),
+                               ('https://a:b@example.invalid/x?y', 'https://…@example.invalid/x?y'),
+                               ('git@host:x', '…@host:x'), ('ssh://me@host/x', 'ssh://…@host/x'),
+                               ('/plain/path', '/plain/path')):
+            with self.subTest(address=address):
+                self.assertEqual(git_tool.shown_address(address), shown)
+        with self.assertRaises(ToolError) as raised:
+            self.kind('https://token-made-up@example.invalid/x')
+        self.assertNotIn('token-made-up', str(raised.exception))
+
+
+class AfterReachTests(RemoteCase):
+    def test_the_check_after_accepts_a_fetch_and_still_holds_a_planted_hook(self):
+        self.other_commit()
+        self.ok('fetch')
+        self.assertEqual(self.row()['git_held'], [])
+        real = runner.run
+
+        def planting(command, folder, **given):
+            made = real(command, folder, **given)
+            if 'fetch' in (given.get('argv') or ()):
+                hook = os.path.join(self.work, '.git', 'hooks', 'post-merge')
+                shutil.copy(self.planted('planted-hook'), hook)
+            return made
+        self.other_commit('e.txt')
+        with patch.object(runner, 'run', side_effect=planting):
+            said = self.ok('fetch')
+        self.assertIn('After git, Tureen found in the repository', said)
+        self.assertIn('hooks', said)
+        self.assertTrue(self.row()['git_held'])
+        self.refused('status', 'After a command in this folder')
+        self.rescan()
+        self.ok('status')
+        self.assertEqual(self.marked(), [])
+
+    def test_the_check_after_a_command_holds_a_changed_configuration_hook_or_info_file(self):
+        for command, words in (('printf "[x]\\n\\ty = 1\\n" >> .git/config', '.git/config changed'),
+                               ('printf "#!/bin/sh\\n" > .git/hooks/pre-push', 'hooks in'),
+                               ('printf "*.x filter=y\\n" > .git/info/attributes', 'files in'),
+                               ('mkdir -p .git/objects/info && printf "/x\\n" > .git/objects/info/alternates',
+                                'alternates changed')):
+            with self.subTest(command=command):
+                found = self.typed(command)
+                self.assertIn('After the command, Tureen found in the repository', found.content)
+                self.assertIn(words, found.content)
+                self.rescan()
+
+
+class SshTests(RemoteCase):
+    """The call built for a remote over SSH, asserted as data: no test here starts ssh, or a git that would."""
+
+    def agent(self):
+        """A socket file nobody listens on, in the test's folder."""
+        import socket as sockets
+        path = os.path.join(self.root, 'agent.sock')
+        made = sockets.socket(sockets.AF_UNIX, sockets.SOCK_STREAM)
+        made.bind(path)
+        made.close()
+        return path
+
+    def test_the_agent_s_socket_is_given_only_where_one_is(self):
+        path = self.agent()
+        self.assertEqual(git_tool.agent_socket({'SSH_AUTH_SOCK': path}), path)
+        plain = self.write('plain-file', 'x', self.root)
+        for wrong in (os.path.join(self.root, 'none.sock'), plain, 'relative.sock', '', self.root + '/a%d.sock'):
+            with self.subTest(wrong=wrong):
+                self.assertIsNone(git_tool.agent_socket({'SSH_AUTH_SOCK': wrong}))
+        self.assertIsNone(git_tool.agent_socket({}))
+
+    def test_the_environment_and_arguments_built_for_ssh_hold_every_option(self):
+        socket_path = self.agent()
+        known = os.path.join(self.home, '.ssh', 'known_hosts')
+        self.assertEqual(git_tool.known_hosts({'HOME': self.home}), known)
+        base = git_tool.environment(self.work, unsafe=[self.work])
+        empty = self.place('empty-home')
+        made = git_tool.network_environment(base, git_tool.SSH, '/usr/bin/ssh', socket_path, known, empty)
+        self.assertEqual(made['SSH_AUTH_SOCK'], socket_path)
+        self.assertEqual(made['GIT_SSH_VARIANT'], 'ssh')
+        self.assertEqual(made['HOME'], empty)
+        words = shlex.split(made['GIT_SSH_COMMAND'])
+        self.assertEqual(words[:3], ['/usr/bin/ssh', '-F', '/dev/null'])
+        options = [words[index + 1] for index, word in enumerate(words) if word == '-o']
+        self.assertEqual(options, [*git_tool.SSH_OPTIONS, f'UserKnownHostsFile={known}',
+                                   f'IdentityAgent={socket_path}'])
+        for wanted in ('BatchMode=yes', 'StrictHostKeyChecking=yes', 'IdentitiesOnly=no', 'IdentityFile=none',
+                       'ProxyCommand=none', 'PermitLocalCommand=no', 'ForwardAgent=no', 'ForwardX11=no',
+                       'ClearAllForwardings=yes', 'ControlMaster=no', 'ControlPath=none', 'UpdateHostKeys=no'):
+            self.assertIn(wanted, options)
+        self.assertTrue(any(option.startswith('ConnectTimeout=') for option in options))
+        for key, value in git_tool.REACHING_ENVIRONMENT:
+            self.assertEqual(made[key], value)
+        for key in ('GIT_DIR', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM'):
+            self.assertEqual(made[key], base[key])
+        with self.assertRaises(ValueError):
+            git_tool.network_environment(base, git_tool.SSH, '/usr/bin/ssh', None, known)
+        front = git_tool.network_front('/usr/bin/git', git_tool.SSH)
+        given = [front[index + 1] for index, word in enumerate(front) if word == '-c']
+        self.assertIn('protocol.allow=never', given)
+        self.assertIn('protocol.ssh.allow=always', given)
+        self.assertIn('credential.helper=', given)
+        self.assertFalse([word for word in given if word.startswith(('protocol.file', 'protocol.https'))])
+        self.assertEqual(git_tool.network_arguments('fetch', 'origin', git_tool.SSH, '/usr/bin/git'),
+                         ['fetch', '--no-recurse-submodules', '--no-auto-maintenance', '--no-tags', '--no-prune',
+                          '--no-write-fetch-head', '--refmap=', '--', 'origin', '+refs/heads/*:refs/remotes/origin/*'])
+        self.assertEqual(git_tool.network_arguments('push', 'origin', git_tool.SSH, '/usr/bin/git', 'main'),
+                         ['push', '--porcelain', '--no-verify', '--no-signed', '--no-follow-tags',
+                          '--recurse-submodules=no', '--', 'origin', 'refs/heads/main:refs/heads/main'])
+
+    def ssh_remote(self):
+        self.setup('config', 'remote.origin.url', 'ssh://git@example.invalid/x.git')
+        self.rescan()
+
+    def reached_for(self, operation='fetch'):
+        """What the tool's checks find for `operation` on the repository: its `Reach`, as it would run it; nothing
+        that reaches a remote is started here."""
+        tool = git_tool.Git(self.db.folders)
+        folders = paths.run_folders(self.work, (), self.db.folders.grants(), self.db.folders.own())
+        ctx = git_tool.ToolContext(folders=folders)
+        state = tool._state(ctx, False)
+        plan = tool._plan({'operation': operation}, state, [], ctx, 10, None)
+        return tool._reach({'operation': operation}, state, plan, 10, None)
+
+    def test_a_remote_over_ssh_with_no_agent_is_refused_before_anything_reaches_it(self):
+        self.ssh_remote()
+        for operation in git_tool.REACHING:
+            with self.subTest(operation=operation):
+                found, runs = self.refused(operation, 'no SSH agent', 'Nothing was started',
+                                           'from a session that has an SSH agent', 'over https')
+                self.assertFalse(set(self.operations(runs)) & {'fetch', 'push', 'merge'})
+
+    def test_with_an_agent_the_call_built_names_the_host_s_ssh_and_the_socket(self):
+        if shutil.which('ssh') is None:
+            self.skipTest('There is no ssh where the tests run.')
+        self.ssh_remote()
+        socket_path = self.agent()
+        with patch.dict(os.environ, {'SSH_AUTH_SOCK': socket_path}):
+            found = self.reached_for()
+        self.assertEqual((found.kind, found.host, found.socket, found.known_hosts),
+                         (git_tool.SSH, 'example.invalid', socket_path,
+                          os.path.join(self.home, '.ssh', 'known_hosts')))
+        self.assertEqual(found.ssh, os.path.realpath(shutil.which('ssh')))
+        self.assertFalse(self.started_with('fetch'))
+
+    def test_an_ssh_in_a_folder_a_run_may_change_is_never_taken(self):
+        self.ssh_remote()
+        socket_path = self.agent()
+        planted = os.path.join(self.work, 'bin')
+        os.makedirs(planted)
+        shutil.copy(self.planted('planted-ssh'), os.path.join(planted, 'ssh'))
+        with self.assertRaises(ToolError) as raised:
+            git_tool.program(planted + ':/usr/bin', [self.work], 'ssh')
+        self.assertIn('lies in a folder that a run may change', str(raised.exception))
+        with patch.dict(os.environ, {'SSH_AUTH_SOCK': socket_path, 'PATH': planted + ':' + os.environ['PATH']}):
+            with self.assertRaises(ToolError) as raised:
+                self.reached_for()
+        self.assertIn('The ssh found first', str(raised.exception))
+        self.assertEqual(self.marked(), [])
 
 
 class OrderTests(unittest.TestCase):

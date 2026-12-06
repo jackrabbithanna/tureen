@@ -56,6 +56,7 @@ runner's own floor is a guard behind that, a shorter value given to the command 
 
 What the model reads is English: these words are never translated.
 """
+import contextlib
 import logging
 import math
 import os
@@ -380,7 +381,8 @@ def _started(pid: int) -> Optional[str]:
 
 
 class _Turns:
-    """A lock for each working folder, held while a command runs there; dropped once nobody holds or waits for it."""
+    """A lock for each working folder, held while a command runs there; dropped once nobody holds or waits for it.
+    A thread that holds a folder's turn takes it again at once (`turns`, around a git operation, then `run` inside)."""
 
     def __init__(self):
         self.lock = threading.Lock()
@@ -389,7 +391,7 @@ class _Turns:
     def take(self, folder: str, deadline: float, cancel) -> Optional[str]:
         """Wait for `folder`'s turn until `deadline`: None once taken, else why not (`BUSY`, `STOPPED`)."""
         with self.lock:
-            held = self.locks.setdefault(folder, [threading.Lock(), 0])
+            held = self.locks.setdefault(folder, [threading.RLock(), 0])
             held[1] += 1
         why: Optional[str] = None
         while not held[0].acquire(timeout=max(0.0, min(LOOK_SECONDS, deadline - time.monotonic()))):
@@ -415,6 +417,30 @@ class _Turns:
 
 
 _turns = _Turns()
+
+
+@contextlib.contextmanager
+def turns(folders, deadline: float, cancel=None):
+    """Hold the turns of `folders` (resolved working folders) for a whole operation of several starts (the git tool's
+    fetch, pull and push, WP-179: no command or other git of those folders runs between its checks and its last
+    start), taken one by one in sorted order, which every holder of several keeps, so that two never wait on each
+    other; `run` inside takes a held one again at once. NotRun, as `run` says it, where one is not taken by
+    `deadline`; those taken are given back."""
+    taken: list = []
+    try:
+        for folder in sorted(dict.fromkeys(os.path.realpath(folder) for folder in folders)):
+            why = _turns.take(folder, deadline, cancel)
+            if why == BUSY:
+                raise NotRun(f'Another command was running in {folder} for as long as this one\'s time limit, so it '
+                             'was not run.', BUSY)
+            if why is not None:
+                raise NotRun('The command was stopped while it waited for another in the same folder; it was not '
+                             'run.', STOPPED)
+            taken.append(folder)
+        yield
+    finally:
+        for folder in reversed(taken):
+            _turns.give(folder)
 
 
 def _cancelled(cancel) -> bool:

@@ -10910,3 +10910,66 @@ msgstr "Folda nyingine iliyoruhusiwa ambayo wito unaweza kutumia; inaweza kutole
 #: src/cli/tools.py
 msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
 msgstr "Wito wa shell ulioandikwa unahitaji --folder: folda ambamo amri yake inaendeshwa, iliyo ndani ya ruhusa."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "It connects to {0}: what it sends leaves this computer."
+msgstr "Inaunganisha na {0}: inachotuma kinaondoka kwenye kompyuta hii."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Remote: {0}"
+msgstr "Rimoti: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "The remote has no such branch: all {0} commit of it would be pushed."
+msgid_plural "The remote has no such branch: all {0} commits of it would be pushed."
+msgstr[0] "Rimoti haina tawi kama hilo: commit yake {0} ingesukumwa."
+msgstr[1] "Rimoti haina tawi kama hilo: commit zake zote {0} zingesukumwa."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} commit would be pushed."
+msgid_plural "{0} commits would be pushed."
+msgstr[0] "Commit {0} ingesukumwa."
+msgstr[1] "Commit {0} zingesukumwa."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "What it would reach could not be worked out; the git tool checks again as it runs, and refuses it then."
+msgstr "Haikuwezekana kujua ingefikia nini; zana ya git hukagua tena inapoendeshwa, na kuikataa wakati huo."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox, and connect to {2} over the network."
+msgstr "Ingeendesha git {0} katika {1}, kwenye kompyuta hii na si ndani ya sandbox, na kuunganisha na {2} kupitia mtandao."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox; the remote is a folder on this computer."
+msgstr "Ingeendesha git {0} katika {1}, kwenye kompyuta hii na si ndani ya sandbox; rimoti ni folda kwenye kompyuta hii."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "A push publishes commits, so it is asked about every time: no rule, earlier answer or --yes covers it."
+msgstr "Push huchapisha commit, kwa hiyo huulizwa kila mara: hakuna kanuni, jibu la awali wala --yes linaloifunika."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}, changed since the last look:"
+msgstr "Remote za {0}, zilizobadilika tangu ukaguzi wa mwisho:"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0} could not be read at the last look."
+msgstr "Remote za {0} hazikuweza kusomwa katika ukaguzi wa mwisho."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}:"
+msgstr "Remote za {0}:"
+
+#: src/widgets/agent_folders.py
+msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
+msgstr "Pia huchukua remote zilizoorodheshwa hapa, jinsi zilivyo sasa, kuwa zile ambazo fetch, pull na push zinaweza kutumia."

@@ -298,27 +298,8 @@ class Shell(Tool):
         return _result(ran, contained, risk.network, found, notes)
 
     def _checked(self, watch: Any, cancel: Any) -> tuple:
-        """(what the check after the command found and holds, notes to say) (see the module); an exception in it is
-        logged and nothing is said."""
-        if watch is None:
-            return [], []
-        try:
-            held, notes = watch.after(cancel)
-        except Exception:
-            log.exception('The repositories could not be checked after a command')
-            return [], []
-        found = [sentence for sentences in held.values() for sentence in sentences]
-        store = self.folders
-        for folder_id, sentences in held.items():
-            try:
-                if store is None:
-                    raise RuntimeError('No store of folders')
-                self.submit(lambda folder_id=folder_id, sentences=sentences: store.hold_git(folder_id, sentences))
-            except Exception:
-                log.exception('What a check found could not be kept with folder %s', folder_id)
-                notes.append('Tureen could not keep what it found with the folder, so the git tool may still work '
-                             'there; the user should look at it.')
-        return found, notes
+        """(what the check after the command found and holds, notes to say) (see the module, `git.checked`)."""
+        return git_tool.checked(watch, self.folders, self.submit, cancel)
 
 
 def _git(command: str) -> None:

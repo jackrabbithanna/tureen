@@ -411,6 +411,41 @@ class GitCardTests(unittest.TestCase):
                       texts(card.details))
         self.assertFalse([text for text in texts(card.details) if 'discard' in text])
 
+    def test_a_push_shows_its_remote_address_branch_commits_and_that_it_leaves_this_computer(self):
+        runs = ('where', f'It would run git push in {WORK}, on this computer and not in the sandbox, and connect to '
+                         'example.invalid over the network.')
+        every = ('info', 'A push publishes commits, so it is asked about every time: no rule, earlier answer or --yes '
+                         'covers it.')
+        card = self.git({'operation': 'push', 'remote': 'origin', 'address': 'git@example.invalid:me/x\u202e.git',
+                         'transport': 'ssh', 'host': 'example.invalid', 'leaves': True, 'branch': 'main',
+                         'commits': 3, 'newBranch': False}, (runs, every))
+        wanted = [_('Operation: git {0}').format('push'), _('Remote: {0}').format('origin'),
+                  _('Address: {0}').format('git@example.invalid:me/x⟨U+202E⟩.git'), _('Branch: {0}').format('main'),
+                  ngettext('{0} commit would be pushed.', '{0} commits would be pushed.', 3).format(3)]
+        pump_until(lambda: all(line in texts(card.details) for line in wanted), WAIT)
+        leaves = _('It connects to {0}: what it sends leaves this computer.').format('example.invalid')
+        self.assertIn('warning', styled(card.details, leaves))
+        self.assertEqual(styled(card.details, runs[1]), {'dim-label'})
+        self.assertEqual(styled(card.details, every[1]), {'dim-label'})
+        raw(self, card)
+        card = self.git({'operation': 'push', 'remote': 'origin', 'address': '/srv/remote.git', 'transport': 'file',
+                         'host': None, 'leaves': False, 'branch': 'topic', 'commits': 1, 'newBranch': True}, (every,))
+        new = ngettext('The remote has no such branch: all {0} commit of it would be pushed.',
+                       'The remote has no such branch: all {0} commits of it would be pushed.', 1).format(1)
+        pump_until(lambda: new in texts(card.details), WAIT)
+        self.assertFalse([text for text in texts(card.details) if 'leaves this computer' in text])
+
+    def test_a_fetch_and_a_pull_show_their_remote_and_address(self):
+        card = self.git({'operation': 'fetch', 'remote': 'up\x1b[2J', 'address': 'https://example.invalid/x.git',
+                         'transport': 'https', 'host': 'example.invalid', 'leaves': True}, ())
+        pump_until(lambda: _('Remote: {0}').format('up⟨U+001B⟩[2J') in texts(card.details), WAIT)
+        self.assertIn(_('Address: {0}').format('https://example.invalid/x.git'), texts(card.details))
+        self.assertFalse([text for text in texts(card.details) if 'would be pushed' in text])
+        raw(self, card)
+        card = self.git({'operation': 'pull', 'remote': 'origin', 'address': '/srv/remote.git', 'transport': 'file',
+                         'host': None, 'leaves': False, 'branch': 'main'}, ())
+        pump_until(lambda: _('Branch: {0}').format('main') in texts(card.details), WAIT)
+
     def test_notes_that_the_message_does_not_end_with_are_not_split_off(self):
         fields = git_question({'operation': 'add', 'paths': ['a.txt']}, (('info', 'It would stage: a.txt.'),))
         fields['message'] = 'Allow Git to change the repository? Something else.'

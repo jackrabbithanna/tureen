@@ -10921,3 +10921,68 @@ msgstr "Ще одна надана тека, яку може використо�
 #: src/cli/tools.py
 msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
 msgstr "Набраному виклику shell потрібен --folder: тека, у якій виконується його команда, та, що її охоплює дозвіл."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "It connects to {0}: what it sends leaves this computer."
+msgstr "Підключається до {0}: те, що він надсилає, залишає цей комп’ютер."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Remote: {0}"
+msgstr "Віддалений репозиторій: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "The remote has no such branch: all {0} commit of it would be pushed."
+msgid_plural "The remote has no such branch: all {0} commits of it would be pushed."
+msgstr[0] "У віддаленому репозиторії немає такої гілки: буде надіслано всі {0} коміт гілки."
+msgstr[1] "У віддаленому репозиторії немає такої гілки: буде надіслано всі {0} коміти гілки."
+msgstr[2] "У віддаленому репозиторії немає такої гілки: буде надіслано всі {0} комітів гілки."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} commit would be pushed."
+msgid_plural "{0} commits would be pushed."
+msgstr[0] "Буде надіслано {0} коміт."
+msgstr[1] "Буде надіслано {0} коміти."
+msgstr[2] "Буде надіслано {0} комітів."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "What it would reach could not be worked out; the git tool checks again as it runs, and refuses it then."
+msgstr "Не вдалося визначити, куди він звернеться; інструмент git перевіряє знову під час запуску і тоді відмовляє."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox, and connect to {2} over the network."
+msgstr "Буде запущено git {0} у {1}, на цьому комп’ютері, а не в пісочниці, і підключено до {2} через мережу."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox; the remote is a folder on this computer."
+msgstr "Буде запущено git {0} у {1}, на цьому комп’ютері, а не в пісочниці; віддалений репозиторій — це папка на цьому комп’ютері."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "A push publishes commits, so it is asked about every time: no rule, earlier answer or --yes covers it."
+msgstr "Push публікує коміти, тому про нього питають щоразу: жодне правило, попередня відповідь чи --yes його не охоплює."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}, changed since the last look:"
+msgstr "Віддалені репозиторії {0}, змінені від останнього перегляду:"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0} could not be read at the last look."
+msgstr "Не вдалося прочитати віддалені репозиторії {0} під час останнього перегляду."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}:"
+msgstr "Віддалені репозиторії {0}:"
+
+#: src/widgets/agent_folders.py
+msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
+msgstr "Також бере перелічені тут віддалені репозиторії, такими, як вони є зараз, як ті, якими можуть користуватися fetch, pull і push."

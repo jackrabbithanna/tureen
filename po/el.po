@@ -10947,3 +10947,66 @@ msgstr "Ένας ακόμη παραχωρημένος φάκελος που μ�
 #: src/cli/tools.py
 msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
 msgstr "Μια πληκτρολογημένη κλήση shell χρειάζεται το --folder: τον φάκελο όπου εκτελείται η εντολή της, έναν που καλύπτει μια παραχώρηση."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "It connects to {0}: what it sends leaves this computer."
+msgstr "Συνδέεται στο {0}: ό,τι στέλνει φεύγει από αυτόν τον υπολογιστή."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Remote: {0}"
+msgstr "Απομακρυσμένο: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "The remote has no such branch: all {0} commit of it would be pushed."
+msgid_plural "The remote has no such branch: all {0} commits of it would be pushed."
+msgstr[0] "Το απομακρυσμένο δεν έχει τέτοιον κλάδο: θα προωθούνταν το {0} commit του."
+msgstr[1] "Το απομακρυσμένο δεν έχει τέτοιον κλάδο: θα προωθούνταν και τα {0} commit του."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} commit would be pushed."
+msgid_plural "{0} commits would be pushed."
+msgstr[0] "Θα προωθούνταν {0} commit."
+msgstr[1] "Θα προωθούνταν {0} commit."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "What it would reach could not be worked out; the git tool checks again as it runs, and refuses it then."
+msgstr "Δεν ήταν δυνατό να βρεθεί τι θα έφτανε· το εργαλείο git ελέγχει ξανά καθώς εκτελείται και τότε το αρνείται."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox, and connect to {2} over the network."
+msgstr "Θα εκτελούσε το git {0} στο {1}, σε αυτόν τον υπολογιστή και όχι στο sandbox, και θα συνδεόταν στο {2} μέσω δικτύου."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox; the remote is a folder on this computer."
+msgstr "Θα εκτελούσε το git {0} στο {1}, σε αυτόν τον υπολογιστή και όχι στο sandbox· το απομακρυσμένο είναι φάκελος σε αυτόν τον υπολογιστή."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "A push publishes commits, so it is asked about every time: no rule, earlier answer or --yes covers it."
+msgstr "Ένα push δημοσιεύει commit, γι' αυτό ερωτάται κάθε φορά: κανένας κανόνας, προηγούμενη απάντηση ή --yes δεν το καλύπτει."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}, changed since the last look:"
+msgstr "Τα απομακρυσμένα του {0}, αλλαγμένα από την τελευταία ματιά:"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0} could not be read at the last look."
+msgstr "Τα απομακρυσμένα του {0} δεν ήταν δυνατό να διαβαστούν στην τελευταία ματιά."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}:"
+msgstr "Τα απομακρυσμένα του {0}:"
+
+#: src/widgets/agent_folders.py
+msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
+msgstr "Παίρνει επίσης τα απομακρυσμένα που αναφέρονται εδώ, όπως είναι τώρα, ως αυτά που μπορούν να χρησιμοποιούν τα fetch, pull και push."

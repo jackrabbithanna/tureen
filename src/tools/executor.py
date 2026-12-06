@@ -766,7 +766,8 @@ def _class(call: '_Call') -> Optional[str]:
 def _answer_of(option: str, facts: dict) -> policy.Answer:
     return policy.Answer(option, facts.get('tool', ''), facts.get('risk', ''), facts.get('hostId'), facts.get('model'),
                          facts.get('site'), facts.get('source'), facts.get('path'), facts.get('folder'),
-                         facts.get('command'), facts.get('contained'), facts.get('network'))
+                         facts.get('command'), facts.get('contained'), facts.get('network'),
+                         bool(facts.get('reaches')))
 
 
 def _work(risk: Risk) -> dict:
@@ -783,6 +784,8 @@ def _work(risk: Risk) -> dict:
         facts.update({'command': risk.command, 'contained': risk.contained, 'network': risk.network})
     if risk.ask_every:
         facts['askEvery'] = True
+    if risk.reaches:
+        facts['reaches'] = True
     return facts
 
 
@@ -793,12 +796,13 @@ def _compared(risk: Risk) -> tuple:
     ran = risk.command is not None
     return (where.path if where is not None else None,
             where.grant.path if where is not None and where.grant is not None else None,
-            risk.command, risk.contained if ran else None, risk.network if ran else None, risk.ask_every)
+            risk.command, risk.contained if ran else None, risk.network if ran else None, risk.ask_every,
+            risk.reaches)
 
 
 def _kept_work(facts: dict) -> tuple:
     return (facts.get('path'), facts.get('folder'), facts.get('command'), facts.get('contained'),
-            facts.get('network'), bool(facts.get('askEvery')))
+            facts.get('network'), bool(facts.get('askEvery')), bool(facts.get('reaches')))
 
 
 def _money(value: float) -> str:
@@ -2013,7 +2017,9 @@ class Executor:
         # The call's own context: the risk the policy checked, whose host and model the tool must use.
         own = replace(tool_context, risk=call.risk, store_artifact=_storer(context, call.stored),
                       progress=_progress(context, call.written.call_id, call.source == OS),
-                      call_id=call.written.call_id, whole_lines=call.written.block is not None)
+                      call_id=call.written.call_id, whole_lines=call.written.block is not None,
+                      answered=dict(call.asked.facts) if call.asked is not None and call.asked.option is not None
+                      and call.asked.option in policy.ALLOWING else None)
         following = call.question
 
         def work():

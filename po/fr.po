@@ -10955,3 +10955,66 @@ msgstr "Un autre dossier accordé que l’appel peut utiliser ; peut être donn�
 #: src/cli/tools.py
 msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
 msgstr "Un appel shell tapé demande --folder : le dossier où sa commande s’exécute, un dossier qu’une autorisation couvre."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "It connects to {0}: what it sends leaves this computer."
+msgstr "Il se connecte à {0} : ce qu’il envoie quitte cet ordinateur."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Remote: {0}"
+msgstr "Dépôt distant : {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "The remote has no such branch: all {0} commit of it would be pushed."
+msgid_plural "The remote has no such branch: all {0} commits of it would be pushed."
+msgstr[0] "Le dépôt distant n’a pas cette branche : son {0} commit serait poussé."
+msgstr[1] "Le dépôt distant n’a pas cette branche : ses {0} commits seraient tous poussés."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} commit would be pushed."
+msgid_plural "{0} commits would be pushed."
+msgstr[0] "{0} commit serait poussé."
+msgstr[1] "{0} commits seraient poussés."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "What it would reach could not be worked out; the git tool checks again as it runs, and refuses it then."
+msgstr "Ce qu’il atteindrait n’a pas pu être déterminé ; l’outil git vérifie à nouveau lors de l’exécution et le refuse alors."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox, and connect to {2} over the network."
+msgstr "Il exécuterait git {0} dans {1}, sur cet ordinateur et non dans le bac à sable, et se connecterait à {2} par le réseau."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox; the remote is a folder on this computer."
+msgstr "Il exécuterait git {0} dans {1}, sur cet ordinateur et non dans le bac à sable ; le dépôt distant est un dossier de cet ordinateur."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "A push publishes commits, so it is asked about every time: no rule, earlier answer or --yes covers it."
+msgstr "Un push publie des commits, il est donc demandé à chaque fois : aucune règle, réponse précédente ni --yes ne le couvre."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}, changed since the last look:"
+msgstr "Les dépôts distants de {0}, modifiés depuis le dernier examen :"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0} could not be read at the last look."
+msgstr "Les dépôts distants de {0} n’ont pas pu être lus lors du dernier examen."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}:"
+msgstr "Les dépôts distants de {0} :"
+
+#: src/widgets/agent_folders.py
+msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
+msgstr "Il prend aussi les dépôts distants listés ici, tels qu’ils sont maintenant, comme ceux que fetch, pull et push peuvent utiliser."

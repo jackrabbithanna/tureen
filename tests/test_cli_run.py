@@ -793,6 +793,10 @@ class FolderCallTests(Daemon):
 
     def setUp(self):
         super().setUp()
+        # The daemon inherits this: an SSH agent's socket that is not there, in the test's folder.
+        agent = patch.dict(os.environ, {'SSH_AUTH_SOCK': os.path.join(self.base, 'no-agent.sock')})
+        agent.start()
+        self.addCleanup(agent.stop)
         self.work = os.path.realpath(os.path.join(self.base, 'work'))
         self.other = os.path.realpath(os.path.join(self.base, 'other'))
         for path in (self.work, self.other):
@@ -805,10 +809,11 @@ class FolderCallTests(Daemon):
     def typed(self, tool, *extra, **arguments):
         return self.call(tool, '--folder', self.work, *extra, '--args', json.dumps(arguments))
 
-    def git(self, *args):
-        """The test's own git, pinned to the repository it made in the working folder, as `test_os_git` pins it."""
-        variables = {'PATH': os.environ.get('PATH', os.defpath), 'HOME': os.environ['HOME'], 'LANG': 'C',
-                     'GIT_DIR': os.path.join(self.work, '.git'), 'GIT_WORK_TREE': self.work,
+    def git(self, *args, bare=None):
+        """The test's own git, pinned to the repository it made in the working folder (or to the bare repository
+        `bare`), as `test_os_git` pins it."""
+        place = {'GIT_DIR': bare} if bare else {'GIT_DIR': os.path.join(self.work, '.git'), 'GIT_WORK_TREE': self.work}
+        variables = {'PATH': os.environ.get('PATH', os.defpath), 'HOME': os.environ['HOME'], 'LANG': 'C', **place,
                      'GIT_CEILING_DIRECTORIES': os.path.dirname(self.base), 'GIT_CONFIG_GLOBAL': '/dev/null',
                      'GIT_CONFIG_NOSYSTEM': '1', 'GIT_TERMINAL_PROMPT': '0'}
         return subprocess.run([GIT, '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', *args],
@@ -852,6 +857,30 @@ class FolderCallTests(Daemon):
         self.assertEqual(status, statuses.OK, err)
         self.assertIn('notes.txt', out)
 
+    @unittest.skipUnless(GIT, 'There is no git where the tests run, so the git tool cannot be tried on a repository.')
+    def test_a_typed_push_to_a_bare_repository_of_the_folder_runs_unasked(self):
+        bare = os.path.join(self.work, 'remote.git')
+        os.makedirs(bare)
+        self.git('init', '-q', '--bare', bare=bare)
+        self.git('init', '-q', '-b', 'main')
+        signed = ('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid')
+        self.git('add', 'notes.txt')
+        self.git(*signed, 'commit', '-q', '-m', 'one')
+        self.git('remote', 'add', 'origin', bare)
+        self.git('push', '-q', '-u', 'origin', 'main')
+        Path(self.work, 'more.txt').write_text('more\n')
+        self.git('add', 'more.txt')
+        self.git(*signed, 'commit', '-q', '-m', 'two')
+        made = self.git('rev-parse', 'HEAD').strip()
+        folder = next(found for found in self.client().list_folders()['folders'] if found['path'] == self.work)
+        self.client().update_folder({'id': folder['id'], 'repositories': 'rescan'})
+        status, out, err = self.typed('git', operation='push')
+        self.assertEqual(status, statuses.OK, err + out)
+        self.assertEqual(self.git('rev-parse', 'refs/heads/main', bare=bare).strip(), made)
+        self.assertIn(f'Remote origin, {bare}.', out)
+        self.assertIn('1 commit to send', out)
+        self.assertIn('refs/heads/main:refs/heads/main', out)
+
     def test_a_folder_no_grant_holds_is_refused_with_how_to_grant_it_and_nothing_asked(self):
         for argv in (('--folder', self.other), ('--folder', self.work, '--allow-folder', self.other)):
             with self.subTest(argv=argv):
@@ -879,7 +908,7 @@ class LauncherTests(Daemon):
             text = text.replace(key, value)
         self.launcher = os.path.join(package, 'launch')
         Path(self.launcher).write_text(text)
-        self.env = {**os.environ}
+        self.env = {**os.environ, 'SSH_AUTH_SOCK': os.path.join(self.base, 'no-agent.sock')}
         for name in FOLDERS:
             self.env[name] = os.path.join(self.base, name.lower())
             os.makedirs(self.env[name], 0o700)
@@ -918,6 +947,33 @@ class LauncherTests(Daemon):
         self.assertIn(f'status {statuses.REFUSED}', said)
         # The shell's run alone: no kit_read was started.
         self.assertEqual(len(self.tasks()), 1)
+
+    @unittest.skipUnless(GIT, 'There is no git where the tests run, so the git tool cannot be tried on a repository.')
+    def test_a_push_typed_through_the_launcher_runs_unasked(self):
+        # A push asks every time, but a typed call is its own approval: the real launcher, no terminal, no --yes.
+        self.work = os.path.realpath(os.path.join(self.base, 'work'))
+        bare = os.path.join(self.work, 'remote.git')
+        os.makedirs(bare)
+        Path(self.work, 'notes.txt').write_text('one\n')
+        git = FolderCallTests.git
+        git(self, 'init', '-q', '--bare', bare=bare)
+        git(self, 'init', '-q', '-b', 'main')
+        signed = ('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid')
+        git(self, 'add', 'notes.txt')
+        git(self, *signed, 'commit', '-q', '-m', 'one')
+        git(self, 'remote', 'add', 'origin', bare)
+        git(self, 'push', '-q', '-u', 'origin', 'main')
+        Path(self.work, 'more.txt').write_text('more\n')
+        git(self, 'add', 'more.txt')
+        git(self, *signed, 'commit', '-q', '-m', 'two')
+        made = git(self, 'rev-parse', 'HEAD').strip()
+        self.client().set_setting({'key': 'agent.contain', 'value': False})
+        self.client().add_folder({'path': self.work, 'trust': 'ask'})
+        done = self.launch('tools', 'call', 'git', '--folder', self.work, '--args', json.dumps({'operation': 'push'}))
+        self.assertEqual(done.returncode, statuses.OK, done.stdout + done.stderr)
+        self.assertIn(f'Remote origin, {bare}.', done.stdout)
+        self.assertIn('1 commit to send', done.stdout)
+        self.assertEqual(git(self, 'rev-parse', 'refs/heads/main', bare=bare).strip(), made)
 
     def test_a_failing_call_through_the_launcher_says_why_with_its_status(self):
         done = self.launch('tools', 'call', 'kit_raise')

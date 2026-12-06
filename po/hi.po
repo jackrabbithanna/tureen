@@ -10852,3 +10852,66 @@ msgstr "एक और दिया गया फ़ोल्डर जिसे 
 #: src/cli/tools.py
 msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
 msgstr "टाइप की गई shell कॉल को --folder चाहिए: वह फ़ोल्डर जिसमें उसका आदेश चलता है, जिसे कोई अनुमति रखती है।"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "It connects to {0}: what it sends leaves this computer."
+msgstr "यह {0} से जुड़ता है: जो यह भेजता है वह इस कंप्यूटर से बाहर जाता है।"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Remote: {0}"
+msgstr "रिमोट: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "The remote has no such branch: all {0} commit of it would be pushed."
+msgid_plural "The remote has no such branch: all {0} commits of it would be pushed."
+msgstr[0] "रिमोट में ऐसी कोई ब्रांच नहीं है: इसका {0} कमिट पुश होगा।"
+msgstr[1] "रिमोट में ऐसी कोई ब्रांच नहीं है: इसके सभी {0} कमिट पुश होंगे।"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} commit would be pushed."
+msgid_plural "{0} commits would be pushed."
+msgstr[0] "{0} कमिट पुश होगा।"
+msgstr[1] "{0} कमिट पुश होंगे।"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "What it would reach could not be worked out; the git tool checks again as it runs, and refuses it then."
+msgstr "यह किस तक पहुँचेगा, यह पता नहीं चल सका; git टूल चलते समय फिर से जाँचता है और तब इसे अस्वीकार करता है।"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox, and connect to {2} over the network."
+msgstr "यह {1} में git {0} चलाएगा, इस कंप्यूटर पर, सैंडबॉक्स में नहीं, और नेटवर्क पर {2} से जुड़ेगा।"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox; the remote is a folder on this computer."
+msgstr "यह {1} में git {0} चलाएगा, इस कंप्यूटर पर, सैंडबॉक्स में नहीं; रिमोट इस कंप्यूटर का एक फ़ोल्डर है।"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "A push publishes commits, so it is asked about every time: no rule, earlier answer or --yes covers it."
+msgstr "पुश कमिट प्रकाशित करता है, इसलिए हर बार पूछा जाता है: कोई नियम, पिछला उत्तर या --yes इसे कवर नहीं करता।"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}, changed since the last look:"
+msgstr "{0} के रिमोट, पिछली बार देखने के बाद से बदले हुए:"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0} could not be read at the last look."
+msgstr "पिछली बार देखने पर {0} के रिमोट पढ़े नहीं जा सके।"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}:"
+msgstr "{0} के रिमोट:"
+
+#: src/widgets/agent_folders.py
+msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
+msgstr "यह यहाँ सूचीबद्ध रिमोट को भी, जैसे वे अभी हैं, उन रिमोट के रूप में लेता है जिनका fetch, pull और push उपयोग कर सकते हैं।"

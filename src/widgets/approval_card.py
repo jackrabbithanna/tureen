@@ -336,12 +336,14 @@ def command_parts(fields: dict) -> List[Gtk.Widget]:
 
 def git_parts(fields: dict) -> List[Gtk.Widget]:
     """What a git operation's question shows of it (`git`, `tools.git`'s preview): the operation, its paths, its
-    message, the branch and the stash's action, each as `timeline.visible` shows it."""
+    message, the branch and the stash's action; for a fetch, pull or push the remote, its address, the branch, the
+    commits a push sends and, in the warning style, the host it connects to; each as `timeline.visible` shows it."""
     found = (fields.get('metadata') or {}).get('git')
     git = found if isinstance(found, dict) else {}
     lines = []
     if isinstance(git.get('operation'), str):
         lines.append(_('Operation: git {0}').format(tl.visible(git['operation'])))
+    lines += remote_lines(git, tl.visible)
     named = [tl.visible(path) for path in git.get('paths') or () if isinstance(path, str)]
     if named:
         lines.append(_('Paths: {0}').format(', '.join(named)))
@@ -353,12 +355,40 @@ def git_parts(fields: dict) -> List[Gtk.Widget]:
     if git.get('staged'):
         lines.append(_('Only what is staged changes: the files themselves are left as they are.'))
     made: List[Gtk.Widget] = [_line(line) for line in lines]
+    if git.get('leaves') and isinstance(git.get('host'), str):
+        made.append(_line(leaves_words(tl.visible(git['host'])), 'warning'))
     if isinstance(git.get('message'), str):
         made.append(tl._caption(_('Message'), 'caption-heading'))
         message = tl._label(label=tl.visible(git['message']), css_classes=['monospace'])
         message.set_direction(Gtk.TextDirection.LTR)
         made.append(message)
     return made
+
+
+def remote_lines(git: dict, shown: Callable[[str], str]) -> List[str]:
+    """The lines of a fetch's, pull's or push's question (WP-179) from its `git` facts, each value as `shown` gives
+    it: the remote, its address, the branch, and for a push how many commits it sends. The terminal's are a copy of
+    these (`cli.approver.remote_lines`), since the window may not import the command line's modules: the two are
+    kept alike by hand, and their tests check the same lines."""
+    lines = []
+    if isinstance(git.get('remote'), str):
+        lines.append(_('Remote: {0}').format(shown(git['remote'])))
+    if isinstance(git.get('address'), str):
+        lines.append(_('Address: {0}').format(shown(git['address'])))
+    if isinstance(git.get('branch'), str):
+        lines.append(_('Branch: {0}').format(shown(git['branch'])))
+    count = git.get('commits')
+    if isinstance(count, int) and not isinstance(count, bool):
+        lines.append((ngettext('The remote has no such branch: all {0} commit of it would be pushed.',
+                               'The remote has no such branch: all {0} commits of it would be pushed.', count)
+                      if git.get('newBranch') else
+                      ngettext('{0} commit would be pushed.', '{0} commits would be pushed.', count)).format(count))
+    return lines
+
+
+def leaves_words(host: str) -> str:
+    """That a fetch, pull or push connects to `host`, off this computer."""
+    return _('It connects to {0}: what it sends leaves this computer.').format(host)
 
 
 def note_parts(notes: List[dict]) -> List[Gtk.Widget]:

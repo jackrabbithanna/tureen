@@ -588,14 +588,21 @@ FOLDER_GIVEN = {'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
 # `gitHeld`: what a check after a command found in it (WP-178). `folders/update` with `repositories: "rescan"` has it
 # looked through again, which the git tool waits for. `suggestedBinds`: the bind-backs Tureen suggests for the folder
 # and the user has not confirmed; `holdsOwn`: whether it holds one of Tureen's own folders; `networkSentence`: what a
-# person is told of the folder's network when it is on (`tools.contain.local_services`) (WP-183).
+# person is told of the folder's network when it is on (`tools.contain.local_services`) (WP-183). `remotes`: each
+# repository with remotes, its remotes as recorded at the last look (name and address with no user part), whether
+# they could not be read then, and as they are now where they differ (`tools.git.remotes_shown`, WP-179).
+FOLDER_REMOTE = _object({'name': TEXT, 'address': TEXT})
+FOLDER_REMOTES = {'type': 'array', 'items': _object({'repository': FOLDER_PATH,
+                                                     'remotes': {'type': 'array', 'items': FOLDER_REMOTE},
+                                                     'unread': FLAG},
+                                                    {'now': {'type': 'array', 'items': FOLDER_REMOTE}})}
 DEFS.update({
     'Folder': _object({'id': ID, 'path': FOLDER_PATH, 'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
                        'environment': SERVER_VALUES, 'binds': FOLDER_BINDS, 'addedBy': {'enum': list(ADDED_BY)},
                        'addedRef': NULL_TEXT, 'addedAt': TIME,
                        'repositories': {'type': ['array', 'null'], 'items': FOLDER_PATH},
                        'gitHeld': {'type': 'array', 'items': TEXT}, 'suggestedBinds': FOLDER_BINDS,
-                       'holdsOwn': FLAG, 'networkSentence': TEXT}),
+                       'holdsOwn': FLAG, 'networkSentence': TEXT, 'remotes': FOLDER_REMOTES}),
     'folders/list#params': _object({}),
     # `containment`: the mode commands are in, as the daemon's start-up check decided it (`tools.contain`), once known.
     'Containment': _object({'mode': {'enum': ['contained', 'ask_by_rule', 'no_shell']}, 'cause': NULL_TEXT,

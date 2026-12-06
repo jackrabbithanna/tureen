@@ -167,6 +167,24 @@ class RealSandboxTests(unittest.TestCase):
         self.assertFalse(os.path.lexists(os.path.join(self.work, '.git-moved')))
         self.assertEqual(Path(self.work, '.git', 'HEAD').read_text(), 'ref: refs/heads/main\n')
 
+    def test_it_cannot_write_a_bare_repository_found_or_recorded(self):
+        found = self.folder('work', 'remote.git')
+        Path(found, 'HEAD').write_text('ref: refs/heads/main\n')
+        self.folder('work', 'remote.git', 'objects')
+        self.folder('work', 'remote.git', 'refs')
+        recorded = self.folder('work', 'kept')
+        grants = (Grant(self.work, 'trusted', bare=(recorded,)),)
+        for bare in (found, recorded):
+            with self.subTest(bare=bare):
+                target = self.new(bare)
+                ran = self.run_contained(f'touch {shlex.quote(target)} {shlex.quote(bare)}/.git', grants=grants)
+                self.assertIn('Read-only file system', ran.tail)
+                self.assertFalse(os.path.lexists(target))
+                self.assertFalse(os.path.lexists(os.path.join(bare, '.git')))
+        # The control: a plain folder beside them is written.
+        ran = self.run_contained('mkdir plain && touch plain/x', grants=grants)
+        self.assertEqual(ran.code, 0, ran.tail)
+
     def test_a_read_only_folder_cannot_be_written(self):
         target = self.new(self.docs)
         ran = self.run_contained(f'ls {shlex.quote(self.docs)} && touch {shlex.quote(target)}',

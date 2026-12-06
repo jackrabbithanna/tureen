@@ -23,7 +23,13 @@ line.
 granted with none recorded. `folders/update` with `repositories: "rescan"` has it looked at again: that is the user's
 look after a check found something in it, and it records what is there now and forgets what was found (`gitHeld`). A
 folder that cannot be looked through then is refused, in words, and nothing of the call is changed. A record shows `repositories` (None where none is
-recorded) and `gitHeld`.
+recorded) and `gitHeld`. Each look also records where each repository's remotes are (`tools.git.remotes`, WP-179:
+one git start per repository, one after another on the thread of the call, each bounded and all by
+`tools.git.REMOTES_SECONDS`; a repository left unread is recorded as such, and the git tool refuses its remotes until
+the folder is looked at again). A record shows them as `remotes` (`tools.git.remotes_shown`): for each repository
+with remotes, its `repository`, its `remotes` as recorded (`name`, `address` with no user part), whether they were
+`unread`, and `now`, the remotes as they are now where they differ (read again with one git start only where the
+repository's config file changed since), for the window's Look Again question.
 
 **For the window's page** (WP-183) a record also shows `suggestedBinds`, the bind-backs Tureen suggests for the folder
 and the user has not confirmed (`tools.contain.suggest`, made again at each read: a suggestion is no row),
@@ -50,6 +56,7 @@ from ..agent_folders import SECRET, UNFIT, FolderNotFound, FolderRefused, check,
 from ..credentials import CredentialError
 from ..settings_registry import HIDE_HOME
 from ..tools import contain
+from ..tools import git as git_tool
 from ..tools.paths import home_folder, within
 from . import own
 from . import records as rec
@@ -61,14 +68,14 @@ log = logging.getLogger(__name__)
 FIELDS = {'trust': 'trust', 'network': 'network', 'environment': 'environment', 'binds': 'binds'}
 
 
-def folder(row: dict, suggested=(), holds_own: bool = False) -> dict:
-    """A granted folder's record from its row, with the bind-backs `suggested` for it, whether it `holds_own`, and
-    what its network switch says when it is on."""
+def folder(row: dict, suggested=(), holds_own: bool = False, remotes=()) -> dict:
+    """A granted folder's record from its row, with the bind-backs `suggested` for it, whether it `holds_own`, what
+    its network switch says when it is on, and its repositories' `remotes` (`tools.git.remotes_shown`)."""
     return {'id': str(row['id']), 'path': row['path'], 'trust': row['trust'], 'network': row['network'],
             'environment': row['environment'], 'binds': row['binds'], 'addedBy': row['added_by'],
             'addedRef': row['added_ref'], 'addedAt': rec.timestamp(row['added_at']),
             'repositories': row['repositories'], 'gitHeld': row['git_held'], 'suggestedBinds': list(suggested),
-            'holdsOwn': holds_own, 'networkSentence': contain.local_services()}
+            'holdsOwn': holds_own, 'networkSentence': contain.local_services(), 'remotes': list(remotes)}
 
 
 def _refused(exc: FolderRefused):
@@ -189,14 +196,22 @@ class FolderCalls(own.Part):
         """A folder's record, with what the window's page shows of it beside its row (see the module)."""
         store = self.folder_store
         held = any(within(own, row['path']) and os.path.isdir(own) for own in store.own())
-        return folder(row, contain.suggest(row['path'], home_folder(store.environ), row['binds']), held)
+        return folder(row, contain.suggest(row['path'], home_folder(store.environ), row['binds']), held,
+                      git_tool.remotes_shown(row, self._unsafe()))
 
     def _look_through(self, row: dict) -> dict:
         """Record the repositories the folder holds now, and forget what a check found in it; its row. Refused, in
         words, where it cannot be looked through."""
         store, folder_id = self.folder_store, row['id']
         found = contain.repositories(row['path'], store.own())
-        return self.write(lambda: store.set_repositories(folder_id, found)) or row
+        remotes = git_tool.remotes(found, self._unsafe())
+        return self.write(lambda: store.set_repositories(folder_id, found, remotes)) or row
+
+    def _unsafe(self) -> list:
+        """The folders a git may not come from as remotes are recorded (`tools.git.program`): every granted folder
+        that is not read-only, and Tureen's own."""
+        store = self.folder_store
+        return [found['path'] for found in store.folders() if found['trust'] != 'read_only'] + list(store.own())
 
     def update_folder(self, params: Any) -> dict:
         """`folders/update`: change what is given of a folder (its binds whole); the folder."""
@@ -209,12 +224,13 @@ class FolderCalls(own.Part):
             raise FolderNotFoundError(_('This folder is no longer granted.'), {'id': params['id']})
         folder_id = found
         rescan = params.get('repositories') == 'rescan'
-        recorded = None
+        recorded = remotes = None
         if rescan:  # looked through first: refused, nothing changes
             try:
                 recorded = contain.repositories(old['path'], store.own())
             except contain.Refused as exc:
                 raise invalid(exc.sentence, ('repositories',)) from None
+            remotes = git_tool.remotes(recorded, self._unsafe())
         given = _secrets_given(fields, old)
         try:
             check(fields, store.environ, store.data)
@@ -236,7 +252,7 @@ class FolderCalls(own.Part):
             raise
         self._drop_folder_secrets(folder_id, secret_names(old) - secret_names(row))
         if rescan:
-            row = self.write(lambda: store.set_repositories(folder_id, recorded)) or row
+            row = self.write(lambda: store.set_repositories(folder_id, recorded, remotes)) or row
         self._folders_changed()
         return self._out(self._folder_record(row))
 

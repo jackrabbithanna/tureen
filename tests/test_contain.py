@@ -236,6 +236,26 @@ class WalkTests(Tree):
             os.path.join(self.work, 'plain-folder'), os.path.join(self.work, 'link-in', 'target')]))
         self.assertEqual(found.links, ())
 
+    def test_a_bare_repository_found_or_recorded_is_bound_read_only(self):
+        self.file('work', 'remote.git', 'HEAD', text='ref: refs/heads/main\n')
+        self.folder('work', 'remote.git', 'objects')
+        self.folder('work', 'remote.git', 'refs')
+        # The control: a folder with only two of the three is an ordinary folder.
+        self.file('work', 'half', 'HEAD')
+        self.folder('work', 'half', 'objects')
+        found = contain.scan(self.folders())
+        bare = os.path.join(self.work, 'remote.git')
+        self.assertEqual(found.gits, (bare,))
+        # One the record holds is bound whatever the walk meets, and only inside a folder a command may change.
+        recorded = self.folder('work', 'kept')
+        found = contain.scan(self.folders(Grant(self.work, 'trusted', bare=(recorded, '/elsewhere/x.git'))))
+        self.assertEqual(sorted(found.gits), sorted([bare, recorded]))
+        args = contain.arguments(call(), found, system=Facts(snap=False))
+        binds = [args[at:at + 3] for at, arg in enumerate(args) if arg == '--ro-bind' and at > 4]
+        self.assertIn(['--ro-bind', bare, bare], binds)
+        self.assertIn(['--ro-bind', recorded, recorded], binds)
+        self.assertLess(args.index('--bind'), args.index(bare))  # bound over the folder, after it
+
     def test_a_read_only_folder_and_tureens_own_folders_are_not_walked(self):
         self.folder('work', 'docs', '.git')
         self.folder('work', 'data', '.git')

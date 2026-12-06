@@ -1,7 +1,7 @@
 """Tureen's git tool (step 7, WP-178): `git{operation, …}`, of the source `os` beside the file tools and `shell`.
 Headless. Registered with them, listed nowhere until the New Agent, never offered to an outside MCP client: a call the
-user types reaches it, and tests. Local work only: no operation reaches a remote (fetch, pull and push are WP-179's),
-and in the Flatpak there is none (WP-187).
+user types reaches it, and tests. Local work, and `fetch`, `pull` and `push` (WP-179, **Remotes** below); in the
+Flatpak there is none (WP-187).
 
 **Operations.** Reading: `status`, `diff`, `log`, `show`. Changing: `add`, `commit`, `branch` (create one, or list
 them; no deletion), `switch` (to a branch, or a new one), `restore` (the working tree from the index, or the index
@@ -111,15 +111,79 @@ the operation are several runs of git, and a command run outside the sandbox in 
 seen (commands in one folder run one at a time, the git tool's among them). A file whose name holds a control
 character cannot be named exactly to git by Tureen (git's list of names comes cleaned), so a secret file named so
 may escape its exclusion where a path names another file of the same pattern. What the model reads is English; what a
-person reads is translated."""
+person reads is translated.
+
+**Remotes** (WP-179): `fetch {remote}`, `pull` and `push {remote, branch}`. **Which remote:** one the repository's
+configuration names (`remote.<name>.url`), by its name (ASCII letters, digits, `.`, `_`, `-`), never an address; by
+default the current branch's (`branch.<b>.remote`), else `origin`. **Tureen's own refspecs:** a fetch writes
+`+refs/heads/*:refs/remotes/<name>/*` alone, with `--refmap=` (the repository's `remote.<name>.fetch` decides
+nothing), `--no-tags`, `--no-prune` and `--no-write-fetch-head`; `pull` takes no field: it is that fetch of the
+current branch's upstream remote, then `merge --ff-only` of `refs/remotes/<remote>/<b>` where `branch.<b>.merge` names
+`refs/heads/<b>` (never `git pull` or `@{upstream}`, so no rebase, merge or refspec setting is read), after a count of
+the commits on each side (`rev-list --left-right --count`): diverged branches are refused in words and nothing is
+merged (the fetch stands); so is an upstream tree that holds an attributes file naming a filter, or a folder that
+would be a bare repository (`_upstream_tree`, read with `ls-tree` and `grep` on the tree). `push` sends the current
+branch alone, to the same name (`refs/heads/X:refs/heads/X`); a `+`, a refspec, and the fields `force` and `tags` are
+refused; git's own refusal of a push that is not a fast-forward is shown and not retried. **The record:** the folder's
+record (`agent_folders.repositories`, WP-178) also keeps, for each `.git` folder it holds, the configuration that
+says where a remote is (`remotes`: every `remote.*` key, and `url.*.insteadOf` and `pushInsteadOf`, each value as a
+hash, with the remotes' names and addresses as shown and the config file's hash, `remotes`, bounded in time); a
+remote whose keys, or the repository's `insteadOf` keys, are not those recorded (one added since, or given another
+address) is refused in words that say to Look Again in Preferences, Folders. **The address** is git's own (`remote
+get-url --all`, with `--push` for a push: `pushurl` and `insteadOf` applied), one alone; its transport (`transport`):
+`ssh://` and `[user@]host:path` (git's own rule for telling that from a path) over SSH; `https://` for `fetch` and
+`pull`; a path or `file:///` in the folders of this run. The host shown is the host reached: a host of ASCII letters,
+digits, `.`, `_` and `-` not beginning with `-` (or an IPv6 address in brackets), a port of digits, no `%` or
+non-ASCII character in the host part; a user part only over SSH and only a plain user name; any user part of an https
+address is refused and never shown (`shown_address` takes it out of every word, fact and result). Plain http,
+`git://`, `ext::` and any `<helper>::`, and other schemes are refused in words. **Pinned beside the hardening**
+(`network_front`, `network_environment`): `protocol.<that one>.allow=always` alone, `transfer.bundleURI=false`,
+`push.followTags=false`, an empty `push.pushOption`, `push.gpgSign=false`, `fetch.recurseSubmodules=false`,
+`push.recurseSubmodules=no`, `http.followRedirects=false`, empty `http.cookieFile` and `http.proxy`,
+`http.saveCookies=false`; `GIT_ASKPASS` and `SSH_ASKPASS` a program that fails, `SSH_ASKPASS_REQUIRE=never`, no prompt,
+`credential.helper` empty (WP-178's); `HOME` an empty folder Tureen makes for the operation and removes after it, so no
+`~/.netrc` or other file of the user's is read (no proxy variable is passed, as for every git). **Over SSH, the SSH
+agent's socket and nothing else** (the user's decision): `SSH_AUTH_SOCK`, from the daemon's own environment where it
+names a socket, and `GIT_SSH_COMMAND`, the first `ssh` on the daemon's `PATH` found as git is (never one in a folder a
+run may change), with `-F /dev/null` and the options of `ssh_options`: the user's `~/.ssh/known_hosts`, by its full
+path, is the one thing read from `~/.ssh`; `GIT_SSH_VARIANT=ssh`. With no socket, a remote over SSH is refused before
+git starts, in words that say how to go on. **The repository's own keys** that would name a program or another way
+out are refused for these three, naming the key (`REACHING_REFUSED`): `core.sshCommand`, `core.gitProxy`,
+`core.alternateRefsCommand`, `credential.*helper`, `remote.*.uploadpack`, `.receivepack`, `.proxy`, `.vcs`,
+`.mirror`, every `http.*` key and `fetch.bundleURI`; `core.askPass` is beaten by `GIT_ASKPASS`; a reftable repository
+is refused. **A remote that is a folder** (`_local`, `_remote_config`) lies in the run's folders, is a repository its
+granted folder's record holds, in a folder no check has held; a bare one with no `.git` inside it, none with a
+`commondir`, a `config.worktree`, a `reftable` or a non-empty `objects/info/alternates` or `http-alternates`; its
+configuration, listed as git reads it there (`GIT_DIR` its git folder, no global or system configuration), refused for
+the keys above and `REMOTE_REFUSED`; a push goes only to a bare repository (never one with a working tree, nor one
+whose `core.bare` is false) in a folder that is not `read_only`. git starts its `upload-pack` or `receive-pack` with
+none of the `-c` given here, so Tureen gives its own (`--upload-pack`, `--receive-pack`, `pack`: hooks, fsmonitor,
+gc, `core.alternateRefsCommand` and attributes off, `receive.denyCurrentBranch=refuse`). A recorded bare repository
+is protected as a `.git` is (`paths.Grant.bare`: the file tools do not change it, a command names it only after a
+question, the sandbox binds it read-only, `Watch` looks at it). **One turn for the operation** (`runner.turns`): the
+working folder's, and for a remote that is a folder its granted folder's and its repository's, taken in sorted
+order, held from the checks to the last git start, so that no command or other git of those folders runs between.
+**After each,** the check after a command (`Watch`) runs as it does for `shell`. **Who asks:** `fetch` is `network`
+with the working folder's `where` (offered once, for this run and no: no rule names a folder, so no `tool` rule covers
+it and Never writes none); `pull` is a `write` there that also reaches the network (`Risk.reaches`): asked as a write
+in an `ask` folder, as `approval.network` in a `trusted` one, and nothing that covers a fetch covers it; `push` is
+`network` asked every time (`Risk.ask_every`: no rule, answer for the run or `--yes` covers it, a typed call does),
+refused, not asked, where what it would push cannot be worked out, and refused as it runs where the remote, address,
+branch, commit count or the commit HEAD is at differ from what the person answered (`ToolContext.answered`); none of
+them runs in a `read_only` folder."""
 import fnmatch
 import hashlib
 import logging
 import os
 import posixpath
 import re
+import shlex
+import shutil
 import stat
+import tempfile
 import threading
+import time
+import urllib.parse
 from dataclasses import dataclass
 from gettext import gettext as _
 from typing import Any, Callable, Iterable, Optional
@@ -128,18 +192,28 @@ from .. import flatpak
 from ..cli.output import MARK, clean
 from . import contain, paths, runner
 from . import os as reading
-from .types import INFO, READ, WHERE as RUNS_WHERE, WRITE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult, note
+from .types import (INFO, NETWORK, READ, WHERE as RUNS_WHERE, WRITE, Preview, Risk, Tool, ToolContext, ToolError,
+                    ToolResult, note)
 
 log = logging.getLogger(__name__)
 
 SOURCE = reading.SOURCE
 READING = ('status', 'diff', 'log', 'show')
 CHANGING = ('add', 'commit', 'branch', 'switch', 'restore', 'stash')
-OPERATIONS = READING + CHANGING
+REACHING = ('fetch', 'pull', 'push')
+OPERATIONS = READING + CHANGING + REACHING
 # Each operation's own fields, and those it must have.
 FIELDS = {'status': (), 'diff': ('paths', 'staged'), 'log': ('count', 'ref', 'paths'), 'show': ('ref', 'paths'),
           'add': ('paths',), 'commit': ('message',), 'branch': ('name',), 'switch': ('name', 'create'),
-          'restore': ('paths', 'staged'), 'stash': ('action', 'message')}
+          'restore': ('paths', 'staged'), 'stash': ('action', 'message'), 'fetch': ('remote',), 'pull': (),
+          'push': ('remote', 'branch')}
+# What asks for a forced push, or for tags, by a field (each refused in its own words, see the module).
+FORCED_FIELDS = ('force', 'forced', 'forceWithLease', 'force_with_lease', 'forceIfIncludes')
+TAG_FIELDS = ('tags', 'tag', 'followTags', 'follow_tags')
+FORCE_WORDS = ('The git tool never forces a push (no force field, no +, no lease): a push that is not a fast-forward '
+               'is refused by git, and the user can force one in a terminal if they mean it.')
+TAGS_WORDS = ('The git tool does not send or fetch tags by request: push sends the current branch alone. The user can '
+              'push tags in a terminal.')
 REQUIRED = {'add': ('paths',), 'commit': ('message',), 'switch': ('name',), 'restore': ('paths',),
             'stash': ('action',)}
 STASH_ACTIONS = ('push', 'list', 'pop', 'apply')
@@ -148,6 +222,48 @@ LOG_MOST = 200
 # Where git runs, in words for the model and the record (CF6).
 WHERE = 'on this computer, outside the sandbox, as Tureen\'s git tool'
 FORM = runner.Form((), WHERE)
+REACHING_WHERE = 'on this computer, outside the sandbox, with the network, as Tureen\'s git tool'
+REACHING_FORM = runner.Form((), REACHING_WHERE)
+# A remote's transport (`transport`), and the protocol git's `protocol.<name>.allow` calls it.
+SSH, HTTPS, LOCAL = 'ssh', 'https', 'file'
+# What the three operations pin beside the hardening, and the environment they add (see the module).
+REACHING_OPTIONS = (('transfer.bundleURI', 'false'), ('push.followTags', 'false'), ('push.pushOption', ''),
+                    ('push.gpgSign', 'false'), ('fetch.recurseSubmodules', 'false'),
+                    ('push.recurseSubmodules', 'no'), ('http.followRedirects', 'false'), ('http.cookieFile', ''),
+                    ('http.saveCookies', 'false'), ('http.proxy', ''))
+FAILING = '/bin/false'
+REACHING_ENVIRONMENT = (('GIT_ASKPASS', FAILING), ('SSH_ASKPASS', FAILING), ('SSH_ASKPASS_REQUIRE', 'never'),
+                        ('GIT_TERMINAL_PROMPT', '0'))
+# The options of a remote that is a folder's own git (`pack`): its hooks and the programs its configuration names off.
+PACK_OPTIONS = (('core.hooksPath', '/dev/null'), ('core.fsmonitor', 'false'), ('gc.auto', '0'),
+                ('maintenance.auto', 'false'), ('receive.autogc', 'false'), ('core.alternateRefsCommand', ''),
+                ('receive.denyCurrentBranch', 'refuse'), ('receive.denyDeleteCurrent', 'refuse'),
+                ('core.attributesFile', '/dev/null'))
+# ssh's options (`ssh_options`, each checked against OpenSSH 10.2's ssh_config(5)); the socket and the known hosts are
+# added. How long ssh waits for a connection.
+SSH_CONNECT_SECONDS = 30
+SSH_OPTIONS = ('BatchMode=yes', 'StrictHostKeyChecking=yes', 'IdentitiesOnly=no', 'IdentityFile=none',
+               'ProxyCommand=none', 'ProxyJump=none', 'PermitLocalCommand=no', 'ForwardAgent=no', 'ForwardX11=no',
+               'ClearAllForwardings=yes', 'ControlMaster=no', 'ControlPath=none', 'UpdateHostKeys=no',
+               f'ConnectTimeout={SSH_CONNECT_SECONDS}')
+# A path ssh is given in an option: nothing ssh expands (`%`, `$`, `~`) or splits on.
+_SSH_PATH = re.compile(r'/[A-Za-z0-9_/.+@=,-]*')
+# The keys of the repository's own configuration that refuse fetch, pull and push (as `REFUSED_KEYS`, see the module).
+REACHING_REFUSED = (('core', False, ('sshcommand', 'gitproxy', 'alternaterefscommand')),
+                    ('credential', None, ('helper',)),
+                    ('remote', True, ('uploadpack', 'receivepack', 'proxy', 'vcs', 'mirror')), ('http', None, None),
+                    ('fetch', False, ('bundleuri',)))
+# What a remote that is a folder may not set besides (`Git._remote_config`, WP-179): a worktree's own configuration, a
+# working tree elsewhere, refs kept as a reftable, and refs handed to a proc-receive hook.
+REMOTE_REFUSED = (('extensions', False, ('worktreeconfig', 'refstorage')), ('core', False, ('worktree',)),
+                  ('receive', False, ('procreceiverefs',)))
+# The most repositories of a folder whose remotes are recorded (`remotes`), and how long that may take in all.
+REMOTES_MOST = 200
+REMOTES_SECONDS = 30.0
+SUPPORTED = ('The git tool reaches only remotes over SSH, with the user\'s SSH agent, a public repository over https '
+             'for fetch and pull, and repositories in the folders of this run.')
+LOOK_AGAIN_REMOTES = ('If the user made this change, they can choose Look Again for the folder in Preferences, '
+                      'Folders, which records the remotes as they are now.')
 # How long a question's preview waits for git, at most; how many names it shows.
 PREVIEW_SECONDS = 10.0
 SHOWN = 50
@@ -200,8 +316,8 @@ _GIT_OWN_FORMS = re.compile(r'.*\.lock|sharedindex\.[0-9a-f]+|index\.stash\.[0-9
 PENDING = (('rebase-merge', 'a rebase'), ('rebase-apply', 'a rebase or an am'), ('MERGE_HEAD', 'a merge'),
            ('CHERRY_PICK_HEAD', 'a cherry-pick'), ('REVERT_HEAD', 'a revert'), ('sequencer', 'a cherry-pick or revert'),
            ('BISECT_LOG', 'a bisect'))
-# The operations a `filter=` in an attributes file refuses (`stash` but its `list`).
-FILTERED = ('add', 'commit', 'switch', 'restore', 'stash')
+# The operations a `filter=` in an attributes file refuses (`stash` but its `list`; `pull`, which writes the work tree).
+FILTERED = ('add', 'commit', 'switch', 'restore', 'stash', 'pull')
 _FILTER = re.compile(r'(?:^|\s)filter=')
 # How many places a check after a command looks at, at most.
 WATCHED = 100
@@ -268,6 +384,10 @@ def asked(args: dict) -> dict:
     if operation not in FIELDS:
         raise ToolError(f'operation is one of {", ".join(OPERATIONS)}.')
     given = {key: value for key, value in args.items() if key != 'operation'}
+    if operation in REACHING and set(given) & set(FORCED_FIELDS):
+        raise ToolError(FORCE_WORDS)
+    if operation in REACHING and set(given) & set(TAG_FIELDS):
+        raise ToolError(TAGS_WORDS)
     unknown = sorted(set(given) - set(FIELDS[operation]))
     if unknown:
         takes = ', '.join(FIELDS[operation]) or 'no other field'
@@ -286,6 +406,19 @@ def asked(args: dict) -> dict:
         why = _branch(given['name'])
         if why is not None:
             raise ToolError(f'name {clean(str(given["name"]))} is not a branch name git takes: {why}.')
+    for field in ('remote', 'branch'):
+        if field not in given:
+            continue
+        text = given[field]
+        if isinstance(text, str) and text.startswith('+'):
+            raise ToolError(FORCE_WORDS)
+        if field == 'branch' and isinstance(text, str) and ':' in text:
+            raise ToolError('branch is the name of the current branch, not a refspec: it is pushed to the same name.')
+        why = _branch(text)
+        if why is not None:
+            raise ToolError(f'{field} {clean(str(text))} is not taken: {why}. '
+                            + ('remote names a remote of the repository (such as origin), never an address.'
+                               if field == 'remote' else 'Give the current branch\'s name.'))
     if 'message' in given and (not isinstance(given['message'], str) or not given['message'].strip()):
         raise ToolError('message is text that is not empty.')
     if operation == 'stash' and given['action'] not in STASH_ACTIONS:
@@ -438,11 +571,14 @@ def entries(text: str) -> list:
     return found
 
 
-def refused_key(key: str) -> bool:
-    """Whether a key of the repository's configuration refuses an operation (`REFUSED_KEYS`)."""
+def refused_key(key: str, reaching: bool = False, remote: bool = False) -> bool:
+    """Whether a key of the repository's configuration refuses an operation (`REFUSED_KEYS`), or, `reaching`, one of
+    fetch, pull and push (`REACHING_REFUSED` besides), or, `remote`, a remote that is a folder (`REMOTE_REFUSED`
+    besides)."""
     section, _dot, rest = key.partition('.')
     sub, _dot, name = rest.rpartition('.')
-    for wanted, has_sub, names in REFUSED_KEYS:
+    for wanted, has_sub, names in (*REFUSED_KEYS, *(REACHING_REFUSED if reaching or remote else ()),
+                                   *(REMOTE_REFUSED if remote else ())):
         if (section.lower() == wanted and (has_sub is None or has_sub == bool(sub))
                 and (names is None or name.lower() in names)):
             return True
@@ -458,22 +594,26 @@ def _true(value: Optional[str]) -> bool:
     return value is None or value.strip().lower() in ('true', 'yes', 'on', '1')
 
 
-def program(path: str, unsafe: Iterable[str] = ()) -> str:
-    """The git that runs: the first `git` on the absolute folders of `path` (the daemon's `PATH`), resolved.
-    ToolError, in words, for none, and for one in or found in a folder of `unsafe` (see the module)."""
+def program(path: str, unsafe: Iterable[str] = (), name: str = 'git') -> str:
+    """The git that runs (or the ssh, `name`): the first `name` on the absolute folders of `path` (the daemon's
+    `PATH`), resolved. ToolError, in words, for none, and for one in or found in a folder of `unsafe` (see the
+    module)."""
     unsafe = list(unsafe)
     for folder in path.split(':'):
         if not os.path.isabs(folder):
             continue
-        found = os.path.join(folder, 'git')
+        found = os.path.join(folder, name)
         if os.path.isfile(found) and os.access(found, os.X_OK):
             real = os.path.realpath(found)
             if any(paths.within(place, unsafe_place) for place in (real, os.path.normpath(folder),
                                                                     os.path.realpath(folder))
                    for unsafe_place in unsafe):
-                raise ToolError(f'The git found first on the daemon\'s PATH, {clean(found)}, lies in a folder that a '
-                                'run may change or in Tureen\'s own, so it is not run.')
+                raise ToolError(f'The {name} found first on the daemon\'s PATH, {clean(found)}, lies in a folder that '
+                                'a run may change or in Tureen\'s own, so it is not run.')
             return real
+    if name == 'ssh':
+        raise ToolError('There is no ssh on this computer (none on the daemon\'s PATH), so the git tool cannot reach '
+                        'a remote over SSH.')
     raise ToolError('There is no git on this computer (none on the daemon\'s PATH), so the git tool cannot work. Git '
                     'is not part of Tureen: it is installed from the system\'s packages.')
 
@@ -506,6 +646,385 @@ def attributes_filter(files: Iterable[str]) -> Optional[str]:
     return None
 
 
+_SCHEME = re.compile(r'([A-Za-z][A-Za-z0-9+.-]*)://')
+_HELPER = re.compile(r'([A-Za-z0-9][A-Za-z0-9+.-]*)::')
+# A host or a user name the git tool reaches as it is shown (WP-179): ASCII letters, digits, `.`, `_` and `-`, not
+# beginning with `-`; or a host as an IPv6 literal in brackets; a port of digits.
+_NAME = re.compile(r'[A-Za-z0-9._][A-Za-z0-9._-]*')
+_LITERAL = re.compile(r'\[[0-9A-Fa-f:.]+\]')
+_PORT = re.compile(r'[0-9]{1,5}')
+
+
+def shown_address(address: str) -> str:
+    """`address` as it may be shown: with no user part (what is before an `@` in its host part), which may hold a
+    token or a password, and cleaned (`clean`). Pure."""
+    scheme = _SCHEME.match(address)
+    if scheme is not None:
+        rest = address[len(scheme.group(0)):]
+        cut = min([index for index in (rest.find('/'), rest.find('?'), rest.find('#')) if index >= 0] or [len(rest)])
+        authority = rest[:cut]
+        if '@' in authority:
+            address = scheme.group(0) + '…@' + authority.rpartition('@')[2] + rest[cut:]
+    elif _HELPER.match(address) is None:
+        colon, slash = address.find(':'), address.find('/')
+        if colon >= 0 and not 0 <= slash < colon and '@' in address[:colon]:
+            address = '…@' + address[:colon].rpartition('@')[2] + address[colon:]
+    return clean(address)
+
+
+def _host(hostport: str, shown: str, port: bool) -> str:
+    """The host of a host part (`host`, `host:port` where `port`, `[IPv6]`), lower case; ToolError, in words, for
+    one the git tool does not reach as it is shown."""
+    if hostport.startswith('['):
+        end = hostport.find(']')
+        literal, rest = hostport[:end + 1], hostport[end + 1:]
+        if end < 0 or not _LITERAL.fullmatch(literal) or rest and not (port and rest.startswith(':')
+                                                                         and _PORT.fullmatch(rest[1:])):
+            raise ToolError(f'The remote\'s address {shown} names a host the git tool cannot read as it is shown, so it '
+                            'does not reach it.')
+        return literal[1:-1].lower()
+    host, has_port, number = hostport.partition(':') if port else (hostport, '', '')
+    if not _NAME.fullmatch(host) or has_port and not _PORT.fullmatch(number):
+        raise ToolError(f'The remote\'s address {shown} names a host with a character the git tool does not take in '
+                        'a host name (only ASCII letters, digits, ".", "_" and "-", or an IPv6 address in brackets, '
+                        'with a port of digits), so it does not reach it: the host shown must be the host reached.')
+    return host.lower()
+
+
+def _user(user: str, shown: str) -> None:
+    if not _NAME.fullmatch(user):
+        raise ToolError(f'The remote\'s address {shown} has a user part that is not a plain user name (only ASCII '
+                        'letters, digits, ".", "_" and "-"), so the git tool does not reach it.')
+
+
+def transport(address: str, working: str) -> tuple:
+    """(the transport, the host, the folder) of a remote's `address` as git reads it: `SSH` with its host, `HTTPS`
+    with its host, or `LOCAL` with the path resolved against `working`. ToolError, in words that never show a user
+    part (`shown_address`), for an address the git tool does not reach (see the module). Pure but for resolving a
+    local path."""
+    shown = shown_address(address)
+    if not address or _CONTROL.search(address) or address != address.strip():
+        raise ToolError(f'The remote\'s address {shown} is empty or holds a space or a control character at its '
+                        'ends, so the git tool does not use it.')
+    helper = _HELPER.match(address)
+    if helper is not None:
+        raise ToolError(f'The remote\'s address uses the transport {clean(helper.group(1))}::, which runs a program '
+                        'of its own, so the git tool does not reach it. ' + SUPPORTED)
+    scheme = _SCHEME.match(address)
+    if scheme is None:
+        colon, slash = address.find(':'), address.find('/')
+        if colon < 0 or 0 <= slash < colon:  # git's own rule: a path, not [user@]host:path
+            return LOCAL, None, os.path.realpath(os.path.join(working, address))
+        if address.startswith('['):  # git's [host]:path, an IPv6 address
+            end = address.find(']')
+            if end < 0 or address[end + 1:end + 2] != ':':
+                raise ToolError(f'The remote\'s address {shown} cannot be read as [host]:path, so the git tool does '
+                                'not reach it.')
+            return SSH, _host(address[:end + 1], shown, False), None
+        user, at, host = address[:colon].rpartition('@')
+        if at:
+            _user(user, shown)
+        return SSH, _host(host, shown, False), None
+    name = scheme.group(1).lower()
+    rest = address[len(scheme.group(0)):]
+    if name == 'file':
+        if not rest.startswith('/'):
+            raise ToolError(f'The remote\'s address {shown} names a folder on another host, which the git tool does '
+                            'not reach. ' + SUPPORTED)
+        return LOCAL, None, os.path.realpath(urllib.parse.unquote(rest))
+    if name == 'http':
+        raise ToolError(f'The remote\'s address {shown} uses plain http, which sends everything unencrypted, so the '
+                        'git tool does not reach it. ' + SUPPORTED)
+    if name == 'git':
+        raise ToolError(f'The remote\'s address {shown} uses the git protocol (git://), which is neither encrypted '
+                        'nor checked, so the git tool does not reach it. ' + SUPPORTED)
+    if name not in ('ssh', 'git+ssh', 'ssh+git', 'https'):
+        raise ToolError(f'The remote\'s address {shown} uses {clean(name)}://, which the git tool does not reach. '
+                        + SUPPORTED)
+    kind = HTTPS if name == 'https' else SSH
+    cut = min([index for index in (rest.find('/'), rest.find('?'), rest.find('#')) if index >= 0] or [len(rest)])
+    authority = rest[:cut]
+    if not authority.isascii() or '%' in authority:
+        raise ToolError(f'The remote\'s address {shown} has an escaped (%) or non-ASCII character in its host part, '
+                        'so the host shown might not be the host reached, and the git tool does not reach it.')
+    user, at, hostport = authority.rpartition('@')
+    if at and kind == HTTPS:
+        raise ToolError('The remote\'s address holds a user name, a token or a password before its host, which the '
+                        'git tool does not use or show: only a public repository can be fetched over https, and SSH '
+                        'remotes, with the user\'s SSH agent, are reached with a key.')
+    if at:
+        _user(user, shown)
+    return kind, _host(hostport, shown, True), None
+
+
+def agent_socket(environ: Optional[dict] = None) -> Optional[str]:
+    """The SSH agent's socket the daemon was started with (`SSH_AUTH_SOCK` of `environ`, the daemon's own when None),
+    where it names a socket by a path ssh takes as it is; None otherwise."""
+    found = (os.environ if environ is None else environ).get('SSH_AUTH_SOCK')
+    if not isinstance(found, str) or not _SSH_PATH.fullmatch(found):
+        return None
+    try:
+        return found if stat.S_ISSOCK(os.stat(found).st_mode) else None
+    except OSError:
+        return None
+
+
+def ssh_options(socket: str, known_hosts: str) -> list:
+    """ssh's options for git, with the agent's `socket` and the user's `known_hosts` (see the module)."""
+    made = ['-F', '/dev/null']
+    for option in (*SSH_OPTIONS, f'UserKnownHostsFile={known_hosts}', f'IdentityAgent={socket}'):
+        made += ['-o', option]
+    return made
+
+
+def ssh_command(ssh: str, socket: str, known_hosts: str) -> str:
+    """`GIT_SSH_COMMAND`: the host's `ssh` and `ssh_options`, as the shell git starts it with reads them."""
+    return shlex.join([ssh, *ssh_options(socket, known_hosts)])
+
+
+def known_hosts(environ: Optional[dict] = None) -> Optional[str]:
+    """The user's `~/.ssh/known_hosts` by the daemon's `HOME`, where ssh takes the path as it is; None otherwise."""
+    home = (os.environ if environ is None else environ).get('HOME')
+    if not isinstance(home, str) or not os.path.isabs(home):
+        return None
+    made = os.path.join(os.path.normpath(home), '.ssh', 'known_hosts')
+    return made if _SSH_PATH.fullmatch(made) else None
+
+
+def pack(git: str, which: str) -> str:
+    """The command a remote that is a folder is started with (`upload-pack` or `receive-pack`): this git, with its
+    hooks and the programs its configuration names off, as the shell git starts it with reads it."""
+    made = [git]
+    for key, value in PACK_OPTIONS:
+        made += ['-c', f'{key}={value}']
+    return shlex.join([*made, which])
+
+
+def network_front(git: str, kind: str) -> list:
+    """`front`, then the transport `kind` allowed alone and what the three operations pin (see the module)."""
+    made = front(git) + ['-c', f'protocol.{kind}.allow=always']
+    for key, value in REACHING_OPTIONS:
+        made += ['-c', f'{key}={value}']
+    return made
+
+
+def network_environment(base: dict, kind: str, ssh: Optional[str] = None, socket: Optional[str] = None,
+                        known: Optional[str] = None, home: Optional[str] = None) -> dict:
+    """git's environment (`environment`'s, `base`) for a remote over `kind`: no prompt and no program that asks;
+    `HOME` the empty folder `home` Tureen made for the operation (so that no `~/.netrc` or other file of the user's is
+    read); over SSH, the agent's socket and the ssh Tureen builds (see the module)."""
+    made = dict(base)
+    made.update(REACHING_ENVIRONMENT)
+    if home is not None:
+        made['HOME'] = home
+    if kind == SSH:
+        if ssh is None or socket is None or known is None:
+            raise ValueError('A remote over SSH needs ssh, the agent\'s socket and the known hosts')
+        made.update({'SSH_AUTH_SOCK': socket, 'GIT_SSH_COMMAND': ssh_command(ssh, socket, known),
+                     'GIT_SSH_VARIANT': 'ssh'})
+    return made
+
+
+def network_arguments(operation: str, remote: str, kind: str, git: str, branch: Optional[str] = None) -> list:
+    """git's arguments after `network_front` for a fetch (also a pull's) or a push of `branch` to `remote` (a name),
+    over `kind`, each with Tureen's own refspec: a fetch writes `refs/remotes/<remote>/*` alone, whatever the
+    repository's `remote.<remote>.fetch` says (`--refmap=`), with no tags, no pruning and no FETCH_HEAD. Pure."""
+    if operation == 'push':
+        return ['push', '--porcelain', '--no-verify', '--no-signed', '--no-follow-tags', '--recurse-submodules=no',
+                *([f'--receive-pack={pack(git, "receive-pack")}'] if kind == LOCAL else []), '--', remote,
+                f'refs/heads/{branch}:refs/heads/{branch}']
+    return ['fetch', '--no-recurse-submodules', '--no-auto-maintenance', '--no-tags', '--no-prune',
+            '--no-write-fetch-head', '--refmap=',
+            *([f'--upload-pack={pack(git, "upload-pack")}'] if kind == LOCAL else []), '--', remote,
+            f'+refs/heads/*:refs/remotes/{remote}/*']
+
+
+# A pull's fast-forward, of the remote-tracking branch Tureen's fetch wrote (`merge_arguments`).
+MERGE = ['merge', '--ff-only', '--no-edit', '--no-verify-signatures', '--no-autostash', '--no-stat']
+
+
+def merge_arguments(upstream: str) -> list:
+    """git's arguments after `front` that fast-forward the current branch to `upstream` (`refs/remotes/R/B`). Pure."""
+    return [*MERGE, upstream]
+
+
+def locating(key: str) -> bool:
+    """Whether a key of `git config --list` says where a remote is: `remote.*`, `url.*.insteadOf`, `.pushInsteadOf`."""
+    return key.startswith('remote.') or key.startswith('url.') and key.rpartition('.')[2] in ('insteadof',
+                                                                                              'pushinsteadof')
+
+
+def digest(value: Optional[str]) -> str:
+    """What the record keeps of a key's value: a hash, so that an address holding a password is not kept."""
+    return hashlib.sha256(('=' + value if value is not None else '-').encode('utf-8', 'surrogatepass')).hexdigest()
+
+
+def remote_part(found: Iterable, name: str) -> list:
+    """Of (key, value) records, those that say where the remote `name` is: its own keys and every `insteadOf`."""
+    prefix = f'remote.{name}.'
+    return [[key, value] for key, value in found
+            if key.startswith(prefix) and '.' not in key[len(prefix):] or key.startswith('url.')
+            and locating(key)]
+
+
+def _quietly(argv: list, shown: str, working: str, unsafe: list, seconds: float, cancel: Any,
+             variables: Optional[dict] = None) -> tuple:
+    """Run git for the tool's own sake in `working` (with `variables`, else `environment`'s): (its exit code, all it
+    printed, how it ran); ToolError, in words, where it was not run, was stopped or printed more than is kept."""
+    kept: dict = {}
+
+    def store(kind, text=None, **_given):
+        kept['text'] = text or ''
+        return 'kept'
+    try:
+        ran = runner.run(shown, working, cwd=working, form=FORM, seconds=seconds,
+                         variables=variables if variables is not None else environment(working, unsafe=unsafe),
+                         cancel=cancel, store=store, argv=argv)
+    except runner.NotRun as exc:
+        raise ToolError(str(exc)) from None
+    if ran.timed_out or ran.cancelled or ran.failed:
+        raise ToolError(f'{shown} did not work. ' + ran.words())
+    if ran.left_out:
+        raise ToolError(f'{shown} printed more than Tureen keeps, so it could not be checked.')
+    return ran.code, kept.get('text', ''), ran
+
+
+def recorded_keys(entry: Any) -> Optional[list]:
+    """The [key, value hash] pairs a record keeps of one repository's remotes (`remotes`), from either form it has
+    been written in; None for none (not read)."""
+    if isinstance(entry, list):
+        return entry
+    if isinstance(entry, dict) and isinstance(entry.get('keys'), list):
+        return entry['keys']
+    return None
+
+
+def _listed_remotes(found: list) -> list:
+    """[name, address as shown] of each remote among a configuration's (key, value) records, by name."""
+    return sorted([key[len('remote.'):-len('.url')], shown_address(value or '')] for key, value in found
+                  if key.startswith('remote.') and key.endswith('.url') and key.count('.') >= 2)
+
+
+def _remote_record(git: str, dot: str, unsafe: list, seconds: float) -> Optional[dict]:
+    """What the record keeps of the remotes of the repository at `dot` (see `remotes`); None where its configuration
+    cannot be listed."""
+    config = _hashed(os.path.join(dot, 'config'))
+    code, text, _ran = _quietly([git, '--no-pager', 'config', '--list', '-z', '--no-includes'], 'git config --list',
+                                os.path.dirname(dot), unsafe, seconds, None)
+    if code != 0:
+        return None
+    found = entries(text)
+    return {'keys': [[key, digest(value)] for key, value in found if locating(key)], 'shown': _listed_remotes(found),
+            'config': config}
+
+
+def remotes(found: Iterable[str], unsafe: Iterable[str], seconds: float = 10.0,
+            total: float = REMOTES_SECONDS) -> Optional[dict]:
+    """What the record of a granted folder keeps of where its repositories' remotes are (see the module): for each
+    `.git` folder of `found` (its repositories, `contain.repositories`), up to `REMOTES_MOST`, one git start each, one
+    after another on the caller's thread, each bounded by `seconds` and all by `total`: the keys of its
+    configuration that `locating` names, as [key, a hash of its value (`digest`)] in order (`keys`), its remotes'
+    names and addresses as a person is shown them (`shown`), and a hash of its config file (`config`). A repository
+    whose configuration cannot be listed, or that the bound left unread, has None (the git tool then refuses to reach
+    its remotes, in words, until the folder is looked at again). None where git cannot be run here (in the Flatpak,
+    none, or one in `unsafe`, see `program`)."""
+    if flatpak.in_flatpak():
+        return None
+    unsafe = list(unsafe)
+    try:
+        git = program(runner.environment(None, None)[0].get('PATH', ''), unsafe)
+    except ToolError:
+        return None
+    made: dict = {}
+    deadline = time.monotonic() + total
+    dots = [entry for entry in found if os.path.basename(entry) == '.git']
+    for dot in dots[:REMOTES_MOST]:
+        left = deadline - time.monotonic()
+        made[dot] = None
+        if left <= 0:
+            continue
+        try:
+            if not stat.S_ISDIR(os.lstat(dot).st_mode):
+                continue
+            made[dot] = _remote_record(git, dot, unsafe, min(seconds, left))
+        except (OSError, ToolError, ValueError):
+            log.warning('The remotes of %s could not be recorded', dot, exc_info=True)
+    unread = [dot for dot, entry in made.items() if entry is None]
+    if unread:
+        log.warning('The remotes of %d repositories could not be recorded within %g seconds: %s', len(unread), total,
+                    ', '.join(unread[:5]))
+    return made
+
+
+def remotes_shown(row: dict, unsafe: Iterable[str]) -> list:
+    """For a folder's record (the engine's `remotes` field, WP-179): each repository with remotes, its remotes as
+    recorded ([name, address shown]), whether they could not be read then (`unread`), and, where they differ now,
+    as they are now (`now`; read again with one git start only where the config file's hash changed)."""
+    kept = row.get('remotes')
+    if not isinstance(kept, dict):
+        return []
+    made = []
+    git: Optional[str] = None
+    for dot in sorted(kept):
+        entry = kept[dot]
+        shown = entry.get('shown') if isinstance(entry, dict) else None
+        record = {'repository': dot, 'remotes': [{'name': name, 'address': address} for name, address in shown or ()],
+                  'unread': recorded_keys(entry) is None}
+        if isinstance(entry, dict) and entry.get('config') != _hashed(os.path.join(dot, 'config')) \
+                and not flatpak.in_flatpak():
+            try:
+                git = git or program(runner.environment(None, None)[0].get('PATH', ''), list(unsafe))
+                now = _remote_record(git, dot, list(unsafe), 5.0)
+            except (OSError, ToolError, ValueError):
+                now = None
+            if now is not None and now['keys'] != entry.get('keys'):
+                record['now'] = [{'name': name, 'address': address} for name, address in now['shown']]
+        if record['remotes'] or record['unread'] or record.get('now'):
+            made.append(record)
+    return made
+
+
+@dataclass(frozen=True)
+class Reach:
+    """Where a fetch, pull or push goes, as its checks found it: the remote by `name`, its `address` (git's own),
+    transport (`kind`) and `host` (None for a folder); the current `branch`; for a push the `commits` it would send
+    and whether the remote is `known` to have the branch (a remote-tracking branch of it), and the `head` commit's id;
+    for a pull, the `upstream` remote-tracking branch it fast-forwards to; for SSH, the `ssh`, the agent's `socket` and
+    the `known` hosts file; for a remote that is a folder, the folders whose turn the operation takes besides the
+    working folder's (`locked`)."""
+    name: str
+    address: str
+    kind: str
+    host: Optional[str]
+    branch: Optional[str] = None
+    commits: Optional[int] = None
+    tracked: bool = False
+    ssh: Optional[str] = None
+    socket: Optional[str] = None
+    known_hosts: Optional[str] = None
+    head: Optional[str] = None
+    upstream: Optional[str] = None
+    locked: tuple = ()
+
+
+def _head(dot: str) -> Optional[str]:
+    """The current branch of the repository at `dot` (its `HEAD` read), None where HEAD is not on a branch."""
+    try:
+        fd = os.open(os.path.join(dot, 'HEAD'), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except OSError:
+        return None
+    try:
+        text = os.read(fd, 4096).decode('utf-8', 'replace').strip()
+    except OSError:
+        return None
+    finally:
+        os.close(fd)
+    if text.startswith('ref: refs/heads/'):
+        name = text[len('ref: refs/heads/'):]
+        return name if _branch(name) is None else None
+    return None
+
+
 @dataclass(frozen=True)
 class _Path:
     """A path a call names: as given against the working folder, resolved, relative to the working folder, its
@@ -535,6 +1054,7 @@ class _Plan:
     config: dict
     left_out: tuple = ()
     secrets: tuple = ()
+    found: tuple = ()  # the configuration's (key, value) records, in order
 
 
 class _Stop:
@@ -562,9 +1082,13 @@ class Git(Tool):
         'default HEAD; paths}; add {paths}; commit {message}: commits what is staged; branch {name}: makes a branch at '
         'HEAD, or lists them with no name; switch {name, create: make it first}; restore {paths, staged}: puts the '
         'working tree back as staged, discarding changes (asked every time), or with staged unstages them; stash '
-        '{action: push (with message), list, pop or apply, the latest}. Give only the fields of the operation. paths '
-        'are inside the working folder; ref names a commit. Nothing reaches a remote; there is no merge, rebase, reset '
-        'or deletion. Files that hold secrets are left out of diff, show and add unless a path names one exactly. The '
+        '{action: push (with message), list, pop or apply, the latest}; fetch {remote: by its name, default the '
+        'branch\'s upstream remote, else origin}; pull: fetches the upstream and fast-forwards the current branch, never '
+        'merging diverged ones; push {remote, branch: the current one}: pushes the current branch to the same name, '
+        'asked every time, never forced, no tags. Only remotes the folder had when it was granted are reached, over SSH '
+        'with the user\'s SSH agent (or https for a public fetch). Give only the fields of the operation. paths '
+        'are inside the working folder; ref names a commit. There is no merge, rebase, reset, tag or deletion, and no '
+        'remote is added or changed. Files that hold secrets are left out of diff, show and add unless a path names one exactly. The '
         'user\'s global git configuration is not read, nor a global ignore file it names (~/.config/git/ignore is). '
         'Commands in the shell may read git but not change it.')
     input_schema = {
@@ -580,6 +1104,8 @@ class Git(Tool):
             'name': {'type': 'string', 'minLength': 1, 'description': 'branch, switch: the branch.'},
             'create': {'type': 'boolean', 'description': 'switch: make the branch first.'},
             'action': {'type': 'string', 'enum': list(STASH_ACTIONS), 'description': 'stash: what to do.'},
+            'remote': {'type': 'string', 'minLength': 1, 'description': 'fetch, push: a remote by its name.'},
+            'branch': {'type': 'string', 'minLength': 1, 'description': 'push: the current branch.'},
         },
         'required': ['operation'],
         'additionalProperties': False,
@@ -669,7 +1195,22 @@ class Git(Tool):
     def risk(self, args, ctx):
         fields = asked(args)
         operation = fields['operation']
-        state = self._state(ctx, operation in CHANGING)
+        state = self._state(ctx, operation in CHANGING or operation == 'pull')
+        if operation in REACHING:
+            if state.where.trust == 'read_only':
+                raise ToolError(f'The working folder {clean(state.working)} is read-only to the agent, and git '
+                                f'{operation} changes its repository, so it is not run.')
+            if operation == 'push':  # refused, not asked, where what it would push cannot be worked out
+                try:
+                    plan = self._plan(fields, state, [], ctx, PREVIEW_SECONDS, None)
+                    self._reach(fields, state, plan, PREVIEW_SECONDS, None)
+                except ToolError as exc:
+                    raise ToolError(f'The push is not asked about: what it would push could not be worked out. {exc}') \
+                        from None
+                return Risk(NETWORK, ask_every=True)
+            if operation == 'pull':  # it writes the working tree there, and reaches the network
+                return Risk(WRITE, where=state.where, reaches=True)
+            return Risk(NETWORK, where=state.where)
         named = self._paths(fields, state, ctx)
         secret = next((path for path in named if path.secret), None) if operation in ('diff', 'show', 'add') else None
         if operation in READING:
@@ -697,22 +1238,10 @@ class Git(Tool):
     def _quiet(self, argv: list, shown: str, state: _State, unsafe: list, seconds: float, cancel: Any) -> str:
         """Run git for the tool's own sake: all it printed; ToolError, in words, where it was not run, did not end
         with 0 or printed more than is kept."""
-        kept: dict = {}
-
-        def store(kind, text=None, **_given):
-            kept['text'] = text or ''
-            return 'kept'
-        try:
-            ran = runner.run(shown, state.working, cwd=state.working, form=FORM, seconds=seconds,
-                             variables=environment(state.working, unsafe=unsafe), cancel=cancel, store=store,
-                             argv=argv)
-        except runner.NotRun as exc:
-            raise ToolError(str(exc)) from None
-        if ran.code != 0 or ran.timed_out or ran.cancelled or ran.failed:
+        code, text, ran = _quietly(argv, shown, state.working, unsafe, seconds, cancel)
+        if code != 0:
             raise ToolError(f'{shown} did not work. ' + ran.words())
-        if ran.left_out:
-            raise ToolError(f'{shown} printed more than Tureen keeps, so it could not be checked.')
-        return kept.get('text', '')
+        return text
 
     def _version(self, git: str, state: _State, unsafe: list, seconds: float, cancel: Any):
         """ToolError, in words, for a git older than `FLOOR`, or one whose version cannot be read."""
@@ -732,22 +1261,28 @@ class Git(Tool):
             raise ToolError(f'The git on this computer, {clean(git)}, is version {".".join(map(str, found))}; the '
                             f'git tool needs {FLOOR[0]}.{FLOOR[1]} or newer, where all of its safeguards hold.')
 
-    def _config(self, git: str, state: _State, unsafe: list, seconds: float, cancel: Any) -> dict:
-        """The repository's own configuration, the last value of each key with no subsection; ToolError, in words,
-        where it sets a key that refuses an operation (`REFUSED_KEYS`) or cannot be read."""
-        text = self._quiet([git, '--no-pager', 'config', '--list', '-z', '--no-includes'], 'git config --list',
-                           state, unsafe, seconds, cancel)
+    def _config(self, git: str, state: _State, unsafe: list, seconds: float, cancel: Any, reaching: bool = False,
+                file: Optional[str] = None) -> list:
+        """The repository's own configuration (or the file `file`, a remote's that is a folder), its (key, value)
+        records; ToolError, in words, where it sets a key that refuses an operation (`REFUSED_KEYS`, and
+        `REACHING_REFUSED` for one that is `reaching`) or cannot be read."""
+        text = self._quiet([git, '--no-pager', 'config', *(['--file', file] if file else []), '--list', '-z',
+                            '--no-includes'], 'git config --list', state, unsafe, seconds, cancel)
         try:
             found = entries(text)
         except ValueError as exc:
             raise ToolError('git config --list printed what is not configuration (an error or a warning, or a value '
                             f'Tureen cannot read: {clean(str(exc))}), so the git tool does not run git here.') from None
-        refused = sorted({key for key, _value in found if refused_key(key)})
+        refused = sorted({key for key, _value in found if refused_key(key, reaching)})
+        if refused and file:
+            raise ToolError(f'The configuration of the remote repository {clean(file)} sets {_plain(refused)}, which '
+                            'can make git run a program or reach elsewhere, so the git tool does not reach it.')
         if refused:
+            more = (' or reach the network another way than the git tool allows' if reaching else '')
             raise ToolError(f'The repository\'s own configuration sets {_plain(refused)}, which can make git run a '
-                            'program that the git tool cannot switch off, so it does not run git here. The user can '
-                            'remove it with git config --unset in a terminal.')
-        return values(found)
+                            f'program{more} that the git tool cannot switch off, so it does not run git here. The '
+                            'user can remove it with git config --unset in a terminal.')
+        return found
 
     def _walked(self, state: _State, operation: str, fields: dict, cancel: Any):
         """ToolError, in words, for a repository in the working folder that the folder's record does not hold, and for
@@ -776,7 +1311,8 @@ class Git(Tool):
         unsafe = self._unsafe(state)
         git = program(runner.environment(None, None)[0].get('PATH', ''), unsafe)
         self._version(git, state, unsafe, seconds, cancel)
-        plan = _Plan(git, unsafe, self._config(git, state, unsafe, seconds, cancel))
+        found = self._config(git, state, unsafe, seconds, cancel, operation in REACHING)
+        plan = _Plan(git, unsafe, values(found), found=tuple(found))
         listed = listing(fields, [path.spec for path in named])
         if listed is not None:
             text = self._quiet([*front(git), *listed], f'git {listed[0]} --name-only', state, unsafe, seconds,
@@ -793,14 +1329,455 @@ class Git(Tool):
             plan.secrets = tuple(secrets)
         return plan
 
+    # Remotes (see the module).
+
+    def _remote_name(self, fields: dict, plan: _Plan, branch: Optional[str]) -> tuple:
+        """(the remote a call reaches, by name; for a pull, the branch of it the current one tracks), checked against
+        the configuration; ToolError, in words."""
+        last = dict(plan.found)
+        operation = fields['operation']
+        upstream = last.get(f'branch.{branch}.remote') if branch is not None else None
+        merged = None
+        if operation == 'pull':
+            if branch is None:
+                raise ToolError('HEAD is not on a branch, so there is nothing to pull into.')
+            merge = last.get(f'branch.{branch}.merge')
+            if not upstream or not isinstance(merge, str) or not merge.startswith('refs/heads/'):
+                raise ToolError(f'The branch {clean(branch)} has no upstream branch on a remote (branch.'
+                                f'{clean(branch)}.remote and a branch.{clean(branch)}.merge naming a branch), and pull '
+                                'fast-forwards a branch from the one it tracks alone. The user can set one with git '
+                                'branch --set-upstream-to in a terminal.')
+            merged = merge[len('refs/heads/'):]
+            if _branch(merged) is not None:
+                raise ToolError(f'The upstream branch {clean(merged)} has a name the git tool does not take, so it '
+                                'does not pull it.')
+            name = upstream
+        else:
+            name = fields.get('remote') or upstream or 'origin'
+        if not isinstance(name, str) or not _NAME.fullmatch(name):
+            raise ToolError(f'The remote {clean(str(name))} has a name the git tool does not take (only ASCII letters, '
+                            'digits, ".", "_" and "-"), so it does not reach it.')
+        if f'remote.{name}.url' not in last:
+            raise ToolError(f'The repository has no remote named {clean(name)}. The git tool reaches only the remotes '
+                            'the repository has, by their names, and does not add or change one.')
+        return name, merged
+
+    def _recorded(self, name: str, state: _State, plan: _Plan) -> None:
+        """ToolError, in words, where the remote `name`'s keys (or the repository's insteadOf keys) are not those the
+        folder's record holds (see the module)."""
+        dot = os.path.join(state.working, '.git')
+        kept = state.row.get('remotes')
+        entry = kept.get(dot) if isinstance(kept, dict) else None
+        keys = recorded_keys(entry)
+        if keys is None:
+            raise ToolError(f'Tureen has no record of the remotes of {clean(dot)}: the folder was granted or looked '
+                            'at before Tureen kept one, or they could not be read then. The user can choose Look '
+                            'Again for the folder in Preferences, Folders, which records them.')
+        recorded = remote_part([tuple(pair) for pair in keys], name)
+        now = [[key, digest(value)] for key, value in remote_part(plan.found, name)]
+        if recorded == now:
+            return
+        if not any(key == f'remote.{name}.url' for key, _value in recorded):
+            raise ToolError(f'The remote {clean(name)} was not in the repository when the folder was granted or last '
+                            'looked at (it may have been added since, by this run), so the git tool does not reach '
+                            'it. ' + LOOK_AGAIN_REMOTES)
+        raise ToolError(f'The remote {clean(name)} has another address or settings than it had when the folder was '
+                        'granted or last looked at, so the git tool does not reach it. ' + LOOK_AGAIN_REMOTES)
+
+    def _local(self, path: str, state: _State, push: bool) -> tuple:
+        """(the git folder, whether it is bare, the folders whose turn the operation takes for it) of a remote that is
+        a folder at `path` (resolved): ToolError, in words, unless it lies in a folder of this run that no check has
+        held, is a repository its granted folder's record holds, and points git nowhere else (see the module); for a
+        push, a bare repository in a folder the agent may change."""
+        try:
+            where = state.folders.where(path)
+        except paths.PathError:
+            raise ToolError(f'The remote\'s folder {clean(path)} is not a usable path.') from None
+        if where.protected == paths.TUREEN or not where.inside or where.grant is None:
+            raise ToolError(f'The remote\'s folder {clean(path)} lies outside the folders of this run, so the git tool '
+                            'does not reach it. ' + SUPPORTED)
+        grant = where.grant
+        row = (self.folders.get(grant.folder_id) if grant.folder_id is not None and self.folders is not None
+               else None)
+        if row is None:
+            raise ToolError(f'The remote\'s folder {clean(path)} is not in a granted folder, so the git tool does not '
+                            'reach it.')
+        if row['git_held']:
+            raise ToolError(f'After a command in {clean(row["path"])}, which holds the remote {clean(path)}, Tureen '
+                            'found what could make git run a program or read another repository: '
+                            + ' '.join(row['git_held']) + ' The git tool does not reach it until the user has looked '
+                            'at that folder. ' + LOOK_AGAIN)
+        recorded = set(row.get('repositories') or ())
+        here = where.path
+        if here in recorded and os.path.basename(here) != '.git':
+            dot, bare = here, True
+            if os.path.lexists(os.path.join(dot, '.git')):
+                raise ToolError(f'The remote {clean(dot)} is a bare repository with a .git inside it, which git would '
+                                'take in its place and which may point anywhere, so the git tool does not reach it.')
+        elif here in recorded or os.path.join(here, '.git') in recorded:
+            dot, bare = (here if os.path.basename(here) == '.git' else os.path.join(here, '.git')), False
+        else:
+            raise ToolError(f'The remote\'s folder {clean(path)} is not a repository its folder held when it was '
+                            'granted or last looked at, so the git tool does not reach it. ' + LOOK_AGAIN)
+        try:
+            info = os.lstat(dot)
+        except OSError:
+            info = None
+        if info is None or not stat.S_ISDIR(info.st_mode):
+            raise ToolError(f'The remote\'s repository {clean(dot)} is no longer a folder (a link or a file, which '
+                            'may point anywhere), so the git tool does not reach it.')
+        for name, why in (('commondir', 'points git at another repository'),
+                          ('config.worktree', 'is a worktree\'s own configuration, which git may read besides'),
+                          ('reftable', 'keeps its refs as a reftable, which the git tool does not reach')):
+            if os.path.lexists(os.path.join(dot, name)):
+                raise ToolError(f'The remote\'s repository {clean(dot)} has {name}, which {why}, so the git tool does '
+                                'not reach it.')
+        for name in ('alternates', 'http-alternates'):
+            found = os.path.join(dot, 'objects', 'info', name)
+            try:
+                size = os.lstat(found).st_size if os.path.lexists(found) else 0
+            except OSError:
+                size = 1
+            if size:
+                raise ToolError(f'The remote\'s repository {clean(dot)} has objects/info/{name}, which points git at the '
+                                'objects of another repository, so the git tool does not reach it.')
+        if push and not bare:
+            raise ToolError(f'The remote {clean(dot)} has a working tree: a push there could change files someone '
+                            'works on, so the git tool pushes only to a bare repository.')
+        if push and grant.trust == 'read_only':
+            raise ToolError(f'The remote {clean(dot)} lies in a folder the user made read-only, so the git tool does '
+                            'not push to it. Fetch and pull from it go on.')
+        top = dot if bare else os.path.dirname(dot)
+        return dot, bare, tuple(dict.fromkeys([grant.path, top]))
+
+    def _remote_config(self, dot: str, bare: bool, push: bool, state: _State, plan: _Plan, seconds: float,
+                       cancel: Any) -> None:
+        """ToolError, in words, where the configuration of a remote that is a folder (its git folder `dot`), as git
+        reads it there (with no global or system configuration), sets a key the git tool refuses there
+        (`refused_key`), cannot be read, or says that a bare repository is not one, for a push."""
+        variables = environment(state.working, unsafe=plan.unsafe)
+        variables.pop('GIT_WORK_TREE', None)
+        variables.update({'GIT_DIR': dot, 'GIT_COMMON_DIR': dot})
+        code, text, ran = _quietly([plan.git, '--no-pager', 'config', '--list', '-z', '--no-includes'],
+                                   'git config --list', state.working, plan.unsafe, seconds, cancel, variables)
+        if code != 0:
+            raise ToolError(f'The configuration of the remote repository {clean(dot)} could not be read. ' + ran.words())
+        try:
+            found = entries(text)
+        except ValueError:
+            raise ToolError(f'The configuration of the remote repository {clean(dot)} could not be read, so the git '
+                            'tool does not reach it.') from None
+        refused = sorted({key for key, _value in found if refused_key(key, remote=True)})
+        if refused:
+            raise ToolError(f'The configuration of the remote repository {clean(dot)} sets {_plain(refused)}, which can '
+                            'make git run a program, read another repository or write elsewhere, so the git tool does '
+                            'not reach it.')
+        if push and bare and not _true(values(found).get('core.bare', 'true')):
+            raise ToolError(f'The remote {clean(dot)} says it is not bare (core.bare): a push there could change '
+                            'files someone works on, so the git tool does not push to it.')
+
+    def _reach(self, fields: dict, state: _State, plan: _Plan, seconds: float, cancel: Any) -> Reach:
+        """Where a fetch, pull or push goes, after every check (see the module); ToolError, in words."""
+        operation = fields['operation']
+        dot = os.path.join(state.working, '.git')
+        if (plan.config.get('extensions.refstorage') or '').lower() == 'reftable' or os.path.lexists(
+                os.path.join(dot, 'reftable')):
+            raise ToolError('The repository keeps its refs as a reftable, which the git tool does not fetch, pull or '
+                            'push with.')
+        branch = _head(dot)
+        if operation == 'push':
+            if branch is None:
+                raise ToolError('HEAD is not on a branch, so there is no branch to push.')
+            if fields.get('branch', branch) != branch:
+                raise ToolError(f'push sends the current branch alone, {clean(branch)}, to the same name; switch to '
+                                f'{clean(str(fields["branch"]))} first to push it.')
+        name, merged = self._remote_name(fields, plan, branch)
+        self._recorded(name, state, plan)
+        text = self._quiet([*front(plan.git), 'remote', 'get-url', '--all', *(['--push'] if operation == 'push'
+                                                                              else []), '--', name],
+                           'git remote get-url', state, plan.unsafe, seconds, cancel)
+        addresses = [line for line in text.split('\n') if line]
+        if len(addresses) != 1:
+            raise ToolError(f'The remote {clean(name)} has {len(addresses)} addresses; the git tool reaches a remote '
+                            'with one alone.')
+        address = addresses[0]
+        kind, host, path = transport(address, state.working)
+        made: dict = {'name': name, 'address': address, 'kind': kind, 'host': host, 'branch': branch,
+                      'upstream': f'refs/remotes/{name}/{merged}' if merged is not None else None}
+        if kind == HTTPS and operation == 'push':
+            raise ToolError('A push over https needs a password or a token, which the git tool does not use: only '
+                            'SSH remotes, with the user\'s SSH agent, can be pushed to.')
+        if kind == LOCAL:
+            assert path is not None
+            found, bare, locked = self._local(path, state, operation == 'push')
+            self._remote_config(found, bare, operation == 'push', state, plan, seconds, cancel)
+            made['locked'] = locked
+        if kind == SSH:
+            socket = agent_socket()
+            if socket is None:
+                raise ToolError(f'The remote {clean(name)} is reached over SSH, and Tureen\'s background service has '
+                                'no SSH agent (SSH_AUTH_SOCK names no socket), which is the one way the git tool '
+                                'reaches a remote over SSH. Nothing was started. The user can start Tureen\'s service '
+                                'from a session that has an SSH agent (where SSH_AUTH_SOCK is set: quit Tureen and '
+                                'start it again there), or the remote can be a public one over https for a fetch or '
+                                'a pull.')
+            known = known_hosts(runner.environment(None, None)[0])
+            if known is None:
+                raise ToolError('The home folder\'s path cannot be given to ssh as it is, so the git tool does not '
+                                'reach a remote over SSH.')
+            made.update(ssh=program(runner.environment(None, None)[0].get('PATH', ''), plan.unsafe, 'ssh'),
+                        socket=socket, known_hosts=known)
+        if operation == 'push':
+            tracking = f'refs/remotes/{name}/{branch}'
+            code, _text, _ran = _quietly([*front(plan.git), 'rev-parse', '--verify', '--quiet', tracking],
+                                         'git rev-parse', state.working, plan.unsafe, seconds, cancel)
+            counted = self._quiet([*front(plan.git), 'rev-list', '--count',
+                                   f'{tracking}..HEAD' if code == 0 else 'HEAD', '--'],
+                                  'git rev-list --count', state, plan.unsafe, seconds, cancel)
+            head = self._quiet([*front(plan.git), 'rev-parse', '--verify', '--quiet', 'HEAD^{commit}'],
+                               'git rev-parse', state, plan.unsafe, seconds, cancel).strip()
+            try:
+                made.update(commits=int(counted.strip()), tracked=code == 0)
+            except ValueError:
+                raise ToolError('git rev-list --count did not print a count.') from None
+            if not re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}', head):
+                raise ToolError('git rev-parse did not print the id of the commit HEAD is at.')
+            made['head'] = head
+        return Reach(**made)
+
+    def _reach_preview(self, fields: dict, state: _State, ctx: ToolContext) -> Preview:
+        """A question's facts and words for a fetch, pull or push (see the module): the remote, its address and host,
+        the branch and, for a push, the commits and the commit HEAD is at (what `run` compares with what it is about
+        to push, `_changed`); where it runs; why a push is asked every time. Where they cannot be worked out (for a
+        fetch or a pull: a push is refused before it is asked), a warning that says so."""
+        operation = fields['operation']
+        facts: dict = {'operation': operation}
+        words: list = []
+        try:
+            plan = self._plan(fields, state, [], ctx, PREVIEW_SECONDS, None)
+            reach = self._reach(fields, state, plan, PREVIEW_SECONDS, None)
+        except ToolError:
+            words.append(_('What it would reach could not be worked out; the git tool checks again as it runs, and '
+                           'refuses it then.'))
+            reach = None
+        if reach is not None:
+            facts.update({'remote': reach.name, 'address': shown_address(reach.address), 'transport': reach.kind,
+                          'host': reach.host, 'leaves': reach.host is not None})
+            if operation != 'fetch':
+                facts['branch'] = reach.branch
+            if operation == 'push':
+                facts.update({'commits': reach.commits, 'newBranch': not reach.tracked, 'head': reach.head})
+            if reach.host is not None:
+                words.insert(0, note(RUNS_WHERE, _('It would run git {0} in {1}, on this computer and not in the '
+                                                   'sandbox, and connect to {2} over the network.').format(
+                    operation, clean(state.working), clean(reach.host))))
+            else:
+                words.insert(0, note(RUNS_WHERE, _('It would run git {0} in {1}, on this computer and not in the '
+                                                   'sandbox; the remote is a folder on this computer.').format(
+                    operation, clean(state.working))))
+        if operation == 'push':
+            words.append(note(INFO, _('A push publishes commits, so it is asked about every time: no rule, earlier '
+                                      'answer or --yes covers it.')))
+        return Preview({'git': facts}, tuple(words))
+
+    @staticmethod
+    def _changed(reach: Reach, answered: Optional[dict]) -> Optional[str]:
+        """What differs between the push a person answered (`answered`, its question's facts) and the one about to
+        run, in words; None for nothing, and for a call nobody was asked about (typed)."""
+        if answered is None:
+            return None
+        given = answered.get('git')
+        asked: dict = given if isinstance(given, dict) else {}
+        now = {'remote': reach.name, 'address': shown_address(reach.address), 'branch': reach.branch,
+               'commits': reach.commits, 'head': reach.head}
+        differ = [key for key, value in now.items() if asked.get(key) != value or value is None]
+        if not differ:
+            return None
+        return ('What would be pushed changed since the user was asked (' + ', '.join(differ) + '), so nothing was '
+                'pushed: ask again.')
+
+    def _locked(self, fields: dict, state: _State, ctx: ToolContext, seconds: float, cancel: Any) -> tuple:
+        """The folders whose turn a fetch, pull or push takes (`runner.turns`): the working folder, and for a remote
+        that is a folder, its granted folder and its repository's; a first look, before the turns are taken, whose
+        checks are made again once they are."""
+        try:
+            plan = self._plan(fields, state, [], ctx, seconds, cancel)
+            reach = self._reach(fields, state, plan, seconds, cancel)
+        except ToolError:
+            return (state.working,)  # refused again, in words, once the turn is taken
+        return tuple(sorted({state.working, *reach.locked}))
+
+    def _reaching(self, fields: dict, state: _State, ctx: ToolContext, seconds: float, cancel: Any) -> ToolResult:
+        """Run a fetch, pull or push (see the module), and the check after it: every check made again and git
+        started while the turns of its folders are taken, so that no command or other git there runs between."""
+        locked = self._locked(fields, state, ctx, seconds, cancel)
+        try:
+            with runner.turns(locked, time.monotonic() + seconds, cancel):
+                try:
+                    plan = self._plan(fields, state, [], ctx, seconds, cancel)
+                    reach = self._reach(fields, state, plan, seconds, cancel)
+                except ToolError as exc:
+                    return ToolResult(error=str(exc), code='refused')
+                if tuple(sorted({state.working, *reach.locked})) != locked:
+                    return ToolResult(error='The remote\'s folder changed while the git tool looked at it, so nothing '
+                                            'was run. Try again.', code='refused')
+                changed = self._changed(reach, ctx.answered) if fields['operation'] == 'push' else None
+                if changed is not None:
+                    return ToolResult(error=changed, code='refused')
+                home = tempfile.mkdtemp(prefix='tureen-git-home-')
+                try:
+                    return self._reach_run(fields, state, plan, reach, ctx, seconds, cancel, home)
+                finally:
+                    shutil.rmtree(home, ignore_errors=True)
+        except runner.NotRun as exc:
+            return ToolResult(error=str(exc), code=exc.reason)
+
+    def _reach_run(self, fields: dict, state: _State, plan: _Plan, reach: Reach, ctx: ToolContext, seconds: float,
+                   cancel: Any, home: str) -> ToolResult:
+        operation = fields['operation']
+        variables = network_environment(environment(state.working, unsafe=plan.unsafe), reach.kind, reach.ssh,
+                                        reach.socket, reach.known_hosts, home)
+        front_words = network_front(plan.git, reach.kind)
+        watch = None
+        try:
+            watch = Watch(state.working, state.folders, self.folders, False)
+        except Exception:
+            log.exception('The folders of a git %s could not be made ready to check', operation)
+        shown = shown_address(reach.address)
+        facts: dict = {'operation': operation, 'git': plan.git, 'remote': reach.name, 'address': shown,
+                       'transport': reach.kind, 'host': reach.host, 'branch': reach.branch}
+        if operation == 'push':
+            facts.update(commits=reach.commits, newBranch=not reach.tracked, head=reach.head)
+        said = [f'Remote {clean(reach.name)}, {shown}.']
+        if operation == 'push':
+            said.append(f'The branch {clean(reach.branch or "")}: {_commits(reach.commits or 0)} to send'
+                        + ('' if reach.tracked else ', all of the branch (the remote has no such branch as far as '
+                                                     'this repository knows)') + '.')
+        steps = [network_arguments('push' if operation == 'push' else 'fetch', reach.name, reach.kind, plan.git,
+                                   reach.branch)]
+        ran = None
+        for index, words in enumerate(steps):
+            try:
+                ran = runner.run('git ' + words[0], state.working, cwd=state.working,
+                                 form=REACHING_FORM if words[0] != 'merge' else FORM, seconds=seconds,
+                                 variables=variables, cancel=cancel, progress=ctx.progress, store=ctx.store_artifact,
+                                 argv=[*(front_words if words[0] != 'merge' else front(plan.git)), *words],
+                                 started=watch.take if watch is not None and index == 0 else None)
+            except runner.NotRun as exc:
+                return self._reached(ToolResult(error=str(exc), code=exc.reason), watch, cancel, facts)
+            said.append(f'git {words[0]}: ' + ran.words() + _hint(ran, reach))
+            if ran.timed_out or ran.cancelled or ran.failed or ran.code != 0:
+                break
+            if operation == 'pull' and words[0] == 'fetch':
+                assert reach.upstream is not None
+                found = self._ahead(state, plan, reach.upstream, seconds, cancel)
+                if isinstance(found, str):
+                    return self._reached(ToolResult(error='\n'.join([*said, found]), code='refused',
+                                                    artifact=ran.artifact), watch, cancel, facts)
+                ahead, behind = found
+                facts.update(ahead=ahead, behind=behind)
+                if behind == 0:
+                    said.append(f'Already up to date with its upstream: nothing to fast-forward ({_commits(ahead)} '
+                                'here not upstream).')
+                else:
+                    refused = self._upstream_tree(state, plan, reach.upstream, seconds, cancel)
+                    if refused is not None:
+                        return self._reached(ToolResult(error='\n'.join([*said, refused]), code='refused',
+                                                        artifact=ran.artifact), watch, cancel, facts)
+                    steps.append(merge_arguments(reach.upstream))
+        assert ran is not None
+        facts.update({'where': ran.where, 'exitCode': ran.code, 'signal': ran.signal, 'timedOut': ran.timed_out,
+                      'cancelled': ran.cancelled, 'seconds': round(ran.seconds, 3), 'outputBytes': ran.size})
+        if operation == 'pull' and len(steps) > 1 and ran.code == 0 and not (ran.timed_out or ran.cancelled
+                                                                              or ran.failed):
+            said.append(NOT_PUT_BACK)
+        text = '\n'.join(said)
+        if ran.timed_out or ran.cancelled or ran.failed or ran.code != 0:
+            code = ('timed_out' if ran.timed_out else 'cancelled' if ran.cancelled else 'unwatched' if ran.failed
+                    else 'exit')
+            return self._reached(ToolResult(error=text, code=code, artifact=ran.artifact), watch, cancel, facts)
+        return self._reached(ToolResult(summary=text, artifact=ran.artifact), watch, cancel, facts)
+
+    def _ahead(self, state: _State, plan: _Plan, upstream: str, seconds: float, cancel: Any):
+        """(commits here not upstream, commits upstream not here) after a pull's fetch, against `upstream` (the
+        remote-tracking branch Tureen's fetch wrote); or the words of a refusal where the branches have diverged or
+        cannot be counted."""
+        try:
+            text = self._quiet([*front(plan.git), 'rev-list', '--left-right', '--count', f'HEAD...{upstream}', '--'],
+                               'git rev-list --left-right --count', state, plan.unsafe, seconds, cancel)
+            ahead, behind = (int(part) for part in text.split())
+        except (ToolError, ValueError) as exc:
+            return f'The commits of the branch and its upstream could not be counted, so nothing was merged: {exc}'
+        if ahead and behind:
+            return (f'The branch and its upstream have diverged: {_commits(ahead)} here not upstream and '
+                    f'{_commits(behind)} upstream not here, so it cannot be fast-forwarded, and nothing was merged '
+                    '(the fetch was made). The git tool does not merge or rebase diverged branches: the user can do '
+                    'that in a terminal, or push the commits here first if the upstream should have them.')
+        return ahead, behind
+
+    def _upstream_tree(self, state: _State, plan: _Plan, upstream: str, seconds: float, cancel: Any) -> Optional[str]:
+        """Why a pull's fast-forward to `upstream` is refused, in words, by what its tree would bring into the working
+        folder that makes the git tool refuse a folder (`_walked`): an attributes file naming a filter, a folder that
+        is a bare repository; None for nothing. Read with git's plumbing, bounded as every git of the tool is."""
+        try:
+            listed = self._quiet([*front(plan.git), 'ls-tree', '-r', '-z', '--full-tree', '--name-only', upstream],
+                                 'git ls-tree', state, plan.unsafe, seconds, cancel)
+            code, text, ran = _quietly([*front(plan.git), 'grep', '-I', '-l', '-z', '--no-color', '-E',
+                                        '(^|[[:space:]])filter=', upstream, '--', ':(glob)**/.gitattributes'],
+                                       'git grep', state.working, plan.unsafe, seconds, cancel)
+        except ToolError as exc:
+            return f'What the upstream branch would bring could not be checked, so nothing was merged (the fetch was made): {exc}'
+        if code not in (0, 1):
+            return ('What the upstream branch would bring could not be checked, so nothing was merged (the fetch was '
+                    'made). ' + ran.words())
+        named = [name.partition(':')[2] or name for name in text.split(MARK) if name]
+        if code == 0 and named:
+            return (f'The upstream branch has an attributes file that names a filter (filter=): {_plain(named[:5])}. '
+                    'Filters such as git-lfs are set in the user\'s own git configuration, which the git tool does not '
+                    'read, so it does not fast-forward to it, and nothing was merged (the fetch was made). The user can '
+                    'pull in a terminal.')
+        held: dict = {}  # a folder of the tree -> its folders, and its files marked `:file`
+        for name in (name for name in listed.split(MARK) if name):
+            parts = name.split('/')
+            for depth in range(len(parts) - 1):
+                held.setdefault('/'.join(parts[:depth]), set()).add(parts[depth])
+            held.setdefault('/'.join(parts[:-1]), set()).add(parts[-1] + ':file')
+        bare = sorted(folder for folder, met in held.items()
+                      if 'HEAD:file' in met and 'objects' in met and 'refs' in met)
+        if bare:
+            return (f'The upstream branch holds what would be a bare repository in the working folder: '
+                    f'{_plain([folder or "." for folder in bare][:5])}. The git tool does not bring a repository the '
+                    'folder\'s record does not hold, so it does not fast-forward, and nothing was merged (the fetch '
+                    'was made).')
+        return None
+
+    def _reached(self, result: ToolResult, watch: Any, cancel: Any, facts: dict) -> ToolResult:
+        """`result` with what the check after the operation found (as after a command) and its facts."""
+        found, notes = checked(watch, self.folders, self.submit, cancel)
+        words = result.error if result.error is not None else result.summary
+        if found:
+            words += ('\nAfter git, Tureen found in the repository what could make git run a program: '
+                      + ' '.join(found) + ' The git tool does not work in that folder until the user has looked at '
+                                          'it.')
+        for line in notes:
+            words += '\n' + line
+        if result.error is not None:
+            result.error = words
+        else:
+            result.summary = words
+        result.facts = {**facts, 'gitFound': found}
+        return result
+
     def preview(self, args, ctx, risk):
         try:
             fields = asked(args)
-            state = self._state(ctx, fields['operation'] in CHANGING)
+            state = self._state(ctx, fields['operation'] in CHANGING or fields['operation'] == 'pull')
             named = self._paths(fields, state, ctx)
         except ToolError:
             return None
         operation = fields['operation']
+        if operation in REACHING:
+            return self._reach_preview(fields, state, ctx)
         if operation in READING:
             return None
         facts: dict = {'operation': operation, 'paths': [path.relative for path in named]}
@@ -884,9 +1861,11 @@ class Git(Tool):
         try:
             fields = asked(args)
             operation = fields['operation']
-            state = self._state(ctx, operation in CHANGING)
+            state = self._state(ctx, operation in CHANGING or operation == 'pull')
             named = self._paths(fields, state, ctx)
             seconds = runner.limit(ctx.settings)
+            if operation in REACHING:
+                return self._reaching(fields, state, ctx, seconds, cancel)
             plan = self._plan(fields, state, named, ctx, seconds, cancel)
         except ToolError as exc:
             return ToolResult(error=str(exc), code='refused')
@@ -926,6 +1905,67 @@ class Git(Tool):
         return ToolResult(summary=said, artifact=ran.artifact, facts=facts)
 
 
+def _commits(count: int) -> str:
+    return f'{count} commit' + ('' if count == 1 else 's')
+
+
+# What a failed fetch, pull or push printed that says why, and the words that say what the user can do.
+HINTS = ((SSH, 'Host key verification failed', 'The host {host} is not in the user\'s known_hosts (~/.ssh/known_hosts), '
+          'the one list of hosts the git tool trusts: the user can connect to it once themselves, in a terminal, to '
+          'add it.'),
+         (SSH, 'Permission denied (publickey', 'The SSH agent has no key the host accepts: the user can add one to '
+          'their agent (ssh-add).'),
+         (HTTPS, 'could not read Username', 'This remote needs a password or a token, which the git tool does not use: '
+          'only a public repository can be fetched over https, and SSH remotes with the user\'s SSH agent are '
+          'supported for the rest.'),
+         (HTTPS, 'Authentication failed', 'This remote needs a password or a token, which the git tool does not use: '
+          'only a public repository can be fetched over https, and SSH remotes with the user\'s SSH agent are '
+          'supported for the rest.'))
+
+
+# What every failed fetch or pull over https is told besides.
+HTTPS_PLAIN = ('Over https the git tool uses no proxy and no saved credentials (no credential helper, no .netrc, no '
+               'cookies), and follows no redirect.')
+
+
+def _hint(ran: Any, reach: Reach) -> str:
+    """What the user can do about a failed fetch, pull or push, where its output says why (`HINTS`); over https what
+    is never used; '' otherwise."""
+    if ran.code == 0:
+        return ''
+    text = ran.words()
+    said = ''
+    for kind, found, words in HINTS:
+        if kind == reach.kind and found in text:
+            said = '\n' + words.format(host=clean(reach.host or ''))
+            break
+    return said + ('\n' + HTTPS_PLAIN if reach.kind == HTTPS else '')
+
+
+def checked(watch: Any, store: Any, submit: Callable, cancel: Any) -> tuple:
+    """(what the check after a command or a git operation found and holds, notes to say): `watch.after`, each
+    finding kept with its granted folder (`store.hold_git`, through `submit`); an exception in the check is logged and
+    nothing is said."""
+    if watch is None:
+        return [], []
+    try:
+        held, notes = watch.after(cancel)
+    except Exception:
+        log.exception('The repositories could not be checked after a command')
+        return [], []
+    found = [sentence for sentences in held.values() for sentence in sentences]
+    for folder_id, sentences in held.items():
+        try:
+            if store is None:
+                raise RuntimeError('No store of folders')
+            submit(lambda folder_id=folder_id, sentences=sentences: store.hold_git(folder_id, sentences))
+        except Exception:
+            log.exception('What a check found could not be kept with folder %s', folder_id)
+            notes.append('Tureen could not keep what it found with the folder, so the git tool may still work '
+                         'there; the user should look at it.')
+    return found, notes
+
+
 def _shown(names: Iterable[str], person: bool = False) -> str:
     """Names for a result, or a question a `person` reads, up to `SHOWN` and a count of the rest."""
     names = list(names)
@@ -939,15 +1979,20 @@ def _shown(names: Iterable[str], person: bool = False) -> str:
 
 @dataclass(frozen=True)
 class Look:
-    """What the top of a folder's repository is, as a check takes it: what `.git` is (`folder`, `file`, `link`, or
-    None) and its inode, its top-level names, the names in its `modules` and `worktrees`, and a hash of `.gitmodules`
-    (None for none)."""
+    """What the top of a folder's repository is, as a check takes it: what `.git` (or a bare repository's own folder)
+    is (`folder`, `file`, `link`, or None) and its inode, its top-level names, the names in its `modules` and
+    `worktrees`, a hash of `.gitmodules` (None for none), a hash of its `config`, each entry of its `hooks` and `info`
+    folders with a hash of it, and a hash of `objects/info/alternates`."""
     kind: Optional[str] = None
     inode: Optional[tuple] = None
     names: frozenset = frozenset()
     modules: frozenset = frozenset()
     worktrees: frozenset = frozenset()
     gitmodules: Optional[str] = None
+    config: Optional[str] = None
+    hooks: frozenset = frozenset()
+    info: frozenset = frozenset()
+    alternates: Optional[str] = None
 
 
 def _names(path: str) -> frozenset:
@@ -974,10 +2019,17 @@ def _hashed(path: str) -> Optional[str]:
         os.close(fd)
 
 
-def look(place: str) -> Look:
-    """The top of `place`'s repository now (`Look`)."""
-    dot = os.path.join(place, '.git')
-    gitmodules = _hashed(os.path.join(place, '.gitmodules'))
+def _hashes(path: str) -> frozenset:
+    """Each entry of the folder `path`, up to `WATCHED`, with a hash of it (`_hashed`)."""
+    return frozenset((name, _hashed(os.path.join(path, name))) for name in sorted(_names(path))[:WATCHED])
+
+
+def look(place: str, dot: Optional[str] = None) -> Look:
+    """The top of `place`'s repository now (`Look`): its `.git`, or `dot`, a bare repository's own folder (`place`
+    itself), which has no `.gitmodules`."""
+    bare = dot is not None
+    dot = dot if dot is not None else os.path.join(place, '.git')
+    gitmodules = None if bare else _hashed(os.path.join(place, '.gitmodules'))
     try:
         info = os.lstat(dot)
     except OSError:
@@ -986,13 +2038,16 @@ def look(place: str) -> Look:
     if kind != 'folder':
         return Look(kind, (info.st_dev, info.st_ino), gitmodules=gitmodules)
     return Look(kind, (info.st_dev, info.st_ino), _names(dot), _names(os.path.join(dot, 'modules')),
-                _names(os.path.join(dot, 'worktrees')), gitmodules)
+                _names(os.path.join(dot, 'worktrees')), gitmodules, _hashed(os.path.join(dot, 'config')),
+                _hashes(os.path.join(dot, 'hooks')), _hashes(os.path.join(dot, 'info')),
+                _hashed(os.path.join(dot, 'objects', 'info', 'alternates')))
 
 
-def changes(place: str, before: Look, after: Look) -> list:
-    """What changed at the top of `place`'s repository from `before` to `after` that could make git run a program,
-    in sentences for the model and the folder's record."""
-    dot = os.path.join(place, '.git')
+def changes(place: str, before: Look, after: Look, dot: Optional[str] = None) -> list:
+    """What changed at the top of `place`'s repository (its `.git`, or `dot`, a bare repository's own folder) from
+    `before` to `after` that could make git run a program or read another repository, in sentences for the model and
+    the folder's record."""
+    dot = dot if dot is not None else os.path.join(place, '.git')
     said = []
     kinds = {'file': 'a file', 'link': 'a link', 'folder': 'a folder'}
     if before.kind is not None and (after.kind != before.kind or after.inode != before.inode):
@@ -1016,6 +2071,17 @@ def changes(place: str, before: Look, after: Look) -> list:
         for name in ('rebase-merge', 'rebase-apply'):
             if name in after.names and name not in before.names:
                 said.append(f'A rebase was left under way ({dot}/{name}), whose to-do list may run commands.')
+        if before.kind == 'folder' and after.config != before.config:
+            said.append(f'{dot}/config changed, which can name programs git runs.')
+        for folder, what in (('hooks', 'hooks'), ('info', 'files')):
+            new = sorted({name for name, _hash in getattr(after, folder) - getattr(before, folder)})
+            gone = sorted({name for name, _hash in getattr(before, folder)} - {name for name, _hash in
+                                                                                getattr(after, folder)})
+            if (new or gone) and before.kind == 'folder':
+                said.append(f'There are new, changed or removed {what} in {dot}/{folder}: {_plain((new + gone)[:10])}.')
+        if before.kind == 'folder' and after.alternates != before.alternates:
+            said.append(f'{dot}/objects/info/alternates changed, which points git at the objects of another '
+                        'repository.')
     if after.gitmodules != before.gitmodules:
         said.append(f'{os.path.join(place, ".gitmodules")} changed, which can make git take a new submodule.')
     return said
@@ -1036,16 +2102,16 @@ class Watch:
             row = store.get(grant.folder_id)
             if row is not None:
                 self.rows[grant.path] = row
-        places = [working, *self.rows]
+        places = [(working, None), *((path, None) for path in self.rows)]
         for row in self.rows.values():
-            places += [os.path.dirname(entry) for entry in row['repositories'] or ()
-                       if os.path.basename(entry) == '.git']
+            places += [(os.path.dirname(entry), None) if os.path.basename(entry) == '.git' else (entry, entry)
+                       for entry in row['repositories'] or ()]  # a bare repository is looked at as its own folder
         self.places = list(dict.fromkeys(places))[:WATCHED]
         self.looks: Optional[dict] = None
 
     def take(self):
         try:
-            self.looks = {place: look(place) for place in self.places}
+            self.looks = {(place, dot): look(place, dot) for place, dot in self.places}
         except Exception:
             log.exception('The repositories of %s could not be looked at before a command', self.working)
 
@@ -1058,8 +2124,8 @@ class Watch:
         notes: list = []
         if self.looks is None:
             return held, notes
-        for place, before in self.looks.items():
-            said = changes(place, before, look(place))
+        for (place, dot), before in self.looks.items():
+            said = changes(place, before, look(place, dot), dot)
             row = self._row(place)
             if said and row is not None:
                 held.setdefault(row['id'], []).extend(said)
@@ -1087,7 +2153,14 @@ def git_tools(folders: Any = None, submit: Optional[Callable] = None, hosts: Any
 
 
 __all__ = ['ADDED_ENVIRONMENT', 'ADDED_OPTIONS', 'CHANGING', 'D15_ENVIRONMENT', 'D15_OPTIONS', 'FIELDS', 'FILTERED',
-           'FLOOR', 'FORM', 'GIT_OWN', 'Git', 'LOG_COUNT', 'LOG_MOST', 'Look', 'OPERATIONS', 'PATCH', 'PENDING',
-           'READING', 'REFUSED_KEYS', 'REQUIRED', 'SOURCE', 'STASH_ACTIONS', 'UNCOMMITTED_SECONDS', 'WATCHED',
-           'WHERE', 'Watch', 'arguments', 'asked', 'attributes_filter', 'changes', 'entries', 'environment', 'excludes', 'front', 'git_tools',
-           'listing', 'look', 'patterns', 'program', 'refused_key', 'safe_path', 'values', 'version_of']
+           'FLOOR', 'FORCED_FIELDS', 'FORCE_WORDS', 'FORM', 'GIT_OWN', 'Git', 'HTTPS', 'HTTPS_PLAIN', 'LOCAL',
+           'LOG_COUNT', 'LOG_MOST', 'Look', 'MERGE', 'OPERATIONS', 'PACK_OPTIONS', 'PATCH', 'PENDING',
+           'REACHING', 'REACHING_ENVIRONMENT', 'REACHING_FORM', 'REACHING_OPTIONS', 'REACHING_REFUSED',
+           'REACHING_WHERE', 'READING', 'REFUSED_KEYS', 'REMOTES_MOST', 'REMOTES_SECONDS', 'REMOTE_REFUSED',
+           'REQUIRED', 'Reach', 'SOURCE', 'SSH', 'SSH_OPTIONS', 'STASH_ACTIONS', 'TAGS_WORDS', 'TAG_FIELDS',
+           'UNCOMMITTED_SECONDS', 'WATCHED', 'WHERE', 'Watch', 'agent_socket', 'arguments', 'asked',
+           'attributes_filter', 'changes', 'checked', 'digest', 'entries', 'environment', 'excludes', 'front',
+           'git_tools', 'known_hosts', 'listing', 'locating', 'look', 'merge_arguments', 'network_arguments',
+           'network_environment', 'network_front', 'pack', 'patterns', 'program', 'recorded_keys',
+           'refused_key', 'remote_part', 'remotes', 'remotes_shown', 'safe_path', 'shown_address',
+           'ssh_command', 'ssh_options', 'transport', 'values', 'version_of']

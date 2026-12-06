@@ -153,7 +153,8 @@ FILES = ('Look before you change: ls, find and grep find files, and read reads o
          'finds is kept as image#n: look at it with view_image.')
 NO_INPUT = 'There is no terminal and no input, so a command must not wait for an answer.'
 GIT = ('.git is read-only to commands. Use the git tool for status, diff, log, show, add, commit, branch, switch, '
-       'restore and stash.')
+       'restore and stash, and for fetch, pull (fast-forward only) and push (asked every time); remotes are reached '
+       'over SSH with the user\'s SSH agent, or https for a public fetch.')
 GUARDED = ('A file that may hold keys or passwords (.env, key files and the like) is asked about each time it is '
            'read or changed.')
 

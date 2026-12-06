@@ -559,6 +559,10 @@ def os_lines(facts: dict, call: Optional[dict], width: int = WIDTH, room: Option
         git = facts['git']
         if isinstance(git.get('operation'), str):
             item(INDENT, _('Operation: git {0}').format(visible_line(git['operation'])))
+        for line in remote_lines(git):
+            item(INDENT, line)
+        if git.get('leaves') and isinstance(git.get('host'), str):
+            item(WARN, _('It connects to {0}: what it sends leaves this computer.').format(visible_line(git['host'])))
         named = [visible_line(path) for path in git.get('paths') or () if isinstance(path, str)]
         if named:
             item(INDENT, _('Paths: {0}').format(', '.join(named)))
@@ -573,6 +577,25 @@ def os_lines(facts: dict, call: Optional[dict], width: int = WIDTH, room: Option
             item(INDENT, _('Message'))
             body = _Block(git['message'].split('\n'), width, room).rows
     return head, body, tail
+
+
+def remote_lines(git: dict) -> list:
+    """The lines of a fetch's, pull's or push's question (WP-179), as the window's card has them: the remote, its
+    address, the branch, and for a push how many commits it sends; each value on one line (`visible_line`)."""
+    lines = []
+    if isinstance(git.get('remote'), str):
+        lines.append(_('Remote: {0}').format(visible_line(git['remote'])))
+    if isinstance(git.get('address'), str):
+        lines.append(_('Address: {0}').format(visible_line(git['address'])))
+    if isinstance(git.get('branch'), str):
+        lines.append(_('Branch: {0}').format(visible_line(git['branch'])))
+    count = git.get('commits')
+    if isinstance(count, int) and not isinstance(count, bool):
+        lines.append((ngettext('The remote has no such branch: all {0} commit of it would be pushed.',
+                               'The remote has no such branch: all {0} commits of it would be pushed.', count)
+                      if git.get('newBranch') else
+                      ngettext('{0} commit would be pushed.', '{0} commits would be pushed.', count)).format(count))
+    return lines
 
 
 def _arguments_of(call: Optional[dict]) -> dict:

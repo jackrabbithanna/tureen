@@ -8,7 +8,9 @@ folders is outside; one through a link that stays in them, or comes into them fr
 
 **The answer** (`Folders.where`, a `Where`): inside or outside; the granted folder that holds the path, the deepest
 where folders nest, with its trust level (`TRUST`, S20); and whether the path is protected: `.git` at any depth, the
-entry itself and anything under it (`GIT`), or one of Tureen's own folders (`TUREEN`). Tureen's own folders
+entry itself and anything under it (`GIT`), and so is a bare repository a granted folder's record holds (its
+`Grant.bare`, WP-179: a remote the git tool may fetch from and push to, changed through git alone), or one of
+Tureen's own folders (`TUREEN`). Tureen's own folders
 (`own_folders`: its data, configuration, state, cache and runtime folders) are never inside, even under a folder
 granted whole, such as `~/.local/share`: a path in them is outside and protected, so a read of one asks every time
 and a write is refused.
@@ -25,7 +27,7 @@ the open function's own words."""
 import errno
 import os
 import pwd
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Iterable, Mapping, Optional
 
 TRUST = ('read_only', 'ask', 'trusted')
@@ -50,11 +52,13 @@ class PathChanged(OSError):
 @dataclass(frozen=True)
 class Grant:
     """A folder a run may reach, resolved: its trust level (`TRUST`), the id of the granted folder it comes from
-    (`agent_folders`) and whether its contained commands have the network."""
+    (`agent_folders`) and whether its contained commands have the network; `bare`, the bare repositories its granted
+    folder's record holds (WP-179), protected as a `.git` is."""
     path: str
     trust: str
     folder_id: Optional[int] = None
     network: bool = False
+    bare: tuple = field(default=(), compare=False)
 
 
 @dataclass(frozen=True)
@@ -159,7 +163,12 @@ class Folders:
             return Where(found, None, TUREEN)
         holders = [grant for grant in self.granted if within(found, grant.path)]
         holder = max(holders, key=lambda grant: len(grant.path)) if holders else None
-        return Where(found, holder, GIT if is_git(found) else None)
+        bare = any(within(found, repository) for grant in self.granted for repository in grant.bare)
+        return Where(found, holder, GIT if is_git(found) or bare else None)
+
+    def bare(self) -> tuple:
+        """Every bare repository the records of the run's granted folders hold, once."""
+        return tuple(dict.fromkeys(repository for grant in self.granted for repository in grant.bare))
 
 
 def run_folders(working: Optional[str], allowed: Iterable[str], grants: Iterable[Grant], own: Iterable[str] = ()) \
@@ -176,7 +185,7 @@ def run_folders(working: Optional[str], allowed: Iterable[str], grants: Iterable
         holders = [grant for grant in grants if within(folder, grant.path)]
         if holders:
             holder = max(holders, key=lambda grant: len(grant.path))
-            granted.setdefault(folder, Grant(folder, holder.trust, holder.folder_id, holder.network))
+            granted.setdefault(folder, Grant(folder, holder.trust, holder.folder_id, holder.network, holder.bare))
         for grant in grants:
             if within(grant.path, folder):
                 granted.setdefault(grant.path, grant)

@@ -10702,3 +10702,64 @@ msgstr "호출이 쓸 수 있는 다른 허용된 폴더. 여러 번 줄 수 있
 #: src/cli/tools.py
 msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
 msgstr "입력한 shell 호출에는 --folder가 필요합니다. 명령이 실행될, 허용에 포함된 폴더입니다."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "It connects to {0}: what it sends leaves this computer."
+msgstr "{0}에 연결합니다. 보내는 내용은 이 컴퓨터 밖으로 나갑니다."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Remote: {0}"
+msgstr "원격: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "The remote has no such branch: all {0} commit of it would be pushed."
+msgid_plural "The remote has no such branch: all {0} commits of it would be pushed."
+msgstr[0] "원격에 그런 브랜치가 없습니다. 브랜치의 커밋 {0}개가 모두 푸시됩니다."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} commit would be pushed."
+msgid_plural "{0} commits would be pushed."
+msgstr[0] "커밋 {0}개가 푸시됩니다."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "What it would reach could not be worked out; the git tool checks again as it runs, and refuses it then."
+msgstr "무엇에 연결할지 알아낼 수 없었습니다. git 도구는 실행할 때 다시 확인하고 그때 거부합니다."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox, and connect to {2} over the network."
+msgstr "{1}에서 git {0}을(를) 샌드박스가 아닌 이 컴퓨터에서 실행하고, 네트워크를 통해 {2}에 연결합니다."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox; the remote is a folder on this computer."
+msgstr "{1}에서 git {0}을(를) 샌드박스가 아닌 이 컴퓨터에서 실행합니다. 원격은 이 컴퓨터의 폴더입니다."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "A push publishes commits, so it is asked about every time: no rule, earlier answer or --yes covers it."
+msgstr "푸시는 커밋을 공개하므로 매번 묻습니다. 어떤 규칙, 이전 응답, --yes도 이를 허용하지 않습니다."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}, changed since the last look:"
+msgstr "{0}의 원격 저장소(마지막 확인 이후 변경됨):"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0} could not be read at the last look."
+msgstr "마지막 확인 때 {0}의 원격 저장소를 읽을 수 없었습니다."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}:"
+msgstr "{0}의 원격 저장소:"
+
+#: src/widgets/agent_folders.py
+msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
+msgstr "여기에 나열된 원격 저장소도 지금 상태 그대로 fetch, pull, push가 사용할 수 있는 원격 저장소로 받아들입니다."

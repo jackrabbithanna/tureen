@@ -10687,3 +10687,64 @@ msgstr "调用可使用的另一个已授予文件夹；可多次给出。需要
 #: src/cli/tools.py
 msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
 msgstr "键入的 shell 调用需要 --folder：其命令运行所在、且为某个授予所包含的文件夹。"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "It connects to {0}: what it sends leaves this computer."
+msgstr "它会连接到 {0}：它发送的内容会离开这台计算机。"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Remote: {0}"
+msgstr "远程：{0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "The remote has no such branch: all {0} commit of it would be pushed."
+msgid_plural "The remote has no such branch: all {0} commits of it would be pushed."
+msgstr[0] "远程没有这个分支：它的全部 {0} 个提交都会被推送。"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} commit would be pushed."
+msgid_plural "{0} commits would be pushed."
+msgstr[0] "将推送 {0} 个提交。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "What it would reach could not be worked out; the git tool checks again as it runs, and refuses it then."
+msgstr "无法确定它会连接到哪里；git 工具会在运行时再次检查，并在那时拒绝。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox, and connect to {2} over the network."
+msgstr "它会在 {1} 中运行 git {0}，在这台计算机上，而不是在沙箱中，并通过网络连接到 {2}。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox; the remote is a folder on this computer."
+msgstr "它会在 {1} 中运行 git {0}，在这台计算机上，而不是在沙箱中；远程是这台计算机上的一个文件夹。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "A push publishes commits, so it is asked about every time: no rule, earlier answer or --yes covers it."
+msgstr "推送会公开提交，因此每次都会询问：任何规则、之前的回答或 --yes 都不能涵盖它。"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}, changed since the last look:"
+msgstr "{0} 的远程仓库（自上次查看后已更改）："
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0} could not be read at the last look."
+msgstr "上次查看时无法读取 {0} 的远程仓库。"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}:"
+msgstr "{0} 的远程仓库："
+
+#: src/widgets/agent_folders.py
+msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
+msgstr "它还会将此处列出的远程仓库按其当前状态，作为 fetch、pull 和 push 可以使用的远程仓库。"
