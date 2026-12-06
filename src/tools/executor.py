@@ -160,6 +160,12 @@ request is held by a `tureen:limit` question (`request_limit`, the limit `edit_f
 the others are, for that path. A write of a secret file is asked about every time as a read of one is, in words that
 name the model whose change it is; none of the file's lines are in its question.
 
+A search/replace block of an agent's reply (WP-181, `agent.blocks`) is a call of `edit` Tureen makes for the model:
+`run_calls(blocks=…)` writes each before the reply's own calls, in the same round, marked `block` with its number and
+with no model's call kept, and settles it as any call of `edit` (the same checks, question, kept content, order and
+count of failures), its exact rung matching whole lines (`ToolContext.whole_lines`); a block that is no edit ends
+`invalid` with the words of why (code `block`) and never runs.
+
 An outside MCP server's tool (`Tool.server_id`) is checked with its own rules, `mcp_tool` ones matched by its
 server and its name there (`_own_name`), and its trust level read now (`Tool.trust`), which the policy puts in the
 place of `approval.*`; its question names the tool and its server in their own words, says it comes from outside
@@ -345,6 +351,7 @@ UNKNOWN = 'unknown'  # no tool of that name in the set
 ARGUMENTS = 'arguments'  # the arguments do not fit the tool's schema
 RAISED = 'raised'  # the tool raised
 NOT_A_RESULT = 'not_a_result'  # the tool returned something that is not a ToolResult
+BLOCK = 'block'  # a search/replace block of the model's text that is no edit (WP-181, `agent.blocks`)
 # The media types what a tool stores as text, and as structured data, is kept under.
 # A call's progress in the run's log (`ToolContext.progress`): the activity's type, how often at most, and the most
 # of a message kept; how often at most one that carries the latest of a command's output, and the most of it kept (its
@@ -380,13 +387,15 @@ class Written:
     """A call as the log holds it: its id in the log, its name ('' when the model gave none), its arguments as text,
     the model's own id for it (None when it gave none), which a provider is answered with, and the mark of the reply
     it came in (`round_id`). `filled`: its arguments were filled already by whoever wrote it (a recipe's player,
-    `write_calls(filled=True)`), handles in text among them, so no `{{handle}}` in its text is read again."""
+    `write_calls(filled=True)`), handles in text among them, so no `{{handle}}` in its text is read again. `block`: the
+    number of the search/replace block of the reply's text it was made for (WP-181), None for a call the model made."""
     call_id: str
     name: str
     arguments: str
     model_id: Optional[str] = None
     round_id: Optional[str] = None
     filled: bool = False
+    block: Optional[int] = None
 
 
 @dataclass
@@ -710,6 +719,43 @@ def _same_file(call: '_Call', ahead: list) -> bool:
                                     for other in ahead)
 
 
+def _block_path(call: '_Call', tool_context: ToolContext) -> Optional[str]:
+    """The file a block's call names: as checked, or for one never checked (no edit) its path resolved against the
+    run's folders, as given where it cannot be."""
+    path = _touched(call)
+    if path is not None:
+        return path
+    arguments = _parsed(call.written.arguments)
+    given = arguments.get('path') if isinstance(arguments, dict) else None
+    if not isinstance(given, str) or not given:
+        return None
+    try:
+        return tool_context.folders.resolve(given) if tool_context.folders is not None else given
+    except (paths.PathError, ValueError, OSError):
+        return given
+
+
+def _failed_before(call: '_Call', calls: list, tool_context: ToolContext) -> Optional[int]:
+    """The number of a block of the round before `call`, a block's call too, that names the same file and did not
+    end `ok`: then `call` is not applied, the file perhaps not being as it expects (WP-181). None otherwise."""
+    if call.written.block is None:
+        return None
+    path = _block_path(call, tool_context)
+    for other in calls:
+        if other is call:
+            return None
+        if (other.written.block is not None and other.settled is not None and other.settled.ending != ev.ENDED_OK
+                and path is not None and _block_path(other, tool_context) == path):
+            return other.written.block
+    return None
+
+
+def _after_failed(number: int) -> str:
+    return (f'This block was not applied: block {number} before it names the same file and was not applied, so the '
+            'file may not be as this block expects. Nothing was changed by it; read the file, then send what is still '
+            'needed again.')
+
+
 def _class(call: '_Call') -> Optional[str]:
     return call.risk.risk_class if call.risk is not None else None
 
@@ -937,39 +983,56 @@ class Executor:
         self.connection, self.folders = connection, folders
 
     def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None,
-                  caller: Optional[Caller] = None, answerer: Optional[Callable] = None) -> Round:
+                  caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
+                  blocks: Iterable[tuple] = ()) -> Round:
         """Write the calls of one model reply and settle them: the `Round`. `calls` are in the wire shape,
         `{'id'?, 'function': {'name', 'arguments'}}`; `parent` is the reply's message id; `caller` the model that made
         them, which each tool is handed (`ToolContext.caller`), when the kind knows it; `answerer(question)` the run's
         model answering a server's question with nobody there (the agent's: see the module). Raises `Stopped` when the
-        run is stopped meanwhile: the engine then gives each call left open its result."""
-        return self.settle(context, tools, self.write_calls(context, calls, parent, tools=tools), caller, answerer)
+        run is stopped meanwhile: the engine then gives each call left open its result.
+
+        `blocks` are the search/replace blocks of the reply's text (WP-181), each (its number, its call of `edit` in
+        the wire shape with no id, the words of why it is no edit or None): written before the model's calls in the
+        same round, marked `block` and with no model's call kept, and settled as any call of `edit`, matched by whole
+        lines (`ToolContext.whole_lines`); one with words ends `invalid` with them (code `block`) and never runs."""
+        blocks = list(blocks)
+        written = self.write_calls(context, calls, parent, tools=tools,
+                                   blocks=[(number, call) for number, call, _words in blocks])
+        unfit = {number: words for number, _call, words in blocks if words is not None}
+        made = [_Call(one) for one in written]
+        for call in made:
+            if call.written.block in unfit:
+                call.settled = self._ended(call, ev.ENDED_INVALID, unfit[call.written.block], code=BLOCK)
+        return self._settle(context, tools, made, self._read(context), caller=caller, answerer=answerer)
 
     # Writing the calls.
 
     def write_calls(self, context, calls: Iterable[Any], parent: Optional[str] = None, filled: bool = False,
-                    tools: Optional[ToolSet] = None) -> list:
+                    tools: Optional[ToolSet] = None, blocks: Iterable[tuple] = ()) -> list:
         """Write each call into the run's log, in order; the `Written` calls. Each gets a new id of the log's own,
         whatever id the model gave, and keeps the model's call under Tureen's key as `call` (the chat's way) and the
         reply's mark as `round`. A call with no name is written with the name ''. With `filled`, calls whose arguments
         their writer filled already, handles in text among them (a recipe's steps): marked so (`filled`), no
         `{{handle}}` in their text is read again when they are checked; a `{"ref": handle}` still is. A call of an
         outside server's tool of `tools` (the run's set) keeps, as `outside`, its server's id and name and the
-        tool's own name, so that the record says where it came from whatever becomes of the server later."""
+        tool's own name, so that the record says where it came from whatever becomes of the server later. `blocks`,
+        (number, call) of the calls Tureen makes for the reply's search/replace blocks (`run_calls`), are written first,
+        each marked `block` with its number and with no model's call."""
         written = []
         round_id = str(uuid.uuid4())
-        for call in calls:
+        for number, call in [*blocks, *((None, call) for call in calls)]:
             function = call.get('function') if isinstance(call, dict) else None
             name = function.get('name') if isinstance(function, dict) else None
             name = name if isinstance(name, str) else ''
             text = _text(function.get('arguments') if isinstance(function, dict) else None)
-            given = call.get('id') if isinstance(call, dict) else None
+            given = call.get('id') if isinstance(call, dict) and number is None else None
             model_id = given if isinstance(given, str) and given else None
             call_id = context.tool_call(name, text, parent=parent,
-                                        metadata=ev.tureen_metadata(call=_model_call(call), round=round_id,
+                                        metadata=ev.tureen_metadata(call=_model_call(call) if number is None else None,
+                                                                    round=round_id, block=number,
                                                                     filled=True if filled else None,
                                                                     outside=outside_of(tools, name)))
-            written.append(Written(call_id, name, text, model_id, round_id, filled))
+            written.append(Written(call_id, name, text, model_id, round_id, filled, number))
         return written
 
     def open_calls(self, context) -> list:
@@ -1550,7 +1613,8 @@ class Executor:
             return None
         try:
             found = call.tool.preview(call.arguments, replace(tool_context, risk=call.risk,
-                                                              store_artifact=_storer(context)), call.risk)
+                                                              store_artifact=_storer(context),
+                                                              whole_lines=call.written.block is not None), call.risk)
         except Exception:
             log.warning('The tool %s could not preview its call', call.written.name, exc_info=True)
             return None
@@ -1899,6 +1963,10 @@ class Executor:
                         if call is None:
                             break
                         waiting.remove(call)
+                        failed = _failed_before(call, calls, tool_context)
+                        if failed is not None:
+                            call.settled = self._ended(call, ev.ENDED_ERROR, _after_failed(failed), code=BLOCK)
+                            continue
                         self._start(context, call, tool_context, done)
                         running.append(call)
                     if running and all(call.outcome is None for call in running) and not context.stopping:
@@ -1937,7 +2005,7 @@ class Executor:
         # The call's own context: the risk the policy checked, whose host and model the tool must use.
         own = replace(tool_context, risk=call.risk, store_artifact=_storer(context, call.stored),
                       progress=_progress(context, call.written.call_id, call.source == OS),
-                      call_id=call.written.call_id)
+                      call_id=call.written.call_id, whole_lines=call.written.block is not None)
         following = call.question
 
         def work():
@@ -2082,11 +2150,13 @@ class Executor:
                 kept = ours.get('call')
                 given = kept.get('id') if isinstance(kept, dict) else None
                 mark = ours.get('round')
+                block = ours.get('block')
                 found.starts[event['toolCallId']] = Written(event['toolCallId'], event['toolCallName'],
                                                             row['content'] or '',
                                                             given if isinstance(given, str) and given else None,
                                                             mark if isinstance(mark, str) else None,
-                                                            ours.get('filled') is True)
+                                                            ours.get('filled') is True,
+                                                            block if type(block) is int else None)
             elif kind == ev.TOOL_CALL_RESULT:
                 ours = _ours(event)
                 found.results[event['toolCallId']] = event

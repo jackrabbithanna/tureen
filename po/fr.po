@@ -2269,6 +2269,30 @@ msgstr[1] "Arrêté après {0} séries d’appels d’outils."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Le modèle n’a donné que son raisonnement, et aucune réponse quand on le lui a redemandé."
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "Format de modification"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Comment ce modèle indique une modification d’un fichier lors d’une exécution de Nouvel agent : en appelant l’outil edit, ou en écrivant des blocs de recherche et remplacement dans sa réponse. Certains petits modèles réussissent mieux avec des blocs."
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "Outil edit"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "Blocs de recherche et remplacement"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "{0} n’a pas réussi à faire correspondre plusieurs modifications pendant cette exécution. Il réussirait peut-être mieux avec des blocs de recherche et remplacement : choisissez-les comme format de modification dans ses Détails du modèle, dans Gérer les modèles."
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "{0} n’a pas réussi à faire correspondre plusieurs blocs de recherche et remplacement pendant cette exécution. Il réussirait peut-être mieux avec l’outil edit : choisissez-le comme format de modification dans ses Détails du modèle, dans Gérer les modèles."
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "Aucun modèle n’est lié au rôle orchestrator. Liez-en un, ou indiquez un hôte et un modèle."

@@ -176,6 +176,14 @@ class ToolSet:
             return self
         return ToolSet(list(self._tools.values()), self._validators, self._off, self._held - found, self._sources)
 
+    def holding(self, names: Iterable[str]) -> 'ToolSet':
+        """This set with the tools `names` that are on held back too: callable, not offered (an agent's `edit` in
+        the block form of edits, WP-181)."""
+        found = set(names) & set(self.names())
+        if found <= self._held:
+            return self
+        return ToolSet(list(self._tools.values()), self._validators, self._off, self._held | found, self._sources)
+
     def every(self) -> list:
         """Every tool of the set, on or off."""
         return list(self._tools)

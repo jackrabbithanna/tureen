@@ -2243,6 +2243,30 @@ msgstr[2] "Зупинено після {0} раундів викликів ін�
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Модель надала лише свої міркування і не дала відповіді, коли її запитали знову."
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "Формат редагування"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Як ця модель позначає зміну у файлі під час запуску «Новий агент»: викликом інструмента edit або блоками пошуку й заміни у своїй відповіді. Деяким малим моделям краще вдаються блоки."
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "Інструмент edit"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "Блоки пошуку й заміни"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "{0} не вдалося зіставити кілька редагувань у цьому запуску. Можливо, їй краще вдадуться блоки пошуку й заміни: виберіть їх як її формат редагування у «Відомостях про модель», у «Керуванні моделями»."
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "{0} не вдалося зіставити кілька блоків пошуку й заміни у цьому запуску. Можливо, їй краще вдасться інструмент edit: виберіть його як її формат редагування у «Відомостях про модель», у «Керуванні моделями»."
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "До ролі orchestrator не прив’язано жодної моделі. Прив’яжіть одну або вкажіть хост і модель."

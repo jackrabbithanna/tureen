@@ -2257,6 +2257,30 @@ msgstr[1] "Detenido tras {0} rondas de llamadas a herramientas."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "El modelo dio solo su razonamiento, y ninguna respuesta al volver a preguntarle."
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "Formato de edición"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Cómo indica este modelo un cambio en un archivo en una ejecución de Nuevo agente: llamando a la herramienta edit o escribiendo bloques de búsqueda y reemplazo en su respuesta. Algunos modelos pequeños funcionan mejor con bloques."
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "Herramienta edit"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "Bloques de búsqueda y reemplazo"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "{0} no logró hacer coincidir varias ediciones en esta ejecución. Puede que funcione mejor con bloques de búsqueda y reemplazo: elíjalos como su formato de edición en sus Detalles del modelo, en Administrar modelos."
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "{0} no logró hacer coincidir varios bloques de búsqueda y reemplazo en esta ejecución. Puede que funcione mejor con la herramienta edit: elíjala como su formato de edición en sus Detalles del modelo, en Administrar modelos."
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "No hay ningún modelo vinculado al rol orchestrator. Vincule uno, o indique un host y un modelo."

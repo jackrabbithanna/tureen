@@ -896,6 +896,11 @@ class NoteRow(RowWidget):
             self.expander.set_visible(True)
             return
         self.expander.set_visible(False)
+        if fields.get('name') == ev.EDIT_FORMAT and isinstance(value, dict) and isinstance(value.get('text'), str):
+            # The suggestion of the other edit format (step 7, WP-181): its words, already in the user's language.
+            self.title.set_text(_('Edit Format'))
+            self.content.set_text(value['text'])
+            return
         self.title.set_text(fields.get('activityType') or fields.get('name') or '')
         self.content.set_text(_bounded_json(fields.get('content', fields.get('value')), RESULT_CHARS))
 

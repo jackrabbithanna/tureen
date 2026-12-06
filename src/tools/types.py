@@ -180,7 +180,8 @@ class ToolContext:
     the run's request (`folder`, `allowedFolders`) and the granted folders (`agent_folders`).
 
     `call_id`, given to `run` alone, is the call's id in the run's log: what a file tool keeps a change under
-    (`file_changes`)."""
+    (`file_changes`). `whole_lines` marks a call of `edit` Tureen made for a search/replace block of the model's text
+    (step 7, WP-181), given to `run` and `preview`: its exact rung matches whole lines only, as D1 matched blocks."""
     profile: Optional[str] = None
     session_id: Optional[str] = None
     run_id: Optional[str] = None
@@ -196,6 +197,7 @@ class ToolContext:
     progress: Optional[Callable[[dict], None]] = None  # how far the call has come, handed to `run`
     folders: Optional[Folders] = None  # the run's working folder and the folders it may reach
     call_id: Optional[str] = None  # the call's id in the log, handed to `run`
+    whole_lines: bool = False  # a block's edit: matched by whole lines (`tools.os_write.matched`)
 
 
 class Tool:

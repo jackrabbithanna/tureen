@@ -87,6 +87,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'list_hosts', 'get_host', 'host_address', 'test_host', 'add_host', 'update_host', 'delete_host', 'list_models',
             'get_model', 'resolve_model', 'running_models', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
             'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'listen_changes',
+            # On a model's own settings.
+            'get_model_settings', 'set_model_settings',
             # On the remembered answers to approvals.
             'list_rules', 'delete_rule',
             # On roles and allowed models.
@@ -368,6 +370,12 @@ class EngineClient:
 
     def clear_setting(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('settings/clear', params, timeout)
+
+    def get_model_settings(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('modelSettings/get', params, timeout)
+
+    def set_model_settings(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('modelSettings/set', params, timeout)
 
     # On the remembered answers to approvals (`engine.rules`).
 

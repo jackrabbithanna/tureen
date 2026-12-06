@@ -70,6 +70,8 @@ SOME = {
     'folders/remove': {'id': 'x'},
     # What the file tools changed (`test_os_write` makes them work): no change of this id.
     'changes/list': {'runId': 'x'}, 'changes/revert': {'id': 'x'},
+    # A model's own settings (`test_edit_blocks` makes them work): no host of this id.
+    'modelSettings/get': {'hostId': 'x', 'model': 'm'}, 'modelSettings/set': {'hostId': 'x', 'model': 'm', 'editFormat': 'block'},
     # The library's: each refused before any host or page is asked (`test_library_calls` makes them work).
     'collections/list': {}, 'collections/get': {'id': 'x'},
     'collections/create': {'name': 'n', 'host': 'not a url', 'model': 'm', 'digest': 'd'},
@@ -98,7 +100,7 @@ WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 
 WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
-                'servers/log', 'folders/add', 'folders/update', 'folders/remove', 'changes/revert'}
+                'servers/log', 'folders/add', 'folders/update', 'folders/remove', 'changes/revert', 'modelSettings/set'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.
 WINDOW_UNLESS_OWN = {'roles/set', 'roles/clear', 'allowedModels/set'}
 
@@ -665,6 +667,9 @@ class AccessTests(test_engine.EngineCase):
         client.remove_folder({'id': folder['id']})
         client.list_changes({'contextId': session_id})
         self.assertEqual(client.revert_changes({'runId': 'none'}), {'reverted': [], 'changedSince': [], 'refused': []})
+        client.set_model_settings({'hostId': 'a41d', 'model': 'one', 'editFormat': 'block'})
+        self.assertEqual(client.get_model_settings({'hostId': 'a41d', 'model': 'one'}),
+                         {'editFormat': 'block', 'layer': 'model'})
         client.delete_all_sessions({})
         until(lambda: len(notices) >= 2, WAIT)
         self.assertEqual(self.answers(client)['sessions/get'], 'ok')

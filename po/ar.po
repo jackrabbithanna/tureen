@@ -2219,6 +2219,30 @@ msgstr[5] "توقف بعد {0} جولة من استدعاءات الأدوات."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "لم يقدّم النموذج سوى استدلاله، ولم يقدّم أي إجابة عند سؤاله مرة أخرى."
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "تنسيق التعديل"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "كيف يعبّر هذا النموذج عن تغيير في ملف في تشغيل «وكيل جديد»: باستدعاء أداة التعديل، أو بكتابة كتل بحث واستبدال في ردّه. بعض النماذج الصغيرة تُحسن العمل بالكتل."
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "أداة التعديل"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "كتل البحث والاستبدال"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "أخفق {0} في مطابقة عدة تعديلات في هذا التشغيل. قد يُحسن العمل بكتل البحث والاستبدال: اخترها تنسيقًا لتعديله في «تفاصيل النموذج»، ضمن «إدارة النماذج»."
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "أخفق {0} في مطابقة عدة كتل بحث واستبدال في هذا التشغيل. قد يُحسن العمل بأداة التعديل: اخترها تنسيقًا لتعديله في «تفاصيل النموذج»، ضمن «إدارة النماذج»."
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "لا يوجد نموذج مرتبط بالدور orchestrator. اربط نموذجًا، أو سمِّ مضيفًا ونموذجًا."

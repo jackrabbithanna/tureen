@@ -2255,6 +2255,30 @@ msgstr[1] "Parado após {0} rodadas de chamadas de ferramentas."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "O modelo deu apenas o seu raciocínio, e nenhuma resposta quando lhe foi perguntado de novo."
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "Formato de edição"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Como este modelo indica uma alteração a um ficheiro numa execução de Novo agente: chamando a ferramenta edit, ou escrevendo blocos de procura e substituição na sua resposta. Alguns modelos pequenos saem-se melhor com blocos."
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "Ferramenta edit"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "Blocos de procura e substituição"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "{0} não conseguiu fazer corresponder várias edições nesta execução. Pode sair-se melhor com blocos de procura e substituição: escolha-os como o seu formato de edição nos Detalhes do modelo, em Gerir modelos."
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "{0} não conseguiu fazer corresponder vários blocos de procura e substituição nesta execução. Pode sair-se melhor com a ferramenta edit: escolha-a como o seu formato de edição nos Detalhes do modelo, em Gerir modelos."
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "Nenhum modelo está associado à função orchestrator. Associe um, ou indique um host e um modelo."

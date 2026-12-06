@@ -2252,6 +2252,30 @@ msgstr[1] "Interrotto dopo {0} giri di chiamate a strumenti."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Il modello ha dato solo il suo ragionamento e nessuna risposta quando gli è stato richiesto."
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "Formato di modifica"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Come questo modello indica una modifica a un file in un’esecuzione di Nuovo agente: chiamando lo strumento edit, o scrivendo blocchi di ricerca e sostituzione nella sua risposta. Alcuni modelli piccoli rendono meglio con i blocchi."
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "Strumento edit"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "Blocchi di ricerca e sostituzione"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "{0} non è riuscito a far corrispondere diverse modifiche in questa esecuzione. Potrebbe rendere meglio con i blocchi di ricerca e sostituzione: sceglili come suo formato di modifica nei suoi Dettagli del modello, in Gestisci modelli."
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "{0} non è riuscito a far corrispondere diversi blocchi di ricerca e sostituzione in questa esecuzione. Potrebbe rendere meglio con lo strumento edit: sceglilo come suo formato di modifica nei suoi Dettagli del modello, in Gestisci modelli."
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "Nessun modello è associato al ruolo orchestrator. Associane uno, o indica un host e un modello."

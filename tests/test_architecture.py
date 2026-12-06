@@ -11,7 +11,7 @@ SOURCES = sorted((ROOT / 'src').rglob('*.py'))
 # Modules that may use the database object directly.
 PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py'}
 # Modules that run without widgets, and import without the application entry point.
-HEADLESS = ['agent/__init__.py', 'agent/context.py', 'agent/loop.py', 'agent/player.py', 'agent/presets.py', 'agent/questions.py', 'agent/recipe.py', 'agent/request.py', 'agent/saving.py', 'sent_files.py', 'agent/stuck.py', 'agent/summary.py', 'app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
+HEADLESS = ['agent/__init__.py', 'agent/blocks.py', 'agent/context.py', 'agent/loop.py', 'agent/player.py', 'agent/presets.py', 'agent/questions.py', 'agent/recipe.py', 'agent/request.py', 'agent/saving.py', 'sent_files.py', 'agent/stuck.py', 'agent/summary.py', 'app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
             'cli/__init__.py', 'cli/approver.py', 'cli/bridge.py', 'cli/chat.py', 'cli/collections.py', 'cli/complete.py', 'cli/decide.py', 'cli/files.py', 'cli/form.py', 'cli/history.py', 'cli/hosts.py', 'cli/image.py',
             'cli/main.py', 'cli/model_options.py', 'cli/models.py',
             'cli/names.py', 'cli/options.py', 'cli/output.py', 'cli/recipe.py', 'cli/rules.py', 'cli/runner.py', 'cli/search.py',

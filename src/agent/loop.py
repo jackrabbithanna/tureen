@@ -22,6 +22,16 @@ not offered at all where the daemon decided no command can run, and the system p
 (`folder_rules`) between the roles and the editable part. A tool that asks a model (`generate_text`, `decide`,
 `generate_image`) asks it with no tools, so nothing it asks reaches the OS tools or the folders.
 
+The edit format (step 7, WP-181, C8): each stretch reads its model's `edit_format` (`model_settings`, `edit_form`). In
+the block form, `edit` is held back (callable, not offered), the folder's rules describe search/replace blocks
+(`agent.blocks.prompt`), and each block of a reply's text is a call of `edit` Tureen makes in the reply's round, before
+the reply's own calls (`Executor.run_calls(blocks=)`), so that it is checked, asked about, kept and counted as the tool
+form's; a block that is no edit fails in words. A reply with blocks is a turn whose results go back to the model as the
+user's words after its reply (`chat_run.context_of`), and the run goes on; one with neither blocks nor calls is the
+answer. A model in the tool form whose text holds a block gets no edit from it, and no hint. After
+`agent.blocks.SUGGEST_AFTER` edits that did not match in the run's form, the run suggests the other form to the person,
+once (`_suggest`, a `CUSTOM` event `events.EDIT_FORMAT`).
+
 A turn is one request of the model, with the round of calls its reply made, and a step of the run (`turn N`). Every
 request is one: asking again after a failed request, after a reply of reasoning alone, and the nudge after an empty
 one each make a new turn, checked against the limit before it is sent. The turns are counted from the steps in the
@@ -86,7 +96,9 @@ from ..settings_store import ORCHESTRATOR
 from ..tools import contain, finding, paths, starting
 from ..tools import target as targets
 from ..tools.executor import released, spent_by
+from ..tools.policy import EDIT_TOOL
 from ..tools.types import Caller
+from . import blocks
 from . import context as contexts
 from . import presets
 from . import questions
@@ -128,8 +140,8 @@ argument's value to pass the file itself. A path reaches into a result: {{decisi
 
 
 # The folder's rules, the part Tureen writes for a run with the OS tools (the New Agent's, WP-180), between the roles
-# and the editable part. The edit format's own part is `EDIT_FORMAT`, the tool form's, until WP-181 chooses the form
-# for each model and puts its own words there (`folder_rules(edit=)`).
+# and the editable part. The edit format's own part is `EDIT_FORMAT` in the tool form, and the block form's words
+# (`agent.blocks.prompt`) for a model whose edit format is `block` (WP-181, `folder_rules(edit=)`).
 EDIT_FORMAT = ('To change part of a file, call edit with its path, old_text copied exactly from what read gave, and '
                'new_text to put in its place. old_text must be found once: give enough lines around the change.')
 FILES = ('Look before you change: ls, find and grep find files, and read reads one. Read a file before you edit it, '
@@ -174,6 +186,12 @@ def folder_rules(folders: paths.Folders, mode: Any, edit: str = EDIT_FORMAT) -> 
     lines += ['A path outside these folders is asked about every time, and may be refused.', FILES, edit,
               _commands(mode, bool(grant and grant.network)), GIT, GUARDED]
     return '\n'.join(lines)
+
+
+def _formed(tools, form: str):
+    """The run's set as the model is offered it in its edit format: in blocks, `edit` held back (callable, not
+    offered, `ToolSet.holding`), its blocks being its edits."""
+    return tools.holding([EDIT_TOOL]) if form == blocks.BLOCK else tools
 
 
 def _model(host: Optional[str], model: Optional[str]) -> str:
@@ -460,6 +478,7 @@ class _Stretch:
         self.first = context.first
         self.asked_loaded = False
         self.asked_at: Optional[float] = None
+        self.form = blocks.TOOL  # the model's edit format (`AgentKind.edit_form`)
 
 
 @dataclass(frozen=True)
@@ -549,9 +568,22 @@ class AgentKind(RunKind):
 
     def tools(self, record):
         """The tools the run offers the model as it starts: those its record switches on; over the most outside
-        tools a run may send, `find_tools` in their place (`tools.finding`)."""
+        tools a run may send, `find_tools` in their place (`tools.finding`); without `edit` where the model the record
+        names edits in blocks (`edit_form`). A run bound by role learns its model only as it runs: its list here keeps
+        `edit`, though the model is not sent it in the block form."""
         tools = self.tool_set(record)
-        return agui_tools(finding.searching(tools, finding.over(tools, record.get('settings'))).wire_tools()) or None
+        target = record.get('target')
+        form = self.edit_form(record, target) if isinstance(target, dict) else blocks.TOOL
+        tools = _formed(finding.searching(tools, finding.over(tools, record.get('settings'))), form)
+        return agui_tools(tools.wire_tools()) or None
+
+    def edit_form(self, record, target) -> str:
+        """How the run's model states a change to a file (WP-181, C8): its own `edit_format` (`model_settings`), read
+        as each stretch starts, for a run with the OS tools; `tool` for any other run."""
+        if not presets.works_in_folders(presets.preset(record.get('preset'))):
+            return blocks.TOOL
+        return blocks.form_of(self.settings.model_setting(target['hostId'], target['model'], blocks.KEY,
+                                                          blocks.TOOL))
 
     def left_out(self, record, events):
         """The names of the tools of the outside servers this run left out (`tools.starting`): no longer offered."""
@@ -615,24 +647,25 @@ class AgentKind(RunKind):
         host = storage.get_host(host_id) or {}
         return rec.target(host_id, model, host.get('name'), host.get('hostname'))
 
-    def _wire(self, context, tools):
+    def _wire(self, context, tools, form=blocks.TOOL):
         record = context.request
         prompt = presets.preset(record.get('preset')).prompt
         editable = record['system'] if 'system' in record else context.settings.get(prompt, DEFAULT_AGENT_PROMPT)
         system = system_prompt(editable if isinstance(editable, str) else '', self._roles(context),
-                               self._allowed(context), self._folder_rules(context))
+                               self._allowed(context), self._folder_rules(context, form))
         return WireOptions(system=system, tools=tools.wire_tools() or None)
 
-    def _folder_rules(self, context) -> Optional[str]:
+    def _folder_rules(self, context, form=blocks.TOOL) -> Optional[str]:
         """The folder's rules for a run with the OS tools (`folder_rules`), from its record's folders and the
-        granted folders as they are now; None for a run without them."""
+        granted folders as they are now, the edit format's part in the run's `form`; None for a run without them."""
         record = context.request
         if not presets.works_in_folders(presets.preset(record.get('preset'))):
             return None
         store = self.app.executor.folders
         folders = paths.run_folders(record.get('folder'), record.get('allowedFolders') or (),
                                     store.grants() if store is not None else (), store.own() if store is not None else ())
-        return folder_rules(folders, self._mode())
+        return folder_rules(folders, self._mode(),
+                            blocks.prompt(folders.working) if form == blocks.BLOCK else EDIT_FORMAT)
 
     @staticmethod
     def _sending(context, connection, wire, details):
@@ -679,8 +712,10 @@ class AgentKind(RunKind):
         if not fresh:
             tools = starting.without(tools, starting.left_out(context))
         plain = tools
-        tools = finding.offering(finding.searching(plain, search), context.history())
-        wire = self._wire(context, tools)
+        # The model's edit format (WP-181): in blocks, `edit` is held back, callable and not offered.
+        form = self.edit_form(context.request, target)
+        tools = _formed(finding.offering(finding.searching(plain, search), context.history()), form)
+        wire = self._wire(context, tools, form)
         turn = turns(context)
         spent = Spent()
         if not fresh:
@@ -712,11 +747,12 @@ class AgentKind(RunKind):
             plain, started = starting.start(app, context, plain, question, not_asked)
             if started is not None:
                 return started
-            tools = finding.offering(finding.searching(plain, search), context.history())
+            tools = _formed(finding.offering(finding.searching(plain, search), context.history()), form)
             wire = replace(wire, tools=tools.wire_tools() or None)
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
                            details)
         stretch.first = fresh
+        stretch.form = form
         while True:
             # The safe point: a pause asked is taken, and what was sent to the run, before the log is read.
             try:
@@ -730,6 +766,7 @@ class AgentKind(RunKind):
             if rule is not None:
                 with context.keeping():
                     return close(context, _said_last(context), stretch.spent, stuck=rule, note=stuck_loops.note(rule))
+            self._suggest(context, stretch, history)
             # The request a host refused as too long, summarised for since, is tried again in the same turn: no
             # turn more is made, and only the budget can stop it.
             again = summarised(context) == summaries.REFUSED
@@ -769,6 +806,18 @@ class AgentKind(RunKind):
                 return self._answered(context, outcome.text, stretch.spent)
             if outcome is not None:
                 return outcome
+
+    def _suggest(self, context, stretch, history):
+        """Once a run, after `blocks.SUGGEST_AFTER` edits that did not match in the form the run uses, suggest the
+        other form to the person (`ev.EDIT_FORMAT`, a `CUSTOM` event the timeline shows), naming the model."""
+        if not presets.works_in_folders(presets.preset(context.request.get('preset'))) or blocks.suggested(history):
+            return
+        count = blocks.failures(history, stretch.form)
+        if count < blocks.SUGGEST_AFTER:
+            return
+        with context.holding():
+            context.emit(ev.custom(ev.EDIT_FORMAT, blocks.suggestion(stretch.target['hostId'], stretch.model,
+                                                                     stretch.form, count)))
 
     def _resumed(self, context, tools, target, spent, wire):
         cancel = Gio.Cancellable()
@@ -974,12 +1023,15 @@ class AgentKind(RunKind):
                                 metadata=stretch.spent.metadata())
         if mark is not None:
             return None
-        if not reply.calls:
+        # In the block form, the reply's search/replace blocks are its edits, applied before its calls in one round.
+        found = blocks.parse(reply.text) if stretch.form == blocks.BLOCK else []
+        if not reply.calls and not found:
             return _Answer(reply.text)
         made = app.executor.run_calls(context, stretch.tools, reply.calls, parent=reply.message.id,
                                       caller=stretch.caller,
                                       answerer=questions.answerer(app, stretch.target, stretch.wire, cancel,
-                                                                  (stretch.connection, stretch.details)))
+                                                                  (stretch.connection, stretch.details)),
+                                      blocks=[(block.number, block.call(), block.words()) for block in found])
         return self._after(context, made, stretch.spent, lambda _context: reply.text)
 
     def _after(self, context, made, spent, said):

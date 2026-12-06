@@ -2244,6 +2244,30 @@ msgstr[1] "Imesimamishwa baada ya mizunguko {0} ya miito ya zana."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Modeli ilitoa hoja zake tu, na haikutoa jibu ilipoulizwa tena."
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "Muundo wa uhariri"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Jinsi modeli hii inavyoeleza badiliko la faili katika uendeshaji wa Wakala Mpya: kwa kuita zana ya edit, au kwa kuandika vizuizi vya tafuta na ubadilishe katika jibu lake. Baadhi ya modeli ndogo hufanya vizuri zaidi kwa vizuizi."
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "Zana ya edit"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "Vizuizi vya tafuta na ubadilishe"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "{0} imeshindwa kulinganisha mabadiliko kadhaa katika uendeshaji huu. Huenda ikafanya vizuri zaidi kwa vizuizi vya tafuta na ubadilishe: vichague kama muundo wake wa uhariri katika Maelezo ya modeli, ndani ya Dhibiti modeli."
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "{0} imeshindwa kulinganisha vizuizi kadhaa vya tafuta na ubadilishe katika uendeshaji huu. Huenda ikafanya vizuri zaidi kwa zana ya edit: ichague kama muundo wake wa uhariri katika Maelezo ya modeli, ndani ya Dhibiti modeli."
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "Hakuna modeli iliyofungwa kwenye jukumu orchestrator. Funga moja, au taja seva pangishi na modeli."

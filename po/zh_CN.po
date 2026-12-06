@@ -2149,6 +2149,30 @@ msgstr[0] "已在 {0} 轮工具调用后停止。"
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "模型只给出了推理过程，再次询问后仍没有回答。"
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "编辑格式"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "此模型在新建智能体运行中如何表述对文件的更改：调用 edit 工具，或在回复中写出搜索/替换块。一些小模型用块效果更好。"
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "edit 工具"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "搜索/替换块"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "{0} 在本次运行中有多处编辑未能匹配。它改用搜索/替换块可能效果更好：在“管理模型”的“模型详情”中将其选为编辑格式。"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "{0} 在本次运行中有多个搜索/替换块未能匹配。它改用 edit 工具可能效果更好：在“管理模型”的“模型详情”中将其选为编辑格式。"
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "角色 orchestrator 没有绑定模型。请绑定一个，或指定主机和模型。"

@@ -2267,6 +2267,30 @@ msgstr[1] "Nach {0} Runden von Werkzeugaufrufen angehalten."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Das Modell gab nur seine Überlegungen aus und auch auf erneute Anfrage keine Antwort."
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "Bearbeitungsformat"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Wie dieses Modell in einem Lauf von „Neuer Agent“ eine Änderung an einer Datei angibt: durch Aufruf des Werkzeugs edit oder durch Suchen-und-Ersetzen-Blöcke in seiner Antwort. Manche kleinen Modelle kommen mit Blöcken besser zurecht."
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "Werkzeug edit"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "Suchen-und-Ersetzen-Blöcke"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "{0} hat in diesem Lauf mehrere Bearbeitungen nicht zuordnen können. Mit Suchen-und-Ersetzen-Blöcken könnte es besser gehen: Wählen Sie diese als sein Bearbeitungsformat in seinen Modelldetails, unter „Modelle verwalten“."
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "{0} hat in diesem Lauf mehrere Suchen-und-Ersetzen-Blöcke nicht zuordnen können. Mit dem Werkzeug edit könnte es besser gehen: Wählen Sie es als sein Bearbeitungsformat in seinen Modelldetails, unter „Modelle verwalten“."
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "An die Rolle orchestrator ist kein Modell gebunden. Binden Sie eines, oder nennen Sie einen Host und ein Modell."

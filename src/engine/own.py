@@ -260,6 +260,12 @@ DEFS.update({
     'settings/set#result': _object({'changed': FLAG}),
     'settings/clear#params': _object({'key': ID}, {'profile': TEXT}),
     'settings/clear#result': _object({'changed': FLAG}),
+    # A model's own settings (`model_settings`): its edit format (step 7, WP-181), `tool` unless set apart.
+    'modelSettings/get#params': _object({'hostId': ID, 'model': ID}),
+    'modelSettings/get#result': _object({'editFormat': {'enum': ['tool', 'block']},
+                                         'layer': {'type': ['string', 'null']}}),
+    'modelSettings/set#params': _object({'hostId': ID, 'model': ID, 'editFormat': {'enum': ['tool', 'block']}}),
+    'modelSettings/set#result': _object({'changed': FLAG}),
     # The notices.
     HOSTS_CHANGED: _object({'hostIds': {'type': 'array', 'items': ID}}),
     MODELS_CHANGED: _object({'hostId': ID}),
@@ -694,6 +700,7 @@ CALLS = {
     'models/unload': 'unload_model', 'models/pull': 'pull_model', 'models/delete': 'delete_model',
     'jobs/list': 'list_jobs', 'jobs/get': 'get_job', 'jobs/cancel': 'cancel_job',
     'settings/get': 'get_settings', 'settings/set': 'set_setting', 'settings/clear': 'clear_setting',
+    'modelSettings/get': 'get_model_settings', 'modelSettings/set': 'set_model_settings',
     'collections/list': 'list_collections', 'collections/get': 'get_collection',
     'collections/create': 'create_collection', 'collections/update': 'update_collection',
     'collections/build': 'build_collection', 'collections/remove': 'remove_from_collection',

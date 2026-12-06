@@ -2213,6 +2213,30 @@ msgstr[1] "टूल कॉल के {0} दौरों के बाद र�
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "मॉडल ने केवल अपना तर्क दिया, और दोबारा पूछे जाने पर कोई उत्तर नहीं दिया।"
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "संपादन प्रारूप"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "नया एजेंट रन में यह मॉडल किसी फ़ाइल में बदलाव कैसे बताता है: edit टूल को कॉल करके, या अपने जवाब में खोजें/बदलें ब्लॉक लिखकर। कुछ छोटे मॉडल ब्लॉक के साथ बेहतर करते हैं।"
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "edit टूल"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "खोजें/बदलें ब्लॉक"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "{0} इस रन में कई संपादनों का मिलान नहीं कर सका। खोजें/बदलें ब्लॉक के साथ यह बेहतर कर सकता है: मॉडल प्रबंधित करें में, इसके मॉडल का विवरण में इन्हें इसके संपादन प्रारूप के रूप में चुनें।"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "{0} इस रन में कई खोजें/बदलें ब्लॉक का मिलान नहीं कर सका। edit टूल के साथ यह बेहतर कर सकता है: मॉडल प्रबंधित करें में, इसके मॉडल का विवरण में इसे इसके संपादन प्रारूप के रूप में चुनें।"
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "orchestrator भूमिका से कोई मॉडल नहीं जुड़ा है। एक जोड़ें, या एक होस्ट और एक मॉडल बताएँ।"

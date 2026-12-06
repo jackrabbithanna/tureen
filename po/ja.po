@@ -2154,6 +2154,30 @@ msgstr[0] "ツール呼び出しを {0} ラウンド行ったところで停止�
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "モデルは推論だけを返し、再度尋ねても回答しませんでした。"
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "編集形式"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "新しいエージェントの実行で、このモデルがファイルの変更をどう示すか: edit ツールを呼び出すか、返答に検索/置換ブロックを書くか。小さなモデルの中にはブロックのほうがうまくいくものがあります。"
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "edit ツール"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "検索/置換ブロック"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "{0} はこの実行で複数の編集を一致させられませんでした。検索/置換ブロックのほうがうまくいくかもしれません: 「モデルを管理」の「モデルの詳細」で、編集形式としてこれを選んでください。"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "{0} はこの実行で複数の検索/置換ブロックを一致させられませんでした。edit ツールのほうがうまくいくかもしれません: 「モデルを管理」の「モデルの詳細」で、編集形式としてこれを選んでください。"
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "ロール orchestrator にモデルが割り当てられていません。割り当てるか、ホストとモデルを指定してください。"

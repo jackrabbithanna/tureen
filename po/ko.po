@@ -2153,6 +2153,30 @@ msgstr[0] "도구 호출 {0}라운드 후 중지했습니다."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "모델이 추론만 제공했고, 다시 요청해도 답변하지 않았습니다."
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "편집 형식"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "새 에이전트 실행에서 이 모델이 파일 변경을 나타내는 방식: edit 도구를 호출하거나, 답변에 검색/바꾸기 블록을 씁니다. 일부 작은 모델은 블록이 더 잘 맞습니다."
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "edit 도구"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "검색/바꾸기 블록"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "{0}이(가) 이번 실행에서 여러 편집을 일치시키지 못했습니다. 검색/바꾸기 블록이 더 잘 맞을 수 있습니다: 모델 관리의 모델 세부 정보에서 이를 편집 형식으로 선택하세요."
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "{0}이(가) 이번 실행에서 여러 검색/바꾸기 블록을 일치시키지 못했습니다. edit 도구가 더 잘 맞을 수 있습니다: 모델 관리의 모델 세부 정보에서 이를 편집 형식으로 선택하세요."
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "orchestrator 역할에 연결된 모델이 없습니다. 하나를 연결하거나 호스트와 모델을 지정하세요."

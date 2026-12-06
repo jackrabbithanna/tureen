@@ -3,6 +3,7 @@ data/io.github.jackrabbithanna.Tureen.desktop.in
 data/io.github.jackrabbithanna.Tureen.metainfo.xml.in
 src/activity_window.py
 src/activity_window.ui
+src/agent/blocks.py
 src/agent/loop.py
 src/agent/player.py
 src/agent/recipe.py

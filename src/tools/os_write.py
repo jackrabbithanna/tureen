@@ -31,8 +31,8 @@ tool can name. The store's writes go through the storage writer guarded (`writer
 `KEEP_SECONDS` while the file's lock is held. Where nothing can be kept (no store, no run, a writer that does not take
 it) nothing is written.
 
-**Edit** matches by D1's fixed ladder (`matched`, which the block form of WP-181 calls with the same inputs): `old_text`
-exactly; then with the blank lines at its ends left out; then as whole lines with a uniform shift of indentation, which
+**Edit** matches by D1's fixed ladder (`matched`): `old_text`
+exactly (as whole lines for a search/replace block's call, `ToolContext.whole_lines`, WP-181); then with the blank lines at its ends left out; then as whole lines with a uniform shift of indentation, which
 `new_text` takes too. The first rung that finds it once wins; found more than once stops, as does not found at all,
 each in words that say how to fix it, the nearest lines of the file given for one not found. The file is matched as
 its real text: it must be UTF-8 (strictly; one that is not, or binary, is refused, since what `read` shows of it is not
@@ -129,12 +129,13 @@ def _stop(cancel: Any) -> None:
 
 def _spots(text: str, part: str, lines: bool = False) -> list:
     """Where `part` begins in `text`, overlapping places too, up to one more than `NAMED_PLACES`; with `lines`, only
-    where it begins at the start of a line and ends at the end of one."""
+    where it begins at the start of a line and ends at the end of one (or with its line break)."""
     found: list = []
     at = text.find(part)
     while at != -1 and len(found) <= NAMED_PLACES:
         end = at + len(part)
-        if not lines or ((at == 0 or text[at - 1] == '\n') and (end == len(text) or text[end] == '\n')):
+        if not lines or ((at == 0 or text[at - 1] == '\n')
+                         and (end == len(text) or text[end] == '\n' or part.endswith('\n'))):
             found.append(at)
         at = text.find(part, at + 1)
     return found
@@ -296,11 +297,13 @@ def _missing(text: str, old: str, new: str, endings: str, shown: bool, cancel: A
     return EditFailed('\n'.join(said), MISSING)
 
 
-def matched(text: str, old_text: str, new_text: str, shown: bool = True, cancel: Any = None) -> Edited:
+def matched(text: str, old_text: str, new_text: str, shown: bool = True, cancel: Any = None,
+            whole_lines: bool = False) -> Edited:
     """`text`, a file's whole text, with `old_text` replaced by `new_text` by D1's ladder (see the module); EditFailed
     in words when it does not match, Stopped when `cancel` (anything with `is_cancelled()`) is set meanwhile. A file
     whose every line ends in CRLF is matched with LF read as CRLF and keeps CRLF; everything outside the match is kept
-    as it was. `shown` False (a secret file): a failure's words hold nothing of the file's lines."""
+    as it was. `shown` False (a secret file): a failure's words hold nothing of the file's lines. `whole_lines` (a
+    search/replace block's, WP-181): the exact rung too matches whole lines only, as D1 matched blocks."""
     if not old_text:
         raise EditFailed('old_text is empty: give the exact text to replace, copied from the file. To create a file '
                          'or replace it whole, use write.', EMPTY)
@@ -310,16 +313,16 @@ def matched(text: str, old_text: str, new_text: str, shown: bool = True, cancel:
     crlf = endings == _CRLF
     work = text.replace('\r\n', '\n') if crlf else text
     old, new = (old_text.replace('\r\n', '\n'), new_text.replace('\r\n', '\n')) if crlf else (old_text, new_text)
-    start, end, replacement, rung = _ladder(work, old, new, endings, shown, cancel)
+    start, end, replacement, rung = _ladder(work, old, new, endings, shown, cancel, whole_lines)
     edited = work[:start] + replacement + work[end:]
     return Edited(edited.replace('\n', '\r\n') if crlf else edited, rung, _line_of(work, start))
 
 
-def _ladder(work: str, old: str, new: str, endings: str, shown: bool, cancel: Any) -> tuple:
+def _ladder(work: str, old: str, new: str, endings: str, shown: bool, cancel: Any, whole_lines: bool = False) -> tuple:
     """(start, end, replacement, rung) of the one place `old` matches in `work`. The second and third rungs match
     whole lines: `old`'s lines without the blank ones at its ends, replaced by `new`'s the same way (nothing, when
-    `new` is blank throughout, its lines' break taken with them)."""
-    spots = _spots(work, old)
+    `new` is blank throughout, its lines' break taken with them); the first too with `whole_lines`."""
+    spots = _spots(work, old, whole_lines)
     if len(spots) == 1:
         return spots[0], spots[0] + len(old), new, EXACT
     if spots:
@@ -491,8 +494,10 @@ class _FileTool(Tool):
                             f'not write through it. If {reading._name(where.path)} is meant, name that path itself.')
         return Risk(WRITE, where=where, ask_every=_secret(args['path'], where, ctx))
 
-    def _plan(self, args: dict, before: Optional[bytes], shown: str, secret: bool, cancel: Any) -> tuple:
-        """(the bytes after, sentences on how) for what the file holds now (`before`, None for no file); _Failed."""
+    def _plan(self, args: dict, before: Optional[bytes], shown: str, secret: bool, cancel: Any,
+              whole_lines: bool = False) -> tuple:
+        """(the bytes after, sentences on how) for what the file holds now (`before`, None for no file); _Failed.
+        `whole_lines`: the call is a search/replace block's (`ToolContext.whole_lines`)."""
         raise NotImplementedError
 
     def _open(self, where: paths.Where) -> tuple:
@@ -547,7 +552,7 @@ class _FileTool(Tool):
         try:
             if parent is not None:
                 before, info = self._read(parent, name, shown)
-            after, said = self._plan(args, before, shown, secret, None)
+            after, said = self._plan(args, before, shown, secret, None, ctx.whole_lines)
         except _Failed as exc:
             failed = {'failed': str(exc)}
             if self.name == EDIT_TOOL:
@@ -623,7 +628,7 @@ class _FileTool(Tool):
         parent, name = self._open(where)
         try:
             before, info = self._read(parent, name, shown)
-            after, said = self._plan(args, before, shown, secret, cancel)
+            after, said = self._plan(args, before, shown, secret, cancel, ctx.whole_lines)
             if before == after:
                 return f'{shown} already holds this content: nothing was written.'
             _stop(cancel)
@@ -692,7 +697,7 @@ class Write(_FileTool):
         super().__init__(changes, submit)
         self.title = _('Write File')
 
-    def _plan(self, args, before, shown, secret, cancel):
+    def _plan(self, args, before, shown, secret, cancel, whole_lines=False):
         content = args['content']
         said = []
         text = _text_of(before) if before is not None else None
@@ -733,7 +738,7 @@ class Edit(_FileTool):
         super().__init__(changes, submit)
         self.title = _('Edit File')
 
-    def _plan(self, args, before, shown, secret, cancel):
+    def _plan(self, args, before, shown, secret, cancel, whole_lines=False):
         if before is None:
             raise _Failed(f'There is no file {shown}. To create one, use write.')
         head = before[:reading.SNIFF]
@@ -747,7 +752,7 @@ class Edit(_FileTool):
                           'read shows of it is not what it holds. Replace it whole with write if that is meant.') \
                 from None
         try:
-            edited = matched(text, args['old_text'], args['new_text'], not secret, cancel)
+            edited = matched(text, args['old_text'], args['new_text'], not secret, cancel, whole_lines)
         except EditFailed as exc:
             raise _Failed(f'{shown}: {exc}', EDIT_NO_MATCH if exc.kind in (MISSING, TWICE) else None) from None
         said = {BLANK_ENDS: ['It matched once the blank lines at the ends of old_text were left out.'],

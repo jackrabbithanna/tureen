@@ -169,6 +169,8 @@ OWN_ACCESS = {
     'models/pull': WRITE, 'models/delete': WINDOW,
     'jobs/list': READ, 'jobs/get': READ, 'jobs/cancel': WRITE,
     'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW, 'rules/list': READ, 'rules/delete': WINDOW,
+    # A model's own settings: anyone may read them; only the window may change them, as it does settings.
+    'modelSettings/get': READ, 'modelSettings/set': WINDOW,
     'tools/list': READ,
     # A value for every session is the window's alone; a session's own is any writer's (`engine.roles`).
     'roles/list': READ, 'roles/set': WRITE, 'roles/clear': WRITE, 'allowedModels/list': READ,

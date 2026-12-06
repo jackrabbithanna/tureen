@@ -2225,6 +2225,30 @@ msgstr[1] "{0} tur araç çağrısından sonra durduruldu."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Model yalnızca akıl yürütmesini verdi ve yeniden sorulduğunda yanıt vermedi."
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "Düzenleme biçimi"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Bu modelin bir Yeni Ajan çalışmasında bir dosyadaki değişikliği nasıl belirttiği: edit aracını çağırarak ya da yanıtına bul/değiştir blokları yazarak. Bazı küçük modeller bloklarla daha iyi iş çıkarır."
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "edit aracı"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "Bul/değiştir blokları"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "{0} bu çalışmada birkaç düzenlemeyi eşleştiremedi. Bul/değiştir bloklarıyla daha iyi iş çıkarabilir: Modelleri yönet içindeki Model ayrıntılarında bunları düzenleme biçimi olarak seçin."
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "{0} bu çalışmada birkaç bul/değiştir bloğunu eşleştiremedi. edit aracıyla daha iyi iş çıkarabilir: Modelleri yönet içindeki Model ayrıntılarında bunu düzenleme biçimi olarak seçin."
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "orchestrator rolüne bağlı bir model yok. Bir tane bağlayın ya da bir sunucu ve bir model belirtin."

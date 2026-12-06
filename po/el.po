@@ -2258,6 +2258,30 @@ msgstr[1] "Διακόπηκε μετά από {0} γύρους κλήσεων ε
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Το μοντέλο έδωσε μόνο τη συλλογιστική του, και καμία απάντηση όταν ρωτήθηκε ξανά."
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "Μορφή επεξεργασίας"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Πώς δηλώνει αυτό το μοντέλο μια αλλαγή σε αρχείο σε μια εκτέλεση «Νέος πράκτορας»: καλώντας το εργαλείο edit ή γράφοντας μπλοκ αναζήτησης/αντικατάστασης στην απάντησή του. Κάποια μικρά μοντέλα τα πάνε καλύτερα με μπλοκ."
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "Εργαλείο edit"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "Μπλοκ αναζήτησης/αντικατάστασης"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "Το {0} δεν μπόρεσε να αντιστοιχίσει αρκετές επεξεργασίες σε αυτή την εκτέλεση. Ίσως τα πάει καλύτερα με μπλοκ αναζήτησης/αντικατάστασης: επιλέξτε τα ως μορφή επεξεργασίας του στις Λεπτομέρειες μοντέλου, στη Διαχείριση μοντέλων."
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "Το {0} δεν μπόρεσε να αντιστοιχίσει αρκετά μπλοκ αναζήτησης/αντικατάστασης σε αυτή την εκτέλεση. Ίσως τα πάει καλύτερα με το εργαλείο edit: επιλέξτε το ως μορφή επεξεργασίας του στις Λεπτομέρειες μοντέλου, στη Διαχείριση μοντέλων."
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "Κανένα μοντέλο δεν είναι δεμένο στον ρόλο orchestrator. Δέστε ένα, ή ορίστε έναν διακομιστή και ένα μοντέλο."
