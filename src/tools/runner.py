@@ -86,6 +86,8 @@ KILL_SECONDS = 2.0
 DRAIN_SECONDS = 1.0
 # How often the watching thread looks at the command, its children, the stop and the time.
 LOOK_SECONDS = 0.05
+# How long the processes a command started are given to be gone once it has ended, before they are said to be left.
+SETTLE_SECONDS = 1.0
 READ_BYTES = 64 * 1024
 # What the model is given of the output: its last lines, and no more than these bytes of them.
 TAIL_LINES = 200
@@ -508,6 +510,10 @@ class _Command:
                 stream.close()
                 self._read.set()
 
+    def _still_there(self) -> tuple:
+        """The processes seen while it ran that are there still, each by the time it started."""
+        return tuple(pid for pid, started in sorted(self.seen.items()) if _started(pid) == started)
+
     def _look_at_children(self):
         for pid in reaper.children_of(self.child.pid):
             if pid not in self.seen:
@@ -546,7 +552,12 @@ class _Command:
                 self._stop.set()
             self.reader.join()
             self.held_open = self.held_open and not self.read_failed
-            self.left = tuple(pid for pid, started in sorted(self.seen.items()) if _started(pid) == started)
+            self.left = self._still_there()
+            settle = time.monotonic() + SETTLE_SECONDS
+            while self.left and time.monotonic() < settle:
+                # Those in a sandbox end with it, but a moment after it: the kernel ends them once its first is gone.
+                time.sleep(LOOK_SECONDS)
+                self.left = self._still_there()
             if self.left or self.held_open:
                 log.info('Process %s ended; processes it started were left running (%s), and are reaped as they '
                          'end', self.child.pid, ', '.join(str(pid) for pid in self.left) or 'unseen')
