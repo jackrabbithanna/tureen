@@ -562,13 +562,16 @@ class AgentKind(RunKind):
 
     def _unfoldered(self, record) -> Optional[str]:
         """Why a run with the OS tools cannot start in the folder its record names: it names none, or one no granted
-        folder holds (`agent_folders.holding`); None when it can."""
+        folder holds (as `agent_folders.holding` finds it) nor any granted for the run alone (`runGrants`, WP-184); None
+        when it can."""
         folder = record.get('folder')
         if not folder:
             return _('A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as '
                      'its working folder.')
         store = self.app.executor.folders
-        if not os.path.isabs(folder) or store is None or store.holding(folder) is None:
+        grants = paths.with_run_grants(store.grants(), record.get('runGrants')) if store is not None else []
+        if not os.path.isabs(folder) or store is None or \
+                paths.Folders(granted=tuple(grants), own=store.own()).where(folder).grant is None:
             return _('{0} is not a granted folder, so a New Agent run cannot work in it.').format(folder)
         return None
 
@@ -673,8 +676,9 @@ class AgentKind(RunKind):
         if not presets.works_in_folders(presets.preset(record.get('preset'))):
             return None
         store = self.app.executor.folders
-        folders = paths.run_folders(record.get('folder'), record.get('allowedFolders') or (),
-                                    store.grants() if store is not None else (), store.own() if store is not None else ())
+        grants = paths.with_run_grants(store.grants() if store is not None else (), record.get('runGrants'))
+        folders = paths.run_folders(record.get('folder'), record.get('allowedFolders') or (), grants,
+                                    store.own() if store is not None else ())
         return folder_rules(folders, self._mode(),
                             blocks.prompt(folders.working) if form == blocks.BLOCK else EDIT_FORMAT)
 
@@ -833,8 +837,8 @@ class AgentKind(RunKind):
         if not isinstance(tool, git_tool.Git) or store is None or not record.get('folder'):
             return
         try:
-            folders = paths.run_folders(record.get('folder'), record.get('allowedFolders') or (), store.grants(),
-                                        store.own())
+            folders = paths.run_folders(record.get('folder'), record.get('allowedFolders') or (),
+                                        paths.with_run_grants(store.grants(), record.get('runGrants')), store.own())
             dirty = tool.uncommitted(folders)
         except Exception:
             log.exception('Whether the working folder of run %s has uncommitted changes could not be found',

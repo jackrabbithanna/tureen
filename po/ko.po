@@ -10630,3 +10630,75 @@ msgstr "다시 살펴볼까요?"
 #: src/widgets/agent_folders.py
 msgid "A run working in this folder goes on; what it then does there is asked about every time."
 msgstr "이 폴더에서 작업 중인 실행은 계속됩니다. 그 뒤 그곳에서 하는 일은 매번 묻습니다."
+
+#: src/cli/folders.py
+msgid "--allow-folder needs --folder: the folder the run works in comes first."
+msgstr "--allow-folder에는 --folder가 필요합니다. 실행이 작업할 폴더가 먼저입니다."
+
+#: src/cli/folders.py
+msgid "A folder is a path that is not empty."
+msgstr "폴더는 비어 있지 않은 경로입니다."
+
+#: src/cli/folders.py
+msgid "Grant it in Tureen’s window, under Folders in Preferences."
+msgstr "Tureen 창의 환경설정에 있는 폴더에서 허용하세요."
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder."
+msgstr "{path}은(는) 허용된 폴더가 아닙니다."
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder, and there is no terminal here to ask whether to grant it for this run."
+msgstr "{path}은(는) 허용된 폴더가 아니며, 이 실행에 허용할지 물어볼 터미널이 여기에 없습니다."
+
+#: src/cli/folders.py
+msgid "Or run the command on a terminal, where it is asked."
+msgstr "또는 질문을 받을 수 있는 터미널에서 명령을 실행하세요."
+
+#: src/cli/folders.py
+msgid "Grant this folder for this run only?"
+msgstr "이 폴더를 이 실행에만 허용할까요?"
+
+#: src/cli/folders.py
+msgid "It is not added to the granted folders: once the run has ended, it is granted no longer."
+msgstr "허용된 폴더에 추가되지 않습니다. 실행이 끝나면 더 이상 허용되지 않습니다."
+
+#: src/cli/folders.py
+msgid "Stopped before anything was sent."
+msgstr "아무것도 보내기 전에 중지되었습니다."
+
+#: src/cli/folders.py
+msgid "Nothing was granted, so the run was not started."
+msgstr "아무것도 허용되지 않아 실행이 시작되지 않았습니다."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Note: {0}"
+msgstr "참고: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Step: {0}"
+msgstr "단계: {0}"
+
+#: src/cli/run.py
+msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "이 폴더에서 파일과 명령 도구로 작업합니다. 실행은 새 에이전트의 것입니다. 어떤 허용에도 포함되지 않는 폴더는 이 실행에 한해 터미널에서 묻습니다"
+
+#: src/cli/run.py
+msgid "A further folder the run may use; may be given more than once. Needs --folder"
+msgstr "실행이 쓸 수 있는 다른 폴더. 여러 번 줄 수 있습니다. --folder가 필요합니다"
+
+#: src/cli/tools.py
+msgid "The folder the call works in, one a grant holds: where a command runs, and what a relative path is taken against. A typed shell call needs it"
+msgstr "호출이 작업하는 폴더로, 허용에 포함된 폴더입니다. 명령이 실행되는 곳이자 상대 경로의 기준입니다. 입력한 shell 호출에는 필요합니다"
+
+#: src/cli/tools.py
+msgid "A further granted folder the call may use; may be given more than once. Needs --folder"
+msgstr "호출이 쓸 수 있는 다른 허용된 폴더. 여러 번 줄 수 있습니다. --folder가 필요합니다"
+
+#: src/cli/tools.py
+msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
+msgstr "입력한 shell 호출에는 --folder가 필요합니다. 명령이 실행될, 허용에 포함된 폴더입니다."

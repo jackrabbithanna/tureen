@@ -45,7 +45,8 @@ looks at bounded windows and stops when the call is stopped (`Stopped`).
 
 **The result** says what changed in counts of lines, then the diff (unified, three lines of context), or past its
 bounds the counts alone; the whole diff is kept as `text#n` (the result's artifact). A shrink or a delete-only edit is
-said in the result too. Words a model reads are English and not translated."""
+said in the result too. Its facts (`ToolResult.facts`, never a model's) give the file resolved and the counts, for a
+person's view of the step. Words a model reads are English and not translated."""
 import difflib
 import logging
 import os
@@ -625,7 +626,9 @@ class _FileTool(Tool):
                             if handle else '.'))
         body = '' if cut or not shown_lines else '\n\n' + '\n'.join(shown_lines)
         summary = head + (' ' + ' '.join(notes) if notes else '') + body
-        return ToolResult(artifact=handle, summary=summary)
+        # For a person's view of the step (`tureen history`, a command's run, WP-184): which file, and how much.
+        facts = {'path': where.path, 'created': change.created, 'added': change.added, 'removed': change.removed}
+        return ToolResult(artifact=handle, summary=summary, facts=facts)
 
     def _change(self, args: dict, ctx: ToolContext, where: paths.Where, shown: str, cancel: Any,
                 secret: bool) -> Any:

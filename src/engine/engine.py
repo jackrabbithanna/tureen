@@ -1744,6 +1744,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         starting = self._starting_session(session, sent.session_settings, kind.session_kind or record['kind'])
         settings = starting['settings'] if starting is not None else None
         record = kind.fill(record, starting)
+        if 'runGrants' in record:
+            self._run_grants(record)  # a command's folders granted for this run alone, checked before anything is kept
         keep = self._keeping(record, profile, session)
         if keep is not None:
             record = {**record, 'keep': keep}

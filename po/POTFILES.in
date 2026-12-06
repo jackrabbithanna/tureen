@@ -21,6 +21,7 @@ src/cli/chat.py
 src/cli/collections.py
 src/cli/decide.py
 src/cli/files.py
+src/cli/folders.py
 src/cli/form.py
 src/cli/history.py
 src/cli/hosts.py

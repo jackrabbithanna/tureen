@@ -37,7 +37,7 @@ import test_chat_run
 import test_tool_run
 from engine_kind import until
 from src import chat_run
-from src.cli import approver, runner, statuses
+from src.cli import approver, output, runner, statuses
 from src.cli import main as cli
 from src.cli.options import Options
 from src.cli.output import INDENT, Output, width_of
@@ -1151,6 +1151,184 @@ class TerminalTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 made._end_process(130)
         self.assertEqual((put_back, ended.call_args.args), ([1], (130,)))
+
+
+# An edit's diff as the engine gives it in a question's facts (`os_write.Preview`): its headings, a range, the lines.
+DIFF = '--- a/notes.txt\n+++ b/notes.txt\n@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three'
+
+
+def os_question(message='Allow Edit File to change /w/notes.txt?', notes=(), **facts):
+    """An OS tool's question: its message ends with its notes' words, as the executor writes it."""
+    made = interrupt(policy.TERMINAL_OPTIONS, **facts, notes=[{'kind': kind, 'text': text} for kind, text in notes])
+    made['message'] = ' '.join([message, *(text for _kind, text in notes)])
+    return made
+
+
+def bare(lines) -> list:
+    """`lines` without a diff's colours."""
+    return [re.sub('\x1b\\[[0-9;]*m', '', line) for line in lines]
+
+
+class OsCardTests(unittest.TestCase):
+    """The OS tools' questions on the terminal (step 7, WP-184): as the window's cards show them."""
+
+    def edit(self, change, notes=(), arguments=None, **facts):
+        call = {'name': 'edit', 'arguments': json.dumps(arguments or {'path': 'notes.txt', 'old_text': 'two',
+                                                                       'new_text': 'TWO'})}
+        return approver.question_lines(os_question(notes=notes, tool='edit', risk='write', path='/w/notes.txt',
+                                                   change=change, **facts), call, **self.size)
+
+    size = {'width': 100}
+
+    def test_a_change_shows_its_file_counts_warnings_and_diff_and_no_arguments(self):
+        lines = self.edit({'diff': DIFF, 'cut': False, 'lines': 7, 'added': 1, 'removed': 1, 'warnings': ['shrinks']},
+                          notes=[('warning', 'It would remove 1 line.')], outside=True)
+        self.assertEqual(lines[:5], ['tureen: Allow Edit File to change /w/notes.txt?', '  Tool: edit',
+                                     '  Class: changes files or data', '  File: /w/notes.txt',
+                                     '! It is outside the folders this run may use.'])
+        self.assertIn('  1 line added, 1 line removed', lines)
+        self.assertEqual(lines[lines.index('    --- a/notes.txt'):lines.index('    --- a/notes.txt') + 7],
+                         ['    ' + line for line in DIFF.split('\n')])
+        self.assertIn('! It would remove 1 line.', lines)
+        self.assertFalse(any(line.startswith('  Arguments:') for line in lines))
+        self.assertFalse(any('more line' in line for line in lines))
+        self.assertEqual(lines[-3:], ['  y = yes, once', '  a = yes, for the rest of this run', '  n = no'])
+
+    def test_a_long_diff_is_cut_to_the_terminal_s_height_the_count_not_shown_said_above_it(self):
+        diff = '\n'.join(['--- a/f', '+++ b/f', '@@ -1,200 +1,200 @@', *(f'+line {n}' for n in range(200))])
+        change = {'diff': diff, 'cut': True, 'lines': 300, 'added': 300, 'removed': 0, 'warnings': []}
+        lines = self.edit(change)
+        # No height: the engine's bound alone, the lines beyond it counted.
+        self.assertIn('! 97 more lines are not shown.', lines)
+        self.assertEqual(sum(line.startswith('    +line') for line in lines), 200)
+        lines = approver.question_lines(os_question(tool='edit', path='/w/f', change=change), None, width=100,
+                                        height=30)
+        self.assertLessEqual(len(lines) + 1, 30)
+        more = next(line for line in lines if 'more lines are not shown' in line)
+        shown = sum(line.startswith('    +line') for line in lines)
+        self.assertEqual(more, f'! {300 - 3 - shown} more lines are not shown.')
+        self.assertLess(lines.index(more), lines.index('    --- a/f'))
+        # A terminal of a few rows still shows a few.
+        lines = approver.question_lines(os_question(tool='edit', path='/w/f', change=change), None, width=100,
+                                        height=3)
+        self.assertEqual(sum(line.startswith('    ') for line in lines), approver.FEWEST_ROWS)
+
+    def test_colour_only_where_the_terminal_takes_it_the_marks_always_kept(self):
+        change = {'diff': DIFF, 'cut': False, 'lines': 7, 'added': 1, 'removed': 1, 'warnings': []}
+        coloured = approver.question_lines(os_question(tool='edit', path='/w/notes.txt', change=change), None,
+                                           colour=True)
+        self.assertIn('    \x1b[31m-two\x1b[0m', coloured)
+        self.assertIn('    \x1b[32m+TWO\x1b[0m', coloured)
+        self.assertIn('     one', coloured)
+        plain = approver.question_lines(os_question(tool='edit', path='/w/notes.txt', change=change), None)
+        self.assertEqual(plain, bare(coloured))
+        self.assertIn('    -two', plain)
+        for environ, expected in (({'TERM': 'xterm-256color'}, True), ({'TERM': 'xterm', 'NO_COLOR': '1'}, False),
+                                  ({'TERM': 'dumb'}, False), ({}, False), ({'TERM': 'xterm', 'NO_COLOR': ''}, True)):
+            with self.subTest(environ=environ), patch.dict(os.environ, environ, clear=True):
+                self.assertIs(approver.Terminal.colour(), expected)
+
+    def test_a_new_file_and_one_that_is_not_text(self):
+        lines = self.edit({'created': True, 'diff': '--- /dev/null\n+++ b/n\n@@ -0,0 +1 @@\n+x', 'lines': 4,
+                           'added': 1, 'removed': 0, 'warnings': []})
+        self.assertIn('  A new file.', lines)
+        lines = self.edit({'diff': '', 'lines': 0, 'added': 1, 'removed': 0, 'warnings': ['binary']})
+        self.assertIn('! What the file holds now is not text: it would be replaced whole.', lines)
+
+    def test_a_file_too_large_to_diff_shows_the_call_s_own_text_bounded(self):
+        new = '\n'.join(f'new {n}' for n in range(500))
+        lines = self.edit({'hidden': 'tooLarge', 'added': 0, 'removed': 0, 'warnings': []},
+                          arguments={'path': 'big.txt', 'old_text': 'old\x1b[2J', 'new_text': new})
+        self.assertIn('! The file is too large to show the change line by line: what the call asks is shown instead.',
+                      lines)
+        self.assertEqual(lines[lines.index('  Text to Replace') + 1], '    old⟨U+001B⟩[2J')
+        replacement = lines.index('  Replacement')
+        self.assertEqual(lines[replacement + 1], f'! {500 - approver.SHOWN_LINES} more lines are not shown.')
+        self.assertEqual(sum(line.startswith('    new ') for line in lines), approver.SHOWN_LINES)
+        # A write's content, with its size.
+        write = approver.question_lines(
+            os_question(tool='write', path='/w/big.txt', change={'hidden': 'tooLarge', 'warnings': []}),
+            {'name': 'write', 'arguments': json.dumps({'path': 'big.txt', 'content': 'abc'})})
+        self.assertIn('  The new content is 3 bytes.', write)
+        self.assertEqual(write[write.index('  New Content') + 1], '    abc')
+
+    def test_an_edit_that_would_fail_shows_why_and_what_it_asks(self):
+        lines = self.edit({'failed': 'The old text is not in the file.', 'warnings': []})
+        self.assertIn('! The edit would fail: The old text is not in the file.', lines)
+        self.assertEqual(lines[lines.index('  Text to Replace') + 1], '    two')
+        self.assertEqual(lines[lines.index('  Replacement') + 1], '    TWO')
+
+    def test_a_file_that_may_hold_secrets_shows_neither_diff_nor_text(self):
+        lines = self.edit({'hidden': 'secret', 'added': 1, 'removed': 1, 'warnings': []},
+                          arguments={'path': '.env', 'old_text': 'KEY=old-secret', 'new_text': 'KEY=new-secret'})
+        text = '\n'.join(lines)
+        self.assertIn('No line of it is shown: its name matches a pattern of files that hold secrets.', text)
+        self.assertNotIn('old-secret', text)
+        self.assertNotIn('new-secret', text)
+        self.assertNotIn('Text to Replace', text)
+
+    def test_a_command_whole_its_folder_time_limit_prefix_and_notes_by_kind(self):
+        for kind, words in (('where', 'It would run in a sandbox, with no network.'),
+                            ('where', 'It would run on this computer and not in a sandbox.'),
+                            ('where', 'It would run in the sandbox, with the network on.')):
+            with self.subTest(words=words):
+                made = os_question(message='Allow Shell to run make check?', tool='shell', risk='execute',
+                                   path='/w', command='make check\nmake install', seconds=120, prefix=['make', 'check'],
+                                   notes=[(kind, words), ('warning', 'It changes files outside the folder.'),
+                                          ('sent', 'Its output is sent to the model one on host.'),
+                                          ('info', 'It was asked about before.')])
+                lines = approver.question_lines(made, {'name': 'shell', 'arguments': '{}'}, width=100)
+                self.assertEqual(lines[0], 'tureen: Allow Shell to run make check?')
+                self.assertEqual(lines[3:9], ['  Folder: /w', '  Time limit: 120 seconds', '  Command', '! 2 lines',
+                                              '    make check', '    make install'])
+                self.assertIn('  A rule would cover every command that starts with:', lines)
+                self.assertIn('    make check', lines[lines.index('  A rule would cover every command that starts '
+                                                               'with:') + 1:])
+                self.assertIn(f'  {words}', lines)
+                self.assertIn('! It changes files outside the folder.', lines)
+                self.assertIn('! Its output is sent to the model one on host.', lines)
+                self.assertIn('  It was asked about before.', lines)
+                self.assertFalse(any(line.startswith('  Arguments:') for line in lines))
+
+    def test_a_git_question_shows_its_operation_and_fields(self):
+        made = os_question(message='Allow Git to commit in /w?', tool='git', risk='write', path='/w',
+                           git={'operation': 'commit', 'paths': ['a.txt', 'b\nc.txt'], 'name': 'topic', 'create': True,
+                                'staged': True, 'message': 'Fix it\n\nWhy.'},
+                           notes=[('where', 'It would run git commit in /w, on this computer and not in the sandbox.')])
+        lines = approver.question_lines(made, {'name': 'git', 'arguments': '{}'}, width=100)
+        for line in ('  Folder: /w', '  Operation: git commit', '  Paths: a.txt, b⟨U+000A⟩c.txt',
+                     '  New branch: topic', '  Only what is staged changes: the files themselves are left as they are.',
+                     '  Message', '    Fix it', '    Why.',
+                     '  It would run git commit in /w, on this computer and not in the sandbox.'):
+            self.assertIn(line, lines)
+
+    def test_hostile_text_from_a_run_is_shown_by_its_code_points(self):
+        made = os_question(message='Allow Shell to run ls?', tool='shell', path='/w/a\nb\u202e',
+                           command='echo \u202eevil\x1b[2J\x07\ttab', seconds=5,
+                           notes=[('where', 'Runs in /w/x\u200f\ny.')])
+        lines = approver.question_lines(made, None, width=200)
+        text = '\n'.join(lines)
+        self.assertIsNone(re.search('[\x00-\x08\x0b-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e'
+                                    '\u2066-\u2069]', text))
+        self.assertIn('  Folder: /w/a⟨U+000A⟩b⟨U+202E⟩', lines)
+        self.assertIn('    echo ⟨U+202E⟩evil⟨U+001B⟩[2J⟨U+0007⟩    tab', lines)
+        self.assertIn('  Runs in /w/x⟨U+200F⟩⟨U+000A⟩y.', lines)
+        diff = approver.question_lines(os_question(tool='edit', path='/w/f\tg', change={
+            'diff': '--- a/f\n+++ b/f\n@@ -1 +1 @@\n-a\n+\x1b]0;title\x07b\u202e', 'lines': 5, 'added': 1,
+            'removed': 1, 'warnings': []}), None, width=200)
+        self.assertIn('  File: /w/f⟨U+0009⟩g', diff)
+        self.assertIn('    +⟨U+001B⟩]0;title⟨U+0007⟩b⟨U+202E⟩', diff)
+        self.assertEqual(output.visible('a\r\nb\u2028'), 'a\nb⟨U+2028⟩')
+        self.assertEqual(output.visible_line('a\r\nb\tc'), 'a⟨U+000D⟩⟨U+000A⟩b⟨U+0009⟩c')
+        self.assertEqual(output.visible('plain text, ünïcode'), 'plain text, ünïcode')
+
+    def test_a_question_s_notes_are_its_message_s_end(self):
+        made = os_question(notes=[('where', 'One.'), ('warning', 'Two.')])
+        self.assertEqual(approver.notes_of(made), ('Allow Edit File to change /w/notes.txt?',
+                                                   [{'kind': 'where', 'text': 'One.'},
+                                                    {'kind': 'warning', 'text': 'Two.'}]))
+        made['message'] = 'Something else.'
+        self.assertEqual(approver.notes_of(made), ('Something else.', []))
 
 
 if __name__ == '__main__':

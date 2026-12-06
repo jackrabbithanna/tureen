@@ -10875,3 +10875,75 @@ msgstr "Νέα εξέταση;"
 #: src/widgets/agent_folders.py
 msgid "A run working in this folder goes on; what it then does there is asked about every time."
 msgstr "Μια εκτέλεση που εργάζεται σε αυτόν τον φάκελο συνεχίζει· ό,τι κάνει εκεί στη συνέχεια ερωτάται κάθε φορά."
+
+#: src/cli/folders.py
+msgid "--allow-folder needs --folder: the folder the run works in comes first."
+msgstr "Το --allow-folder χρειάζεται το --folder: ο φάκελος όπου δουλεύει η εκτέλεση έρχεται πρώτος."
+
+#: src/cli/folders.py
+msgid "A folder is a path that is not empty."
+msgstr "Ένας φάκελος είναι μια διαδρομή που δεν είναι κενή."
+
+#: src/cli/folders.py
+msgid "Grant it in Tureen’s window, under Folders in Preferences."
+msgstr "Παραχωρήστε τον στο παράθυρο του Tureen, στους Φακέλους στις Προτιμήσεις."
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder."
+msgstr "Ο {path} δεν είναι παραχωρημένος φάκελος."
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder, and there is no terminal here to ask whether to grant it for this run."
+msgstr "Ο {path} δεν είναι παραχωρημένος φάκελος, και δεν υπάρχει εδώ τερματικό για να ερωτηθεί αν θα παραχωρηθεί για αυτή την εκτέλεση."
+
+#: src/cli/folders.py
+msgid "Or run the command on a terminal, where it is asked."
+msgstr "Ή εκτελέστε την εντολή σε τερματικό, όπου γίνεται η ερώτηση."
+
+#: src/cli/folders.py
+msgid "Grant this folder for this run only?"
+msgstr "Παραχώρηση αυτού του φακέλου μόνο για αυτή την εκτέλεση;"
+
+#: src/cli/folders.py
+msgid "It is not added to the granted folders: once the run has ended, it is granted no longer."
+msgstr "Δεν προστίθεται στους παραχωρημένους φακέλους: μόλις τελειώσει η εκτέλεση, δεν είναι πια παραχωρημένος."
+
+#: src/cli/folders.py
+msgid "Stopped before anything was sent."
+msgstr "Σταμάτησε πριν σταλεί οτιδήποτε."
+
+#: src/cli/folders.py
+msgid "Nothing was granted, so the run was not started."
+msgstr "Δεν παραχωρήθηκε τίποτα, οπότε η εκτέλεση δεν ξεκίνησε."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Note: {0}"
+msgstr "Σημείωση: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Step: {0}"
+msgstr "Βήμα: {0}"
+
+#: src/cli/run.py
+msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Εργασία σε αυτόν τον φάκελο, με τα εργαλεία για αρχεία και εντολές: η εκτέλεση είναι ενός Νέου Πράκτορα. Για φάκελο που δεν καλύπτει καμία παραχώρηση γίνεται ερώτηση στο τερματικό, μόνο για αυτή την εκτέλεση"
+
+#: src/cli/run.py
+msgid "A further folder the run may use; may be given more than once. Needs --folder"
+msgstr "Ένας ακόμη φάκελος που μπορεί να χρησιμοποιήσει η εκτέλεση· μπορεί να δοθεί πολλές φορές. Χρειάζεται το --folder"
+
+#: src/cli/tools.py
+msgid "The folder the call works in, one a grant holds: where a command runs, and what a relative path is taken against. A typed shell call needs it"
+msgstr "Ο φάκελος όπου δουλεύει η κλήση, ένας που καλύπτει μια παραχώρηση: πού εκτελείται μια εντολή και ως προς τι λαμβάνεται μια σχετική διαδρομή. Μια πληκτρολογημένη κλήση shell τον χρειάζεται"
+
+#: src/cli/tools.py
+msgid "A further granted folder the call may use; may be given more than once. Needs --folder"
+msgstr "Ένας ακόμη παραχωρημένος φάκελος που μπορεί να χρησιμοποιήσει η κλήση· μπορεί να δοθεί πολλές φορές. Χρειάζεται το --folder"
+
+#: src/cli/tools.py
+msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
+msgstr "Μια πληκτρολογημένη κλήση shell χρειάζεται το --folder: τον φάκελο όπου εκτελείται η εντολή της, έναν που καλύπτει μια παραχώρηση."

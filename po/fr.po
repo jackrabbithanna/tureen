@@ -10883,3 +10883,75 @@ msgstr "Examiner à nouveau ?"
 #: src/widgets/agent_folders.py
 msgid "A run working in this folder goes on; what it then does there is asked about every time."
 msgstr "Une exécution qui travaille dans ce dossier continue ; ce qu’elle y fait ensuite est demandé à chaque fois."
+
+#: src/cli/folders.py
+msgid "--allow-folder needs --folder: the folder the run works in comes first."
+msgstr "--allow-folder demande --folder : le dossier où travaille l’exécution vient en premier."
+
+#: src/cli/folders.py
+msgid "A folder is a path that is not empty."
+msgstr "Un dossier est un chemin qui n’est pas vide."
+
+#: src/cli/folders.py
+msgid "Grant it in Tureen’s window, under Folders in Preferences."
+msgstr "Accordez-le dans la fenêtre de Tureen, sous Dossiers dans les Préférences."
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder."
+msgstr "{path} n’est pas un dossier accordé."
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder, and there is no terminal here to ask whether to grant it for this run."
+msgstr "{path} n’est pas un dossier accordé, et il n’y a pas ici de terminal pour demander s’il faut l’accorder pour cette exécution."
+
+#: src/cli/folders.py
+msgid "Or run the command on a terminal, where it is asked."
+msgstr "Ou lancez la commande dans un terminal, où la question est posée."
+
+#: src/cli/folders.py
+msgid "Grant this folder for this run only?"
+msgstr "Accorder ce dossier pour cette exécution seulement ?"
+
+#: src/cli/folders.py
+msgid "It is not added to the granted folders: once the run has ended, it is granted no longer."
+msgstr "Il n’est pas ajouté aux dossiers accordés : une fois l’exécution terminée, il n’est plus accordé."
+
+#: src/cli/folders.py
+msgid "Stopped before anything was sent."
+msgstr "Arrêté avant que quoi que ce soit ne soit envoyé."
+
+#: src/cli/folders.py
+msgid "Nothing was granted, so the run was not started."
+msgstr "Rien n’a été accordé, l’exécution n’a donc pas été lancée."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Note: {0}"
+msgstr "Remarque : {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Step: {0}"
+msgstr "Étape : {0}"
+
+#: src/cli/run.py
+msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Travailler dans ce dossier, avec les outils pour les fichiers et les commandes : l’exécution est celle d’un Nouvel agent. Un dossier qu’aucune autorisation ne couvre est demandé dans le terminal, pour cette exécution seulement"
+
+#: src/cli/run.py
+msgid "A further folder the run may use; may be given more than once. Needs --folder"
+msgstr "Un autre dossier que l’exécution peut utiliser ; peut être donné plusieurs fois. Demande --folder"
+
+#: src/cli/tools.py
+msgid "The folder the call works in, one a grant holds: where a command runs, and what a relative path is taken against. A typed shell call needs it"
+msgstr "Le dossier où travaille l’appel, un dossier qu’une autorisation couvre : où une commande s’exécute, et par rapport à quoi un chemin relatif est pris. Un appel shell tapé en a besoin"
+
+#: src/cli/tools.py
+msgid "A further granted folder the call may use; may be given more than once. Needs --folder"
+msgstr "Un autre dossier accordé que l’appel peut utiliser ; peut être donné plusieurs fois. Demande --folder"
+
+#: src/cli/tools.py
+msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
+msgstr "Un appel shell tapé demande --folder : le dossier où sa commande s’exécute, un dossier qu’une autorisation couvre."

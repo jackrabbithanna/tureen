@@ -323,6 +323,8 @@ _tureen__run() {
     '--tools=[the tools the model may call, parted by commas]:tools:_tureen_tool_set' \
     '--system=[what to tell the model besides Tureen'\''s rules]:text: ' \
     '--max-turns=[the most turns, no more than the setting]:number: ' \
+    '--folder=[work in this folder, as a New Agent]:folder:_files -/' \
+    '*--allow-folder=[a further folder the run may use]:folder:_files -/' \
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
     '--model=[the model]:model: ' \
     '--role=[a role whose model to use]:role:_tureen_roles chat "writer orchestrator"' \
@@ -380,6 +382,8 @@ _tureen__tools_call() {
     '--args=[the arguments: JSON, @FILE or -]:arguments:_tureen_arguments' \
     '(-o --output)-o+[a file or a folder to write each file to]:path:_files' \
     '(-o --output)--output=[a file or a folder to write each file to]:path:_files' \
+    '--folder=[the granted folder the call works in]:folder:_files -/' \
+    '*--allow-folder=[a further granted folder the call may use]:folder:_files -/' \
     $_tureen_run \
     '1:tool:_tureen_names tools'
 }

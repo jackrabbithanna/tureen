@@ -10615,3 +10615,75 @@ msgstr "重新查看？"
 #: src/widgets/agent_folders.py
 msgid "A run working in this folder goes on; what it then does there is asked about every time."
 msgstr "在此文件夹中工作的运行会继续；它之后在那里所做的每件事都会被询问。"
+
+#: src/cli/folders.py
+msgid "--allow-folder needs --folder: the folder the run works in comes first."
+msgstr "--allow-folder 需要 --folder：运行所在的文件夹要先给出。"
+
+#: src/cli/folders.py
+msgid "A folder is a path that is not empty."
+msgstr "文件夹是一个非空的路径。"
+
+#: src/cli/folders.py
+msgid "Grant it in Tureen’s window, under Folders in Preferences."
+msgstr "请在 Tureen 窗口的首选项中的“文件夹”下授予。"
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder."
+msgstr "{path} 不是已授予的文件夹。"
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder, and there is no terminal here to ask whether to grant it for this run."
+msgstr "{path} 不是已授予的文件夹，这里也没有终端可以询问是否为本次运行授予它。"
+
+#: src/cli/folders.py
+msgid "Or run the command on a terminal, where it is asked."
+msgstr "或者在终端中运行该命令，那里会询问。"
+
+#: src/cli/folders.py
+msgid "Grant this folder for this run only?"
+msgstr "仅为本次运行授予此文件夹？"
+
+#: src/cli/folders.py
+msgid "It is not added to the granted folders: once the run has ended, it is granted no longer."
+msgstr "它不会加入已授予的文件夹：运行结束后便不再授予。"
+
+#: src/cli/folders.py
+msgid "Stopped before anything was sent."
+msgstr "在发送任何内容之前已停止。"
+
+#: src/cli/folders.py
+msgid "Nothing was granted, so the run was not started."
+msgstr "未授予任何内容，因此运行没有开始。"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Note: {0}"
+msgstr "备注：{0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Step: {0}"
+msgstr "步骤：{0}"
+
+#: src/cli/run.py
+msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "在此文件夹中工作，使用文件和命令工具：本次运行属于新代理。任何授予都不包含的文件夹会在终端中询问，仅限本次运行"
+
+#: src/cli/run.py
+msgid "A further folder the run may use; may be given more than once. Needs --folder"
+msgstr "运行可使用的另一个文件夹；可多次给出。需要 --folder"
+
+#: src/cli/tools.py
+msgid "The folder the call works in, one a grant holds: where a command runs, and what a relative path is taken against. A typed shell call needs it"
+msgstr "调用工作所在的文件夹，须为某个授予所包含：命令运行的位置，以及相对路径的基准。键入的 shell 调用需要它"
+
+#: src/cli/tools.py
+msgid "A further granted folder the call may use; may be given more than once. Needs --folder"
+msgstr "调用可使用的另一个已授予文件夹；可多次给出。需要 --folder"
+
+#: src/cli/tools.py
+msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
+msgstr "键入的 shell 调用需要 --folder：其命令运行所在、且为某个授予所包含的文件夹。"

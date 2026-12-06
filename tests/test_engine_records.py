@@ -672,8 +672,19 @@ class RecordTests(unittest.TestCase):
         # `canAnswer`, `askWindow`, `yes` and `keep` are any kind's (whether the sender may send them is the engine's
         # to say), built by the light builders; `yes` takes the four classes of `SKIPPABLE`, each once; `keep` one of
         # `KEEPS`.
-        self.assertEqual(rec.COMMAND_FIELDS, ('canAnswer', 'askWindow', 'yes', 'keep'))
+        self.assertEqual(rec.COMMAND_FIELDS, ('canAnswer', 'askWindow', 'yes', 'keep', 'runGrants'))
         self.assertEqual(rec.KEEPS, ('none', 'activity', 'history'))
+        # `runGrants` (WP-184), an agent's alone: one or more folders, each a path and whether it was confirmed as
+        # holding the home folder.
+        grants = [{'path': '/w'}, {'path': '/home/me', 'homeConfirmed': True}]
+        agent = rec.request_record('agent', folder='/w', run_grants=grants)
+        self.assertEqual(agent['runGrants'], grants)
+        for value in ([], [{}], [{'path': 1}], [{'path': '/w', 'homeConfirmed': 'yes'}], [{'path': '/w', 'trust': 'ask'}],
+                      {'path': '/w'}, ['/w']):
+            with self.subTest(runGrants=value), self.assertRaises(rec.InvalidRequest):
+                rec.check_request({'kind': 'agent', 'runGrants': value})
+        with self.assertRaises(rec.InvalidRequest):
+            rec.check_request({'kind': 'tool', 'name': 'x', 'runGrants': [{'path': '/w'}]})
         for keep in rec.KEEPS:
             made = rec.request_record('chat', target=walks.TARGET, keep=keep)
             self.assertEqual((made['keep'], rec.keep_of(made)), (keep, keep))

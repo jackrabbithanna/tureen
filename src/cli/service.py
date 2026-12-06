@@ -16,7 +16,7 @@ from ..attach_failure import COMMAND, explain
 from ..engine import attach
 from ..engine.client import CallTimedOut, EngineClient, attached
 from ..engine.connection import ConnectionClosed
-from ..engine.errors import ClientNotPermittedError, EngineError, InvalidParamsError
+from ..engine.errors import ClientNotPermittedError, EngineError, FolderRefusedError, InvalidParamsError
 from ..engine.names import MARKED, NOT_COMMANDS, NOT_YOURS
 from . import statuses
 from .output import Output
@@ -99,6 +99,9 @@ class Service:
             # What the daemon opening says it does (a backup, an upgrade of the database), for a person waiting.
             self.options.setdefault('progress', output.say)
         self._engine: Optional[EngineClient] = None
+        # A folder's refusal the command asks about itself and so does not say (`tureen run --folder`'s home folder,
+        # `folders.confirm_home`): given the error, whether it is one.
+        self.asks_about: Optional[Callable[[Exception], bool]] = None
 
     def engine(self) -> EngineClient:
         if self._engine is None:
@@ -124,7 +127,8 @@ class Service:
         that writes, a run's start among them, refused to a command Tureen's agent started is said in one sentence of
         the command's own (`marked_words`), with the status for a refusal, whichever command made it; so are an answer
         to another's run (`not_yours_words`) and a change to a session's settings a command may not make
-        (`not_commands_words`). A call
+        (`not_commands_words`). A folder refused (`FolderRefusedError`: a folder granted for one run, WP-184) is said in
+        the engine's words, with the status for a refusal, but where `asks_about` takes it. A call
         that could not be written (`ValueError`: a value JSON cannot hold, a message over the wire's limit) fails.
         One not answered in time is said with "try again", which fits a call that changes nothing; a run's start,
         which may have been made all the same, is the runner's to say."""
@@ -137,6 +141,10 @@ class Service:
         if isinstance(error, ValueError):
             self.output.say(_('The request could not be sent: {0}').format(error))
             return Failed(statuses.FAILED)
+        if isinstance(error, FolderRefusedError):  # a folder a run was to work in: refused, in the engine's words
+            if self.asks_about is None or not self.asks_about(error):
+                self.output.say(str(error))
+            return Failed(statuses.REFUSED)
         if isinstance(error, ClientNotPermittedError):
             self.output.say(marked_words() if marked(error) else not_yours_words() if not_yours(error)
                             else not_commands_words() if not_commands(error) else str(error))

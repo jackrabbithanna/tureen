@@ -9,6 +9,7 @@ process a test starts ends at a deadline."""
 import io
 import json
 import os
+import re
 import signal
 import sys
 import tempfile
@@ -30,7 +31,7 @@ from src.engine import records as rec
 from src.engine.client import attached
 from src.engine.schema import validate_event
 from src.settings_registry import MAX_OUTPUT
-from src.tools import policy
+from src.tools import contain, policy
 from test_agent_cost import CAPABLE, MOST, CostCase
 from test_chat_run import bare, call, done, piece
 from test_cli_approval import AT_PROMPT, Screen, resumed
@@ -475,6 +476,146 @@ class MarkedTests(Case):
         self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
 
 
+class FolderTests(Case):
+    """`tureen run --folder` (step 7, WP-184): a New Agent's run, in folders the test made under a temporary folder,
+    the folder store's home folder the test's own; commands in "ask by rule" and never run here."""
+
+    def setUp(self):
+        super().setUp()
+        self.root = os.path.realpath(tempfile.mkdtemp(dir=BASES[0]))
+        self.home, self.work, self.other = (os.path.join(self.root, name) for name in ('home', 'work', 'other'))
+        for path in (self.home, self.work, self.other):
+            os.makedirs(path)
+        self.db.folders.environ = {'HOME': self.home}
+        self.runtime.engine.containment = contain.Check(contain.ASK_BY_RULE, contain.SWITCHED_OFF, 'Not contained.')
+        self.notes = os.path.join(self.work, 'notes.txt')
+        with open(self.notes, 'w', encoding='utf-8') as stream:
+            stream.write('one\ntwo\nthree\n')
+
+    def read_and_edit(self):
+        self.replies([piece(calls=[call('read', path='notes.txt')]), done()],
+                     [piece(calls=[call('edit', path='notes.txt', old_text='two', new_text='TWO')]), done()],
+                     [piece('Edited.'), done()])
+
+    def content(self):
+        with open(self.notes, encoding='utf-8') as stream:
+            return stream.read()
+
+    def test_a_run_in_a_granted_folder_is_a_new_agent_s_and_its_edit_is_asked_and_made(self):
+        self.db.folders.add(self.work, trust='ask')
+        self.read_and_edit()
+        screen = Screen(self)
+        status, out, err = self.ask(*MODEL, '--folder', self.work, 'Edit it.', screen=screen, steps=(b'y\n',))
+        self.assertEqual((status, out), (statuses.OK, 'Edited.\n'), err)
+        self.assertEqual(self.content(), 'one\nTWO\nthree\n')
+        request = self.request()
+        self.assertEqual((request['preset'], request['folder']), ('agent', self.work))
+        self.assertNotIn('runGrants', request)
+        self.assertEqual(self.ended(self.task_of()['id']), [('read', 'ok', None), ('edit', 'ok', None)])
+        # The question: the file, the counts and the diff; one line a step, the change said as history says it.
+        text = re.sub('\x1b\\[[0-9;]*m', '', screen.text())  # a diff's colours, where the terminal takes them
+        self.assertIn(f'  File: {self.notes}', text)
+        self.assertIn('  1 line added, 1 line removed', text)
+        self.assertIn('    -two', text)
+        self.assertIn('    +TWO', text)
+        self.assertNotIn('Arguments:', text)
+        self.assertIn(f': done · {self.notes}: 1 line added, 1 line removed', shown(err))
+        self.assertIn('read', self.offered())
+
+    def test_a_folder_inside_a_granted_one_is_used_under_its_grant_without_a_question(self):
+        self.db.folders.add(self.root, trust='trusted', home_confirmed=True)
+        self.read_and_edit()
+        status, out, err = self.ask(*MODEL, '--folder', os.path.join(self.work, '.', '..', 'work'), 'Edit it.')
+        self.assertEqual((status, out), (statuses.OK, 'Edited.\n'), err)
+        self.assertEqual(self.content(), 'one\nTWO\nthree\n')
+        self.assertEqual(self.request()['folder'], self.work)
+
+    def test_a_folder_no_grant_holds_is_granted_for_this_run_alone(self):
+        self.read_and_edit()
+        screen = Screen(self)
+        status, out, err = self.ask(*MODEL, '--folder', self.work, 'Edit it.', screen=screen, steps=(b'y\n', b'y\n'))
+        self.assertEqual((status, out), (statuses.OK, 'Edited.\n'), err)
+        self.assertEqual(self.content(), 'one\nTWO\nthree\n')
+        text = screen.text()
+        self.assertIn('tureen: Grant this folder for this run only?', text)
+        self.assertIn(f'  {self.work}\n', text)
+        self.assertIn('The agent may then list, search and read every file in it without asking', text)
+        self.assertIn('Your answer [y/n, Enter = n]: ', text)
+        self.assertEqual(self.request()['runGrants'], [{'path': self.work}])
+        # For this run alone: it is in no list of granted folders.
+        self.assertEqual(self.command_client.list_folders()['folders'], [])
+        self.assertEqual(self.db.folders.folders(), [])
+
+    def test_a_no_grants_nothing_and_starts_nothing(self):
+        screen = Screen(self)
+        status, out, err = self.ask(*MODEL, '--folder', self.work, 'Edit it.', screen=screen, steps=(b'\n',))
+        self.assertEqual((status, out), (statuses.REFUSED, ''))
+        self.assertIn('tureen: Nothing was granted, so the run was not started.', err)
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+
+    def test_with_no_terminal_a_folder_no_grant_holds_is_refused_with_how_to_grant_it(self):
+        for extra in ((), ('--yes', 'write')):
+            with self.subTest(extra=extra):
+                status, out, err = self.ask(*MODEL, *extra, '--folder', self.work, 'Edit it.')
+                self.assertEqual((status, out), (statuses.REFUSED, ''))
+                self.assertIn(f'{self.work} is not a granted folder, and there is no terminal here', err)
+                self.assertIn('Grant it in Tureen’s window, under Folders in Preferences.', err)
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+
+    def test_the_home_folder_is_asked_about_a_second_time_in_the_engine_s_words(self):
+        self.replies([piece('Hello.'), done()])
+        screen = Screen(self)
+        status, out, err = self.ask(*MODEL, '--folder', self.home, 'Hi.', screen=screen, steps=(b'y\n', b'y\n'))
+        self.assertEqual((status, out), (statuses.OK, 'Hello.\n'), err)
+        text = screen.text().replace('\n    ', ' ')  # a line broken to the terminal's width, made one
+        self.assertIn(f'tureen: {self.home} holds your whole home folder, so an agent could reach every file of yours.'
+                      ' Confirm it to grant it all the same.', text)
+        self.assertEqual(text.count('Your answer ['), 2)
+        self.assertEqual(self.request()['runGrants'], [{'path': self.home, 'homeConfirmed': True}])
+        self.assertEqual(self.db.folders.folders(), [])
+
+    def test_the_home_folder_answered_no_the_second_time_starts_nothing(self):
+        screen = Screen(self)
+        status, out, err = self.ask(*MODEL, '--folder', self.home, 'Hi.', screen=screen, steps=(b'y\n', b'n\n'))
+        self.assertEqual((status, out), (statuses.REFUSED, ''))
+        self.assertIn('Nothing was granted, so the run was not started.', err)
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+
+    def test_a_refusal_is_the_engine_s_in_its_words_with_3(self):
+        own = os.path.join(self.home, '.config', 'tureen')
+        os.makedirs(own)
+        for path, words in (('/', 'The whole file system cannot be granted; choose a folder inside it.'),
+                            (own, f'{own} holds Tureen’s own data or settings, which an agent may not reach.')):
+            with self.subTest(path=path):
+                screen = Screen(self)
+                status, out, err = self.ask(*MODEL, '--folder', path, 'Hi.', screen=screen, steps=(b'y\n',))
+                self.assertEqual((status, out, err), (statuses.REFUSED, '', f'tureen: {words}\n'))
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+
+    def test_further_folders_and_the_options_bad_arguments(self):
+        self.db.folders.add(self.work, trust='ask')
+        self.db.folders.add(self.other, trust='read_only')
+        self.replies([piece('Hello.'), done()])
+        status, out, err = self.ask(*MODEL, '--folder', self.work, '--allow-folder', self.other, '--allow-folder',
+                                    self.other, 'Hi.')
+        self.assertEqual((status, out), (statuses.OK, 'Hello.\n'), err)
+        self.assertEqual(self.request()['allowedFolders'], [self.other])
+        count = len(self.tasks())
+        status, out, err = self.ask(*MODEL, '--allow-folder', self.other, 'Hi.')
+        self.assertEqual((status, out), (statuses.USAGE, ''))
+        self.assertIn('--allow-folder needs --folder', err)
+        status, out, err = self.ask(*MODEL, '--folder', os.path.join(self.root, 'none'), 'Hi.')
+        self.assertEqual((status, err), (statuses.USAGE, f'tureen: There is no folder at {self.root}/none.\n'))
+        self.assertEqual(len(self.tasks()), count)
+
+    def test_without_folder_the_run_is_conductor_s_with_no_os_tools(self):
+        self.replies([piece('Hello.'), done()])
+        status, _out, err = self.ask(*MODEL, 'Hi.')
+        self.assertEqual(status, statuses.OK, err)
+        self.assertEqual(self.request()['preset'], 'conductor')
+        self.assertNotIn('read', self.offered())
+
+
 class ParserTests(unittest.TestCase):
     def test_the_step_words(self):
         self.assertEqual(runner.step_words('turn 3'), 'Turn 3')
@@ -483,6 +624,23 @@ class ParserTests(unittest.TestCase):
         # The names the agent gives its steps, which the command names without loading the agent.
         self.assertEqual((runner.TURN_STEP, runner.SUMMARY_STEP), (loop.TURN, summaries.STEP))
         self.assertEqual((run.KIND, run.PRESET), (loop.KIND, 'conductor'))
+
+    def test_a_command_s_output_as_it_comes_with_trace(self):
+        self.assertEqual(runner.new_output('', 'a\n'), 'a\n')
+        self.assertEqual(runner.new_output('a\nb\n', 'a\nb\nc\n'), 'c\n')
+        self.assertEqual(runner.new_output('a\nb\n', 'b\nc\n'), 'c\n')  # the tail moved on
+        err = io.StringIO()
+        printer = runner.Printer(Output(io.StringIO(), err), options.Options(trace=True), False)
+        for output in ('one\ntw', 'one\ntwo\n\x1b[2Jthree\n', 'one\ntwo\n\x1b[2Jthree\n'):
+            printer.take(None, {'type': ev.ACTIVITY_SNAPSHOT, 'messageId': 'c-progress', 'activityType': 'progress',
+                                'content': {'output': output}})
+        self.assertEqual(err.getvalue(), '  one\n  two\n  ⟨U+001B⟩[2Jthree\n')
+        # Without --trace, nothing.
+        err = io.StringIO()
+        printer = runner.Printer(Output(io.StringIO(), err), options.Options(), False)
+        printer.take(None, {'type': ev.ACTIVITY_SNAPSHOT, 'messageId': 'c-progress', 'activityType': 'progress',
+                            'content': {'output': 'one\n'}})
+        self.assertEqual(err.getvalue(), '')
 
     def test_the_tools_given(self):
         listed = ['kit_read', 'kit_counted', 'decide']

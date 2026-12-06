@@ -5,7 +5,10 @@ when the output is not a terminal; `--json` prints one JSON document.
 **Text from outside** (a model's, a tool's, a host's, the daemon's) is printed so that it cannot work the terminal:
 `clean` replaces each control character but the line break and the tab (escape, carriage return, backspace, the bell),
 DEL, the C1 controls, the line and paragraph separators and the marks that turn text's direction with `MARK`, U+FFFD,
-the character a reader knows as "something was here that could not be shown". Standard error is for people and their
+the character a reader knows as "something was here that could not be shown". What a run would run or change (a
+command, a path, a diff: the OS tools' questions and steps) is shown with each such character as its code point
+instead (`visible`, and `visible_line` for one line, which shows the line break and the tab so too), as the window
+shows it. Standard error is for people and their
 logs, and is cleaned always; what is said there is one item, its later lines indented, so that no line of it starts
 as the program's own (`tureen: …`). The answer on standard output is cleaned only for a terminal: a pipe gets what
 the model wrote, byte for byte. A JSON line (`json_line`) holds no raw control character: JSON escapes those below
@@ -48,6 +51,30 @@ ERRORS = 'backslashreplace'
 def clean(text: str) -> str:
     """`text` with nothing in it that works a terminal: see the module."""
     return _UNSAFE.sub(MARK, text.replace('\r\n', '\n'))
+
+
+# What `visible` shows by its code point (`⟨U+202E⟩`), as the window's `timeline.visible` does: the controls but the
+# line break and the tab, DEL and the C1 controls, the line and paragraph separators, and every mark that turns or
+# embeds a direction (the Arabic letter mark and the left-to-right and right-to-left marks among them).
+_SHOWN = {code: f'⟨U+{code:04X}⟩' for code in (*range(0x00, 0x09), 0x0b, 0x0c, *range(0x0e, 0x20), *range(0x7f, 0xa0),
+                                              0x061c, 0x200e, 0x200f, 0x2028, 0x2029, *range(0x202a, 0x202f),
+                                              *range(0x2066, 0x206a))}
+# What `visible_line` shows besides: the line break, the carriage return and the tab.
+_SHOWN_LINE = {**_SHOWN, **{code: f'⟨U+{code:04X}⟩' for code in (0x09, 0x0a, 0x0d)}}
+
+
+def visible(text: Any) -> str:
+    """Text from a run that a question or a step shows as what will run or what changed (a command, a diff, an
+    output, an edit's text): every character `clean` takes out shown as its code point instead, never dropped, so that
+    what is shown can be told from what is there; a carriage return before a line break is taken out with it. Its
+    lines are the caller's to indent."""
+    return str(text if text is not None else '').replace('\r\n', '\n').translate(_SHOWN)
+
+
+def visible_line(text: Any) -> str:
+    """`visible` for what is one line (a path, a folder, a command's words in a sentence): the line break, the carriage
+    return and the tab shown as their code points too, so that one value cannot look like two."""
+    return str(text if text is not None else '').translate(_SHOWN_LINE)
 
 
 def json_line(document: Any) -> str:

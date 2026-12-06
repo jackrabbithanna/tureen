@@ -8,14 +8,17 @@ real sandbox where it starts (skipped with words where it cannot, as under `flat
 its system prompt, in each mode, and in no Conductor's. A run with no folder, or one not granted, does not start. Where
 no command can run, `shell` is not offered at all. Then where the OS tools are not: a Conductor run (listing and
 calling: a call of `shell` is an unknown tool's, and no command starts), `--tools all`, a chat, a recipe and Tureen's
-MCP server; and what `tools/list` shows to whom. A tool that asks a model, the only kind of sub-agent there is, asks it
+MCP server; and what `tools/list` shows to whom. A folder granted for one command's run alone (WP-184's `runGrants`)
+is checked as the run starts, used at `ask` and kept nowhere but in the run's record. A tool that asks a model, the only kind of sub-agent there is, asks it
 with no tools. Every command is harmless (`cat` of a test file) and ends by itself."""
 import os
 import shutil
 import tempfile
 import unittest
+import uuid
 from unittest.mock import patch
 
+import test_tool_run
 from host_kit import MemoryKeys
 from src.agent import loop, presets
 from src.agent.loop import AgentKind, folder_rules
@@ -24,9 +27,10 @@ from src.chat_run import ChatKind
 from src.cli import run as cli_run
 from src.engine import events as ev
 from src.engine import records as rec
+from src.engine.errors import FolderRefusedError, InvalidParamsError
 from src.tools import contain, paths, runner
-from test_agent_loop import AgentCase
-from test_chat_run import call, done, piece
+from test_agent_loop import TARGET, AgentCase
+from test_chat_run import answering, call, done, piece
 from test_contain_real import TEMPORARY, _why_not
 from test_mcp_server import McpCase
 
@@ -192,6 +196,70 @@ class RunTests(NewAgentCase):
         asked = self.calls[1]
         self.assertFalse(asked.get('tools'))
         self.assertNotIn(self.work, str(asked.get('messages')))
+
+
+class RunGrantTests(NewAgentCase):
+    """A folder granted for one command's run alone (WP-184, the request's `runGrants`): checked as the run starts,
+    used at `ask`, kept in the run's record and never in the store."""
+
+    def command_run(self, *replies, folder=None, grants=None, allowed=None):
+        """A New Agent's run a command sends (profile `cli`), in `folder` (the `elsewhere` folder, not granted)."""
+        folder = folder or self.elsewhere
+        record = rec.request_record('agent', target=TARGET, preset=presets.AGENT, folder=folder,
+                                    allowed_folders=allowed, run_grants=grants if grants is not None else [
+                                        {'path': folder}])
+        self.script += [answering(*chunks) for chunks in replies]
+        params = rec.send_params(rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part('Do it.')]), record)
+        task = test_tool_run.in_process(self.engine).send(params, 'cli')
+        return self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+
+    def test_a_folder_granted_for_the_run_is_used_at_ask_and_is_in_no_list(self):
+        self.mode(BY_RULE)
+        with open(os.path.join(self.elsewhere, 'notes.txt'), 'w', encoding='utf-8') as stream:
+            stream.write(NOTES)
+        task = self.command_run([piece(calls=[call('read', path='notes.txt')]), done()], [piece('Read.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.results(task['id']))
+        self.assertEqual(self.ended(task['id']), [('read', 'ok', None)])
+        self.assertIn('two', self.results(task['id'])[0])
+        self.assertEqual(self.db.runs.get_run(task['id'])['request']['runGrants'], [{'path': self.elsewhere}])
+        self.assertEqual([row['path'] for row in self.db.folders.folders()], [self.work])
+        self.assertIn(f'Your working folder is {self.elsewhere};', self.system())
+        # At `ask`: an edit there is asked about, and with nobody to ask, refused.
+        task = self.command_run([piece(calls=[call('edit', path='notes.txt', old_text='two', new_text='2')]), done()],
+                                [piece('Asked.'), done()])
+        self.assertEqual(self.ended(task['id'])[0][:2], ('edit', 'refused'))
+        with open(os.path.join(self.elsewhere, 'notes.txt'), encoding='utf-8') as stream:
+            self.assertEqual(stream.read(), NOTES)
+
+    def test_a_granted_folder_s_own_trust_wins_over_the_run_s_grant(self):
+        made = paths.with_run_grants([paths.Grant(self.work, 'trusted', 1)], [{'path': self.work},
+                                                                            {'path': self.elsewhere}, {'path': 'x'}])
+        self.assertEqual(made, [paths.Grant(self.work, 'trusted', 1), paths.Grant(self.elsewhere, 'ask')])
+        self.assertEqual(paths.with_run_grants([], None), [])
+
+    def test_only_a_command_sends_it_only_for_the_run_s_folders_and_each_checked(self):
+        self.mode(BY_RULE)
+        record = rec.request_record('agent', target=TARGET, preset=presets.AGENT, folder=self.elsewhere,
+                                    run_grants=[{'path': self.elsewhere}])
+        params = rec.send_params(rec.message('m-tab', rec.ROLE_USER, [rec.text_part('Do it.')]), record)
+        with self.assertRaisesRegex(InvalidParamsError, 'runGrants: only a command may send runGrants'):
+            self.engine.send(params)
+        with self.assertRaisesRegex(InvalidParamsError, 'is not a folder of this run'):
+            self.command_run(grants=[{'path': self.home}])
+        with self.assertRaises(FolderRefusedError) as refused:
+            self.command_run(folder=self.home)
+        self.assertEqual(refused.exception.data, {'reason': 'home', 'path': self.home})
+        self.assertIn('holds your whole home folder', str(refused.exception))
+        for folder, reason in (('/', 'root'), (os.path.join(self.home, '.config', 'tureen'), 'own')):
+            os.makedirs(folder, exist_ok=True)
+            with self.subTest(folder=folder), self.assertRaises(FolderRefusedError) as refused:
+                self.command_run(folder=folder)
+            self.assertEqual(refused.exception.data['reason'], reason)
+        self.assertEqual((self.engine.list_tasks({})['tasks'], self.calls), ([], []))
+        # Confirmed, the home folder starts.
+        task = self.command_run([piece('Hello.'), done()], folder=self.home,
+                                grants=[{'path': self.home, 'homeConfirmed': True}])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
 
 
 class PromptTests(unittest.TestCase):

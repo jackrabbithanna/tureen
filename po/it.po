@@ -10846,3 +10846,75 @@ msgstr "Esaminare di nuovo?"
 #: src/widgets/agent_folders.py
 msgid "A run working in this folder goes on; what it then does there is asked about every time."
 msgstr "Un’esecuzione che lavora in questa cartella continua; ciò che vi fa dopo viene chiesto ogni volta."
+
+#: src/cli/folders.py
+msgid "--allow-folder needs --folder: the folder the run works in comes first."
+msgstr "--allow-folder richiede --folder: la cartella in cui lavora l’esecuzione viene prima."
+
+#: src/cli/folders.py
+msgid "A folder is a path that is not empty."
+msgstr "Una cartella è un percorso non vuoto."
+
+#: src/cli/folders.py
+msgid "Grant it in Tureen’s window, under Folders in Preferences."
+msgstr "Concedila nella finestra di Tureen, in Cartelle nelle Preferenze."
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder."
+msgstr "{path} non è una cartella concessa."
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder, and there is no terminal here to ask whether to grant it for this run."
+msgstr "{path} non è una cartella concessa, e qui non c’è un terminale per chiedere se concederla per questa esecuzione."
+
+#: src/cli/folders.py
+msgid "Or run the command on a terminal, where it is asked."
+msgstr "Oppure esegui il comando in un terminale, dove viene chiesto."
+
+#: src/cli/folders.py
+msgid "Grant this folder for this run only?"
+msgstr "Concedere questa cartella solo per questa esecuzione?"
+
+#: src/cli/folders.py
+msgid "It is not added to the granted folders: once the run has ended, it is granted no longer."
+msgstr "Non viene aggiunta alle cartelle concesse: finita l’esecuzione, non è più concessa."
+
+#: src/cli/folders.py
+msgid "Stopped before anything was sent."
+msgstr "Interrotto prima che venisse inviato qualcosa."
+
+#: src/cli/folders.py
+msgid "Nothing was granted, so the run was not started."
+msgstr "Non è stato concesso nulla, quindi l’esecuzione non è stata avviata."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Note: {0}"
+msgstr "Nota: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Step: {0}"
+msgstr "Passo: {0}"
+
+#: src/cli/run.py
+msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Lavora in questa cartella, con gli strumenti per file e comandi: l’esecuzione è di un Nuovo agente. Per una cartella che nessuna concessione comprende viene chiesto nel terminale, solo per questa esecuzione"
+
+#: src/cli/run.py
+msgid "A further folder the run may use; may be given more than once. Needs --folder"
+msgstr "Un’altra cartella che l’esecuzione può usare; può essere data più volte. Richiede --folder"
+
+#: src/cli/tools.py
+msgid "The folder the call works in, one a grant holds: where a command runs, and what a relative path is taken against. A typed shell call needs it"
+msgstr "La cartella in cui lavora la chiamata, una che una concessione comprende: dove viene eseguito un comando e rispetto a cosa si prende un percorso relativo. Una chiamata shell digitata la richiede"
+
+#: src/cli/tools.py
+msgid "A further granted folder the call may use; may be given more than once. Needs --folder"
+msgstr "Un’altra cartella concessa che la chiamata può usare; può essere data più volte. Richiede --folder"
+
+#: src/cli/tools.py
+msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
+msgstr "Una chiamata shell digitata richiede --folder: la cartella in cui viene eseguito il suo comando, una che una concessione comprende."

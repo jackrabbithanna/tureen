@@ -36,13 +36,17 @@ from `agent.hide_home` as a New Agent's runs get it (profile `agent`).
 
 **The notice** (WP-183): every listener of `listen_changes` is told `notifications/folders/list_changed` (`{}`: no
 path) once for each folder granted, changed, looked at again or forgotten here, and whenever a check after a command
-keeps what it found with a folder (`agent_folders.hold_git`, through the store's `git_held_changed`)."""
+keeps what it found with a folder (`agent_folders.hold_git`, through the store's `git_held_changed`).
+
+**A folder granted for one run alone** (WP-184, `tureen run --folder` answered yes on a terminal): the run's request
+carries it (`runGrants`), checked here as the run starts as `folders/add` checks a folder (`_run_grants`), and nothing
+is written: it is not in the list, and lasts while the run does."""
 import logging
 import os
 from gettext import gettext as _
 from typing import Any, Optional
 
-from ..agent_folders import SECRET, UNFIT, FolderNotFound, FolderRefused, check, secret_names
+from ..agent_folders import SECRET, UNFIT, FolderNotFound, FolderRefused, check, check_path, secret_names
 from ..credentials import CredentialError
 from ..settings_registry import HIDE_HOME
 from ..tools import contain
@@ -162,6 +166,24 @@ class FolderCalls(own.Part):
             log.info('The folder %s was granted with no repositories recorded: %s', row['path'], exc)
         self._folders_changed()
         return self._out(self._folder_record(row))
+
+    def _run_grants(self, record: dict) -> None:
+        """Check a command's run's `runGrants` (WP-184) as it starts, before anything is kept: each a folder the
+        person at its terminal granted for this run alone, refused as `folders/add` refuses a folder
+        (`agent_folders.check_path`, its path as the person was shown it: one that resolves elsewhere now is
+        `moved`; the home folder without `homeConfirmed`), and one of the run's own folders (`folder`,
+        `allowedFolders`). FolderRefusedError, in words; invalid for a folder the run does not name. Nothing is
+        written: the grant is the run's record's alone (`tools.paths.with_run_grants`)."""
+        store = self.folder_store
+        named = {record.get('folder'), *(record.get('allowedFolders') or ())}
+        for number, entry in enumerate(record['runGrants']):
+            path = entry['path']
+            if store is None or path not in named:
+                raise invalid(f'runGrants: {path} is not a folder of this run', ('metadata', rec.EXT, 'runGrants', number))
+            try:
+                check_path(path, entry.get('homeConfirmed') is True, store.environ, store.data, shown=path)
+            except FolderRefused as exc:
+                raise _refused(exc) from None
 
     def _folder_record(self, row: dict) -> dict:
         """A folder's record, with what the window's page shows of it beside its row (see the module)."""

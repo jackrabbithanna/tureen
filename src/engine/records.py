@@ -596,6 +596,13 @@ def _is_yes(value):
     return isinstance(value, list) and all(item in SKIPPABLE for item in value) and len(set(value)) == len(value)
 
 
+def _is_run_grants(value) -> bool:
+    """`runGrants`: one or more `{path, homeConfirmed?}`, each path text."""
+    return isinstance(value, list) and bool(value) and all(
+        isinstance(item, dict) and set(item) <= {'path', 'homeConfirmed'} and _is_text(item.get('path'))
+        and isinstance(item.get('homeConfirmed', False), bool) for item in value)
+
+
 _object = SCALARS['object']
 # The most a chat's, a comparison's or a conversation's `editor` takes, as UTF-8 JSON.
 EDITOR_BYTES = 64 * 1024
@@ -618,8 +625,8 @@ COMMON: dict = {
 # What the daemon writes into a request record, and a client may not send.
 DAEMON_FIELDS = ('settings', 'profile', 'typed')
 # What only a client of kind `command` may send (the `cli` profile, `names.CLIENT_KINDS`); from any other the
-# request is refused (`engine`).
-COMMAND_FIELDS = ('canAnswer', 'askWindow', 'yes', 'keep')
+# request is refused (`engine`). An agent's `runGrants` among them (WP-184).
+COMMAND_FIELDS = ('canAnswer', 'askWindow', 'yes', 'keep', 'runGrants')
 # What only a run of the `mcp` profile may carry: the daemon's own MCP server, in process, alone starts one (`engine`).
 MCP_FIELDS = ('askClient',)
 # A model's reply as a chat asks for it. `keepAlive` is how long the host keeps the model loaded after (seconds,
@@ -664,9 +671,12 @@ KINDS: dict = {
     # working folder and `allowedFolders` its further folders, each a full path (one that is not is not used), filled
     # from the session as the tools are; what they let the run reach is the granted folders' (`tools.paths`).
     # `environment` is taken and unused: a command's environment is fixed by the daemon and the folder's own values,
-    # never a request's (step 7).
+    # never a request's (step 7). `runGrants`, a command's alone (WP-184): the run's folders the person at its terminal
+    # granted for this run only, each `{path}` resolved, with `homeConfirmed` where the second question was answered;
+    # checked as `folders/add` checks a folder as the run starts (`engine.folders.FolderCalls.run_grants`), kept in
+    # the run's record and never in the store (`tools.paths.with_run_grants`).
     'agent': ({'target': _is_target, 'system': CHAT['system'], 'thinking': CHAT['thinking'], 'tools': _strings,
-               'preset': _is_text, 'folder': _is_text, 'allowedFolders': _strings,
+               'preset': _is_text, 'folder': _is_text, 'allowedFolders': _strings, 'runGrants': _is_run_grants,
                'environment': lambda v: isinstance(v, dict) and all(isinstance(i, str) for i in v.values())}, ()),
     # A recipe's run (`agent.player`): a stored recipe by its `recipeId` or its `recipeName`, or a `document` carried
     # whole, exactly one of the three, and its variables' `values` (a file variable's, `attachment#k`: the k-th file

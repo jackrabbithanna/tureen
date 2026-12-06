@@ -54,6 +54,17 @@ choices said (`form`), and the line read as the field's kind says; what does not
 times at most, and the form as filled in is checked against the server's schema before it is sent. A field not
 required is left out with Enter alone. The answer is `{action, content}`.
 
+**An OS tool's question** (step 7, WP-184: a file's change, a command, a git operation) is put as the window's card
+puts it (`os_lines`), the call's arguments not shown: the daemon's words without the sentences after them, which
+follow a line each by their kind (`notes_of`; a warning, and what is sent to which model, after `WARN`, so that it
+stands out without colour); the file or the folder; a change's warnings, counts and diff, cut to what fits the
+terminal's height with the rest of the question (and to the engine's own bound), how many more lines are not shown
+said above it; for a file too large to diff, or an edit that would fail, the call's own text, bounded, and for a
+file that may hold secrets neither; a command whole, its time limit, and the prefix a rule made in the window would
+cover; a git operation and its fields. What the run sent is shown with each control character and direction mark as
+its code point (`output.visible`), a path or a folder on one line (`visible_line`). A diff is coloured only where
+the terminal takes colour and `NO_COLOR` is not set (`Terminal.colour`), its `+` and `-` kept either way.
+
 **Several questions in one stretch** (two calls of one reply) are asked in turn and answered in one message, as the
 window answers. An answer of **a** on the first does not answer the second: the daemon's "for this run" covers later
 calls, and a question already open is asked too.
@@ -70,11 +81,13 @@ import json
 import locale
 import os
 import select
+import shlex
 import termios
 import threading
 import time
 from datetime import datetime
 from gettext import gettext as _
+from gettext import ngettext
 from typing import Optional
 
 from ..engine import events as ev
@@ -82,7 +95,7 @@ from ..engine import names
 from ..rule_words import risk_words
 from ..tools import questions
 from . import form, statuses
-from .output import INDENT, MARK, PROGRAM, clean, width_of, wrap
+from .output import INDENT, MARK, PROGRAM, clean, visible, visible_line, width_of, wrap
 
 # The process's own controlling terminal. A test names a pseudo-terminal of its own.
 DEVICE = '/dev/tty'
@@ -115,6 +128,21 @@ _LINE_FLAGS = termios.ICANON | termios.ECHO | termios.ECHOE | termios.ECHOK | te
 _OVER, _GONE, _PART = object(), object(), object()
 # Where this process is on a terminal (`foreground`).
 FRONT, BACK, GONE = 'front', 'back', 'gone'
+# An OS tool's question (step 7, WP-184): what leads a warning's line, so that it stands out without colour; what
+# leads a line of a diff, a command or an edit's text, as a broken line goes on (`MORE`); the kinds of a note shown
+# plainly (`tools.types.NOTE_KINDS`: `where`, `info`; every other kind is a warning); the most of an edit's own text
+# shown, as the engine bounds a diff (`tools.os_write.DIFF_LINES`, `DIFF_BYTES`); the fewest rows a diff is given
+# however short the terminal, and a terminal's height when it does not say.
+WARN = '! '
+BODY = MORE
+PLAIN_NOTES = ('where', 'info')
+SHOWN_LINES, SHOWN_BYTES = 120, 8 * 1024
+FEWEST_ROWS = 6
+HEIGHT = 24
+# A diff's colours, where the terminal takes colour (`Terminal.colour`): its headings, a range, a line added, one
+# removed; and the end of a colour. The `+` and `-` are kept whatever the colour.
+HEADING_COLOUR, RANGE_COLOUR, ADDED_COLOUR, REMOVED_COLOUR, NO_COLOUR = (
+    '\x1b[1m', '\x1b[36m', '\x1b[32m', '\x1b[31m', '\x1b[0m')
 
 
 def foreground(fd: int) -> str:
@@ -367,10 +395,241 @@ def fitted(lead: str, text: str, width: int) -> list:
     return [lead + rows[0]] + [MORE + row for row in rows[1:]]
 
 
-def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int = 1, width: int = WIDTH) -> list:
+def notes_of(interrupt) -> tuple:
+    """(the question's own words, the sentences after them as [{kind, text}]): the executor puts each sentence after
+    its question in `notes` as well, with its kind; a message that does not end with them is the question whole, with
+    none (the window's `approval_card.notes_of`)."""
+    given = interrupt.get('message')
+    message = given if isinstance(given, str) else ''
+    notes = [note for note in _facts(interrupt).get('notes') or ()
+             if isinstance(note, dict) and isinstance(note.get('text'), str) and note['text']]
+    tail = ' ' + ' '.join(note['text'] for note in notes)
+    if not notes or not message.endswith(tail):
+        return message, []
+    return message[:-len(tail)], notes
+
+
+def _is_os(facts: dict) -> bool:
+    """Whether a question is an OS tool's that shows its change, its command or its git operation, in place of
+    the call's arguments."""
+    return (isinstance(facts.get('change'), dict) or isinstance(facts.get('command'), str)
+            or isinstance(facts.get('git'), dict))
+
+
+def counts_words(added: int, removed: int) -> str:
+    """How many lines a change adds and removes, in words (the window's)."""
+    return _('{added}, {removed}').format(
+        added=ngettext('{0} line added', '{0} lines added', added).format(added),
+        removed=ngettext('{0} line removed', '{0} lines removed', removed).format(removed))
+
+
+def more_words(more: int) -> str:
+    return ngettext('{0} more line is not shown.', '{0} more lines are not shown.', more).format(more)
+
+
+def bounded(text: str) -> tuple:
+    """(the lines of `text` within `SHOWN_LINES` and `SHOWN_BYTES`, how many more there are)."""
+    lines = text.split('\n')
+    shown: list = []
+    size = 0
+    for line in lines[:SHOWN_LINES]:
+        cost = len(line.encode('utf-8')) + 1
+        if shown and size + cost > SHOWN_BYTES:
+            break
+        shown.append(line)
+        size += cost
+    return shown, len(lines) - len(shown)
+
+
+def _colour_of(line: str, index: int) -> str:
+    """A diff line's colour, as the window tells its kinds (`json_view.diff_kind`): the first two lines are its
+    headings, a line starting `@@` a range's, then `+` added and `-` removed; '' for context."""
+    if index < 2 and line.startswith(('---', '+++')):
+        return HEADING_COLOUR
+    if line.startswith('@@'):
+        return RANGE_COLOUR
+    if line.startswith('+'):
+        return ADDED_COLOUR
+    if line.startswith('-'):
+        return REMOVED_COLOUR
+    return ''
+
+
+def cells(text: str, width: int) -> list:
+    """`text` in rows of at most `width` cells (`NARROWEST` less the body's lead at least), broken where a row is
+    full, every space kept: a diff's, a command's or an edit's line, whose spaces mean something."""
+    width = max(NARROWEST - width_of(BODY), width)
+    rows, row, used = [], '', 0
+    for character in text:
+        step = width_of(character)
+        if used + step > width and row:
+            rows.append(row)
+            row, used = '', 0
+        row, used = row + character, used + step
+    return [*rows, row] if row or not rows else rows
+
+
+class _Block:
+    """Lines from a run (a diff, a command, an edit's text) fitted under `BODY`, each line `visible`; at most `room`
+    rows (None: no bound), and how many lines were left out; coloured as a diff when `colour`."""
+
+    def __init__(self, lines: list, width: int, room: Optional[int], diff: bool = False, colour: bool = False):
+        self.rows: list = []
+        self.shown = 0
+        for index, line in enumerate(lines):
+            rows = [BODY + row for row in cells(visible(line).replace('\t', '    '), width - width_of(BODY))]
+            if room is not None and self.shown and len(self.rows) + len(rows) > room:
+                break
+            paint = _colour_of(line, index) if diff and colour else ''
+            self.rows += [BODY + paint + row[len(BODY):] + NO_COLOUR if paint else row for row in rows]
+            self.shown += 1
+
+
+def os_lines(facts: dict, call: Optional[dict], width: int = WIDTH, room: Optional[int] = None,
+             colour: bool = False) -> tuple:
+    """What an OS tool's question shows beyond the daemon's words, as the window's card shows it: (the lines before
+    the long part, the long part's lines, the lines after it), each fitted to `width`. The file or the folder and a
+    command's time limit; a change's warnings, whether it is new, its counts, then its diff, `room` rows at most (and
+    the engine's bound), how many more lines are not shown said above it; where its diff is hidden for size or the
+    edit would fail, the call's own text, bounded, for a file that may hold secrets neither; a command whole, with its
+    line count when it has more than one, and the prefix a rule would cover; a git operation and its fields. Warnings
+    start with `WARN`. What came from the run is `visible`: a path on one line, every mark and control as its code
+    point."""
+    head: list = []
+    tail: list = []
+
+    def item(lead, text):
+        head.extend(fitted(lead, text, width))
+
+    if isinstance(facts.get('path'), str) and facts['path']:
+        item(INDENT, (_('Folder: {0}') if isinstance(facts.get('command'), str) or isinstance(facts.get('git'), dict)
+                      else _('File: {0}')).format(visible_line(facts['path'])))
+    seconds = facts.get('seconds')
+    if isinstance(facts.get('command'), str) and isinstance(seconds, (int, float)) and not isinstance(seconds, bool):
+        whole = int(seconds) if float(seconds).is_integer() else seconds
+        item(INDENT, ngettext('Time limit: {0} second', 'Time limit: {0} seconds', int(seconds)).format(whole))
+    body: list = []
+    change = facts.get('change')
+    if isinstance(change, dict):
+        if facts.get('outside'):
+            item(WARN, _('It is outside the folders this run may use.'))
+        if facts.get('protected'):
+            item(WARN, _('It is in a protected place: a .git folder or one of Tureen’s own folders.'))
+        if isinstance(change.get('failed'), str):
+            item(WARN, _('The edit would fail: {0}').format(visible_line(change['failed'])))
+            body = _edit_texts(facts, call, width, room, item)
+        else:
+            if change.get('created'):
+                item(INDENT, _('A new file.'))
+            if 'binary' in (change.get('warnings') or ()):
+                item(WARN, _('What the file holds now is not text: it would be replaced whole.'))
+            added, removed = change.get('added'), change.get('removed')
+            if isinstance(added, int) and isinstance(removed, int):
+                item(INDENT, counts_words(added, removed))
+            hidden = change.get('hidden')
+            diff = change.get('diff') if isinstance(change.get('diff'), str) else ''
+            if hidden == 'secret':
+                item(INDENT, _('No line of it is shown: its name matches a pattern of files that hold secrets.'))
+                item(INDENT, _('Nor is what the call asks shown: its old text quotes the file, and its new text '
+                               'would be written to it.'))
+            elif hidden == 'tooLarge':
+                item(WARN, _('The file is too large to show the change line by line: what the call asks is shown '
+                             'instead.'))
+                body = _edit_texts(facts, call, width, room, item)
+            elif diff:
+                lines = diff.split('\n')
+                block = _Block(lines, width, room, diff=True, colour=colour)
+                given = change.get('lines')
+                more = (given if isinstance(given, int) else len(lines)) - block.shown
+                if more > 0:
+                    item(WARN, more_words(more))
+                body = block.rows
+    elif isinstance(facts.get('command'), str):
+        command = facts['command']
+        count = len(visible(command).rstrip('\n').split('\n'))
+        item(INDENT, _('Command'))
+        if count > 1:
+            item(WARN, ngettext('{0} line', '{0} lines', count).format(count))
+        body = _Block(command.rstrip('\n').split('\n'), width, None).rows
+        prefix = facts.get('prefix')
+        if isinstance(prefix, list) and prefix and all(isinstance(word, str) for word in prefix):
+            tail.extend(fitted(INDENT, _('A rule would cover every command that starts with:'), width))
+            tail.extend(fitted(BODY, visible_line(shlex.join(prefix)), width))
+    elif isinstance(facts.get('git'), dict):
+        git = facts['git']
+        if isinstance(git.get('operation'), str):
+            item(INDENT, _('Operation: git {0}').format(visible_line(git['operation'])))
+        named = [visible_line(path) for path in git.get('paths') or () if isinstance(path, str)]
+        if named:
+            item(INDENT, _('Paths: {0}').format(', '.join(named)))
+        if isinstance(git.get('name'), str):
+            item(INDENT, (_('New branch: {0}') if git.get('create') else _('Branch: {0}')).format(
+                visible_line(git['name'])))
+        if isinstance(git.get('action'), str):
+            item(INDENT, _('Stash: {0}').format(visible_line(git['action'])))
+        if git.get('staged'):
+            item(INDENT, _('Only what is staged changes: the files themselves are left as they are.'))
+        if isinstance(git.get('message'), str):
+            item(INDENT, _('Message'))
+            body = _Block(git['message'].split('\n'), width, room).rows
+    return head, body, tail
+
+
+def _arguments_of(call: Optional[dict]) -> dict:
+    given = (call or {}).get('arguments')
+    if isinstance(given, dict):
+        return given
+    try:
+        found = json.loads(given) if isinstance(given, str) and given else {}
+    except (ValueError, RecursionError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def _edit_texts(facts: dict, call: Optional[dict], width: int, room: Optional[int], item) -> list:
+    """Where a change has no diff to show (the file is large, or the edit would fail), what the call itself asks:
+    an edit's old and new text, a write's size and content; each bounded (`bounded`, and `room` rows shared), how many
+    more lines there are said above it. Its rows; the lines before them through `item`."""
+    arguments = _arguments_of(call)
+    tool = facts.get('tool')
+    if tool == 'edit' and isinstance(arguments.get('old_text'), str) and isinstance(arguments.get('new_text'), str):
+        parts = [(_('Text to Replace'), arguments['old_text']), (_('Replacement'), arguments['new_text'])]
+    elif tool == 'write' and isinstance(arguments.get('content'), str):
+        size = len(arguments['content'].encode('utf-8'))
+        item(INDENT, ngettext('The new content is {0} byte.', 'The new content is {0} bytes.', size).format(size))
+        parts = [(_('New Content'), arguments['content'])]
+    else:
+        return []
+    share = max(FEWEST_ROWS // 2, room // len(parts)) if room is not None else None
+    rows: list = []
+    for heading, text in parts:
+        lines, more = bounded(text)
+        block = _Block(lines, width, share)
+        rows += fitted(INDENT, heading, width)
+        more += len(lines) - block.shown
+        if more > 0:
+            rows += fitted(WARN, more_words(more), width)
+        rows += block.rows
+    return rows
+
+
+def note_lines(notes: list, width: int = WIDTH) -> list:
+    """The sentences after a question (`notes_of`), a line each: where it would run and plain facts after `INDENT`,
+    every other kind (a warning; what is sent to which model) after `WARN`; each `visible` on one line."""
+    return [line for note in notes
+            for line in fitted(INDENT if note.get('kind') in PLAIN_NOTES else WARN, visible_line(note['text']), width)]
+
+
+def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int = 1, width: int = WIDTH,
+                   height: Optional[int] = None, colour: bool = False) -> list:
     """The lines that put `interrupt` (with `call`, the call it asks about, `{name, arguments}`) to a person, ending
-    with the keys offered, fitted to `width` cells (`fitted`); what came from outside cleaned, on one line, and cut."""
+    with the keys offered, fitted to `width` cells (`fitted`); what came from outside cleaned, on one line, and cut.
+    An OS tool's question shows its change, its command or its git operation (`os_lines`) and its notes in place of
+    the arguments, its long part cut to fit `height` rows with the rest of the question and the prompt (None: the
+    engine's bound alone), a diff coloured when `colour`."""
     facts = _facts(interrupt)
+    if interrupt.get('reason') != ev.LIMIT and _is_os(facts):
+        return _os_question(interrupt, call, number, total, width, height, colour)
     message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
     lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
     items = [(f'{PROGRAM}: ', lead)]
@@ -399,6 +658,31 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
     for key, _option, words in choices(interrupt):
         items.append((INDENT, f'{key} = {words}'))
     return [line for lead_text, text in items for line in fitted(lead_text, text, width)]
+
+
+def _os_question(interrupt, call: Optional[dict], number: int, total: int, width: int, height: Optional[int],
+                 colour: bool) -> list:
+    """`question_lines` for an OS tool's question (see there)."""
+    facts = _facts(interrupt)
+    words, notes = notes_of(interrupt)
+    message = one_line(words, MESSAGE_WIDTH)
+    lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
+    first = fitted(f'{PROGRAM}: ', lead, width)
+    tool = facts.get('tool') or (call or {}).get('name')
+    if tool:
+        first += fitted(INDENT, _('Tool: {0}').format(one_line(tool)), width)
+    if facts.get('risk'):
+        first += fitted(INDENT, _('Class: {0}').format(class_words(facts['risk'])), width)
+    if facts.get('alwaysAsk'):
+        first += fitted(INDENT, _('Asked about every time: it can be allowed for this call only.'), width)
+    keys = [line for key, _option, said in choices(interrupt) for line in fitted(INDENT, f'{key} = {said}', width)]
+    after = note_lines(notes, width)
+    head, _body, tail = os_lines(facts, call, width, None, colour)
+    room = None
+    if height is not None:  # the prompt's own line, the line that says how many more, and one to spare
+        room = max(FEWEST_ROWS, height - len(first) - len(head) - len(tail) - len(after) - len(keys) - 3)
+    head, body, tail = os_lines(facts, call, width, room, colour)
+    return [*first, *head, *body, *tail, *after, *keys]
 
 
 def form_lines(interrupt, number: int = 1, total: int = 1, width: int = WIDTH) -> list:
@@ -524,6 +808,19 @@ class Terminal:
         except (OSError, ValueError):
             return WIDTH
 
+    def height(self) -> int:
+        """The terminal's height in rows, as it says (TIOCGWINSZ); `HEIGHT` when it does not."""
+        try:
+            return os.get_terminal_size(self.fd).lines or HEIGHT
+        except (OSError, ValueError):
+            return HEIGHT
+
+    @staticmethod
+    def colour() -> bool:
+        """Whether a diff is coloured: the terminal is not `dumb` (`TERM`) and `NO_COLOR` is not set
+        (no-color.org)."""
+        return not os.environ.get('NO_COLOR') and os.environ.get('TERM', '') not in ('', 'dumb')
+
     def _write(self, text: str):
         data = text.encode(self.encoding, 'backslashreplace')
         try:
@@ -626,7 +923,8 @@ class Terminal:
         say_no = next((option for _key, option, _words in offered if option in SAYS_NO), None)
         if self._in_front(asked) is not FRONT:
             return None
-        lines = question_lines(interrupt, asked.calls.get(interrupt.get('toolCallId')), number, total, self.width())
+        lines = question_lines(interrupt, asked.calls.get(interrupt.get('toolCallId')), number, total, self.width(),
+                               self.height(), self.colour())
         if not offered:
             self._write('\n'.join(lines) + '\n')
             self._say(_('This question cannot be answered on a terminal, so it is answered no.'))

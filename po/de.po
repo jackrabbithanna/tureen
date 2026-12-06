@@ -10883,3 +10883,75 @@ msgstr "Erneut ansehen?"
 #: src/widgets/agent_folders.py
 msgid "A run working in this folder goes on; what it then does there is asked about every time."
 msgstr "Ein Lauf, der in diesem Ordner arbeitet, geht weiter; was er dort danach tut, wird jedes Mal erfragt."
+
+#: src/cli/folders.py
+msgid "--allow-folder needs --folder: the folder the run works in comes first."
+msgstr "--allow-folder braucht --folder: Der Ordner, in dem der Lauf arbeitet, kommt zuerst."
+
+#: src/cli/folders.py
+msgid "A folder is a path that is not empty."
+msgstr "Ein Ordner ist ein Pfad, der nicht leer ist."
+
+#: src/cli/folders.py
+msgid "Grant it in Tureen’s window, under Folders in Preferences."
+msgstr "Geben Sie ihn im Fenster von Tureen frei, unter Ordner in den Einstellungen."
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder."
+msgstr "{path} ist kein freigegebener Ordner."
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder, and there is no terminal here to ask whether to grant it for this run."
+msgstr "{path} ist kein freigegebener Ordner, und hier gibt es kein Terminal, um zu fragen, ob er für diesen Lauf freigegeben werden soll."
+
+#: src/cli/folders.py
+msgid "Or run the command on a terminal, where it is asked."
+msgstr "Oder führen Sie den Befehl in einem Terminal aus, wo danach gefragt wird."
+
+#: src/cli/folders.py
+msgid "Grant this folder for this run only?"
+msgstr "Diesen Ordner nur für diesen Lauf freigeben?"
+
+#: src/cli/folders.py
+msgid "It is not added to the granted folders: once the run has ended, it is granted no longer."
+msgstr "Er wird nicht zu den freigegebenen Ordnern hinzugefügt: Sobald der Lauf endet, ist er nicht mehr freigegeben."
+
+#: src/cli/folders.py
+msgid "Stopped before anything was sent."
+msgstr "Angehalten, bevor etwas gesendet wurde."
+
+#: src/cli/folders.py
+msgid "Nothing was granted, so the run was not started."
+msgstr "Es wurde nichts freigegeben, daher wurde der Lauf nicht gestartet."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Note: {0}"
+msgstr "Hinweis: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Step: {0}"
+msgstr "Schritt: {0}"
+
+#: src/cli/run.py
+msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "In diesem Ordner arbeiten, mit den Werkzeugen für Dateien und Befehle: Der Lauf gehört einem neuen Agenten. Nach einem Ordner, den keine Freigabe umfasst, wird im Terminal gefragt, nur für diesen Lauf"
+
+#: src/cli/run.py
+msgid "A further folder the run may use; may be given more than once. Needs --folder"
+msgstr "Ein weiterer Ordner, den der Lauf nutzen darf; kann mehrmals angegeben werden. Braucht --folder"
+
+#: src/cli/tools.py
+msgid "The folder the call works in, one a grant holds: where a command runs, and what a relative path is taken against. A typed shell call needs it"
+msgstr "Der Ordner, in dem der Aufruf arbeitet, einer, den eine Freigabe umfasst: wo ein Befehl läuft und wogegen ein relativer Pfad genommen wird. Ein getippter shell-Aufruf braucht ihn"
+
+#: src/cli/tools.py
+msgid "A further granted folder the call may use; may be given more than once. Needs --folder"
+msgstr "Ein weiterer freigegebener Ordner, den der Aufruf nutzen darf; kann mehrmals angegeben werden. Braucht --folder"
+
+#: src/cli/tools.py
+msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
+msgstr "Ein getippter shell-Aufruf braucht --folder: den Ordner, in dem sein Befehl läuft, einen, den eine Freigabe umfasst."

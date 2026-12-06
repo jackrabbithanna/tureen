@@ -15,7 +15,8 @@ and a write is refused.
 
 **A run's folders** (`run_folders`): its working folder and further allowed folders, each with the trust level of the
 granted folder that holds it, and every granted folder inside one of them with its own. A run's folder that no
-granted folder holds is not inside; with no working folder, nothing is.
+granted folder holds is not inside; with no working folder, nothing is. A command's run may carry folders granted
+for it alone (`with_run_grants`, WP-184): each at `ask`, kept with the run and never in the store.
 
 **Opening what was checked** (`open_checked`, `open_parent`): a resolved path holds no link, so a tool opens it one
 part at a time from `/`, each with `O_NOFOLLOW`: a part that became a link since the check, or a folder that became
@@ -180,6 +181,23 @@ def run_folders(working: Optional[str], allowed: Iterable[str], grants: Iterable
             if within(grant.path, folder):
                 granted.setdefault(grant.path, grant)
     return Folders(working, tuple(granted.values()), tuple(own))
+
+
+# The trust level of a folder granted for one run alone (WP-184), as the window grants a folder.
+RUN_TRUST = 'ask'
+
+
+def with_run_grants(grants: Iterable[Grant], given) -> list:
+    """`grants`, and for each folder a command's run was granted for itself alone (the request's `runGrants`, each
+    `{path}`, resolved and checked as the run started) that none of `grants` holds, a `Grant` at `RUN_TRUST` with no
+    folder id and the network off. Such a grant is kept nowhere but in the run's record, and lasts while the run does;
+    one that a granted folder holds now takes that folder's trust."""
+    made = list(grants)
+    for entry in given or ():
+        path = entry.get('path') if isinstance(entry, dict) else None
+        if isinstance(path, str) and os.path.isabs(path) and not any(within(path, grant.path) for grant in made):
+            made.append(Grant(path, RUN_TRUST))
+    return made
 
 
 def open_parent(path: str, make: bool = False) -> tuple:

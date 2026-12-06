@@ -2234,10 +2234,12 @@ class Executor:
 
     def _folders(self, context) -> paths.Folders:
         """The run's folders: its request's working folder and further folders, with the granted folders' trust
-        levels (`paths.run_folders`); with no store of folders, none granted."""
+        levels (`paths.run_folders`), and those granted for the run alone (`runGrants`); with no store of folders,
+        none but those."""
         store = self.folders
-        return paths.run_folders(context.request.get('folder'), context.request.get('allowedFolders') or (),
-                                 store.grants() if store is not None else (), store.own() if store is not None else ())
+        grants = paths.with_run_grants(store.grants() if store is not None else (), context.request.get('runGrants'))
+        return paths.run_folders(context.request.get('folder'), context.request.get('allowedFolders') or (), grants,
+                                 store.own() if store is not None else ())
 
 
 __all__ = ['ANSWERED_BY_CLIENT', 'ANSWERED_BY_REQUEST', 'ANSWERED_BY_WINDOW', 'APPROVERS', 'CLIENT_OPTIONS', 'Executor',

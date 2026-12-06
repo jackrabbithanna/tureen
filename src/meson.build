@@ -261,6 +261,7 @@ tureen_cli_sources = [
   'cli/complete.py',
   'cli/decide.py',
   'cli/files.py',
+  'cli/folders.py',
   'cli/form.py',
   'cli/history.py',
   'cli/hosts.py',
