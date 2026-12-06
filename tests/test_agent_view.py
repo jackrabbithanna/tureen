@@ -4,6 +4,8 @@ engine holds asserted. The loop itself is tested in test_agent_loop.py. Needs a 
 from gettext import gettext as _
 import base64
 import json
+import os
+import tempfile
 import threading
 import unittest
 import uuid
@@ -1917,6 +1919,100 @@ class DecideResultTests(unittest.TestCase):
         broken = dict(fields, arguments='not json')
         self.assertIn('test answered 2 questions.', ''.join(label.get_text() for label in find(decide_result(broken),
                                                                                                  Gtk.Label)))
+
+
+def menu_items(model):
+    """Each (label, action) of a menu model, its sections' included, in order."""
+    found = []
+    for index in range(model.get_n_items()):
+        label = model.get_item_attribute_value(index, 'label', None)
+        action = model.get_item_attribute_value(index, 'action', None)
+        if label is not None and action is not None:
+            found.append((label.get_string(), action.get_string()))
+        section = model.get_item_link(index, 'section')
+        if section is not None:
+            found += menu_items(section)
+    return found
+
+
+class NewAgentTests(AgentCase):
+    """The New Agent's tab (WP-180): its entry in the main menu, its tools, and the folder's place: the granted
+    folders listed, none chosen keeping Run off with a line that says why, and the folder chosen sent with the run.
+    The folders are made under a temporary folder and granted in the store; no command runs."""
+
+    def setUp(self):
+        super().setUp()
+        temp = tempfile.TemporaryDirectory(prefix='tureen-agent-view-')
+        self.addCleanup(temp.cleanup)
+        self.root = os.path.realpath(temp.name)
+        self.home, self.work = (os.path.join(self.root, name) for name in ('home', 'work'))
+        for folder in (self.home, self.work):
+            os.makedirs(folder)
+        self.storage.db.folders.environ = {'HOME': self.home}
+
+    def new_agent(self, window):
+        return self.opened(window.new_agent_tab())
+
+    def test_new_agent_is_in_the_main_menu_and_opens_a_tab_with_the_os_tools(self):
+        window, _first = self.window()
+        button, = [button for button in find(window, Gtk.MenuButton) if button.get_primary()]
+        items = menu_items(button.get_menu_model())
+        self.assertEqual(items[items.index((_('New Conductor'), 'win.new_conductor')) + 1],
+                         (_('New Agent'), 'win.new_agent'))
+        window.activate_action('win.new_agent', None)
+        pump_until(lambda: len(window.sections['agents'].tabs()) == 1, timeout=WAIT)
+        tab = self.opened(window.sections['agents'].tabs()[0])
+        self.assertEqual((tab.mode, tab.preset, tab.title), ('agent', presets.AGENT, _('New Agent')))
+        self.assertEqual(window.section_stack.get_visible_child_name(), 'agents')
+        # Its switches show the OS tools, which Tureen's own list does not hold; a Conductor's neither.
+        pump_until(lambda: {'read', 'edit', 'git'} <= set(tab.switches.switches) and tab.folder_row.get_visible(),
+                   timeout=WAIT)
+        self.assertNotIn('read', [tool['name'] for tool in self.context.directory.tools])
+        conductor = self.conductor(window)
+        pump_until(lambda: conductor.switches.switches and not conductor.tools_unread(), timeout=WAIT)
+        self.assertFalse({'read', 'edit', 'git'} & set(conductor.switches.switches))
+        self.assertFalse(conductor.folder_row.get_visible())
+        from src.main import NEW_TAB_ACTIONS
+        self.assertIn('new_agent', NEW_TAB_ACTIONS)
+
+    def test_with_no_folder_granted_run_is_off_and_says_why(self):
+        window, _first = self.window()
+        tab = self.new_agent(window)
+        tab.chat_input.entry.restore_draft('Tidy the notes.')
+        tab.draft.changed()
+        words = _('No folder is granted to the agent yet, so a New Agent run cannot start.')
+        pump_until(lambda: tab.folder_note.get_mapped() and tab.folder_note.get_text() == words, timeout=WAIT)
+        self.assertEqual(strings(tab.folder_choice), [_('No folder chosen')])
+        self.assertFalse(tab.folder_choice.get_sensitive())
+        self.assertFalse(tab.run_button.get_sensitive())
+
+    def test_a_granted_folder_is_chosen_from_the_list_and_sent_with_the_run(self):
+        self.storage.db.folders.add(self.work, trust='ask')
+        window, _first = self.window()
+        tab = self.new_agent(window)
+        tab.chat_input.entry.restore_draft('Tidy the notes.')
+        tab.draft.changed()
+        choose = _('Choose a working folder: a New Agent run works in one of the granted folders.')
+        pump_until(lambda: strings(tab.folder_choice) == [_('No folder chosen'), self.work]
+                   and tab.folder_note.get_mapped() and tab.folder_note.get_text() == choose, timeout=WAIT)
+        self.assertFalse(tab.run_button.get_sensitive())
+        tab.folder_choice.set_selected(1)
+        pump_until(lambda: tab.run_button.get_sensitive() and not tab.folder_note.get_visible(), timeout=WAIT)
+        self.assertEqual(tab.read_draft()['settings']['folder'], self.work)
+        self.chat.side_effect = script(answer('Tidied.'))
+        self.click(tab.run_button)
+        task = self.reach(tab, *rec.TERMINAL)
+        self.assertEqual(task['status']['state'], rec.COMPLETED, task['status'])
+        record = self.storage.db.runs.get_run(task['id'])['request']
+        self.assertEqual((record['preset'], record['folder']), (presets.AGENT, self.work))
+        session = self.runtime.engine.get_session({'contextId': task['contextId']})
+        self.assertEqual(presets.requested(session['settings']).get('folder'), self.work)
+        # None chosen again, Run is off again.
+        self.settled(tab)
+        tab.chat_input.entry.restore_draft('Again.')
+        tab.draft.changed()
+        tab.folder_choice.set_selected(0)
+        pump_until(lambda: not tab.run_button.get_sensitive() and tab.folder_note.get_text() == choose, timeout=WAIT)
 
 
 # The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store

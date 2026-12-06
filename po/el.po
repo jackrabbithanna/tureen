@@ -2263,6 +2263,15 @@ msgid "No model is bound to the role orchestrator. Bind one, or name a host and 
 msgstr "Κανένα μοντέλο δεν είναι δεμένο στον ρόλο orchestrator. Δέστε ένα, ή ορίστε έναν διακομιστή και ένα μοντέλο."
 
 #: src/agent/loop.py
+msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "Μια εκτέλεση Νέου πράκτορα δουλεύει σε έναν φάκελο, και δεν επιλέχθηκε κανένας. Επιλέξτε έναν από τους παραχωρημένους φακέλους ως φάκελο εργασίας της."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
+msgstr "Ο {0} δεν είναι παραχωρημένος φάκελος, οπότε μια εκτέλεση Νέου πράκτορα δεν μπορεί να δουλέψει σε αυτόν."
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "Το μοντέλο που είναι δεμένο στον ρόλο orchestrator δεν επιτρέπεται εδώ. Δέστε ένα επιτρεπόμενο, ή ορίστε έναν διακομιστή και ένα μοντέλο."
 
@@ -3045,6 +3054,26 @@ msgstr "Νέα εικόνα"
 #: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
 msgid "New Conductor"
 msgstr "Νέος μαέστρος"
+
+#: src/widgets/agent_view.py src/window.ui
+msgid "New Agent"
+msgstr "Νέος πράκτορας"
+
+#: src/widgets/agent_view.py
+msgid "No folder chosen"
+msgstr "Δεν επιλέχθηκε φάκελος"
+
+#: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
+msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα, οπότε μια εκτέλεση Νέου πράκτορα δεν μπορεί να ξεκινήσει."
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: a New Agent run works in one of the granted folders."
+msgstr "Επιλέξτε φάκελο εργασίας: μια εκτέλεση Νέου πράκτορα δουλεύει σε έναν από τους παραχωρημένους φακέλους."
+
+#: src/widgets/agent_view.py
+msgid "The granted folders could not be read."
+msgstr "Δεν ήταν δυνατή η ανάγνωση των παραχωρημένων φακέλων."
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -8422,7 +8451,7 @@ msgstr "Εντολή"
 msgid "Arguments, separated by spaces"
 msgstr "Ορίσματα, χωρισμένα με κενά"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/widgets/agent_view.py
 msgid "Working Folder"
 msgstr "Φάκελος εργασίας"
 

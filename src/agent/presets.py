@@ -1,6 +1,8 @@
 """An agent session's presets, and the tools a session or a run of one has switched on. A preset is a name, the tools
-on when nothing names them, and the setting that holds the editable part of its system prompt. Only Conductor
-exists until step 7's "New Agent".
+on when nothing names them, and the setting that holds the editable part of its system prompt: Conductor, with
+Tureen's own tools, and the New Agent (step 7, WP-180), with the OS tools beside them. The OS tools are listed for a
+run of a preset whose sources name them, and nowhere else (`tools.registry.NAMED_ONLY`): such a run needs a working
+folder, and is offered `shell` only where the daemon decided that commands can run (`has_shell`).
 
 What a session records for its next run is in its settings' `request`, in the request record's fields for kind
 `agent`: `preset`, `tools` (the names switched on), `system`, `thinking`, and its folders: `folder`, the working
@@ -12,8 +14,13 @@ from typing import Any, Optional
 from ..settings_registry import AGENT_PROMPT
 
 CONDUCTOR = 'conductor'
-# The source of Tureen's own tools (`tools.tureen.SOURCE`), named here so that this module stays light.
-TUREEN = 'tureen'
+AGENT = 'agent'
+# The sources of Tureen's own tools and of the OS tools (`tools.tureen.SOURCE`, `tools.os.SOURCE`), the tool that runs
+# commands (`tools.os_shell.Shell`) and the mode in which none can (`tools.contain.NO_SHELL`), named here so that this
+# module stays light.
+TUREEN, OS = 'tureen', 'os'
+SHELL = 'shell'
+NO_SHELL = 'no_shell'
 
 
 @dataclass(frozen=True)
@@ -25,7 +32,7 @@ class Preset:
     prompt: str
 
 
-PRESETS = {CONDUCTOR: Preset(CONDUCTOR, (TUREEN,), AGENT_PROMPT)}
+PRESETS = {CONDUCTOR: Preset(CONDUCTOR, (TUREEN,), AGENT_PROMPT), AGENT: Preset(AGENT, (TUREEN, OS), AGENT_PROMPT)}
 
 
 def preset(name: Any) -> Preset:
@@ -33,15 +40,34 @@ def preset(name: Any) -> Preset:
     return PRESETS[name] if isinstance(name, str) and name in PRESETS else PRESETS[CONDUCTOR]
 
 
-def default_tools(found: Preset, registry) -> list:
-    """The tools a preset has on by default: every tool of each of its sources the registry has, in order."""
+def works_in_folders(found: Preset) -> bool:
+    """Whether a run of the preset has the OS tools, and so needs a working folder."""
+    return OS in found.sources
+
+
+def has_shell(containment: Any) -> bool:
+    """Whether commands can run in the mode the daemon decided (`Engine.containment`, a `tools.contain.Check`): not
+    where none was decided (an engine with no daemon), nor in the Flatpak's `no_shell`."""
+    return containment is not None and getattr(containment, 'mode', None) != NO_SHELL
+
+
+def listed(found: Preset, registry, shell: bool = True) -> list:
+    """The tools a run of the preset may name: those listed with its sources (`ToolRegistry.listed`), and `shell`
+    only where commands can run (`shell`): with none, it is not offered at all, and a call of it is an unknown
+    tool's."""
+    return [name for name in registry.listed(found.sources) if shell or registry.source(name) != OS or name != SHELL]
+
+
+def default_tools(found: Preset, registry, shell: bool = True) -> list:
+    """The tools a preset has on by default: every tool of each of its sources the registry has, in order; `shell`
+    only where commands can run."""
     made: list = []
     for source in found.sources:
         try:
             made += registry.names(source)
         except ValueError:  # a source not registered has no tools
             continue
-    return made
+    return made if shell else [name for name in made if name != SHELL or registry.source(name) != OS]
 
 
 def names(value: Any) -> Optional[list]:

@@ -2257,6 +2257,15 @@ msgid "No model is bound to the role orchestrator. Bind one, or name a host and 
 msgstr "Nessun modello è associato al ruolo orchestrator. Associane uno, o indica un host e un modello."
 
 #: src/agent/loop.py
+msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "Un’esecuzione di Nuovo agente lavora in una cartella, e non ne è stata scelta nessuna. Scegli una delle cartelle concesse come sua cartella di lavoro."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
+msgstr "{0} non è una cartella concessa, quindi un’esecuzione di Nuovo agente non può lavorarci."
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "Il modello associato al ruolo orchestrator non è consentito qui. Associane uno consentito, o indica un host e un modello."
 
@@ -3035,6 +3044,26 @@ msgstr "Nuova immagine"
 #: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
 msgid "New Conductor"
 msgstr "Nuovo direttore"
+
+#: src/widgets/agent_view.py src/window.ui
+msgid "New Agent"
+msgstr "Nuovo agente"
+
+#: src/widgets/agent_view.py
+msgid "No folder chosen"
+msgstr "Nessuna cartella scelta"
+
+#: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
+msgstr "Nessuna cartella è ancora concessa all’agente, quindi un’esecuzione di Nuovo agente non può iniziare."
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: a New Agent run works in one of the granted folders."
+msgstr "Scegli una cartella di lavoro: un’esecuzione di Nuovo agente lavora in una delle cartelle concesse."
+
+#: src/widgets/agent_view.py
+msgid "The granted folders could not be read."
+msgstr "Non è stato possibile leggere le cartelle concesse."
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -8393,7 +8422,7 @@ msgstr "Comando"
 msgid "Arguments, separated by spaces"
 msgstr "Argomenti, separati da spazi"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/widgets/agent_view.py
 msgid "Working Folder"
 msgstr "Cartella di lavoro"
 

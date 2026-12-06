@@ -2230,6 +2230,15 @@ msgid "No model is bound to the role orchestrator. Bind one, or name a host and 
 msgstr "orchestrator rolüne bağlı bir model yok. Bir tane bağlayın ya da bir sunucu ve bir model belirtin."
 
 #: src/agent/loop.py
+msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "Yeni Ajan çalıştırması bir klasörde çalışır ve hiçbiri seçilmedi. İzin verilen klasörlerden birini çalışma klasörü olarak seçin."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
+msgstr "{0} izin verilen bir klasör değil, bu yüzden Yeni Ajan çalıştırması orada çalışamaz."
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "orchestrator rolüne bağlı modele burada izin verilmiyor. İzin verilen bir model bağlayın ya da bir sunucu ve bir model belirtin."
 
@@ -3002,6 +3011,26 @@ msgstr "Yeni Görsel"
 #: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
 msgid "New Conductor"
 msgstr "Yeni Şef"
+
+#: src/widgets/agent_view.py src/window.ui
+msgid "New Agent"
+msgstr "Yeni Ajan"
+
+#: src/widgets/agent_view.py
+msgid "No folder chosen"
+msgstr "Klasör seçilmedi"
+
+#: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
+msgstr "Ajana henüz hiçbir klasöre izin verilmedi, bu yüzden bir Yeni Ajan çalıştırması başlayamaz."
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: a New Agent run works in one of the granted folders."
+msgstr "Bir çalışma klasörü seçin: Yeni Ajan çalıştırması izin verilen klasörlerden birinde çalışır."
+
+#: src/widgets/agent_view.py
+msgid "The granted folders could not be read."
+msgstr "İzin verilen klasörler okunamadı."
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -8346,7 +8375,7 @@ msgstr "Komut"
 msgid "Arguments, separated by spaces"
 msgstr "Argümanlar, boşlukla ayrılmış"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/widgets/agent_view.py
 msgid "Working Folder"
 msgstr "Çalışma Klasörü"
 

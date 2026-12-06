@@ -20,12 +20,12 @@ NAME = re.compile(r'[A-Za-z0-9_-]{1,64}')
 NAME_LENGTH = 64
 # An outside server's tool is registered as `server__part` (`tools.mcp`, `mcp_servers`).
 OUTSIDE_JOIN = '__'
-# The source of the OS tools (`tools.os`, step 7): never offered to an outside MCP client (`mcp.server`, and a run of the
-# `mcp` profile refuses them, `executor`), and until the New Agent's preset (WP-180) listed nowhere: reached by a call
-# the user typed (`tool_run`) and by tests alone.
+# The source of the OS tools (`tools.os`, step 7): listed only for a run of a preset that names it, the New Agent's
+# (`agent.presets`, WP-180), and never offered to an outside MCP client (`mcp.server`, and a run of the `mcp` profile
+# refuses them, `executor`); a call the user typed reaches them too (`tool_run`).
 OS = 'os'
-# The sources whose tools `ToolRegistry.listed` leaves out.
-UNLISTED = (OS,)
+# The sources whose tools `ToolRegistry.listed` leaves out unless it is given them by name.
+NAMED_ONLY = (OS,)
 # Why `ToolRegistry.replace` left a tool out: it is unfit (its name, schema or another field), or its name is given
 # twice or is another tool's.
 UNFIT = 'unfit'
@@ -337,11 +337,14 @@ class ToolRegistry:
                 raise UnknownTool(f'Unknown source of tools: {source}')
             return list(self._sources[source])
 
-    def listed(self) -> list:
-        """The names of the tools of every source but those listed nowhere (`UNLISTED`): what a run, a chat, a
-        recipe and `tools/list` may name and offer. A call the user typed reaches any registered tool (`names`)."""
+    def listed(self, sources: Iterable[str] = ()) -> list:
+        """The names of the tools of every source but those listed only where named (`NAMED_ONLY`) and not named in
+        `sources`: what a run, a chat, a recipe and `tools/list` may name and offer. A run's `sources` are its
+        preset's (`agent.presets`), so only a New Agent's names the OS tools. A call the user typed reaches any
+        registered tool (`names`)."""
+        named = set(sources)
         with self._lock:
-            hidden = {name for source in UNLISTED for name in self._sources.get(source, ())}
+            hidden = {name for source in NAMED_ONLY if source not in named for name in self._sources.get(source, ())}
             return [name for name in self._tools if name not in hidden]
 
     def source(self, name: str) -> Optional[str]:

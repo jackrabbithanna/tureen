@@ -10,7 +10,8 @@ question; a hard-linked file; a folder swapped for a link between the check and 
 reply, in order; three failed edits stop the run and ask. Then what is kept: put back one change and all of a run's
 (the last first), a file changed since (not without `force`), a file made (removed), Tureen's own folder re-checked,
 and the kept content swept with its session; `changes/list` and `changes/revert` in both modes, and over the socket a
-command and a marked connection refused the revert. Nothing here reaches beyond the test's own folders; no process is
+command and a marked connection refused the revert. Where they are: a New Agent's run and its preset's list (WP-180),
+and no other list, Conductor run, chat or outside MCP client. Nothing here reaches beyond the test's own folders; no process is
 started."""
 import os
 import shutil
@@ -22,6 +23,9 @@ import unittest
 from unittest.mock import patch
 
 import engine_modes
+from src.agent import presets
+from src.agent.loop import AgentKind
+from src.chat_run import ChatKind
 from src.cli.output import MARK
 from src.engine import records as rec
 from src.engine.calls import EngineService
@@ -709,6 +713,21 @@ class McpRevertTests(McpCase):
                 self.assertEqual(client.call(method, {'runId': 'x'})['error']['code'], -32601)
         listed = [tool['name'] for tool in client.result('tools/list')['tools']]
         self.assertFalse({'write', 'edit'} & set(listed))
+
+
+class WhereTheyAreTests(OsCase):
+    def test_a_new_agent_has_them_and_no_other_list_no_conductor_run_and_no_chat(self):
+        for params in ({}, {'preset': presets.CONDUCTOR}):
+            listed = [tool['name'] for tool in self.engine.list_tools(params)['tools']]
+            self.assertFalse({'write', 'edit'} & set(listed), params)
+        listed = [tool['name'] for tool in self.engine.list_tools({'preset': presets.AGENT})['tools']]
+        self.assertLessEqual({'write', 'edit'}, set(listed))
+        agent = AgentKind(self.runtime.context)
+        self.assertLessEqual({'write', 'edit'}, set(agent.tool_set({'preset': presets.AGENT}).names()))
+        self.assertFalse({'write', 'edit'} & set(agent.tool_set({'preset': presets.CONDUCTOR}).every()))
+        self.assertEqual(agent.refuse({'tools': ['edit']}, {}), 'There is no tool named edit.')
+        self.assertEqual(ChatKind(self.runtime.context).refuse({'toolNames': ['write']}, {}),
+                         'There is no tool named write.')
 
 
 engine_modes.over_socket(globals(), WriteCase, {})

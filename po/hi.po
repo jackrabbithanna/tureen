@@ -2218,6 +2218,15 @@ msgid "No model is bound to the role orchestrator. Bind one, or name a host and 
 msgstr "orchestrator भूमिका से कोई मॉडल नहीं जुड़ा है। एक जोड़ें, या एक होस्ट और एक मॉडल बताएँ।"
 
 #: src/agent/loop.py
+msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "नए एजेंट का रन एक फ़ोल्डर में काम करता है, और कोई नहीं चुना गया। दिए गए फ़ोल्डरों में से एक को उसके कार्य फ़ोल्डर के रूप में चुनें।"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
+msgstr "{0} दिया गया फ़ोल्डर नहीं है, इसलिए नए एजेंट का रन उसमें काम नहीं कर सकता।"
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "orchestrator भूमिका से जुड़ा मॉडल यहाँ अनुमत नहीं है। कोई अनुमत मॉडल जोड़ें, या एक होस्ट और एक मॉडल बताएँ।"
 
@@ -2986,6 +2995,26 @@ msgstr "नई छवि"
 #: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
 msgid "New Conductor"
 msgstr "नया संचालक"
+
+#: src/widgets/agent_view.py src/window.ui
+msgid "New Agent"
+msgstr "नया एजेंट"
+
+#: src/widgets/agent_view.py
+msgid "No folder chosen"
+msgstr "कोई फ़ोल्डर नहीं चुना गया"
+
+#: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
+msgstr "एजेंट को अभी तक कोई फ़ोल्डर नहीं दिया गया है, इसलिए नए एजेंट का रन शुरू नहीं हो सकता।"
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: a New Agent run works in one of the granted folders."
+msgstr "एक कार्य फ़ोल्डर चुनें: नए एजेंट का रन दिए गए फ़ोल्डरों में से किसी एक में काम करता है।"
+
+#: src/widgets/agent_view.py
+msgid "The granted folders could not be read."
+msgstr "दिए गए फ़ोल्डर पढ़े नहीं जा सके।"
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -8327,7 +8356,7 @@ msgstr "कमांड"
 msgid "Arguments, separated by spaces"
 msgstr "आर्ग्युमेंट, रिक्त स्थान से अलग"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/widgets/agent_view.py
 msgid "Working Folder"
 msgstr "कार्य फ़ोल्डर"
 

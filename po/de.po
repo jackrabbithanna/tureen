@@ -2272,6 +2272,15 @@ msgid "No model is bound to the role orchestrator. Bind one, or name a host and 
 msgstr "An die Rolle orchestrator ist kein Modell gebunden. Binden Sie eines, oder nennen Sie einen Host und ein Modell."
 
 #: src/agent/loop.py
+msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "Ein Lauf von „Neuer Agent“ arbeitet in einem Ordner, und es wurde keiner gewählt. Wählen Sie einen der freigegebenen Ordner als seinen Arbeitsordner."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
+msgstr "{0} ist kein freigegebener Ordner, daher kann ein Lauf von „Neuer Agent“ nicht darin arbeiten."
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "Das an die Rolle orchestrator gebundene Modell ist hier nicht erlaubt. Binden Sie ein erlaubtes, oder nennen Sie einen Host und ein Modell."
 
@@ -3060,6 +3069,26 @@ msgstr "Neues Bild"
 #: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
 msgid "New Conductor"
 msgstr "Neuer Dirigent"
+
+#: src/widgets/agent_view.py src/window.ui
+msgid "New Agent"
+msgstr "Neuer Agent"
+
+#: src/widgets/agent_view.py
+msgid "No folder chosen"
+msgstr "Kein Ordner gewählt"
+
+#: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
+msgstr "Dem Agenten ist noch kein Ordner freigegeben, daher kann kein Lauf von „Neuer Agent“ starten."
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: a New Agent run works in one of the granted folders."
+msgstr "Wählen Sie einen Arbeitsordner: Ein Lauf von „Neuer Agent“ arbeitet in einem der freigegebenen Ordner."
+
+#: src/widgets/agent_view.py
+msgid "The granted folders could not be read."
+msgstr "Die freigegebenen Ordner konnten nicht gelesen werden."
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -8430,7 +8459,7 @@ msgstr "Befehl"
 msgid "Arguments, separated by spaces"
 msgstr "Argumente, durch Leerzeichen getrennt"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/widgets/agent_view.py
 msgid "Working Folder"
 msgstr "Arbeitsordner"
 

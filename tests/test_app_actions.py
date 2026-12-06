@@ -19,7 +19,7 @@ import store_reads
 
 NEW_TABS = {'new_tab': 'generate', 'new_chat_tab': 'chat', 'new_comparison': 'comparison',
             'new_model_conversation': 'conversation', 'new_decision': 'decision', 'new_image': 'image',
-            'new_conductor': 'agent'}
+            'new_conductor': 'agent', 'new_agent': 'agent'}
 # The desktop file's actions, by the names it gives them (`main.DESKTOP_ACTIONS`).
 DESKTOP = {'new-chat': 'chat', 'new-decision': 'decision', 'new-image': 'image', 'new-conductor': 'agent'}
 

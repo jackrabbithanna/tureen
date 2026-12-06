@@ -15,6 +15,13 @@ in words the model reads (`policy.SWITCHED_OFF`), whatever it was offered, and a
 Over `mcp_client.max_tools` outside tools, their definitions are held back and the model is offered `find_tools`;
 each tool it finds is offered from the next request on, in every later stretch too (`tools.finding`).
 
+The tools a run may name are those listed for its preset (`presets.listed`): only the New Agent's names the OS tools
+(step 7, WP-180), so a Conductor's, a recipe's and a chat's never have them, and a call of one there is an unknown
+tool's. A New Agent's run does not start without a working folder that a granted folder holds (`refuse`); `shell` is
+not offered at all where the daemon decided no command can run, and the system prompt holds the folder's rules
+(`folder_rules`) between the roles and the editable part. A tool that asks a model (`generate_text`, `decide`,
+`generate_image`) asks it with no tools, so nothing it asks reaches the OS tools or the folders.
+
 A turn is one request of the model, with the round of calls its reply made, and a step of the run (`turn N`). Every
 request is one: asking again after a failed request, after a reply of reasoning alone, and the nudge after an empty
 one each make a new turn, checked against the limit before it is sent. The turns are counted from the steps in the
@@ -59,6 +66,7 @@ said is answered by another turn instead.
 from dataclasses import dataclass, replace
 from gettext import gettext as _
 import math
+import os
 import time
 from typing import Any, Optional
 
@@ -75,7 +83,7 @@ from ..providers import ProviderError, RequestCancelled, thinking_values, too_lo
 from ..records import WireOptions
 from ..settings_registry import DEFAULT_AGENT_PROMPT, DEFAULT_MAX_OUTPUT, MAX_OUTPUT
 from ..settings_store import ORCHESTRATOR
-from ..tools import finding, starting
+from ..tools import contain, finding, paths, starting
 from ..tools import target as targets
 from ..tools.executor import released, spent_by
 from ..tools.types import Caller
@@ -119,6 +127,55 @@ write {{text#1}} inside a text argument, and the text is put in its place, or gi
 argument's value to pass the file itself. A path reaches into a result: {{decision#3.answers.age_fit.answer}}."""
 
 
+# The folder's rules, the part Tureen writes for a run with the OS tools (the New Agent's, WP-180), between the roles
+# and the editable part. The edit format's own part is `EDIT_FORMAT`, the tool form's, until WP-181 chooses the form
+# for each model and puts its own words there (`folder_rules(edit=)`).
+EDIT_FORMAT = ('To change part of a file, call edit with its path, old_text copied exactly from what read gave, and '
+               'new_text to put in its place. old_text must be found once: give enough lines around the change.')
+FILES = ('Look before you change: ls, find and grep find files, and read reads one. Read a file before you edit it, '
+         'and edit only from what read gave. write makes a new file, or replaces a whole one. An image that read '
+         'finds is kept as image#n: look at it with view_image.')
+NO_INPUT = 'There is no terminal and no input, so a command must not wait for an answer.'
+GIT = ('.git is read-only to commands. Use the git tool for status, diff, log, show, add, commit, branch, switch, '
+       'restore and stash.')
+GUARDED = ('A file that may hold keys or passwords (.env, key files and the like) is asked about each time it is '
+           'read or changed.')
+
+
+def _commands(mode: Any, network: bool) -> str:
+    """What the folder's rules say of commands, in the daemon's mode (`tools.contain`) with the working folder's
+    network switch."""
+    if not presets.has_shell(mode):
+        return 'There is no shell here, so no command can run: work with the file tools and git.'
+    if mode.mode == contain.CONTAINED:
+        where = ('shell runs a command line in the working folder, in a sandbox where nothing outside these '
+                 'folders can be changed. ')
+        if network:
+            return where + 'The network is on for this folder, so each command is asked about first. ' + NO_INPUT
+        return where + 'There is no network. ' + NO_INPUT
+    return ('shell runs a command line in the working folder, on this computer and not in a sandbox, with the '
+            'network on, so each command may be asked about before it runs. ' + NO_INPUT)
+
+
+def folder_rules(folders: paths.Folders, mode: Any, edit: str = EDIT_FORMAT) -> str:
+    """The folder's rules (see `EDIT_FORMAT`): the working folder and the other folders of the run (`folders`, with
+    their grants), read-only ones said so; reading before editing; the edit format's own part (`edit`); where
+    commands run, from the daemon's `mode` and the working folder's network switch; git; files that hold keys. Words
+    a model reads: English."""
+    working = folders.working or ''
+    grant = folders.where(working).grant if working else None
+    lines = [f'Your working folder is {working}; a relative path is taken from there.'
+             + (' It is read-only: its files can be read, not changed.' if grant and grant.trust == 'read_only'
+                else '')]
+    others = [found for found in folders.granted if found.path != working]
+    if others:
+        lines.append('You may also use ' + ', '.join(
+            found.path + (' (read-only)' if found.trust == 'read_only' else '') for found in others) + '.')
+    lines += ['A path outside these folders is asked about every time, and may be refused.', FILES, edit,
+              _commands(mode, bool(grant and grant.network)), GIT, GUARDED]
+    return '\n'.join(lines)
+
+
 def _model(host: Optional[str], model: Optional[str]) -> str:
     if host is None:
         return 'any model on any host'
@@ -127,15 +184,18 @@ def _model(host: Optional[str], model: Optional[str]) -> str:
     return f'{model} on {host}'
 
 
-def system_prompt(editable: str, roles: list, allowed: list) -> str:
+def system_prompt(editable: str, roles: list, allowed: list, folder: Optional[str] = None) -> str:
     """The orchestrator's system prompt: the rules of tools and handles, the roles with the model each is bound to,
-    the models a call may name, then `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are
-    (host or None, model or None), None for any. Words a model reads: English."""
+    the models a call may name, the folder's rules where the run has the OS tools (`folder`, `folder_rules`), then
+    `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are (host or None, model or None), None for
+    any. Words a model reads: English."""
     lines = [RULES, '', 'Roles: a tool that asks a model takes a role, and uses the model bound to it.']
     for name, kind, bound in roles:
         lines.append(f'- {name} ({kind}): ' + (_model(*bound) if bound else 'bound to no model'))
     lines += ['', 'A tool also takes a model by name, as {"model": {"host": ..., "name": ...}}. You may name '
               + (', '.join(_model(host, model) for host, model in allowed) if allowed else 'no model') + '.']
+    if folder:
+        lines += ['', folder]
     if editable.strip():
         lines += ['', editable.strip()]
     return '\n'.join(lines)
@@ -461,11 +521,31 @@ class AgentKind(RunKind):
         return filled
 
     def refuse(self, record, settings):
-        registered = set(self.app.tools.listed())
+        found = presets.preset(record.get('preset'))
+        registered = set(self.app.tools.listed(found.sources))
         for name in record.get('tools') or []:
             if name not in registered:
                 return _('There is no tool named {0}.').format(name)
+        if presets.works_in_folders(found):
+            return self._unfoldered(record)
         return None
+
+    def _unfoldered(self, record) -> Optional[str]:
+        """Why a run with the OS tools cannot start in the folder its record names: it names none, or one no granted
+        folder holds (`agent_folders.holding`); None when it can."""
+        folder = record.get('folder')
+        if not folder:
+            return _('A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as '
+                     'its working folder.')
+        store = self.app.executor.folders
+        if not os.path.isabs(folder) or store is None or store.holding(folder) is None:
+            return _('{0} is not a granted folder, so a New Agent run cannot work in it.').format(folder)
+        return None
+
+    def _mode(self) -> Any:
+        """The mode commands are in, as the daemon decided it (`Engine.containment`); None where nothing did."""
+        engine = getattr(self.app, 'engine', None)
+        return getattr(engine, 'containment', None)
 
     def tools(self, record):
         """The tools the run offers the model as it starts: those its record switches on; over the most outside
@@ -482,10 +562,11 @@ class AgentKind(RunKind):
 
     def tool_set(self, record):
         """The run's set: the tools its record switches on that are registered now, and every other registered tool
-        switched off; of the tools listed (`ToolRegistry.listed`), so never the OS tools until the New Agent (WP-180).
-        A name no longer registered or not listed is left out, and a call to it is settled as unknown."""
+        switched off; of the tools listed for its preset (`presets.listed`), so the OS tools only in a New Agent's
+        run, and `shell` there only where commands can run. A name no longer registered or not listed is left out,
+        and a call to it is settled as unknown."""
         registry = self.app.tools
-        registered = registry.listed()
+        registered = presets.listed(presets.preset(record.get('preset')), registry, presets.has_shell(self._mode()))
         on = [name for name in presets.run_tools(record, registry) if name in registered]
         return registry.tool_set(on, off=[name for name in registered if name not in on])
 
@@ -539,8 +620,19 @@ class AgentKind(RunKind):
         prompt = presets.preset(record.get('preset')).prompt
         editable = record['system'] if 'system' in record else context.settings.get(prompt, DEFAULT_AGENT_PROMPT)
         system = system_prompt(editable if isinstance(editable, str) else '', self._roles(context),
-                               self._allowed(context))
+                               self._allowed(context), self._folder_rules(context))
         return WireOptions(system=system, tools=tools.wire_tools() or None)
+
+    def _folder_rules(self, context) -> Optional[str]:
+        """The folder's rules for a run with the OS tools (`folder_rules`), from its record's folders and the
+        granted folders as they are now; None for a run without them."""
+        record = context.request
+        if not presets.works_in_folders(presets.preset(record.get('preset'))):
+            return None
+        store = self.app.executor.folders
+        folders = paths.run_folders(record.get('folder'), record.get('allowedFolders') or (),
+                                    store.grants() if store is not None else (), store.own() if store is not None else ())
+        return folder_rules(folders, self._mode())
 
     @staticmethod
     def _sending(context, connection, wire, details):

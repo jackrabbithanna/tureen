@@ -1,0 +1,345 @@
+"""The New Agent (step 7, WP-180): the preset `agent`, whose runs alone have the OS tools, through a real engine with
+the chat's scripted host (no model is called), in folders the test made under a temporary folder (the folder store's
+home folder is the test's own; the keys are in memory).
+
+A scripted New Agent run reads, edits and runs a command in its working folder: contained, with the bubblewrap form
+faked as `test_os_shell` fakes it (so the path is proved where bubblewrap cannot start), and in "ask by rule"; with the
+real sandbox where it starts (skipped with words where it cannot, as under `flatpak build`). The folder's rules are in
+its system prompt, in each mode, and in no Conductor's. A run with no folder, or one not granted, does not start. Where
+no command can run, `shell` is not offered at all. Then where the OS tools are not: a Conductor run (listing and
+calling: a call of `shell` is an unknown tool's, and no command starts), `--tools all`, a chat, a recipe and Tureen's
+MCP server; and what `tools/list` shows to whom. A tool that asks a model, the only kind of sub-agent there is, asks it
+with no tools. Every command is harmless (`cat` of a test file) and ends by itself."""
+import os
+import shutil
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from host_kit import MemoryKeys
+from src.agent import loop, presets
+from src.agent.loop import AgentKind, folder_rules
+from src.agent.request import recipe_params
+from src.chat_run import ChatKind
+from src.cli import run as cli_run
+from src.engine import events as ev
+from src.engine import records as rec
+from src.tools import contain, paths, runner
+from test_agent_loop import AgentCase
+from test_chat_run import call, done, piece
+from test_contain_real import TEMPORARY, _why_not
+from test_mcp_server import McpCase
+
+OS_TOOLS = ['ls', 'find', 'grep', 'read', 'write', 'edit', 'shell', 'git']
+CONTAINED = contain.Check(contain.CONTAINED)
+BY_RULE = contain.Check(contain.ASK_BY_RULE, contain.SWITCHED_OFF, 'Commands are not contained.')
+NO_SHELL = contain.Check(contain.NO_SHELL, contain.FLATPAK, 'Tureen runs as a Flatpak.')
+NOTES = 'one\ntwo\nthree\n'
+
+
+class NewAgentCase(AgentCase):
+    """A scripted agent's run, with a working folder the test made granted `trusted` (so its edits run unasked), an
+    `elsewhere` folder not granted, the keys in memory, the mode set on the engine as the daemon would set it, and
+    every command the runner is given recorded."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix='tureen-new-agent-')
+        self.addCleanup(temp.cleanup)
+        self.root = os.path.realpath(temp.name)
+        self.home, self.work, self.elsewhere = (self.place(name) for name in ('home', 'work', 'elsewhere'))
+        super().setUp()
+        self.storage.credentials = MemoryKeys()
+        self.db.folders.environ = {'HOME': self.home}
+        self.db.folders.add(self.work, trust='trusted')
+        self.write('notes.txt', NOTES)
+        self.started: list = []
+        real_run = runner.run
+
+        def recorded(command, folder, **given):
+            self.started.append(command)
+            return real_run(command, folder, **given)
+        patcher = patch.object(runner, 'run', side_effect=recorded)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def place(self, name):
+        path = os.path.join(self.root, name)
+        os.makedirs(path, exist_ok=True)
+        return path
+
+    def write(self, relative, content):
+        with open(os.path.join(self.work, relative), 'w', encoding='utf-8') as stream:
+            stream.write(content)
+
+    def mode(self, check):
+        self.runtime.engine.containment = check
+
+    def faked(self):
+        """`contain.form` as the sandbox would give it, but `/bin/sh -c` on this computer: the words are the sandbox's
+        (`test_os_shell.ShellCase.faked`)."""
+        def form(made, system=None, cancel=None, budget=contain.MOST_BINDS):
+            return runner.Form(('/bin/sh', '-c'), contain.NETWORK if made.network else contain.NO_NETWORK)
+        return patch.object(contain, 'form', side_effect=form)
+
+    def new_agent(self, *replies, folder=True, **fields):
+        """A New Agent's run in the working folder (`folder` True), in another (a path), or in none (False)."""
+        if folder is not False:
+            fields['folder'] = self.work if folder is True else folder
+        return self.run_agent(*replies, preset=presets.AGENT, **fields)
+
+    def offered(self, index=0):
+        return [tool['function']['name'] for tool in self.calls[index].get('tools') or []]
+
+    def system(self, index=0):
+        return self.given(index)[0]['content']
+
+    def results(self, task_id):
+        return [event['content'] for event in self.stored_of(task_id, ev.TOOL_CALL_RESULT)]
+
+    def read_edit_and_run(self):
+        """A run that reads notes.txt, edits it and shows it with a command: (the task, its results)."""
+        task = self.new_agent([piece(calls=[call('read', path='notes.txt')]), done()],
+                              [piece(calls=[call('edit', path='notes.txt', old_text='two', new_text='TWO')]), done()],
+                              [piece(calls=[call('shell', command='cat notes.txt')]), done()],
+                              [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.results(task['id']))
+        self.assertEqual(self.ended(task['id']), [('read', 'ok', None), ('edit', 'ok', None), ('shell', 'ok', None)])
+        with open(os.path.join(self.work, 'notes.txt'), encoding='utf-8') as stream:
+            self.assertEqual(stream.read(), 'one\nTWO\nthree\n')
+        found = self.results(task['id'])
+        self.assertIn('two', found[0])
+        self.assertIn('one\nTWO\nthree', found[2])
+        self.assertEqual(self.started, ['cat notes.txt'])
+        self.assertLessEqual(set(OS_TOOLS), set(self.offered()))
+        self.assertLessEqual({'generate_text', 'view_image'}, set(self.offered()))
+        self.assertEqual(self.db.runs.get_run(task['id'])['request']['folder'], self.work)
+        return task, found
+
+
+class RunTests(NewAgentCase):
+    def test_a_new_agent_run_reads_edits_and_runs_a_contained_command_in_its_folder(self):
+        self.mode(CONTAINED)
+        with self.faked():
+            _task, found = self.read_edit_and_run()
+        self.assertIn(contain.NO_NETWORK, found[2])
+        system = self.system()
+        self.assertIn(f'Your working folder is {self.work};', system)
+        self.assertIn(loop.EDIT_FORMAT, system)
+        self.assertIn('in a sandbox where nothing outside these folders can be changed. There is no network.', system)
+        self.assertIn(loop.GIT, system)
+        self.assertIn(loop.GUARDED, system)
+        # Tureen's rules and the roles, then the folder's rules, then the editable part, as for Conductor.
+        self.assertTrue(system.startswith(loop.RULES))
+        self.assertLess(system.index('Roles:'), system.index('Your working folder'))
+        self.assertTrue(system.endswith(loop.DEFAULT_AGENT_PROMPT))
+
+    def test_in_ask_by_rule_a_listed_command_runs_on_this_computer_and_the_prompt_says_each_may_be_asked(self):
+        self.mode(BY_RULE)
+        _task, found = self.read_edit_and_run()
+        self.assertIn(runner.PLAIN.where, found[2])
+        self.assertIn('on this computer and not in a sandbox, with the network on, so each command may be asked '
+                      'about before it runs.', self.system())
+
+    def test_without_a_folder_or_in_one_not_granted_the_run_does_not_start(self):
+        self.mode(CONTAINED)
+        for folder, words in (
+                (False, 'A New Agent run works in a folder, and none was chosen. Choose one of the granted folders '
+                        'as its working folder.'),
+                ('relative/path', 'relative/path is not a granted folder, so a New Agent run cannot work in it.'),
+                (None, f'{self.root}/elsewhere is not a granted folder, so a New Agent run cannot work in it.')):
+            with self.subTest(folder=folder):
+                task = self.new_agent(folder=self.elsewhere if folder is None else folder)
+                self.assertEqual(task['status']['state'], rec.REJECTED)
+                self.assertEqual(task['status']['message']['parts'], [rec.text_part(words)])
+        self.assertEqual((self.calls, self.started), ([], []))
+        # A Conductor's run needs none.
+        task = self.run_agent([piece('Hello.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+
+    def test_a_session_s_folder_is_its_next_run_s(self):
+        self.mode(CONTAINED)
+        first = self.new_agent([piece('Hello.'), done()])
+        self.engine.update_session({'contextId': first['contextId'], 'settings': {'request': {
+            'kind': 'agent', 'preset': presets.AGENT, 'folder': self.work}}})
+        task = self.run_agent([piece('Again.'), done()], preset=presets.AGENT, context_id=first['contextId'])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.db.runs.get_run(task['id'])['request']['folder'], self.work)
+
+    def test_where_no_command_can_run_shell_is_not_offered_and_a_call_of_it_is_unknown(self):
+        for check in (None, NO_SHELL):
+            with self.subTest(mode=check and check.mode):
+                self.calls.clear()
+                self.mode(check)
+                task = self.new_agent([piece(calls=[call('shell', command='cat notes.txt')]), done()],
+                                      [piece('No shell.'), done()])
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                self.assertNotIn('shell', self.offered())
+                self.assertIn('read', self.offered())
+                self.assertIn('Unknown tool: shell.', self.results(task['id'])[0])
+                self.assertIn('There is no shell here, so no command can run', self.system())
+                self.assertEqual(self.started, [])
+                self.assertNotIn('shell', [tool['name'] for tool in self.engine.list_tools(
+                    {'preset': presets.AGENT})['tools']])
+
+    def test_a_tool_that_asks_a_model_asks_it_with_no_tools_and_no_folder(self):
+        self.mode(CONTAINED)
+        task = self.new_agent([piece(calls=[call('generate_text', prompt='Say hi.',
+                                                  model={'host': 'Local', 'name': 'one'})]), done()],
+                              [piece('Hi.'), done()], [piece('Said.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ended(task['id']), [('generate_text', 'ok', None)])
+        self.assertIn('shell', self.offered(0))
+        asked = self.calls[1]
+        self.assertFalse(asked.get('tools'))
+        self.assertNotIn(self.work, str(asked.get('messages')))
+
+
+class PromptTests(unittest.TestCase):
+    """The folder's rules, from the folders and the mode alone."""
+
+    def folders(self, network=False, working='ask', other='read_only'):
+        return paths.Folders('/w/project', (paths.Grant('/w/project', working, 1, network),
+                                            paths.Grant('/w/docs', other, 2, False)), ())
+
+    def test_each_mode_and_each_switch(self):
+        made = folder_rules(self.folders(), CONTAINED)
+        self.assertTrue(made.startswith('Your working folder is /w/project; a relative path is taken from there.\n'
+                                        'You may also use /w/docs (read-only).\n'))
+        self.assertIn('There is no network.', made)
+        self.assertIn('read reads one. Read a file before you edit it', made)
+        self.assertIn(loop.EDIT_FORMAT, made)
+        on = folder_rules(self.folders(network=True), CONTAINED)
+        self.assertIn('The network is on for this folder, so each command is asked about first.', on)
+        self.assertIn('each command may be asked about before it runs', folder_rules(self.folders(), BY_RULE))
+        for check in (None, NO_SHELL):
+            gone = folder_rules(self.folders(), check)
+            self.assertIn('There is no shell here', gone)
+            self.assertNotIn('shell runs', gone)
+        read_only = folder_rules(self.folders(working='read_only', other='trusted'), CONTAINED)
+        self.assertIn('It is read-only: its files can be read, not changed.', read_only)
+        self.assertIn('You may also use /w/docs.', read_only)
+        alone = folder_rules(paths.Folders('/w/project', (paths.Grant('/w/project', 'ask', 1),), ()), CONTAINED)
+        self.assertNotIn('You may also use', alone)
+        self.assertIn('Edit it thus.', folder_rules(self.folders(), CONTAINED, edit='Edit it thus.'))
+
+    def test_about_three_hundred_tokens_and_no_word_the_leak_tests_forbid(self):
+        from src.context import estimate_tokens
+        made = folder_rules(self.folders(network=True), CONTAINED)
+        self.assertLess(estimate_tokens(made), 330)
+        for word in ('secret', 'credential', 'api_key', 'hostname', 'http://'):
+            self.assertNotIn(word, made.lower())
+
+
+class WhereTheyAreNotTests(NewAgentCase):
+    def test_a_conductor_run_lists_none_and_a_call_of_shell_is_unknown_and_starts_nothing(self):
+        self.mode(CONTAINED)
+        task = self.run_agent([piece(calls=[call('shell', command='cat notes.txt'),
+                                            call('read', path=os.path.join(self.work, 'notes.txt'))]), done()],
+                              [piece('Could not.'), done()], folder=self.work)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertFalse(set(OS_TOOLS) & set(self.offered()))
+        shell, read = self.results(task['id'])
+        self.assertIn('Unknown tool: shell.', shell)
+        self.assertIn('Unknown tool: read.', read)
+        self.assertEqual(self.started, [])
+        self.assertNotIn('working folder', self.system())
+        agent = AgentKind(self.runtime.context)
+        self.assertFalse(set(OS_TOOLS) & set(agent.tool_set({'preset': presets.CONDUCTOR}).every()))
+        self.assertEqual(agent.refuse({'preset': presets.CONDUCTOR, 'tools': ['shell']}, {}),
+                         'There is no tool named shell.')
+        refused = self.run_agent(tools=['read'])
+        self.assertEqual(refused['status']['message']['parts'], [rec.text_part('There is no tool named read.')])
+
+    def test_tools_all_takes_none_of_them(self):
+        self.mode(CONTAINED)
+        listed = [tool['name'] for tool in self.engine.list_tools()['tools']]  # what `tureen run` reads
+        output = type('Output', (), {'said': [], 'say': lambda self, words: self.said.append(words)})()
+        ok, tools = cli_run.tools_of(cli_run.ALL, listed, output)
+        self.assertTrue(ok)
+        self.assertFalse(set(OS_TOOLS) & set(tools))
+        self.assertIn('generate_text', tools)
+        self.assertEqual(cli_run.tools_of('shell', listed, output), (False, None))
+        task = self.run_agent([piece('Hello.'), done()], tools=tools)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertFalse(set(OS_TOOLS) & set(self.offered()))
+
+    def test_a_chat_and_a_recipe_have_none(self):
+        chat = ChatKind(self.runtime.context)
+        for name in OS_TOOLS:
+            self.assertEqual(chat.refuse({'toolNames': [name]}, {}), f'There is no tool named {name}.')
+            self.assertIsNone(chat._tool_set({'toolNames': [name]}).get(name))
+        for document in ({'format': 1, 'name': 'Replay', 'steps': [{'tool': 'ls', 'args': {'path': self.work}}]},
+                         {'format': 1, 'name': 'Asked', 'prompt': 'Look.', 'tools': ['read']}):
+            with self.subTest(document=document['name']):
+                task = self.engine.send(recipe_params(document=document))
+                task = self.reach(task['id'], *rec.TERMINAL)
+                self.assertEqual(task['status']['state'], rec.REJECTED)
+                words = task['status']['message']['parts'][0]['text']
+                self.assertIn('there is no tool named', words)
+        self.assertEqual((self.calls, self.started), ([], []))
+
+    def test_tools_list_shows_them_for_the_new_agent_s_preset_and_sessions_alone(self):
+        def listed(**params):
+            return [tool['name'] for tool in self.engine.list_tools(params)['tools']]
+        self.mode(CONTAINED)
+        self.assertFalse(set(OS_TOOLS) & set(listed()))
+        self.assertFalse(set(OS_TOOLS) & set(listed(preset=presets.CONDUCTOR)))
+        self.assertLessEqual(set(OS_TOOLS), set(listed(preset=presets.AGENT)))
+        agent = self.new_agent([piece('Hello.'), done()])
+        self.engine.update_session({'contextId': agent['contextId'], 'settings': {'request': {
+            'kind': 'agent', 'preset': presets.AGENT, 'folder': self.work}}})
+        self.assertLessEqual(set(OS_TOOLS), set(listed(contextId=agent['contextId'])))
+        conductor = self.run_agent([piece('Hello.'), done()])
+        self.assertFalse(set(OS_TOOLS) & set(listed(contextId=conductor['contextId'])))
+        self.mode(BY_RULE)
+        self.assertIn('shell', listed(preset=presets.AGENT))
+
+
+class McpTests(McpCase):
+    def test_tureen_s_mcp_server_lists_none_and_calls_none(self):
+        folder = tempfile.mkdtemp(prefix='tureen-new-agent-mcp-')
+        self.addCleanup(shutil.rmtree, folder, True)
+        self.engine.containment = CONTAINED
+        client = self.client()
+        listed = [tool['name'] for tool in client.result('tools/list')['tools']]
+        self.assertFalse(set(OS_TOOLS) & set(listed))
+        with patch.object(runner, 'run', side_effect=AssertionError('started')):
+            for name, arguments in (('shell', {'command': 'echo x'}), ('read', {'path': os.path.join(folder, 'a')}),
+                                    ('write', {'path': os.path.join(folder, 'a'), 'content': 'x'}),
+                                    ('git', {'operation': 'status'})):
+                with self.subTest(tool=name):
+                    self.assertEqual(client.tool(name, arguments)['error'],
+                                     {'code': -32602, 'message': f'Unknown tool: {name}'})
+        self.assertEqual(self.runs(), 0)
+        self.assertEqual(os.listdir(folder), [])
+
+
+class RealSandboxTests(NewAgentCase):
+    """The real profile, where bubblewrap starts, in folders the test made under `/var/tmp`, which the profile leaves
+    in sight (`test_os_shell.RealSandboxTests`)."""
+    why = None
+
+    @classmethod
+    def setUpClass(cls):
+        if RealSandboxTests.why is None:
+            RealSandboxTests.why = _why_not()
+        if RealSandboxTests.why:
+            raise unittest.SkipTest(RealSandboxTests.why)
+
+    def setUp(self):
+        root = os.path.realpath(tempfile.mkdtemp(prefix='tureen-new-agent-', dir=TEMPORARY))
+        self.addCleanup(shutil.rmtree, root, True)
+        with patch.object(tempfile, 'tempdir', root):
+            super().setUp()
+        self.mode(CONTAINED)
+        home = patch.object(paths, 'home_folder', return_value=self.home)
+        home.start()
+        self.addCleanup(home.stop)
+
+    def test_a_new_agent_run_reads_edits_and_runs_a_command_in_the_sandbox(self):
+        _task, found = self.read_edit_and_run()
+        self.assertIn(f'It ran {contain.NO_NETWORK}, in {self.work}', found[2])
+
+
+if __name__ == '__main__':
+    unittest.main()

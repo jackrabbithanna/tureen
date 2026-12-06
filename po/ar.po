@@ -2224,6 +2224,15 @@ msgid "No model is bound to the role orchestrator. Bind one, or name a host and 
 msgstr "لا يوجد نموذج مرتبط بالدور orchestrator. اربط نموذجًا، أو سمِّ مضيفًا ونموذجًا."
 
 #: src/agent/loop.py
+msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "يعمل تشغيل الوكيل الجديد في مجلد، ولم يُختر أي مجلد. اختر أحد المجلدات الممنوحة ليكون مجلد عمله."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
+msgstr "{0} ليس مجلدًا ممنوحًا، لذا لا يمكن لتشغيل الوكيل الجديد أن يعمل فيه."
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "النموذج المرتبط بالدور orchestrator غير مسموح به هنا. اربط نموذجًا مسموحًا به، أو سمِّ مضيفًا ونموذجًا."
 
@@ -2984,6 +2993,26 @@ msgstr "صورة جديدة"
 #: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
 msgid "New Conductor"
 msgstr "قائد جديد"
+
+#: src/widgets/agent_view.py src/window.ui
+msgid "New Agent"
+msgstr "وكيل جديد"
+
+#: src/widgets/agent_view.py
+msgid "No folder chosen"
+msgstr "لم يُختر أي مجلد"
+
+#: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
+msgstr "لم يُمنح أي مجلد للوكيل بعد، لذا لا يمكن بدء تشغيل للوكيل الجديد."
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: a New Agent run works in one of the granted folders."
+msgstr "اختر مجلد عمل: يعمل تشغيل الوكيل الجديد في أحد المجلدات الممنوحة."
+
+#: src/widgets/agent_view.py
+msgid "The granted folders could not be read."
+msgstr "تعذّرت قراءة المجلدات الممنوحة."
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -8309,7 +8338,7 @@ msgstr "الأمر"
 msgid "Arguments, separated by spaces"
 msgstr "الوسائط، مفصولة بمسافات"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/widgets/agent_view.py
 msgid "Working Folder"
 msgstr "مجلد العمل"
 

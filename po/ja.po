@@ -2159,6 +2159,15 @@ msgid "No model is bound to the role orchestrator. Bind one, or name a host and 
 msgstr "ロール orchestrator にモデルが割り当てられていません。割り当てるか、ホストとモデルを指定してください。"
 
 #: src/agent/loop.py
+msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "新しいエージェントの実行はフォルダーの中で作業しますが、フォルダーが選ばれていません。許可されたフォルダーのいずれかを作業フォルダーとして選んでください。"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
+msgstr "{0} は許可されたフォルダーではないため、新しいエージェントの実行はそこで作業できません。"
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "ロール orchestrator に割り当てられたモデルはここでは許可されていません。許可されたモデルを割り当てるか、ホストとモデルを指定してください。"
 
@@ -2914,6 +2923,26 @@ msgstr "新しい画像"
 #: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
 msgid "New Conductor"
 msgstr "新しいコンダクター"
+
+#: src/widgets/agent_view.py src/window.ui
+msgid "New Agent"
+msgstr "新しいエージェント"
+
+#: src/widgets/agent_view.py
+msgid "No folder chosen"
+msgstr "フォルダーが選ばれていません"
+
+#: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
+msgstr "まだエージェントに許可されたフォルダーがないため、新しいエージェントの実行を開始できません。"
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: a New Agent run works in one of the granted folders."
+msgstr "作業フォルダーを選んでください。新しいエージェントの実行は、許可されたフォルダーのいずれかで作業します。"
+
+#: src/widgets/agent_view.py
+msgid "The granted folders could not be read."
+msgstr "許可されたフォルダーを読み込めませんでした。"
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -8191,7 +8220,7 @@ msgstr "コマンド"
 msgid "Arguments, separated by spaces"
 msgstr "引数 (スペース区切り)"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/widgets/agent_view.py
 msgid "Working Folder"
 msgstr "作業フォルダー"
 

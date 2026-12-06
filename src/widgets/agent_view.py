@@ -1,5 +1,5 @@
-"""An agent session (preset Conductor): the task, the orchestrator's host and model, the tools switched on, and the
-session's runs on the shared timeline, with a run's controls.
+"""An agent session (preset Conductor, or the New Agent's): the task, the orchestrator's host and model, the tools
+switched on, a New Agent's working folder, and the session's runs on the shared timeline, with a run's controls.
 
 Everything shown of a run comes from its events: the timeline reads the session's log and follows a run that works.
 A run is started with `engine.send` (the first makes the session), steered with a message, paused with
@@ -14,7 +14,13 @@ summary; what it summarised is still drawn above it. How the runs are drawn is `
 window's page of a command's session draws with too.
 
 The tools switched on are the session's settings (`request.tools`); a tab with no session keeps them in its draft.
-Nothing switched, a run has its preset's default, which `tools/list` names for the preset and the switches show.
+Nothing switched, a run has its preset's default, which `tools/list` names for the preset and the switches show: the
+New Agent's holds the OS tools, which Tureen's list of tools (the directory's) never does, so its switches show them
+from that answer.
+
+A New Agent's run works in a folder (`folder` in its request): one of the folders already granted, chosen from a list
+that `folders/list` fills; with none chosen, or none granted, Run is off and a line says why. This is the folder's
+place, which WP-183's folder picker takes over: granting a folder, the further folders, each one's trust level.
 Closing the tab stops a run that works, keeping what it said; one that waits keeps waiting.
 """
 from decimal import Decimal
@@ -387,12 +393,16 @@ class AgentTab(Gtk.Box):
                     'request-changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
     title = GObject.Property(type=str, default='')
 
-    def __init__(self, context, engine, saved=None, draft=None, recipe=None, checked=None):
+    def __init__(self, context, engine, saved=None, draft=None, recipe=None, checked=None, preset=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.context, self.engine, self.mode = context, engine, 'agent'
-        self.preset = presets.CONDUCTOR
+        # The preset: as asked, else a draft's, else Conductor's; a saved session's is read with its settings.
+        drafted = ((draft or {}).get('settings') or {}).get('preset')
+        given = preset if preset is not None else drafted
+        self.preset = given if isinstance(given, str) and given in presets.PRESETS else presets.CONDUCTOR
         self.strategy = SimpleNamespace(chat_id=saved['id'] if saved else None, deleted=False)
-        self.title = saved['title'] if saved else _('New Conductor')
+        new = _('New Agent') if self.preset == presets.AGENT else _('New Conductor')
+        self.title = saved['title'] if saved else new
         # In recipe mode (`recipe`, a stored recipe as `recipes/get` gives it, and `checked`, what `recipes/check`
         # found of it): the editor is the recipe's form (`recipe_form.RecipeForm`), and Run runs it.
         self.recipe, self.form = recipe, None
@@ -423,6 +433,10 @@ class AgentTab(Gtk.Box):
         # read the switches do not say what a run gets, and Run waits (`tools_unread`).
         self._tools = None
         self._default = None
+        self._default_tools = None  # the preset's default as `tools/list` gives it, for the tools only it lists
+        # A New Agent's working folder: the granted folders' paths (None until read) and the one chosen (None: none).
+        self._granted = None
+        self._folder = None
         self._default_asked = 0
         self._tools_reading = self._default_reading = self._tools_failed = False
         # A send whose answer was lost with the connection, until the session says whether it was received.
@@ -506,6 +520,17 @@ class AgentTab(Gtk.Box):
         orchestrator.append(Gtk.Label(label=_('Orchestrator'), xalign=0, css_classes=['heading']))
         orchestrator.append(self.picker)
         self.editor.append(orchestrator)
+        # A New Agent's working folder, one of those granted, and why Run is off without one (WP-183's place).
+        self.folder_row = Gtk.Box(spacing=12, visible=False)
+        self.folder_row.append(Gtk.Label(label=_('Working Folder'), xalign=0, css_classes=['heading']))
+        self.folder_choice = Gtk.DropDown(model=Gtk.StringList.new([_('No folder chosen')]), hexpand=True,
+                                          sensitive=False)
+        self.folder_choice.update_property([Gtk.AccessibleProperty.LABEL], [_('Working Folder')])
+        self._folder_handler = self.folder_choice.connect('notify::selected', self._folder_chosen)
+        self.folder_row.append(self.folder_choice)
+        self.folder_note = Gtk.Label(wrap=True, xalign=0, visible=False, css_classes=['dim-label'])
+        self.editor.append(self.folder_row)
+        self.editor.append(self.folder_note)
         # Thinking, for a model that can think: off unless switched on.
         self.thinking_row = Gtk.Box(spacing=12, visible=False)
         self.thinking_row.append(Gtk.Label(label=_('Thinking'), xalign=0, hexpand=True))
@@ -561,6 +586,7 @@ class AgentTab(Gtk.Box):
         if directory.tools is None:
             directory.reload_tools()
         self._read_default()
+        self._read_folders()
         if draft:
             self._apply_draft(draft)
         self._show_tools()
@@ -581,6 +607,8 @@ class AgentTab(Gtk.Box):
             settings['thinking'] = self._thinking
         if self.strategy.chat_id is None:
             settings['guards'] = self.guards.values()  # a session's are its settings'
+        if self.works_in_folders():
+            settings.update(preset=self.preset, folder=self._folder)
         return dict(text=self.chat_input.entry.read_draft(), settings=settings)
 
     def _apply_draft(self, draft):
@@ -597,6 +625,9 @@ class AgentTab(Gtk.Box):
             self._thinking = settings['thinking']
         if self.strategy.chat_id is None and 'guards' in settings:
             self.guards.restore(settings.get('guards'))
+        if self.strategy.chat_id is None and self.works_in_folders() and 'folder' in settings:
+            self._folder = settings['folder'] if isinstance(settings['folder'], str) else None
+            self._show_folders()
         self.draft.restored(draft)
 
     def restore_draft(self, draft):
@@ -674,7 +705,8 @@ class AgentTab(Gtk.Box):
                 made = self.engine.get_session({'contextId': session})
                 given = presets.requested(made['settings'] if made else {})
                 tools = SimpleNamespace(names=given.get('tools'), thinking=given.get('thinking'),
-                                        system=given.get('system'))
+                                        system=given.get('system'), preset=given.get('preset'),
+                                        folder=given.get('folder'))
             except Exception:
                 tools = None
             GLib.idle_add(read, found, tools)
@@ -689,6 +721,13 @@ class AgentTab(Gtk.Box):
                 self._system = tools.system if isinstance(tools.system, str) and tools.system else None
                 if isinstance(tools.thinking, bool):
                     self._thinking = tools.thinking
+                if tools.preset is not None and tools.preset != self.preset:
+                    self.preset = tools.preset  # a New Agent's session: its default tools and its folders
+                    self._read_default()
+                    self._read_folders()
+                if self.works_in_folders():
+                    self._folder = tools.folder
+                    self._show_folders()
             if found and not self.draft.dirty:
                 self.restore_draft(found)
             self._tools_listed()
@@ -711,6 +750,7 @@ class AgentTab(Gtk.Box):
             self._default_reading = False
             if error is None:
                 self._default = [tool['name'] for tool in result['tools']]
+                self._default_tools = result['tools']
             self._tools_failed = self._tools_failed or error is not None
             self._tools_listed()
             self._changed()
@@ -750,6 +790,10 @@ class AgentTab(Gtk.Box):
         """A switch for each of Tureen's tools, as the directory lists them, on as `_tools` says, or as the
         preset's default does while it is None."""
         listed = self.context.directory.tools
+        if listed is not None:
+            # The tools only the preset lists (the New Agent's OS tools), after Tureen's list.
+            known = {tool.get('name') for tool in listed}
+            listed = [*listed, *(tool for tool in self._default_tools or () if tool.get('name') not in known)]
         limit = getattr(self.context.directory, 'tool_limit', None)
         if listed != self.switches.tools or limit != self.switches.limit:
             self.switches.set_tool_list(listed, limit)
@@ -796,15 +840,18 @@ class AgentTab(Gtk.Box):
 
     def _request_part(self):
         """What the session's settings keep for its next run (`request`): the tools switched on and thinking, each
-        once chosen; None when neither was."""
+        once chosen, and a New Agent's preset and working folder; None when there is none of these."""
         tools = self.tool_names()
-        if tools is None and self._thinking is None:
+        folders = self.works_in_folders()
+        if tools is None and self._thinking is None and not folders:
             return None
         part = {'kind': 'agent', 'preset': self.preset}
         if tools is not None:
             part['tools'] = list(tools)
         if self._thinking is not None:
             part['thinking'] = self._thinking
+        if folders and self._folder:
+            part['folder'] = self._folder
         return part
 
     def _write_request(self):
@@ -848,7 +895,66 @@ class AgentTab(Gtk.Box):
         if self.recipe is not None:
             return self.form is not None and self.form.ready()
         return (bool(self.chat_input.entry.read_draft().strip()) and bool(self.picker.input.get_selected_model())
-                and self.picker.panel.get_selected_host() is not None and not self.picker.input.capabilities_loading)
+                and self.picker.panel.get_selected_host() is not None and not self.picker.input.capabilities_loading
+                and self.folder_chosen())
+
+    # A New Agent's working folder.
+
+    def works_in_folders(self):
+        """Whether the tab's runs have the OS tools, and so need a working folder (`presets.works_in_folders`)."""
+        return self.recipe is None and presets.works_in_folders(presets.preset(self.preset))
+
+    def folder_chosen(self):
+        """Whether a run may be sent as far as its folder goes: one of the granted folders is chosen, or the tab's
+        runs need none."""
+        return not self.works_in_folders() or (self._granted is not None and self._folder in self._granted)
+
+    def folder_words(self):
+        """Why Run is off for want of a working folder, for a person; '' when it is not, or while the granted folders
+        are being read."""
+        if not self.works_in_folders() or self._granted is None:
+            return ''
+        if not self._granted:
+            return _('No folder is granted to the agent yet, so a New Agent run cannot start.')
+        if self._folder not in self._granted:
+            return _('Choose a working folder: a New Agent run works in one of the granted folders.')
+        return ''
+
+    def _read_folders(self):
+        """Read, on a worker, the granted folders (`folders/list`) a New Agent's run may work in."""
+        if not self.works_in_folders():
+            return
+
+        def read(result, error):
+            if self._disposed:
+                return
+            if error is None:
+                self._granted = [folder['path'] for folder in result['folders']]
+            else:
+                self.error = _('The granted folders could not be read.')
+            self._show_folders()
+            self._changed()
+        self._call(lambda: self.engine.list_folders(), read)
+
+    def _show_folders(self):
+        """The list: none chosen, then each granted folder, the one chosen selected while it is granted."""
+        granted = self._granted or []
+        self.folder_choice.handler_block(self._folder_handler)
+        try:
+            self.folder_choice.set_model(Gtk.StringList.new([_('No folder chosen'), *granted]))
+            self.folder_choice.set_selected(granted.index(self._folder) + 1 if self._folder in granted else 0)
+        finally:
+            self.folder_choice.handler_unblock(self._folder_handler)
+        self.folder_choice.set_sensitive(bool(granted))
+
+    def _folder_chosen(self, *args):
+        granted = self._granted or []
+        index = self.folder_choice.get_selected()
+        self._folder = granted[index - 1] if 0 < index <= len(granted) else None
+        self.draft.changed()
+        if self.strategy.chat_id:
+            self._write_request()
+        self._changed()
 
     def start(self, *args):
         if self.recipe is not None:
@@ -869,6 +975,7 @@ class AgentTab(Gtk.Box):
         value = self.picker.value()
         host = self.picker.panel.get_selected_host()
         tools = self.tool_names()
+        folder = self._folder if self.works_in_folders() else None
         try:
             # As the chat checks a turn before anything is stored: the address, a model chosen and not unloading;
             # and the model takes the tools it would be offered.
@@ -911,7 +1018,7 @@ class AgentTab(Gtk.Box):
                     return
                 sent.params = send_params(prompt, target, thinking=thinking, context_id=context, tools=tools,
                                           preset=self.preset, draft=(draft_id, revision),
-                                          session_settings=carried or None)
+                                          session_settings=carried or None, folder=folder)
                 sent.task = self.engine.send(sent.params)
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
@@ -1514,6 +1621,12 @@ class AgentTab(Gtk.Box):
         self.editor.set_sensitive(editing)
         reading = self._tools_reading or self._default_reading
         self.picker.set_sensitive(not sending and not self._tools_reading)
+        folders = self.works_in_folders()
+        self.folder_row.set_visible(folders)
+        self.folder_choice.set_sensitive(folders and not sending and bool(self._granted))
+        why = self.folder_words()
+        self.folder_note.set_text(why)
+        self.folder_note.set_visible(bool(why))
         self.tools_list.set_sensitive(not sending and not self.tools_unread())
         self._label_tools()
         self.run_button.set_sensitive(editing and not sending and not running and not waiting and not reading

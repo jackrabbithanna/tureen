@@ -2147,6 +2147,15 @@ msgid "No model is bound to the role orchestrator. Bind one, or name a host and 
 msgstr ""
 
 #: src/agent/loop.py
+msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr ""
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
+msgstr ""
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr ""
 
@@ -2905,6 +2914,26 @@ msgstr ""
 #: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Conductor"
+msgstr ""
+
+#: src/widgets/agent_view.py src/window.ui
+msgid "New Agent"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "No folder chosen"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: a New Agent run works in one of the granted folders."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "The granted folders could not be read."
 msgstr ""
 
 #: src/widgets/image_view.py
@@ -8174,7 +8203,7 @@ msgstr ""
 msgid "Arguments, separated by spaces"
 msgstr ""
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/widgets/agent_view.py
 msgid "Working Folder"
 msgstr ""
 

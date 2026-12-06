@@ -6,7 +6,8 @@ The mode is set on the engine as the daemon would (`Engine.containment`); none i
 Contained, the bubblewrap form is faked (`contain.form` gives `/bin/sh -c` with the sandbox's words) so that the policy's
 paths are proved where bubblewrap cannot start (inside `flatpak build`); `RealSandboxTests` runs the real form where it
 starts. Every command a test runs is harmless and short (`echo`, `ls` of the test's folder, `seq`, `sleep` of a few
-seconds, a script the test wrote that echoes), in the test's folder, and ends by itself; a command on the blocked list
+seconds, a script the test wrote that echoes), in the test's folder, and ends by itself; a New Agent's run lists it where
+commands can run, and no other list, run or chat does (WP-180); a command on the blocked list
 is only ever refused, the runner and the form patched to record any start, and found never started. A question about
 any other command is answered no. The keys are in memory (`host_kit.MemoryKeys`); no model is called, nothing is
 sent."""
@@ -399,8 +400,8 @@ class TimeTests(ShellCase):
         self.assertIsNotNone(child.returncode)  # waited for by the runner's ending
 
 
-class WhereItIsNotTests(ShellCase):
-    def test_no_list_no_conductor_run_and_no_chat_has_it_but_a_typed_call_does(self):
+class WhereItIsTests(ShellCase):
+    def test_a_new_agent_has_it_where_commands_run_and_no_other_list_no_conductor_run_and_no_chat(self):
         registry = self.runtime.context.tools
         self.assertEqual(registry.names(os_tools.SOURCE),
                          ['ls', 'find', 'grep', 'read', 'write', 'edit', 'shell', 'git'])
@@ -408,6 +409,10 @@ class WhereItIsNotTests(ShellCase):
         for params in ({}, {'preset': presets.CONDUCTOR}):
             self.assertNotIn('shell', [tool['name'] for tool in self.engine.list_tools(params)['tools']])
         agent = AgentKind(self.runtime.context)
+        for check, offered in ((None, False), (NO_SHELL, False), (BY_RULE, True), (CONTAINED, True)):
+            self.mode(check)
+            listed = [tool['name'] for tool in self.engine.list_tools({'preset': presets.AGENT})['tools']]
+            self.assertEqual(('shell' in listed, 'shell' in agent.tool_set({'preset': presets.AGENT})), (offered,) * 2)
         self.assertNotIn('shell', agent.tool_set({'preset': presets.CONDUCTOR}).every())
         self.assertEqual(agent.refuse({'tools': ['shell']}, {}), 'There is no tool named shell.')
         self.assertEqual(ChatKind(self.runtime.context).refuse({'toolNames': ['shell']}, {}),

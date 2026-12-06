@@ -1268,12 +1268,14 @@ class WatchTests(GitCase):
         self.assertNotIn(os.path.realpath(folder), runner._turns.locks)
 
 
-class WhereItIsNotTests(GitCase):
-    def test_no_list_no_conductor_run_and_no_chat_has_it_but_a_typed_call_does(self):
+class WhereItIsTests(GitCase):
+    def test_a_new_agent_has_it_and_no_other_list_no_conductor_run_and_no_chat_but_a_typed_call_does(self):
         self.assertEqual(self.runtime.context.tools.source('git'), 'os')
         for params in ({}, {'preset': presets.CONDUCTOR}):
             self.assertNotIn('git', [tool['name'] for tool in self.engine.list_tools(params)['tools']])
+        self.assertIn('git', [tool['name'] for tool in self.engine.list_tools({'preset': presets.AGENT})['tools']])
         agent = AgentKind(self.runtime.context)
+        self.assertIn('git', agent.tool_set({'preset': presets.AGENT}).names())
         self.assertNotIn('git', agent.tool_set({'preset': presets.CONDUCTOR}).every())
         self.assertEqual(agent.refuse({'tools': ['git']}, {}), 'There is no tool named git.')
         self.assertEqual(ChatKind(self.runtime.context).refuse({'toolNames': ['git']}, {}),

@@ -2249,6 +2249,15 @@ msgid "No model is bound to the role orchestrator. Bind one, or name a host and 
 msgstr "Hakuna modeli iliyofungwa kwenye jukumu orchestrator. Funga moja, au taja seva pangishi na modeli."
 
 #: src/agent/loop.py
+msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "Uendeshaji wa Wakala Mpya hufanya kazi katika folda, na hakuna iliyochaguliwa. Chagua mojawapo ya folda zilizotolewa kuwa folda yake ya kazi."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
+msgstr "{0} si folda iliyotolewa, kwa hivyo uendeshaji wa Wakala Mpya hauwezi kufanya kazi ndani yake."
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "Modeli iliyofungwa kwenye jukumu orchestrator hairuhusiwi hapa. Funga inayoruhusiwa, au taja seva pangishi na modeli."
 
@@ -3027,6 +3036,26 @@ msgstr "Picha Mpya"
 #: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
 msgid "New Conductor"
 msgstr "Kiongozi Mpya"
+
+#: src/widgets/agent_view.py src/window.ui
+msgid "New Agent"
+msgstr "Wakala Mpya"
+
+#: src/widgets/agent_view.py
+msgid "No folder chosen"
+msgstr "Hakuna folda iliyochaguliwa"
+
+#: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
+msgstr "Bado hakuna folda iliyotolewa kwa wakala, kwa hivyo uendeshaji wa Wakala Mpya hauwezi kuanza."
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: a New Agent run works in one of the granted folders."
+msgstr "Chagua folda ya kazi: uendeshaji wa Wakala Mpya hufanya kazi katika mojawapo ya folda zilizotolewa."
+
+#: src/widgets/agent_view.py
+msgid "The granted folders could not be read."
+msgstr "Folda zilizotolewa hazikuweza kusomwa."
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -8385,7 +8414,7 @@ msgstr "Amri"
 msgid "Arguments, separated by spaces"
 msgstr "Hoja, zilizotenganishwa kwa nafasi"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/widgets/agent_view.py
 msgid "Working Folder"
 msgstr "Folda ya Kazi"
 

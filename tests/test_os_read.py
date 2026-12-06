@@ -6,8 +6,8 @@ Each tool and each limit; a paged read of a file and of a kept list by its handl
 with bad bytes and a name with control characters; a secret file read (asked every time, the question naming the
 model's host) and searched (skipped, named); a path outside (asked every time) and one through a link out (asked); a
 relative path with no working folder (refused); a path changed into a link between the check and the open. Then where
-the tools are not: no list of the engine's, no Conductor run, no chat and no outside MCP client has them, and an
-outside client's call of one is refused. Nothing here reaches beyond the test's own folders; no process is started."""
+the tools are: a New Agent's run and its preset's list have them (WP-180); no other list of the engine's, no Conductor
+run, no chat and no outside MCP client has them, and an outside client's call of one is refused. Nothing here reaches beyond the test's own folders; no process is started."""
 import base64
 import os
 import shutil
@@ -378,15 +378,19 @@ class SecretPatternTests(unittest.TestCase):
                          [False, True, False])
 
 
-class WhereTheyAreNotTests(OsCase):
-    def test_no_list_no_conductor_run_and_no_chat_has_them_but_a_typed_call_does(self):
+class WhereTheyAreTests(OsCase):
+    def test_a_new_agent_has_them_and_no_other_list_no_conductor_run_and_no_chat_but_a_typed_call_does(self):
         registry = self.runtime.context.tools
         self.assertEqual(registry.names(os_tools.SOURCE), [*NAMES, 'write', 'edit', 'git'])
         self.assertEqual(registry.source('read'), 'os')
         for params in ({}, {'preset': presets.CONDUCTOR}):
             listed = [tool['name'] for tool in self.engine.list_tools(params)['tools']]
             self.assertFalse(set(NAMES) & set(listed), params)
+        listed = [tool['name'] for tool in self.engine.list_tools({'preset': presets.AGENT})['tools']]
+        self.assertLessEqual(set(NAMES), set(listed))
         agent = AgentKind(self.runtime.context)
+        self.assertLessEqual(set(NAMES), set(agent.tool_set({'preset': presets.AGENT}).names()))
+        self.assertIsNone(agent.refuse({'preset': presets.AGENT, 'tools': NAMES, 'folder': self.work}, {}))
         conductor = agent.tool_set({'preset': presets.CONDUCTOR})
         self.assertFalse(set(NAMES) & set(conductor.every()))
         named = agent.tool_set({'preset': presets.CONDUCTOR, 'tools': ['read', 'list_models']})

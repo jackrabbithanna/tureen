@@ -2154,6 +2154,15 @@ msgid "No model is bound to the role orchestrator. Bind one, or name a host and 
 msgstr "角色 orchestrator 没有绑定模型。请绑定一个，或指定主机和模型。"
 
 #: src/agent/loop.py
+msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "新智能体运行在一个文件夹中工作，但没有选择文件夹。请选择一个已授予的文件夹作为其工作文件夹。"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
+msgstr "{0} 不是已授予的文件夹，因此新智能体运行无法在其中工作。"
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "绑定到角色 orchestrator 的模型在此处不被允许。请绑定一个允许的模型，或指定主机和模型。"
 
@@ -2909,6 +2918,26 @@ msgstr "新建图像"
 #: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
 msgid "New Conductor"
 msgstr "新建指挥"
+
+#: src/widgets/agent_view.py src/window.ui
+msgid "New Agent"
+msgstr "新建智能体"
+
+#: src/widgets/agent_view.py
+msgid "No folder chosen"
+msgstr "未选择文件夹"
+
+#: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
+msgstr "还没有向智能体授予任何文件夹，因此无法开始新智能体运行。"
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: a New Agent run works in one of the granted folders."
+msgstr "请选择一个工作文件夹：新智能体运行在已授予的文件夹之一中工作。"
+
+#: src/widgets/agent_view.py
+msgid "The granted folders could not be read."
+msgstr "无法读取已授予的文件夹。"
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -8177,7 +8206,7 @@ msgstr "命令"
 msgid "Arguments, separated by spaces"
 msgstr "参数，以空格分隔"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/widgets/agent_view.py
 msgid "Working Folder"
 msgstr "工作文件夹"
 
