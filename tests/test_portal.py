@@ -586,7 +586,10 @@ class CheckTests(PortalCase):
 
     def test_decide_in_the_flatpak_is_the_portal_s_check_whatever_the_switch_says(self):
         passed = contain.Check(contain.CONTAINED, kind=contain.FLATPAK_SANDBOX)
-        with mock.patch.object(portal, 'check', return_value=passed) as checked:
+        from src.tools import host
+        none = contain.Check(contain.NO_SHELL, host.NO_ACCESS, kind=contain.HOST)  # no host access: never the real bus
+        with mock.patch.object(portal, 'check', return_value=passed) as checked, \
+                mock.patch.object(host, 'bounded', return_value=none):
             for enabled in (True, False):
                 self.assertIs(contain.decide(enabled, workspaces='/w'), passed)
         self.assertEqual(checked.call_count, 2)
