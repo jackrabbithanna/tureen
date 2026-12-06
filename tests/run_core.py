@@ -18,6 +18,7 @@ suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name)
                  'test_cli_history', 'test_cli_collections', 'test_cli_complete', 'test_cli_recipe', 'test_mcp_bridge',
                  'test_mcp_door', 'test_mcp_server', 'test_mcp_http', 'test_mcp_token', 'test_mcp_servers', 'test_mcp_servers_import', 'test_mcp_client_stdio',
                  'test_mcp_client_forms', 'test_mcp_client_http', 'test_mcp_client_questions', 'test_mcp_tools', 'test_mcp_policy', 'test_mcp_runs', 'test_find_tools',
-                 'test_mcp_documentation', 'test_mcp_client_documentation', 'test_mcp_client_conformance'))
+                 'test_mcp_documentation', 'test_mcp_client_documentation', 'test_mcp_client_conformance',
+                 'test_os_agent_documentation'))
 result = unittest.TextTestRunner(verbosity=2).run(suite)
 sys.exit(not result.wasSuccessful())

@@ -15,7 +15,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen chat [PROMPT]` | Asks a model one turn of a chat and prints the answer as it arrives |
 | `tureen decide` | Asks a decision model questions about a text and prints one answer a line |
 | `tureen image PROMPT` | Makes images and writes each to a file |
-| `tureen run [PROMPT]` | Gives a model a task to work on with Tureen's tools and prints its answer |
+| `tureen run [PROMPT]` | Gives a model a task to work on with Tureen's tools and prints its answer; with `--folder`, a New Agent's task in a folder of yours |
 | `tureen recipe list`, `show NAME`, `run NAME\|FILE`, `import FILE`, `export NAME` | Lists, shows, runs, imports and exports recipes |
 | `tureen search COLLECTION QUERY` | Prints the passages of a collection nearest a query |
 | `tureen models` | Lists the models commands may use, by host |
@@ -108,6 +108,8 @@ tureen run --tools list_models,generate_text "Which of my models can see images?
 - **The model** is named with `--host` and `--model`, or `--role` (see [Choosing a model](#choosing-a-model)). Without them it is the model bound to the role `orchestrator`; with none bound, the command says so and ends with status 2.
 - `--tools NAMES` names the tools the model may call, parted by commas, as `tureen tools list` gives them; `all` names every tool listed and `none` none at all. Without it the model has all of Tureen's tools. A name no tool has is bad arguments, said before anything is sent. A call to a tool not named is refused as switched off; the model reads the refusal.
 - `--system TEXT` is what to tell the model besides the rules Tureen always gives it, in place of the setting `agent.system_prompt`.
+- `--folder PATH` makes the run a New Agent's, working in that folder with the tools that list, search, read, write and edit files, run commands and use git (see [Files, commands and git](os-agent.md)). The path is taken against the current directory and resolved, and that is the folder shown and used. A folder a granted folder holds, itself or one above it, is used under that grant. A folder no grant holds is asked about on the terminal, for this run only: answered yes, the run may use it while it lasts, and it is not added to the granted folders; your home folder, or one that holds it, is asked about a second time. With no terminal, or answered no, the run is not started and the status is 3; a folder is granted for good in Tureen's window, under **Folders** in Preferences, and no command grants one. `--yes` grants no folder. Without `--folder`, the run is a Conductor's, with none of these tools, whatever the current directory.
+- `--allow-folder PATH` is a further folder the run may use, taken as `--folder` is. It may be given more than once, and only with `--folder`.
 - `--max-turns N` lowers the most turns the model may take before it is asked whether to go on. It can only lower the setting `limits.max_turns` (12 unless changed); a higher value is bad arguments.
 - It takes the run options, but not `--no-log`: a run is always kept, so that what it did can be looked at. It is kept in the activity, or with `--save` in the history, where the window's **Agents** section lists it. `tureen history show ID` and `export ID` show it as any session.
 
@@ -118,7 +120,7 @@ tureen: Turn 1: Look: done
 tureen: Turn 2: calling Fetch
 ```
 
-In a pipe each is a line of its own (`tureen: Turn 1`, `tureen: Turn 1: Look: done`, `tureen: Summarising earlier work`). With `--json` the run's events are printed instead, and nothing more is said on standard error but the run's id.
+In a pipe each is a line of its own (`tureen: Turn 1`, `tureen: Turn 1: Look: done`, `tureen: Summarising earlier work`). In a New Agent's run, a file's change is said with its path and its counts, a command with its exit code, and a git operation by its name, on the call's line; with `--trace`, a command's output as it comes too. With `--json` the run's events are printed instead, and nothing more is said on standard error but the run's id.
 
 **Approval.** Each call the model makes is decided as in the window, and asked about on the terminal where it must be (see [Approval](#approval)); `--yes CLASS` lets a class run unasked. With no terminal and without `--ask-window`, a call that would be asked about is refused at once: the model reads the refusal and goes on, and the command says on standard error which `--yes` class would have allowed it. Which model a role with none should use is never asked from a command: a call that needs one ends with the tool's words, which the model reads.
 
@@ -251,6 +253,15 @@ tureen tools call list_models --args '{"kind": "image"}'
 
 The tools of [outside MCP servers](mcp-client.md) you accepted and left on are listed and called by their `server__tool` names, such as `tureen tools call example__echo`.
 
+The New Agent's tools, `ls`, `find`, `grep`, `read`, `write`, `edit`, `shell` and `git`, are not listed by `tools list`, and are called by those names (see [A call you type](os-agent.md#a-call-you-type)):
+
+```sh
+tureen tools call shell --folder ~/projects/site --args '{"command": "make check"}'
+```
+
+- `--folder PATH` is the folder the call works in, taken against the current directory and resolved: where a command runs, and what a relative path is taken against. It must be one a granted folder holds; any other is refused, with nothing asked and status 3. A typed `shell` needs it (status 2 without it).
+- `--allow-folder PATH` is a further granted folder the call may use. It may be given more than once, and only with `--folder`.
+
 ### history
 
 ```sh
@@ -261,7 +272,7 @@ tureen history export 3f0c9a2e-… --format markdown -o notes/
 ```
 
 - `history list` prints the window's sessions, newest first: the id that `show`, `export` and `chat --continue` take, when each was started, its kind and its title. `--activity` lists what commands did instead (see [The activity](#the-activity)). `--kind` takes `chat`, `comparison`, `conversation`, `decision`, `image`, `agent` or `tool`; `--limit` 1 to 100, 20 without it. When there are older sessions, it says so on standard error.
-- `history show` prints a session turn by turn: the prompt, the reasoning, each tool call and how it ended, the reply, a decision's answers, an image's files, and a tool run's call and result. A recipe's run names its recipe, and each of its steps over its call.
+- `history show` prints a session turn by turn: the prompt, the reasoning, each tool call and how it ended, the reply, a decision's answers, an image's files, and a tool run's call and result. A New Agent's file step shows its path and counts, and a command's step its command and exit code. A recipe's run names its recipe, and each of its steps over its call.
 - `history export` writes a session as Markdown (without `--format`) or JSON, as the window exports it: to standard output, or with `-o` to a new file. A tool run's session cannot be exported; `history show --json` gives it whole.
 
 ### settings and rules
@@ -327,14 +338,14 @@ The first Ctrl+C stops the run and waits for it to end; a second ends the comman
 
 Who chose a call decides whether it is asked about.
 
-- **The call you typed** (`tools call`, `search`, `models`, `decide`, `image`) is not asked about, whatever it does: typing it is the approval. A typed `tools call` of an outside MCP server's tool is not asked about whatever the server's trust level either (see [A call you type](mcp-client.md#a-call-you-type)).
+- **The call you typed** (`tools call`, `search`, `models`, `decide`, `image`) is not asked about, whatever it does: typing it is the approval. A typed `tools call` of an outside MCP server's tool is not asked about whatever the server's trust level either (see [A call you type](mcp-client.md#a-call-you-type)), nor is one of the New Agent's tools, a `shell` command and a git push among them, though none of their refusals is lifted (see [A call you type](os-agent.md#a-call-you-type)). `--yes` changes nothing for a typed call.
 - **Any other call**, a call a model chooses (`chat --tool`) or a recipe's step, is decided as in the window, by the approval settings and the **Always Allow** rules, and asked about where they do not allow it; an outside MCP server's tool, by its server's trust level.
 - **A call to an address on this computer or your local network** is asked about every time.
 - Refusals, **Never Allow** rules, the models allowed for commands and the limits on a run always hold.
 
-On a terminal, the question is written to the terminal and the answer read from it, not from standard input, so a prompt piped in does not answer it. It shows the tool, its class, the address, the model and host, and the call's arguments. Answer **y** (yes, once), **a** (yes, for the rest of this run) or **n** (no), then Enter; Enter alone is no. A call asked about every time offers only **y** and **n**. The limit on a run offers **c** (carry on) and **f** (finish here). Keys typed before the question appeared are dropped, an answer from a terminal makes no rule, and Ctrl+C at the question stops the run.
+On a terminal, the question is written to the terminal and the answer read from it, not from standard input, so a prompt piped in does not answer it. It shows the tool, its class, the address, the model and host, and the call's arguments. A change to a file shows the file, the lines it adds and removes and its diff, cut to fit the terminal with the number of lines not shown above it; a command shows itself whole, its folder, its time limit and where it would run; a git operation shows its fields. Warnings start with `!`. Answer **y** (yes, once), **a** (yes, for the rest of this run) or **n** (no), then Enter; Enter alone is no. A call asked about every time offers only **y** and **n**. The limit on a run offers **c** (carry on) and **f** (finish here). Keys typed before the question appeared are dropped, an answer from a terminal makes no rule, and Ctrl+C at the question stops the run.
 
-`--yes CLASS` skips the question for calls of that class for this run: `paid`, `read`, `write` or `network`. It may be given more than once. `--yes execute` is refused: a call that runs a program is always asked about.
+`--yes CLASS` skips the question for calls of that class for this run: `paid`, `read`, `write` or `network`. It may be given more than once. `--yes write` also lets a New Agent's changes in a folder at **Ask Before Writing** run; a **Read Only** folder still refuses them, and a git push is asked about whatever `--yes` says. `--yes execute` is refused: a call that runs a program is not let through by `--yes`.
 
 **With no terminal**, as in a script or a cron job, or when the command runs in the background, nothing can be asked. The call is refused at once, the run says so, and the command adds what would have allowed it, then ends with status 3:
 
@@ -489,7 +500,7 @@ alias tureen='flatpak run io.github.jackrabbithanna.Tureen'
 ```
 
 - Standard input and standard output work as in a native install, so `--args -`, piped prompts and `history export` to standard output work.
-- The Flatpak is given no access to your files, so a path given to `--image`, `--file`, `--schema`, `--args @FILE`, `collections add` or `-o` is looked for inside the Flatpak's sandbox, not in your home folder. Pipe the file in, or give the Flatpak access to a folder with `flatpak override --user --filesystem=…`, which is your choice.
+- The Flatpak is given no access to your files, so a path given to `--image`, `--file`, `--schema`, `--args @FILE`, `collections add` or `-o` is looked for inside the Flatpak's sandbox, not in your home folder. Pipe the file in, or give the Flatpak access to a folder with `flatpak override --user --filesystem=…`, which is your choice. What such a permission, or a folder chosen in the window, means for the New Agent is in [In the Flatpak](os-agent.md#in-the-flatpak).
 - The Flatpak keeps its data under `~/.var/app/io.github.jackrabbithanna.Tureen/`, apart from a native install: the two do not share hosts or sessions.
 - The man page and the shell completion are not installed by the Flatpak.
 

@@ -4,7 +4,7 @@ Tureen can use the tools of MCP servers that other people wrote: a server that s
 
 A server is reached in one of two ways:
 
-- **A program on this computer (stdio):** Tureen starts the program and talks to it over its standard input and output. Not in the Flatpak (see [In the Flatpak](#in-the-flatpak)).
+- **A program on this computer (stdio):** Tureen starts the program and talks to it over its standard input and output, in a sandbox if you choose (see [In a sandbox](#in-a-sandbox)). Not in the Flatpak (see [In the Flatpak](#in-the-flatpak)).
 - **An address (HTTP):** Tureen sends requests to the server's address, over Streamable HTTP, with the headers you give it, such as a token.
 
 Each tool of a server is named `server__tool`: the server's name, two underscores, then the tool's own name. A tool `search` of a server named `web` is `web__search`.
@@ -216,13 +216,25 @@ A value marked **Secret**, an environment value or a header, is kept in your des
 
 ## What a stdio server can do
 
-**A server started over stdio runs as you, with no containment.** It can read and change your files, reach the network and start other programs, as any program you run can. Add only servers you trust as you would any program you install.
+**A server started over stdio runs as you, with no containment,** unless you switch on **Run in a Sandbox** for it (below). It can read and change your files, reach the network and start other programs, as any program you run can. Add only servers you trust as you would any program you install.
 
 ### What a stdio server gets
 
 - **Its environment** is a few of Tureen's own values, `HOME`, `PATH`, `SHELL`, `TERM`, `USER` and `LOGNAME`, then the values you gave it. Nothing else of Tureen's environment reaches it, so it never sees your hosts' keys.
 - **Its `PATH`** is the one Tureen's background service has, unless you give it one. A command not found says which `PATH` was searched; give the full path of the command, or a `PATH` of the server's own.
-- **Its ending:** Tureen closes its input, waits five seconds, then sends that one process a terminate signal, and five seconds later a kill signal. Programs the server itself started (the `node` that `npx` starts, for example) are not signalled: one that is left behind ends by itself, and the server's log says it was left.
+- **Its ending:** Tureen closes its input, waits five seconds, then sends that one process a terminate signal, and five seconds later a kill signal. Programs the server itself started (the `node` that `npx` starts, for example) are not signalled: one that is left behind ends by itself, and the server's log says it was left. In a sandbox, ending the sandbox ends the server and every program it started.
+
+### In a sandbox
+
+**Run in a Sandbox**, on the settings of a server started over stdio, runs it in a sandbox made with bubblewrap, as the [New Agent's commands](os-agent.md#contained) are. It is off unless you switch it on, and turning it on asks nothing. In the sandbox:
+
+- **Your home folder and Tureen's data are hidden from the server,** and so are `/tmp`, `/run` and `/var/snap`. The rest of the system is seen read-only.
+- **It can change only its working folder** and the folders you add under **Folders in the Sandbox** (**Add Folder…**), each **Read Only** or **Read and Write**, at most 16. With no working folder, it starts in the sandbox's own empty `/tmp`. The whole file system, your home folder, Tureen's own folders, a hidden or system folder and a `.git` folder cannot be added. Tureen suggests folders the server's command needs, such as where `npx` keeps its packages, each with **Add**; nothing is added until you add it.
+- **The network stays on,** and services on this computer can be reached: no port list and no other rule of the New Agent's narrows it, files that may hold secrets are not covered, and `.git` is not made read-only.
+
+**It never runs outside the sandbox by itself.** Where the sandbox cannot start on this computer, the server is not started, and says why: **The server example is set to run in a sandbox, so it was not started.** A command that lies in a folder the sandbox hides, such as `~/.local/bin`, is not started either: the words name the folder to add, read-only. A server that starts in the sandbox and then fails says: **It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox.** **Run Without Sandbox**, beside it, switches the sandbox off, asked first: **Outside the sandbox the server can read and change every file you can, Tureen’s data among them.**
+
+Servers run in their sandbox wherever it can start, whatever **Contain commands** on the **Folders** page says. Changing the switch or the folders ends a running server, and it starts again as changed at its next call; its accepted tools stay accepted, since the program is the same.
 
 ## In the Flatpak
 
@@ -253,7 +265,8 @@ On the **MCP Servers** page, under **Time Limits**, for every server that has no
 ## Not built yet
 
 - Signing in to a server with OAuth: a server reached over HTTP must take a token in a header.
-- Servers over stdio in the Flatpak, and containing a stdio server in a native install.
+- Servers over stdio in the Flatpak.
+- A server in a sandbox with the network off.
 - A server's resources and prompts, and its requests to run a model (sampling), to list folders (roots) or to open a web address.
 - A way to tell that a server's tools cost money: no outside call counts as a paid one.
 - Changing `mcp_client.max_tools` in Preferences.

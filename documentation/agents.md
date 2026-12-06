@@ -4,6 +4,8 @@ The **Agents** section gives a model a task to work on with Tureen's own tools, 
 
 A finished run can be saved as a [recipe](recipes.md) and run again with other values. The same runs can be started from a terminal or a script with [`tureen run`](command-line.md#run).
 
+A **New Agent** session also works on your files, in folders you grant it: it reads, writes and edits files, runs commands and uses git. It is described on its own page, [Files, commands and git](os-agent.md).
+
 ## Tools
 
 An agent's run can use Tureen's own tools:
@@ -18,11 +20,11 @@ An agent's run can use Tureen's own tools:
 | **Search Collection** | `search_collection` | Finds passages in a [knowledge collection](knowledge.md) |
 | **Fetch Web Page** | `fetch_url` | Reads a web page |
 
-It can also use the tools of outside MCP servers you added in Preferences, chosen for each session: see [Outside MCP servers](mcp-client.md). Their calls are asked about by each server's trust level. Tools of Tureen's own that change files or run commands are not built yet. What a tool makes, such as a text or an image, is kept under a handle like `text#1` or `image#2`, which later calls can use.
+It can also use the tools of outside MCP servers you added in Preferences, chosen for each session: see [Outside MCP servers](mcp-client.md). Their calls are asked about by each server's trust level. A New Agent run also has the tools that list, search, read, write and edit files, run commands and use git, in the folders you grant it: see [Files, commands and git](os-agent.md). What a tool makes, such as a text or an image, is kept under a handle like `text#1` or `image#2`, which later calls can use.
 
 ## Starting a run
 
-**New Conductor** (Ctrl+Shift+C, or the **+** button in the section's sidebar or tab bar) opens an Agents tab. *Conductor* is the name of the only kind of agent session so far.
+**New Conductor** (Ctrl+Shift+C, or the **+** button in the section's sidebar or tab bar) opens an Agents tab. *Conductor* is one of the two kinds of agent session. **New Agent**, in the main menu, opens the other, whose runs work in a folder: see [Files, commands and git](os-agent.md#a-new-agent-run).
 
 1. Describe the task in the entry at the bottom: **Describe the task for the orchestrator.**
 2. Choose the **Orchestrator**'s host and model. It must be a model that can call tools, unless every tool is switched off.
@@ -51,7 +53,7 @@ Closing the tab stops a working run. A run that waits for an answer keeps waitin
 
 ## Approvals
 
-A call the approval settings or rules do not allow by themselves waits for you on a large card in the timeline, **Approval needed**. The card shows the tool, the question (for example **Allow Fetch Web Page to reach example.com?**), the class of the call in words (such as *reaches the network* or *uses a paid host, which may cost money*), the address, model and host where the call has them, the arguments as JSON, which cannot be edited, and the time it must be answered by (**Answer by …**).
+A call the approval settings or rules do not allow by themselves waits for you on a large card in the timeline, **Approval needed**. The card shows the tool, the question (for example **Allow Fetch Web Page to reach example.com?**), the class of the call in words (such as *reaches the network* or *uses a paid host, which may cost money*), the address, model and host where the call has them, the arguments as JSON, which cannot be edited, and the time it must be answered by (**Answer by …**). A New Agent's cards for a file's change, a command and a git operation show no arguments: they show the file and its diff, or the command whole with its folder, its time limit and where it would run (see [Files, commands and git](os-agent.md#the-tools)).
 
 | Button | What it does |
 | --- | --- |
@@ -131,7 +133,7 @@ Below **Tools**, three expanders set what this session's runs may do. Before the
 
 - **Roles**: a host and model for each role, for this session only. **Default** keeps the binding from Preferences, which the row names.
 - **Models**: **Only These Models** limits the session to the hosts and models you add with **Add Model** (**Every model of** a host, or one model). The list can only narrow the models Tureen allows; by default every model of every host is allowed.
-- **Asking**: when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**. A session may set these looser or stricter than Preferences.
+- **Asking**: when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**. A session may set these looser or stricter than Preferences. In a New Agent run, a change to a file in a granted folder is asked about by the folder's trust level instead of **Writing files** (see [Granting a folder](os-agent.md#granting-a-folder)).
 
 Refusals, **Never Allow** rules, the allowed models and the limits always hold.
 
@@ -175,7 +177,6 @@ Right-clicking Tureen's icon offers **New Chat**, **New Decision**, **New Image*
 
 ## Not built yet
 
-- Tools of Tureen's own that change files or run commands, and the "New Agent" kind of session that will use them.
 - A time limit for a run.
 - Editing a call's arguments on its approval card.
 - An Approve button on a notification.
