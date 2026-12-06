@@ -20,7 +20,8 @@ nothing was put back, and the list is read again.
 
 After a revert each step says how it went for its file (put back, or the reason it was not, `file_changes.REASONS`),
 and the list is read again, so a step put back says so (`reverted`). The list is read when the session is first shown,
-once each time one of its runs ends, and after each revert: not while a run works, when nothing may be put back.
+once each time one of its runs ends or comes to wait for an answer (so that the steps before a question show their
+Revert, off), and after each revert: not for each change while a run works, when nothing may be put back.
 
 `changes/revert` tells no other window: another view of the same session shows what it read until it reads the list
 again, at its next run's end or when it is opened again."""
@@ -106,6 +107,7 @@ class Reverting:
         self._reading = self._again = False
         self._ended: Optional[set] = None  # the runs seen ended, for the session `_seen_for`
         self._seen_for: Optional[str] = None
+        self._waiting: set = set()  # the runs seen waiting for an answer now
 
     # The list.
 
@@ -116,12 +118,16 @@ class Reverting:
         session = self.session()
         self.live = any(not ended(reader) for reader in readers)
         done = {reader.task_id for reader in readers if ended(reader)}
+        waiting = {reader.task_id for reader in readers if reader.root.fields.get('state') == rd.WAITING}
         if session != self._seen_for or self._ended is None:
-            self._seen_for, self._ended = session, done
+            self._seen_for, self._ended, self._waiting = session, done, waiting
             self.read()
-        elif done - self._ended:
+        elif done - self._ended or waiting - self._waiting:
             self._ended |= done
+            self._waiting = waiting
             self.read()
+        else:
+            self._waiting = waiting
 
     def read(self) -> None:
         """Read the session's changes (`changes/list`), one read at a time, the last asked made last."""

@@ -455,7 +455,9 @@ class OutputTests(unittest.TestCase):
         pump_until(lambda: adjustment.get_upper() > adjustment.get_page_size() + 50, WAIT)
         pump_until(lambda: adjustment.get_value() + adjustment.get_page_size() >= adjustment.get_upper() - 1, WAIT)
         self.assertGreater(adjustment.get_value(), 0)
-        # Scrolled up, it stays where the person put it as more comes; back at the end, it follows again.
+        # Scrolled up, it stays where the person put it as more comes; back at the end, it follows again. A move is
+        # the person's once the text is laid out: until then the view moves itself.
+        pump_until(lambda: not note._settling, WAIT)
         adjustment.set_value(10)
         self.assertFalse(note.output_follows())
         upper = adjustment.get_upper()
@@ -463,6 +465,7 @@ class OutputTests(unittest.TestCase):
         note.bind(row)
         pump_until(lambda: self.shown_output(note).endswith('more\n') and adjustment.get_upper() > upper + 50, WAIT)
         self.assertEqual(adjustment.get_value(), 10)
+        pump_until(lambda: not note._settling, WAIT)
         adjustment.set_value(adjustment.get_upper() - adjustment.get_page_size())
         self.assertTrue(note.output_follows())
         upper = adjustment.get_upper()

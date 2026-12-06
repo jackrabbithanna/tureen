@@ -922,6 +922,8 @@ class NoteRow(RowWidget):
         self.output_window: Optional[Gtk.ScrolledWindow] = None
         self._output_text: Optional[str] = None
         self._moving = False
+        self._settling = False  # new output is being laid out: the view's own moves are not the person's
+        self._settle = 0
         self.append(self.title)
         self.append(self.content)
         self.append(self.expander)
@@ -951,7 +953,8 @@ class NoteRow(RowWidget):
         return self.row is not None and self.row.ui.get('output_up') is not True
 
     def _output_moved(self, adjustment: Gtk.Adjustment) -> None:
-        if self._moving or self.row is None:
+        # While new text is laid out the view moves itself: only a move made when it has settled is the person's.
+        if self._moving or self._settling or self.row is None:
             return
         at_end = adjustment.get_value() + adjustment.get_page_size() >= adjustment.get_upper() - SLACK
         self.row.ui['output_up'] = not at_end
@@ -978,9 +981,21 @@ class NoteRow(RowWidget):
         self.output_window.set_visible(True)
         if output != self._output_text:
             self._output_text = output
+            self._settling = True
             view.get_buffer().set_text(visible(output))  # plain text, nothing in it markup, every mark shown
             if self.output_follows():
                 self._to_end(self.output_window.get_vadjustment())
+            if not self._settle:
+                self._settle = GLib.idle_add(self._output_settled, priority=GLib.PRIORITY_LOW)
+
+    def _output_settled(self) -> bool:
+        """The new text is laid out (this runs after GTK's own work on it): the view is at its end where it follows,
+        and from here a move is the person's again."""
+        self._settle = 0
+        self._settling = False
+        if self.output_window is not None and self.output_follows():
+            self._to_end(self.output_window.get_vadjustment())
+        return GLib.SOURCE_REMOVE
 
     def draw(self, fields):
         value = fields.get('value')
