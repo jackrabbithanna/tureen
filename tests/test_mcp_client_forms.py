@@ -156,6 +156,14 @@ class FormCase(unittest.TestCase):
     def methods(self, number=None) -> list:
         return [line.get('method') for line in self.recorded(number)]
 
+    def methods_once(self, count: int) -> list:
+        """The methods once the server has written `count` of them: a notification is answered by nothing, so the
+        server may write that it came after the start that sent it has returned."""
+        deadline = time.monotonic() + WAIT
+        while len(self.methods()) < count and time.monotonic() < deadline:
+            time.sleep(0.02)
+        return self.methods()
+
 
 class FormTests(FormCase):
     def test_the_probe_is_short_and_inside_the_start(self):
@@ -201,7 +209,7 @@ class FormTests(FormCase):
         made = self.start(server_id, probe_seconds=1.0)
         self.assertGreaterEqual(time.monotonic() - began, 1.0)
         self.assertEqual(made.revision, FIRST)
-        self.assertEqual(self.methods(), ['server/discover', 'initialize', 'notifications/initialized'])
+        self.assertEqual(self.methods_once(3), ['server/discover', 'initialize', 'notifications/initialized'])
         self.assertNotIn('notifications/cancelled', self.methods(), 'A cancel was sent before initialize')
         self.assertEqual(list(made.tools()), ['search'])
         check_written(self.recorded())
@@ -211,7 +219,7 @@ class FormTests(FormCase):
         again = self.start(server_id, probe_seconds=WAIT)  # were it probed, the start would wait this long
         self.assertLess(time.monotonic() - began, WAIT)
         self.assertFalse(again.probed)
-        self.assertEqual(self.methods()[:2], ['initialize', 'notifications/initialized'])
+        self.assertEqual(self.methods_once(2)[:2], ['initialize', 'notifications/initialized'])
 
     def test_a_probe_that_runs_out_the_start_fails_the_start(self):
         server_id = self.add({'probe': 'silent', 'answers': {'initialize': {'hang': True}}})
@@ -284,7 +292,7 @@ class FormTests(FormCase):
         server_id = self.add({'form': 'both', 'supported': [FIRST]})
         made = self.start(server_id)
         self.assertEqual(made.revision, FIRST)
-        self.assertEqual(self.methods(), ['server/discover', 'initialize', 'notifications/initialized'])
+        self.assertEqual(self.methods_once(3), ['server/discover', 'initialize', 'notifications/initialized'])
 
     def test_a_server_whose_start_is_refused_says_so(self):
         server_id = self.add({'answers': {'initialize': {'error': {'code': -32603, 'message': 'No config file'}}}})
