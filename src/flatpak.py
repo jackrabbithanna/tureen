@@ -133,6 +133,12 @@ def host_path(opened: str) -> Optional[str]:
     return posixpath.normpath(found)
 
 
+def trust(given: str, opened: str) -> str:
+    """A granted folder's trust in the Flatpak: read-only where the mount that holds `opened` (the path Tureen opens
+    it at) is (`read_only`), else `given`."""
+    return 'read_only' if read_only(opened) else given
+
+
 def read_only(opened: str) -> bool:
     """Whether the mount that holds `opened` is read-only (`ST_RDONLY`): a filesystem permission given read-only;
     False where it cannot be told."""
@@ -186,20 +192,26 @@ def dialog_words(real: Optional[str], environ: Optional[Mapping[str, str]] = Non
     for it, typed as a command (`real`, the folder's real path; None where it is not known), or the workspace."""
     said = _('Commands cannot run in this folder: it was chosen in the file dialog, and the Flatpak’s sandbox for '
              'commands can be given only folders Tureen sees at their real place. The file tools work here.')
+    return said + ' ' + dialog_remedy(real, environ)
+
+
+def dialog_remedy(real: Optional[str], environ: Optional[Mapping[str, str]] = None) -> str:
+    """What would let commands run in a folder chosen in the file dialog, for a person (`dialog_words`): a
+    filesystem permission for it (`real`, its real path; None where it is not known), or the workspace."""
     if real is None:
-        return said + ' ' + _('Its real place on this computer is not known. To run commands in it, give Tureen a '
-                              'filesystem permission for the folder with flatpak override --user --filesystem=FOLDER '
-                              '{app}, or work in the workspace.').format(app=app_id(environ))
-    return said + ' ' + _('To run commands here, give Tureen a filesystem permission for it by typing this in a '
-                          'terminal, then start Tureen again: {command}. Or work in the workspace.').format(
+        return _('Its real place on this computer is not known. To run commands in it, give Tureen a '
+                 'filesystem permission for the folder with flatpak override --user --filesystem=FOLDER '
+                 '{app}, or work in the workspace.').format(app=app_id(environ))
+    return _('To run commands here, give Tureen a filesystem permission for it by typing this in a '
+             'terminal, then start Tureen again: {command}. Or work in the workspace.').format(
         command=override_command(real, environ))
 
 
-def permission_words(read_only_mount: bool) -> str:
-    """Where commands run in a folder Tureen sees through a filesystem permission, and, `read_only_mount`, that the
-    permission is read-only."""
-    said = _('Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual '
-             'text tools and Python, but no git and no compiler.')
+def permission_words(read_only_mount: bool, where: Optional[str] = None) -> str:
+    """Where commands run in a folder Tureen sees through a filesystem permission (`where`, else the Flatpak's
+    sandbox's words), and, `read_only_mount`, that the permission is read-only."""
+    said = where or _('Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, '
+                      'the usual text tools and Python, but no git and no compiler.')
     if read_only_mount:
         said += ' ' + _('Tureen’s permission for this folder is read-only, so neither commands nor the file tools can '
                         'change it.')

@@ -122,6 +122,7 @@ src/tools/contain.py
 src/tools/executor.py
 src/tools/finding.py
 src/tools/git.py
+src/tools/host.py
 src/tools/mcp.py
 src/tools/os.py
 src/tools/os_shell.py

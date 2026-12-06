@@ -185,7 +185,11 @@ class FolderCalls(own.Part):
         except Exception:
             ports = None
         store = self.folder_store
-        return contain.network_rules(mode.landlock, ports, (*folders, home_folder(store.environ), *store.own()))
+        avoid = (*folders, home_folder(store.environ), *store.own())
+        if mode.kind == contain.HOST:  # this computer's Python, as the start-up check's probe found it (WP-187)
+            from ..tools import host
+            return host.rules(mode.landlock, ports, host.mode(mode) or host.Facts(), avoid)
+        return contain.network_rules(mode.landlock, ports, avoid)
 
     def list_folders(self, params: Any = None) -> dict:
         """`folders/list`: every granted folder, by path; and, once the daemon has decided it, the mode commands are in
@@ -201,12 +205,13 @@ class FolderCalls(own.Part):
         mode = self.containment
         if mode is not None:
             sentence = (contain.contained_sentence(self._hides_home()) if mode.mode == contain.CONTAINED
-                        and mode.kind != contain.FLATPAK_SANDBOX else mode.sentence)
+                        and mode.kind == contain.BUBBLEWRAP else mode.sentence)
             found['containment'] = {'mode': mode.mode, 'cause': mode.cause, 'sentence': sentence,
                                     'landlock': mode.landlock,
                                     'network': self._network_rules([row['path'] for row in rows]).record()}
-            if mode.kind == contain.FLATPAK_SANDBOX:
+            if mode.kind != contain.BUBBLEWRAP:
                 found['containment']['kind'] = mode.kind
+            if mode.kind == contain.FLATPAK_SANDBOX:
                 found['containment']['network']['why'] = portal.network_words()
         return self._out(found)
 
@@ -272,16 +277,31 @@ class FolderCalls(own.Part):
                       portal.network_words() if flat else None)
         place = store.workspace()
         if place is not None:
-            made.update(self._place(row, place, flat and mode.mode == contain.CONTAINED))
+            from ..tools import host
+            facts = host.mode(mode)
+            writable = tuple(other['path'] for other in store.folders()
+                             if other['id'] != row['id'] and other['trust'] != 'read_only') if facts else ()
+            made.update(self._place(row, place, flat and mode.mode == contain.CONTAINED, facts, writable))
         return made
 
     @staticmethod
-    def _place(row: dict, workspace: str, contained: bool) -> dict:
+    def _place(row: dict, workspace: str, contained: bool, on_host: Any = None, writable: tuple = ()) -> dict:
         """What a record shows in the Flatpak of where the folder lies (see the module); `contained`, whether commands
-        run in the Flatpak's sandbox."""
+        run in the Flatpak's sandbox; `on_host`, the probe's facts where they run in this computer's (host access,
+        WP-187, `tools.host.Facts`), with the other granted `writable` folders."""
         kind = paths.Folders(workspace=workspace).place(row['path'])
         found: dict = {'seen': row['seen']} if row.get('seen') else {}
-        if kind == flatpak.DIALOG:
+        if on_host:
+            from ..tools import host
+            sentence = host.tools_words()
+            if kind == flatpak.DIALOG:
+                sentence = host.dialog_place_words(row['path'], on_host, writable)
+            elif flatpak.read_only(row['path']):
+                sentence = flatpak.permission_words(True, sentence)
+            unseen = [path for path in row.get('binds') or () if not host.seeable(path)]
+            if unseen:
+                sentence += ' ' + host.unseen_binds_words(unseen)
+        elif kind == flatpak.DIALOG:
             sentence = flatpak.dialog_words(row['path'] if row.get('seen') else None)
         elif contained:
             sentence = flatpak.permission_words(flatpak.read_only(row['path']))

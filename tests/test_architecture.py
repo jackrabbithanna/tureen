@@ -27,7 +27,7 @@ HEADLESS = ['agent/__init__.py', 'agent/blocks.py', 'agent/context.py', 'agent/l
             'directory.py', 'keys.py', 'image_files.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
-            'tool_run.py', 'tools/__init__.py', 'tools/commands.py', 'tools/contain.py', 'tools/executor.py', 'tools/finding.py', 'tools/handles.py', 'tools/files.py', 'tools/git.py', 'tools/mcp.py', 'tools/os.py', 'tools/os_shell.py', 'tools/os_write.py', 'tools/paths.py', 'tools/policy.py', 'tools/portal.py', 'tools/questions.py', 'tools/registry.py', 'tools/runner.py', 'tools/starting.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py', 'tools/workspace.py',
+            'tool_run.py', 'tools/__init__.py', 'tools/commands.py', 'tools/contain.py', 'tools/executor.py', 'tools/finding.py', 'tools/handles.py', 'tools/files.py', 'tools/git.py', 'tools/mcp.py', 'tools/os.py', 'tools/os_shell.py', 'tools/os_write.py', 'tools/paths.py', 'tools/policy.py', 'tools/host.py', 'tools/portal.py', 'tools/questions.py', 'tools/registry.py', 'tools/runner.py', 'tools/starting.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py', 'tools/workspace.py',
             'drafts.py', 'export.py', 'history.py', 'run_words.py', 'image_convert.py', 'knowledge.py', 'notifications.py', 'session_links.py', 'knowledge_store.py', 'library_repository.py',
             'model_conversation.py', 'model_summary.py', 'records.py', 'recipe_store.py', 'mcp_servers.py', 'agent_folders.py', 'file_changes.py', 'mcp_import.py', 'flatpak.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
             'sending.py', 'services.py', 'settings_descriptors.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
@@ -297,6 +297,44 @@ class ArchitectureTests(unittest.TestCase):
         watch = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == '_watch')
         self.assertIn("if 'exited' in found:\n        self.code = _status(found['exited'])\n        self._end_left()",
                       ast.unparse(watch))
+
+    def test_host_command_is_called_from_the_one_guarded_function(self):
+        """WP-187 (CF8): `HostCommand` and `HostCommandSignal` of the Flatpak's session helper are named in
+        `tools/host.py` alone, `HostCommand` in its function `start` alone, which builds bubblewrap's arguments itself
+        and checks them with the environment (`refusal`: `arguments`, `_variables_fault`) and takes no program or
+        command line; the one call with descriptors over the bus outside the
+        portal's `Spawn` is there; no module sends a signal to a process group or to -1 or 0."""
+        named = re.compile(r"['\"]HostCommand(Signal)?['\"]")
+        self.assertEqual([str(path.relative_to(ROOT / 'src')) for path in SOURCES if named.search(path.read_text())],
+                         ['tools/host.py'])
+        service = re.compile(r"org\.freedesktop\.Flatpak\.Development|/org/freedesktop/Flatpak/Development")
+        self.assertEqual([str(path.relative_to(ROOT / 'src')) for path in SOURCES if service.search(path.read_text())],
+                         ['tools/host.py'])
+        tree = ast.parse((ROOT / 'src' / 'tools' / 'host.py').read_text())
+        holders = [node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and any(
+            isinstance(found, ast.Constant) and found.value == 'HostCommand' for found in ast.walk(node))]
+        self.assertEqual(holders, ['start'])
+        start = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == 'start')
+        self.assertEqual([arg.arg for arg in start.args.args], ['bus', 'given', 'variables', 'fds'])
+        self.assertIn('args = refusal(given, variables)', ast.unparse(start))
+        refusal = ast.unparse(next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)
+                                   and node.name == 'refusal'))
+        self.assertIn('args = arguments(given)', refusal)
+        self.assertIn('_variables_fault(variables)', refusal)
+        sends = {str(path.relative_to(ROOT / 'src')): [node.func.attr for node in ast.walk(ast.parse(path.read_text()))
+                                                        if isinstance(node, ast.Call) and isinstance(node.func,
+                                                                                                      ast.Attribute)
+                                                        and node.func.attr == 'call_with_unix_fd_list_sync']
+                 for path in SOURCES}
+        self.assertEqual({name: len(found) for name, found in sends.items() if found},
+                         {'tools/host.py': 1, 'tools/portal.py': 1})
+        arguments = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)
+                         and node.name == 'arguments')
+        self.assertEqual([arg.arg for arg in arguments.args.args], ['given'])
+        group = re.compile(r'\bos\.killpg\b|\bos\.kill\(\s*(-1|0)\b|kill\s+-(KILL|9|TERM)?\s*-1\b')
+        for path in SOURCES:
+            with self.subTest(module=str(path.relative_to(ROOT))):
+                self.assertIsNone(group.search(path.read_text()))
 
     def test_no_module_imports_a_removed_store(self):
         named = re.compile(r'\b(' + '|'.join(REMOVED_STORES) + r')\b')

@@ -11334,3 +11334,121 @@ msgstr "إذن Tureen لهذا المجلد للقراءة فقط، لذا لا 
 #, python-brace-format
 msgid "{path} was chosen in the file dialog, so the command cannot see it."
 msgstr "اختير {path} في مربع حوار الملفات، لذا لا يستطيع الأمر رؤيته."
+
+#: src/settings_registry.py
+msgid "In the Flatpak there is no mode without a sandbox: commands run in one or not at all, whether this is on or off."
+msgstr "لا يوجد في Flatpak وضع بلا بيئة معزولة: تعمل الأوامر في بيئة معزولة أو لا تعمل إطلاقًا، سواء كان هذا مفعّلًا أم لا."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, in a sandbox on this computer with this computer’s git."
+msgstr "سيشغّل git {0} في {1}، في بيئة معزولة على هذا الحاسوب باستخدام git الخاص بهذا الحاسوب."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: Tureen cannot see it now."
+msgstr "لا يمكن تشغيل الأوامر و{folder} من مجلداتها: لا يستطيع Tureen رؤيته الآن."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: Tureen cannot reach the session bus."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: لا يستطيع Tureen الوصول إلى ناقل الجلسة."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the folder for the check could not be made ({error})."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: تعذّر إنشاء مجلد الفحص ({error})."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: bubblewrap is not installed at /usr/bin/bwrap there."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: bubblewrap غير مثبت هناك في /usr/bin/bwrap."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: it refused to start the sandbox ({said})."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: رفض بدء البيئة المعزولة ({said})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "The sandbox for commands on this computer did not start within {seconds} seconds."
+msgstr "لم تبدأ البيئة المعزولة للأوامر على هذا الحاسوب خلال {seconds} ثانية."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: it does not let bubblewrap create user namespaces (AppArmor, or user namespaces switched off)."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: لا يسمح لـ bubblewrap بإنشاء نطاقات أسماء المستخدم (AppArmor، أو أن نطاقات أسماء المستخدم معطّلة)."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: the folder for the check could not be given to the sandbox."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: تعذّر إعطاء مجلد الفحص للبيئة المعزولة."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the sandbox failed with “{line}”."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: فشلت البيئة المعزولة بالرسالة «{line}»."
+
+#: src/tools/host.py
+msgid "Commands run in a sandbox on this computer, with this computer’s own programs: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on. Tureen may run any program on this computer, as you allowed; it starts every command in the sandbox."
+msgstr "تعمل الأوامر في بيئة معزولة على هذا الحاسوب، ببرامج هذا الحاسوب نفسه: لا يمكنها تغيير سوى مجلدات التشغيل، ولا ترى مجلد المنزل ولا بيانات Tureen الخاصة، والشبكة مطفأة ما لم يشغّلها مجلد. يمكن لـ Tureen تشغيل أي برنامج على هذا الحاسوب كما سمحت؛ وهو يبدأ كل أمر في البيئة المعزولة."
+
+#: src/tools/host.py
+msgid "The git tool uses this computer’s git, on this computer alone: fetch, pull and push are not offered in the Flatpak."
+msgstr "تستخدم أداة git برنامج git الخاص بهذا الحاسوب، على هذا الحاسوب وحده: لا تُعرض fetch وpull وpush في Flatpak."
+
+#: src/tools/host.py
+msgid "There is no git tool: this computer has no git at /usr/bin/git, version 2.36 or later."
+msgstr "لا توجد أداة git: ليس على هذا الحاسوب git في /usr/bin/git بالإصدار 2.36 أو أحدث."
+
+#: src/tools/host.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs."
+msgstr "تعمل الأوامر هنا في بيئة معزولة على هذا الحاسوب، ببرامج هذا الحاسوب نفسه."
+
+#: src/tools/host.py
+msgid "It was chosen in the file dialog: commands run in it at its real place, which Tureen checks only through the file dialog’s view of it."
+msgstr "اختير في مربع حوار الملفات: تعمل الأوامر فيه في مكانه الحقيقي، الذي لا يفحصه Tureen إلا من خلال عرض مربع حوار الملفات له."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with the network on."
+msgstr "سيعمل في بيئة معزولة على هذا الحاسوب والشبكة مفعّلة."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with no network."
+msgstr "سيعمل في بيئة معزولة على هذا الحاسوب بلا شبكة."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs. Export the files to keep them elsewhere."
+msgstr "تعمل الأوامر هنا في بيئة معزولة على هذا الحاسوب، ببرامج هذا الحاسوب نفسه. صدّر الملفات للاحتفاظ بها في مكان آخر."
+
+#: src/settings_registry.py
+msgid "In the Flatpak the home folder is always hidden from commands, on this computer too, whether this is on or off: they see only the run’s folders and the folders bound back for a project’s tools that Tureen can see."
+msgstr "في Flatpak يكون المجلد المنزلي مخفيًا دائمًا عن الأوامر، على هذا الحاسوب أيضًا، سواء كان هذا مفعّلًا أم لا: لا ترى إلا مجلدات التشغيل والمجلدات المربوطة لأدوات مشروع التي يستطيع Tureen رؤيتها."
+
+#: src/tools/contain.py src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check failed ({error})."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: فشل فحصها ({error})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check did not end within {seconds} seconds."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: لم ينتهِ فحصها خلال {seconds} ثانية."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: what it has could not be found out, so its sandbox could not be made as it must be."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: تعذّرت معرفة ما فيه، لذا تعذّر إعداد بيئته المعزولة كما يجب."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and this computer’s document portal is too old to say surely where it really is. The file tools work here."
+msgstr "لا يمكن تشغيل الأوامر وأداة git في هذا المجلد: اختير من نافذة الملفات، وبوابة المستندات على هذا الحاسوب أقدم من أن تقول بيقين أين يقع فعلًا. أدوات الملفات تعمل هنا."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and it lies inside {folder}, another granted folder that commands may change, whose folders above it Tureen cannot check. The file tools work here."
+msgstr "لا يمكن تشغيل الأوامر وأداة git في هذا المجلد: اختير من نافذة الملفات ويقع داخل {folder}، وهو مجلد ممنوح آخر يمكن للأوامر تغييره ولا يستطيع Tureen فحص المجلدات التي فوقه. أدوات الملفات تعمل هنا."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and its real place on this computer is not known. The file tools work here."
+msgstr "لا يمكن تشغيل الأوامر وأداة git في هذا المجلد: اختير من نافذة الملفات ومكانه الحقيقي على هذا الحاسوب غير معروف. أدوات الملفات تعمل هنا."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
+msgstr "مربوطة لهذا المجلد، لكن Tureen لا يراها من Flatpak، لذا لا تحصل عليها الأوامر على هذا الحاسوب: {folders}."

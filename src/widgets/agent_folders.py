@@ -104,8 +104,12 @@ def grant_words(page: bool = False) -> str:
              'Commands.')
 
 
-def workspace_words() -> str:
-    """Said where the Flatpak's workspace is the working folder (WP-185)."""
+def workspace_words(containment: Optional[dict] = None) -> str:
+    """Said where the Flatpak's workspace is the working folder (WP-185), as `folders/list`'s `containment` says
+    where commands run: this computer's sandbox with host access (WP-187), else the Flatpak's."""
+    if (containment or {}).get('kind') == 'host' and (containment or {}).get('mode') == CONTAINED:
+        return _('Commands here run in a sandbox on this computer, with this computer’s own programs. Export the files '
+                 'to keep them elsewhere.')
     return _('Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual '
              'text tools and Python, but no git and no compiler. Export the files to keep them elsewhere.')
 
@@ -164,7 +168,7 @@ def mode_words(containment: Optional[dict]) -> str:
 def setting_question(key: str, value: Any) -> Optional[tuple]:
     """(heading, body, answer) asked before a setting of the Folders page is given `value`, or None to write it at
     once: turning containment off, or showing the home folder to commands."""
-    if key == CONTAIN and value is False:
+    if key == CONTAIN and value is False and not flatpak.in_flatpak():  # in the Flatpak, nothing changes (WP-187)
         return (_('Stop Containing Commands?'),
                 _('Commands then run on this computer, not in a sandbox: each asks before it runs, by your rules, and a '
                   'command allowed can reach whatever you can, the network included.'),
@@ -491,6 +495,7 @@ class FolderPicker(Gtk.Box):
             self._say('')
         self.granted = found['folders']
         self.workspace = found.get('workspace')
+        self.tools_note.set_text(workspace_words(found.get('containment')))
         self._show()
         self.emit('listed')
 

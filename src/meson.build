@@ -293,6 +293,7 @@ tureen_tools_sources = [
   'tools/finding.py',
   'tools/git.py',
   'tools/handles.py',
+  'tools/host.py',
   'tools/mcp.py',
   'tools/os.py',
   'tools/os_shell.py',

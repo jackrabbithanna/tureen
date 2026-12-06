@@ -11111,3 +11111,121 @@ msgstr "このフォルダーに対する Tureen の権限は読み取り専用�
 #, python-brace-format
 msgid "{path} was chosen in the file dialog, so the command cannot see it."
 msgstr "{path} はファイルダイアログで選ばれたため、コマンドからは見えません。"
+
+#: src/settings_registry.py
+msgid "In the Flatpak there is no mode without a sandbox: commands run in one or not at all, whether this is on or off."
+msgstr "Flatpak にはサンドボックスなしのモードはありません。これがオンでもオフでも、コマンドはサンドボックス内で実行されるか、まったく実行されません。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, in a sandbox on this computer with this computer’s git."
+msgstr "{1} で git {0} を、このコンピューター上のサンドボックス内で、このコンピューターの git を使って実行します。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: Tureen cannot see it now."
+msgstr "{folder} がフォルダーに含まれているとコマンドを実行できません。Tureen には今それが見えません。"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: Tureen cannot reach the session bus."
+msgstr "このコンピューターでコマンドを実行できません。Tureen がセッションバスに到達できません。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the folder for the check could not be made ({error})."
+msgstr "このコンピューターでコマンドを実行できません。チェック用のフォルダーを作成できませんでした ({error})。"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: bubblewrap is not installed at /usr/bin/bwrap there."
+msgstr "このコンピューターでコマンドを実行できません。そこには /usr/bin/bwrap に bubblewrap がインストールされていません。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: it refused to start the sandbox ({said})."
+msgstr "このコンピューターでコマンドを実行できません。サンドボックスの起動が拒否されました ({said})。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "The sandbox for commands on this computer did not start within {seconds} seconds."
+msgstr "このコンピューター上のコマンド用サンドボックスが {seconds} 秒以内に起動しませんでした。"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: it does not let bubblewrap create user namespaces (AppArmor, or user namespaces switched off)."
+msgstr "このコンピューターでコマンドを実行できません。bubblewrap がユーザー名前空間を作成することが許可されていません (AppArmor、またはユーザー名前空間がオフ)。"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: the folder for the check could not be given to the sandbox."
+msgstr "このコンピューターでコマンドを実行できません。チェック用のフォルダーをサンドボックスに渡せませんでした。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the sandbox failed with “{line}”."
+msgstr "このコンピューターでコマンドを実行できません。サンドボックスが「{line}」で失敗しました。"
+
+#: src/tools/host.py
+msgid "Commands run in a sandbox on this computer, with this computer’s own programs: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on. Tureen may run any program on this computer, as you allowed; it starts every command in the sandbox."
+msgstr "コマンドはこのコンピューター上のサンドボックス内で、このコンピューター自身のプログラムで実行されます。変更できるのは実行のフォルダーだけで、ホームフォルダーも Tureen 自身のデータも見えず、フォルダーがオンにしない限りネットワークはオフです。許可されたとおり、Tureen はこのコンピューターで任意のプログラムを実行できますが、すべてのコマンドをサンドボックス内で起動します。"
+
+#: src/tools/host.py
+msgid "The git tool uses this computer’s git, on this computer alone: fetch, pull and push are not offered in the Flatpak."
+msgstr "git ツールはこのコンピューターの git を、このコンピューター上でのみ使います。Flatpak では fetch、pull、push は提供されません。"
+
+#: src/tools/host.py
+msgid "There is no git tool: this computer has no git at /usr/bin/git, version 2.36 or later."
+msgstr "git ツールはありません。このコンピューターには /usr/bin/git にバージョン 2.36 以降の git がありません。"
+
+#: src/tools/host.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs."
+msgstr "ここではコマンドはこのコンピューター上のサンドボックス内で、このコンピューター自身のプログラムで実行されます。"
+
+#: src/tools/host.py
+msgid "It was chosen in the file dialog: commands run in it at its real place, which Tureen checks only through the file dialog’s view of it."
+msgstr "ファイルダイアログで選ばれたフォルダーです。コマンドは実際の場所で実行されますが、Tureen はファイルダイアログから見えるものを通してしか確認しません。"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with the network on."
+msgstr "このコンピューター上の、ネットワークがオンのサンドボックス内で実行されます。"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with no network."
+msgstr "このコンピューター上の、ネットワークのないサンドボックス内で実行されます。"
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs. Export the files to keep them elsewhere."
+msgstr "ここではコマンドはこのコンピューター上のサンドボックス内で、このコンピューター自身のプログラムで実行されます。ほかの場所に残すにはファイルをエクスポートしてください。"
+
+#: src/settings_registry.py
+msgid "In the Flatpak the home folder is always hidden from commands, on this computer too, whether this is on or off: they see only the run’s folders and the folders bound back for a project’s tools that Tureen can see."
+msgstr "Flatpak では、この設定のオン・オフにかかわらず、このコンピューター上でもホームフォルダーは常にコマンドから隠されます。コマンドに見えるのは実行のフォルダーと、Tureen が見ることのできる、プロジェクトのツール用に戻してバインドしたフォルダーだけです。"
+
+#: src/tools/contain.py src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check failed ({error})."
+msgstr "このコンピューターではコマンドを実行できません: チェックに失敗しました ({error})。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check did not end within {seconds} seconds."
+msgstr "このコンピューターではコマンドを実行できません: チェックが {seconds} 秒以内に終わりませんでした。"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: what it has could not be found out, so its sandbox could not be made as it must be."
+msgstr "このコンピューターではコマンドを実行できません: 何があるかを調べられなかったため、サンドボックスを必要なとおりに作れませんでした。"
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and this computer’s document portal is too old to say surely where it really is. The file tools work here."
+msgstr "このフォルダーではコマンドも git ツールも実行できません: ファイルダイアログで選ばれたフォルダーで、このコンピューターのドキュメントポータルが古すぎて、実際の場所を確実には示せません。ファイルツールはここで使えます。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and it lies inside {folder}, another granted folder that commands may change, whose folders above it Tureen cannot check. The file tools work here."
+msgstr "このフォルダーではコマンドも git ツールも実行できません: ファイルダイアログで選ばれたフォルダーで、コマンドが変更できる別の許可済みフォルダー {folder} の中にあり、その上位のフォルダーを Tureen は確認できません。ファイルツールはここで使えます。"
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and its real place on this computer is not known. The file tools work here."
+msgstr "このフォルダーではコマンドも git ツールも実行できません: ファイルダイアログで選ばれたフォルダーで、このコンピューター上の実際の場所がわかりません。ファイルツールはここで使えます。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
+msgstr "このフォルダー用に戻してバインドされていますが、Tureen は Flatpak から見られないため、このコンピューターのコマンドには渡されません: {folders}。"

@@ -647,8 +647,9 @@ class Daemon:
             if self.reaper is not None:
                 self.reaper.stop()
             if flatpak.in_flatpak():
-                from .tools import portal
+                from .tools import host, portal
                 portal.close()
+                host.close()
 
     def _idle(self) -> bool:
         """Whether the engine has nothing in progress, its store's writes included (see the module)."""
@@ -710,13 +711,14 @@ class Daemon:
             log.info('Commands: %s%s%s (%s)', found.mode, f', {found.cause}' if found.cause else '',
                      f': {found.detail}' if found.detail else '',
                      'the Flatpak\'s sandbox' if found.kind == contain.FLATPAK_SANDBOX
-                     else f'Landlock ABI {found.landlock}')
+                     else f'this computer\'s sandbox, from the Flatpak, Landlock ABI {found.landlock}, {found.facts}'
+                     if found.kind == contain.HOST else f'Landlock ABI {found.landlock}')
             engine.server_containment = self._server_check(found, engine.server_containment)
 
     def _server_check(self, found, known):
         """Whether stdio MCP servers may run in a sandbox (WP-188): the check just made for commands, or, where
         `agent.contain` is off and none was made, one made for servers alone, once; in the Flatpak, none (CF4)."""
-        if found.kind == contain.FLATPAK_SANDBOX:
+        if found.kind in (contain.FLATPAK_SANDBOX, contain.HOST):
             return contain.check()
         if found.cause != contain.SWITCHED_OFF:
             return found

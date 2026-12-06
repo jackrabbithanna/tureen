@@ -93,7 +93,7 @@ import tempfile
 import threading
 import time
 from gettext import gettext as _
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Callable, Iterable, NamedTuple, Optional
 
 from ..engine import reaper
 from . import contain, runner
@@ -103,6 +103,21 @@ log = logging.getLogger(__name__)
 PORTAL = 'org.freedesktop.portal.Flatpak'
 OBJECT = '/org/freedesktop/portal/Flatpak'
 PROPERTIES = 'org.freedesktop.DBus.Properties'
+BUS_NAME, BUS_OBJECT = 'org.freedesktop.DBus', '/org/freedesktop/DBus'
+
+
+class Service(NamedTuple):
+    """A service on the session bus that starts commands for Tureen: its name, object and interface, and its call
+    that signals a command it started. The portal's (`PORTAL_SERVICE`), and the host's (`tools.host`, WP-187)."""
+    name: str
+    path: str
+    interface: str
+    signal_method: str
+
+
+PORTAL_SERVICE = Service(PORTAL, OBJECT, PORTAL, 'SpawnSignal')
+# What the portal's signals say of a command (`Portal`'s events).
+PORTAL_EVENTS = {'SpawnStarted': 'started', 'SpawnExited': 'exited'}
 # `Spawn`'s flags (flatpak-portal's; libportal's spawn.h for the first four: 1 << 2, 1 << 3) and the bit of the
 # portal's `supports` that says it can expose the command's PIDs; the version that takes `sandbox-expose-fd`.
 SANDBOX, NO_NETWORK, EXPOSE_PIDS, NOTIFY_START = 4, 8, 32, 64
@@ -145,6 +160,23 @@ LOST_RUNNING = ('Tureen\'s connection to the session bus was lost while the comm
 NOT_ENDED = ('The Flatpak portal did not take the signal that ends the command ({why}), and it was not seen to end: it '
              'may still be running in the Flatpak\'s sandbox. Commands in {folder} are refused until it is seen to '
              'have ended.')
+
+
+class Way(NamedTuple):
+    """How the commands of a service are started and watched (`launch`, `_Command`): whether it says a command
+    started (`SpawnStarted`); the words of a connection lost while one runs, and whether its folder is then held;
+    the words of a signal not taken, and whether its folder is then held; the words where no connection can be had;
+    and those of a start refused, with what the service said (`{said}`)."""
+    started: bool
+    lost: str
+    hold_lost: bool
+    not_ended: str
+    hold_unended: bool
+    unreachable: str
+    unstarted: str
+
+
+PORTAL_WAY = Way(True, LOST_RUNNING, True, NOT_ENDED, True, LOST, 'The Flatpak portal did not start the command: {said}')
 
 
 def contained_words() -> str:
@@ -195,14 +227,16 @@ def spawn_params(cwd: bytes, argv: list, fds: dict, env: dict, flags: int, optio
 
 
 class Bus:
-    """The one connection to the session bus for the portal (see the module). `told(name, values)` is given each
-    `SpawnStarted` and `SpawnExited` the portal sends, on the connection's own thread. What making it raised, or
-    TimeoutError, where it cannot be made within `CONNECT_SECONDS`."""
+    """The one connection to the session bus for the portal (see the module), or for another `service` that starts
+    commands (the host's, `tools.host`). `told(name, values)` is given each signal the service sends (the portal's
+    `SpawnStarted` and `SpawnExited`), on the connection's own thread. What making it raised, or TimeoutError, where it
+    cannot be made within `CONNECT_SECONDS`."""
 
     def __init__(self, told: Callable[[str, tuple], None], address: Optional[str] = None,
-                 seconds: float = CONNECT_SECONDS):
+                 seconds: float = CONNECT_SECONDS, service: Service = PORTAL_SERVICE):
         from gi.repository import Gio, GLib
         self.told = told
+        self.service = service
         self.connection: Any = None
         self.loop: Any = None
         self.context: Any = None
@@ -222,8 +256,8 @@ class Bus:
                         found, Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT
                         | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION, None, cancellable)
                     connection.set_exit_on_close(False)
-                    connection.signal_subscribe(PORTAL, PORTAL, None, OBJECT, None, Gio.DBusSignalFlags.NONE,
-                                                self._signalled)
+                    connection.signal_subscribe(service.name, service.interface, None, service.path, None,
+                                                Gio.DBusSignalFlags.NONE, self._signalled)
                     connection.connect('closed', self._closed)
                     self.connection, self.context = connection, context
                     self.loop = GLib.MainLoop.new(context, False)
@@ -254,7 +288,7 @@ class Bus:
 
     def _closed(self, *_args):
         if not self.lost:  # closed by `close`, nothing to say
-            log.warning('The connection to the session bus for the Flatpak portal was closed')
+            log.warning('The connection to the session bus for %s was closed', self.service.name)
         self.lost = True
 
     def closed(self) -> bool:
@@ -277,10 +311,32 @@ class Bus:
         return int(result.unpack()[0])
 
     def signal(self, pid: int, number: int, group: bool):
-        """`SpawnSignal`: `number` to the command the portal numbered `pid`, to its process group with `group`."""
+        """The service's call that signals (the portal's `SpawnSignal`): `number` to the command it numbered `pid`, to
+        its process group with `group`."""
         from gi.repository import GLib
-        self.connection.call_sync(PORTAL, OBJECT, PORTAL, 'SpawnSignal', GLib.Variant('(uub)', (pid, number, group)),
-                                  None, 0, CALL_MS, None)
+        service = self.service
+        self.connection.call_sync(service.name, service.path, service.interface, service.signal_method,
+                                  GLib.Variant('(uub)', (pid, number, group)), None, 0, CALL_MS, None)
+
+    def owned(self, name: str) -> bool:
+        """Whether `name` has an owner on the bus, as the bus (or the Flatpak's proxy of it) answers: nothing is
+        started."""
+        from gi.repository import GLib
+        return bool(self.connection.call_sync(BUS_NAME, BUS_OBJECT, BUS_NAME, 'NameHasOwner',
+                                              GLib.Variant('(s)', (name,)), GLib.VariantType('(b)'), 0, CALL_MS,
+                                              None).unpack()[0])
+
+    def version(self) -> int:
+        """The service's property `version`, read; what the bus answered, raised, where the call is not allowed."""
+        service = self.service
+        return int(self.property(service.name, service.path, service.interface, 'version'))
+
+    def property(self, name: str, path: str, interface: str, key: str) -> Any:
+        """The property `key` of `interface` at `name`'s `path`, read by `Properties.Get` within `CALL_MS`; what the
+        bus answered, raised, where the call is not allowed or not answered in time."""
+        from gi.repository import GLib
+        return self.connection.call_sync(name, path, PROPERTIES, 'Get', GLib.Variant('(ss)', (interface, key)),
+                                         GLib.VariantType('(v)'), 0, CALL_MS, None).unpack()[0]
 
     def close(self):
         """Close the connection, where it is open, and end its thread's loop."""
@@ -299,11 +355,13 @@ class Bus:
 
 
 class Portal:
-    """The daemon's way to the portal (see the module): the connection (`Bus`, made by `opener(told)`, which a test
-    replaces) and what the portal said of each command, by its number."""
+    """The daemon's way to the portal (see the module), or to another service that starts commands (`tools.host`):
+    the connection (`Bus`, made by `opener(told)`, which a test replaces) and what the service said of each command,
+    by its number, its signals' names read as `events` gives them (`started`, `exited`)."""
 
-    def __init__(self, opener: Optional[Callable[..., Any]] = None):
+    def __init__(self, opener: Optional[Callable[..., Any]] = None, events: Optional[dict] = None):
         self.opener = opener or Bus
+        self.names = events or PORTAL_EVENTS
         self.changed = threading.Condition()
         self.bus: Any = None
         self.events: dict = {}  # the portal's number of a command -> {'started': relpid, 'exited': wait status}
@@ -329,15 +387,16 @@ class Portal:
             return made
 
     def _told(self, name: str, values: tuple):
-        if name not in ('SpawnStarted', 'SpawnExited') or len(values) != 2:
+        said = self.names.get(name)
+        if said is None or len(values) != 2:
             return
         pid, value = int(values[0]), int(values[1])
         with self.changed:
             if pid in self.abandoned:
-                if name == 'SpawnExited':
+                if said == 'exited':
                     self.abandoned.discard(pid)  # its last word: the number may be given again after it
                 return
-            self.events.setdefault(pid, {})['started' if name == 'SpawnStarted' else 'exited'] = value
+            self.events.setdefault(pid, {})[said] = value
             idle = [number for number in self.events if number not in self.live]
             while len(idle) > MOST_EVENTS:
                 del self.events[idle.pop(0)]
@@ -480,12 +539,15 @@ def _below(pid: int) -> list:
 
 
 class _Command:
-    """One command in the Flatpak's sandbox (see the module): its output, read on a thread of its own, and how it
-    ended. It has the attributes `runner._result` reads."""
+    """One command in the Flatpak's sandbox (see the module), or started by another service as its `way` says
+    (`tools.host`): its output, read on a thread of its own, and how it ended. It has the attributes `runner._result`
+    reads."""
 
     def __init__(self, portal: Portal, bus: Any, pid: int, read: int, cancel: Any, hidden: runner._Hidden,
-                 progress: Optional[Callable[[dict], None]], began: float, deadline: float, folder: str):
+                 progress: Optional[Callable[[dict], None]], began: float, deadline: float, folder: str,
+                 way: Way = PORTAL_WAY):
         self.portal, self.bus, self.pid, self.cancel, self.hidden = portal, bus, pid, cancel, hidden
+        self.way = way
         self.progress, self.folder = progress, folder
         self.child = self  # `runner._result` names the command by `child.pid`
         self.read = read
@@ -552,9 +614,11 @@ class _Command:
         except Exception:
             log.debug('The output of the portal\'s command %s could not be told', self.pid, exc_info=True)
 
-    def _unseen(self, words: str):
-        """It may still be running (see the module): said, and its folder held."""
+    def _unseen(self, words: str, hold: bool = True):
+        """It may still be running (see the module): said, and its folder held where `hold`."""
         self.unended = words.format(folder=self.folder)
+        if not hold:
+            return
         with _unended_lock:
             _unended[self.folder] = (self.relpid, self.first) if self.relpid else None
 
@@ -575,7 +639,8 @@ class _Command:
                 if 'exited' in found:
                     self.stage = runner.KILLED
                 else:
-                    self._unseen(NOT_ENDED.replace('{why}', why or 'no end was seen after it'))
+                    self._unseen(self.way.not_ended.replace('{why}', why or 'no end was seen after it'),
+                                 self.way.hold_unended)
         self.ended_at = self.ended_at or time.monotonic()
         if 'exited' in found and self.code is None:
             self.code = _status(found['exited'])
@@ -583,25 +648,8 @@ class _Command:
         self.portal.forget(self.pid)
 
     def _watch(self) -> dict:
-        start_by = min(self.started_at + START_SECONDS, self.deadline)
-        def stop() -> bool:
-            return runner._cancelled(self.cancel)
-        found = self._wait(start_by, started=True, stop=stop)
-        if 'started' not in found and 'exited' not in found:
-            if self.bus.closed():
-                self._unseen(LOST_RUNNING)
-                return found
-            self.cancelled = runner._cancelled(self.cancel)
-            self.timed_out = not self.cancelled and self.deadline <= start_by
-            why = self._signal_group()
-            found = self._wait(time.monotonic() + KILL_SECONDS) if why is None else found
-            if 'exited' not in found:
-                self._unseen(NOT_ENDED.replace('{why}', why or 'no end was seen after it'))
-                return found
-            if self.cancelled or self.timed_out:
-                self.stage = runner.KILLED
-            else:
-                self.given_up = 'ended'
+        found, done = self._started() if self.way.started else ({}, False)
+        if done:
             return found
         if 'started' in found:
             self.relpid = found['started']
@@ -609,7 +657,7 @@ class _Command:
         shown, last = 0, 0.0
         while 'exited' not in found:
             if self.bus.closed():
-                self._unseen(LOST_RUNNING)
+                self._unseen(self.way.lost, self.way.hold_lost)
                 break
             self.cancelled = runner._cancelled(self.cancel)
             self.timed_out = not self.cancelled and time.monotonic() >= self.deadline
@@ -619,15 +667,16 @@ class _Command:
                 if 'exited' not in found:
                     if why is None:
                         self.stage = reaper.STUCK
-                        self._unseen(NOT_ENDED.replace('{why}', 'SIGKILL was sent, and no end was seen'))
+                        self._unseen(self.way.not_ended.replace('{why}', 'SIGKILL was sent, and no end was seen'),
+                                     self.way.hold_unended)
                         self.unended = ''  # said as STUCK; its folder is held all the same
                     else:
-                        self._unseen(NOT_ENDED.replace('{why}', why))
+                        self._unseen(self.way.not_ended.replace('{why}', why), self.way.hold_unended)
                 elif why is None:
                     self.stage = runner.KILLED
                 else:  # it ended by itself, as the signal was refused: not ended by Tureen
                     self.timed_out = self.cancelled = False
-                log.info('The portal\'s command %s was %s: %s', self.pid,
+                log.info('The command %s was %s: %s', self.pid,
                          'cancelled' if self.cancelled else 'at its time limit', self.stage or 'unended')
                 break
             now = time.monotonic()
@@ -642,6 +691,31 @@ class _Command:
             self.code = _status(found['exited'])
             self._end_left()
         return found
+
+    def _started(self) -> tuple:
+        """Wait for the portal's `SpawnStarted` (see the module): (what it said, whether the command was given up
+        before it said it started, so that nothing more is watched)."""
+        start_by = min(self.started_at + START_SECONDS, self.deadline)
+        def stop() -> bool:
+            return runner._cancelled(self.cancel)
+        found = self._wait(start_by, started=True, stop=stop)
+        if 'started' not in found and 'exited' not in found:
+            if self.bus.closed():
+                self._unseen(LOST_RUNNING)
+                return found, True
+            self.cancelled = runner._cancelled(self.cancel)
+            self.timed_out = not self.cancelled and self.deadline <= start_by
+            why = self._signal_group()
+            found = self._wait(time.monotonic() + KILL_SECONDS) if why is None else found
+            if 'exited' not in found:
+                self._unseen(NOT_ENDED.replace('{why}', why or 'no end was seen after it'))
+                return found, True
+            if self.cancelled or self.timed_out:
+                self.stage = runner.KILLED
+            else:
+                self.given_up = 'ended'
+            return found, True
+        return found, False
 
     def _end_left(self):
         """After `SpawnExited` alone: one SIGKILL to the sandbox's first process where it is still there, is still the
@@ -711,16 +785,10 @@ def run(command: str, folder: str, *, where: str, cwd: Optional[str] = None,
         raise runner.NotRun(f'A command in {folder} may still be running in the Flatpak\'s sandbox, unseen since '
                             'Tureen lost sight of it, so no other command runs there until it is seen to have ended'
                             ' (or Tureen starts again, where it was never seen to start).', runner.BUSY)
-    with runner.turns([folder], began + seconds, cancel):
-        if runner._cancelled(cancel):
-            raise runner.NotRun('The command was stopped before it started; it was not run.', runner.STOPPED)
-        if started is not None:
-            started()
-        try:
-            bus = portal.connected()
-        except Exception as error:
-            log.warning('The session bus could not be reached for the Flatpak portal: %s', _said(error))
-            raise runner.NotRun(LOST, runner.UNSTARTED) from None
+
+    given_variables = variables
+
+    def spawn(bus: Any, fds: dict) -> int:
         opened: list = []
         try:
             exposed: dict = {EXPOSE: [], EXPOSE_RO: []}
@@ -732,35 +800,69 @@ def run(command: str, folder: str, *, where: str, cwd: Optional[str] = None,
                         raise runner.NotRun(f'{path} could not be given to the sandbox ({error.strerror}); the command '
                                             'was not run.', runner.UNSTARTED) from None
                     exposed[key].append(opened[-1])
-            read, write = os.pipe()
-            opened.append(write)
-            opened.append(os.open(os.devnull, os.O_RDONLY | os.O_CLOEXEC))
             flags = SANDBOX | EXPOSE_PIDS | NOTIFY_START | (0 if network else NO_NETWORK)
-            began_at = time.monotonic()
-            try:
-                pid = bus.spawn(os.fsencode(cwd or folder), [os.fsencode(word) for word in arguments(command, variables)],
-                                {0: opened[-1], 1: write, 2: write}, {}, flags, exposed)
-            except Exception as error:
-                os.close(read)
-                raise runner.NotRun(f'The Flatpak portal did not start the command: {_said(error)}', runner.UNSTARTED) \
-                    from None
-            portal.watching(pid)
+            return bus.spawn(os.fsencode(cwd or folder),
+                             [os.fsencode(word) for word in arguments(command, given_variables)], fds, {}, flags,
+                             exposed)
         finally:
             for fd in opened:
                 os.close(fd)
-        running = _Command(portal, bus, pid, read, cancel, runner._Hidden(hidden), progress, began_at,
-                           began_at + seconds, folder)
-        running.watch()
-        said = runner._text(running.output.last(runner.TAIL_BYTES)).strip().splitlines()
-        if running.relpid is None and any(CHDIR in line for line in said[-3:]):
-            raise runner.NotRun(dropped_words(folder), DROPPED)  # the check's cause, as the result's code
-        if running.given_up is not None:
-            raise runner.NotRun('The Flatpak\'s sandbox did not say the command had started within '
-                                f'{START_SECONDS:g} seconds, so it was ended'
-                                + (f'; it said: {said[-1]}' if said else '') + '.', runner.UNSTARTED)
+    running = launch(portal, folder, began, seconds, cancel, hidden, progress, started, spawn, PORTAL_WAY)
+    said = runner._text(running.output.last(runner.TAIL_BYTES)).strip().splitlines()
+    if running.relpid is None and any(CHDIR in line for line in said[-3:]):
+        raise runner.NotRun(dropped_words(folder), DROPPED)  # the check's cause, as the result's code
+    if running.given_up is not None:
+        raise runner.NotRun('The Flatpak\'s sandbox did not say the command had started within '
+                            f'{START_SECONDS:g} seconds, so it was ended'
+                            + (f'; it said: {said[-1]}' if said else '') + '.', runner.UNSTARTED)
     form = runner.Form((), where)
     return runner._result(running, command, folder, form, seconds,  # type: ignore[arg-type]
-                          (running.ended_at or time.monotonic()) - began_at, began_at - began, store)
+                          (running.ended_at or time.monotonic()) - running.started_at, running.started_at - began,
+                          store)
+
+
+def launch(holder: Portal, folder: str, began: float, seconds: float, cancel: Any, hidden: Iterable[str],
+           progress: Optional[Callable[[dict], None]], started: Optional[Callable[[], None]],
+           spawn: Callable[[Any, dict], int], way: Way = PORTAL_WAY) -> '_Command':
+    """What starting a command through a service on the session bus shares (the portal's `run`, and `tools.host`'s):
+    within the folder's turn (`runner.turns`, until `began` + `seconds`), unless stopped first, `started()` called,
+    the connection had (`holder.connected`), and `spawn(bus, fds)` called with standard input `/dev/null` and standard
+    output and error one pipe (`fds`, by number), which gives the service's number for the command; the command then
+    watched to its end (`_Command`, as `way` says), its output read. NotRun, in words, where it was not started."""
+    with runner.turns([folder], began + seconds, cancel):
+        if runner._cancelled(cancel):
+            raise runner.NotRun('The command was stopped before it started; it was not run.', runner.STOPPED)
+        if started is not None:
+            started()
+        try:
+            bus = holder.connected()
+        except Exception as error:
+            log.warning('The session bus could not be reached to start a command: %s', _said(error))
+            raise runner.NotRun(way.unreachable, runner.UNSTARTED) from None
+        null = os.open(os.devnull, os.O_RDONLY | os.O_CLOEXEC)
+        try:
+            read, write = os.pipe()
+        except OSError:
+            os.close(null)
+            raise
+        try:
+            began_at = time.monotonic()
+            try:
+                pid = spawn(bus, {0: null, 1: write, 2: write})
+            except runner.NotRun:
+                os.close(read)
+                raise
+            except Exception as error:
+                os.close(read)
+                raise runner.NotRun(way.unstarted.format(said=_said(error)), runner.UNSTARTED) from None
+            holder.watching(pid)
+        finally:
+            os.close(write)
+            os.close(null)
+        running = _Command(holder, bus, pid, read, cancel, runner._Hidden(hidden), progress, began_at,
+                           began_at + seconds, folder, way)
+        running.watch()
+    return running
 
 
 def check(workspaces: str, folder: Optional[str] = None, portal: Optional[Portal] = None,

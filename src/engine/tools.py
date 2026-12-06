@@ -35,7 +35,8 @@ class ToolCalls(own.Part):
         if 'preset' in params:
             if params['preset'] not in presets.PRESETS:
                 raise own.invalid(f"preset: no preset is named {params['preset']}", ('preset',))
-            names = presets.default_tools(presets.PRESETS[params['preset']], registry, shell) \
+            names = presets.default_tools(presets.PRESETS[params['preset']], registry, shell,
+                                          self.containment) \
                 if registry is not None else []
         if 'contextId' in params:
             session = self.run_store.get_session(params['contextId'])
@@ -43,7 +44,7 @@ class ToolCalls(own.Part):
                 raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': params['contextId']})
             if registry is not None and session['kind'] == AGENT:
                 preset = presets.preset(presets.requested(session['settings']).get('preset'))
-                known = set(presets.listed(preset, registry, shell))
+                known = set(presets.listed(preset, registry, shell, self.containment))
                 names = [name for name in presets.session_tools(session['settings'], registry) if name in known]
         tools = registry.tool_set(names).mcp_tools() if registry is not None else []
         for tool in tools:

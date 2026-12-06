@@ -286,7 +286,7 @@ class AgentFolderDatabase(Repository):
     def grants(self) -> list:
         """Every granted folder as `tools.paths` takes it, with the bare repositories its record holds."""
         flat = flatpak.in_flatpak()
-        return [Grant(row['path'], 'read_only' if flat and flatpak.read_only(row.get('seen') or row['path'])
+        return [Grant(row['path'], flatpak.trust(row['trust'], row.get('seen') or row['path']) if flat
                       else row['trust'], row['id'], row['network'], bare_of(row), row['show_secrets'])
                 for row in self.folders()]
 

@@ -238,8 +238,8 @@ except BaseException as error:
 
 CONTAINED, ASK_BY_RULE, NO_SHELL = 'contained', 'ask_by_rule', 'no_shell'
 # Which sandbox contains commands (`Check.kind`): bubblewrap's, natively; the Flatpak's own, through its portal
-# (WP-185, `tools.portal`).
-BUBBLEWRAP, FLATPAK_SANDBOX = 'bubblewrap', 'flatpak'
+# (WP-185, `tools.portal`); this computer's bubblewrap, from the Flatpak with host access (WP-187, `tools.host`).
+BUBBLEWRAP, FLATPAK_SANDBOX, HOST = 'bubblewrap', 'flatpak', 'host'
 FLATPAK, MISSING, USERNS_OFF, APPARMOR, OTHER, SWITCHED_OFF = (
     'flatpak', 'missing', 'userns_off', 'apparmor', 'other', 'switched_off')
 # Why a folder is refused for commands (`Refused.reason`).
@@ -249,9 +249,11 @@ TOO_GUARDED = 'too_guarded'
 UNSEEN = 'unseen'
 
 # Where a contained command runs, in words for the model and the record (CF6).
-NO_NETWORK = 'in a sandbox with no network'
-NETWORK = ('in a sandbox with the network on, from which services on this computer and on the local network, a model '
-           'server among them, can be reached')
+SANDBOX = 'in a sandbox'
+NO_NETWORK = SANDBOX + ' with no network'
+_REACHED = (' with the network on, from which services on this computer and on the local network, a model server '
+            'among them, can be reached')
+NETWORK = SANDBOX + _REACHED
 
 # Toolchains and the folders under the home folder each keeps its programs or its downloads in (C32): (name, marker
 # files at the top of a project, the folder relative to the home folder). None holds credentials; each line says why.
@@ -293,7 +295,8 @@ SERVER_BIND_BACKS = (
 class Check(NamedTuple):
     """What the start-up check found: the mode; on failure its cause and the words for the user; for the log, what
     the sandbox said (its exit status and last line, or that it ran out of time); the kernel's Landlock ABI, 0
-    where it has none; and which sandbox it is (`kind`: `BUBBLEWRAP`, or `FLATPAK_SANDBOX` in the Flatpak, WP-185),
+    where it has none; and which sandbox it is (`kind`: `BUBBLEWRAP`, or `FLATPAK_SANDBOX` in the Flatpak, WP-185, or
+    `HOST` there with host access, WP-187, with what its probe found, `facts`),
     so that whoever asks only whether commands are contained reads `mode` alone."""
     mode: str
     cause: Optional[str] = None
@@ -301,6 +304,7 @@ class Check(NamedTuple):
     detail: str = ''
     landlock: int = 0
     kind: str = BUBBLEWRAP
+    facts: Any = None  # with host access (`HOST`, WP-187): what the probe found on this computer, `tools.host.Facts`
 
 
 class Rules(NamedTuple):
@@ -500,15 +504,16 @@ def _ports(ports: tuple) -> str:
     return ', '.join(str(port) for port in ports)
 
 
-def network_where(rules: Rules = Rules()) -> str:
+def network_where(rules: Rules = Rules(), sandbox: str = SANDBOX) -> str:
     """Where a contained command with the network on runs, in words for the model (CF6), with the rules in force
-    (`network_rules`): once, which ports it may connect to, so that a refused connect is not tried again blindly."""
+    (`network_rules`): once, which ports it may connect to, so that a refused connect is not tried again blindly.
+    `sandbox` names the sandbox (`tools.host`'s is on this computer)."""
     if not rules.active:
-        return NETWORK
+        return sandbox + _REACHED
     if not rules.ports:
-        return NETWORK + ', but not this computer\'s abstract Unix sockets'
+        return sandbox + _REACHED + ', but not this computer\'s abstract Unix sockets'
     many = len(rules.ports) > 1
-    where = (f'in a sandbox with the network on, where a TCP connection may go only to port{"s" if many else ""} '
+    where = (f'{sandbox} with the network on, where a TCP connection may go only to port{"s" if many else ""} '
              f'{_ports(rules.ports)}, on any computer (to any other it fails with "Permission denied")')
     if rules.scoped:
         return (where + ' and this computer\'s abstract Unix sockets cannot be reached; a service on this computer or '
@@ -910,6 +915,12 @@ class _Walk:
         self.linked: dict = {}  # folder -> [(path, (device, inode))] of its files with more than one
         self.names: dict = {}  # (device, inode) -> [the names met, the count of names]
 
+    def _own(self, path: str, root: str) -> bool:
+        """Whether `path` lies in one of Tureen's own folders that the walk does not enter: every one but those that
+        hold the folder the walk began at (`root`), whose folders are the run's (the Flatpak's workspace lies in its
+        data folder, WP-185); an own folder inside that one is still not entered."""
+        return any(paths.within(path, own) and not paths.within(root, own) for own in self.own)
+
     def _look(self):
         self.met += 1
         if self.met > self.most:
@@ -983,7 +994,7 @@ class _Walk:
                 self.named.append(path)
                 self._git(entry)
         elif entry.is_dir(follow_symlinks=False):
-            if path not in self.skip and not any(paths.within(path, own) for own in self.own):
+            if path not in self.skip and not self._own(path, root):
                 if writable:
                     self.parent[path], self.top[path] = folder, root
                 if folder in self.hidden:
@@ -1131,6 +1142,31 @@ def _under(path: str, folders: Iterable[str]) -> bool:
     return any(paths.within(path, folder) for folder in folders)
 
 
+ROOT = ('--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc')
+
+
+def hidden_folders(home: Optional[str], system: 'System') -> list:
+    """The folders the profile hides behind an empty tmpfs: `/tmp`, `/run`, `home` where it is hidden (not None),
+    and `/var/snap` where `system` says it is a folder."""
+    return ['/tmp', '/run'] + ([home] if home else []) + ([SNAP_DATA] if system.is_dir(SNAP_DATA) else [])
+
+
+def head(hidden: Iterable[str]) -> list:
+    """The profile's beginning, which every sandbox Tureen starts shares (`arguments`, and the git tool's from the
+    Flatpak, `tools.host`): bubblewrap, the root read-only, `/dev` and `/proc` new, then each of `hidden` empty."""
+    args = [BWRAP, *ROOT]
+    for folder in hidden:
+        args += ['--tmpfs', folder]
+    return args
+
+
+def tail(network: bool, chdir: str) -> list:
+    """The profile's end before the command (see `head`): every namespace unshared, the network's unless `network`,
+    a new session, ended with its parent, no capabilities, in `chdir`."""
+    return (['--unshare-user', '--unshare-pid'] + ([] if network else ['--unshare-net'])
+            + ['--unshare-ipc', '--new-session', '--die-with-parent', '--cap-drop', 'ALL', '--chdir', chdir, '--'])
+
+
 def arguments(call: Call, found: Scan = Scan(), system: Optional[System] = None) -> list:
     """The arguments that start a command for `call`, contained (see the module), with what `scan` `found` covered;
     the command line follows them. Pure, but for the facts `system` gives: whether `/var/snap` and each of Tureen's
@@ -1139,12 +1175,8 @@ def arguments(call: Call, found: Scan = Scan(), system: Optional[System] = None)
     system = system or System()
     folders = call.folders
     working = folders.working
-    hidden = ['/tmp', '/run'] + ([call.home] if call.hide_home else [])
-    if system.is_dir(SNAP_DATA):
-        hidden.append(SNAP_DATA)
-    args = [BWRAP, '--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc']
-    for folder in hidden:
-        args += ['--tmpfs', folder]
+    hidden = hidden_folders(call.home if call.hide_home else None, system)
+    args = head(hidden)
     if call.network:
         target = system.real_path(RESOLV_CONF)
         if target != RESOLV_CONF and _under(target, hidden):
@@ -1167,9 +1199,7 @@ def arguments(call: Call, found: Scan = Scan(), system: Optional[System] = None)
     for own in folders.own:
         if system.is_dir(own) and (not _under(own, hidden) or _under(own, seen)):
             args += ['--tmpfs', own]
-    args += ['--unshare-user', '--unshare-pid'] + ([] if call.network else ['--unshare-net'])
-    args += ['--unshare-ipc', '--new-session', '--die-with-parent', '--cap-drop', 'ALL',
-             '--chdir', call.cwd or working or '/', '--']
+    args += tail(call.network, call.cwd or working or '/')
     if call.network and call.rules.active:
         args += [str(call.rules.python), '-I', '-S', '-c', LAUNCHER, call.rules.spec(), '--']
     return args
@@ -1193,7 +1223,15 @@ def prepared(call: Call, system: Optional[System] = None, cancel: Any = None, bu
     binds = _binds(call)
     found = scan(folders, cancel, budget=budget, binds=binds, guarded=call.guarded)
     _still(call, binds, found)
-    where = network_where(call.rules) if call.network else NO_NETWORK
+    where = found_words(network_where(call.rules) if call.network else NO_NETWORK, folders, found)
+    return Form(tuple(arguments(call, found, system) + ['/bin/sh', '-c']), where), found
+
+
+def found_words(where: str, folders: paths.Folders, found: Scan) -> str:
+    """`where` a contained command runs, with what the walk `found` changed for it, in words for the model and the
+    record (CF6): the folders read-only because they hold files that also have names outside, and the Unix sockets
+    covered."""
+    working = folders.working or '/'
 
     def shown(items: list) -> str:
         named = [os.path.relpath(path, working) if paths.within(path, working) else path
@@ -1208,7 +1246,7 @@ def prepared(call: Call, system: Optional[System] = None, cancel: Any = None, bu
     if found.sockets:
         where += (f'; {len(found.sockets)} Unix socket{"s" if len(found.sockets) > 1 else ""} in its folders '
                   'covered, out of reach')
-    return Form(tuple(arguments(call, found, system) + ['/bin/sh', '-c']), where), found
+    return where
 
 
 def _real(path: str, folder: bool) -> bool:
@@ -1243,13 +1281,29 @@ def _still(call: Call, binds: list, found: Scan):
 def decide(enabled: bool = True, folder: Optional[str] = None, home: Optional[str] = None, own: Iterable[str] = (),
            system: Optional[System] = None, seconds: float = CHECK_SECONDS, workspaces: Optional[str] = None) -> Check:
     """The mode commands are in, as the daemon decides it as it starts and when `agent.contain` changes: in the
-    Flatpak, whatever the setting, its own sandbox's check (`tools.portal.check`, in a folder made in `workspaces`,
-    the data folder's folder of workspaces), and no shell where there is none to make it there; with the setting off,
-    "ask by rule", with nothing started; else the check. With the kernel's Landlock ABI."""
+    Flatpak, whatever the setting, this computer's sandbox where the Flatpak has host access and its check passes
+    (`tools.host.bounded`, WP-187: `tools.host.check` within `tools.host.CHECK_TOTAL` seconds in all), else its own
+    sandbox's check (`tools.portal.check`, in a folder made in `workspaces`, the data folder's folder of
+    workspaces), and no shell where there is none to make it there; a host check that raised falls through to the
+    Flatpak's sandbox, logged; with the setting off, "ask by rule", with nothing started; else the check. With the
+    kernel's Landlock ABI."""
     system = system or System()
     if system.in_flatpak() and workspaces is not None:
-        from . import portal  # it loads Gio, which nothing else here needs
-        return portal.check(workspaces)
+        from . import host, portal  # they load Gio, which nothing else here needs
+        try:
+            found = host.bounded(workspaces, home, own)
+        except Exception as error:
+            log.exception('The check of commands on this computer failed')
+            found = host._failed(host.OTHER, _('Commands cannot run on this computer: their check failed '
+                                               '({error}).').format(error=error), str(error))
+        if found.mode == CONTAINED:
+            return found
+        inner = portal.check(workspaces)
+        if found.cause == host.NO_ACCESS:
+            return inner
+        log.warning('Commands on this computer were not checked as able to run (%s: %s); the Flatpak\'s sandbox is '
+                    'used instead', found.cause, found.detail)
+        return inner._replace(sentence=' '.join(part for part in (inner.sentence, found.sentence) if part))
     landlock = system.landlock_abi()
     if not enabled and not system.in_flatpak():
         return Check(ASK_BY_RULE, SWITCHED_OFF, _('Commands are not contained, because containing them is switched '

@@ -160,6 +160,10 @@ GUARDED = ('A file that may hold keys or passwords (.env, key files and the like
            'read or changed.')
 # Said in its place in the Flatpak, which has no git (WP-185; host access is WP-187's).
 NO_GIT = 'There is no git here: no git tool, and no git for commands.'
+# Said in its place in the Flatpak with host access (WP-187): this computer's git, for local work alone; or none.
+GIT_HOST = ('.git is read-only to commands. Use the git tool for status, diff, log, show, add, commit, branch, switch, '
+            'restore and stash; fetch, pull and push are not offered here.')
+NO_GIT_HOST = 'There is no git tool here.'
 # Said in its place in the Flatpak, whose sandbox shows a folder whole (WP-185).
 GUARDED_FLATPAK = ('A file that may hold keys or passwords (.env, key files and the like) is asked about when read, '
                    'edit or write use it; commands can read it unasked.')
@@ -176,7 +180,13 @@ def _commands(mode: Any, network: bool) -> str:
     network switch."""
     if not presets.has_shell(mode):
         return 'There is no shell here, so no command can run: work with the file tools' + (
-            ' and git.' if presets.has_git() else '.')
+            ' and git.' if presets.has_git(mode) else '.')
+    if mode.mode == contain.CONTAINED and getattr(mode, 'kind', None) == contain.HOST:
+        where = ('shell runs a command line in the working folder, in a sandbox on this computer with its own '
+                 'programs, where nothing outside these folders can be changed. ')
+        if network:
+            return where + 'The network is on for this folder, so each command is asked about first. ' + NO_INPUT
+        return where + 'There is no network. ' + NO_INPUT
     if mode.mode == contain.CONTAINED and getattr(mode, 'kind', None) == contain.FLATPAK_SANDBOX:
         where = ('shell runs a command line in the working folder, in the Flatpak\'s sandbox, which has only sh, '
                  'coreutils, grep, sed, awk, find and python3 with its standard library: no compiler. ')
@@ -217,13 +227,37 @@ def folder_rules(folders: paths.Folders, mode: Any, edit: str = EDIT_FORMAT) -> 
     flat = presets.has_shell(mode) and mode.mode == contain.CONTAINED \
         and getattr(mode, 'kind', None) == contain.FLATPAK_SANDBOX
     dialog = flat and bool(working) and folders.place(working) == flatpak.DIALOG
+    refused = _host_dialog(folders, mode)
     hidden = presets.has_shell(mode) and mode.mode == contain.CONTAINED and not (grant and grant.show_secrets) \
-        and not flat
+        and not flat and refused is None
     lines += ['A path outside these folders is asked about every time, and may be refused.', FILES, edit,
-              NO_SHELL_DIALOG if dialog else _commands(mode, bool(grant and grant.network)),
-              GIT if presets.has_git() else NO_GIT,
+              NO_SHELL_DIALOG if dialog else refused if refused is not None
+              else _commands(mode, bool(grant and grant.network)),
+              *([] if refused is not None else [_git_rules(mode)]),
               GUARDED_HIDDEN if hidden else GUARDED_FLATPAK if flat and not dialog else GUARDED]
     return '\n'.join(lines)
+
+
+def _host_dialog(folders: paths.Folders, mode: Any) -> Optional[str]:
+    """With host access, where the working folder was chosen in the file dialog and is not given to commands or the
+    git tool on this computer (`tools.host.dialog_fault`): what the folder's rules say in place of both; else None."""
+    from ..tools import host
+    facts = host.mode(mode)
+    working = folders.working
+    if facts is None or not working or folders.place(working) != flatpak.DIALOG:
+        return None
+    fault = host.dialog_fault(working, facts, [grant.path for grant in folders.granted if grant.trust != 'read_only'])
+    if fault is None:
+        return None
+    return (f'There is no shell and no git tool in your working folder: it was chosen in the file dialog, and '
+            f'{fault[0]}. Work with the file tools.')
+
+
+def _git_rules(mode: Any) -> str:
+    """What the folder's rules say of git, in the daemon's mode."""
+    if getattr(mode, 'kind', None) == contain.HOST and getattr(mode, 'mode', None) == contain.CONTAINED:
+        return GIT_HOST if presets.has_git(mode) else NO_GIT_HOST
+    return GIT if presets.has_git(mode) else NO_GIT
 
 
 def _formed(tools, form: str):
@@ -567,8 +601,8 @@ class AgentKind(RunKind):
             given = {}
         filled = {**record, 'preset': name}
         if 'tools' not in filled:
-            filled['tools'] = given['tools'] if 'tools' in given else presets.default_tools(presets.preset(name),
-                                                                                           self.app.tools)
+            filled['tools'] = given['tools'] if 'tools' in given else presets.default_tools(
+                presets.preset(name), self.app.tools, containment=self._mode())
         if 'system' not in filled and 'system' in given:
             filled['system'] = given['system']
         if 'thinking' not in filled:
@@ -640,7 +674,8 @@ class AgentKind(RunKind):
         run, and `shell` there only where commands can run. A name no longer registered or not listed is left out,
         and a call to it is settled as unknown."""
         registry = self.app.tools
-        registered = presets.listed(presets.preset(record.get('preset')), registry, presets.has_shell(self._mode()))
+        mode = self._mode()
+        registered = presets.listed(presets.preset(record.get('preset')), registry, presets.has_shell(mode), mode)
         on = [name for name in presets.run_tools(record, registry) if name in registered]
         return registry.tool_set(on, off=[name for name in registered if name not in on])
 

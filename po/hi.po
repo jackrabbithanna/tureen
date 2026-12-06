@@ -11268,3 +11268,121 @@ msgstr "इस फ़ोल्डर के लिए Tureen की अनुम
 #, python-brace-format
 msgid "{path} was chosen in the file dialog, so the command cannot see it."
 msgstr "{path} फ़ाइल डायलॉग में चुना गया था, इसलिए कमांड इसे नहीं देख सकता।"
+
+#: src/settings_registry.py
+msgid "In the Flatpak there is no mode without a sandbox: commands run in one or not at all, whether this is on or off."
+msgstr "Flatpak में सैंडबॉक्स के बिना कोई मोड नहीं है: कमांड या तो सैंडबॉक्स में चलते हैं या बिल्कुल नहीं, यह चालू हो या बंद।"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, in a sandbox on this computer with this computer’s git."
+msgstr "यह {1} में git {0} चलाएगा, इस कंप्यूटर पर एक सैंडबॉक्स में, इस कंप्यूटर के git के साथ।"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: Tureen cannot see it now."
+msgstr "{folder} अपने फ़ोल्डरों में होने पर कमांड नहीं चल सकते: Tureen अभी उसे नहीं देख सकता।"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: Tureen cannot reach the session bus."
+msgstr "इस कंप्यूटर पर कमांड नहीं चल सकते: Tureen सत्र बस तक नहीं पहुँच सकता।"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the folder for the check could not be made ({error})."
+msgstr "इस कंप्यूटर पर कमांड नहीं चल सकते: जाँच के लिए फ़ोल्डर नहीं बनाया जा सका ({error})।"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: bubblewrap is not installed at /usr/bin/bwrap there."
+msgstr "इस कंप्यूटर पर कमांड नहीं चल सकते: वहाँ /usr/bin/bwrap पर bubblewrap इंस्टॉल नहीं है।"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: it refused to start the sandbox ({said})."
+msgstr "इस कंप्यूटर पर कमांड नहीं चल सकते: इसने सैंडबॉक्स शुरू करने से मना कर दिया ({said})।"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "The sandbox for commands on this computer did not start within {seconds} seconds."
+msgstr "इस कंप्यूटर पर कमांड के लिए सैंडबॉक्स {seconds} सेकंड में शुरू नहीं हुआ।"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: it does not let bubblewrap create user namespaces (AppArmor, or user namespaces switched off)."
+msgstr "इस कंप्यूटर पर कमांड नहीं चल सकते: यह bubblewrap को उपयोगकर्ता नेमस्पेस बनाने नहीं देता (AppArmor, या उपयोगकर्ता नेमस्पेस बंद हैं)।"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: the folder for the check could not be given to the sandbox."
+msgstr "इस कंप्यूटर पर कमांड नहीं चल सकते: जाँच का फ़ोल्डर सैंडबॉक्स को नहीं दिया जा सका।"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the sandbox failed with “{line}”."
+msgstr "इस कंप्यूटर पर कमांड नहीं चल सकते: सैंडबॉक्स “{line}” के साथ विफल हुआ।"
+
+#: src/tools/host.py
+msgid "Commands run in a sandbox on this computer, with this computer’s own programs: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on. Tureen may run any program on this computer, as you allowed; it starts every command in the sandbox."
+msgstr "कमांड इस कंप्यूटर पर एक सैंडबॉक्स में, इस कंप्यूटर के अपने प्रोग्रामों के साथ चलते हैं: वे केवल रन के फ़ोल्डर बदल सकते हैं, न आपका होम फ़ोल्डर देखते हैं न Tureen का अपना डेटा, और जब तक कोई फ़ोल्डर इसे चालू न करे नेटवर्क बंद रहता है। आपकी अनुमति के अनुसार Tureen इस कंप्यूटर पर कोई भी प्रोग्राम चला सकता है; वह हर कमांड सैंडबॉक्स में शुरू करता है।"
+
+#: src/tools/host.py
+msgid "The git tool uses this computer’s git, on this computer alone: fetch, pull and push are not offered in the Flatpak."
+msgstr "git टूल इस कंप्यूटर का git केवल इसी कंप्यूटर पर इस्तेमाल करता है: Flatpak में fetch, pull और push उपलब्ध नहीं हैं।"
+
+#: src/tools/host.py
+msgid "There is no git tool: this computer has no git at /usr/bin/git, version 2.36 or later."
+msgstr "कोई git टूल नहीं है: इस कंप्यूटर पर /usr/bin/git पर संस्करण 2.36 या नया git नहीं है।"
+
+#: src/tools/host.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs."
+msgstr "यहाँ कमांड इस कंप्यूटर पर एक सैंडबॉक्स में, इस कंप्यूटर के अपने प्रोग्रामों के साथ चलते हैं।"
+
+#: src/tools/host.py
+msgid "It was chosen in the file dialog: commands run in it at its real place, which Tureen checks only through the file dialog’s view of it."
+msgstr "इसे फ़ाइल डायलॉग में चुना गया था: कमांड इसमें इसकी असली जगह पर चलते हैं, जिसे Tureen केवल फ़ाइल डायलॉग के दृश्य से जाँचता है।"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with the network on."
+msgstr "यह इस कंप्यूटर पर नेटवर्क चालू वाले एक सैंडबॉक्स में चलेगा।"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with no network."
+msgstr "यह इस कंप्यूटर पर बिना नेटवर्क वाले एक सैंडबॉक्स में चलेगा।"
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs. Export the files to keep them elsewhere."
+msgstr "यहाँ कमांड इस कंप्यूटर पर एक सैंडबॉक्स में, इस कंप्यूटर के अपने प्रोग्रामों के साथ चलते हैं। फ़ाइलों को कहीं और रखने के लिए उन्हें निर्यात करें।"
+
+#: src/settings_registry.py
+msgid "In the Flatpak the home folder is always hidden from commands, on this computer too, whether this is on or off: they see only the run’s folders and the folders bound back for a project’s tools that Tureen can see."
+msgstr "Flatpak में होम फ़ोल्डर आदेशों से हमेशा छिपा रहता है, इस कंप्यूटर पर भी, चाहे यह चालू हो या बंद: वे केवल रन के फ़ोल्डर और किसी प्रोजेक्ट के टूल के लिए वापस जोड़े गए वे फ़ोल्डर देखते हैं जिन्हें Tureen देख सकता है।"
+
+#: src/tools/contain.py src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check failed ({error})."
+msgstr "इस कंप्यूटर पर आदेश नहीं चल सकते: उनकी जाँच विफल रही ({error})।"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check did not end within {seconds} seconds."
+msgstr "इस कंप्यूटर पर आदेश नहीं चल सकते: उनकी जाँच {seconds} सेकंड में पूरी नहीं हुई।"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: what it has could not be found out, so its sandbox could not be made as it must be."
+msgstr "इस कंप्यूटर पर आदेश नहीं चल सकते: इसमें क्या है यह पता नहीं चल सका, इसलिए इसका सैंडबॉक्स वैसा नहीं बनाया जा सका जैसा होना चाहिए।"
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and this computer’s document portal is too old to say surely where it really is. The file tools work here."
+msgstr "इस फ़ोल्डर में आदेश और git टूल नहीं चल सकते: इसे फ़ाइल डायलॉग में चुना गया था, और इस कंप्यूटर का दस्तावेज़ पोर्टल इतना पुराना है कि वह निश्चित रूप से नहीं बता सकता कि यह वास्तव में कहाँ है। फ़ाइल टूल यहाँ काम करते हैं।"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and it lies inside {folder}, another granted folder that commands may change, whose folders above it Tureen cannot check. The file tools work here."
+msgstr "इस फ़ोल्डर में आदेश और git टूल नहीं चल सकते: इसे फ़ाइल डायलॉग में चुना गया था, और यह {folder} के अंदर है, एक और अनुमत फ़ोल्डर जिसे आदेश बदल सकते हैं और जिसके ऊपर के फ़ोल्डर Tureen जाँच नहीं सकता। फ़ाइल टूल यहाँ काम करते हैं।"
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and its real place on this computer is not known. The file tools work here."
+msgstr "इस फ़ोल्डर में आदेश और git टूल नहीं चल सकते: इसे फ़ाइल डायलॉग में चुना गया था, और इस कंप्यूटर पर इसकी असली जगह ज्ञात नहीं है। फ़ाइल टूल यहाँ काम करते हैं।"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
+msgstr "इस फ़ोल्डर के लिए वापस जोड़े गए, पर Tureen इन्हें Flatpak से नहीं देख सकता, इसलिए इस कंप्यूटर पर आदेशों को ये नहीं मिलते: {folders}।"

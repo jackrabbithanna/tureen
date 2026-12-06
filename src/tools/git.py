@@ -14,6 +14,15 @@ is put after the revision, so a blob's or a tree's name fails in git's words); e
 folder (`tools.paths`), must lie in it once its links are followed, not in a `.git` nor one of Tureen's own folders,
 and goes after `--` as a literal pathspec (`:(literal)`).
 
+**In the Flatpak** there is no git tool, but with host access (WP-187): there git is this computer's `/usr/bin/git`,
+its version found by the start-up check's probe (`tools.host.Facts`), run through the guarded `tools.host.start` in
+the second fixed profile (`host.GitCall`: the working folder alone writable, read-only where its grant is, no
+network, the home folder hidden) with this module's environment and options (`Git._through`), each word after the
+operation as this module builds it (`host._forms`); fetch, pull and push are refused in words (`reaching_refused`),
+and so is the tool where a writable folder of the run is or holds one of this computer's tools' folders
+(`host.HOST_PATH`) or, in a folder of the file dialog, where `host.dialog_fault` finds one; every check below reads
+the repository through the path Tureen opens it at (`paths.seen`).
+
 **Where.** Outside the sandbox, on this computer, by the runner's own form for it (`runner.run` with `argv`: git and
 its arguments, no shell), in the working folder, which must be a granted folder and hold the repository at its top: a
 `.git` folder (not a file, as a linked worktree or a submodule has, nor a link). **Which git** (`program`): the first
@@ -868,18 +877,23 @@ def remote_part(found: Iterable, name: str) -> list:
 
 
 def _quietly(argv: list, shown: str, working: str, unsafe: list, seconds: float, cancel: Any,
-             variables: Optional[dict] = None) -> tuple:
+             variables: Optional[dict] = None, through: Optional[Callable[..., Any]] = None) -> tuple:
     """Run git for the tool's own sake in `working` (with `variables`, else `environment`'s): (its exit code, all it
-    printed, how it ran); ToolError, in words, where it was not run, was stopped or printed more than is kept."""
+    printed, how it ran); ToolError, in words, where it was not run, was stopped or printed more than is kept. With
+    `through` (`Git._through`, host access in the Flatpak), git runs on this computer by it, `argv`'s program left
+    out."""
     kept: dict = {}
 
     def store(kind, text=None, **_given):
         kept['text'] = text or ''
         return 'kept'
     try:
-        ran = runner.run(shown, working, cwd=working, form=FORM, seconds=seconds,
-                         variables=variables if variables is not None else environment(working, unsafe=unsafe),
-                         cancel=cancel, store=store, argv=argv)
+        if through is not None:
+            ran = through(argv[1:], shown, working, seconds=seconds, cancel=cancel, store=store)
+        else:
+            ran = runner.run(shown, working, cwd=working, form=FORM, seconds=seconds,
+                             variables=variables if variables is not None else environment(working, unsafe=unsafe),
+                             cancel=cancel, store=store, argv=argv)
     except runner.NotRun as exc:
         raise ToolError(str(exc)) from None
     if ran.timed_out or ran.cancelled or ran.failed:
@@ -1112,10 +1126,41 @@ class Git(Tool):
     }
     kind = 'text'
 
-    def __init__(self, folders: Any = None, submit: Optional[Callable] = None, hosts: Any = None):
+    def __init__(self, folders: Any = None, submit: Optional[Callable] = None, hosts: Any = None,
+                 containment: Optional[Callable[[], Any]] = None):
         self.title = _('Git')
         self.folders, self.hosts = folders, hosts
         self.submit = submit or (lambda job: job())
+        self.containment = containment or (lambda: None)
+
+    def _host(self) -> Any:
+        """In the Flatpak, what the probe found on this computer where commands run there (host access, WP-187,
+        `tools.host.Facts`); None natively and without host access."""
+        if not flatpak.in_flatpak():
+            return None
+        from . import host
+        try:
+            return host.mode(self.containment())
+        except Exception:
+            return None
+
+    def _through(self, state: _State) -> Optional[Callable[..., Any]]:
+        """How git runs on this computer from the Flatpak with host access (`tools.host.run_git`, in the git tool's
+        second profile: the working folder read-only where its grant is, the run's writable folders given to the
+        guard), or None natively."""
+        facts = self._host()
+        if facts is None:
+            return None
+        from . import host
+        own = tuple(self.folders.own()) if self.folders is not None and hasattr(self.folders, 'own') else ()
+        grant = state.where.grant
+        read_only = grant is not None and grant.trust == 'read_only'
+        writable = tuple(self._unsafe(state))
+
+        def through(words: list, shown: str, working: str, **given) -> runner.Ran:
+            return host.run_git(words, shown, working, facts=facts, own=own, home=paths.home_folder(),
+                                read_only=read_only, writable=writable, **given)
+        return through
 
     # What a call may work on.
 
@@ -1123,12 +1168,23 @@ class Git(Tool):
         """The call's working folder and its record, checked without starting anything (see the module); ToolError,
         in words."""
         if flatpak.in_flatpak():
-            raise ToolError('There is no git tool in the Flatpak: it would need git on this computer, which the '
-                            'Flatpak cannot start.')
+            facts = self._host()
+            if facts is None:
+                raise ToolError('There is no git tool in the Flatpak: it would need git on this computer, which the '
+                                'Flatpak cannot start without host access.')
+            if not facts.has_git:
+                raise ToolError('There is no git tool here: this computer has no git at /usr/bin/git, version '
+                                f'{FLOOR[0]}.{FLOOR[1]} or later, for Tureen to run in its sandbox.')
         folders = ctx.folders if ctx.folders is not None else paths.Folders()
         working = folders.working
         if working is None:
             raise ToolError('The git tool works in the run\'s working folder, and this run has none.')
+        if flatpak.in_flatpak() and folders.place(working) == flatpak.DIALOG:  # where its real place is sure (WP-187)
+            from . import host
+            fault = host.dialog_fault(working, self._host(), [grant.path for grant in folders.granted
+                                                              if grant.trust != 'read_only'])
+            if fault is not None:
+                raise ToolError(host.dialog_refused(working, fault[0]))
         where = folders.where(working)
         grant = where.grant
         row = (self.folders.get(grant.folder_id) if grant is not None and grant.folder_id is not None
@@ -1141,8 +1197,9 @@ class Git(Tool):
                             + ' '.join(row['git_held']) + ' The git tool does not work in the folder until the user '
                             'has looked at it. ' + LOOK_AGAIN)
         dot = os.path.join(working, '.git')
+        seen = paths.seen(dot)  # the path Tureen opens it at, in the Flatpak (WP-186)
         try:
-            info = os.lstat(dot)
+            info = os.lstat(seen)
         except FileNotFoundError:
             raise ToolError(f'There is no repository at the top of the working folder: {clean(dot)} does not exist. '
                             'The git tool works only on the repository whose .git is there.') from None
@@ -1153,7 +1210,7 @@ class Git(Tool):
             raise ToolError(f'{clean(dot)} is {kind}, not a folder (a linked worktree or a submodule has one), and the '
                             'git tool works only on a repository whose .git folder is at the top of the working '
                             'folder.')
-        if os.path.lexists(os.path.join(dot, 'commondir')):
+        if os.path.lexists(os.path.join(seen, 'commondir')):
             raise ToolError(f'{clean(dot)} has a commondir file, which points git at another repository, so the git '
                             'tool does not work on it.')
         if row['repositories'] is None:
@@ -1162,7 +1219,7 @@ class Git(Tool):
         if dot not in row['repositories']:
             raise ToolError(f'{clean(dot)} was not in {clean(row["path"])} when the folder was granted or last '
                             'looked at, so the git tool does not work on it. ' + LOOK_AGAIN)
-        pending = _pending(dot)
+        pending = _pending(seen)
         if changing and pending is not None:
             raise ToolError(f'{pending.capitalize()} is under way in this repository. The git tool never continues, '
                             'aborts or skips one, and changes nothing while one is under way; the user can finish it '
@@ -1196,6 +1253,8 @@ class Git(Tool):
         fields = asked(args)
         operation = fields['operation']
         state = self._state(ctx, operation in CHANGING or operation == 'pull')
+        if operation in REACHING and self._host() is not None:
+            raise ToolError(reaching_refused(operation))
         if operation in REACHING:
             if state.where.trust == 'read_only':
                 raise ToolError(f'The working folder {clean(state.working)} is read-only to the agent, and git '
@@ -1238,7 +1297,7 @@ class Git(Tool):
     def _quiet(self, argv: list, shown: str, state: _State, unsafe: list, seconds: float, cancel: Any) -> str:
         """Run git for the tool's own sake: all it printed; ToolError, in words, where it was not run, did not end
         with 0 or printed more than is kept."""
-        code, text, ran = _quietly(argv, shown, state.working, unsafe, seconds, cancel)
+        code, text, ran = _quietly(argv, shown, state.working, unsafe, seconds, cancel, through=self._through(state))
         if code != 0:
             raise ToolError(f'{shown} did not work. ' + ran.words())
         return text
@@ -1288,17 +1347,20 @@ class Git(Tool):
         """ToolError, in words, for a repository in the working folder that the folder's record does not hold, and for
         an attributes file naming a filter where the operation changes files (see the module)."""
         try:
-            found, attributes = contain.git_entries(state.working, state.folders.own, cancel)
+            found, attributes = contain.git_entries(paths.seen(state.working), state.folders.own, cancel)
         except contain.Refused as exc:
             raise ToolError(str(exc)) from None
+        found = tuple(paths.real(path) for path in found)  # as the record keeps them (WP-186)
         new = [path for path in found if path not in state.row['repositories']]
         if new:
             raise ToolError(f'The working folder holds a repository it did not hold when it was granted or last looked '
                             f'at: {_plain(new[:5])}{" and more" if len(new) > 5 else ""}. The git tool does not work '
                             'in it. ' + LOOK_AGAIN)
         if operation in FILTERED and fields.get('action') != 'list':
-            named = attributes_filter([*attributes, os.path.join(state.working, '.git', 'info', 'attributes')])
+            named = attributes_filter([*attributes, os.path.join(paths.seen(state.working), '.git', 'info',
+                                                                 'attributes')])
             if named is not None:
+                named = paths.real(named)
                 raise ToolError(f'{clean(named)} names a filter (filter=), or cannot be read. Filters such as git-lfs '
                                 'are set in the user\'s own git configuration, which the git tool does not read, so '
                                 f'git {operation} would store or write the files unfiltered; the git tool does not '
@@ -1309,8 +1371,18 @@ class Git(Tool):
         operation = fields['operation']
         self._walked(state, operation, fields, cancel)
         unsafe = self._unsafe(state)
-        git = program(runner.environment(None, None)[0].get('PATH', ''), unsafe)
-        self._version(git, state, unsafe, seconds, cancel)
+        facts = self._host()
+        if facts is not None:  # this computer's git, its version found by the start-up check's probe (WP-187)
+            from .host import GIT, HOST_PATH
+            tools = next((folder for folder in (GIT, *HOST_PATH.split(':')) for place in unsafe
+                          if paths.within(folder, place)), None)
+            if tools is not None:
+                raise ToolError(f'{tools}, where this computer\'s git or its tools are, lies in a folder that a run '
+                                'may change, so the git tool does not run git there.')
+            git = GIT
+        else:
+            git = program(runner.environment(None, None)[0].get('PATH', ''), unsafe)
+            self._version(git, state, unsafe, seconds, cancel)
         found = self._config(git, state, unsafe, seconds, cancel, operation in REACHING)
         plan = _Plan(git, unsafe, values(found), found=tuple(found))
         listed = listing(fields, [path.spec for path in named])
@@ -1783,7 +1855,9 @@ class Git(Tool):
         facts: dict = {'operation': operation, 'paths': [path.relative for path in named]}
         facts.update({key: fields[key] for key in ('message', 'name', 'create', 'staged', 'action') if key in fields})
         words: list = [note(RUNS_WHERE, _('It would run git {0} in {1}, on this computer and not in the sandbox.').format(
-            operation, clean(state.working)))]
+            operation, clean(state.working)) if self._host() is None else
+            _('It would run git {0} in {1}, in a sandbox on this computer with this computer’s git.').format(
+                operation, clean(state.working)))]
         if operation == 'restore' and not fields.get('staged'):
             discarded = self._listed(fields, state, named, ctx, 'restore')
             facts['discarded'] = discarded
@@ -1864,6 +1938,8 @@ class Git(Tool):
             state = self._state(ctx, operation in CHANGING or operation == 'pull')
             named = self._paths(fields, state, ctx)
             seconds = runner.limit(ctx.settings)
+            if operation in REACHING and self._host() is not None:
+                raise ToolError(reaching_refused(operation))
             if operation in REACHING:
                 return self._reaching(fields, state, ctx, seconds, cancel)
             plan = self._plan(fields, state, named, ctx, seconds, cancel)
@@ -1888,10 +1964,16 @@ class Git(Tool):
         if operation in ('restore', 'switch') and not fields.get('staged') or fields.get('action') in ('pop', 'apply'):
             notes.append(NOT_PUT_BACK)
         words = arguments(fields, [path.spec for path in named], plan.left_out)
+        through = self._through(state)
         try:
-            ran = runner.run('git ' + ' '.join(words[:1]), state.working, cwd=state.working, form=FORM,
-                             seconds=seconds, variables=environment(state.working, unsafe=plan.unsafe), cancel=cancel,
-                             progress=ctx.progress, store=ctx.store_artifact, argv=[*front(plan.git), *words])
+            if through is not None:
+                ran = through(front(plan.git)[1:] + list(words), 'git ' + ' '.join(words[:1]), state.working,
+                              seconds=seconds, cancel=cancel, progress=ctx.progress, store=ctx.store_artifact)
+            else:
+                ran = runner.run('git ' + ' '.join(words[:1]), state.working, cwd=state.working, form=FORM,
+                                 seconds=seconds, variables=environment(state.working, unsafe=plan.unsafe),
+                                 cancel=cancel, progress=ctx.progress, store=ctx.store_artifact,
+                                 argv=[*front(plan.git), *words])
         except runner.NotRun as exc:
             return ToolResult(error=str(exc), code=exc.reason)
         said = f'git {operation}: ' + ran.words() + ''.join('\n' + note for note in notes)
@@ -1903,6 +1985,13 @@ class Git(Tool):
                     else 'exit')
             return ToolResult(error=said, code=code, artifact=ran.artifact, facts=facts)
         return ToolResult(summary=said, artifact=ran.artifact, facts=facts)
+
+
+def reaching_refused(operation: str) -> str:
+    """Why git `operation` (fetch, pull or push) is refused in the Flatpak with host access (WP-187), in words."""
+    return (f'git {operation} is not offered in the Flatpak: there the git tool runs this computer\'s git in a '
+            'sandbox with no network, for work on this computer alone (status, diff, log, show, add, commit, branch, '
+            'switch, restore, stash). The user can run it in a terminal.')
 
 
 def _commits(count: int) -> str:
@@ -2028,7 +2117,8 @@ def look(place: str, dot: Optional[str] = None) -> Look:
     """The top of `place`'s repository now (`Look`): its `.git`, or `dot`, a bare repository's own folder (`place`
     itself), which has no `.gitmodules`."""
     bare = dot is not None
-    dot = dot if dot is not None else os.path.join(place, '.git')
+    place = paths.seen(place)  # the paths Tureen opens them at, in the Flatpak (WP-186)
+    dot = paths.seen(dot) if dot is not None else os.path.join(place, '.git')
     gitmodules = None if bare else _hashed(os.path.join(place, '.gitmodules'))
     try:
         info = os.lstat(dot)
@@ -2135,7 +2225,8 @@ class Watch:
             if row['repositories'] is None:
                 continue
             try:
-                met = contain.repositories(path, self.folders.own, cancel)
+                met = tuple(paths.real(found) for found in
+                            contain.repositories(paths.seen(path), self.folders.own, cancel))
             except contain.Refused as exc:
                 notes.append(f'{path} could not be checked for new repositories after the command ({exc}); nothing '
                              'is held against it, and the git tool looks again before each operation.')
@@ -2147,9 +2238,11 @@ class Watch:
         return held, notes
 
 
-def git_tools(folders: Any = None, submit: Optional[Callable] = None, hosts: Any = None) -> list:
-    """The OS tool that works with git, registered under `SOURCE` with the file tools (see `Git`)."""
-    return [Git(folders, submit, hosts)]
+def git_tools(folders: Any = None, submit: Optional[Callable] = None, hosts: Any = None,
+              containment: Optional[Callable[[], Any]] = None) -> list:
+    """The OS tool that works with git, registered under `SOURCE` with the file tools (see `Git`); `containment`
+    gives the daemon's mode, for host access in the Flatpak (WP-187)."""
+    return [Git(folders, submit, hosts, containment)]
 
 
 __all__ = ['ADDED_ENVIRONMENT', 'ADDED_OPTIONS', 'CHANGING', 'D15_ENVIRONMENT', 'D15_OPTIONS', 'FIELDS', 'FILTERED',
@@ -2161,6 +2254,6 @@ __all__ = ['ADDED_ENVIRONMENT', 'ADDED_OPTIONS', 'CHANGING', 'D15_ENVIRONMENT', 
            'UNCOMMITTED_SECONDS', 'WATCHED', 'WHERE', 'Watch', 'agent_socket', 'arguments', 'asked',
            'attributes_filter', 'changes', 'checked', 'digest', 'entries', 'environment', 'excludes', 'front',
            'git_tools', 'known_hosts', 'listing', 'locating', 'look', 'merge_arguments', 'network_arguments',
-           'network_environment', 'network_front', 'pack', 'patterns', 'program', 'recorded_keys',
+           'network_environment', 'network_front', 'pack', 'patterns', 'program', 'reaching_refused', 'recorded_keys',
            'refused_key', 'remote_part', 'remotes', 'remotes_shown', 'safe_path', 'shown_address',
            'ssh_command', 'ssh_options', 'transport', 'values', 'version_of']

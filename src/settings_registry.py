@@ -74,6 +74,30 @@ HIDE_HOME = 'agent.hide_home'
 NETWORK_PORTS = 'agent.network_ports'
 DEFAULT_NETWORK_PORTS = (22, 53, 80, 443)
 MOST_NETWORK_PORTS = 64
+
+
+def _contain_help() -> str:
+    """`agent.contain`'s help: in the Flatpak there is no uncontained mode (WP-187), so the switch changes nothing."""
+    from .flatpak import in_flatpak  # light: os and gettext alone
+    if in_flatpak():
+        return _('In the Flatpak there is no mode without a sandbox: commands run in one or not at all, whether this '
+                 'is on or off.')
+    return _('Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off '
+             'unless a folder turns it on. Switched off, each command asks before it runs, by your rules.')
+
+
+def _hide_home_help() -> str:
+    """`agent.hide_home`'s help: in the Flatpak a command never sees the home folder (WP-185, WP-187)."""
+    from .flatpak import in_flatpak  # light: os and gettext alone
+    if in_flatpak():
+        return _('In the Flatpak the home folder is always hidden from commands, on this computer too, whether this '
+                 'is on or off: they see only the run’s folders and the folders bound back for a project’s tools that '
+                 'Tureen can see.')
+    return _('Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s '
+             'tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there '
+             'included, and in a folder with the network on they can send them out.')
+
+
 DESCRIPTORS = (
     DEFAULT_MODEL,
     Descriptor(NOTIFY_APPROVAL, 'switch', True,
@@ -132,16 +156,11 @@ DESCRIPTORS = (
                help=lambda: _('How many tools of outside MCP servers one run may offer its model.')),
     Descriptor(CONTAIN, 'switch', True,
                label=lambda: _('Contain commands'),
-               help=lambda: _('Run the agent’s commands in a sandbox, where only their folders can be changed and the '
-                              'network is off unless a folder turns it on. Switched off, each command asks before it '
-                              'runs, by your rules.'),
+               help=_contain_help,
                group=FOLDER_COMMANDS, shown=True),
     Descriptor(HIDE_HOME, 'switch', True,
                label=lambda: _('Hide the home folder from commands'),
-               help=lambda: _('Commands in the sandbox see an empty home folder, apart from the folders bound back for '
-                              'a project’s tools. Switched off, they can read it all but Tureen’s own folders, the '
-                              'keys and passwords kept there included, and in a folder with the network on they '
-                              'can send them out.'),
+               help=_hide_home_help,
                group=FOLDER_COMMANDS, shown=True),
     Descriptor(NETWORK_PORTS, 'numbers', list(DEFAULT_NETWORK_PORTS), integer=True, minimum=1, maximum=65535,
                most=MOST_NETWORK_PORTS,

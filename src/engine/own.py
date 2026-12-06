@@ -630,7 +630,7 @@ DEFS.update({
                                                           'items': {'type': 'integer', 'minimum': 1,
                                                                     'maximum': 65535}},
                                                 'why': NULL_TEXT})},
-                           {'kind': {'enum': ['bubblewrap', 'flatpak']}}),
+                           {'kind': {'enum': ['bubblewrap', 'flatpak', 'host']}}),
     # `workspace`: in the Flatpak, its workspace (WP-185), granted on first use by `folders/add`.
     'folders/list#result': _object({'folders': {'type': 'array', 'items': _ref('Folder')}},
                                    {'containment': _ref('Containment'), 'workspace': FOLDER_PATH}),

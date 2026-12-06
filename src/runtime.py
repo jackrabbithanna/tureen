@@ -114,7 +114,8 @@ class Runtime:
             # `shell` reads the mode the daemon decided on the engine, made below (`Engine.containment`).
             *os_shell.shell_tools(lambda: context.engine.containment if context.engine is not None else None,
                                   db.folders, db.settings, lambda: storage.credentials, db.hosts, submit),
-            *git_tools.git_tools(db.folders, submit, db.hosts)])
+            *git_tools.git_tools(db.folders, submit, db.hosts,
+                                 lambda: context.engine.containment if context.engine is not None else None)])
         # And the outside MCP servers' tools the user accepted, from the lists kept: no server is started.
         self._context.outside_tools.register_all()
         kinds = [kind if isinstance(kind, RunKind) else kind(self._context) for kind in self.kinds]

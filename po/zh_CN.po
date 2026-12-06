@@ -11097,3 +11097,121 @@ msgstr "Tureen 对此文件夹的权限是只读的，因此命令和文件工�
 #, python-brace-format
 msgid "{path} was chosen in the file dialog, so the command cannot see it."
 msgstr "{path} 是在文件对话框中选择的，因此命令看不到它。"
+
+#: src/settings_registry.py
+msgid "In the Flatpak there is no mode without a sandbox: commands run in one or not at all, whether this is on or off."
+msgstr "在 Flatpak 中没有不使用沙盒的模式：无论此项是开是关，命令要么在沙盒中运行，要么根本不运行。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, in a sandbox on this computer with this computer’s git."
+msgstr "它会在 {1} 中运行 git {0}，在这台电脑上的沙盒中，使用这台电脑的 git。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: Tureen cannot see it now."
+msgstr "当 {folder} 在其文件夹中时命令无法运行：Tureen 现在看不到它。"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: Tureen cannot reach the session bus."
+msgstr "命令无法在这台电脑上运行：Tureen 无法连接会话总线。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the folder for the check could not be made ({error})."
+msgstr "命令无法在这台电脑上运行：无法创建用于检查的文件夹（{error}）。"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: bubblewrap is not installed at /usr/bin/bwrap there."
+msgstr "命令无法在这台电脑上运行：那里的 /usr/bin/bwrap 未安装 bubblewrap。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: it refused to start the sandbox ({said})."
+msgstr "命令无法在这台电脑上运行：它拒绝启动沙盒（{said}）。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "The sandbox for commands on this computer did not start within {seconds} seconds."
+msgstr "这台电脑上用于命令的沙盒未在 {seconds} 秒内启动。"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: it does not let bubblewrap create user namespaces (AppArmor, or user namespaces switched off)."
+msgstr "命令无法在这台电脑上运行：它不允许 bubblewrap 创建用户命名空间（AppArmor，或用户命名空间已关闭）。"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: the folder for the check could not be given to the sandbox."
+msgstr "命令无法在这台电脑上运行：无法把用于检查的文件夹交给沙盒。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the sandbox failed with “{line}”."
+msgstr "命令无法在这台电脑上运行：沙盒失败，信息为“{line}”。"
+
+#: src/tools/host.py
+msgid "Commands run in a sandbox on this computer, with this computer’s own programs: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on. Tureen may run any program on this computer, as you allowed; it starts every command in the sandbox."
+msgstr "命令在这台电脑上的沙盒中运行，使用这台电脑自己的程序：它们只能更改本次运行的文件夹，既看不到你的主文件夹，也看不到 Tureen 自己的数据，并且除非某个文件夹打开网络，否则网络是关闭的。按照你的允许，Tureen 可以在这台电脑上运行任何程序；它会在沙盒中启动每个命令。"
+
+#: src/tools/host.py
+msgid "The git tool uses this computer’s git, on this computer alone: fetch, pull and push are not offered in the Flatpak."
+msgstr "git 工具使用这台电脑的 git，仅在这台电脑上：Flatpak 中不提供 fetch、pull 和 push。"
+
+#: src/tools/host.py
+msgid "There is no git tool: this computer has no git at /usr/bin/git, version 2.36 or later."
+msgstr "没有 git 工具：这台电脑的 /usr/bin/git 没有 2.36 或更高版本的 git。"
+
+#: src/tools/host.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs."
+msgstr "这里的命令在这台电脑上的沙盒中运行，使用这台电脑自己的程序。"
+
+#: src/tools/host.py
+msgid "It was chosen in the file dialog: commands run in it at its real place, which Tureen checks only through the file dialog’s view of it."
+msgstr "它是在文件对话框中选择的：命令在它的真实位置运行，而 Tureen 只能通过文件对话框所呈现的视图来检查它。"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with the network on."
+msgstr "它会在这台电脑上一个打开网络的沙盒中运行。"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with no network."
+msgstr "它会在这台电脑上一个没有网络的沙盒中运行。"
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs. Export the files to keep them elsewhere."
+msgstr "这里的命令在这台电脑上的沙盒中运行，使用这台电脑自己的程序。导出文件以将其保存在别处。"
+
+#: src/settings_registry.py
+msgid "In the Flatpak the home folder is always hidden from commands, on this computer too, whether this is on or off: they see only the run’s folders and the folders bound back for a project’s tools that Tureen can see."
+msgstr "在 Flatpak 中，无论此项开启与否，主文件夹在这台计算机上也始终对命令隐藏：命令只能看到本次运行的文件夹，以及 Tureen 能看到的、为项目工具绑定回来的文件夹。"
+
+#: src/tools/contain.py src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check failed ({error})."
+msgstr "命令无法在这台计算机上运行：它们的检查失败了（{error}）。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check did not end within {seconds} seconds."
+msgstr "命令无法在这台计算机上运行：它们的检查没有在 {seconds} 秒内结束。"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: what it has could not be found out, so its sandbox could not be made as it must be."
+msgstr "命令无法在这台计算机上运行：无法查明它有什么，因此无法按要求建立它的沙盒。"
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and this computer’s document portal is too old to say surely where it really is. The file tools work here."
+msgstr "命令和 git 工具无法在此文件夹中运行：它是在文件对话框中选择的，而这台计算机的文档门户太旧，无法确定地说出它的实际位置。文件工具在这里可用。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and it lies inside {folder}, another granted folder that commands may change, whose folders above it Tureen cannot check. The file tools work here."
+msgstr "命令和 git 工具无法在此文件夹中运行：它是在文件对话框中选择的，并且位于 {folder} 之内，那是另一个命令可以更改的已授权文件夹，Tureen 无法检查它的上级文件夹。文件工具在这里可用。"
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and its real place on this computer is not known. The file tools work here."
+msgstr "命令和 git 工具无法在此文件夹中运行：它是在文件对话框中选择的，并且它在这台计算机上的实际位置未知。文件工具在这里可用。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
+msgstr "为此文件夹绑定回来，但 Tureen 在 Flatpak 中看不到，因此这台计算机上的命令得不到它们：{folders}。"

@@ -11371,3 +11371,121 @@ msgstr "La permission de Tureen pour ce dossier est en lecture seule : ni les co
 #, python-brace-format
 msgid "{path} was chosen in the file dialog, so the command cannot see it."
 msgstr "{path} a été choisi dans la boîte de dialogue de fichiers, la commande ne peut donc pas le voir."
+
+#: src/settings_registry.py
+msgid "In the Flatpak there is no mode without a sandbox: commands run in one or not at all, whether this is on or off."
+msgstr "Dans le Flatpak, il n’y a pas de mode sans bac à sable : les commandes s’exécutent dans un bac à sable ou pas du tout, que ce réglage soit activé ou non."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, in a sandbox on this computer with this computer’s git."
+msgstr "Il exécuterait git {0} dans {1}, dans un bac à sable sur cet ordinateur avec le git de cet ordinateur."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: Tureen cannot see it now."
+msgstr "Les commandes ne peuvent pas s’exécuter avec {folder} parmi leurs dossiers : Tureen ne peut pas le voir pour le moment."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: Tureen cannot reach the session bus."
+msgstr "Les commandes ne peuvent pas s’exécuter sur cet ordinateur : Tureen ne peut pas joindre le bus de session."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the folder for the check could not be made ({error})."
+msgstr "Les commandes ne peuvent pas s’exécuter sur cet ordinateur : le dossier de la vérification n’a pas pu être créé ({error})."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: bubblewrap is not installed at /usr/bin/bwrap there."
+msgstr "Les commandes ne peuvent pas s’exécuter sur cet ordinateur : bubblewrap n’y est pas installé dans /usr/bin/bwrap."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: it refused to start the sandbox ({said})."
+msgstr "Les commandes ne peuvent pas s’exécuter sur cet ordinateur : il a refusé de démarrer le bac à sable ({said})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "The sandbox for commands on this computer did not start within {seconds} seconds."
+msgstr "Le bac à sable des commandes sur cet ordinateur n’a pas démarré en moins de {seconds} secondes."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: it does not let bubblewrap create user namespaces (AppArmor, or user namespaces switched off)."
+msgstr "Les commandes ne peuvent pas s’exécuter sur cet ordinateur : il ne laisse pas bubblewrap créer d’espaces de noms utilisateur (AppArmor, ou espaces de noms utilisateur désactivés)."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: the folder for the check could not be given to the sandbox."
+msgstr "Les commandes ne peuvent pas s’exécuter sur cet ordinateur : le dossier de la vérification n’a pas pu être donné au bac à sable."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the sandbox failed with “{line}”."
+msgstr "Les commandes ne peuvent pas s’exécuter sur cet ordinateur : le bac à sable a échoué avec « {line} »."
+
+#: src/tools/host.py
+msgid "Commands run in a sandbox on this computer, with this computer’s own programs: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on. Tureen may run any program on this computer, as you allowed; it starts every command in the sandbox."
+msgstr "Les commandes s’exécutent dans un bac à sable sur cet ordinateur, avec les programmes de cet ordinateur : elles ne peuvent modifier que les dossiers de l’exécution, ne voient ni votre dossier personnel ni les données propres de Tureen, et le réseau est coupé sauf si un dossier l’active. Tureen peut exécuter n’importe quel programme sur cet ordinateur, comme vous l’avez permis ; il démarre chaque commande dans le bac à sable."
+
+#: src/tools/host.py
+msgid "The git tool uses this computer’s git, on this computer alone: fetch, pull and push are not offered in the Flatpak."
+msgstr "L’outil git utilise le git de cet ordinateur, sur cet ordinateur seulement : fetch, pull et push ne sont pas proposés dans le Flatpak."
+
+#: src/tools/host.py
+msgid "There is no git tool: this computer has no git at /usr/bin/git, version 2.36 or later."
+msgstr "Il n’y a pas d’outil git : cet ordinateur n’a pas de git dans /usr/bin/git, en version 2.36 ou plus récente."
+
+#: src/tools/host.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs."
+msgstr "Ici, les commandes s’exécutent dans un bac à sable sur cet ordinateur, avec les programmes de cet ordinateur."
+
+#: src/tools/host.py
+msgid "It was chosen in the file dialog: commands run in it at its real place, which Tureen checks only through the file dialog’s view of it."
+msgstr "Il a été choisi dans la boîte de dialogue de fichiers : les commandes s’y exécutent à son emplacement réel, que Tureen ne vérifie qu’à travers la vue qu’en donne la boîte de dialogue."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with the network on."
+msgstr "Elle s’exécuterait dans un bac à sable sur cet ordinateur avec le réseau activé."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with no network."
+msgstr "Elle s’exécuterait dans un bac à sable sur cet ordinateur sans réseau."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs. Export the files to keep them elsewhere."
+msgstr "Ici, les commandes s’exécutent dans un bac à sable sur cet ordinateur, avec les programmes de cet ordinateur. Exportez les fichiers pour les conserver ailleurs."
+
+#: src/settings_registry.py
+msgid "In the Flatpak the home folder is always hidden from commands, on this computer too, whether this is on or off: they see only the run’s folders and the folders bound back for a project’s tools that Tureen can see."
+msgstr "Dans le Flatpak, le dossier personnel est toujours caché aux commandes, sur cet ordinateur aussi, que ce réglage soit activé ou non : elles ne voient que les dossiers de l’exécution et les dossiers reliés pour les outils d’un projet que Tureen peut voir."
+
+#: src/tools/contain.py src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check failed ({error})."
+msgstr "Les commandes ne peuvent pas s’exécuter sur cet ordinateur : leur vérification a échoué ({error})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check did not end within {seconds} seconds."
+msgstr "Les commandes ne peuvent pas s’exécuter sur cet ordinateur : leur vérification ne s’est pas terminée en moins de {seconds} secondes."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: what it has could not be found out, so its sandbox could not be made as it must be."
+msgstr "Les commandes ne peuvent pas s’exécuter sur cet ordinateur : ce qu’il contient n’a pas pu être déterminé, donc son bac à sable n’a pas pu être construit comme il le faut."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and this computer’s document portal is too old to say surely where it really is. The file tools work here."
+msgstr "Les commandes et l’outil git ne peuvent pas s’exécuter dans ce dossier : il a été choisi dans le sélecteur de fichiers, et le portail de documents de cet ordinateur est trop ancien pour dire avec certitude où il se trouve vraiment. Les outils de fichiers fonctionnent ici."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and it lies inside {folder}, another granted folder that commands may change, whose folders above it Tureen cannot check. The file tools work here."
+msgstr "Les commandes et l’outil git ne peuvent pas s’exécuter dans ce dossier : il a été choisi dans le sélecteur de fichiers, et il se trouve dans {folder}, un autre dossier autorisé que les commandes peuvent modifier et dont Tureen ne peut pas vérifier les dossiers parents. Les outils de fichiers fonctionnent ici."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and its real place on this computer is not known. The file tools work here."
+msgstr "Les commandes et l’outil git ne peuvent pas s’exécuter dans ce dossier : il a été choisi dans le sélecteur de fichiers, et son emplacement réel sur cet ordinateur n’est pas connu. Les outils de fichiers fonctionnent ici."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
+msgstr "Reliés pour ce dossier, mais invisibles pour Tureen depuis le Flatpak, donc les commandes sur cet ordinateur ne les reçoivent pas : {folders}."

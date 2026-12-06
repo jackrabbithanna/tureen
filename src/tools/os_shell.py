@@ -68,6 +68,14 @@ the portal cannot cover, refuses the command), the network whole or not at all b
 there: the question and the result say a command reaches everything this computer can), and only the runtime's
 programs. Nothing that may hold secrets is covered there: the portal cannot hide a file inside a folder it shows.
 
+**With host access** (WP-187), contained means this computer's bubblewrap with the profile, started through the
+guarded `tools.host.start` (`host.prepared`, `host.run`): the folders, the files that may hold secrets, the network
+rules and the result as natively, the home folder always hidden, the walk made through the folders as Tureen sees them,
+and a folder of the file dialog given at its real place (its question says Tureen checks it only through the dialog's
+view of it) only where `host.dialog_fault` finds nothing: else it is as without host access, the working folder
+refused in words (`host.dialog_refused`) and a further one not shown, which its question says. A folder bound back
+that Tureen cannot see from the Flatpak is not given to the command, which its question says (`host.seeable`).
+
 `runner.run` starts the command on the thread that calls `run`, the executor's thread for the call, and returns only
 once the command has ended: bubblewrap's `--die-with-parent` is tied to that thread, which so lives as long as the
 command. When the executor gives a call up at a stop, the thread goes on until the runner has ended the command.
@@ -84,7 +92,7 @@ from typing import Any, Callable, Iterable, Optional
 from .. import flatpak
 from ..cli.output import clean
 from ..settings_registry import HIDE_HOME, NETWORK_PORTS
-from . import commands, contain, paths, portal, runner
+from . import commands, contain, host, paths, portal, runner
 from . import git as git_tool
 from . import os as reading
 from .types import EXECUTE, INFO, SENT, WHERE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult, note
@@ -236,6 +244,12 @@ class Shell(Tool):
         contained = mode.mode == contain.CONTAINED
         if _flatpak(mode):
             _in_reach(folders)
+        facts = host.mode(mode)
+        if facts is not None:
+            try:
+                host.in_reach(folders, facts)
+            except contain.Refused as exc:
+                raise ToolError(str(exc)) from None
         # Contained, the folder's switch; not contained, nothing holds the network back.
         network = where.grant.network if contained else True
         every = not contained and _named(command, ctx) is not None
@@ -244,9 +258,33 @@ class Shell(Tool):
     def preview(self, args, ctx, risk):
         if risk.command is None:
             return None
-        if risk.contained and _flatpak(self._mode()):
+        facts = host.mode(self._mode()) if risk.contained else None
+        if facts is not None:
+            rules = self._rules(ctx) if risk.network else contain.Rules()
+            where = host.where(risk.network, rules)
+            words: list = [_('It would run in a sandbox on this computer with the network on.') + ' '
+                     + contain.local_services(rules) if risk.network
+                     else note(WHERE, _('It would run in a sandbox on this computer with no network.'))]
+            count = self._covered(ctx, risk)
+            if count:
+                words.append(note(INFO, ngettext('{count} file in its folders that may hold secrets is hidden from it.',
+                                                 '{count} files in its folders that may hold secrets are hidden from '
+                                                 'it.', count).format(count=count)))
+            try:
+                folders = _working(ctx)[0]
+                if folders.working is not None and folders.place(folders.working) == flatpak.DIALOG:
+                    words.append(note(INFO, host.dialog_words()))
+                words += [note(INFO, _('{path} was chosen in the file dialog, so the command cannot see it.').format(
+                    path=clean(path))) for path, _why in host.in_reach(folders, facts)[1]]
+                row = self._row(risk)
+                unseen = [path for path in (row['binds'] if row is not None else ()) if not host.seeable(path)]
+                if unseen:
+                    words.append(note(INFO, host.unseen_binds_words(clean(path) for path in unseen)))
+            except (ToolError, contain.Refused, LookupError):
+                pass
+        elif risk.contained and _flatpak(self._mode()):
             where = portal.NETWORK_WHERE if risk.network else portal.NO_NETWORK_WHERE
-            words: list = [
+            words = [
                 _('It would run in the Flatpak’s sandbox with the network on.') + ' ' + portal.network_words()
                 if risk.network else note(WHERE, _('It would run in the Flatpak’s sandbox with no network.')),
                 note(INFO, portal.readable_words())]
@@ -296,6 +334,9 @@ class Shell(Tool):
         try:
             folders, working = _working(ctx)
             call = self._call(ctx, risk, folders, working, self._row(risk))
+            facts = host.mode(self._mode())
+            if facts is not None:
+                return host.prepared(call, facts)[1].covered
             contain.fit(call)
             return contain.scan(folders, guarded=call.guarded).covered
         except Exception:
@@ -324,6 +365,9 @@ class Shell(Tool):
         abi = getattr(mode, 'landlock', 0) if getattr(mode, 'mode', None) == contain.CONTAINED else 0
         folders = ctx.folders if ctx.folders is not None else paths.Folders()
         avoid = (*(grant.path for grant in folders.granted), paths.home_folder(), *folders.own)
+        facts = host.mode(mode)
+        if facts is not None:
+            return host.rules(facts.landlock, (ctx.settings or {}).get(NETWORK_PORTS), facts, avoid)
         return contain.network_rules(abi if isinstance(abi, int) else 0, (ctx.settings or {}).get(NETWORK_PORTS),
                                      avoid)
 
@@ -366,6 +410,9 @@ class Shell(Tool):
                                     'not run.')
         if contained and _flatpak(mode):
             return self._in_flatpak(args, ctx, cancel, risk, folders, working, row)
+        facts = host.mode(mode) if contained else None
+        if facts is not None:
+            return self._on_host(args, ctx, cancel, risk, folders, working, row, facts)
         found = contain.Scan()
         rules = contain.Rules()
         if contained:
@@ -422,6 +469,31 @@ class Shell(Tool):
             return ToolResult(error=str(exc), code=exc.reason)
         held, notes = self._checked(watch, cancel)
         return _result(ran, True, risk.network, held, notes)
+
+    def _on_host(self, args, ctx: ToolContext, cancel: Any, risk: Risk, folders: paths.Folders, working: str,
+                 row: Optional[dict], facts: Any) -> ToolResult:
+        """The command in this computer's sandbox, from the Flatpak with host access (WP-187, `tools.host`)."""
+        try:
+            call, found, where = host.prepared(self._call(ctx, risk, folders, working, row), facts, cancel)
+        except contain.Refused as exc:
+            return ToolResult(error=str(exc), code='uncontainable')
+        watch = None
+        try:
+            watch = git_tool.Watch(working, folders, self.folders, True)
+        except Exception:
+            log.exception('The folders of a command could not be made ready to check')
+        try:
+            variables, hidden = host.environment(row, self.secrets(), call.home)
+            ran = host.run(host.Contained(call, found, risk.command or '', facts), working, where=where,
+                           seconds=runner.limit(ctx.settings, args.get('timeout')), variables=variables,
+                           hidden=hidden, cancel=cancel, progress=ctx.progress, store=ctx.store_artifact,
+                           started=watch.take if watch is not None else None)
+        except runner.NotRun as exc:
+            return ToolResult(error=str(exc), code=exc.reason)
+        if call.network and call.rules.active and contain.failed_closed(ran.code, ran.tail):
+            return _unguarded(ran, risk.network)
+        held, notes = self._checked(watch, cancel)
+        return _result(ran, True, risk.network, held, notes, found, working)
 
     def _checked(self, watch: Any, cancel: Any) -> tuple:
         """(what the check after the command found and holds, notes to say) (see the module, `git.checked`)."""

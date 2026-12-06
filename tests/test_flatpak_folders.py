@@ -302,6 +302,31 @@ class StoreTests(FolderCase):
         self.assertEqual(self.engine.remove_folder({'id': made['id']}), {'removed': True})
         self.assertEqual(paths.views(), ())
 
+    def test_with_host_access_the_list_fits_its_schema_and_each_dialog_folder_says_where_commands_run(self):
+        from src.engine import own
+        from src.tools import contain, host
+        facts = host.Facts(snap=True, python=True, git=(2, 43, 0), landlock=6, documents=5)
+        made = self.engine.add_folder({'path': self.seen, 'shown': self.real, 'trust': 'ask'})
+        unknown, _real = self.portal.document('EF', 'unknown', known=False)
+        self.engine.add_folder({'path': unknown, 'shown': unknown})
+        for documents in (5, 4):
+            with self.subTest(documents=documents):
+                self.runtime.engine.containment = contain.Check(
+                    contain.CONTAINED, sentence=host.sentence(facts), landlock=6, kind=contain.HOST,
+                    facts=facts._replace(documents=documents))
+                listed = self.engine.list_folders()
+                self.assertIsNone(own.violation('folders/list#result', listed))
+                own.result('folders/list', listed)
+                self.assertEqual(listed['containment']['kind'], 'host')
+                said = {folder['path']: folder['placeSentence'] for folder in listed['folders']}
+                if documents == 5:
+                    self.assertIn('commands run in it at its real place', said[made['path']])
+                else:
+                    self.assertIn('document portal is too old', said[made['path']])
+                self.assertIn('its real place on this computer is not known' if documents == 5
+                              else 'document portal is too old', said[unknown])
+        self.runtime.engine.containment = None
+
     def test_a_folder_whose_real_path_cannot_be_read_is_kept_under_the_path_seen_and_says_so(self):
         seen, _real = self.portal.document('EF', 'unknown', known=False)
         made = self.engine.add_folder({'path': seen, 'shown': seen})

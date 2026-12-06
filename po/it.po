@@ -11334,3 +11334,121 @@ msgstr "Il permesso di Tureen per questa cartella è di sola lettura, quindi né
 #, python-brace-format
 msgid "{path} was chosen in the file dialog, so the command cannot see it."
 msgstr "{path} è stata scelta nella finestra di selezione dei file, quindi il comando non può vederla."
+
+#: src/settings_registry.py
+msgid "In the Flatpak there is no mode without a sandbox: commands run in one or not at all, whether this is on or off."
+msgstr "Nel Flatpak non c’è una modalità senza sandbox: i comandi vengono eseguiti in una sandbox o per niente, che questa opzione sia attiva o no."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, in a sandbox on this computer with this computer’s git."
+msgstr "Eseguirebbe git {0} in {1}, in una sandbox su questo computer con il git di questo computer."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: Tureen cannot see it now."
+msgstr "I comandi non possono essere eseguiti con {folder} tra le loro cartelle: Tureen ora non riesce a vederla."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: Tureen cannot reach the session bus."
+msgstr "I comandi non possono essere eseguiti su questo computer: Tureen non raggiunge il bus di sessione."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the folder for the check could not be made ({error})."
+msgstr "I comandi non possono essere eseguiti su questo computer: non è stato possibile creare la cartella per il controllo ({error})."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: bubblewrap is not installed at /usr/bin/bwrap there."
+msgstr "I comandi non possono essere eseguiti su questo computer: bubblewrap non vi è installato in /usr/bin/bwrap."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: it refused to start the sandbox ({said})."
+msgstr "I comandi non possono essere eseguiti su questo computer: si è rifiutato di avviare la sandbox ({said})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "The sandbox for commands on this computer did not start within {seconds} seconds."
+msgstr "La sandbox per i comandi su questo computer non si è avviata entro {seconds} secondi."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: it does not let bubblewrap create user namespaces (AppArmor, or user namespaces switched off)."
+msgstr "I comandi non possono essere eseguiti su questo computer: non permette a bubblewrap di creare spazi dei nomi utente (AppArmor, oppure gli spazi dei nomi utente sono disattivati)."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: the folder for the check could not be given to the sandbox."
+msgstr "I comandi non possono essere eseguiti su questo computer: non è stato possibile dare alla sandbox la cartella per il controllo."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the sandbox failed with “{line}”."
+msgstr "I comandi non possono essere eseguiti su questo computer: la sandbox è fallita con «{line}»."
+
+#: src/tools/host.py
+msgid "Commands run in a sandbox on this computer, with this computer’s own programs: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on. Tureen may run any program on this computer, as you allowed; it starts every command in the sandbox."
+msgstr "I comandi vengono eseguiti in una sandbox su questo computer, con i programmi di questo computer: possono modificare solo le cartelle dell’esecuzione, non vedono né la tua cartella personale né i dati propri di Tureen, e la rete è spenta a meno che una cartella non la attivi. Tureen può eseguire qualsiasi programma su questo computer, come hai permesso; avvia ogni comando nella sandbox."
+
+#: src/tools/host.py
+msgid "The git tool uses this computer’s git, on this computer alone: fetch, pull and push are not offered in the Flatpak."
+msgstr "Lo strumento git usa il git di questo computer, solo su questo computer: fetch, pull e push non sono offerti nel Flatpak."
+
+#: src/tools/host.py
+msgid "There is no git tool: this computer has no git at /usr/bin/git, version 2.36 or later."
+msgstr "Non c’è lo strumento git: questo computer non ha git in /usr/bin/git, versione 2.36 o successiva."
+
+#: src/tools/host.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs."
+msgstr "Qui i comandi vengono eseguiti in una sandbox su questo computer, con i programmi di questo computer."
+
+#: src/tools/host.py
+msgid "It was chosen in the file dialog: commands run in it at its real place, which Tureen checks only through the file dialog’s view of it."
+msgstr "È stata scelta nella finestra di selezione dei file: i comandi vi vengono eseguiti nella sua posizione reale, che Tureen controlla solo attraverso la vista che ne dà la finestra di selezione."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with the network on."
+msgstr "Verrebbe eseguito in una sandbox su questo computer con la rete attiva."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with no network."
+msgstr "Verrebbe eseguito in una sandbox su questo computer senza rete."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs. Export the files to keep them elsewhere."
+msgstr "Qui i comandi vengono eseguiti in una sandbox su questo computer, con i programmi di questo computer. Esporta i file per conservarli altrove."
+
+#: src/settings_registry.py
+msgid "In the Flatpak the home folder is always hidden from commands, on this computer too, whether this is on or off: they see only the run’s folders and the folders bound back for a project’s tools that Tureen can see."
+msgstr "Nel Flatpak la cartella home è sempre nascosta ai comandi, anche su questo computer, che questa opzione sia attiva o no: vedono solo le cartelle dell’esecuzione e le cartelle ricollegate per gli strumenti di un progetto che Tureen può vedere."
+
+#: src/tools/contain.py src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check failed ({error})."
+msgstr "I comandi non possono essere eseguiti su questo computer: il loro controllo non è riuscito ({error})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check did not end within {seconds} seconds."
+msgstr "I comandi non possono essere eseguiti su questo computer: il loro controllo non è terminato entro {seconds} secondi."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: what it has could not be found out, so its sandbox could not be made as it must be."
+msgstr "I comandi non possono essere eseguiti su questo computer: non è stato possibile scoprire che cosa ha, quindi la sua sandbox non ha potuto essere preparata come deve."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and this computer’s document portal is too old to say surely where it really is. The file tools work here."
+msgstr "I comandi e lo strumento git non possono essere eseguiti in questa cartella: è stata scelta nella finestra dei file, e il portale dei documenti di questo computer è troppo vecchio per dire con certezza dove si trova davvero. Gli strumenti per i file funzionano qui."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and it lies inside {folder}, another granted folder that commands may change, whose folders above it Tureen cannot check. The file tools work here."
+msgstr "I comandi e lo strumento git non possono essere eseguiti in questa cartella: è stata scelta nella finestra dei file e si trova dentro {folder}, un’altra cartella concessa che i comandi possono modificare e le cui cartelle superiori Tureen non può controllare. Gli strumenti per i file funzionano qui."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and its real place on this computer is not known. The file tools work here."
+msgstr "I comandi e lo strumento git non possono essere eseguiti in questa cartella: è stata scelta nella finestra dei file e la sua posizione reale su questo computer non è nota. Gli strumenti per i file funzionano qui."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
+msgstr "Ricollegate per questa cartella, ma non visibili a Tureen dal Flatpak, quindi i comandi su questo computer non le ricevono: {folders}."

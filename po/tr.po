@@ -11287,3 +11287,121 @@ msgstr "Tureen’in bu klasör için izni salt okunurdur; bu yüzden ne komutlar
 #, python-brace-format
 msgid "{path} was chosen in the file dialog, so the command cannot see it."
 msgstr "{path} dosya iletişim kutusunda seçildi, bu yüzden komut onu göremez."
+
+#: src/settings_registry.py
+msgid "In the Flatpak there is no mode without a sandbox: commands run in one or not at all, whether this is on or off."
+msgstr "Flatpak’te korumalı alan olmadan çalışan bir kip yoktur: komutlar bu açık da olsa kapalı da olsa ya bir korumalı alanda çalışır ya da hiç çalışmaz."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, in a sandbox on this computer with this computer’s git."
+msgstr "git {0} komutunu {1} içinde, bu bilgisayarda, bu bilgisayarın git’iyle bir korumalı alanda çalıştırırdı."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: Tureen cannot see it now."
+msgstr "Komutlar, {folder} klasörleri arasındayken çalışamaz: Tureen onu şu anda göremiyor."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: Tureen cannot reach the session bus."
+msgstr "Komutlar bu bilgisayarda çalışamaz: Tureen oturum veri yoluna ulaşamıyor."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the folder for the check could not be made ({error})."
+msgstr "Komutlar bu bilgisayarda çalışamaz: denetim klasörü oluşturulamadı ({error})."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: bubblewrap is not installed at /usr/bin/bwrap there."
+msgstr "Komutlar bu bilgisayarda çalışamaz: bubblewrap orada /usr/bin/bwrap konumunda kurulu değil."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: it refused to start the sandbox ({said})."
+msgstr "Komutlar bu bilgisayarda çalışamaz: korumalı alanı başlatmayı reddetti ({said})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "The sandbox for commands on this computer did not start within {seconds} seconds."
+msgstr "Bu bilgisayardaki komutlar için korumalı alan {seconds} saniye içinde başlamadı."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: it does not let bubblewrap create user namespaces (AppArmor, or user namespaces switched off)."
+msgstr "Komutlar bu bilgisayarda çalışamaz: bubblewrap’in kullanıcı ad alanları oluşturmasına izin vermiyor (AppArmor ya da kapalı kullanıcı ad alanları)."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: the folder for the check could not be given to the sandbox."
+msgstr "Komutlar bu bilgisayarda çalışamaz: denetim klasörü korumalı alana verilemedi."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the sandbox failed with “{line}”."
+msgstr "Komutlar bu bilgisayarda çalışamaz: korumalı alan “{line}” ile başarısız oldu."
+
+#: src/tools/host.py
+msgid "Commands run in a sandbox on this computer, with this computer’s own programs: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on. Tureen may run any program on this computer, as you allowed; it starts every command in the sandbox."
+msgstr "Komutlar bu bilgisayarda, bu bilgisayarın kendi programlarıyla bir korumalı alanda çalışır: yalnızca çalıştırmanın klasörlerini değiştirebilirler, ne ana klasörünüzü ne de Tureen’in kendi verilerini görürler ve bir klasör açmadıkça ağ kapalıdır. Tureen, izin verdiğiniz gibi bu bilgisayarda herhangi bir programı çalıştırabilir; her komutu korumalı alanda başlatır."
+
+#: src/tools/host.py
+msgid "The git tool uses this computer’s git, on this computer alone: fetch, pull and push are not offered in the Flatpak."
+msgstr "git aracı bu bilgisayarın git’ini yalnızca bu bilgisayarda kullanır: fetch, pull ve push Flatpak’te sunulmaz."
+
+#: src/tools/host.py
+msgid "There is no git tool: this computer has no git at /usr/bin/git, version 2.36 or later."
+msgstr "git aracı yok: bu bilgisayarda /usr/bin/git konumunda 2.36 ya da daha yeni sürüm bir git yok."
+
+#: src/tools/host.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs."
+msgstr "Burada komutlar bu bilgisayarda, bu bilgisayarın kendi programlarıyla bir korumalı alanda çalışır."
+
+#: src/tools/host.py
+msgid "It was chosen in the file dialog: commands run in it at its real place, which Tureen checks only through the file dialog’s view of it."
+msgstr "Dosya penceresinde seçildi: komutlar onun gerçek yerinde çalışır; Tureen bu yeri yalnızca dosya penceresinin gösterdiği görünüm üzerinden denetler."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with the network on."
+msgstr "Bu bilgisayarda ağ açık bir korumalı alanda çalışırdı."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with no network."
+msgstr "Bu bilgisayarda ağı olmayan bir korumalı alanda çalışırdı."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs. Export the files to keep them elsewhere."
+msgstr "Burada komutlar bu bilgisayarda, bu bilgisayarın kendi programlarıyla bir korumalı alanda çalışır. Dosyaları başka yerde tutmak için dışa aktarın."
+
+#: src/settings_registry.py
+msgid "In the Flatpak the home folder is always hidden from commands, on this computer too, whether this is on or off: they see only the run’s folders and the folders bound back for a project’s tools that Tureen can see."
+msgstr "Flatpak’ta ev klasörü komutlardan her zaman gizlidir, bu bilgisayarda da, bu açık ya da kapalı olsun: yalnızca çalıştırmanın klasörlerini ve Tureen’in görebildiği, bir projenin araçları için geri bağlanan klasörleri görürler."
+
+#: src/tools/contain.py src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check failed ({error})."
+msgstr "Komutlar bu bilgisayarda çalışamaz: denetimleri başarısız oldu ({error})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check did not end within {seconds} seconds."
+msgstr "Komutlar bu bilgisayarda çalışamaz: denetimleri {seconds} saniye içinde bitmedi."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: what it has could not be found out, so its sandbox could not be made as it must be."
+msgstr "Komutlar bu bilgisayarda çalışamaz: bilgisayarda ne olduğu öğrenilemedi, bu yüzden korumalı alanı olması gerektiği gibi kurulamadı."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and this computer’s document portal is too old to say surely where it really is. The file tools work here."
+msgstr "Komutlar ve git aracı bu klasörde çalışamaz: klasör dosya penceresinde seçildi ve bu bilgisayarın belge portalı, klasörün gerçekte nerede olduğunu kesin söyleyemeyecek kadar eski. Dosya araçları burada çalışır."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and it lies inside {folder}, another granted folder that commands may change, whose folders above it Tureen cannot check. The file tools work here."
+msgstr "Komutlar ve git aracı bu klasörde çalışamaz: klasör dosya penceresinde seçildi ve komutların değiştirebileceği, üst klasörlerini Tureen’in denetleyemediği başka bir izin verilmiş klasör olan {folder} içinde. Dosya araçları burada çalışır."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and its real place on this computer is not known. The file tools work here."
+msgstr "Komutlar ve git aracı bu klasörde çalışamaz: klasör dosya penceresinde seçildi ve bu bilgisayardaki gerçek yeri bilinmiyor. Dosya araçları burada çalışır."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
+msgstr "Bu klasör için geri bağlandı, ancak Tureen bunları Flatpak’tan göremiyor, bu yüzden bu bilgisayardaki komutlar bunları almaz: {folders}."

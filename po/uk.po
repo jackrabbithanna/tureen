@@ -11343,3 +11343,121 @@ msgstr "Дозвіл Tureen для цієї теки — лише для чит�
 #, python-brace-format
 msgid "{path} was chosen in the file dialog, so the command cannot see it."
 msgstr "{path} вибрано в діалозі файлів, тож команда не може її бачити."
+
+#: src/settings_registry.py
+msgid "In the Flatpak there is no mode without a sandbox: commands run in one or not at all, whether this is on or off."
+msgstr "У Flatpak немає режиму без пісочниці: команди виконуються в ній або не виконуються зовсім, увімкнено це чи ні."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, in a sandbox on this computer with this computer’s git."
+msgstr "Він виконав би git {0} у {1}, у пісочниці на цьому комп’ютері з git цього комп’ютера."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: Tureen cannot see it now."
+msgstr "Команди не можуть виконуватися з {folder} серед своїх тек: Tureen зараз не бачить її."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: Tureen cannot reach the session bus."
+msgstr "Команди не можуть виконуватися на цьому комп’ютері: Tureen не може дістатися сеансової шини."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the folder for the check could not be made ({error})."
+msgstr "Команди не можуть виконуватися на цьому комп’ютері: не вдалося створити теку для перевірки ({error})."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: bubblewrap is not installed at /usr/bin/bwrap there."
+msgstr "Команди не можуть виконуватися на цьому комп’ютері: bubblewrap не встановлено там у /usr/bin/bwrap."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: it refused to start the sandbox ({said})."
+msgstr "Команди не можуть виконуватися на цьому комп’ютері: він відмовився запустити пісочницю ({said})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "The sandbox for commands on this computer did not start within {seconds} seconds."
+msgstr "Пісочниця для команд на цьому комп’ютері не запустилася протягом {seconds} секунд."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: it does not let bubblewrap create user namespaces (AppArmor, or user namespaces switched off)."
+msgstr "Команди не можуть виконуватися на цьому комп’ютері: він не дозволяє bubblewrap створювати простори імен користувача (AppArmor, або простори імен користувача вимкнено)."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: the folder for the check could not be given to the sandbox."
+msgstr "Команди не можуть виконуватися на цьому комп’ютері: теку для перевірки не вдалося передати пісочниці."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the sandbox failed with “{line}”."
+msgstr "Команди не можуть виконуватися на цьому комп’ютері: пісочниця завершилася помилкою «{line}»."
+
+#: src/tools/host.py
+msgid "Commands run in a sandbox on this computer, with this computer’s own programs: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on. Tureen may run any program on this computer, as you allowed; it starts every command in the sandbox."
+msgstr "Команди виконуються в пісочниці на цьому комп’ютері, з власними програмами цього комп’ютера: вони можуть змінювати лише теки запуску, не бачать ні вашої домашньої теки, ні власних даних Tureen, а мережу вимкнено, якщо тека її не вмикає. Tureen може виконувати будь-яку програму на цьому комп’ютері, як ви дозволили; кожну команду він запускає в пісочниці."
+
+#: src/tools/host.py
+msgid "The git tool uses this computer’s git, on this computer alone: fetch, pull and push are not offered in the Flatpak."
+msgstr "Інструмент git використовує git цього комп’ютера, лише на цьому комп’ютері: fetch, pull і push у Flatpak не пропонуються."
+
+#: src/tools/host.py
+msgid "There is no git tool: this computer has no git at /usr/bin/git, version 2.36 or later."
+msgstr "Інструмента git немає: на цьому комп’ютері немає git у /usr/bin/git версії 2.36 або новішої."
+
+#: src/tools/host.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs."
+msgstr "Тут команди виконуються в пісочниці на цьому комп’ютері, з власними програмами цього комп’ютера."
+
+#: src/tools/host.py
+msgid "It was chosen in the file dialog: commands run in it at its real place, which Tureen checks only through the file dialog’s view of it."
+msgstr "Її вибрано в діалозі файлів: команди виконуються в ній у її справжньому місці, яке Tureen перевіряє лише через те, як її показує діалог файлів."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with the network on."
+msgstr "Вона виконалася б у пісочниці на цьому комп’ютері з увімкненою мережею."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with no network."
+msgstr "Вона виконалася б у пісочниці на цьому комп’ютері без мережі."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs. Export the files to keep them elsewhere."
+msgstr "Тут команди виконуються в пісочниці на цьому комп’ютері, з власними програмами цього комп’ютера. Експортуйте файли, щоб зберегти їх деінде."
+
+#: src/settings_registry.py
+msgid "In the Flatpak the home folder is always hidden from commands, on this computer too, whether this is on or off: they see only the run’s folders and the folders bound back for a project’s tools that Tureen can see."
+msgstr "У Flatpak домашня тека завжди прихована від команд, і на цьому комп’ютері теж, увімкнено це чи ні: вони бачать лише теки запуску та теки, прив’язані назад для інструментів проєкту, які Tureen може бачити."
+
+#: src/tools/contain.py src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check failed ({error})."
+msgstr "Команди не можуть виконуватися на цьому комп’ютері: їхня перевірка не вдалася ({error})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check did not end within {seconds} seconds."
+msgstr "Команди не можуть виконуватися на цьому комп’ютері: їхня перевірка не завершилася за {seconds} с."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: what it has could not be found out, so its sandbox could not be made as it must be."
+msgstr "Команди не можуть виконуватися на цьому комп’ютері: не вдалося з’ясувати, що на ньому є, тож його пісочницю не вдалося налаштувати так, як потрібно."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and this computer’s document portal is too old to say surely where it really is. The file tools work here."
+msgstr "Команди та інструмент git не можуть виконуватися в цій теці: її вибрано у діалозі файлів, а портал документів цього комп’ютера надто старий, щоб напевно сказати, де вона насправді. Інструменти для файлів тут працюють."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and it lies inside {folder}, another granted folder that commands may change, whose folders above it Tureen cannot check. The file tools work here."
+msgstr "Команди та інструмент git не можуть виконуватися в цій теці: її вибрано у діалозі файлів, і вона лежить у {folder}, іншій наданій теці, яку команди можуть змінювати і батьківські теки якої Tureen не може перевірити. Інструменти для файлів тут працюють."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and its real place on this computer is not known. The file tools work here."
+msgstr "Команди та інструмент git не можуть виконуватися в цій теці: її вибрано у діалозі файлів, і її справжнє місце на цьому комп’ютері невідоме. Інструменти для файлів тут працюють."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
+msgstr "Прив’язані назад для цієї теки, але Tureen не бачить їх із Flatpak, тож команди на цьому комп’ютері їх не отримують: {folders}."

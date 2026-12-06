@@ -11326,3 +11326,121 @@ msgstr "Ruhusa ya Tureen kwa folda hii ni ya kusoma tu, kwa hivyo wala amri wala
 #, python-brace-format
 msgid "{path} was chosen in the file dialog, so the command cannot see it."
 msgstr "{path} ilichaguliwa kwenye kidirisha cha faili, kwa hivyo amri haiwezi kuiona."
+
+#: src/settings_registry.py
+msgid "In the Flatpak there is no mode without a sandbox: commands run in one or not at all, whether this is on or off."
+msgstr "Katika Flatpak hakuna hali isiyo na sandbox: amri huendeshwa ndani ya moja au haziendeshwi kabisa, iwe hii imewashwa au imezimwa."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, in a sandbox on this computer with this computer’s git."
+msgstr "Ingeendesha git {0} katika {1}, ndani ya sandbox kwenye kompyuta hii kwa git ya kompyuta hii."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: Tureen cannot see it now."
+msgstr "Amri haziwezi kuendeshwa zikiwa na {folder} kati ya folda zake: Tureen haiwezi kuiona sasa."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: Tureen cannot reach the session bus."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: Tureen haiwezi kufikia basi la kipindi."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the folder for the check could not be made ({error})."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: folda ya ukaguzi haikuweza kuundwa ({error})."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: bubblewrap is not installed at /usr/bin/bwrap there."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: bubblewrap haijasakinishwa huko kwenye /usr/bin/bwrap."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: it refused to start the sandbox ({said})."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: ilikataa kuanzisha sandbox ({said})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "The sandbox for commands on this computer did not start within {seconds} seconds."
+msgstr "Sandbox ya amri kwenye kompyuta hii haikuanza ndani ya sekunde {seconds}."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: it does not let bubblewrap create user namespaces (AppArmor, or user namespaces switched off)."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: hairuhusu bubblewrap kuunda nafasi za majina za mtumiaji (AppArmor, au nafasi za majina za mtumiaji zimezimwa)."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: the folder for the check could not be given to the sandbox."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: folda ya ukaguzi haikuweza kupewa sandbox."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the sandbox failed with “{line}”."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: sandbox ilishindwa kwa “{line}”."
+
+#: src/tools/host.py
+msgid "Commands run in a sandbox on this computer, with this computer’s own programs: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on. Tureen may run any program on this computer, as you allowed; it starts every command in the sandbox."
+msgstr "Amri huendeshwa ndani ya sandbox kwenye kompyuta hii, kwa programu za kompyuta hii yenyewe: zinaweza kubadilisha folda za uendeshaji pekee, hazioni folda yako ya nyumbani wala data ya Tureen yenyewe, na mtandao umezimwa isipokuwa folda iuwashe. Tureen inaweza kuendesha programu yoyote kwenye kompyuta hii, kama ulivyoruhusu; huanzisha kila amri ndani ya sandbox."
+
+#: src/tools/host.py
+msgid "The git tool uses this computer’s git, on this computer alone: fetch, pull and push are not offered in the Flatpak."
+msgstr "Zana ya git hutumia git ya kompyuta hii, kwenye kompyuta hii pekee: fetch, pull na push hazitolewi katika Flatpak."
+
+#: src/tools/host.py
+msgid "There is no git tool: this computer has no git at /usr/bin/git, version 2.36 or later."
+msgstr "Hakuna zana ya git: kompyuta hii haina git kwenye /usr/bin/git, toleo 2.36 au jipya zaidi."
+
+#: src/tools/host.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs."
+msgstr "Hapa amri huendeshwa ndani ya sandbox kwenye kompyuta hii, kwa programu za kompyuta hii yenyewe."
+
+#: src/tools/host.py
+msgid "It was chosen in the file dialog: commands run in it at its real place, which Tureen checks only through the file dialog’s view of it."
+msgstr "Ilichaguliwa katika kidirisha cha faili: amri huendeshwa ndani yake mahali pake halisi, ambapo Tureen hukagua kupitia mwonekano wa kidirisha cha faili pekee."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with the network on."
+msgstr "Ingeendeshwa ndani ya sandbox kwenye kompyuta hii mtandao ukiwa umewashwa."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with no network."
+msgstr "Ingeendeshwa ndani ya sandbox kwenye kompyuta hii bila mtandao."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs. Export the files to keep them elsewhere."
+msgstr "Hapa amri huendeshwa ndani ya sandbox kwenye kompyuta hii, kwa programu za kompyuta hii yenyewe. Hamisha faili ili kuzihifadhi mahali pengine."
+
+#: src/settings_registry.py
+msgid "In the Flatpak the home folder is always hidden from commands, on this computer too, whether this is on or off: they see only the run’s folders and the folders bound back for a project’s tools that Tureen can see."
+msgstr "Katika Flatpak folda ya nyumbani hufichwa kila mara kutoka kwa amri, kwenye kompyuta hii pia, iwe hii imewashwa au imezimwa: zinaona folda za uendeshaji tu na folda zilizounganishwa tena kwa zana za mradi ambazo Tureen inaweza kuziona."
+
+#: src/tools/contain.py src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check failed ({error})."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: ukaguzi wake umeshindwa ({error})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check did not end within {seconds} seconds."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: ukaguzi wake haukuisha ndani ya sekunde {seconds}."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: what it has could not be found out, so its sandbox could not be made as it must be."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: haikuwezekana kujua ina nini, kwa hiyo sanduku lake la mchanga halikuweza kuandaliwa kama inavyopaswa."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and this computer’s document portal is too old to say surely where it really is. The file tools work here."
+msgstr "Amri na zana ya git haziwezi kuendeshwa katika folda hii: ilichaguliwa katika kidirisha cha faili, na lango la nyaraka la kompyuta hii ni la zamani mno kusema kwa uhakika iko wapi hasa. Zana za faili zinafanya kazi hapa."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and it lies inside {folder}, another granted folder that commands may change, whose folders above it Tureen cannot check. The file tools work here."
+msgstr "Amri na zana ya git haziwezi kuendeshwa katika folda hii: ilichaguliwa katika kidirisha cha faili, na iko ndani ya {folder}, folda nyingine iliyoruhusiwa ambayo amri zinaweza kubadilisha na ambayo Tureen haiwezi kukagua folda zilizo juu yake. Zana za faili zinafanya kazi hapa."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and its real place on this computer is not known. The file tools work here."
+msgstr "Amri na zana ya git haziwezi kuendeshwa katika folda hii: ilichaguliwa katika kidirisha cha faili, na mahali pake halisi kwenye kompyuta hii hapajulikani. Zana za faili zinafanya kazi hapa."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
+msgstr "Zimeunganishwa tena kwa folda hii, lakini Tureen haizioni kutoka Flatpak, kwa hiyo amri kwenye kompyuta hii hazizipati: {folders}."
