@@ -6,6 +6,9 @@ linked files to read-only folders with its ceiling, on real files the test made,
 temporary folder; the contained form for the runner; the Landlock words; and the start-up check and decision: each
 cause of a failure told apart by faked facts, with its mode and words; a check that outlasts its time ended through
 the reaper, its one PID; and, where `/usr/bin/bwrap` starts (not inside `flatpak build`), the real profile run once.
+A stdio MCP server's profile (WP-188) as data: with and without a working folder, further folders read-only and
+writable, the folders refused, a command the sandbox would hide refused unless a folder shows it, and the folders
+suggested for a command.
 
 The stand-ins for bubblewrap are Python or a script the test wrote, each ending by itself within seconds.
 """
@@ -802,6 +805,131 @@ class BindBackTests(Tree):
                 self.assertNotIn(under, refused)
                 self.assertFalse(any(under.startswith(path + '/') for path in ('.ssh', '.gnupg', '.aws', '.docker',
                                                                                '.config/gh', '.kube')))
+
+
+class ServerProfileTests(Tree):
+    """A stdio MCP server's sandbox (WP-188): its arguments, on folders the test made, with the system's facts faked."""
+
+    def setUp(self):
+        super().setUp()
+        self.home = self.folder('home')
+        self.data = '/srv/tureen-test-data'  # Tureen's data folder, said to exist (the test's folders are in /tmp,
+        # which the sandbox hides whole)
+        self.docs = self.folder('docs')
+        self.out = self.folder('out')
+        self.facts = Facts(dirs=(self.data,), links={contain.RESOLV_CONF: '/run/resolve/stub-resolv.conf'})
+
+    def made(self, working, folders=(), program='/usr/bin/python3', own=None):
+        return contain.server_arguments(working, list(folders), self.home, (self.data,) if own is None else own,
+                                        program, self.facts)
+
+    def test_the_profile_of_a_server_with_its_working_folder_and_further_folders(self):
+        working = self.folder('home', 'project')
+        found = self.made(working, [{'path': self.docs, 'write': False}, {'path': self.out, 'write': True}])
+        self.assertEqual(found, [
+            contain.BWRAP, '--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp',
+            '--tmpfs', '/run', '--tmpfs', self.home, '--tmpfs', contain.SNAP_DATA,
+            '--ro-bind-try', '/run/resolve/stub-resolv.conf', '/run/resolve/stub-resolv.conf',
+            '--ro-bind', self.docs, self.docs, '--bind', self.out, self.out, '--bind', working, working,
+            '--tmpfs', self.data,
+            '--unshare-user', '--unshare-pid', '--unshare-ipc', '--new-session', '--die-with-parent',
+            '--cap-drop', 'ALL', '--chdir', working, '--'])
+        # The network stays on, and no launcher comes before the program: no Landlock for a server.
+        self.assertNotIn('--unshare-net', found)
+        self.assertNotIn('-I', found)
+
+    def test_with_no_working_folder_it_starts_in_the_sandbox_s_own_empty_tmp(self):
+        found = self.made(None)
+        self.assertEqual(found[found.index('--chdir') + 1], contain.SERVER_CWD)
+        self.assertEqual([word for word in found if word in ('--bind', '--ro-bind')], ['--ro-bind'])  # the root only
+
+    def test_tureens_own_folders_are_hidden_even_where_a_folder_shows_them(self):
+        own = self.folder('home', '.local', 'share', 'tureen')
+        working = self.folder('home', 'project')
+        found = self.made(working, own=(own, self.data))
+        self.assertEqual(found.count(self.data), 1)
+        self.assertNotIn(own, found)  # inside the hidden home folder, and shown by no folder
+        with self.assertRaises(contain.Refused) as refused:
+            self.made(working, [{'path': self.folder('home', '.local'), 'write': False}], own=(own,))
+        self.assertIn('which the sandbox keeps from the server', refused.exception.sentence)
+
+    def test_a_folder_that_may_not_be_given_is_refused_in_words(self):
+        own = self.folder('home', '.config', 'tureen')
+        git = self.folder('work', '.git')
+        for path, kept in (('/', None), (self.home, self.home), (self.root, self.home), (own, own),
+                           (os.path.join(own, 'inside'), None), (self.folder('home', '.config'), own),
+                           ('/proc/self', '/proc'), ('/run', '/run'), ('/var', None), (git, '.git'),
+                           (os.path.join(self.root, 'missing'), None)):
+            with self.subTest(path=path):
+                fault = contain.server_folder_fault(path, self.home, (own,))
+                self.assertIsNotNone(fault)
+                if kept is not None:
+                    self.assertIn(f'it is, holds or lies inside {kept}, which the sandbox keeps from the server', fault)
+        self.assertIn('There is no folder at', contain.server_folder_fault(os.path.join(own, 'inside'), self.home,
+                                                                           (own,)))
+        self.assertIn('The whole file system', contain.server_folder_fault('/', self.home, ()))
+        for path in (self.docs, self.folder('home', 'project'), self.folder('home', '.npm')):
+            with self.subTest(path=path):
+                self.assertIsNone(contain.server_folder_fault(path, self.home, (own,)))
+        with self.assertRaises(contain.Refused):
+            self.made(self.home)
+        with self.assertRaises(contain.Refused):
+            self.made(None, [{'path': os.path.join(self.root, 'missing'), 'write': False}])
+
+    def test_a_command_the_sandbox_would_hide_is_refused_unless_a_folder_shows_it(self):
+        tool = self.file('home', '.local', 'bin', 'tool')
+        folder = os.path.dirname(tool)
+        with self.assertRaises(contain.Refused) as refused:
+            self.made(None, program=tool)
+        self.assertEqual(refused.exception.reason, contain.UNSEEN)
+        self.assertIn(f'lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only',
+                      refused.exception.sentence)
+        self.assertIn('--chdir', self.made(None, [{'path': folder, 'write': False}], program=tool))
+        # Where it leads counts too: a link in sight to a program in the hidden home folder.
+        self.facts.links['/usr/local/bin/tool'] = tool
+        with self.assertRaises(contain.Refused):
+            self.made(None, program='/usr/local/bin/tool')
+        for hidden in ('/tmp/tool', os.path.join(self.data, 'tool')):
+            with self.subTest(program=hidden), self.assertRaises(contain.Refused):
+                self.made(None, program=hidden)
+
+    def test_what_is_suggested_for_a_command_and_nothing_bound_until_added(self):
+        npm, versions = self.folder('home', '.npm'), self.folder('home', '.nvm', 'versions')
+        uv = self.folder('home', '.cache', 'uv')
+        system = Facts(dirs=(npm, versions, uv))
+        self.assertEqual(contain.server_suggestions('npx', '/usr/bin:/bin', self.home, system=system),
+                         [{'path': versions, 'write': False}, {'path': npm, 'write': True}])
+        self.assertEqual(contain.server_suggestions('npx', '/usr/bin:/bin', self.home, [npm], system=system),
+                         [{'path': versions, 'write': False}])
+        self.assertEqual(contain.server_suggestions('uvx', '', self.home, system=system),
+                         [{'path': uv, 'write': True}])
+        tool = self.file('home', '.local', 'bin', 'tool')
+        os.chmod(tool, 0o755)
+        bin_folder = os.path.dirname(tool)
+        system = Facts(dirs=(bin_folder,))
+        self.assertEqual(contain.server_suggestions('tool', bin_folder, self.home, system=system),
+                         [{'path': bin_folder, 'write': False}])
+        self.assertEqual(contain.server_suggestions(tool, '', self.home, [bin_folder], system=system), [])
+        self.assertEqual(contain.server_suggestions('python3', '/usr/bin', self.home, system=system), [])
+        # A suggestion is not in the profile: only the folders given are bound.
+        self.assertNotIn(npm, self.made(None))
+
+    def test_no_folder_suggested_for_a_server_holds_credentials(self):
+        refused = ('.ssh', '.gnupg', '.config', '.netrc', '.aws', '.docker', '.npmrc', '.pypirc', '.cargo',
+                   '.local/share', '.local/share/keyrings', '.config/pip', '')
+        for _commands, names, caches in contain.SERVER_BIND_BACKS:
+            for under in caches:
+                with self.subTest(folder=under):
+                    self.assertNotIn(under, refused)
+            self.assertTrue(set(names) <= {name for name, _markers, _under in contain.BIND_BACKS})
+
+    def test_why_a_server_cannot_run_in_a_sandbox_here(self):
+        self.assertIsNone(contain.server_sandbox_words(contain.Check(contain.CONTAINED)))
+        self.assertIn('not known yet', contain.server_sandbox_words(None))
+        self.assertIn('bubblewrap is not installed', contain.server_sandbox_words(
+            contain.Check(contain.ASK_BY_RULE, contain.MISSING)))
+        self.assertIn('the sandbox did not start', contain.server_sandbox_words(
+            contain.Check(contain.ASK_BY_RULE, contain.APPARMOR)))
 
 
 class LandlockTests(unittest.TestCase):

@@ -7,7 +7,10 @@ switched off kept off by Accept All and by a saved test; a marked tool turned on
 one that offers no tools; and a connection that drops by itself shown failed with no other change. Import and export
 (WP-157): what a file holds shown to confirm, each value that looks secret offered as secret, what cannot be read or is
 refused said by its name while the rest arrive, off; an entry left out; a file that cannot be read; the export with
-no secret value, read back in as the same servers; in the Flatpak a stdio entry kept, off.
+no secret value, read back in as the same servers; in the Flatpak a stdio entry kept, off. A stdio server's sandbox
+(WP-188): the switch turned on unasked and off after a question, the further folders added with the folder dialog
+(faked), made writable and removed, a suggestion added, the switch held where servers cannot run in a sandbox here, and
+a contained server's failure with "Run Without Sandbox", after which it starts uncontained.
 
 Every wait is for what it asserts, and generous where a slow machine must start Python. Every server ends by itself at
 its script's `life`; the tests end their connections and look at the end that no process of theirs is left."""
@@ -27,6 +30,7 @@ from src import drafts, flatpak, mcp_import
 from src.app_context import AppContext
 from src.mcp import client
 from src.preferences import PreferencesDialog
+from src.tools import contain
 from src.widgets.mcp_servers import McpServers, ServerEditor
 from test_mcp_client_forms import tool
 from test_mcp_client_stdio import ENDING, LIFE, SCRIPT, STARTED, gone
@@ -390,6 +394,128 @@ class ServersPageTests(ServersPageCase):
         pump_until(lambda: self.subtitle(server['id']).startswith('Connected'), timeout=WAIT)
         pump_until(lambda: self.subtitle(server['id']).startswith('Failed: The server brief ended unexpectedly'),
                    timeout=WAIT)
+
+
+class SandboxTests(ServersPageCase):
+    """A saved stdio server's sandbox (WP-188), with whether servers can run in a sandbox here set on the engine as the
+    daemon sets it, and the folder dialog faked."""
+
+    def setUp(self):
+        super().setUp()
+        outside = tempfile.TemporaryDirectory(prefix='tureen-sandbox-')  # outside Tureen's data folder
+        self.addCleanup(outside.cleanup)
+        self.docs, self.cache = (os.path.realpath(os.path.join(outside.name, name)) for name in ('docs', 'cache'))
+        os.mkdir(self.docs)
+        os.mkdir(self.cache)
+
+    def sandboxed(self, found, **row) -> tuple:
+        """A saved stdio server of the scripted program and its editor, with servers able to run contained (`found`,
+        the check) or not."""
+        self.engine.server_containment = found
+        server = self.storage.submit(self.store.add, dict({'name': 'scripted', 'transport': 'stdio',
+                                                           'command': sys.executable,
+                                                           'arguments': [str(SCRIPT), self.script()]}, **row)).result(5)
+        self.engine.server_moved(server['id'])
+        pump_until(lambda: server['id'] in self.page.rows and self.page.sandbox.get('available') is
+                   (found is not None and found.mode == contain.CONTAINED))
+        return server, self.editor(server['id'])
+
+    def folders(self, server_id) -> list:
+        return self.store.get(server_id)['contained_folders']
+
+    def test_the_switch_the_folders_and_a_suggestion(self):
+        suggested = [{'path': self.cache, 'write': True}]
+        suggest = patch.object(contain, 'server_suggestions', lambda _command, _search, _home, shown=(), system=None: [
+            item for item in suggested if item['path'] not in shown])
+        suggest.start()
+        self.addCleanup(suggest.stop)
+        server, editor = self.sandboxed(contain.Check(contain.CONTAINED))
+        pump_until(lambda: self.cache in editor.suggested_rows)
+        self.assertTrue(editor.sandbox_group.get_visible())
+        self.assertEqual(editor.sandbox.get_title(), 'Run in a Sandbox')
+        self.assertFalse(editor.sandbox.get_active())
+        self.assertTrue(editor.sandbox.get_sensitive())
+        self.assertIn('Your home folder and Tureen’s data are hidden from the server', editor.sandbox.get_subtitle())
+        self.assertIn('The network, and services on this computer, can still be reached.',
+                      editor.sandbox.get_subtitle())
+        self.assertEqual(editor.suggested_rows[self.cache][0].get_subtitle(),
+                         'Suggested for the server’s command. Read and Write')
+        self.assertEqual(self.folders(server['id']), [])  # a suggestion is not applied until it is added
+        # On: nothing asked.
+        editor.sandbox.set_active(True)
+        pump_until(lambda: self.store.get(server['id'])['contained'] and editor.server['contained'])
+        self.assertIsNone(editor.question)
+        # A folder from the dialog, read-only; then writable.
+        with patch('src.widgets.mcp_servers.select_folder', lambda _widget, chosen: chosen(self.docs)):
+            editor.add_folder_row.emit('activated')
+        pump_until(lambda: self.folders(server['id']) == [{'path': self.docs, 'write': False}]
+                   and self.docs in editor.folder_rows)
+        editor.folder_rows[self.docs][1].set_selected(1)
+        pump_until(lambda: self.folders(server['id']) == [{'path': self.docs, 'write': True}]
+                   and editor.server['containedFolders'] == [{'path': self.docs, 'write': True}])
+        # The suggestion, added as it was suggested; then the first folder removed.
+        editor.suggested_rows[self.cache][1].emit('clicked')
+        pump_until(lambda: self.folders(server['id']) == [{'path': self.docs, 'write': True},
+                                                          {'path': self.cache, 'write': True}]
+                   and self.cache in editor.folder_rows and not editor.suggested_rows)
+        editor.folder_rows[self.docs][2].emit('clicked')
+        pump_until(lambda: self.folders(server['id']) == [{'path': self.cache, 'write': True}]
+                   and list(editor.folder_rows) == [self.cache])
+        # Off asks first: cancelled, it stays on.
+        editor.sandbox.set_active(False)
+        pump_until(lambda: editor.question is not None)
+        self.assertEqual(editor.question.get_heading(), 'Run Without Sandbox?')
+        self.assertEqual(editor.question.get_body(), 'Outside the sandbox the server can read and change every '
+                                                     'file you can, Tureen’s data among them.')
+        editor.question.emit('response', 'cancel')
+        pump_until(lambda: editor.question is None and editor.sandbox.get_active())
+        self.assertTrue(self.store.get(server['id'])['contained'])
+        editor.sandbox.set_active(False)
+        pump_until(lambda: editor.question is not None)
+        editor.question.emit('response', 'unsandbox')
+        pump_until(lambda: not self.store.get(server['id'])['contained'] and not editor.sandbox.get_active())
+        self.assertEqual(self.folders(server['id']), [{'path': self.cache, 'write': True}])
+        self.assertEqual(self.holder.made, [])  # nothing was started
+
+    def test_where_servers_cannot_run_in_a_sandbox_the_switch_says_why_and_turns_only_off(self):
+        missing = contain.Check(contain.ASK_BY_RULE, contain.MISSING)
+        _server, editor = self.sandboxed(missing)
+        self.assertFalse(editor.sandbox.get_sensitive())
+        self.assertEqual(editor.sandbox.get_subtitle(), 'Servers cannot run in a sandbox because bubblewrap is not '
+                                                        'installed at /usr/bin/bwrap.')
+        editor.page.get_ancestor(Adw.PreferencesDialog).pop_subpage()
+        pump_until(lambda: self.page.editor is None)
+        server = self.storage.submit(self.store.add, {'name': 'kept', 'transport': 'stdio', 'command': 'npx',
+                                                      'contained': True}).result(5)
+        self.engine.server_moved(server['id'])
+        editor = self.editor(server['id'])
+        pump_until(lambda: editor.sandbox.get_active())
+        self.assertTrue(editor.sandbox.get_sensitive())
+        # Neither shown for a server over HTTP.
+        editor.transport.set_selected(1)
+        self.assertFalse(editor.sandbox_group.get_visible())
+
+    def test_a_contained_server_that_fails_offers_to_run_without_its_sandbox(self):
+        server, editor = self.sandboxed(contain.Check(contain.CONTAINED), contained=True)
+        self.assertFalse(editor.sandbox_failed.get_visible())
+        started = self.context.services.control.submit(self.context.outside_tools.tools, self.store.get(server['id']),
+                                                       WAIT)
+        pump_until(started.done, timeout=WAIT)
+        self.assertIsInstance(started.exception(), client.StartFailed)
+        pump_until(lambda: editor.sandbox_failed.get_visible(), timeout=WAIT)
+        self.assertTrue(editor.sandbox_failed.get_title().startswith('Failed: The server scripted is set to run in a '
+                                                                     'sandbox, so it was not started.'))
+        self.assertIsNone(self.holder.made[-1].child)  # never started uncontained
+        editor.unsandbox_button.emit('clicked')
+        pump_until(lambda: editor.question is not None)
+        self.assertEqual(editor.question.get_heading(), 'Run Without Sandbox?')
+        editor.question.emit('response', 'unsandbox')
+        pump_until(lambda: not self.store.get(server['id'])['contained'] and not editor.sandbox_failed.get_visible(),
+                   timeout=WAIT)
+        pump_until(lambda: self.subtitle(server['id']).startswith('Not started'))
+        # The next use starts it, as it always starts a server, now outside the sandbox.
+        self.context.services.control.submit(self.context.outside_tools.tools, self.store.get(server['id']), WAIT)
+        pump_until(lambda: self.subtitle(server['id']).startswith('Connected'), timeout=WAIT)
 
 
 class FlatpakTests(ServersPageCase):

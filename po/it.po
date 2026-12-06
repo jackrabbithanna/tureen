@@ -8466,6 +8466,38 @@ msgid "Show Log"
 msgstr "Mostra registro"
 
 #: src/widgets/mcp_servers.py
+msgid "Outside the sandbox the server can read and change every file you can, Tureen’s data among them."
+msgstr "Fuori dalla sandbox il server può leggere e modificare ogni file che puoi leggere e modificare tu, compresi i dati di Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox?"
+msgstr "Eseguire senza sandbox?"
+
+#: src/widgets/mcp_servers.py
+msgid "Suggested for the server’s command."
+msgstr "Suggerita per il comando del server."
+
+#: src/widgets/mcp_servers.py
+msgid "Folders in the Sandbox"
+msgstr "Cartelle nella sandbox"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox"
+msgstr "Esegui senza sandbox"
+
+#: src/widgets/mcp_servers.py
+msgid "Run in a Sandbox"
+msgstr "Esegui in una sandbox"
+
+#: src/widgets/mcp_servers.py
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
+msgstr "La tua cartella home e i dati di Tureen sono nascosti al server, che può modificare solo la sua cartella di lavoro e le cartelle qui sotto che non sono in sola lettura. La rete e i servizi di questo computer restano raggiungibili."
+
+#: src/widgets/mcp_servers.py
+msgid "Read and Write"
+msgstr "Lettura e scrittura"
+
+#: src/widgets/mcp_servers.py
 #, python-brace-format
 msgid "Use {0}"
 msgstr "Usa {0}"
@@ -9215,6 +9247,15 @@ msgstr "Un limite di tempo è un numero di secondi maggiore di 0."
 
 #: src/mcp_servers.py
 #, python-brace-format
+msgid "A server’s sandbox has at most {count} further folders."
+msgstr "La sandbox di un server ha al massimo {count} cartelle aggiuntive."
+
+#: src/mcp_servers.py
+msgid "Only a server started over stdio can run in a sandbox."
+msgstr "Solo un server avviato tramite stdio può essere eseguito in una sandbox."
+
+#: src/mcp_servers.py
+#, python-brace-format
 msgid "Another server is already named {name}."
 msgstr "Un altro server si chiama già {name}."
 
@@ -9371,6 +9412,15 @@ msgstr "L’elenco degli strumenti del server {name} ha più di {count} pagine; 
 #, python-brace-format
 msgid "The request {method} to the server {name} was cancelled."
 msgstr "La richiesta {method} al server {name} è stata annullata."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} is set to run in a sandbox, so it was not started. {reason}"
+msgstr "Il server {name} è impostato per essere eseguito in una sandbox, quindi non è stato avviato. {reason}"
+
+#: src/mcp/client.py
+msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
+msgstr "È stato avviato in una sandbox, che gli nasconde la tua cartella home e i dati di Tureen: il suo registro può dire cosa non ha potuto raggiungere. Aggiungi quella cartella alla sandbox del server, oppure eseguilo senza sandbox."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -10855,6 +10905,28 @@ msgstr "Il tempo massimo che l’agente può chiedere per un comando. Se è infe
 #: src/tools/contain.py
 msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
 msgstr "I comandi si eseguono in una sandbox: possono modificare solo le cartelle dell’esecuzione e leggere il resto della tua cartella home, chiavi e password lì conservate comprese, ma non i dati di Tureen. La rete è spenta a meno che una cartella non la attivi; lì, un comando può inviare ciò che legge."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{path} cannot be given to a server’s sandbox: it is, holds or lies inside {folder}, which the sandbox keeps from the server."
+msgstr "{path} non può essere dato alla sandbox di un server: è, contiene o si trova dentro {folder}, che la sandbox tiene lontano dal server."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
+msgstr "Il comando {command} del server si trova in {folder}, che la sua sandbox nasconde; aggiungi {folder} alla sua sandbox, in sola lettura, per eseguirlo lì."
+
+#: src/tools/contain.py
+msgid "Whether servers can run in a sandbox here is not known yet."
+msgstr "Non si sa ancora se qui i server possono essere eseguiti in una sandbox."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox because bubblewrap is not installed at /usr/bin/bwrap."
+msgstr "I server non possono essere eseguiti in una sandbox perché bubblewrap non è installato in /usr/bin/bwrap."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox here, because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "Qui i server non possono essere eseguiti in una sandbox, perché la sandbox non si è avviata. Il registro di Tureen contiene il messaggio di bubblewrap."
 
 #: src/widgets/agent_view.py
 msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."

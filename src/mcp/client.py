@@ -13,6 +13,15 @@ daemon's own unless the row sets one, decision 7; one not found names it). Its e
 daemon's own and then the row's values (C19), nothing else of the daemon's, so a server never sees a provider's key;
 a value the row marks secret is read from the keyring, and a server whose secret cannot be read is not started.
 
+**Contained** (step 7, WP-188): a server whose row has `contained` on runs in a sandbox of its own
+(`tools.contain.server_arguments`): bubblewrap's arguments, then its program and arguments after `--`, started the same
+way, its pipes passed through. It is started so only where the daemon's start-up check for servers found the sandbox
+works (`sandbox`, which gives that `tools.contain.Check`); elsewhere, and for a folder or a program the sandbox could not
+show, it is not started at all and says why (it never starts uncontained). One that fails to start in the sandbox says
+it was started there, and its log has bubblewrap's or its own words. Its ending is the same one signal, to
+bubblewrap's PID, which takes the server and every child of its own with it (`--die-with-parent`, its PID namespace);
+the kernel ends them a moment after, so what was left is looked at for `runner.SETTLE_SECONDS` before it is noted.
+
 Its standard error goes to its log (`ServerLog`), one file for each server in the data folder, beside the daemon's
 own log, bounded; never parsed, never shown to a model. A reader thread takes its standard output: a line over the
 limit or one that is not JSON-RPC is counted (`bad_lines`) and noted in the log, and a server that sends only such
@@ -60,7 +69,6 @@ import math
 import os
 import queue
 import select
-import shutil
 import threading
 import time
 from gettext import gettext as _
@@ -68,6 +76,7 @@ from typing import Any, Callable, Optional
 
 from .. import flatpak
 from ..engine import reaper, wire
+from ..tools import paths  # `tools.contain` and `tools.runner` are imported where used: they load GLib
 from ..engine.errors import EngineError, InvalidParamsError, InvalidRequestError, MethodNotFoundError
 from ..keys import CredentialError
 from . import jsonrpc
@@ -126,7 +135,7 @@ FINGERPRINTED = ('name', 'description', 'inputSchema', 'annotations')
 # How a server is (`Servers.state`), besides off, which is its row's to say.
 NOT_STARTED, STARTING, CONNECTED, FAILED = 'notStarted', 'starting', 'connected', 'failed'
 # What only a stdio connection takes, of what the daemon gives each connection.
-STDIO_OPTIONS = ('environ', 'ending', 'kill_seconds')
+STDIO_OPTIONS = ('environ', 'ending', 'kill_seconds', 'sandbox')
 COMPLETE = 'complete'
 
 
@@ -161,6 +170,12 @@ class RemoteError(ClientError):
         super().__init__(str(error.get('message', '')))
         self.code = error.get('code')
         self.data = error.get('data')
+
+
+def _settle_seconds() -> float:
+    """How long a contained server's children are given to be gone (`tools.runner.SETTLE_SECONDS`)."""
+    from ..tools.runner import SETTLE_SECONDS
+    return SETTLE_SECONDS
 
 
 def status_words(code: Optional[int]) -> str:
@@ -921,10 +936,12 @@ class Connection(BaseConnection):
                  noticed: Optional[Callable[[str, Any], None]] = None,
                  keep: Optional[Callable[[str, dict], None]] = None,
                  remember: Optional[Callable[[str, str], None]] = None,
-                 probe_seconds: float = PROBE_SECONDS):
+                 probe_seconds: float = PROBE_SECONDS, sandbox: Optional[Callable[[], Any]] = None):
         super().__init__(server, folder, secrets, version, start_seconds, line_limit, requested, noticed, keep,
                          remember, probe_seconds)
         self.environ = os.environ if environ is None else environ
+        self.sandbox = sandbox or (lambda: None)  # the start-up check for servers (`tools.contain.Check`), or None
+        self.contained = bool(server.get('contained'))
         self.ending, self.kill_seconds = ending, kill_seconds
         self.lines = jsonrpc.LineReader(line_limit, skip=True)
         self.child: Optional[reaper.Child] = None
@@ -943,18 +960,38 @@ class Connection(BaseConnection):
     # Starting.
 
     def _executable(self, env: dict) -> str:
-        """The program to run: the command itself when it holds a slash, else the first found in the PATH given,
-        looking only in its entries that are full paths (an empty or relative one would mean the daemon's folder)."""
+        """The program to run (`tools.contain.command_path`): the command itself when it holds a slash, else the
+        first found in the PATH given, looking only in its entries that are full paths."""
+        from ..tools import contain
         command = self.server['command']
-        if '/' in command:
-            return command
         path = env.get('PATH', os.defpath)
-        searched = os.pathsep.join(entry for entry in path.split(os.pathsep) if os.path.isabs(entry))
-        found = shutil.which(command, path=searched) if searched else None
-        if found is None or not os.path.isabs(found):
+        found = contain.command_path(command, path)
+        if found is None:
             raise StartFailed(_('The command {command} was not found. The PATH searched was {path}.')
                               .format(command=command, path=path))
         return found
+
+    def _contained(self, executable: str) -> list:
+        """The sandbox's arguments, before the program (see the module); StartFailed, in words, where it cannot be
+        used, with nothing started."""
+        from ..tools import contain
+        found = self.sandbox()
+        why = contain.server_sandbox_words(found) if not flatpak.in_flatpak() else flatpak.stdio_refused()
+        if why is None and not os.path.exists(contain.BWRAP):
+            why = contain.server_sandbox_words(contain.Check(contain.ASK_BY_RULE, contain.MISSING))
+        working = self.server.get('working_folder') or None
+        try:
+            if why is not None:
+                raise contain.Refused(why, contain.MISSING, why)
+            working = os.path.realpath(working) if working else None
+            program = executable if os.path.isabs(executable) else os.path.join(working or contain.SERVER_CWD,
+                                                                                 executable)
+            return contain.server_arguments(working, self.server.get('contained_folders') or [],
+                                            paths.home_folder(self.environ),
+                                            paths.own_folders(self.environ, self.folder), program)
+        except contain.Refused as refused:
+            raise StartFailed(_('The server {name} is set to run in a sandbox, so it was not started. {reason}')
+                              .format(name=self.name, reason=refused.sentence)) from None
 
     def start(self) -> 'Connection':
         """Start the server and make the first exchange, within `start_seconds` from launch; StartFailed (and the
@@ -964,17 +1001,20 @@ class Connection(BaseConnection):
         env = environment(self.server, self.secrets, self.environ)
         executable = self._executable(env)
         command = self.server['command']
+        front = self._contained(executable) if self.contained else None
         began = time.monotonic()
         with self._end_lock:  # a close waits for the launch, and a launch never follows a close
             if self._over.is_set():
                 assert self.error is not None
                 raise self.error
             self.log = ServerLog(log_path(self.folder, self.id))
+            arguments = self.server.get('arguments', [])
+            launch = dict(args=[command, *arguments], executable=executable,
+                          cwd=self.server.get('working_folder') or None) if front is None else \
+                dict(args=[*front, executable, *arguments], executable=front[0], cwd=None)  # front[0]: bwrap
             try:
-                self.child = reaper.spawn([command, *self.server.get('arguments', [])], executable=executable,
-                                          stdin=reaper.PIPE, stdout=reaper.PIPE, stderr=reaper.PIPE,
-                                          bufsize=0, env=env, cwd=self.server.get('working_folder') or None,
-                                          start_new_session=True)
+                self.child = reaper.spawn(launch.pop('args'), stdin=reaper.PIPE, stdout=reaper.PIPE,
+                                          stderr=reaper.PIPE, bufsize=0, env=env, start_new_session=True, **launch)
             except OSError as error:
                 self.log.note(f'{command} could not be started: {error}')
                 self.log.close()
@@ -985,7 +1025,9 @@ class Connection(BaseConnection):
         try:
             assert self.child.stdin is not None
             os.set_blocking(self.child.stdin.fileno(), False)
-            self.log.note(f'process {self.child.pid} started')
+            self.log.note(f'process {self.child.pid} started' + (', contained' if self.contained else ''))
+            log.info('The server %s started%s (process %s)', self.name, ', contained' if self.contained else '',
+                     self.child.pid)
             for target, name in ((self._read, 'output'), (self._errors, 'errors'), (self._refuse, 'refusals')):
                 thread = threading.Thread(target=target, name=f'TureenMcp-{self.name}-{name}', daemon=True)
                 self._threads.append(thread)
@@ -995,6 +1037,11 @@ class Connection(BaseConnection):
             self._finish(error if isinstance(error, StartFailed) else StartFailed(str(error)))
             self.join()
             assert self.error is not None
+            if self.contained and isinstance(self.error, StartFailed):  # where it ran; its log may say what it lacked
+                raise type(self.error)(f'{self.error} ' + _('It was started in a sandbox, which hides your home folder '
+                                                            'and Tureen’s data from it: its log may say what it could '
+                                                            'not reach. Add that folder to the server’s sandbox, or '
+                                                            'run it without the sandbox.')) from None
             raise self.error from None
         except BaseException:
             self._finish(StartFailed(self._closed_words()))
@@ -1137,6 +1184,11 @@ class Connection(BaseConnection):
                 children = reaper.children_of(self.child.pid) if self.child.returncode is None else []
                 self.ended = reaper.end(self.child, self.ending, self.kill_seconds)
                 self.left = [pid for pid in children if _alive(pid)]
+                settle = time.monotonic() + (_settle_seconds() if self.contained and self.left else 0.0)
+                while self.left and time.monotonic() < settle:
+                    # Those in its sandbox end with it, but a moment after: the kernel ends them once its first is gone.
+                    time.sleep(LOOK_SECONDS / 5)
+                    self.left = [pid for pid in self.left if _alive(pid)]
             finally:
                 self._stop.set()
         if self.log is not None:

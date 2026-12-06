@@ -115,6 +115,21 @@ bubblewrap's message, which differs for the same refusal with the arguments; tha
 `decide` is the daemon's, as it starts and when `agent.contain` changes: the check, or "ask by rule" without starting
 anything when that setting is off.
 
+**A stdio MCP server, contained** (WP-188, step 6's servers, decided by the user on 2026-12-05): a profile of its own
+(`server_arguments`), built from the same `arguments` with no walk: the system read-only; `/dev`, `/proc`, `/tmp` and
+`/run` fresh, `/etc/resolv.conf`'s target bound back; the home folder hidden, and inside it, as everywhere, the
+server's working folder bound writable and its further folders as the user set each, read-only or writable; Tureen's
+own folders and `/var/snap` hidden; the network on, every other namespace its own, a new session, ended with its parent,
+no capabilities. A server with no working folder starts in `SERVER_CWD`, `/tmp`, the sandbox's own empty one. No `.git`
+rule, no covering of files that may hold secrets (those are the agent's), no Landlock (the server keeps the network
+and, with it, services on this computer). A folder that may not be given (`server_folder_fault`: missing, `/`, the home
+folder or one that holds it, one of Tureen's own, what the profile hides, a `.git`) is refused, in words, as it is
+saved and again as the server starts; so is a command that would not be seen inside, under a hidden folder that no
+folder of the server's shows, before anything is started. `server_suggestions` offers, for the user to confirm, the
+folder a command under the home folder lies in and the folders its toolchain keeps in the home folder
+(`SERVER_BIND_BACKS`, by `BIND_BACKS`' names and the caches each writes); nothing is bound until confirmed.
+`server_sandbox_words` says, in words, why servers cannot run contained here, where the start-up check found so.
+
 What the model reads is English; what a person reads is translated.
 """
 import ctypes
@@ -228,6 +243,7 @@ FLATPAK, MISSING, USERNS_OFF, APPARMOR, OTHER, SWITCHED_OFF = (
 NO_FOLDER, TOO_LARGE, TOO_LINKED, STOPPED = 'no_folder', 'too_large', 'too_linked', 'stopped'
 HIDES, GIT, OWN, CHANGED, UNREADABLE, SOCKETS = 'hides', 'git', 'own', 'changed', 'unreadable', 'sockets'
 TOO_GUARDED = 'too_guarded'
+UNSEEN = 'unseen'
 
 # Where a contained command runs, in words for the model and the record (CF6).
 NO_NETWORK = 'in a sandbox with no network'
@@ -252,6 +268,22 @@ BIND_BACKS = (
     ('go', ('go.mod',), 'go/pkg/mod'),
     # deno's program: one binary; deno takes its tokens from DENO_AUTH_TOKENS, never from this folder.
     ('deno', ('deno.json', 'deno.jsonc'), '.deno/bin'),
+)
+
+
+# Where a contained server with no working folder starts: the sandbox's own empty `/tmp`.
+SERVER_CWD = '/tmp'
+# What a server's command needs from the home folder (C32, for servers): (the commands, by name; the names in
+# `BIND_BACKS` whose folders hold their programs, shown read-only; the folders under the home folder each writes its
+# downloads to, shown writable). None holds credentials: npm's tokens are in ~/.npmrc, which is not one of them; uv's
+# and deno's come from the environment.
+SERVER_BIND_BACKS = (
+    (('node', 'npm', 'npx'), ('nvm',), ('.npm',)),
+    (('uv', 'uvx'), (), ('.cache/uv', '.local/share/uv')),
+    (('deno',), ('deno',), ('.cache/deno',)),
+    (('python', 'python3'), ('pyenv',), ()),
+    (('cargo',), ('rustup', 'cargo'), ()),
+    (('go',), ('go',), ()),
 )
 
 
@@ -533,6 +565,128 @@ def suggest(folder: str, home: str, confirmed: Iterable[str] = (), system: Optio
                 and any(system.exists(os.path.join(folder, marker)) for marker in markers):
             found.append(path)
     return tuple(found)
+
+
+def command_path(command: str, search: str) -> Optional[str]:
+    """The program a command names: itself when it holds a slash, else the first found in `search` (a `PATH`), looking
+    only in its entries that are full paths (an empty or relative one would mean the daemon's folder); None where none
+    is."""
+    if '/' in command:
+        return command
+    searched = os.pathsep.join(entry for entry in search.split(os.pathsep) if os.path.isabs(entry))
+    found = shutil.which(command, path=searched) if searched else None
+    return found if found is not None and os.path.isabs(found) else None
+
+
+def server_folder_fault(path: str, home: str, own: Iterable[str]) -> Optional[str]:
+    """Why `path` (resolved) may not be a folder of a server's sandbox, in words for a person, or None: there is no
+    folder there; it is `/`; it is or holds the home folder `home`, which the sandbox hides; it is, holds or lies inside
+    one of Tureen's `own` folders; it is or holds what the profile hides or makes anew (`HIDDEN`), or lies inside
+    `/proc`, `/dev`, `/sys` or `/run`; it is or lies inside a `.git`."""
+    if not os.path.isdir(path):
+        return _('There is no folder at {path}.').format(path=path)
+    if path == '/':
+        return _('The whole file system cannot be granted; choose a folder inside it.')
+    kept = [home] if paths.within(home, path) else []
+    kept += [folder for folder in own if paths.within(folder, path) or paths.within(path, folder)]
+    kept += [folder for folder in HIDDEN if paths.within(folder, path)]
+    kept += [folder for folder in SYSTEM if paths.within(path, folder)]
+    if not kept and paths.is_git(path):
+        kept = ['.git']
+    if kept:
+        return _('{path} cannot be given to a server’s sandbox: it is, holds or lies inside {folder}, which the '
+                 'sandbox keeps from the server.').format(path=path, folder=kept[0])
+    return None
+
+
+def _toolchain_folders(home: str) -> list:
+    """Every folder `SERVER_BIND_BACKS` names, full paths."""
+    named = {name: under for name, _markers, under in BIND_BACKS}
+    return [os.path.join(home, named[name] if name in named else name)
+            for _commands, names, caches in SERVER_BIND_BACKS for name in (*names, *caches)]
+
+
+def _holder(path: str, home: str) -> str:
+    """The folder to show for a program at `path` under the home folder: a toolchain's that holds it, else its own."""
+    return next((folder for folder in _toolchain_folders(home) if paths.within(path, folder)), os.path.dirname(path))
+
+
+def server_suggestions(command: str, search: str, home: str, folders: Iterable[str] = (),
+                       system: Optional[System] = None) -> list:
+    """The folders to suggest for a server's sandbox, each `{"path", "write"}`, that exist and that none of its
+    `folders` already shows: for a `command` (looked for in `search`, a `PATH`) that lies under the home folder, the
+    folder it lies in, read-only (a toolchain's, where one holds it); and for a command `SERVER_BIND_BACKS` names, its
+    toolchain's folders, read-only, and the folders it writes its downloads to, writable."""
+    system = system or System()
+    kept = [path for path in folders]
+    found = command_path(command, search)
+    made: list = []
+    if found is not None and os.path.isabs(found):
+        for path in dict.fromkeys((found, system.real_path(found))):
+            if paths.within(path, home) and path != home:
+                made.append((_holder(path, home), False))
+    names = {os.path.basename(command), *([os.path.basename(found)] if found else [])}
+    named = {name: under for name, _markers, under in BIND_BACKS}
+    for commands, programs, caches in SERVER_BIND_BACKS:
+        if names & set(commands):
+            made += [(os.path.join(home, named[name]), False) for name in programs]
+            made += [(os.path.join(home, cache), True) for cache in caches]
+    suggested: dict = {}
+    for path, write in made:
+        if path not in suggested and system.is_dir(path) and not _under(path, kept):
+            suggested[path] = write
+    return [{'path': path, 'write': write} for path, write in suggested.items()]
+
+
+def server_arguments(working: Optional[str], folders: Iterable[dict], home: str, own: Iterable[str],
+                     program: str, system: Optional[System] = None) -> list:
+    """The arguments that start a stdio MCP server contained (see the module), its program and arguments to follow:
+    its `working` folder (resolved; None for none, then it starts in `SERVER_CWD`) writable, its further `folders`
+    (`{"path", "write"}`, resolved) as each says, `home` hidden, Tureen's `own` folders hidden, the network on.
+    Refused, in words for a person (`Refused.sentence`), for a folder that may not be given (`server_folder_fault`,
+    then `fit`), a folder that a link now stands in place of, or a `program` (as it is found, and as its links lead)
+    that the sandbox would hide, before anything is started."""
+    system = system or System()
+    own = tuple(own)
+    grants = [paths.Grant(working, 'trusted')] if working else []
+    grants += [paths.Grant(item['path'], 'trusted' if item['write'] else 'read_only') for item in folders]
+    for grant in grants:
+        fault = server_folder_fault(grant.path, home, own)
+        if fault is not None:
+            raise Refused(fault, HIDES, fault)
+    call = Call(paths.Folders(working, tuple(grants), own), home, cwd=working or SERVER_CWD, network=True)
+    try:
+        fit(call, system)
+    except Refused as refused:
+        raise Refused(refused.sentence, refused.reason, refused.sentence) from None
+    shown = [grant.path for grant in grants]
+    hidden = [home, '/tmp', '/run', SNAP_DATA, *own]
+    for path in dict.fromkeys((program, system.real_path(program))):
+        if _under(path, hidden) and (not _under(path, shown) or _under(path, own)):
+            folder = _holder(path, home) if paths.within(path, home) else os.path.dirname(path)
+            words = _('The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its '
+                      'sandbox, read-only, to run it there.').format(command=path, folder=folder)
+            raise Refused(words, UNSEEN, words)
+    try:
+        _still(call, [], Scan())
+    except Refused as refused:
+        raise Refused(refused.sentence, refused.reason, refused.sentence) from None
+    return arguments(call, Scan(), system)
+
+
+def server_sandbox_words(found: Optional[Check]) -> Optional[str]:
+    """Why a server cannot run in a sandbox here, in words, by the start-up check the daemon made for servers (`found`;
+    None until it is made); None where it can."""
+    if found is not None and found.mode == CONTAINED:
+        return None
+    if found is None:
+        return _('Whether servers can run in a sandbox here is not known yet.')
+    if found.cause == FLATPAK:
+        return flatpak.stdio_refused()
+    if found.cause == MISSING:
+        return _('Servers cannot run in a sandbox because bubblewrap is not installed at /usr/bin/bwrap.')
+    return _('Servers cannot run in a sandbox here, because the sandbox did not start. Tureen’s log has bubblewrap’s '
+             'own message.')
 
 
 def _writable(folders: paths.Folders) -> list:

@@ -33,6 +33,7 @@ from src.engine.errors import (ClientNotPermittedError, CredentialRefusedError, 
 from src.engine.server import Server
 from src.mcp_servers import ServerNotFound, ServerRefused
 from src.runtime import Runtime
+from src.tools import contain
 from test_socket import Checker
 
 STDIO = {'name': 'notes', 'transport': 'stdio', 'command': 'notes-server', 'arguments': ['--root', '/srv/notes'],
@@ -169,6 +170,29 @@ class ServerStoreTests(StoreCase):
         self.assertEqual(self.store.update(made['id'], {'name': 'Notes'})[0]['name'], 'Notes')
         self.assertEqual([row['name'] for row in self.store.servers()], ['Notes', 'Tracker'])
 
+    def test_a_stdio_server_s_sandbox_is_kept_and_one_over_http_has_none(self):
+        """WP-188: `contained`, off to begin with, and the sandbox's further folders, each read-only or writable."""
+        made = self.store.add(STDIO)
+        self.assertEqual((made['contained'], made['contained_folders']), (False, []))
+        folders = [{'path': '/srv/docs', 'write': False}, {'path': '/srv/out', 'write': True}]
+        changed, reset = self.store.update(made['id'], {'contained': True, 'contained_folders': folders})
+        self.assertEqual((changed['contained'], changed['contained_folders'], reset), (True, folders, False))
+        self.assertEqual(self.store.get(made['id'])['contained_folders'], folders)
+        words = self.refused(dict(HTTP, contained=True), 'contained')
+        self.assertEqual(words, 'Only a server started over stdio can run in a sandbox.')
+        self.refused(dict(HTTP, contained_folders=folders), 'contained_folders')
+        for given, part in (([{'path': 'docs', 'write': False}], 'A folder is a full path'),
+                            ([{'path': '/srv/../etc', 'write': False}], 'A folder is a full path'),
+                            ([{'path': '/srv/docs', 'write': 'yes'}], 'write is true or false'),
+                            ([{'path': '/srv/docs'}], 'an object with path and write'),
+                            (folders + [folders[0]], 'names a folder twice'),
+                            ([{'path': f'/srv/{number}', 'write': False} for number in range(17)],
+                             'at most 16 further folders')):
+            with self.subTest(given=given):
+                self.assertIn(part, self.refused({'contained_folders': given}, 'contained_folders', made['id']))
+        with self.assertRaises(ServerRefused):
+            self.store.update(made['id'], {'contained': 'yes'})
+
     def test_a_row_the_table_s_own_check_refuses_is_refused_in_words(self):
         # Were the repository's check to let one through, the table's would still refuse it, in the same words.
         with patch.object(mcp_servers, 'check', lambda server: dict(mcp_servers.DEFAULTS, **server)):
@@ -297,7 +321,7 @@ class MigrationTests(StoreCase):
             return conn.execute('PRAGMA user_version').fetchone()[0]
 
     def test_a_new_database_has_the_columns_and_the_tool_list(self):
-        self.assertEqual(self.version(self.path), 28)
+        self.assertEqual(self.version(self.path), 29)
         with self.db._get_conn() as conn:
             table, = conn.execute("SELECT sql FROM sqlite_master WHERE name='mcp_server_tool_list'").fetchone()
             columns = {row['name']: (row['type'], row['notnull'], row['dflt_value'])
@@ -310,13 +334,24 @@ class MigrationTests(StoreCase):
                                  .fetchone())
         self.assertEqual((columns['is_required'], columns['model_answers']),
                          (('INTEGER', 1, '0'), ('INTEGER', 1, '0')))
+        self.assertEqual((columns['contained'], columns['contained_folders']),
+                         (('INTEGER', 1, '0'), ('TEXT', 1, "'[]'")))
+
+    @staticmethod
+    def kept_at(old) -> dict:
+        """A stdio server written into an older store as its own columns stood (the store's code writes today's)."""
+        with old._get_conn() as conn:
+            conn.execute("INSERT INTO mcp_servers(id, name, transport, command, added_by, added_at, updated_at) "
+                         "VALUES ('fs1', 'fs', 'stdio', 'fs-server', 'preferences', 1, 2)")
+            conn.commit()
+        return {'id': 'fs1'}
 
     def test_a_store_at_version_23_gives_each_kept_tool_its_name(self):
         self.db.close()
         for path in self.folder.glob('tureen.db*'):
             path.unlink()
         old = database_at(self.path, 23)
-        server = old.servers.add(dict(STDIO, name='fs'))
+        server = self.kept_at(old)
         with old._get_conn() as conn:
             for tool in ('read.file', 'read_file', 'write'):
                 conn.execute("INSERT INTO mcp_server_tool_list(server_id, tool, definition, fingerprint, accepted, "
@@ -324,7 +359,7 @@ class MigrationTests(StoreCase):
             conn.commit()
         old.close()
         upgraded = self.open()
-        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (28, 23))
+        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (29, 23))
         self.assertEqual({row['tool']: (row['registered'], row['mark']) for row in upgraded.servers.tool_list(server['id'])},
                          {'read.file': ('read_file_2', None), 'read_file': ('read_file', None), 'write': ('write', None)})
         upgraded.close()
@@ -334,7 +369,7 @@ class MigrationTests(StoreCase):
         for path in self.folder.glob('tureen.db*'):
             path.unlink()
         old = database_at(self.path, 24)
-        server = old.servers.add(dict(STDIO, name='fs'))
+        server = self.kept_at(old)
         with old._get_conn() as conn:
             for tool, fingerprint, accepted in (('same', 'a', 'a'), ('changed', 'b2', 'b'), ('new', 'c', None)):
                 conn.execute("INSERT INTO mcp_server_tool_list(server_id, tool, definition, fingerprint, accepted, "
@@ -344,7 +379,7 @@ class MigrationTests(StoreCase):
             conn.commit()
         old.close()
         upgraded = self.open()
-        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (28, 24))
+        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (29, 24))
         self.assertEqual({row['tool']: (row['mark'], row['accepted_definition'])
                           for row in upgraded.servers.tool_list(server['id'])},
                          {'same': (None, {'name': 'same', 'description': 'Said.'}), 'changed': ('changed', None),
@@ -368,9 +403,9 @@ class MigrationTests(StoreCase):
         old.close()
         self.assertEqual(self.version(self.path), 22)
         upgraded = self.open()
-        self.assertIn('.pre-v28-', upgraded.backup_path)
+        self.assertIn('.pre-v29-', upgraded.backup_path)
         self.assertEqual((self.version(self.path), self.version(upgraded.backup_path), upgraded.upgraded_from),
-                         (28, 22, 22))
+                         (29, 22, 22))
         kept = upgraded.servers.get('s1')
         self.assertEqual((kept['name'], kept['command'], kept['environment'], kept['is_required'],
                           kept['model_answers'], kept['added_at']), ('kept', 'kept-server', {'A': 'b'}, False, False, 1.0))
@@ -491,10 +526,45 @@ class ServerCallTests(ServerCase):
         self.assertEqual(self.call('remove_server', {'id': http['id']}), {'removed': False})
         self.assertEqual(self.call('remove_server', {'id': stdio['id']}), {'removed': True})
         self.assertEqual(self.keys.server_secrets, {})
-        self.assertEqual(self.call('list_servers'), {'servers': []})
+        self.assertEqual(self.call('list_servers')['servers'], [])
         self.assertEqual(self.told(notices, 7), [{'serverIds': [server_id]} for server_id in
                                                  (stdio['id'], http['id'], stdio['id'], stdio['id'], http['id'],
                                                   http['id'], stdio['id'])])
+
+    def test_a_stdio_server_s_sandbox_is_given_resolved_shown_and_refused_in_words(self):
+        """WP-188: `contained` and `containedFolders` given and shown, each folder resolved; a folder the sandbox may
+        not show refused in words; the folders suggested for the command; and whether servers can run in a sandbox
+        here, from the check the daemon made for them (none here: not known yet)."""
+        outside = tempfile.TemporaryDirectory(prefix='tureen-sandbox-')
+        self.addCleanup(outside.cleanup)
+        docs = os.path.join(outside.name, 'docs')
+        os.mkdir(docs)
+        os.symlink(docs, os.path.join(outside.name, 'link'))
+        made = self.call('add_server', {'name': 'notes', 'transport': 'stdio', 'command': 'notes-server',
+                                        'contained': True, 'containedFolders': [
+                                            {'path': os.path.join(outside.name, 'link'), 'write': True}]})
+        self.assertEqual((made['contained'], made['containedFolders'], made['suggestedFolders']),
+                         (True, [{'path': os.path.realpath(docs), 'write': True}], []))
+        listed = self.call('list_servers')
+        self.assertEqual(listed['sandbox'], {'available': False,
+                                             'why': 'Whether servers can run in a sandbox here is not known yet.'})
+        self.engine.server_containment = contain.Check(contain.CONTAINED)
+        self.assertEqual(self.call('list_servers')['sandbox'], {'available': True})
+        self.engine.server_containment = contain.Check(contain.ASK_BY_RULE, contain.MISSING)
+        self.assertIn('bubblewrap is not installed', self.call('list_servers')['sandbox']['why'])
+        for path, words in (('/', 'The whole file system cannot be granted'),
+                            (self.folder, 'which the sandbox keeps from the server'),
+                            (os.path.join(outside.name, 'missing'), 'There is no folder at'),
+                            ('/proc/self', 'which the sandbox keeps from the server')):
+            with self.subTest(path=path), self.assertRaises(InvalidParamsError) as refused:
+                self.call('update_server', {'id': made['id'], 'containedFolders': [{'path': path, 'write': False}]})
+            self.assertIn(words, str(refused.exception))
+        with self.assertRaises(InvalidParamsError) as refused:
+            self.call('add_server', {'name': 'web', 'transport': 'http', 'url': 'https://web.example/mcp',
+                                     'contained': True})
+        self.assertIn('Only a server started over stdio can run in a sandbox.', str(refused.exception))
+        changed = self.call('update_server', {'id': made['id'], 'contained': False})
+        self.assertEqual((changed['server']['contained'], changed['reset']), (False, False))
 
     def test_a_server_that_does_not_fit_is_refused_in_words_quoting_no_secret(self):
         logged = self.logged()

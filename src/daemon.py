@@ -67,6 +67,9 @@ sandbox started once, for at most `contain.CHECK_SECONDS` and its ending, before
 or with `agent.contain` off, nothing is started. The answer is kept on the engine (`Engine.containment`), which
 `folders/list` gives, and logged with bubblewrap's own words on a failure. A change of `agent.contain` decides it again,
 on a thread of its own; nothing else does (a change of the system, bubblewrap installed say, waits for the next start).
+Whether a stdio MCP server may run in a sandbox (WP-188) is that same check (`Engine.server_containment`), which its
+holder of connections reads at each contained start: with `agent.contain` off, which is the agent's commands' setting
+and not the servers', the check is made for servers alone, once, so that the sandbox is still started once then.
 """
 import argparse
 import ctypes
@@ -571,9 +574,11 @@ class Daemon:
             self.adopts = peer.adopt_orphans()
             self.reaper = reaper.Reaper(self.reap_seconds).start()
             self._contain()
+            engine = runtime.engine
             self.servers = mcp_client.Servers(self.data, runtime.context.credentials, self.version,
                                               start_seconds=self._start_seconds, moved=runtime.engine.server_moved,
-                                              keep=runtime.engine.keep_server_tools, remember=self._remember_form)
+                                              keep=runtime.engine.keep_server_tools, remember=self._remember_form,
+                                              sandbox=lambda: engine.server_containment)
             runtime.context.outside_tools.attach(self.servers)
             self.life = Life(self._idle, self.grace, waits=runtime.engine.held_by_questions)
             life = self.life
@@ -697,6 +702,23 @@ class Daemon:
             engine.containment = found
             log.info('Commands: %s%s%s (Landlock ABI %d)', found.mode, f', {found.cause}' if found.cause else '',
                      f': {found.detail}' if found.detail else '', found.landlock)
+            engine.server_containment = self._server_check(found, engine.server_containment)
+
+    def _server_check(self, found, known):
+        """Whether stdio MCP servers may run in a sandbox (WP-188): the check just made for commands, or, where
+        `agent.contain` is off and none was made, one made for servers alone, once."""
+        if found.cause != contain.SWITCHED_OFF:
+            return found
+        if known is not None and known.cause != contain.SWITCHED_OFF:
+            return known
+        try:
+            checked = contain.check(own=paths.own_folders(data=self.data))
+        except Exception:
+            log.exception('Whether servers can be contained could not be found out')
+            return None
+        log.info('Servers: %s%s%s', checked.mode, f', {checked.cause}' if checked.cause else '',
+                 f': {checked.detail}' if checked.detail else '')
+        return checked
 
     @staticmethod
     def _contain_enabled(engine) -> bool:

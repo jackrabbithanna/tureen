@@ -8246,6 +8246,38 @@ msgid "Show Log"
 msgstr "显示日志"
 
 #: src/widgets/mcp_servers.py
+msgid "Outside the sandbox the server can read and change every file you can, Tureen’s data among them."
+msgstr "在沙盒之外，服务器可以读取和更改你能访问的每个文件，包括 Tureen 的数据。"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox?"
+msgstr "不使用沙盒运行？"
+
+#: src/widgets/mcp_servers.py
+msgid "Suggested for the server’s command."
+msgstr "为服务器的命令建议。"
+
+#: src/widgets/mcp_servers.py
+msgid "Folders in the Sandbox"
+msgstr "沙盒中的文件夹"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox"
+msgstr "不使用沙盒运行"
+
+#: src/widgets/mcp_servers.py
+msgid "Run in a Sandbox"
+msgstr "在沙盒中运行"
+
+#: src/widgets/mcp_servers.py
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
+msgstr "你的主文件夹和 Tureen 的数据对服务器隐藏，它只能更改自己的工作文件夹以及下方非只读的文件夹。网络和这台电脑上的服务仍然可以访问。"
+
+#: src/widgets/mcp_servers.py
+msgid "Read and Write"
+msgstr "读写"
+
+#: src/widgets/mcp_servers.py
 #, python-brace-format
 msgid "Use {0}"
 msgstr "使用 {0}"
@@ -8993,6 +9025,15 @@ msgstr "时间限制是大于 0 的秒数。"
 
 #: src/mcp_servers.py
 #, python-brace-format
+msgid "A server’s sandbox has at most {count} further folders."
+msgstr "服务器的沙盒最多有 {count} 个额外文件夹。"
+
+#: src/mcp_servers.py
+msgid "Only a server started over stdio can run in a sandbox."
+msgstr "只有通过 stdio 启动的服务器才能在沙盒中运行。"
+
+#: src/mcp_servers.py
+#, python-brace-format
 msgid "Another server is already named {name}."
 msgstr "已有另一个服务器名为 {name}。"
 
@@ -9149,6 +9190,15 @@ msgstr "服务器 {name} 的工具列表超过 {count} 页；未予采用。"
 #, python-brace-format
 msgid "The request {method} to the server {name} was cancelled."
 msgstr "发往服务器 {name} 的请求 {method} 已取消。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} is set to run in a sandbox, so it was not started. {reason}"
+msgstr "服务器 {name} 被设置为在沙盒中运行，因此没有启动。{reason}"
+
+#: src/mcp/client.py
+msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
+msgstr "它是在沙盒中启动的，沙盒对它隐藏了你的主文件夹和 Tureen 的数据：它的日志可能说明了它无法访问的内容。请把该文件夹加入服务器的沙盒，或在沙盒之外运行它。"
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -10620,6 +10670,28 @@ msgstr "智能体可为一条命令请求的最长时间。如果它低于命令
 #: src/tools/contain.py
 msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
 msgstr "命令在沙盒中运行：它们只能更改本次运行的文件夹，并可读取您主文件夹的其余部分（包括其中保存的密钥和密码），但不能读取 Tureen 自己的数据。除非某个文件夹开启网络，否则网络关闭；在开启的文件夹中，命令可以发送它读取的内容。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{path} cannot be given to a server’s sandbox: it is, holds or lies inside {folder}, which the sandbox keeps from the server."
+msgstr "无法把 {path} 交给服务器的沙盒：它就是 {folder}、包含它或位于其中，而沙盒会让服务器无法接触 {folder}。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
+msgstr "服务器的命令 {command} 位于 {folder}，而它的沙盒会隐藏该文件夹；请以只读方式把 {folder} 加入它的沙盒，以便在其中运行。"
+
+#: src/tools/contain.py
+msgid "Whether servers can run in a sandbox here is not known yet."
+msgstr "尚不清楚服务器能否在此处的沙盒中运行。"
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox because bubblewrap is not installed at /usr/bin/bwrap."
+msgstr "服务器无法在沙盒中运行，因为 bubblewrap 未安装在 /usr/bin/bwrap。"
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox here, because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "服务器无法在此处的沙盒中运行，因为沙盒没有启动。Tureen 的日志中有 bubblewrap 自己的消息。"
 
 #: src/widgets/agent_view.py
 msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."

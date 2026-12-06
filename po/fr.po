@@ -8503,6 +8503,38 @@ msgid "Show Log"
 msgstr "Afficher le journal"
 
 #: src/widgets/mcp_servers.py
+msgid "Outside the sandbox the server can read and change every file you can, Tureen’s data among them."
+msgstr "Hors du bac à sable, le serveur peut lire et modifier tous les fichiers que vous pouvez lire et modifier, dont les données de Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox?"
+msgstr "Exécuter sans bac à sable ?"
+
+#: src/widgets/mcp_servers.py
+msgid "Suggested for the server’s command."
+msgstr "Suggéré pour la commande du serveur."
+
+#: src/widgets/mcp_servers.py
+msgid "Folders in the Sandbox"
+msgstr "Dossiers dans le bac à sable"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox"
+msgstr "Exécuter sans bac à sable"
+
+#: src/widgets/mcp_servers.py
+msgid "Run in a Sandbox"
+msgstr "Exécuter dans un bac à sable"
+
+#: src/widgets/mcp_servers.py
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
+msgstr "Votre dossier personnel et les données de Tureen sont masqués au serveur, et il ne peut modifier que son dossier de travail et les dossiers ci-dessous qui ne sont pas en lecture seule. Le réseau et les services de cet ordinateur restent accessibles."
+
+#: src/widgets/mcp_servers.py
+msgid "Read and Write"
+msgstr "Lecture et écriture"
+
+#: src/widgets/mcp_servers.py
 #, python-brace-format
 msgid "Use {0}"
 msgstr "Utiliser {0}"
@@ -9252,6 +9284,15 @@ msgstr "Une limite de temps est un nombre de secondes supérieur à 0."
 
 #: src/mcp_servers.py
 #, python-brace-format
+msgid "A server’s sandbox has at most {count} further folders."
+msgstr "Le bac à sable d’un serveur compte au plus {count} dossiers supplémentaires."
+
+#: src/mcp_servers.py
+msgid "Only a server started over stdio can run in a sandbox."
+msgstr "Seul un serveur lancé via stdio peut s’exécuter dans un bac à sable."
+
+#: src/mcp_servers.py
+#, python-brace-format
 msgid "Another server is already named {name}."
 msgstr "Un autre serveur s’appelle déjà {name}."
 
@@ -9408,6 +9449,15 @@ msgstr "La liste d’outils du serveur {name} compte plus de {count} pages ; ell
 #, python-brace-format
 msgid "The request {method} to the server {name} was cancelled."
 msgstr "La requête {method} au serveur {name} a été annulée."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} is set to run in a sandbox, so it was not started. {reason}"
+msgstr "Le serveur {name} est réglé pour s’exécuter dans un bac à sable, il n’a donc pas été lancé. {reason}"
+
+#: src/mcp/client.py
+msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
+msgstr "Il a été lancé dans un bac à sable, qui lui masque votre dossier personnel et les données de Tureen : son journal peut dire ce qu’il n’a pas pu atteindre. Ajoutez ce dossier au bac à sable du serveur, ou exécutez-le sans bac à sable."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -10892,6 +10942,28 @@ msgstr "Le temps maximal que l’agent peut demander pour une commande. S’il e
 #: src/tools/contain.py
 msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
 msgstr "Les commandes s’exécutent dans un bac à sable : elles ne peuvent modifier que les dossiers de l’exécution et peuvent lire le reste de votre dossier personnel, y compris les clés et mots de passe qui s’y trouvent, mais pas les données de Tureen. Le réseau est coupé sauf si un dossier l’active ; là, une commande peut envoyer ce qu’elle lit."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{path} cannot be given to a server’s sandbox: it is, holds or lies inside {folder}, which the sandbox keeps from the server."
+msgstr "{path} ne peut pas être donné au bac à sable d’un serveur : il est, contient ou se trouve dans {folder}, que le bac à sable tient hors de portée du serveur."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
+msgstr "La commande {command} du serveur se trouve dans {folder}, que son bac à sable masque ; ajoutez {folder} à son bac à sable, en lecture seule, pour l’y exécuter."
+
+#: src/tools/contain.py
+msgid "Whether servers can run in a sandbox here is not known yet."
+msgstr "On ne sait pas encore si les serveurs peuvent s’exécuter ici dans un bac à sable."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox because bubblewrap is not installed at /usr/bin/bwrap."
+msgstr "Les serveurs ne peuvent pas s’exécuter dans un bac à sable car bubblewrap n’est pas installé dans /usr/bin/bwrap."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox here, because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "Les serveurs ne peuvent pas s’exécuter ici dans un bac à sable, car le bac à sable n’a pas démarré. Le journal de Tureen contient le message de bubblewrap lui-même."
 
 #: src/widgets/agent_view.py
 msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."

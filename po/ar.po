@@ -8398,6 +8398,38 @@ msgid "Show Log"
 msgstr "عرض السجل"
 
 #: src/widgets/mcp_servers.py
+msgid "Outside the sandbox the server can read and change every file you can, Tureen’s data among them."
+msgstr "خارج صندوق العزل يستطيع الخادم قراءة كل ملف تستطيع أنت قراءته وتغييره، ومنها بيانات Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox?"
+msgstr "التشغيل دون صندوق عزل؟"
+
+#: src/widgets/mcp_servers.py
+msgid "Suggested for the server’s command."
+msgstr "مقترح لأمر الخادم."
+
+#: src/widgets/mcp_servers.py
+msgid "Folders in the Sandbox"
+msgstr "المجلدات داخل صندوق العزل"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox"
+msgstr "التشغيل دون صندوق عزل"
+
+#: src/widgets/mcp_servers.py
+msgid "Run in a Sandbox"
+msgstr "التشغيل داخل صندوق عزل"
+
+#: src/widgets/mcp_servers.py
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
+msgstr "يُخفى مجلد المنزل وبيانات Tureen عن الخادم، ولا يستطيع تغيير شيء إلا مجلد عمله والمجلدات أدناه التي ليست للقراءة فقط. لا يزال بإمكانه الوصول إلى الشبكة والخدمات على هذا الحاسوب."
+
+#: src/widgets/mcp_servers.py
+msgid "Read and Write"
+msgstr "قراءة وكتابة"
+
+#: src/widgets/mcp_servers.py
 #, python-brace-format
 msgid "Use {0}"
 msgstr "استخدام {0}"
@@ -9155,6 +9187,15 @@ msgstr "حد الوقت عدد من الثواني أكبر من 0."
 
 #: src/mcp_servers.py
 #, python-brace-format
+msgid "A server’s sandbox has at most {count} further folders."
+msgstr "يضم صندوق عزل الخادم {count} مجلدات إضافية على الأكثر."
+
+#: src/mcp_servers.py
+msgid "Only a server started over stdio can run in a sandbox."
+msgstr "لا يمكن تشغيل خادم داخل صندوق عزل إلا إذا كان يُشغَّل عبر stdio."
+
+#: src/mcp_servers.py
+#, python-brace-format
 msgid "Another server is already named {name}."
 msgstr "يوجد خادم آخر اسمه {name} بالفعل."
 
@@ -9311,6 +9352,15 @@ msgstr "قائمة أدوات الخادم {name} فيها أكثر من {count}
 #, python-brace-format
 msgid "The request {method} to the server {name} was cancelled."
 msgstr "أُلغي الطلب {method} إلى الخادم {name}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} is set to run in a sandbox, so it was not started. {reason}"
+msgstr "الخادم {name} مضبوط ليعمل داخل صندوق عزل، لذا لم يُشغَّل. {reason}"
+
+#: src/mcp/client.py
+msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
+msgstr "شُغِّل داخل صندوق عزل يخفي عنه مجلد المنزل وبيانات Tureen: قد يذكر سجله ما لم يستطع الوصول إليه. أضف ذلك المجلد إلى صندوق عزل الخادم، أو شغّله دون صندوق العزل."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -10847,6 +10897,28 @@ msgstr "أطول وقت يمكن للوكيل أن يطلبه لأمر واحد.
 #: src/tools/contain.py
 msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
 msgstr "تعمل الأوامر داخل بيئة عزل: لا يمكنها تغيير سوى مجلدات التشغيل، ويمكنها قراءة بقية مجلد المنزل، بما فيه المفاتيح وكلمات المرور المحفوظة هناك، لكن لا يمكنها قراءة بيانات Tureen. الشبكة مطفأة ما لم يشغّلها مجلد؛ وهناك يمكن للأمر أن يرسل ما يقرؤه."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{path} cannot be given to a server’s sandbox: it is, holds or lies inside {folder}, which the sandbox keeps from the server."
+msgstr "لا يمكن إعطاء {path} لصندوق عزل الخادم: فهو {folder} نفسه أو يحتويه أو يقع داخله، والصندوق يُبقيه بعيدًا عن الخادم."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
+msgstr "يقع أمر الخادم {command} في {folder}، الذي يخفيه صندوق عزله؛ أضف {folder} إلى صندوق عزله للقراءة فقط لتشغيله هناك."
+
+#: src/tools/contain.py
+msgid "Whether servers can run in a sandbox here is not known yet."
+msgstr "لا يُعرف بعد ما إذا كان يمكن تشغيل الخوادم داخل صندوق عزل هنا."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox because bubblewrap is not installed at /usr/bin/bwrap."
+msgstr "لا يمكن تشغيل الخوادم داخل صندوق عزل لأن bubblewrap غير مثبت في /usr/bin/bwrap."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox here, because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "لا يمكن تشغيل الخوادم داخل صندوق عزل هنا لأن الصندوق لم يبدأ. يحتوي سجل Tureen على رسالة bubblewrap نفسها."
 
 #: src/widgets/agent_view.py
 msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."

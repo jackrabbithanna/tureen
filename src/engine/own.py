@@ -511,9 +511,15 @@ SERVER_TRANSPORTS = ('stdio', 'http')
 SERVER_TRUST = ('ask', 'ask_writes', 'never_ask')
 SERVER_SECONDS = {'type': ['number', 'null'], 'exclusiveMinimum': 0}
 SECRET_KEPT = _object({'secret': {'const': True}})
+# `contained`: whether a server over stdio runs in a sandbox (WP-188), `containedFolders` the further folders its
+# sandbox shows, each read-only unless `write`; `suggestedFolders` (a record's alone) those Tureen suggests for its
+# command and the user has not added.
+SERVER_FOLDERS = {'type': 'array', 'items': _object({'path': {'type': 'string', 'minLength': 1, 'pattern': '^/'},
+                                                     'write': FLAG})}
 SERVER_FIELDS = {'command': NULL_TEXT, 'arguments': {'type': 'array', 'items': TEXT}, 'workingFolder': NULL_TEXT,
                  'url': NULL_TEXT, 'isEnabled': FLAG, 'isRequired': FLAG, 'modelAnswers': FLAG,
-                 'trust': {'enum': list(SERVER_TRUST)}, 'startSeconds': SERVER_SECONDS, 'callSeconds': SERVER_SECONDS}
+                 'trust': {'enum': list(SERVER_TRUST)}, 'startSeconds': SERVER_SECONDS, 'callSeconds': SERVER_SECONDS,
+                 'contained': FLAG, 'containedFolders': SERVER_FOLDERS}
 SERVER_VALUES_IN = {'type': 'object', 'additionalProperties': {'oneOf': [
     TEXT, SECRET_KEPT, _object({'secret': {'type': 'string', 'minLength': 1}})]}}
 SERVER_VALUES = {'type': 'object', 'additionalProperties': {'oneOf': [TEXT, SECRET_KEPT]}}
@@ -524,7 +530,7 @@ SERVER = {'id': ID, 'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}
           'protocolProbedAt': {'oneOf': [{'type': 'null'}, TIME]}, 'addedBy': {'enum': list(ADDED_BY)},
           'addedRef': NULL_TEXT, 'addedAt': TIME, 'updatedAt': TIME,
           'state': _object({'state': {'enum': list(SERVER_STATES)}}, {'message': TEXT}),
-          'toolCounts': _object({'accepted': COUNT, 'marked': COUNT})}
+          'toolCounts': _object({'accepted': COUNT, 'marked': COUNT}), 'suggestedFolders': SERVER_FOLDERS}
 # What a window shows of a tool: its title and description, cleaned, and whether the server marks it read-only.
 SERVER_TOOL_WORDS = {'title': TEXT, 'description': TEXT, 'readOnly': FLAG}
 SERVER_GIVEN = {'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}, **SERVER_FIELDS,
@@ -541,7 +547,9 @@ DEFS.update({
                                                                             'annotations']}},
                            'acceptedDescription': TEXT}),
     'servers/list#params': _object({}),
-    'servers/list#result': _object({'servers': {'type': 'array', 'items': _ref('Server')}}),
+    # `sandbox`: whether servers over stdio can run in a sandbox here (WP-188), and why not, for a person.
+    'servers/list#result': _object({'servers': {'type': 'array', 'items': _ref('Server')}},
+                                   {'sandbox': _object({'available': FLAG}, {'why': TEXT})}),
     'servers/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
     'servers/get#result': {'oneOf': [{'type': 'null'}, _object(
         {**SERVER, 'tools': {'type': 'array', 'items': _ref('ServerTool')}})]},
@@ -930,6 +938,7 @@ class Part:
     server_store: Any
     folder_store: Any
     containment: Any
+    server_containment: Any
     change_store: Any
     artifact_store: Any
     host_store: Any

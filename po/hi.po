@@ -8400,6 +8400,38 @@ msgid "Show Log"
 msgstr "लॉग दिखाएँ"
 
 #: src/widgets/mcp_servers.py
+msgid "Outside the sandbox the server can read and change every file you can, Tureen’s data among them."
+msgstr "सैंडबॉक्स के बाहर सर्वर हर वह फ़ाइल पढ़ और बदल सकता है जिसे आप कर सकते हैं, Tureen का डेटा भी।"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox?"
+msgstr "सैंडबॉक्स के बिना चलाएँ?"
+
+#: src/widgets/mcp_servers.py
+msgid "Suggested for the server’s command."
+msgstr "सर्वर के कमांड के लिए सुझाया गया।"
+
+#: src/widgets/mcp_servers.py
+msgid "Folders in the Sandbox"
+msgstr "सैंडबॉक्स में फ़ोल्डर"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox"
+msgstr "सैंडबॉक्स के बिना चलाएँ"
+
+#: src/widgets/mcp_servers.py
+msgid "Run in a Sandbox"
+msgstr "सैंडबॉक्स में चलाएँ"
+
+#: src/widgets/mcp_servers.py
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
+msgstr "आपका होम फ़ोल्डर और Tureen का डेटा सर्वर से छिपा रहता है, और यह केवल अपने कार्य फ़ोल्डर और नीचे के उन फ़ोल्डरों को बदल सकता है जो केवल पढ़ने के लिए नहीं हैं। नेटवर्क और इस कंप्यूटर की सेवाएँ अब भी पहुँच में रहती हैं।"
+
+#: src/widgets/mcp_servers.py
+msgid "Read and Write"
+msgstr "पढ़ना और लिखना"
+
+#: src/widgets/mcp_servers.py
 #, python-brace-format
 msgid "Use {0}"
 msgstr "{0} का उपयोग करें"
@@ -9149,6 +9181,15 @@ msgstr "समय सीमा 0 से अधिक सेकंड की स�
 
 #: src/mcp_servers.py
 #, python-brace-format
+msgid "A server’s sandbox has at most {count} further folders."
+msgstr "किसी सर्वर के सैंडबॉक्स में अधिकतम {count} अतिरिक्त फ़ोल्डर हो सकते हैं।"
+
+#: src/mcp_servers.py
+msgid "Only a server started over stdio can run in a sandbox."
+msgstr "केवल stdio से शुरू किया गया सर्वर ही सैंडबॉक्स में चल सकता है।"
+
+#: src/mcp_servers.py
+#, python-brace-format
 msgid "Another server is already named {name}."
 msgstr "किसी दूसरे सर्वर का नाम पहले से {name} है।"
 
@@ -9305,6 +9346,15 @@ msgstr "सर्वर {name} की टूल सूची में {count} �
 #, python-brace-format
 msgid "The request {method} to the server {name} was cancelled."
 msgstr "सर्वर {name} को भेजा गया अनुरोध {method} रद्द कर दिया गया।"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} is set to run in a sandbox, so it was not started. {reason}"
+msgstr "सर्वर {name} को सैंडबॉक्स में चलाने के लिए सेट किया गया है, इसलिए उसे शुरू नहीं किया गया। {reason}"
+
+#: src/mcp/client.py
+msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
+msgstr "इसे एक सैंडबॉक्स में शुरू किया गया था, जो आपके होम फ़ोल्डर और Tureen के डेटा को इससे छिपाता है: इसका लॉग बता सकता है कि यह किस तक नहीं पहुँच सका। उस फ़ोल्डर को सर्वर के सैंडबॉक्स में जोड़ें, या इसे सैंडबॉक्स के बिना चलाएँ।"
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -10789,6 +10839,28 @@ msgstr "एक कमांड के लिए एजेंट जितना 
 #: src/tools/contain.py
 msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
 msgstr "कमांड एक सैंडबॉक्स में चलती हैं: वे केवल रन के फ़ोल्डर बदल सकती हैं और आपके होम फ़ोल्डर का बाकी हिस्सा, वहाँ रखी कुंजियों और पासवर्ड सहित, पढ़ सकती हैं, पर Tureen का अपना डेटा नहीं। जब तक कोई फ़ोल्डर उसे चालू न करे, नेटवर्क बंद रहता है; वहाँ कोई कमांड जो पढ़ती है उसे भेज सकती है।"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{path} cannot be given to a server’s sandbox: it is, holds or lies inside {folder}, which the sandbox keeps from the server."
+msgstr "{path} को सर्वर के सैंडबॉक्स में नहीं दिया जा सकता: यह {folder} है, उसे रखता है या उसके अंदर है, जिसे सैंडबॉक्स सर्वर से दूर रखता है।"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
+msgstr "सर्वर का कमांड {command} {folder} में है, जिसे उसका सैंडबॉक्स छिपाता है; उसे वहाँ चलाने के लिए {folder} को केवल पढ़ने के लिए उसके सैंडबॉक्स में जोड़ें।"
+
+#: src/tools/contain.py
+msgid "Whether servers can run in a sandbox here is not known yet."
+msgstr "अभी यह पता नहीं है कि यहाँ सर्वर सैंडबॉक्स में चल सकते हैं या नहीं।"
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox because bubblewrap is not installed at /usr/bin/bwrap."
+msgstr "सर्वर सैंडबॉक्स में नहीं चल सकते क्योंकि bubblewrap /usr/bin/bwrap पर इंस्टॉल नहीं है।"
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox here, because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "यहाँ सर्वर सैंडबॉक्स में नहीं चल सकते, क्योंकि सैंडबॉक्स शुरू नहीं हुआ। Tureen के लॉग में bubblewrap का अपना संदेश है।"
 
 #: src/widgets/agent_view.py
 msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."

@@ -19,6 +19,15 @@ change made anywhere, a server's start, failure or ending among them, comes back
   tool is marked and off, a changed description shown beside the one accepted; turning one on accepts it, and
   "Accept All" accepts every one marked, each switch left as it is (one switched off stays off); a tool the registry
   left out says why. A server that offers no tools says so.
+- **Its sandbox** (a saved stdio server's, natively; step 7, WP-188): "Run in a Sandbox", off to begin with, which
+  says what the sandbox hides and what it does not; turning it on asks nothing, turning it off asks first, since the
+  server can then read and change every file the person can. Where servers cannot run in a sandbox here
+  (`servers/list`'s `sandbox`), it cannot be turned on, and says why. The further folders the sandbox shows, each
+  read-only or writable, added with the folder dialog (`agent_folders.select_folder`) and removed; the folders Tureen
+  suggests for the server's command, each added only when the person says so. A contained server that failed says
+  how beside the switch, with its log and "Run Without Sandbox", which asks as turning the switch off does. Each is
+  a change to the saved server (`servers/update`), drawn as the record then says; the engine ends its connection, and
+  the next use starts it again.
 - **In the Flatpak** (CF4, `flatpak.in_flatpak`) stdio cannot be chosen and the page says why; a stdio server
   that is there all the same is listed as it is (off, or failed for that reason, since the engine starts none), and
   its switch can be turned off but not on.
@@ -41,6 +50,8 @@ from ..mcp_import import NAME_LENGTH
 from ..directory import REATTACHED
 from ..flatpak import in_flatpak, stdio_refused
 from ..notifications import plain
+from .agent_folders import ask, select_folder
+from .timeline import visible_line
 from .tool_switches import ToolSwitches
 
 STDIO, HTTP = 'stdio', 'http'
@@ -58,6 +69,16 @@ def transport_words() -> list:
 
 def flatpak_words() -> str:
     return stdio_refused()
+
+
+def access_words() -> list:
+    return [_('Read Only'), _('Read and Write')]
+
+
+def sandbox_words() -> str:
+    return _('Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder '
+             'and the folders below that are not read-only. The network, and services on this computer, can still be '
+             'reached.')
 
 
 def state_words(server: dict) -> str:
@@ -132,6 +153,7 @@ class McpServers:
         self.context, self.engine, self.directory = context, context.engine, context.directory
         self.flatpak = in_flatpak()
         self.servers: Optional[list] = None  # as `servers/list` gave them; None until read
+        self.sandbox: dict = {}  # whether servers can run in a sandbox here, as `servers/list` gave it
         self.rows: dict = {}  # id -> Adw.ActionRow
         self.switches: dict = {}  # id -> Gtk.Switch
         self.logs: dict = {}  # id -> its log button
@@ -188,6 +210,7 @@ class McpServers:
             self._say(str(error) or _('Error occurred.'))
             return
         self.servers = found['servers']
+        self.sandbox = found.get('sandbox') or {}
         self._show()
         if self.editor is not None:
             self.editor.server_listed(self.servers)
@@ -656,6 +679,7 @@ class ServerEditor:
                                                                     'such as PATH and HOME, reach the server.'))
         self.environment_group.add(self.environment.list)
         content.add(self.environment_group)
+        self._build_sandbox(content)
         self.headers = ValuesEditor(_('Add Header'), _('Headers'))
         self.headers_group = Adw.PreferencesGroup(title=_('Headers'))
         self.headers_group.add(self.headers.list)
@@ -714,6 +738,134 @@ class ServerEditor:
         notice.add(self.notice)
         content.add(notice)
 
+    def _build_sandbox(self, content: Adw.PreferencesPage) -> None:
+        self.sandbox_group = Adw.PreferencesGroup(visible=False)
+        self.sandbox = Adw.SwitchRow(title=_('Run in a Sandbox'), subtitle_lines=0)
+        self._sandbox_handler = self.sandbox.connect('notify::active', lambda *_args: self._sandbox_switched())
+        self.sandbox_failed = Adw.ActionRow(use_markup=False, subtitle_lines=0, visible=False, css_classes=['error'])
+        log = Gtk.Button(icon_name='text-x-generic-symbolic', tooltip_text=_('Show Log'), valign=Gtk.Align.CENTER,
+                         css_classes=['flat'])
+        log.connect('clicked', lambda _button: self.server is not None and self.owner.show_log(self.server))
+        self.unsandbox_button = Gtk.Button(label=_('Run Without Sandbox'), valign=Gtk.Align.CENTER)
+        self.unsandbox_button.connect('clicked', lambda _button: self._ask_unsandbox())
+        self.sandbox_failed.add_suffix(log)
+        self.sandbox_failed.add_suffix(self.unsandbox_button)
+        self.sandbox_folders = _boxed(_('Folders in the Sandbox'))
+        self.add_folder_row = Adw.ActionRow(title=_('Add Folder…'), activatable=True, use_markup=False)
+        self.add_folder_row.add_prefix(Gtk.Image(icon_name='list-add-symbolic'))
+        self.add_folder_row.connect('activated', lambda _row: select_folder(self.page, self.folder_chosen))
+        self.folder_rows: dict = {}  # path -> (row, its access drop-down, its remove button)
+        self.suggested_rows: dict = {}  # path -> (row, its Add button)
+        for widget in (self.sandbox, self.sandbox_failed):
+            self.sandbox_group.add(widget)
+        self.sandbox_group.add(self.sandbox_folders)
+        content.add(self.sandbox_group)
+
+    def _fill_sandbox(self) -> None:
+        """The saved server's sandbox, as its record says (see the module)."""
+        server = self.server
+        shown = (server is not None and server['transport'] == STDIO and not self.owner.flatpak
+                 and self.chosen_transport() == STDIO)
+        self.sandbox_group.set_visible(shown)
+        if not shown or server is None:
+            return
+        contained = bool(server.get('contained'))
+        available = bool(self.owner.sandbox.get('available'))
+        self.sandbox.handler_block(self._sandbox_handler)
+        self.sandbox.set_active(contained)
+        self.sandbox.handler_unblock(self._sandbox_handler)
+        self.sandbox.set_sensitive(contained or available)
+        why = self.owner.sandbox.get('why')
+        self.sandbox.set_subtitle(plain(why) if why and not (contained and available) else sandbox_words())
+        state = server.get('state') or {}
+        failed = contained and state.get('state') == 'failed'
+        self.sandbox_failed.set_visible(failed)
+        self.sandbox_failed.set_title(state_words(server) if failed else '')
+        _clear(self.sandbox_folders)
+        self.folder_rows, self.suggested_rows = {}, {}
+        for item in server.get('containedFolders') or ():
+            path = item['path']
+            row = Adw.ActionRow(title=visible_line(path), use_markup=False)
+            access = Gtk.DropDown.new_from_strings(access_words())
+            access.set_valign(Gtk.Align.CENTER)
+            access.set_selected(1 if item['write'] else 0)
+            access.update_property([Gtk.AccessibleProperty.LABEL], [visible_line(path)])
+            access.connect('notify::selected', lambda chosen, _spec, path=path: self._folder_access(
+                path, chosen.get_selected() == 1))
+            remove = Gtk.Button(icon_name='user-trash-symbolic', tooltip_text=_('Remove'), valign=Gtk.Align.CENTER,
+                                css_classes=['flat'])
+            remove.connect('clicked', lambda _button, path=path: self._folders_changed(
+                [kept for kept in self._folders() if kept['path'] != path]))
+            row.add_suffix(access)
+            row.add_suffix(remove)
+            self.folder_rows[path] = (row, access, remove)
+            self.sandbox_folders.append(row)
+        for item in server.get('suggestedFolders') or ():
+            path = item['path']
+            row = Adw.ActionRow(title=visible_line(path), use_markup=False, subtitle_lines=0,
+                                subtitle=_('Suggested for the server’s command.') + ' '
+                                + access_words()[1 if item['write'] else 0])
+            add = Gtk.Button(label=_('Add'), valign=Gtk.Align.CENTER)
+            add.connect('clicked', lambda _button, item=item: self._folders_changed([*self._folders(), dict(item)]))
+            row.add_suffix(add)
+            self.suggested_rows[path] = (row, add)
+            self.sandbox_folders.append(row)
+        self.sandbox_folders.append(self.add_folder_row)
+
+    def _folders(self) -> list:
+        return [dict(item) for item in (self.server or {}).get('containedFolders') or ()]
+
+    def folder_chosen(self, path: Optional[str]) -> None:
+        """A folder chosen for the sandbox: added, read-only."""
+        if path and not self.closed and path not in [item['path'] for item in self._folders()]:
+            self._folders_changed([*self._folders(), {'path': path, 'write': False}])
+
+    def _folder_access(self, path: str, write: bool) -> None:
+        folders = self._folders()
+        if any(item['path'] == path and item['write'] != write for item in folders):
+            self._folders_changed([dict(item, write=write) if item['path'] == path else item for item in folders])
+
+    def _folders_changed(self, folders: list) -> None:
+        self._sandbox_update({'containedFolders': folders})
+
+    def _sandbox_switched(self) -> None:
+        on = self.sandbox.get_active()
+        if self.server is None or on == bool(self.server.get('contained')):
+            return
+        if on:
+            self._sandbox_update({'contained': True})
+        else:
+            self._ask_unsandbox()
+
+    def _ask_unsandbox(self) -> None:
+        """Run the server without its sandbox, once the person confirms what that means."""
+        if self.server is None or self.closed:
+            return
+        self.question = ask(self.page, _('Run Without Sandbox?'),
+                            _('Outside the sandbox the server can read and change every file you can, Tureen’s data '
+                              'among them.'), 'unsandbox', _('Run Without Sandbox'),
+                            lambda: self._sandbox_update({'contained': False}), destructive=True,
+                            closed=self._unasked, cancelled=self._fill_sandbox)
+
+    def _unasked(self) -> None:
+        self.question = None
+
+    def _sandbox_update(self, changes: dict) -> None:
+        if self.server is None or self.closed:
+            return
+        self._say('')
+        self.directory.call(self.engine.update_server, self._sandbox_written, {'id': self.server['id'], **changes})
+
+    def _sandbox_written(self, found, error) -> None:
+        if self.closed:
+            return
+        if found is not None:
+            self.server = dict(found['server'])
+        if error is not None:
+            self._say(str(error) or _('Error occurred.'))
+        self._fill_sandbox()
+        self.owner.refresh()
+
     def _fill(self) -> None:
         server = self.server
         barred = self.owner.flatpak
@@ -750,6 +902,7 @@ class ServerEditor:
             widget.set_visible(not stdio)
         barred = stdio and self.owner.flatpak
         self.test_button.set_sensitive(not barred and self.test_state not in ('working', 'cancelling'))
+        self._fill_sandbox()
 
     @staticmethod
     def _seconds(row: Adw.EntryRow) -> Optional[float]:
@@ -1007,6 +1160,7 @@ class ServerEditor:
         if found is not None:
             self.server = dict(found)
             self.page.set_title(plain(found['name']))
+            self._fill_sandbox()
 
     def _servers(self, ids) -> None:
         if self.server is not None and self.server['id'] in (ids or ()):
@@ -1027,6 +1181,7 @@ class ServerEditor:
         self.server = {key: value for key, value in found.items() if key != 'tools'}  # as it is now saved
         self.tools = found['tools']
         self._show_tools()
+        self._fill_sandbox()
 
     @staticmethod
     def is_on(tool: dict) -> bool:

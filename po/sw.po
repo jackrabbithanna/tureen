@@ -8458,6 +8458,38 @@ msgid "Show Log"
 msgstr "Onyesha Kumbukumbu"
 
 #: src/widgets/mcp_servers.py
+msgid "Outside the sandbox the server can read and change every file you can, Tureen’s data among them."
+msgstr "Nje ya sandbox seva inaweza kusoma na kubadilisha kila faili unaloweza wewe, ikiwemo data ya Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox?"
+msgstr "Endesha Bila Sandbox?"
+
+#: src/widgets/mcp_servers.py
+msgid "Suggested for the server’s command."
+msgstr "Imependekezwa kwa amri ya seva."
+
+#: src/widgets/mcp_servers.py
+msgid "Folders in the Sandbox"
+msgstr "Folda Ndani ya Sandbox"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox"
+msgstr "Endesha Bila Sandbox"
+
+#: src/widgets/mcp_servers.py
+msgid "Run in a Sandbox"
+msgstr "Endesha Ndani ya Sandbox"
+
+#: src/widgets/mcp_servers.py
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
+msgstr "Folda yako ya nyumbani na data ya Tureen zimefichwa kutoka kwa seva, na inaweza kubadilisha folda yake ya kazi tu na folda zilizo hapa chini ambazo si za kusoma tu. Mtandao, na huduma za kompyuta hii, bado vinaweza kufikiwa."
+
+#: src/widgets/mcp_servers.py
+msgid "Read and Write"
+msgstr "Kusoma na Kuandika"
+
+#: src/widgets/mcp_servers.py
 #, python-brace-format
 msgid "Use {0}"
 msgstr "Tumia {0}"
@@ -9207,6 +9239,15 @@ msgstr "Kikomo cha muda ni idadi ya sekunde zaidi ya 0."
 
 #: src/mcp_servers.py
 #, python-brace-format
+msgid "A server’s sandbox has at most {count} further folders."
+msgstr "Sandbox ya seva ina folda za ziada zisizozidi {count}."
+
+#: src/mcp_servers.py
+msgid "Only a server started over stdio can run in a sandbox."
+msgstr "Ni seva inayoanzishwa kupitia stdio pekee inayoweza kuendeshwa ndani ya sandbox."
+
+#: src/mcp_servers.py
+#, python-brace-format
 msgid "Another server is already named {name}."
 msgstr "Seva nyingine tayari inaitwa {name}."
 
@@ -9363,6 +9404,15 @@ msgstr "Orodha ya zana za seva {name} ina kurasa zaidi ya {count}; haikuchukuliw
 #, python-brace-format
 msgid "The request {method} to the server {name} was cancelled."
 msgstr "Ombi {method} kwa seva {name} lilighairiwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} is set to run in a sandbox, so it was not started. {reason}"
+msgstr "Seva {name} imewekwa iendeshwe ndani ya sandbox, kwa hiyo haikuanzishwa. {reason}"
+
+#: src/mcp/client.py
+msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
+msgstr "Ilianzishwa ndani ya sandbox, inayoficha folda yako ya nyumbani na data ya Tureen kutoka kwake: kumbukumbu yake inaweza kusema ni nini haikuweza kufikia. Ongeza folda hiyo kwenye sandbox ya seva, au iendeshe bila sandbox."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -10847,6 +10897,28 @@ msgstr "Muda mrefu zaidi ambao wakala anaweza kuomba kwa amri moja. Ukiwa chini 
 #: src/tools/contain.py
 msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
 msgstr "Amri huendeshwa katika sanduku la mchanga: zinaweza kubadilisha folda za uendeshaji pekee na kusoma sehemu iliyobaki ya folda yako ya nyumbani, pamoja na funguo na nenosiri zilizohifadhiwa humo, lakini si data ya Tureen yenyewe. Mtandao umezimwa isipokuwa folda iuwashe; humo, amri inaweza kutuma inachosoma."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{path} cannot be given to a server’s sandbox: it is, holds or lies inside {folder}, which the sandbox keeps from the server."
+msgstr "{path} haiwezi kupewa sandbox ya seva: ni {folder}, inaishikilia au iko ndani yake, ambayo sandbox huiweka mbali na seva."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
+msgstr "Amri ya seva {command} iko ndani ya {folder}, ambayo sandbox yake inaificha; ongeza {folder} kwenye sandbox yake, ya kusoma tu, ili kuiendesha humo."
+
+#: src/tools/contain.py
+msgid "Whether servers can run in a sandbox here is not known yet."
+msgstr "Bado haijulikani kama seva zinaweza kuendeshwa ndani ya sandbox hapa."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox because bubblewrap is not installed at /usr/bin/bwrap."
+msgstr "Seva haziwezi kuendeshwa ndani ya sandbox kwa sababu bubblewrap haijasakinishwa kwenye /usr/bin/bwrap."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox here, because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "Seva haziwezi kuendeshwa ndani ya sandbox hapa, kwa sababu sandbox haikuanza. Kumbukumbu ya Tureen ina ujumbe wa bubblewrap wenyewe."
 
 #: src/widgets/agent_view.py
 msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."

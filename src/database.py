@@ -16,7 +16,8 @@ from .host_store import HostDatabase
 from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION, MEDIA_MIGRATION
 from .legacy_tables import (DECISION_MIGRATION, IMAGE_MIGRATION, NoticeDatabase, drop_legacy, migrate_model_conversations,
                             migrate_workspace)
-from .mcp_servers import McpServerDatabase, migrate_accepted_definitions, migrate_mcp_servers, migrate_tool_names
+from .mcp_servers import (McpServerDatabase, migrate_accepted_definitions, migrate_mcp_servers, migrate_server_sandbox,
+                          migrate_tool_names)
 from .recipe_store import RecipeDatabase, migrate_recipes
 from .rule_store import RuleDatabase, migrate_rules
 from .run_store import RunDatabase, migrate_runs
@@ -91,6 +92,8 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_folder_repositories,
     # Version 28: whether commands in each granted folder may read its files that may hold secrets.
     migrate_folder_secrets,
+    # Version 29: whether each outside MCP server started over stdio runs in a sandbox, and its sandbox's folders.
+    migrate_server_sandbox,
 ]
 
 

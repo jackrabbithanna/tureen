@@ -153,6 +153,8 @@ NOT_MIRRORED = {
     'notifier': "The daemon's: who tells a person that a run waits, with nobody attached.",
     'teller': "The daemon's: whether a person could be told by a notification now, before anything is asked.",
     'containment': "The daemon's start-up check of the commands' mode; a client reads it in `folders/list`.",
+    'server_containment': "The daemon's start-up check of whether stdio MCP servers can run in a sandbox; a client "
+                          "reads it in `servers/list`.",
     'window_reachable': "The engine's own, as an outside client's run would ask: whether a person at a window can be "
                         "asked now.",
     'held_by_questions': "The daemon's own measure of its life, as `idle` is.",

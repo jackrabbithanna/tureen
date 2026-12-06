@@ -8419,6 +8419,38 @@ msgid "Show Log"
 msgstr "Günlüğü Göster"
 
 #: src/widgets/mcp_servers.py
+msgid "Outside the sandbox the server can read and change every file you can, Tureen’s data among them."
+msgstr "Korumalı alanın dışında sunucu, Tureen’in verileri de dahil, sizin okuyup değiştirebildiğiniz her dosyayı okuyup değiştirebilir."
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox?"
+msgstr "Korumalı Alan Olmadan Çalıştırılsın mı?"
+
+#: src/widgets/mcp_servers.py
+msgid "Suggested for the server’s command."
+msgstr "Sunucunun komutu için önerildi."
+
+#: src/widgets/mcp_servers.py
+msgid "Folders in the Sandbox"
+msgstr "Korumalı Alandaki Klasörler"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox"
+msgstr "Korumalı Alan Olmadan Çalıştır"
+
+#: src/widgets/mcp_servers.py
+msgid "Run in a Sandbox"
+msgstr "Korumalı Alanda Çalıştır"
+
+#: src/widgets/mcp_servers.py
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
+msgstr "Ev klasörünüz ve Tureen’in verileri sunucudan gizlenir; sunucu yalnızca çalışma klasörünü ve aşağıdaki salt okunur olmayan klasörleri değiştirebilir. Ağa ve bu bilgisayardaki hizmetlere yine de erişilebilir."
+
+#: src/widgets/mcp_servers.py
+msgid "Read and Write"
+msgstr "Okuma ve yazma"
+
+#: src/widgets/mcp_servers.py
 #, python-brace-format
 msgid "Use {0}"
 msgstr "{0} kullan"
@@ -9168,6 +9200,15 @@ msgstr "Bir zaman sınırı 0’dan büyük bir saniye sayısıdır."
 
 #: src/mcp_servers.py
 #, python-brace-format
+msgid "A server’s sandbox has at most {count} further folders."
+msgstr "Bir sunucunun korumalı alanında en fazla {count} ek klasör olabilir."
+
+#: src/mcp_servers.py
+msgid "Only a server started over stdio can run in a sandbox."
+msgstr "Yalnızca stdio üzerinden başlatılan bir sunucu korumalı alanda çalışabilir."
+
+#: src/mcp_servers.py
+#, python-brace-format
 msgid "Another server is already named {name}."
 msgstr "Başka bir sunucunun adı zaten {name}."
 
@@ -9324,6 +9365,15 @@ msgstr "{name} sunucusunun araç listesi {count} sayfadan fazla; alınmadı."
 #, python-brace-format
 msgid "The request {method} to the server {name} was cancelled."
 msgstr "{name} sunucusuna yapılan {method} isteği iptal edildi."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} is set to run in a sandbox, so it was not started. {reason}"
+msgstr "{name} sunucusu korumalı alanda çalışacak şekilde ayarlı, bu yüzden başlatılmadı. {reason}"
+
+#: src/mcp/client.py
+msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
+msgstr "Ev klasörünüzü ve Tureen’in verilerini ondan gizleyen bir korumalı alanda başlatıldı: neye erişemediği günlüğünde yazıyor olabilir. O klasörü sunucunun korumalı alanına ekleyin ya da onu korumalı alan olmadan çalıştırın."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -10808,6 +10858,28 @@ msgstr "Ajanın bir komut için isteyebileceği en uzun süre. Bir komut için s
 #: src/tools/contain.py
 msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
 msgstr "Komutlar korumalı bir alanda çalışır: yalnızca çalıştırmanın klasörlerini değiştirebilir ve ev klasörünüzün geri kalanını, orada saklanan anahtarlar ve parolalar dahil, okuyabilirler; ancak Tureen’in kendi verilerini okuyamazlar. Bir klasör açmadıkça ağ kapalıdır; orada bir komut okuduğunu dışarı gönderebilir."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{path} cannot be given to a server’s sandbox: it is, holds or lies inside {folder}, which the sandbox keeps from the server."
+msgstr "{path} bir sunucunun korumalı alanına verilemez: korumalı alanın sunucudan uzak tuttuğu {folder} klasörünün kendisi, onu içeren ya da onun içindeki bir klasördür."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
+msgstr "Sunucunun {command} komutu, korumalı alanının gizlediği {folder} içinde; orada çalıştırmak için {folder} klasörünü korumalı alana salt okunur olarak ekleyin."
+
+#: src/tools/contain.py
+msgid "Whether servers can run in a sandbox here is not known yet."
+msgstr "Sunucuların burada korumalı alanda çalışıp çalışamayacağı henüz bilinmiyor."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox because bubblewrap is not installed at /usr/bin/bwrap."
+msgstr "bubblewrap /usr/bin/bwrap konumunda kurulu olmadığı için sunucular korumalı alanda çalışamıyor."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox here, because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "Korumalı alan başlamadığı için sunucular burada korumalı alanda çalışamıyor. Tureen günlüğünde bubblewrap’in kendi iletisi var."
 
 #: src/widgets/agent_view.py
 msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."

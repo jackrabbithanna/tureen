@@ -8495,6 +8495,38 @@ msgid "Show Log"
 msgstr "Εμφάνιση αρχείου καταγραφής"
 
 #: src/widgets/mcp_servers.py
+msgid "Outside the sandbox the server can read and change every file you can, Tureen’s data among them."
+msgstr "Εκτός sandbox ο διακομιστής μπορεί να διαβάζει και να αλλάζει κάθε αρχείο που μπορείτε κι εσείς, μαζί και τα δεδομένα του Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox?"
+msgstr "Εκτέλεση χωρίς sandbox;"
+
+#: src/widgets/mcp_servers.py
+msgid "Suggested for the server’s command."
+msgstr "Προτείνεται για την εντολή του διακομιστή."
+
+#: src/widgets/mcp_servers.py
+msgid "Folders in the Sandbox"
+msgstr "Φάκελοι στο sandbox"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox"
+msgstr "Εκτέλεση χωρίς sandbox"
+
+#: src/widgets/mcp_servers.py
+msgid "Run in a Sandbox"
+msgstr "Εκτέλεση σε sandbox"
+
+#: src/widgets/mcp_servers.py
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
+msgstr "Ο προσωπικός σας φάκελος και τα δεδομένα του Tureen κρύβονται από τον διακομιστή, και μπορεί να αλλάζει μόνο τον φάκελο εργασίας του και τους παρακάτω φακέλους που δεν είναι μόνο για ανάγνωση. Το δίκτυο και οι υπηρεσίες σε αυτόν τον υπολογιστή παραμένουν προσβάσιμα."
+
+#: src/widgets/mcp_servers.py
+msgid "Read and Write"
+msgstr "Ανάγνωση και εγγραφή"
+
+#: src/widgets/mcp_servers.py
 #, python-brace-format
 msgid "Use {0}"
 msgstr "Χρήση {0}"
@@ -9244,6 +9276,15 @@ msgstr "Ένα χρονικό όριο είναι αριθμός δευτερο�
 
 #: src/mcp_servers.py
 #, python-brace-format
+msgid "A server’s sandbox has at most {count} further folders."
+msgstr "Το sandbox ενός διακομιστή έχει το πολύ {count} επιπλέον φακέλους."
+
+#: src/mcp_servers.py
+msgid "Only a server started over stdio can run in a sandbox."
+msgstr "Μόνο ένας διακομιστής που ξεκινά μέσω stdio μπορεί να εκτελείται σε sandbox."
+
+#: src/mcp_servers.py
+#, python-brace-format
 msgid "Another server is already named {name}."
 msgstr "Άλλος διακομιστής ονομάζεται ήδη {name}."
 
@@ -9400,6 +9441,15 @@ msgstr "Η λίστα εργαλείων του διακομιστή {name} έχ
 #, python-brace-format
 msgid "The request {method} to the server {name} was cancelled."
 msgstr "Το αίτημα {method} προς τον διακομιστή {name} ακυρώθηκε."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} is set to run in a sandbox, so it was not started. {reason}"
+msgstr "Ο διακομιστής {name} έχει ρυθμιστεί να εκτελείται σε sandbox, οπότε δεν ξεκίνησε. {reason}"
+
+#: src/mcp/client.py
+msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
+msgstr "Ξεκίνησε σε sandbox, που του κρύβει τον προσωπικό σας φάκελο και τα δεδομένα του Tureen: το αρχείο καταγραφής του ίσως λέει τι δεν μπόρεσε να φτάσει. Προσθέστε αυτόν τον φάκελο στο sandbox του διακομιστή ή εκτελέστε τον χωρίς sandbox."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -10884,6 +10934,28 @@ msgstr "Ο μέγιστος χρόνος που μπορεί να ζητήσει
 #: src/tools/contain.py
 msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
 msgstr "Οι εντολές εκτελούνται σε απομονωμένο περιβάλλον: μπορούν να αλλάξουν μόνο τους φακέλους της εκτέλεσης και να διαβάσουν τον υπόλοιπο προσωπικό σας φάκελο, μαζί με τα κλειδιά και τους κωδικούς που φυλάσσονται εκεί, αλλά όχι τα δεδομένα του Tureen. Το δίκτυο είναι κλειστό εκτός αν το ανοίξει ένας φάκελος· εκεί, μια εντολή μπορεί να στείλει ό,τι διαβάζει."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{path} cannot be given to a server’s sandbox: it is, holds or lies inside {folder}, which the sandbox keeps from the server."
+msgstr "Το {path} δεν μπορεί να δοθεί στο sandbox ενός διακομιστή: είναι, περιέχει ή βρίσκεται μέσα στο {folder}, το οποίο το sandbox κρατά μακριά από τον διακομιστή."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
+msgstr "Η εντολή {command} του διακομιστή βρίσκεται στο {folder}, που το sandbox του κρύβει· προσθέστε το {folder} στο sandbox του, μόνο για ανάγνωση, για να εκτελείται εκεί."
+
+#: src/tools/contain.py
+msgid "Whether servers can run in a sandbox here is not known yet."
+msgstr "Δεν είναι ακόμη γνωστό αν οι διακομιστές μπορούν να εκτελούνται σε sandbox εδώ."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox because bubblewrap is not installed at /usr/bin/bwrap."
+msgstr "Οι διακομιστές δεν μπορούν να εκτελούνται σε sandbox επειδή το bubblewrap δεν είναι εγκατεστημένο στο /usr/bin/bwrap."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox here, because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "Οι διακομιστές δεν μπορούν να εκτελούνται σε sandbox εδώ, επειδή το sandbox δεν ξεκίνησε. Το αρχείο καταγραφής του Tureen έχει το ίδιο το μήνυμα του bubblewrap."
 
 #: src/widgets/agent_view.py
 msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."

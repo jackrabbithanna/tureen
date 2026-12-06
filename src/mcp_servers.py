@@ -7,7 +7,11 @@ agent's model may answer its questions (off), and makes the tool list's table. N
 it, so a row there before is taken as it is, with both off. Version 24 gives each tool in the list the part of the name
 it is registered under (`registered`, see below). Version 25 keeps the definition the user accepted beside its
 fingerprint (`accepted_definition`), so that what changed since can be shown; a tool accepted before has the one kept
-as its own when it is still what was accepted.
+as its own when it is still what was accepted. Version 29 gives a server started over stdio a sandbox (step 7,
+WP-188): whether it runs contained (`contained`, off) and the further folders its sandbox shows (`contained_folders`, a
+list of `{"path", "write"}`, read-only unless `write`); a server reached over HTTP has neither. Each folder is a full
+path, given once, at most `MOST_CONTAINED`; whether it exists and may be given (`tools.contain.server_folder_fault`)
+is the engine's to ask as it is given, since that reads the file system.
 
 **Registered names.** A tool is registered as `server__part` (`tools.mcp`). Its part is given when the tool is first
 kept in the list and stays with it while its row lives, so a tool listed later never takes an earlier one's name:
@@ -74,13 +78,17 @@ ENVIRONMENT_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 # What a server's row holds that a caller gives, and those of them that belong to one transport alone.
 FIELDS = ('name', 'transport', 'command', 'arguments', 'working_folder', 'environment', 'url', 'headers', 'is_enabled',
-          'is_required', 'model_answers', 'trust', 'start_seconds', 'call_seconds')
+          'is_required', 'model_answers', 'trust', 'start_seconds', 'call_seconds', 'contained', 'contained_folders')
 STDIO_ONLY = ('command', 'arguments', 'working_folder', 'environment')
 HTTP_ONLY = ('url', 'headers')
-FLAGS = ('is_enabled', 'is_required', 'model_answers')
+FLAGS = ('is_enabled', 'is_required', 'model_answers', 'contained')
 DEFAULTS: dict = {'command': None, 'arguments': [], 'working_folder': None, 'environment': {}, 'url': None, 'headers': {},
             'is_enabled': True, 'is_required': False, 'model_answers': False, 'trust': 'ask', 'start_seconds': None,
-            'call_seconds': None}
+            'call_seconds': None, 'contained': False, 'contained_folders': []}
+# What a row keeps as JSON text.
+JSON_FIELDS = ('arguments', 'environment', 'headers', 'contained_folders')
+# The most further folders a server's sandbox shows.
+MOST_CONTAINED = 16
 # A change of these makes the server another program (S21).
 PROGRAM = ('command', 'arguments', 'url')
 
@@ -130,6 +138,17 @@ ACCEPTED_DEFINITION = ('ALTER TABLE mcp_server_tool_list ADD COLUMN accepted_def
 def migrate_accepted_definitions(conn, progress=None):
     """Version 25: the definition each tool was accepted as, where what is kept is still it."""
     for statement in ACCEPTED_DEFINITION:
+        conn.execute(statement)
+
+
+# Version 29: a stdio server's sandbox (WP-188).
+SANDBOX = ('ALTER TABLE mcp_servers ADD COLUMN contained INTEGER NOT NULL DEFAULT 0',
+           "ALTER TABLE mcp_servers ADD COLUMN contained_folders TEXT NOT NULL DEFAULT '[]'")
+
+
+def migrate_server_sandbox(conn, progress=None):
+    """Version 29: whether each server runs in a sandbox, off for every one kept before, and its further folders."""
+    for statement in SANDBOX:
         conn.execute(statement)
 
 
@@ -257,7 +276,32 @@ def check(server: dict) -> dict:
         if seconds is not None and (isinstance(seconds, bool) or not isinstance(seconds, (int, float))
                                     or not 0 < seconds < float('inf')):
             raise ServerRefused(_('A time limit is a number of seconds above 0.'), field)
+    made['contained_folders'] = _contained_folders(made['contained_folders'])
+    if transport != 'stdio' and (made['contained'] or made['contained_folders']):
+        raise ServerRefused(_('Only a server started over stdio can run in a sandbox.'),
+                            'contained' if made['contained'] else 'contained_folders')
     return made
+
+
+def _contained_folders(folders) -> list:
+    """A sandbox's further folders as a row keeps them: each `{"path", "write"}`, a full path as `normpath` leaves
+    it, given once, at most `MOST_CONTAINED`."""
+    field = 'contained_folders'
+    if not isinstance(folders, list) or not all(isinstance(item, dict) and set(item) == {'path', 'write'}
+                                                 for item in folders):
+        raise ServerRefused('Each folder of a sandbox is an object with path and write.', field)
+    for item in folders:
+        path = item['path']
+        if not isinstance(path, str) or '\0' in path or not posixpath.isabs(path) or posixpath.normpath(path) != path:
+            raise ServerRefused(_('A folder is a full path, beginning with /.'), field)
+        if not isinstance(item['write'], bool):
+            raise ServerRefused('A folder’s write is true or false.', field)
+    if len({item['path'] for item in folders}) != len(folders):
+        raise ServerRefused('A sandbox names a folder twice.', field)
+    if len(folders) > MOST_CONTAINED:
+        raise ServerRefused(_('A server’s sandbox has at most {count} further folders.').format(count=MOST_CONTAINED),
+                            field)
+    return [{'path': item['path'], 'write': item['write']} for item in folders]
 
 
 def secret_names(row: dict, part: str) -> set:
@@ -267,7 +311,7 @@ def secret_names(row: dict, part: str) -> set:
 
 def _row(row) -> dict:
     found = dict(row)
-    for field in ('arguments', 'environment', 'headers'):
+    for field in JSON_FIELDS:
         found[field] = json.loads(found[field])
     for field in FLAGS:
         found[field] = bool(found[field])
@@ -290,8 +334,7 @@ def _text(value) -> str:
 
 def _columns(made: dict) -> list:
     """A checked server's `FIELDS` as the table keeps them."""
-    return [_text(made[field]) if field in ('arguments', 'environment', 'headers') else made[field]
-            for field in FIELDS]
+    return [_text(made[field]) if field in JSON_FIELDS else made[field] for field in FIELDS]
 
 
 class McpServerDatabase(Repository):

@@ -8260,6 +8260,38 @@ msgid "Show Log"
 msgstr "ログを表示"
 
 #: src/widgets/mcp_servers.py
+msgid "Outside the sandbox the server can read and change every file you can, Tureen’s data among them."
+msgstr "サンドボックスの外では、サーバーはあなたが扱えるすべてのファイルを読み書きでき、Tureen のデータも含まれます。"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox?"
+msgstr "サンドボックスなしで実行しますか？"
+
+#: src/widgets/mcp_servers.py
+msgid "Suggested for the server’s command."
+msgstr "サーバーのコマンド用に提案されています。"
+
+#: src/widgets/mcp_servers.py
+msgid "Folders in the Sandbox"
+msgstr "サンドボックス内のフォルダー"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox"
+msgstr "サンドボックスなしで実行"
+
+#: src/widgets/mcp_servers.py
+msgid "Run in a Sandbox"
+msgstr "サンドボックスで実行"
+
+#: src/widgets/mcp_servers.py
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
+msgstr "ホームフォルダーと Tureen のデータはサーバーから隠され、サーバーが変更できるのは作業フォルダーと、下に挙げた読み取り専用でないフォルダーだけです。ネットワークとこのコンピューターのサービスには引き続きアクセスできます。"
+
+#: src/widgets/mcp_servers.py
+msgid "Read and Write"
+msgstr "読み書き"
+
+#: src/widgets/mcp_servers.py
 #, python-brace-format
 msgid "Use {0}"
 msgstr "{0} を使用"
@@ -9007,6 +9039,15 @@ msgstr "制限時間は 0 より大きい秒数です。"
 
 #: src/mcp_servers.py
 #, python-brace-format
+msgid "A server’s sandbox has at most {count} further folders."
+msgstr "サーバーのサンドボックスに追加できるフォルダーは最大 {count} 個です。"
+
+#: src/mcp_servers.py
+msgid "Only a server started over stdio can run in a sandbox."
+msgstr "サンドボックスで実行できるのは stdio で起動するサーバーだけです。"
+
+#: src/mcp_servers.py
+#, python-brace-format
 msgid "Another server is already named {name}."
 msgstr "別のサーバーがすでに {name} という名前です。"
 
@@ -9163,6 +9204,15 @@ msgstr "サーバー {name} のツール一覧が {count} ページを超えて�
 #, python-brace-format
 msgid "The request {method} to the server {name} was cancelled."
 msgstr "サーバー {name} への要求 {method} は取り消されました。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} is set to run in a sandbox, so it was not started. {reason}"
+msgstr "サーバー {name} はサンドボックスで実行するよう設定されているため、起動しませんでした。{reason}"
+
+#: src/mcp/client.py
+msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
+msgstr "ホームフォルダーと Tureen のデータを隠すサンドボックスで起動されました。届かなかったものはそのログに書かれているかもしれません。そのフォルダーをサーバーのサンドボックスに追加するか、サンドボックスなしで実行してください。"
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -10634,6 +10684,28 @@ msgstr "エージェントが 1 つのコマンドに求められる最長の時
 #: src/tools/contain.py
 msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
 msgstr "コマンドはサンドボックス内で実行されます。変更できるのは実行のフォルダーだけですが、ホームフォルダーの残りの部分は、そこに保存された鍵やパスワードも含めて読み取れます。Tureen 自身のデータは読めません。フォルダーがオンにしない限りネットワークはオフで、オンのフォルダーではコマンドが読み取ったものを送信できます。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{path} cannot be given to a server’s sandbox: it is, holds or lies inside {folder}, which the sandbox keeps from the server."
+msgstr "{path} はサーバーのサンドボックスに渡せません。これは {folder} そのものか、それを含むか、その中にあり、サンドボックスはそれをサーバーから隠します。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
+msgstr "サーバーのコマンド {command} は、サンドボックスが隠す {folder} にあります。そこで実行するには、{folder} を読み取り専用でサンドボックスに追加してください。"
+
+#: src/tools/contain.py
+msgid "Whether servers can run in a sandbox here is not known yet."
+msgstr "ここでサーバーをサンドボックスで実行できるかどうかは、まだわかりません。"
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox because bubblewrap is not installed at /usr/bin/bwrap."
+msgstr "bubblewrap が /usr/bin/bwrap にインストールされていないため、サーバーをサンドボックスで実行できません。"
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox here, because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "サンドボックスが起動しなかったため、ここではサーバーをサンドボックスで実行できません。Tureen のログに bubblewrap 自身のメッセージがあります。"
 
 #: src/widgets/agent_view.py
 msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."

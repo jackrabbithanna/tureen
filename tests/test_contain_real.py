@@ -1,6 +1,7 @@
 """The real sandbox (step 7, WP-176), where it starts: commands run through the runner (`tools.runner.run`) in the
-contained form (`tools.contain.form`), each in folders the test made under a temporary folder; and the `shell` tool on it
-(WP-177), with no engine.
+contained form (`tools.contain.form`), each in folders the test made under a temporary folder; the `shell` tool on it
+(WP-177), with no engine; and the scripted MCP server (`tests/mcp_server_script.py`, the only server started)
+contained through the client's own start (`mcp.client.Connection`, WP-188), its log in the test's data folder.
 
 Skipped, with words, where bubblewrap cannot start: decided by the file `/.flatpak-info` (inside `flatpak build`
 bubblewrap cannot start, D2; the suite's runner points `flatpak.in_flatpak` at a file of its own, so the file itself is
@@ -16,6 +17,7 @@ Unix socket the test made with a random name, and a Unix socket the test made in
 are its own, inside the sandbox. A link a command makes leads to a folder the test made. Every command ends by itself within 10
 seconds, or is ended at its time limit by the runner (`reaper.end`, bubblewrap's one PID); nothing here sends a signal.
 """
+import json
 import os
 import pwd
 import shlex
@@ -33,6 +35,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.engine import reaper
+from src.mcp import client as mcp_client
 from src.settings_registry import NETWORK_PORTS
 from src.tools import ToolContext, contain, os_shell, paths, runner
 from src.tools.contain import Call
@@ -41,6 +44,7 @@ from src.tools.paths import Folders, Grant
 TEMPORARY = '/var/tmp'
 PYTHON = '/usr/bin/python3'
 SECONDS = 10.0
+SCRIPT = str(Path(__file__).resolve().parent / 'mcp_server_script.py')
 
 
 def _why_not() -> str:
@@ -699,6 +703,159 @@ class ShellToolTests(unittest.TestCase):
         self.assertEqual(found.code, 'exit')
         self.assertIn('Read-only file system', found.error)
         self.assertFalse(os.path.lexists(target))
+
+
+def _started(pid: int):
+    """When a process started (`/proc/<pid>/stat`'s 22nd field), or None for one that is gone or a zombie."""
+    try:
+        fields = Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()
+    except (OSError, IndexError):
+        return None
+    return None if fields[0] in ('Z', 'X') else fields[19]
+
+
+def _descendants(pid: int) -> dict:
+    """Every process under `pid`, by `/proc`, each with when it started."""
+    found: dict = {}
+    waiting = [pid]
+    while waiting:
+        for child in reaper.children_of(waiting.pop()):
+            if child not in found:
+                found[child] = _started(child)
+                waiting.append(child)
+    return found
+
+
+class Missing(contain.System):
+    """A system with no bubblewrap."""
+
+    def exists(self, path):
+        return False if path == contain.BWRAP else super().exists(path)
+
+
+class ServerTests(RealCase):
+    """The scripted MCP server run contained (WP-188): its pipes through bubblewrap, what it sees, and its ending.
+    Every server here ends by itself within its script's `life`, and its child within its own."""
+
+    def setUp(self):
+        super().setUp()
+        self.writable = self.folder('writable')
+        Path(self.docs, 'readme').write_text('docs\n')
+        # Tureen's own folders are the stand-in home folder's and the data folder, the test's.
+        self.environ = {'PATH': '/usr/bin:/bin', 'HOME': self.home}
+
+    def server(self, script: dict, **row) -> dict:
+        made = {'id': 'scripted', 'name': 'scripted', 'transport': 'stdio', 'command': PYTHON,
+                'arguments': [SCRIPT, json.dumps(dict({'life': 15}, **script))], 'working_folder': self.work,
+                'environment': {}, 'contained': True,
+                'contained_folders': [{'path': self.docs, 'write': False}, {'path': self.writable, 'write': True}]}
+        made.update(row)
+        return made
+
+    def connect(self, server: dict, sandbox=lambda: contain.Check(contain.CONTAINED)) -> mcp_client.Connection:
+        connection = mcp_client.Connection(server, self.data, environ=self.environ, start_seconds=SECONDS,
+                                           ending=(3.0, 2.0), kill_seconds=2.0, sandbox=sandbox)
+        self.addCleanup(connection.close)
+        return connection
+
+    def logged(self, least: int, seconds: float = 5.0) -> list:
+        """The `TRY` lines of the server's log, once there are `least`."""
+        path = mcp_client.log_path(self.data, 'scripted')
+        deadline = time.monotonic() + seconds
+        while True:
+            text = Path(path).read_text() if os.path.exists(path) else ''
+            lines = [line.split() for line in text.splitlines() if line.startswith('TRY ')]
+            if len(lines) >= least or time.monotonic() > deadline:
+                return lines
+            time.sleep(0.05)
+
+    def test_it_answers_initialize_its_list_and_a_call_through_the_sandbox(self):
+        tools = [{'name': 'echo', 'description': 'Says hello.', 'inputSchema': {'type': 'object'}}]
+        calls = {'echo': {'result': {'content': [{'type': 'text', 'text': 'hello from inside'}]}}}
+        connection = self.connect(self.server({'tools': tools, 'calls': calls})).start()
+        self.assertEqual(connection.revision, '2025-11-25')
+        self.assertEqual(list(connection.tools()), ['echo'])
+        found = connection.call('tools/call', {'name': 'echo', 'arguments': {}}, 5.0)
+        self.assertEqual(found['content'][0]['text'], 'hello from inside')
+        ended = connection.close()
+        self.assertEqual(ended.stage, reaper.INPUT)
+        self.assertIn(f'process {connection.pid} started, contained', Path(mcp_client.log_path(self.data,
+                                                                                               'scripted')).read_text())
+
+    def test_it_sees_its_folders_as_given_and_neither_the_home_folder_nor_tureens(self):
+        made, written, refused = (os.path.join(self.work, 'made'), os.path.join(self.writable, 'made'),
+                                  os.path.join(self.docs, 'made'))
+        reads = [os.path.join(self.home, 'marker'), os.path.join(self.data, 'marker'), os.path.join(self.docs, 'readme')]
+        script = {'tries': {'read': reads, 'write': [made, written, refused, os.path.join(self.home, 'made')]}}
+        connection = self.connect(self.server(script)).start()
+        found = {(kind, path): result for _try, kind, path, result in self.logged(7)}
+        connection.close()
+        self.assertEqual(found, {
+            ('read', reads[0]): 'FileNotFoundError', ('read', reads[1]): 'FileNotFoundError', ('read', reads[2]): 'ok',
+            ('write', made): 'ok', ('write', written): 'ok', ('write', refused): 'OSError',
+            ('write', os.path.join(self.home, 'made')): 'ok'})
+        self.assertEqual((Path(made).read_text(), Path(written).read_text()), ('made\n', 'made\n'))
+        # What it wrote in the hidden home folder went to the sandbox's own, empty one, and is gone with it.
+        self.assertFalse(os.path.lexists(refused) or os.path.lexists(os.path.join(self.home, 'made')))
+        self.assertEqual(sorted(os.listdir(self.home)), ['marker'])
+
+    def test_a_child_it_starts_is_ended_with_it(self):
+        """The done-when: one ending, to bubblewrap's PID, takes the server's own child; the child would write its
+        `ended` marker after 3 seconds, and never does, and no process under bubblewrap is left."""
+        pid_file, ended_file = os.path.join(self.work, 'child.pid'), os.path.join(self.work, 'child.ended')
+        connection = self.connect(self.server({'child': {'life': 3, 'pid': pid_file, 'ended': ended_file}})).start()
+        deadline = time.monotonic() + 5
+        while not os.path.exists(pid_file) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertTrue(os.path.exists(pid_file))
+        inside = _descendants(connection.pid)
+        self.assertGreaterEqual(len(inside), 3, inside)  # bubblewrap's own, the server and its child at least
+        ended = connection.close()
+        self.assertEqual(connection.left, [])
+        self.assertIsNotNone(ended.code)
+        time.sleep(4.0)  # past the child's 3 seconds
+        self.assertFalse(os.path.exists(ended_file))
+        self.assertEqual([pid for pid, started in inside.items() if started is not None and _started(pid) == started],
+                         [])
+
+    def test_a_command_the_sandbox_would_hide_is_refused_before_it_starts(self):
+        folder = self.folder('home', 'bin')
+        program = Path(folder, 'scripted')
+        program.write_text(f'#!/bin/sh\nexec {PYTHON} {shlex.quote(SCRIPT)} "$@"\n')
+        program.chmod(0o755)
+        alone = [json.dumps({'life': 15})]  # the program runs the script itself
+        connection = self.connect(self.server({}, command=str(program), arguments=alone))
+        with self.assertRaises(mcp_client.StartFailed) as refused:
+            connection.start()
+        self.assertIsNone(connection.child)
+        self.assertIn(f'lies in {folder}, which its sandbox hides; add {folder} to its sandbox', str(refused.exception))
+        # The control: with that folder in its sandbox, read-only, it starts and answers.
+        shown = self.server({}, command=str(program), arguments=alone,
+                            contained_folders=[{'path': folder, 'write': False}])
+        connection = self.connect(shown).start()
+        self.assertTrue(connection.alive)
+        connection.close()
+
+    def test_where_bubblewrap_cannot_start_a_contained_server_does_not_start(self):
+        marker = os.path.join(self.work, 'ran')
+        server = self.server({'tries': {'write': [marker]}})
+        for sandbox, words in ((lambda: contain.check(self.work, self.home, Missing()), 'bubblewrap is not installed'),
+                               (lambda: None, 'is not known yet')):
+            with self.subTest(words=words):
+                connection = self.connect(server, sandbox)
+                with self.assertRaises(mcp_client.StartFailed) as refused:
+                    connection.start()
+                self.assertIsNone(connection.child)
+                self.assertIn('is set to run in a sandbox, so it was not started', str(refused.exception))
+                self.assertIn(words, str(refused.exception))
+                self.assertFalse(os.path.lexists(marker))
+
+    def test_a_server_that_fails_in_the_sandbox_says_it_was_started_there(self):
+        connection = self.connect(self.server({'exit': 3}))
+        with self.assertRaises(mcp_client.StartFailed) as failed:
+            connection.start()
+        self.assertIn('ended before it finished starting (exit status 3)', str(failed.exception))
+        self.assertIn('It was started in a sandbox', str(failed.exception))
 
 
 if __name__ == '__main__':

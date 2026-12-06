@@ -16,6 +16,7 @@ import base64
 import json
 import os
 import sys
+import tempfile
 import time
 import unittest
 from unittest.mock import patch
@@ -741,6 +742,55 @@ class ServerCallsTests(OutsideCase):
         self.assertIn('ended before it finished starting', found['message'])
         self.engine.update_server({'id': server_id, 'isEnabled': False})
         self.assertEqual(state(), {'state': 'off'})
+
+    def test_changing_the_sandbox_ends_the_connection_and_keeps_what_the_server_earned(self):
+        """WP-188: the folders and the switch change how the server runs, not what it is: the running connection is
+        ended, and its accepted tools, rules and tool list stay (`reset` false)."""
+        server_id, _record = self.add(accept=['echo'])
+        store = self.db.servers
+        self.db.rules.add('mcp_tool', tool='echo', server_id=server_id)
+        counts = self.engine.get_server({'id': server_id})['toolCounts']
+        self.assertEqual(counts['accepted'], 1)
+        shown = tempfile.mkdtemp(prefix='tureen-sandbox-')  # outside Tureen's data folder, which may not be shown
+        self.addCleanup(os.rmdir, shown)
+
+        def rules() -> int:
+            with self.db._get_conn() as conn:
+                return conn.execute('SELECT count(*) FROM approval_rules WHERE server_id=?', (server_id,)).fetchone()[0]
+        for change in ({'containedFolders': [{'path': shown, 'write': False}]}, {'contained': True},
+                       {'contained': False, 'containedFolders': []}):
+            with self.subTest(change=change):
+                running = None
+                if not store.get(server_id)['contained']:
+                    self.outside.tools(store.get(server_id), WAIT)
+                    running = self.holder.started(server_id)
+                    self.assertIsNotNone(running)
+                changed = self.engine.update_server(dict(change, id=server_id))
+                self.assertFalse(changed['reset'])
+                if running is not None:
+                    until(lambda running=running: gone(running.pid), WAIT, 'The connection was not ended')
+                self.assertIsNone(self.holder.started(server_id))
+                self.assertEqual(self.engine.get_server({'id': server_id})['toolCounts'], counts)
+                self.assertIn('scripted__echo', self.names())
+                self.assertEqual(rules(), 1)
+        self.assertEqual(changed['server']['containedFolders'], [])
+        self.assertFalse(changed['server']['contained'])
+
+    def test_a_contained_server_where_the_sandbox_is_not_known_is_not_started_and_says_why(self):
+        server_id, _record = self.add(accept=['echo'])
+        self.outside.end(server_id)
+        self.engine.update_server({'id': server_id, 'contained': True})
+        with self.assertRaises(client.StartFailed) as failed:
+            self.outside.tools(self.db.servers.get(server_id), WAIT)
+        self.assertIn('is set to run in a sandbox, so it was not started', str(failed.exception))
+        found = self.engine.get_server({'id': server_id})['state']
+        self.assertEqual(found['state'], 'failed')
+        self.assertIn('is set to run in a sandbox', found['message'])
+        self.assertIsNone(self.holder.made[-1].child)  # nothing was started
+        # A test of the server as it is kept is run contained too, and so is not started either.
+        job = self.job({'id': server_id, **self.fields()})
+        self.assertEqual(job['state'], 'failed')
+        self.assertIn('is set to run in a sandbox', job['error'])
 
     def test_a_tool_s_own_switch_and_trust_level_and_a_changed_one_shown_with_what_changed(self):
         server_id, _record = self.add(accept=['echo', 'picture'])

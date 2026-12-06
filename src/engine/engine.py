@@ -1119,6 +1119,9 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         # set as it starts and again when `agent.contain` changes; `folders/list` gives it. None for an engine with no
         # daemon around it, where nothing decided it.
         self.containment: Any = None
+        # Whether a stdio MCP server may run in a sandbox (WP-188): the same start-up check, made for servers alone
+        # where `agent.contain` is off, since that setting is the agent's commands'. None until it is made.
+        self.server_containment: Any = None
         self._ids = itertools.count(1)
         self._queue: queue.Queue = queue.Queue()
         self._workers: list = []
