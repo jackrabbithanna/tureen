@@ -322,8 +322,10 @@ class WalkTests(Tree):
         with self.assertRaises(contain.Refused) as raised:
             contain.scan(self.folders(), entries=100)
         self.assertEqual(raised.exception.reason, contain.TOO_LARGE)
-        self.assertIn('too large to check', raised.exception.sentence)
-        self.assertIn('went past 100 entries', str(raised.exception))
+        self.assertIn('too large to check for files linked to files outside it and for files that may hold secrets',
+                      raised.exception.sentence)
+        self.assertIn('went past 100 entries, and a command is not run with such files uncovered',
+                      str(raised.exception))
         with self.assertRaises(contain.Refused) as raised:
             contain.scan(self.folders(), seconds=-1)
         self.assertEqual(raised.exception.reason, contain.TOO_LARGE)
@@ -568,6 +570,206 @@ class SocketTests(Tree):
         self.assertEqual(len(contain.scan(self.folders(), budget=4).links), 1)
 
 
+class SecretTests(Tree):
+    """WP-191: the files that may hold secrets (`tools.os.secret`, the user's patterns beside Tureen's) found by the
+    same walk and covered: `/dev/null` over each file, an empty read-only tmpfs over a folder everything under which
+    matches, both after every other bind; a hard link's other name and a link's target too; each granted folder's
+    switch deciding for the files the deepest grant holds; past the walk's bound and past `MOST_COVERS`, refused. Every
+    file is one the test wrote, with made-up content."""
+
+    def tree(self):
+        """A `.env`, a key file, one in a sub-folder, a matching folder, a link named so, a link to one, a hard-linked
+        pair, and an ordinary file beside them."""
+        self.env = self.file('work', '.env', text='MADE_UP=1\n')
+        self.key = self.file('work', 'server.key')
+        self.deep = self.file('work', 'config', 'deploy', 'id_ed25519')
+        self.ssh = self.folder('work', '.ssh')
+        self.file('work', '.ssh', 'known_hosts')
+        self.file('work', '.ssh', 'keys', 'id_rsa')
+        self.target = self.file('work', 'settings.txt')
+        os.symlink('settings.txt', os.path.join(self.work, 'link.env'))
+        os.symlink('.env', os.path.join(self.work, 'env-link'))
+        self.pem = self.file('work', 'cert.pem')
+        self.copy = self.linked('work', 'notes', 'cert-copy.txt', to=self.pem)
+        self.plain = self.file('work', 'plain.txt')
+
+    def covers(self, args):
+        """(files covered by /dev/null, folders covered by a read-only tmpfs) in `args`, in order."""
+        files = [args[at + 2] for at, arg in enumerate(args) if arg == '--ro-bind' and args[at + 1] == '/dev/null']
+        folders = [args[at + 1] for at, arg in enumerate(args) if arg == '--tmpfs'
+                   and args[at + 2:at + 4] == ['--remount-ro', args[at + 1]]]
+        return files, folders
+
+    def test_each_kind_is_covered_after_the_folder_s_bind_and_an_ordinary_file_is_not(self):
+        self.tree()
+        found = contain.scan(self.folders())
+        self.assertEqual(found.guarded, tuple(sorted([self.env, self.key, self.deep, self.pem, self.copy,
+                                                      self.target])))
+        self.assertEqual(found.guarded_folders, (self.ssh,))
+        self.assertEqual(found.covered, 7)
+        args = contain.arguments(call(Grant(self.work, 'trusted'), working=self.work), found, Facts(snap=False))
+        print('\nWP-191 arguments:', args)
+        files, folders = self.covers(args)
+        self.assertEqual((files, folders), (list(found.guarded), [self.ssh]))
+        bound = args.index('--bind')
+        self.assertTrue(all(args.index(path) > bound for path in (*files, *folders)))
+        self.assertNotIn(self.plain, args)
+        self.assertNotIn(os.path.join(self.work, 'link.env'), args)  # its target, never the link
+        self.assertNotIn(os.path.join(self.ssh, 'known_hosts'), args)  # under the folder covered whole
+        self.assertLess(args.index(files[-1]), args.index(self.ssh))
+        self.assertEqual(args[-len(END):-2], END[:-2])
+
+    def test_after_git_merged_folders_and_sockets(self):
+        self.folder('work', '.git')
+        self.linked('work', 'vendor', 'lib.js')
+        self.file('work', 'mine.js')
+        self.file('work', 'vendor', 'mine.js')
+        env = self.file('work', 'vendor', '.env')
+        found = contain.scan(self.folders())
+        args = contain.arguments(call(Grant(self.work, 'trusted'), working=self.work), found, Facts(snap=False))
+        self.assertLess(args.index(os.path.join(self.work, '.git')), args.index(env))
+        self.assertLess(args.index(found.links[0]), args.index(env))
+
+    def test_the_user_s_patterns_count_too(self):
+        made = self.file('work', 'private', 'notes.txt')
+        self.assertEqual(contain.scan(self.folders()).guarded, ())
+        self.assertEqual(contain.scan(self.folders(), guarded=['private/*']).guarded_folders,
+                         (os.path.dirname(made),))
+        self.assertEqual(contain.scan(self.folders(), guarded=['*.txt']).guarded, (made,))
+
+    def test_the_folder_s_switch_on_covers_nothing(self):
+        self.tree()
+        found = contain.scan(self.folders(Grant(self.work, 'trusted', show_secrets=True)))
+        self.assertEqual((found.guarded, found.guarded_folders, found.covered), ((), (), 0))
+
+    def test_two_folders_with_different_switches_and_the_deepest_grant_decides(self):
+        docs = self.folder('docs')
+        mine = self.file('work', '.env')
+        theirs = self.file('docs', '.env')
+        inner = self.folder('work', 'shown')
+        inside = self.file('work', 'shown', 'id_rsa')
+        ssh_shown = self.folder('work', 'shown', '.ssh')
+        self.file('work', 'shown', '.ssh', 'config')
+        folders = Folders(self.work, (Grant(self.work, 'trusted'), Grant(docs, 'read_only', show_secrets=True),
+                                      Grant(inner, 'trusted', show_secrets=True)))
+        found = contain.scan(folders)
+        self.assertEqual((found.guarded, found.guarded_folders), ((mine,), ()))
+        self.assertNotIn(ssh_shown, found.guarded_folders)
+        self.assertNotIn(inside, found.guarded)
+        # Turned the other way, a read-only folder's files are covered too.
+        folders = Folders(self.work, (Grant(self.work, 'trusted', show_secrets=True), Grant(docs, 'read_only')))
+        self.assertEqual(contain.scan(folders).guarded, (theirs,))
+
+    def test_a_folder_covered_whole_that_holds_a_granted_folder_is_covered_file_by_file(self):
+        ssh = self.folder('work', '.ssh')
+        key = self.file('work', '.ssh', 'id_rsa')
+        nested = self.folder('work', '.ssh', 'granted')
+        self.file('work', '.ssh', 'granted', 'shown')
+        folders = Folders(self.work, (Grant(self.work, 'trusted'), Grant(nested, 'trusted', show_secrets=True)))
+        found = contain.scan(folders)
+        self.assertEqual((found.guarded, found.guarded_folders), ((key,), ()))
+        self.assertNotIn(ssh, found.guarded_folders)
+
+    def test_a_working_folder_that_itself_matches_is_covered_file_by_file_never_whole(self):
+        inside = self.folder('work', '.gnupg')
+        made = self.file('work', '.gnupg', 'pubring.kbx')
+        sub = self.folder('work', '.gnupg', 'private-keys-v1.d')
+        found = contain.scan(Folders(inside, (Grant(inside, 'trusted'),)))
+        self.assertEqual((found.guarded, found.guarded_folders), ((made,), (sub,)))
+
+    def test_a_hard_link_s_other_names_in_the_run_s_folders_are_covered(self):
+        docs = self.folder('docs')
+        key = self.file('work', 'deploy.key')
+        same = self.linked('work', 'readme-copy.txt', to=key)
+        there = self.linked('docs', 'also.txt', to=key)
+        under = self.file('work', '.ssh', 'id_rsa')
+        beside = self.linked('work', 'harmless.txt', to=under)
+        folders = Folders(self.work, (Grant(self.work, 'trusted'), Grant(docs, 'read_only', show_secrets=True)))
+        found = contain.scan(folders)
+        self.assertEqual(found.guarded, tuple(sorted([key, same, there, beside])))
+        self.assertEqual(found.guarded_folders, (os.path.join(self.work, '.ssh'),))
+
+    def test_a_link_s_target_is_covered_only_inside_the_run_s_folders_that_cover_it(self):
+        outside = self.file('elsewhere', 'prod.env')
+        shown = self.folder('shown')
+        theirs = self.file('shown', 'value.txt')
+        os.symlink(outside, os.path.join(self.work, 'out.env'))
+        os.symlink(theirs, os.path.join(self.work, 'shown.env'))
+        os.symlink(os.path.join(self.root, 'missing'), os.path.join(self.work, 'gone.env'))
+        os.symlink('.', os.path.join(self.work, 'self.env'))
+        keys = self.folder('work', 'keys')
+        os.symlink('keys', os.path.join(self.work, '.ssh'))
+        folders = Folders(self.work, (Grant(self.work, 'trusted'), Grant(shown, 'ask', show_secrets=True)))
+        found = contain.scan(folders)
+        self.assertEqual((found.guarded, found.guarded_folders), ((), (keys,)))
+
+    def test_past_the_walk_s_bound_the_command_is_refused_in_words(self):
+        for name in range(300):
+            self.file('work', f'f{name}.env')
+        self.assertEqual(len(contain.scan(self.folders()).guarded), 300)
+        with self.assertRaises(contain.Refused) as raised:
+            contain.scan(self.folders(), entries=100)
+        self.assertEqual(raised.exception.reason, contain.TOO_LARGE)
+        self.assertIn('files that may hold secrets went past 100 entries', str(raised.exception))
+        self.assertIn('not run with such files uncovered', str(raised.exception))
+        self.assertIn('and for files that may hold secrets', raised.exception.sentence)
+        # Showing them changes nothing: the walk is the same, for links, .git and sockets.
+        with self.assertRaises(contain.Refused) as raised:
+            contain.scan(self.folders(Grant(self.work, 'trusted', show_secrets=True)), entries=100)
+        self.assertEqual(raised.exception.reason, contain.TOO_LARGE)
+
+    def test_past_the_most_covers_the_command_is_refused_in_words(self):
+        for name in range(4):
+            self.file('work', f'f{name}.key')
+        self.assertEqual(contain.MOST_COVERS, 2000)
+        self.assertEqual(contain.scan(self.folders(), most=4).covered, 4)
+        with self.assertRaises(contain.Refused) as raised:
+            contain.scan(self.folders(), most=3)
+        self.assertEqual(raised.exception.reason, contain.TOO_GUARDED)
+        self.assertIn(f'Commands cannot run with {self.work} among their folders: they hold 4 files',
+                      str(raised.exception))
+        self.assertIn('Turn on Let Commands Read Secret Files for this folder', raised.exception.sentence)
+        self.assertEqual(contain.scan(self.folders(Grant(self.work, 'trusted', show_secrets=True)), most=3).covered, 0)
+
+    def test_a_cover_turned_link_since_the_walk_is_refused(self):
+        env = self.file('work', '.env')
+        found = contain.scan(self.folders())
+        os.remove(env)
+        os.symlink(self.file('elsewhere', 'x'), env)
+        call_ = contain.Call(self.folders(), self.root)
+        with mock.patch.object(contain, 'scan', return_value=found), self.assertRaises(contain.Refused) as raised:
+            contain.form(call_, Facts(snap=False))
+        self.assertEqual(raised.exception.reason, contain.CHANGED)
+        self.assertIn(env, str(raised.exception))
+
+    def test_the_form_tells_what_it_covered(self):
+        self.tree()
+        made, found = contain.prepared(contain.Call(self.folders(), self.root), Facts(snap=False))
+        self.assertEqual(found.covered, 7)
+        self.assertEqual(self.covers(list(made.front))[0], list(found.guarded))
+        self.assertEqual(made.where, contain.NO_NETWORK)
+        made, found = contain.prepared(contain.Call(self.folders(Grant(self.work, 'trusted', show_secrets=True)),
+                                                    self.root), Facts(snap=False))
+        self.assertEqual(found.covered, 0)
+        self.assertNotIn('/dev/null', made.front)
+
+
+class GuardedTests(unittest.TestCase):
+    """The patterns made ready for a walk (`tools.os.Guarded`) are `secret`'s one definition."""
+
+    def test_a_folder_everything_under_which_matches(self):
+        from src.tools.os import Guarded, secret
+        guard = Guarded(('private/*',))
+        for path, whole in (('/w/.ssh', True), ('/w/.ssh/sub', True), ('/w/.gnupg', True), ('/w/private', True),
+                            ('/w/.aws', False), ('/w/.env', False), ('/w', False), ('/.ssh/x/y', True)):
+            with self.subTest(path=path):
+                self.assertEqual(guard.folder(path), whole)
+                self.assertEqual(secret(path + '/anything', ('private/*',)), whole or secret(path + '/anything'))
+        self.assertTrue(guard.name('/w/.aws/credentials'))
+        self.assertFalse(guard.name('/w/credentials.txt'))
+        self.assertTrue(guard.name('/w/Server.KEY'))
+
+
 class BindBackTests(Tree):
     def test_a_toolchain_is_suggested_by_its_marker_and_its_folder_and_never_once_confirmed(self):
         home = self.folder('home')
@@ -642,7 +844,8 @@ class CheckTests(unittest.TestCase):
         found = self.check(facts)
         self.assertEqual((found.mode, found.cause), (contain.ASK_BY_RULE, contain.MISSING))
         self.assertIn('bubblewrap is not installed at /usr/bin/bwrap', found.sentence)
-        self.assertTrue(found.sentence.endswith('Until then, each command asks before it runs, by your rules.'))
+        self.assertTrue(found.sentence.endswith('Until then, each command asks before it runs, by your rules. '
+                                                + contain.readable()))
         self.assertEqual(facts.started, [])
 
     def test_user_namespaces_turned_off_by_either_sysctl(self):
@@ -722,6 +925,7 @@ class DecideTests(CheckTests):
         self.assertEqual((found.mode, found.cause, found.landlock), (contain.ASK_BY_RULE, contain.SWITCHED_OFF, 8))
         self.assertIn('containing them is switched off', found.sentence)
         self.assertIn('asks before it runs', found.sentence)
+        self.assertTrue(found.sentence.endswith(contain.readable()))
         self.assertEqual(facts.started, [])
 
     def test_in_the_flatpak_the_setting_off_is_still_no_shell(self):

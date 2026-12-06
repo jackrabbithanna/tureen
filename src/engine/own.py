@@ -583,8 +583,10 @@ FOLDER_TRUST = ('read_only', 'ask', 'trusted')
 FOLDER_PATH = {'type': 'string', 'minLength': 1, 'pattern': '^/'}
 FOLDER_BINDS = {'type': 'array', 'items': FOLDER_PATH, 'uniqueItems': True}
 FOLDER_GIVEN = {'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
-                'environment': SERVER_VALUES_IN, 'binds': FOLDER_BINDS}
-# `repositories`: the `.git` entries the folder held when it was last looked through, None where none is recorded;
+                'environment': SERVER_VALUES_IN, 'binds': FOLDER_BINDS, 'showSecrets': FLAG}
+# `showSecrets`: whether contained commands in the folder may read its files that may hold secrets, which are
+# otherwise covered (WP-191). `repositories`: the `.git` entries the folder held when it was last looked through, None
+# where none is recorded;
 # `gitHeld`: what a check after a command found in it (WP-178). `folders/update` with `repositories: "rescan"` has it
 # looked through again, which the git tool waits for. `suggestedBinds`: the bind-backs Tureen suggests for the folder
 # and the user has not confirmed; `holdsOwn`: whether it holds one of Tureen's own folders; `networkSentence`: what a
@@ -598,7 +600,8 @@ FOLDER_REMOTES = {'type': 'array', 'items': _object({'repository': FOLDER_PATH,
                                                     {'now': {'type': 'array', 'items': FOLDER_REMOTE}})}
 DEFS.update({
     'Folder': _object({'id': ID, 'path': FOLDER_PATH, 'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
-                       'environment': SERVER_VALUES, 'binds': FOLDER_BINDS, 'addedBy': {'enum': list(ADDED_BY)},
+                       'environment': SERVER_VALUES, 'binds': FOLDER_BINDS, 'showSecrets': FLAG,
+                       'addedBy': {'enum': list(ADDED_BY)},
                        'addedRef': NULL_TEXT, 'addedAt': TIME,
                        'repositories': {'type': ['array', 'null'], 'items': FOLDER_PATH},
                        'gitHeld': {'type': 'array', 'items': TEXT}, 'suggestedBinds': FOLDER_BINDS,

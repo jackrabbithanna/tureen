@@ -2160,6 +2160,13 @@ msgid "It would run in a sandbox with no network."
 msgstr "Ağı olmayan bir korumalı alanda çalışırdı."
 
 #: src/tools/os_shell.py
+#, python-brace-format
+msgid "{count} file in its folders that may hold secrets is hidden from it."
+msgid_plural "{count} files in its folders that may hold secrets are hidden from it."
+msgstr[0] "Klasörlerindeki sır içerebilecek {count} dosya ondan gizlendi."
+msgstr[1] "Klasörlerindeki sır içerebilecek {count} dosya ondan gizlendi."
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "Ağı açık bir korumalı alanda çalışırdı."
 
@@ -8127,6 +8134,10 @@ msgid "Until then, each command asks before it runs, by your rules."
 msgstr "O zamana kadar her komut, kurallarınıza göre, çalışmadan önce sorar."
 
 #: src/tools/contain.py
+msgid "Such a command can read every file you can, files that may hold secrets among them."
+msgstr "Böyle bir komut, sır içerebilecek dosyalar da dahil, sizin okuyabildiğiniz her dosyayı okuyabilir."
+
+#: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "Ağ açıkken bu klasördeki komutlar bu bilgisayardaki ve yerel ağdaki hizmetlere de ulaşabilir; bunların arasında bir model sunucusu da vardır."
 
@@ -8177,8 +8188,13 @@ msgstr "{path} geri bağlanamaz: Tureen’in kendi verileri ya da ayarlarıyla a
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
-msgstr "Komutlar {path} içinde çalışamaz: dışarıdaki dosyalara bağlı dosyalar için denetlenemeyecek kadar büyük. Daha küçük bir klasör verin."
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it and for files that may hold secrets. Grant a smaller folder, or work in a smaller one."
+msgstr "Komutlar {path} içinde çalışamaz: dışarıdaki dosyalara bağlı dosyalar ve sır içerebilecek dosyalar için denetlenemeyecek kadar büyük. Daha küçük bir klasör verin ya da daha küçük bir klasörde çalışın."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds more files that may hold secrets than the sandbox can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller folder."
+msgstr "Komutlar {path} içinde çalışamaz: korumalı alanın gizleyebileceğinden daha fazla sır içerebilecek dosya barındırıyor. Bu klasör için “Komutların Gizli Dosyaları Okumasına İzin Ver” seçeneğini açın ya da daha küçük bir klasör verin."
 
 #: src/tools/contain.py
 #, python-brace-format
@@ -10599,6 +10615,34 @@ msgstr "İçindeki Tureen’in kendi verileri ve ayarları ajandan gizli kalır.
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
 msgstr "Kapalı: bu klasördeki komutlar ağa ulaşamaz."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files"
+msgstr "Komutların Gizli Dosyaları Okumasına İzin Ver"
+
+#: src/widgets/agent_folders.py
+msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
+msgstr "Açık: bu klasördeki komutlar .env ve anahtar dosyaları gibi sır içerebilecek dosyaları okuyabilir."
+
+#: src/widgets/agent_folders.py
+msgid "Off: files that may hold secrets, such as .env and key files, are hidden from commands in this folder. The file tools ask before reading them."
+msgstr "Kapalı: .env ve anahtar dosyaları gibi sır içerebilecek dosyalar bu klasördeki komutlardan gizlenir. Dosya araçları onları okumadan önce sorar."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files?"
+msgstr "Komutların Gizli Dosyaları Okumasına İzin Verilsin mi?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in this folder will then read files that may hold secrets, such as .env and key files, and what they print goes to the model."
+msgstr "Bu klasördeki komutlar o zaman .env ve anahtar dosyaları gibi sır içerebilecek dosyaları okur ve yazdırdıkları modele gider."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, they can also send them out."
+msgstr "Ağ açıkken bunları dışarı da gönderebilirler."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read"
+msgstr "Okumaya İzin Ver"
 
 #: src/widgets/agent_folders.py
 msgid "Secret: kept in the keyring"

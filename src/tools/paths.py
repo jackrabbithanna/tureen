@@ -53,12 +53,14 @@ class PathChanged(OSError):
 class Grant:
     """A folder a run may reach, resolved: its trust level (`TRUST`), the id of the granted folder it comes from
     (`agent_folders`) and whether its contained commands have the network; `bare`, the bare repositories its granted
-    folder's record holds (WP-179), protected as a `.git` is."""
+    folder's record holds (WP-179), protected as a `.git` is; `show_secrets`, whether its contained commands may read
+    the files in it that may hold secrets, which are otherwise covered (WP-191, `tools.contain`)."""
     path: str
     trust: str
     folder_id: Optional[int] = None
     network: bool = False
     bare: tuple = field(default=(), compare=False)
+    show_secrets: bool = False
 
 
 @dataclass(frozen=True)
@@ -185,7 +187,8 @@ def run_folders(working: Optional[str], allowed: Iterable[str], grants: Iterable
         holders = [grant for grant in grants if within(folder, grant.path)]
         if holders:
             holder = max(holders, key=lambda grant: len(grant.path))
-            granted.setdefault(folder, Grant(folder, holder.trust, holder.folder_id, holder.network, holder.bare))
+            granted.setdefault(folder, Grant(folder, holder.trust, holder.folder_id, holder.network, holder.bare,
+                                             holder.show_secrets))
         for grant in grants:
             if within(grant.path, folder):
                 granted.setdefault(grant.path, grant)
@@ -199,7 +202,7 @@ RUN_TRUST = 'ask'
 def with_run_grants(grants: Iterable[Grant], given) -> list:
     """`grants`, and for each folder a command's run was granted for itself alone (the request's `runGrants`, each
     `{path}`, resolved and checked as the run started) that none of `grants` holds, a `Grant` at `RUN_TRUST` with no
-    folder id and the network off. Such a grant is kept nowhere but in the run's record, and lasts while the run does;
+    folder id, the network off and the files that may hold secrets covered. Such a grant is kept nowhere but in the run's record, and lasts while the run does;
     one that a granted folder holds now takes that folder's trust."""
     made = list(grants)
     for entry in given or ():

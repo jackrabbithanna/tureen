@@ -2193,6 +2193,13 @@ msgid "It would run in a sandbox with no network."
 msgstr "Θα εκτελούνταν σε απομονωμένο περιβάλλον χωρίς δίκτυο."
 
 #: src/tools/os_shell.py
+#, python-brace-format
+msgid "{count} file in its folders that may hold secrets is hidden from it."
+msgid_plural "{count} files in its folders that may hold secrets are hidden from it."
+msgstr[0] "{count} αρχείο στους φακέλους της που μπορεί να περιέχει μυστικά είναι κρυμμένο από αυτήν."
+msgstr[1] "{count} αρχεία στους φακέλους της που μπορεί να περιέχουν μυστικά είναι κρυμμένα από αυτήν."
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "Θα εκτελούνταν σε απομονωμένο περιβάλλον με το δίκτυο ενεργό."
 
@@ -8203,6 +8210,10 @@ msgid "Until then, each command asks before it runs, by your rules."
 msgstr "Μέχρι τότε, κάθε εντολή ρωτά πριν εκτελεστεί, σύμφωνα με τους κανόνες σας."
 
 #: src/tools/contain.py
+msgid "Such a command can read every file you can, files that may hold secrets among them."
+msgstr "Μια τέτοια εντολή μπορεί να διαβάσει κάθε αρχείο που μπορείτε κι εσείς, μαζί και αρχεία που μπορεί να περιέχουν μυστικά."
+
+#: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "Με το δίκτυο ενεργό, οι εντολές σε αυτόν τον φάκελο μπορούν επίσης να φτάσουν σε υπηρεσίες αυτού του υπολογιστή και του τοπικού δικτύου, ανάμεσά τους έναν διακομιστή μοντέλων."
 
@@ -8253,8 +8264,13 @@ msgstr "Το {path} δεν μπορεί να προσαρτηθεί ξανά: ε
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
-msgstr "Οι εντολές δεν μπορούν να εκτελεστούν στο {path}: είναι πολύ μεγάλος για να ελεγχθεί για αρχεία συνδεδεμένα με αρχεία εκτός του. Παραχωρήστε έναν μικρότερο φάκελο."
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it and for files that may hold secrets. Grant a smaller folder, or work in a smaller one."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν στο {path}: είναι πολύ μεγάλος για να ελεγχθεί για αρχεία συνδεδεμένα με αρχεία εκτός του και για αρχεία που μπορεί να περιέχουν μυστικά. Παραχωρήστε έναν μικρότερο φάκελο ή εργαστείτε σε έναν μικρότερο."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds more files that may hold secrets than the sandbox can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller folder."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν στο {path}: περιέχει περισσότερα αρχεία που μπορεί να περιέχουν μυστικά από όσα μπορεί να κρύψει το απομονωμένο περιβάλλον. Ενεργοποιήστε το «Ανάγνωση μυστικών αρχείων από εντολές» για αυτόν τον φάκελο ή παραχωρήστε έναν μικρότερο φάκελο."
 
 #: src/tools/contain.py
 #, python-brace-format
@@ -10675,6 +10691,34 @@ msgstr "Τα δεδομένα και οι ρυθμίσεις του Tureen μέ�
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
 msgstr "Κλειστό: οι εντολές σε αυτόν τον φάκελο δεν έχουν πρόσβαση στο δίκτυο."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files"
+msgstr "Ανάγνωση μυστικών αρχείων από εντολές"
+
+#: src/widgets/agent_folders.py
+msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
+msgstr "Ανοιχτό: οι εντολές σε αυτόν τον φάκελο μπορούν να διαβάζουν αρχεία που μπορεί να περιέχουν μυστικά, όπως αρχεία .env και αρχεία κλειδιών."
+
+#: src/widgets/agent_folders.py
+msgid "Off: files that may hold secrets, such as .env and key files, are hidden from commands in this folder. The file tools ask before reading them."
+msgstr "Κλειστό: τα αρχεία που μπορεί να περιέχουν μυστικά, όπως αρχεία .env και αρχεία κλειδιών, είναι κρυμμένα από τις εντολές σε αυτόν τον φάκελο. Τα εργαλεία αρχείων ρωτούν πριν τα διαβάσουν."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files?"
+msgstr "Να διαβάζουν οι εντολές τα μυστικά αρχεία;"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in this folder will then read files that may hold secrets, such as .env and key files, and what they print goes to the model."
+msgstr "Οι εντολές σε αυτόν τον φάκελο θα διαβάζουν τότε αρχεία που μπορεί να περιέχουν μυστικά, όπως αρχεία .env και αρχεία κλειδιών, και ό,τι τυπώνουν πηγαίνει στο μοντέλο."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, they can also send them out."
+msgstr "Με το δίκτυο ενεργό, μπορούν επίσης να τα στείλουν έξω."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read"
+msgstr "Να διαβάζουν"
 
 #: src/widgets/agent_folders.py
 msgid "Secret: kept in the keyring"

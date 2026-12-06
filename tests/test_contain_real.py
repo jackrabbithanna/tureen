@@ -85,15 +85,16 @@ class Listener:
         self.socket.close()
 
 
-class RealSandboxTests(unittest.TestCase):
+class RealCase(unittest.TestCase):
+    """Folders the test made under `TEMPORARY`, and a command run contained in them."""
     why = None
 
     @classmethod
     def setUpClass(cls):
-        if cls.why is None:
-            RealSandboxTests.why = _why_not()
-        if cls.why:
-            raise unittest.SkipTest(cls.why)
+        if RealCase.why is None:
+            RealCase.why = _why_not()
+        if RealCase.why:
+            raise unittest.SkipTest(RealCase.why)
 
     def setUp(self):
         self.root = os.path.realpath(tempfile.mkdtemp(prefix='tureen-contain-real-', dir=TEMPORARY))
@@ -126,6 +127,8 @@ class RealSandboxTests(unittest.TestCase):
         made = contain.form(Call(folders, home or self.home, network=network, hide_home=hide_home))
         return runner.run(command, self.work, form=made, seconds=seconds)
 
+
+class RealSandboxTests(RealCase):
     def test_a_command_runs_in_its_folder_and_writes_there(self):
         ran = self.run_contained('echo made > made.txt && cat made.txt && pwd')
         self.assertEqual((ran.code, ran.timed_out), (0, False), ran.tail)
@@ -318,6 +321,96 @@ class RealSandboxTests(unittest.TestCase):
         self.assertFalse(os.path.lexists(os.path.join(self.work, 'moved.sock')))
 
 
+class SecretFileTests(RealCase):
+    """WP-191 in the real sandbox: files that may hold secrets, written by the test with made-up content, covered in the
+    folder the test made; the ordinary file beside them read. What a command sees of one, and that it can neither
+    remove, rename nor replace it, nor uncover it by renaming a folder above it."""
+
+    MADE_UP = 'MADE-UP-VALUE-'
+
+    def setUp(self):
+        super().setUp()
+        self.values = {}
+        for name in ('.env', 'sub/deploy.key', '.ssh/id_rsa', 'prod.pem', 'settings.txt'):
+            self.values[name] = self.MADE_UP + name.replace('/', '-')
+            path = Path(self.work, name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(self.values[name] + '\n')
+        Path(self.work, 'plain.txt').write_text('plain text\n')
+        os.link(os.path.join(self.work, 'prod.pem'), os.path.join(self.work, 'sub', 'notes.txt'))
+        os.symlink('settings.txt', os.path.join(self.work, 'link.env'))
+        os.symlink('.env', os.path.join(self.work, 'to-env'))
+
+    def assertNothingRead(self, ran):
+        self.assertNotIn(self.MADE_UP, ran.tail)
+
+    def test_a_covered_file_cannot_be_read_and_the_ordinary_one_beside_it_is(self):
+        ran = self.run_contained('cat plain.txt; for f in .env sub/deploy.key sub/notes.txt link.env to-env '
+                                 'settings.txt .ssh/id_rsa prod.pem; do cat "$f"; done; ls -A .ssh | wc -l')
+        print('\nWP-191 cat:', repr(ran.tail))
+        self.assertNothingRead(ran)
+        self.assertEqual(ran.tail.splitlines()[0], 'plain text')
+        self.assertEqual(ran.tail.count('Permission denied'), 7)
+        self.assertIn('.ssh/id_rsa: No such file or directory', ran.tail)
+        self.assertEqual(ran.tail.split()[-1], '0')
+
+    def test_what_a_covered_file_looks_like(self):
+        ran = self.run_contained('stat -c "%n %F %s" .env sub/deploy.key .ssh; echo x > .env; echo "write $?"; '
+                                 'touch .ssh/made; echo "touch $?"; wc -c < .env; echo "wc $?"')
+        print('\nWP-191 stat:', repr(ran.tail))
+        self.assertNothingRead(ran)
+        self.assertIn('.env character special file 0', ran.tail)
+        self.assertIn('sub/deploy.key character special file 0', ran.tail)
+        self.assertIn('.ssh directory', ran.tail)
+        self.assertIn('write 2', ran.tail)
+        self.assertIn('Read-only file system', ran.tail)
+        self.assertFalse(os.path.lexists(os.path.join(self.work, '.ssh', 'made')))
+        self.assertEqual(Path(self.work, '.env').read_text(), self.values['.env'] + '\n')
+
+    def test_it_cannot_be_removed_renamed_or_replaced(self):
+        ran = self.run_contained('rm -f .env; mv .env moved.env; echo other > other.txt; mv -f other.txt .env; '
+                                 'ln -f other.txt sub/deploy.key; cp other.txt prod.pem; ln .env hard.env; '
+                                 'rm -rf .ssh; umount .env; cat .env')
+        print('\nWP-191 remove:', repr(ran.tail))
+        self.assertNothingRead(ran)
+        self.assertIn('Device or resource busy', ran.tail)
+        for name, value in self.values.items():
+            self.assertEqual(Path(self.work, name).read_text(), value + '\n', name)
+        for made in ('moved.env', 'hard.env'):
+            self.assertFalse(os.path.lexists(os.path.join(self.work, made)))
+
+    def test_renaming_a_folder_above_it_does_not_uncover_it(self):
+        ran = self.run_contained('mv sub sub2 && echo moved && cat sub2/deploy.key sub2/notes.txt; ls sub2; '
+                                 'mkdir -p a && mv .ssh a/keys; cp -r sub2 sub3; cat sub3/deploy.key')
+        print('\nWP-191 rename:', repr(ran.tail))
+        self.assertNothingRead(ran)
+        self.assertIn('moved', ran.tail)
+        self.assertIn('sub2/deploy.key: Permission denied', ran.tail)
+        # The rename was real, outside too; the next command's walk covers the file where it is now.
+        self.assertTrue(os.path.isdir(os.path.join(self.work, 'sub2')))
+        ran = self.run_contained('cat sub2/deploy.key; cat sub2/notes.txt')
+        self.assertNothingRead(ran)
+        self.assertEqual(Path(self.work, 'sub2', 'deploy.key').read_text(), self.values['sub/deploy.key'] + '\n')
+
+    def test_a_nested_namespace_cannot_uncover_it(self):
+        if not shutil.which('unshare'):
+            self.skipTest('unshare is not installed')
+        ran = self.run_contained('unshare -Urm sh -c "umount .env; cat .env"; echo "unshare $?"')
+        print('\nWP-191 unshare:', repr(ran.tail))
+        self.assertNothingRead(ran)
+
+    def test_with_the_folder_s_switch_on_they_are_read(self):
+        ran = self.run_contained('cat .env sub/deploy.key .ssh/id_rsa',
+                                 grants=(Grant(self.work, 'trusted', show_secrets=True),))
+        self.assertEqual(ran.code, 0, ran.tail)
+        for name in ('.env', 'sub/deploy.key', '.ssh/id_rsa'):
+            self.assertIn(self.values[name], ran.tail)
+
+    def test_in_a_read_only_folder_too(self):
+        ran = self.run_contained('cat plain.txt .env', grants=(Grant(self.work, 'read_only'),))
+        self.assertNothingRead(ran)
+        self.assertIn('plain text', ran.tail)
+
 
 class ShellToolTests(unittest.TestCase):
     """The `shell` tool (WP-177) on the real profile, with no engine: its `run` called with a context the test made,
@@ -325,10 +418,10 @@ class ShellToolTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        if RealSandboxTests.why is None:
-            RealSandboxTests.why = _why_not()
-        if RealSandboxTests.why:
-            raise unittest.SkipTest(RealSandboxTests.why)
+        if RealCase.why is None:
+            RealCase.why = _why_not()
+        if RealCase.why:
+            raise unittest.SkipTest(RealCase.why)
 
     def setUp(self):
         self.root = os.path.realpath(tempfile.mkdtemp(prefix='tureen-contain-shell-', dir=TEMPORARY))
@@ -356,6 +449,18 @@ class ShellToolTests(unittest.TestCase):
         self.assertIn(f'It ran {contain.NO_NETWORK}, in {self.work}', found.summary)
         self.assertEqual(found.summary.splitlines()[-3:], ['inside', self.work, '0'])
         self.assertEqual((found.facts['contained'], found.facts['where']), (True, contain.NO_NETWORK))
+
+    def test_a_command_is_told_what_was_hidden_and_the_result_counts_it(self):
+        Path(self.work, '.env').write_text('MADE-UP-VALUE\n')
+        Path(self.work, 'keys').mkdir()
+        Path(self.work, 'keys', 'server.key').write_text('MADE-UP-VALUE\n')
+        found = self.run_tool('cat .env keys/server.key')
+        self.assertEqual(found.code, 'exit')
+        self.assertNotIn('MADE-UP-VALUE', found.error)
+        self.assertIn('2 files that may hold secrets were hidden from the command: opening one fails with "Permission '
+                      'denied"', found.error)
+        self.assertIn('Hidden: .env, keys/server.key.', found.error)
+        self.assertEqual(found.facts['covered'], 2)
 
     def test_a_command_cannot_write_outside_its_folder(self):
         target = os.path.join(self.other, 'made-outside.txt')

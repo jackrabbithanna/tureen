@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Callable, List, Optional, Union
 
 from . import legacy_tables
-from .agent_folders import AgentFolderDatabase, migrate_folder_repositories
+from .agent_folders import AgentFolderDatabase, migrate_folder_repositories, migrate_folder_secrets
 from .artifact_store import ArtifactDatabase
 from .collections_store import MIGRATION as COLLECTIONS_MIGRATION
 from .connections import ConnectionProvider
@@ -89,6 +89,8 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_file_changes,
     # Version 27: the repositories each granted folder held when it was looked at, for the git tool.
     migrate_folder_repositories,
+    # Version 28: whether commands in each granted folder may read its files that may hold secrets.
+    migrate_folder_secrets,
 ]
 
 

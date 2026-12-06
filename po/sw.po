@@ -2179,6 +2179,13 @@ msgid "It would run in a sandbox with no network."
 msgstr "Ingeendeshwa katika sandbox isiyo na mtandao."
 
 #: src/tools/os_shell.py
+#, python-brace-format
+msgid "{count} file in its folders that may hold secrets is hidden from it."
+msgid_plural "{count} files in its folders that may hold secrets are hidden from it."
+msgstr[0] "Faili {count} katika folda zake inayoweza kuhifadhi siri imefichwa kwake."
+msgstr[1] "Faili {count} katika folda zake zinazoweza kuhifadhi siri zimefichwa kwake."
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "Ingeendeshwa katika sandbox yenye mtandao umewashwa."
 
@@ -8166,6 +8173,10 @@ msgid "Until then, each command asks before it runs, by your rules."
 msgstr "Hadi hapo, kila amri huuliza kabla ya kuendeshwa, kwa kanuni zako."
 
 #: src/tools/contain.py
+msgid "Such a command can read every file you can, files that may hold secrets among them."
+msgstr "Amri kama hiyo inaweza kusoma kila faili unayoweza kusoma, zikiwemo faili zinazoweza kuhifadhi siri."
+
+#: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "Mtandao ukiwa umewashwa, amri katika folda hii zinaweza pia kufikia huduma za kompyuta hii na za mtandao wa karibu, ikiwemo seva ya modeli."
 
@@ -8216,8 +8227,13 @@ msgstr "{path} haiwezi kuunganishwa tena: ni, ina au iko ndani ya data au mipang
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
-msgstr "Amri haziwezi kuendeshwa katika {path}: ni kubwa mno kukaguliwa kwa faili zilizounganishwa na faili za nje yake. Ruhusu folda ndogo zaidi."
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it and for files that may hold secrets. Grant a smaller folder, or work in a smaller one."
+msgstr "Amri haziwezi kuendeshwa katika {path}: ni kubwa mno kukaguliwa kwa faili zilizounganishwa na faili za nje yake na kwa faili zinazoweza kuhifadhi siri. Ruhusu folda ndogo zaidi, au fanya kazi katika folda ndogo zaidi."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds more files that may hold secrets than the sandbox can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller folder."
+msgstr "Amri haziwezi kuendeshwa katika {path}: ina faili nyingi zinazoweza kuhifadhi siri kuliko sandbox inavyoweza kuficha. Washa “Ruhusu Amri Kusoma Faili za Siri” kwa folda hii, au ruhusu folda ndogo zaidi."
 
 #: src/tools/contain.py
 #, python-brace-format
@@ -10638,6 +10654,34 @@ msgstr "Data na mipangilio ya Tureen yenyewe ndani yake hubaki imefichwa kwa wak
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
 msgstr "Umezimwa: amri katika folda hii haziwezi kufikia mtandao."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files"
+msgstr "Ruhusu Amri Kusoma Faili za Siri"
+
+#: src/widgets/agent_folders.py
+msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
+msgstr "Imewashwa: amri katika folda hii zinaweza kusoma faili zinazoweza kuhifadhi siri, kama vile faili za .env na faili za funguo."
+
+#: src/widgets/agent_folders.py
+msgid "Off: files that may hold secrets, such as .env and key files, are hidden from commands in this folder. The file tools ask before reading them."
+msgstr "Imezimwa: faili zinazoweza kuhifadhi siri, kama vile faili za .env na faili za funguo, zimefichwa kwa amri katika folda hii. Zana za faili huuliza kabla ya kuzisoma."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files?"
+msgstr "Ruhusu Amri Kusoma Faili za Siri?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in this folder will then read files that may hold secrets, such as .env and key files, and what they print goes to the model."
+msgstr "Amri katika folda hii zitasoma faili zinazoweza kuhifadhi siri, kama vile faili za .env na faili za funguo, na zinachochapisha kitaenda kwa modeli."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, they can also send them out."
+msgstr "Mtandao ukiwa umewashwa, zinaweza pia kuzituma nje."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read"
+msgstr "Ruhusu Kusoma"
 
 #: src/widgets/agent_folders.py
 msgid "Secret: kept in the keyring"

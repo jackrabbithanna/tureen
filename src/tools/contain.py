@@ -54,6 +54,29 @@ a cold disk. Nothing is cached: anything outside the sandbox (an install the use
 or a repository between two commands, and nothing cheaper tells, so each command walks again. The git tool (WP-178)
 takes the repositories a folder holds by the same walk (`repositories`).
 
+**Files that may hold secrets** (WP-191, decided by the user on 2026-12-05): the same walk, through every folder of the
+run (writable or read-only; not the bind-backs, toolchains that hold none, nor `.git`, which it does not enter), finds
+the files whose paths match the patterns the file tools ask about (`tools.os.secret`: `SECRET_PATTERNS` and the user's
+`agent.guarded_files`, one definition), and each is covered by `/dev/null`, as a socket is, after every other bind,
+so that a writable or read-only bind cannot uncover it. A command then sees a character device that it cannot open,
+to read or to write ("Permission denied": bubblewrap's binds are `nodev`), nor remove, rename or replace (the mount is
+busy); renaming a folder above it takes the mount along, still covered. A folder everything under which matches (a
+pattern ending in `/*`, as `.ssh/*`) is covered whole by an empty tmpfs made read-only, so that a file a command
+writes there is refused rather than lost; the walk still goes through it, for the next point. A file with more than
+one name, one of them covered, has its other names met by the walk covered too; a name outside the walked folders is
+not known (the run's links out, above, are read-only, not covered). A link whose name matches has its target covered
+where that lies in the run's folders and their flag covers it (bubblewrap would bind over the target anyway, and a
+link that leads nowhere would fail the command or make a file); one that leads out of them is left (the home folder
+is hidden unless `agent.hide_home` is off, and then every file there can be read). A link whose target matches has
+that target covered by its own path, which reading through the link reaches. Each granted folder decides for the
+files that the deepest grant holds (`paths.Grant.show_secrets`: the folder's switch, off by default; a folder granted
+for one run alone has none and is covered); a folder that would be covered whole and holds another granted folder is
+covered file by file. What `.git` holds is not covered: no pattern matches there, and it stays readable, read-only.
+Past `MOST_COVERS` the command is refused, in words, as it is past the walk's own bounds: never run uncovered. **A
+file that appears after the command starts** (a command that writes a `.env`, or renames a file to such a name) is not
+covered: that command made it, or could already read it. **Not contained** (ask by rule), nothing is covered: a
+command that names such a file asks every time (`tools.os_shell`), and the mode's words say commands can read them.
+
 **The contained form** (`form`) is the runner's (`tools.runner.Form`): the profile, then `/bin/sh -c`, and where the
 command runs, in words for the model: the network, the folders made read-only for linked files (and a writable folder
 of the run that one of them covers), and how many sockets were covered. The ending is the runner's: `reaper.end` on bubblewrap's one PID, which takes
@@ -95,6 +118,7 @@ from .. import flatpak
 from ..engine import reaper
 from ..settings_registry import HIDE_HOME
 from . import paths
+from .os import guarded as patterns
 from .runner import Form
 
 log = logging.getLogger(__name__)
@@ -115,6 +139,8 @@ RESOLV_CONF = '/etc/resolv.conf'
 # The most read-only binds for linked files and sockets (C33), and how far a walk of a run's folders goes: entries,
 # and seconds.
 MOST_BINDS = 100
+# The most files and folders that may hold secrets the profile covers, each one more mount and three more arguments.
+MOST_COVERS = 2000
 WALK_ENTRIES = 200_000
 WALK_SECONDS = 10.0
 # The bytes of a `.git` file read for the folder it names.
@@ -131,6 +157,7 @@ FLATPAK, MISSING, USERNS_OFF, APPARMOR, OTHER, SWITCHED_OFF = (
 # Why a folder is refused for commands (`Refused.reason`).
 NO_FOLDER, TOO_LARGE, TOO_LINKED, STOPPED = 'no_folder', 'too_large', 'too_linked', 'stopped'
 HIDES, GIT, OWN, CHANGED, UNREADABLE, SOCKETS = 'hides', 'git', 'own', 'changed', 'unreadable', 'sockets'
+TOO_GUARDED = 'too_guarded'
 
 # Where a contained command runs, in words for the model and the record (CF6).
 NO_NETWORK = 'in a sandbox with no network'
@@ -172,7 +199,7 @@ class Check(NamedTuple):
 class Refused(Exception):
     """A folder in which commands cannot be contained: the words, in English, are for the model and the log;
     `sentence` is a person's, translated; `reason` is one of `NO_FOLDER`, `TOO_LARGE`, `TOO_LINKED`, `STOPPED`,
-    `HIDES`, `GIT`, `OWN`, `CHANGED`, `UNREADABLE`, `SOCKETS`."""
+    `HIDES`, `GIT`, `OWN`, `CHANGED`, `UNREADABLE`, `SOCKETS`, `TOO_GUARDED`."""
 
     def __init__(self, words: str, reason: str, sentence: str = ''):
         super().__init__(words)
@@ -183,24 +210,34 @@ class Refused(Exception):
 class Call:
     """What one contained command is given: the run's folders (`paths.Folders`: the working folder, the grants, and
     Tureen's own folders), the home folder (resolved), where it starts (the working folder when None), whether its
-    folder's network is on, whether the home folder is hidden (`agent.hide_home`), and the bind-backs the user
-    confirmed for the working folder."""
+    folder's network is on, whether the home folder is hidden (`agent.hide_home`), the bind-backs the user
+    confirmed for the working folder, and the patterns of files that hold secrets the user added
+    (`agent.guarded_files`, beside `tools.os.SECRET_PATTERNS`)."""
     folders: paths.Folders
     home: str
     cwd: Optional[str] = None
     network: bool = False
     hide_home: bool = True
     binds: tuple = ()
+    guarded: tuple = ()
 
 
 class Scan(NamedTuple):
     """What a walk of a run's folders found to cover: every `.git` (and the folder a `.git` file names), and the
-    linked files merged into folders, to bind read-only; how many ordinary files those folders made read-only; and
-    the Unix sockets, each covered by `/dev/null`."""
+    linked files merged into folders, to bind read-only; how many ordinary files those folders made read-only; the
+    Unix sockets, each covered by `/dev/null`; and the files that may hold secrets, each covered by `/dev/null`, and
+    the folders everything under which may, each covered by an empty read-only tmpfs."""
     gits: tuple = ()
     links: tuple = ()
     made_read_only: int = 0
     sockets: tuple = ()
+    guarded: tuple = ()
+    guarded_folders: tuple = ()
+
+    @property
+    def covered(self) -> int:
+        """How many files and folders that may hold secrets are covered."""
+        return len(self.guarded) + len(self.guarded_folders)
 
 
 class System:
@@ -358,23 +395,30 @@ def fit(call: Call, system: Optional[System] = None):
 
 
 def scan(folders: paths.Folders, cancel: Any = None, entries: int = WALK_ENTRIES, seconds: float = WALK_SECONDS,
-         budget: int = MOST_BINDS, binds: Iterable[str] = ()) -> Scan:
-    """Walk the folders of a run and say what to bind read-only (see the module): in its writable folders `.git` and
-    the files linked to outside; in those, its read-only folders and the bind-backs `binds`, Unix sockets. Refused,
-    in words, for a folder the walk cannot finish or list, or whose linked files and sockets need more than `budget`
-    binds; `cancel` (anything with `is_cancelled()`) stops it, as `Refused` too."""
+         budget: int = MOST_BINDS, binds: Iterable[str] = (), guarded: Iterable[str] = (),
+         most: int = MOST_COVERS) -> Scan:
+    """Walk the folders of a run and say what to bind read-only and what to cover (see the module): in its writable
+    folders `.git` and the files linked to outside; in those, its read-only folders and the bind-backs `binds`, Unix
+    sockets; in the run's folders, the files that may hold secrets (`tools.os.SECRET_PATTERNS` and the user's
+    `guarded`) where the deepest grant that holds them does not show them (`paths.Grant.show_secrets`). Refused, in
+    words, for a folder the walk cannot finish or list, whose linked files and sockets need more than `budget` binds,
+    or whose files that may hold secrets are more than `most`; `cancel` (anything with `is_cancelled()`) stops it, as
+    `Refused` too."""
     writable = sorted(dict.fromkeys(_writable(folders)))
-    others = sorted(dict.fromkeys([grant.path for grant in folders.granted if grant.path not in writable]
-                                  + list(binds)))
-    walk = _Walk(writable, set(grant.path for grant in folders.granted), tuple(folders.own), cancel,
-                 time.monotonic() + seconds, entries)
+    granted = {grant.path: grant for grant in folders.granted}
+    read_only = sorted(path for path in granted if path not in writable)
+    others = sorted(path for path in dict.fromkeys(binds) if path not in granted)
+    walk = _Walk(writable, set(granted), tuple(folders.own), cancel, time.monotonic() + seconds, entries,
+                 patterns(tuple(str(pattern) for pattern in guarded)))
     links: list = []
     made, root = 0, ''
     try:
         for root in writable:
-            walk.folder(root, True)
+            walk.folder(root, True, covering=not granted[root].show_secrets)
+        for root in read_only:
+            walk.folder(root, False, covering=not granted[root].show_secrets)
         for root in others:
-            walk.folder(root, False)
+            walk.folder(root, False, run=False)
         if len(walk.sockets) > budget:
             raise Refused(f'Commands cannot run with {root} among their folders: their folders hold '
                           f'{len(walk.sockets)} Unix sockets, more than the {budget} the sandbox can cover.',
@@ -404,14 +448,31 @@ def scan(folders: paths.Folders, cancel: Any = None, entries: int = WALK_ENTRIES
             raise Refused('The command was stopped while its folders were being checked.', STOPPED) from None
         bound = f'{entries} entries' if walk.hit == 'entries' else f'{seconds:g} seconds'
         raise Refused(f'Commands cannot run with {root} among their folders: checking them for files linked to files '
-                      f'outside and for sockets went past {bound}. Use a smaller folder.', TOO_LARGE,
+                      f'outside, for sockets and for files that may hold secrets went past {bound}, and a command is '
+                      'not run with such files uncovered. Use a smaller folder.', TOO_LARGE,
                       _('Commands cannot run in {path}: it is too large to check for files linked to files outside '
-                        'it. Grant a smaller folder.').format(path=root)) from None
+                        'it and for files that may hold secrets. Grant a smaller folder, or work in a smaller '
+                        'one.').format(path=root)) from None
     # The bare repositories the records hold, where one no longer looks bare to the walk: bound read-only all the same.
     recorded = [path for path in folders.bare() if any(paths.within(path, root) for root in writable)
                 and os.path.isdir(path) and not os.path.islink(path)]
+    files, whole = walk.covers(folders)
+    if len(files) + len(whole) > most:
+        counted: dict = {}
+        for path in (*files, *whole):
+            holder = folders.where(path).grant
+            if holder is not None:
+                counted[holder.path] = counted.get(holder.path, 0) + 1
+        root = max(counted, key=lambda path: counted[path]) if counted else folders.working or ''
+        raise Refused(f'Commands cannot run with {root} among their folders: they hold {len(files) + len(whole)} '
+                      f'files and folders that may hold secrets, more than the {most} the sandbox can hide, and a '
+                      'command is not run with such files uncovered. Use a smaller folder, or the user can let '
+                      'commands read such files in this folder.', TOO_GUARDED,
+                      _('Commands cannot run in {path}: it holds more files that may hold secrets than the sandbox '
+                        'can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller '
+                        'folder.').format(path=root))
     return Scan(tuple(dict.fromkeys([*walk.gits, *recorded])), tuple(links), made,
-                tuple(dict.fromkeys(walk.sockets)))
+                tuple(dict.fromkeys(walk.sockets)), files, whole)
 
 
 def repositories(folder: str, own: Iterable[str] = (), cancel: Any = None, entries: int = WALK_ENTRIES,
@@ -449,13 +510,29 @@ def git_entries(folder: str, own: Iterable[str] = (), cancel: Any = None, entrie
 BARE = frozenset(('HEAD', 'objects', 'refs'))
 
 
+def _parts(path: str) -> list:
+    return [part.casefold() for part in path.split('/') if part]
+
+
 class _Walk:
     """One walk of a run's folders: in the writable ones, each folder's linked and ordinary files and the `.git` met;
-    in every one, the Unix sockets."""
+    in every one, the Unix sockets; in the run's own, where they are covered (`covering`), the files that may hold
+    secrets by `guard` (`tools.os.Guarded`), the links named so, and the files with more than one name."""
 
-    def __init__(self, roots: list, skip: set, own: tuple, cancel: Any, deadline: float, most: int):
+    def __init__(self, roots: list, skip: set, own: tuple, cancel: Any, deadline: float, most: int,
+                 guard: Any = None):
         self.roots, self.skip, self.own, self.cancel = roots, skip, own, cancel
         self.deadline, self.most = deadline, most
+        self.guard = guard
+        self.run = True  # whether the folder walked now is one of the run's (else a bind-back: sockets alone)
+        self.covering = False  # whether the files that may hold secrets of the folder walked now are covered
+        self.whole: dict = {}  # folder -> whether every file in it may hold secrets (one a granted folder lies in)
+        self.hidden: set = set()  # folders covered whole, and every folder under one
+        self.guarded: list = []  # the files to cover
+        self.guarded_folders: list = []  # the folders to cover whole
+        self.pointing: list = []  # links whose own names may hold secrets: their targets are covered (`covers`)
+        self.shared: list = []  # (path, (device, inode)) of every other file with more than one name
+        self.guarded_keys: set = set()  # (device, inode) of the files covered with more than one name
         self.met = 0
         self.hit = ''  # the bound the walk went past: 'entries', 'seconds', or `STOPPED`
         self.gits: list = []
@@ -492,9 +569,14 @@ class _Walk:
         if os.access(folder, os.X_OK) or writable and mine:
             raise _Unreadable(folder)
 
-    def folder(self, root: str, writable: bool):
+    def folder(self, root: str, writable: bool, run: bool = True, covering: bool = False):
         """Walk down from `root`: a writable folder of the run (`.git`, linked files and sockets) or a read-only one
-        or a bind-back (sockets alone)."""
+        (sockets), both with the files that may hold secrets where `covering`; or a bind-back (`run` False: sockets
+        alone)."""
+        self.run = run
+        self.covering = covering and run and self.guard is not None
+        if self.covering:
+            self.whole[root] = self.guard.folder(root)
         if writable:
             self.parent[root], self.top[root] = None, root
         waiting = [root]
@@ -541,18 +623,41 @@ class _Walk:
             if path not in self.skip and not any(paths.within(path, own) for own in self.own):
                 if writable:
                     self.parent[path], self.top[path] = folder, root
+                if folder in self.hidden:
+                    self.hidden.add(path)
+                elif self.covering and (self.whole.get(folder) or self.guard.ends(_parts(path))):
+                    if any(paths.within(granted, path) for granted in self.skip):
+                        self.whole[path] = True  # a granted folder inside it decides for itself: covered file by file
+                    else:
+                        self.guarded_folders.append(path)
+                        self.hidden.add(path)
                 waiting.append(path)
         elif entry.is_file(follow_symlinks=False):
-            if not writable:
+            if not writable and not self.run:
                 return
             found = entry.stat(follow_symlinks=False)
+            hidden = folder in self.hidden
+            guarded = hidden or self.covering and (self.whole.get(folder) or self.guard.name(path))
+            if guarded and not hidden:
+                self.guarded.append(path)
             if found.st_nlink > 1:
                 key = (found.st_dev, found.st_ino)
+                if guarded:
+                    self.guarded_keys.add(key)
+                else:
+                    self.shared.append((path, key))
+            if not writable:
+                return
+            if found.st_nlink > 1:
                 self.names.setdefault(key, [0, found.st_nlink])[0] += 1
                 self.linked[folder].append((path, key))
             else:
                 self.ordinary[folder] += 1
-        elif not entry.is_symlink() and stat.S_ISSOCK(entry.stat(follow_symlinks=False).st_mode):
+        elif entry.is_symlink():
+            if self.covering and folder not in self.hidden and (
+                    self.whole.get(folder) or self.guard.name(path) or self.guard.ends(_parts(path))):
+                self.pointing.append(path)
+        elif stat.S_ISSOCK(entry.stat(follow_symlinks=False).st_mode):
             self.sockets.append(path)
 
     def _git(self, entry: os.DirEntry):
@@ -575,6 +680,26 @@ class _Walk:
         if named is not None and os.path.exists(named) and not paths.is_git(named) \
                 and any(paths.within(named, root) for root in self.roots):
             self.gits.append(named)
+
+    def covers(self, folders: paths.Folders) -> tuple:
+        """(the files to cover, the folders to cover whole), sorted: the files that may hold secrets met; every other
+        name met of one with more than one name; and the target of a link named so, where it lies in a folder of the
+        run that covers its files (the deepest grant that holds it), a file, or a folder that is no granted folder and
+        holds none. Nothing inside a folder covered whole."""
+        files = set(self.guarded) | {path for path, key in self.shared if key in self.guarded_keys}
+        whole = set(self.guarded_folders)
+        for link in self.pointing:
+            target = os.path.realpath(link)
+            holder = folders.where(target).grant
+            if holder is None or holder.show_secrets or target == holder.path:
+                continue
+            if os.path.isfile(target):
+                files.add(target)
+            elif os.path.isdir(target) and not any(paths.within(granted, target) for granted in self.skip):
+                whole.add(target)
+        whole = {path for path in whole if not any(paths.within(path, other) and path != other for other in whole)}
+        files = {path for path in files if not any(paths.within(path, folder) for folder in whole)}
+        return tuple(sorted(files)), tuple(sorted(whole))
 
     def merged(self, root: str, budget: int) -> tuple:
         """(The read-only binds for `root`'s linked files, merged to `budget`; the ordinary files they make
@@ -671,6 +796,10 @@ def arguments(call: Call, found: Scan = Scan(), system: Optional[System] = None)
         args += ['--ro-bind', path, path]
     for path in found.sockets:
         args += ['--ro-bind', '/dev/null', path]
+    for path in found.guarded:
+        args += ['--ro-bind', '/dev/null', path]
+    for path in found.guarded_folders:
+        args += ['--tmpfs', path, '--remount-ro', path]
     seen = [grant.path for grant in grants] + binds
     for own in folders.own:
         if system.is_dir(own) and (not _under(own, hidden) or _under(own, seen)):
@@ -682,16 +811,22 @@ def arguments(call: Call, found: Scan = Scan(), system: Optional[System] = None)
 
 
 def form(call: Call, system: Optional[System] = None, cancel: Any = None, budget: int = MOST_BINDS) -> Form:
-    """The runner's contained form for `call` (`tools.runner.Form`): the profile, then `/bin/sh -c`, and where it
-    runs, in words. The run's folders are checked (`fit`) and walked (`scan`) first, and just before the arguments
-    are made every path to be bound is looked at again (`_still`). Refused, in words, for a call with no working
-    folder and for folders that cannot be contained."""
+    """The runner's contained form for `call` (`prepared`)."""
+    return prepared(call, system, cancel, budget)[0]
+
+
+def prepared(call: Call, system: Optional[System] = None, cancel: Any = None, budget: int = MOST_BINDS) -> tuple:
+    """(the runner's contained form for `call`, `tools.runner.Form`: the profile, then `/bin/sh -c`, and where it
+    runs, in words; what the walk found, `Scan`, whose `covered` the shell tool tells). The run's folders are checked
+    (`fit`) and walked (`scan`) first, and just before the arguments are made every path to be bound is looked at
+    again (`_still`). Refused, in words, for a call with no working folder and for folders that cannot be
+    contained."""
     folders, working = call.folders, call.folders.working
     if working is None:
         raise Refused('A command needs a working folder, and this run has none.', NO_FOLDER)
     fit(call, system)
     binds = _binds(call)
-    found = scan(folders, cancel, budget=budget, binds=binds)
+    found = scan(folders, cancel, budget=budget, binds=binds, guarded=call.guarded)
     _still(call, binds, found)
     where = NETWORK if call.network else NO_NETWORK
 
@@ -708,7 +843,7 @@ def form(call: Call, system: Optional[System] = None, cancel: Any = None, budget
     if found.sockets:
         where += (f'; {len(found.sockets)} Unix socket{"s" if len(found.sockets) > 1 else ""} in its folders '
                   'covered, out of reach')
-    return Form(tuple(arguments(call, found, system) + ['/bin/sh', '-c']), where)
+    return Form(tuple(arguments(call, found, system) + ['/bin/sh', '-c']), where), found
 
 
 def _real(path: str, folder: bool) -> bool:
@@ -728,10 +863,11 @@ def _real(path: str, folder: bool) -> bool:
 def _still(call: Call, binds: list, found: Scan):
     """Refused, in words, when a path to be bound is no longer what was granted or found: a folder of the run or a
     bind-back that a link stands in place of, or through a link; a read-only bind (a merged folder, a `.git`, a
-    socket) the same, or gone. A bind-back that is not there is left to bubblewrap (`--ro-bind-try`)."""
+    socket, a file or folder that may hold secrets) the same, or gone. A bind-back that is not there is left to bubblewrap (`--ro-bind-try`)."""
     changed = [grant.path for grant in call.folders.granted if not _real(grant.path, True)]
     changed += [path for path in binds if os.path.lexists(path) and not _real(path, True)]
-    changed += [path for path in (*found.links, *found.gits, *found.sockets) if not _real(path, False)]
+    changed += [path for path in (*found.links, *found.gits, *found.sockets, *found.guarded) if not _real(path, False)]
+    changed += [path for path in found.guarded_folders if not _real(path, True)]
     if changed:
         raise Refused(f'Commands cannot run: {changed[0]} is no longer the folder or file that was granted or found: '
                       'a link stands in its place, or on the way to it.', CHANGED,
@@ -748,8 +884,8 @@ def decide(enabled: bool = True, folder: Optional[str] = None, home: Optional[st
     landlock = system.landlock_abi()
     if not enabled and not system.in_flatpak():
         return Check(ASK_BY_RULE, SWITCHED_OFF, _('Commands are not contained, because containing them is switched '
-                                                  'off. Each command asks before it runs, by your rules.'),
-                     landlock=landlock)
+                                                  'off. Each command asks before it runs, by your rules.')
+                     + ' ' + readable(), landlock=landlock)
     return check(folder, home, system, seconds, own)._replace(landlock=landlock)
 
 
@@ -790,8 +926,13 @@ def check(folder: Optional[str] = None, home: Optional[str] = None, system: Opti
 
 
 def _ask(cause: str, reason: str, detail: str = '') -> Check:
-    return Check(ASK_BY_RULE, cause, reason + ' ' + _('Until then, each command asks before it runs, by your rules.'),
-                 detail)
+    return Check(ASK_BY_RULE, cause, reason + ' ' + _('Until then, each command asks before it runs, by your rules.')
+                 + ' ' + readable(), detail)
+
+
+def readable() -> str:
+    """What a person is told of commands that are not contained: nothing is hidden from them (WP-191)."""
+    return _('Such a command can read every file you can, files that may hold secrets among them.')
 
 
 def _run(args: list, system: System, seconds: float) -> tuple:

@@ -2177,6 +2177,14 @@ msgid "It would run in a sandbox with no network."
 msgstr "Вона виконувалася б у пісочниці без мережі."
 
 #: src/tools/os_shell.py
+#, python-brace-format
+msgid "{count} file in its folders that may hold secrets is hidden from it."
+msgid_plural "{count} files in its folders that may hold secrets are hidden from it."
+msgstr[0] "{count} файл у її теках, що може містити секрети, приховано від неї."
+msgstr[1] "{count} файли в її теках, що можуть містити секрети, приховано від неї."
+msgstr[2] "{count} файлів у її теках, що можуть містити секрети, приховано від неї."
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "Вона виконувалася б у пісочниці з увімкненою мережею."
 
@@ -8162,6 +8170,10 @@ msgid "Until then, each command asks before it runs, by your rules."
 msgstr "Доти кожна команда питає перед запуском, за вашими правилами."
 
 #: src/tools/contain.py
+msgid "Such a command can read every file you can, files that may hold secrets among them."
+msgstr "Така команда може читати кожен файл, який можете читати ви, зокрема файли, що можуть містити секрети."
+
+#: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "Коли мережу ввімкнено, команди в цій теці також можуть дістатися служб цього комп’ютера й локальної мережі, серед них сервера моделей."
 
@@ -8212,8 +8224,13 @@ msgstr "{path} не можна підключити назад: вона є, м�
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
-msgstr "Команди не можуть працювати в {path}: тека завелика, щоб перевірити її на файли, пов’язані з файлами поза нею. Надайте меншу теку."
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it and for files that may hold secrets. Grant a smaller folder, or work in a smaller one."
+msgstr "Команди не можуть працювати в {path}: тека завелика, щоб перевірити її на файли, пов’язані з файлами поза нею, і на файли, що можуть містити секрети. Надайте меншу теку або працюйте в меншій."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds more files that may hold secrets than the sandbox can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller folder."
+msgstr "Команди не можуть працювати в {path}: вона містить більше файлів, що можуть містити секрети, ніж пісочниця може приховати. Увімкніть «Дозволити командам читати секретні файли» для цієї теки або надайте меншу теку."
 
 #: src/tools/contain.py
 #, python-brace-format
@@ -10649,6 +10666,34 @@ msgstr "Власні дані й параметри Tureen у ній залиш�
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
 msgstr "Вимкнено: команди в цій теці не мають доступу до мережі."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files"
+msgstr "Дозволити командам читати секретні файли"
+
+#: src/widgets/agent_folders.py
+msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
+msgstr "Увімкнено: команди в цій теці можуть читати файли, що можуть містити секрети, як-от файли .env і файли ключів."
+
+#: src/widgets/agent_folders.py
+msgid "Off: files that may hold secrets, such as .env and key files, are hidden from commands in this folder. The file tools ask before reading them."
+msgstr "Вимкнено: файли, що можуть містити секрети, як-от файли .env і файли ключів, приховано від команд у цій теці. Файлові інструменти запитують, перш ніж їх читати."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files?"
+msgstr "Дозволити командам читати секретні файли?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in this folder will then read files that may hold secrets, such as .env and key files, and what they print goes to the model."
+msgstr "Тоді команди в цій теці читатимуть файли, що можуть містити секрети, як-от файли .env і файли ключів, а те, що вони виводять, надходить до моделі."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, they can also send them out."
+msgstr "Коли мережу ввімкнено, вони можуть ще й надіслати їх назовні."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read"
+msgstr "Дозволити читати"
 
 #: src/widgets/agent_folders.py
 msgid "Secret: kept in the keyring"

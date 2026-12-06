@@ -2190,6 +2190,13 @@ msgid "It would run in a sandbox with no network."
 msgstr "Seria executado num sandbox sem rede."
 
 #: src/tools/os_shell.py
+#, python-brace-format
+msgid "{count} file in its folders that may hold secrets is hidden from it."
+msgid_plural "{count} files in its folders that may hold secrets are hidden from it."
+msgstr[0] "{count} ficheiro nas suas pastas que pode guardar segredos está escondido dele."
+msgstr[1] "{count} ficheiros nas suas pastas que podem guardar segredos estão escondidos dele."
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "Seria executado num sandbox com a rede ligada."
 
@@ -8169,6 +8176,10 @@ msgid "Until then, each command asks before it runs, by your rules."
 msgstr "Até lá, cada comando pergunta antes de ser executado, segundo as suas regras."
 
 #: src/tools/contain.py
+msgid "Such a command can read every file you can, files that may hold secrets among them."
+msgstr "Um comando assim pode ler qualquer ficheiro que o utilizador possa ler, incluindo os que podem guardar segredos."
+
+#: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "Com a rede ligada, os comandos nesta pasta também podem chegar a serviços deste computador e da rede local, entre eles um servidor de modelos."
 
@@ -8219,8 +8230,13 @@ msgstr "{path} não pode ser montada de volta: é, contém ou está dentro dos d
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
-msgstr "Os comandos não podem ser executados em {path}: é demasiado grande para procurar ficheiros ligados a ficheiros de fora. Conceda uma pasta mais pequena."
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it and for files that may hold secrets. Grant a smaller folder, or work in a smaller one."
+msgstr "Os comandos não podem ser executados em {path}: é demasiado grande para procurar ficheiros ligados a ficheiros de fora e ficheiros que podem guardar segredos. Conceda uma pasta mais pequena, ou trabalhe numa mais pequena."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds more files that may hold secrets than the sandbox can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller folder."
+msgstr "Os comandos não podem ser executados em {path}: contém mais ficheiros que podem guardar segredos do que o sandbox consegue esconder. Ligue «Deixar os comandos ler ficheiros secretos» para esta pasta, ou conceda uma pasta mais pequena."
 
 #: src/tools/contain.py
 #, python-brace-format
@@ -10641,6 +10657,34 @@ msgstr "Os dados e definições do próprio Tureen dentro dela ficam escondidos 
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
 msgstr "Desligada: os comandos nesta pasta não conseguem chegar à rede."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files"
+msgstr "Deixar os comandos ler ficheiros secretos"
+
+#: src/widgets/agent_folders.py
+msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
+msgstr "Ligado: os comandos nesta pasta podem ler ficheiros que podem guardar segredos, como ficheiros .env e de chaves."
+
+#: src/widgets/agent_folders.py
+msgid "Off: files that may hold secrets, such as .env and key files, are hidden from commands in this folder. The file tools ask before reading them."
+msgstr "Desligado: os ficheiros que podem guardar segredos, como ficheiros .env e de chaves, estão escondidos dos comandos nesta pasta. As ferramentas de ficheiros perguntam antes de os ler."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files?"
+msgstr "Deixar os comandos ler ficheiros secretos?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in this folder will then read files that may hold secrets, such as .env and key files, and what they print goes to the model."
+msgstr "Os comandos nesta pasta passam então a ler ficheiros que podem guardar segredos, como ficheiros .env e de chaves, e o que mostrarem vai para o modelo."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, they can also send them out."
+msgstr "Com a rede ligada, também os podem enviar para fora."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read"
+msgstr "Deixar ler"
 
 #: src/widgets/agent_folders.py
 msgid "Secret: kept in the keyring"

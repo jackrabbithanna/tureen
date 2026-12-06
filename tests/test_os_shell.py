@@ -3,7 +3,8 @@ run whose working folder is a folder the test made under a temporary folder (gra
 folder is the test's own), and as a typed `tools/call` (a `tool` run of the `cli` profile with its `folder`).
 
 The mode is set on the engine as the daemon would (`Engine.containment`); none is decided in an engine with no daemon.
-Contained, the bubblewrap form is faked (`contain.form` gives `/bin/sh -c` with the sandbox's words) so that the policy's
+Contained, the bubblewrap form is faked (`contain.prepared` gives `/bin/sh -c` with the sandbox's words, and what the walk
+covered as the test says) so that the policy's
 paths are proved where bubblewrap cannot start (inside `flatpak build`); `RealSandboxTests` runs the real form where it
 starts. Every command a test runs is harmless and short (`echo`, `ls` of the test's folder, `seq`, `sleep` of a few
 seconds, a script the test wrote that echoes), in the test's folder, and ends by itself; a New Agent's run lists it where
@@ -29,7 +30,7 @@ from src.chat_run import ChatKind
 from src.engine import reaper
 from src.engine import records as rec
 from src.settings_descriptors import SettingRefused
-from src.settings_registry import COMMAND_SECONDS, HIDE_HOME
+from src.settings_registry import COMMAND_SECONDS, HIDE_HOME, SECRET_PATTERNS
 from src.tools import contain, os_shell, paths, runner
 from src.tools import os as os_tools
 from test_contain_real import TEMPORARY, _why_not
@@ -58,6 +59,7 @@ class ShellCase(OsCase):
         self.runtime.context.storage.credentials = self.keys
         self.folder_id = self.db.folders.folders()[0]['id']
         self.forms: list = []  # each `contain.Call` a contained command asked a form for
+        self.covers = contain.Scan()  # what the faked form says the walk covered
         self.started: list = []  # each command line the runner was given
         self.ran_with: list = []  # what each `runner.run` was given beside the line, and how it went
         real_run = runner.run
@@ -79,18 +81,20 @@ class ShellCase(OsCase):
         self.runtime.engine.containment = check
 
     def faked(self):
-        """`contain.form` as the sandbox would give it, but `/bin/sh -c` on this computer: the words are the sandbox's."""
+        """`contain.prepared` as the sandbox would give it, but `/bin/sh -c` on this computer: the words are the
+        sandbox's, and what was covered is `covers`."""
         def form(made, system=None, cancel=None, budget=contain.MOST_BINDS):
             self.forms.append(made)
-            return runner.Form(('/bin/sh', '-c'), contain.NETWORK if made.network else contain.NO_NETWORK)
-        return patch.object(contain, 'form', side_effect=form)
+            return (runner.Form(('/bin/sh', '-c'), contain.NETWORK if made.network else contain.NO_NETWORK),
+                    self.covers)
+        return patch.object(contain, 'prepared', side_effect=form)
 
     def no_form(self):
-        """`contain.form` that must not be reached."""
+        """`contain.prepared` that must not be reached."""
         def form(made, **_given):
             self.forms.append(made)
             raise AssertionError('A form was asked for')
-        return patch.object(contain, 'form', side_effect=form)
+        return patch.object(contain, 'prepared', side_effect=form)
 
     def tools(self):
         return self.runtime.context.tools.tool_set(['shell', 'read'])
@@ -169,6 +173,53 @@ class ContainedTests(ShellCase):
             listed, = self.ran(shell('ls'))
         self.assertEqual((listed.metadata.get('allowedBy'), listed.metadata['facts']['network']), ('unasked', True))
 
+    def test_what_was_covered_is_told_to_the_model_by_name_and_counted_in_the_facts(self):
+        """WP-191: the faked form says what its walk covered; the result says how many, that opening one fails, that
+        read asks, and names the first few from the working folder."""
+        names = ['.env', 'a.key', 'b.key', 'c.key', 'keys/d.pem', 'keys/e.pem']
+        self.covers = contain.Scan(guarded=tuple(os.path.join(self.work, name) for name in names),
+                                   guarded_folders=(os.path.join(self.work, '.ssh'),))
+        with self.faked():
+            found, = self.ran(shell('echo ran'))
+        self.assertEqual(found.ending, 'ok', found.content)
+        said = found.content.splitlines()[-1]
+        self.assertEqual(said, os_shell.covered_words(self.covers, self.work))
+        self.assertEqual(said, '7 files that may hold secrets were hidden from the command: opening one fails with '
+                               '"Permission denied", and a folder of them is empty. read gives such a file, after '
+                               'asking the user. Hidden: .env, a.key, b.key, c.key, keys/d.pem and 2 more.')
+        self.assertEqual(found.metadata['facts']['covered'], 7)
+        made, = self.forms
+        self.assertEqual(made.guarded, ())
+        # The user's patterns reach the form; with nothing covered nothing is said.
+        self.db.settings.set(SECRET_PATTERNS, ['*.private'])
+        self.covers = contain.Scan()
+        with self.faked():
+            found, = self.ran(shell('echo ran'))
+        self.assertEqual(self.forms[-1].guarded, ('*.private',))
+        self.assertNotIn('may hold secrets', found.content)
+        self.assertEqual(found.metadata['facts']['covered'], 0)
+        one = contain.Scan(guarded=(os.path.join(self.work, '.env'),))
+        self.assertTrue(os_shell.covered_words(one, self.work).startswith('1 file that may hold secrets was hidden'))
+
+    def test_the_question_says_how_many_files_its_folders_hide(self):
+        self.network()
+        self.write('.env', 'MADE_UP=1\n')
+        self.write('deploy/server.key', 'made up\n')
+        self.script()
+        with self.faked():
+            task_id, (item,) = self.asking(shell('./say.sh hi'))
+            facts = ours(item)
+            self.assertEqual([note['kind'] for note in facts['notes']], ['warning', 'info'])
+            self.assertEqual(facts['notes'][1]['text'], '2 files in its folders that may hold secrets are hidden from '
+                                                        'it.')
+            self.refused_all(task_id, 1)
+        # The folder's switch on: nothing is hidden, and nothing said.
+        self.db.folders.update(self.folder_id, {'show_secrets': True})
+        with self.faked():
+            task_id, (item,) = self.asking(shell('./say.sh hi'))
+            self.assertEqual([note['kind'] for note in ours(item)['notes']], ['warning'])
+            self.refused_all(task_id, 1)
+
     def test_the_global_hide_home_and_the_folder_s_bind_backs_reach_the_form(self):
         bound = self.place('home/.cargo/bin')
         self.db.folders.update(self.folder_id, {'binds': [bound]})
@@ -183,7 +234,7 @@ class ContainedTests(ShellCase):
 
     def test_a_folder_the_sandbox_cannot_hold_is_refused_in_its_words(self):
         words = f'Commands cannot run in {self.work}: it is too large to check. Use a smaller folder.'
-        with patch.object(contain, 'form', side_effect=contain.Refused(words, contain.TOO_LARGE)):
+        with patch.object(contain, 'prepared', side_effect=contain.Refused(words, contain.TOO_LARGE)):
             found, = self.ran(shell('echo never'))
         self.assertEqual((found.ending, found.content, found.metadata.get('code')),
                          ('error', words, 'uncontainable'))
@@ -237,6 +288,7 @@ class AskByRuleTests(ShellCase):
         self.assertIn('a.txt', found.content)
         self.assertTrue(found.content.endswith(os_shell.NOT_STOPPABLE), found.content)
         facts = found.metadata['facts']
+        self.assertEqual(facts['covered'], 0)  # not contained, nothing can be covered (WP-191)
         self.assertEqual((facts['where'], facts['contained'], facts['network'], facts['stoppable']),
                          (runner.PLAIN.where, False, True, False))
         self.assertEqual(self.forms, [])

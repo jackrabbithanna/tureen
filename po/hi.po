@@ -2148,6 +2148,13 @@ msgid "It would run in a sandbox with no network."
 msgstr "यह बिना नेटवर्क वाले सैंडबॉक्स में चलेगा।"
 
 #: src/tools/os_shell.py
+#, python-brace-format
+msgid "{count} file in its folders that may hold secrets is hidden from it."
+msgid_plural "{count} files in its folders that may hold secrets are hidden from it."
+msgstr[0] "इसके फ़ोल्डरों में रहस्य रख सकने वाली {count} फ़ाइल इससे छिपी है।"
+msgstr[1] "इसके फ़ोल्डरों में रहस्य रख सकने वाली {count} फ़ाइलें इससे छिपी हैं।"
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "यह नेटवर्क चालू वाले सैंडबॉक्स में चलेगा।"
 
@@ -8108,6 +8115,10 @@ msgid "Until then, each command asks before it runs, by your rules."
 msgstr "तब तक हर कमांड चलने से पहले आपके नियमों के अनुसार पूछता है।"
 
 #: src/tools/contain.py
+msgid "Such a command can read every file you can, files that may hold secrets among them."
+msgstr "ऐसा कमांड हर वह फ़ाइल पढ़ सकता है जिसे आप पढ़ सकते हैं, रहस्य रख सकने वाली फ़ाइलें भी।"
+
+#: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "नेटवर्क चालू होने पर, इस फ़ोल्डर के कमांड इस कंप्यूटर और स्थानीय नेटवर्क की सेवाओं तक भी पहुँच सकते हैं, जिनमें एक मॉडल सर्वर भी है।"
 
@@ -8158,8 +8169,13 @@ msgstr "{path} को वापस नहीं जोड़ा जा सकत
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
-msgstr "कमांड {path} में नहीं चल सकते: यह बाहर की फ़ाइलों से जुड़ी फ़ाइलों के लिए जाँचे जाने के लिहाज़ से बहुत बड़ा है। एक छोटा फ़ोल्डर दें।"
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it and for files that may hold secrets. Grant a smaller folder, or work in a smaller one."
+msgstr "कमांड {path} में नहीं चल सकते: यह बाहर की फ़ाइलों से जुड़ी फ़ाइलों और रहस्य रख सकने वाली फ़ाइलों के लिए जाँचे जाने के लिहाज़ से बहुत बड़ा है। एक छोटा फ़ोल्डर दें, या किसी छोटे फ़ोल्डर में काम करें।"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds more files that may hold secrets than the sandbox can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller folder."
+msgstr "कमांड {path} में नहीं चल सकते: इसमें रहस्य रख सकने वाली इतनी फ़ाइलें हैं जितनी सैंडबॉक्स छिपा नहीं सकता। इस फ़ोल्डर के लिए “कमांड को गुप्त फ़ाइलें पढ़ने दें” चालू करें, या एक छोटा फ़ोल्डर दें।"
 
 #: src/tools/contain.py
 #, python-brace-format
@@ -10580,6 +10596,34 @@ msgstr "इसके भीतर Tureen का अपना डेटा और
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
 msgstr "बंद: इस फ़ोल्डर की कमांड नेटवर्क तक नहीं पहुँच सकतीं।"
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files"
+msgstr "कमांड को गुप्त फ़ाइलें पढ़ने दें"
+
+#: src/widgets/agent_folders.py
+msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
+msgstr "चालू: इस फ़ोल्डर के कमांड रहस्य रख सकने वाली फ़ाइलें पढ़ सकते हैं, जैसे .env और कुंजी फ़ाइलें।"
+
+#: src/widgets/agent_folders.py
+msgid "Off: files that may hold secrets, such as .env and key files, are hidden from commands in this folder. The file tools ask before reading them."
+msgstr "बंद: रहस्य रख सकने वाली फ़ाइलें, जैसे .env और कुंजी फ़ाइलें, इस फ़ोल्डर के कमांड से छिपी हैं। फ़ाइल टूल उन्हें पढ़ने से पहले पूछते हैं।"
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files?"
+msgstr "कमांड को गुप्त फ़ाइलें पढ़ने दें?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in this folder will then read files that may hold secrets, such as .env and key files, and what they print goes to the model."
+msgstr "तब इस फ़ोल्डर के कमांड रहस्य रख सकने वाली फ़ाइलें पढ़ेंगे, जैसे .env और कुंजी फ़ाइलें, और वे जो छापेंगे वह मॉडल को जाएगा।"
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, they can also send them out."
+msgstr "नेटवर्क चालू होने पर वे इन्हें बाहर भी भेज सकते हैं।"
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read"
+msgstr "पढ़ने दें"
 
 #: src/widgets/agent_folders.py
 msgid "Secret: kept in the keyring"

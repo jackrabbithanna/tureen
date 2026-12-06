@@ -2150,6 +2150,17 @@ msgid "It would run in a sandbox with no network."
 msgstr "سيعمل في صندوق عزل بلا شبكة."
 
 #: src/tools/os_shell.py
+#, python-brace-format
+msgid "{count} file in its folders that may hold secrets is hidden from it."
+msgid_plural "{count} files in its folders that may hold secrets are hidden from it."
+msgstr[0] "عدد الملفات المخفية عنه في مجلداته والتي قد تحتوي على أسرار: {count}."
+msgstr[1] "عدد الملفات المخفية عنه في مجلداته والتي قد تحتوي على أسرار: {count}."
+msgstr[2] "عدد الملفات المخفية عنه في مجلداته والتي قد تحتوي على أسرار: {count}."
+msgstr[3] "عدد الملفات المخفية عنه في مجلداته والتي قد تحتوي على أسرار: {count}."
+msgstr[4] "عدد الملفات المخفية عنه في مجلداته والتي قد تحتوي على أسرار: {count}."
+msgstr[5] "عدد الملفات المخفية عنه في مجلداته والتي قد تحتوي على أسرار: {count}."
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "سيعمل في صندوق عزل مع تشغيل الشبكة."
 
@@ -8090,6 +8101,10 @@ msgid "Until then, each command asks before it runs, by your rules."
 msgstr "حتى ذلك الحين، يسأل كل أمر قبل تشغيله، وفق قواعدك."
 
 #: src/tools/contain.py
+msgid "Such a command can read every file you can, files that may hold secrets among them."
+msgstr "يستطيع مثل هذا الأمر قراءة كل ملف تستطيع قراءته، ومنها الملفات التي قد تحتوي على أسرار."
+
+#: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "عند تشغيل الشبكة، يمكن للأوامر في هذا المجلد أيضًا الوصول إلى خدمات على هذا الحاسوب وعلى الشبكة المحلية، ومنها خادم نماذج."
 
@@ -8140,8 +8155,13 @@ msgstr "لا يمكن ربط {path} مجددًا: فهو بيانات Tureen أ�
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
-msgstr "لا يمكن تشغيل الأوامر في {path}: إنه أكبر من أن يُفحص بحثًا عن ملفات مرتبطة بملفات خارجه. امنح مجلدًا أصغر."
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it and for files that may hold secrets. Grant a smaller folder, or work in a smaller one."
+msgstr "لا يمكن تشغيل الأوامر في {path}: إنه أكبر من أن يُفحص بحثًا عن ملفات مرتبطة بملفات خارجه وعن ملفات قد تحتوي على أسرار. امنح مجلدًا أصغر، أو اعمل في مجلد أصغر."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds more files that may hold secrets than the sandbox can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller folder."
+msgstr "لا يمكن تشغيل الأوامر في {path}: يحوي ملفات قد تحتوي على أسرار أكثر مما يستطيع صندوق العزل إخفاءه. شغّل «السماح للأوامر بقراءة الملفات السرية» لهذا المجلد، أو امنح مجلدًا أصغر."
 
 #: src/tools/contain.py
 #, python-brace-format
@@ -10622,6 +10642,34 @@ msgstr "تبقى بيانات Tureen وإعداداته داخله مخفية ع
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
 msgstr "مطفأة: لا تستطيع الأوامر في هذا المجلد الوصول إلى الشبكة."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files"
+msgstr "السماح للأوامر بقراءة الملفات السرية"
+
+#: src/widgets/agent_folders.py
+msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
+msgstr "مشغّل: تستطيع الأوامر في هذا المجلد قراءة الملفات التي قد تحتوي على أسرار، مثل ملفات .env وملفات المفاتيح."
+
+#: src/widgets/agent_folders.py
+msgid "Off: files that may hold secrets, such as .env and key files, are hidden from commands in this folder. The file tools ask before reading them."
+msgstr "مطفأ: الملفات التي قد تحتوي على أسرار، مثل ملفات .env وملفات المفاتيح، مخفية عن الأوامر في هذا المجلد. تسأل أدوات الملفات قبل قراءتها."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files?"
+msgstr "السماح للأوامر بقراءة الملفات السرية؟"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in this folder will then read files that may hold secrets, such as .env and key files, and what they print goes to the model."
+msgstr "ستقرأ الأوامر في هذا المجلد عندئذٍ الملفات التي قد تحتوي على أسرار، مثل ملفات .env وملفات المفاتيح، وما تطبعه يذهب إلى النموذج."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, they can also send them out."
+msgstr "ومع تشغيل الشبكة، تستطيع أيضًا إرسالها إلى الخارج."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read"
+msgstr "السماح بالقراءة"
 
 #: src/widgets/agent_folders.py
 msgid "Secret: kept in the keyring"

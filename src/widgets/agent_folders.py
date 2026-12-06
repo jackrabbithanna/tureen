@@ -23,7 +23,9 @@ calls (`folders/...`, `rules/...`) on a worker; the window holds no store and bu
   words of `folders/list`'s `containment` in every mode, read again when `agent.contain` or `agent.hide_home` changes;
   the list of granted folders, each opened as a subpage with its trust level (raised to Write Without Asking only after
   a question), its network switch (turned on only after a warning whose last sentence is the engine's,
-  `networkSentence`, and only once the call succeeded), its variables (a secret one typed into a password entry, kept
+  `networkSentence`, and only once the call succeeded), its switch that lets commands read the files that may hold
+  secrets, which the sandbox otherwise covers (`showSecrets`, WP-191: turned on only after a question that says what
+  they then read and where it goes, and off at once), its variables (a secret one typed into a password entry, kept
   in the keyring and never shown again, only said to be kept and replaceable), the bind-backs Tureen suggests and the
   user confirms (`suggestedBinds`, `binds`; C32), its repositories and what holds the git tool (`repositories`,
   `gitHeld`, with Look Again: `folders/update {repositories: "rescan"}`, asked first where something is held or a
@@ -109,6 +111,16 @@ def network_words(folder: Optional[dict]) -> str:
     if folder is not None and folder.get('networkSentence'):
         words.append(visible(folder['networkSentence']))
     return '\n'.join(words)
+
+
+def secrets_words(folder: Optional[dict]) -> str:
+    """The question before commands in a folder are let read its files that may hold secrets: what they then read,
+    where it goes, and, with the folder's network on, that it can be sent out."""
+    words = [_('Commands in this folder will then read files that may hold secrets, such as .env and key files, and '
+               'what they print goes to the model.')]
+    if folder is not None and folder.get('network'):
+        words.append(_('With the network on, they can also send them out.'))
+    return ' '.join(words)
 
 
 def mode_title(containment: Optional[dict]) -> str:
@@ -799,7 +811,9 @@ class FolderEditor:
         self._trust_handler = self.trust.connect('notify::selected', lambda *_args: self._trusted())
         self.network = Adw.SwitchRow(title=_('Network'), subtitle_lines=0)
         self._network_handler = self.network.connect('notify::active', lambda *_args: self._networked())
-        for widget in (self.path_row, self.own_row, self.trust, self.network):
+        self.secrets = Adw.SwitchRow(title=_('Let Commands Read Secret Files'), subtitle_lines=0)
+        self._secrets_handler = self.secrets.connect('notify::active', lambda *_args: self._secrets_switched())
+        for widget in (self.path_row, self.own_row, self.trust, self.network, self.secrets):
             head.add(widget)
         content.add(head)
         variables = Adw.PreferencesGroup(
@@ -878,6 +892,13 @@ class FolderEditor:
         self.network.handler_unblock(self._network_handler)
         self.network.set_subtitle(network_words(folder) if folder['network']
                                   else _('Off: commands in this folder cannot reach the network.'))
+        self.secrets.handler_block(self._secrets_handler)
+        self.secrets.set_active(folder['showSecrets'])
+        self.secrets.handler_unblock(self._secrets_handler)
+        self.secrets.set_subtitle(
+            _('On: commands in this folder can read files that may hold secrets, such as .env and key files.')
+            if folder['showSecrets'] else _('Off: files that may hold secrets, such as .env and key files, are hidden '
+                                            'from commands in this folder. The file tools ask before reading them.'))
         self._fill_variables()
         self._fill_binds()
         self._fill_repositories()
@@ -1015,6 +1036,16 @@ class FolderEditor:
             return
         self._confirm(self.network, _('Turn the Network On?'), network_words(self.folder), 'on', _('Turn On'),
                       {'network': True})
+
+    def _secrets_switched(self) -> None:
+        on = self.secrets.get_active()
+        if on == self.folder['showSecrets'] or self.question is not None:
+            return
+        if not on:
+            self._update({'showSecrets': False})
+            return
+        self._confirm(self.secrets, _('Let Commands Read Secret Files?'), secrets_words(self.folder), 'show',
+                      _('Let Commands Read'), {'showSecrets': True})
 
     def _answered(self) -> None:
         self.question = None

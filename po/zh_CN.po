@@ -2085,6 +2085,12 @@ msgid "It would run in a sandbox with no network."
 msgstr "它将在没有网络的沙盒中运行。"
 
 #: src/tools/os_shell.py
+#, python-brace-format
+msgid "{count} file in its folders that may hold secrets is hidden from it."
+msgid_plural "{count} files in its folders that may hold secrets are hidden from it."
+msgstr[0] "其文件夹中有 {count} 个可能存放机密的文件对它隐藏。"
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "它将在开启网络的沙盒中运行。"
 
@@ -7958,6 +7964,10 @@ msgid "Until then, each command asks before it runs, by your rules."
 msgstr "在此之前，每条命令都会在运行前按你的规则询问。"
 
 #: src/tools/contain.py
+msgid "Such a command can read every file you can, files that may hold secrets among them."
+msgstr "这样的命令可以读取你能读取的每个文件，包括可能存放机密的文件。"
+
+#: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "网络开启时，此文件夹中的命令还可以访问本机和局域网上的服务，其中包括模型服务器。"
 
@@ -8008,8 +8018,13 @@ msgstr "无法重新绑定 {path}：它就是、包含或位于 Tureen 自身的
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
-msgstr "无法在 {path} 中运行命令：它太大，无法检查与外部文件链接的文件。请授予一个更小的文件夹。"
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it and for files that may hold secrets. Grant a smaller folder, or work in a smaller one."
+msgstr "无法在 {path} 中运行命令：它太大，无法检查与外部文件链接的文件以及可能存放机密的文件。请授予一个更小的文件夹，或在更小的文件夹中工作。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds more files that may hold secrets than the sandbox can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller folder."
+msgstr "无法在 {path} 中运行命令：其中可能存放机密的文件多于沙盒能够隐藏的数量。请为此文件夹开启“允许命令读取机密文件”，或授予一个更小的文件夹。"
 
 #: src/tools/contain.py
 #, python-brace-format
@@ -10415,6 +10430,34 @@ msgstr "其中 Tureen 自己的数据和设置仍对智能体隐藏。"
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
 msgstr "关闭：此文件夹中的命令无法访问网络。"
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files"
+msgstr "允许命令读取机密文件"
+
+#: src/widgets/agent_folders.py
+msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
+msgstr "开启：此文件夹中的命令可以读取可能存放机密的文件，例如 .env 和密钥文件。"
+
+#: src/widgets/agent_folders.py
+msgid "Off: files that may hold secrets, such as .env and key files, are hidden from commands in this folder. The file tools ask before reading them."
+msgstr "关闭：可能存放机密的文件（例如 .env 和密钥文件）对此文件夹中的命令隐藏。文件工具在读取它们之前会询问。"
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files?"
+msgstr "允许命令读取机密文件？"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in this folder will then read files that may hold secrets, such as .env and key files, and what they print goes to the model."
+msgstr "此后，此文件夹中的命令将读取可能存放机密的文件，例如 .env 和密钥文件，它们输出的内容会发送给模型。"
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, they can also send them out."
+msgstr "开启网络时，它们还能将这些内容发送出去。"
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read"
+msgstr "允许读取"
 
 #: src/widgets/agent_folders.py
 msgid "Secret: kept in the keyring"

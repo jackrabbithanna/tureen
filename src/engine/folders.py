@@ -40,6 +40,10 @@ and refuses (`moved`) a path that resolves elsewhere now; a `home` refusal gives
 for the second confirmation to send as it is. The contained mode's `sentence` is made here, as each list is read,
 from `agent.hide_home` as a New Agent's runs get it (profile `agent`).
 
+**Files that may hold secrets** (WP-191): `showSecrets`, given to `folders/add` and `folders/update` and shown in a
+record, lets contained commands in the folder read them; off, as a folder is granted, they are covered
+(`tools.contain`). The window asks before it turns it on.
+
 **The notice** (WP-183): every listener of `listen_changes` is told `notifications/folders/list_changed` (`{}`: no
 path) once for each folder granted, changed, looked at again or forgotten here, and whenever a check after a command
 keeps what it found with a folder (`agent_folders.hold_git`, through the store's `git_held_changed`).
@@ -65,7 +69,8 @@ from .errors import CredentialRefusedError, FolderNotFoundError, FolderRefusedEr
 log = logging.getLogger(__name__)
 
 # A folder's fields as a call names them, and as its row does.
-FIELDS = {'trust': 'trust', 'network': 'network', 'environment': 'environment', 'binds': 'binds'}
+FIELDS = {'trust': 'trust', 'network': 'network', 'environment': 'environment', 'binds': 'binds',
+          'showSecrets': 'show_secrets'}
 
 
 def folder(row: dict, suggested=(), holds_own: bool = False, remotes=()) -> dict:
@@ -74,7 +79,8 @@ def folder(row: dict, suggested=(), holds_own: bool = False, remotes=()) -> dict
     return {'id': str(row['id']), 'path': row['path'], 'trust': row['trust'], 'network': row['network'],
             'environment': row['environment'], 'binds': row['binds'], 'addedBy': row['added_by'],
             'addedRef': row['added_ref'], 'addedAt': rec.timestamp(row['added_at']),
-            'repositories': row['repositories'], 'gitHeld': row['git_held'], 'suggestedBinds': list(suggested),
+            'showSecrets': row['show_secrets'], 'repositories': row['repositories'], 'gitHeld': row['git_held'],
+            'suggestedBinds': list(suggested),
             'holdsOwn': holds_own, 'networkSentence': contain.local_services(), 'remotes': list(remotes)}
 
 

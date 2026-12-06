@@ -2089,6 +2089,12 @@ msgid "It would run in a sandbox with no network."
 msgstr "네트워크가 없는 샌드박스에서 실행됩니다."
 
 #: src/tools/os_shell.py
+#, python-brace-format
+msgid "{count} file in its folders that may hold secrets is hidden from it."
+msgid_plural "{count} files in its folders that may hold secrets are hidden from it."
+msgstr[0] "폴더 안에서 비밀을 담고 있을 수 있는 파일 {count}개가 이 명령에서 숨겨집니다."
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "네트워크가 켜진 샌드박스에서 실행됩니다."
 
@@ -7973,6 +7979,10 @@ msgid "Until then, each command asks before it runs, by your rules."
 msgstr "그때까지 각 명령은 실행 전에 규칙에 따라 묻습니다."
 
 #: src/tools/contain.py
+msgid "Such a command can read every file you can, files that may hold secrets among them."
+msgstr "이런 명령은 비밀을 담고 있을 수 있는 파일을 포함해 사용자가 읽을 수 있는 모든 파일을 읽을 수 있습니다."
+
+#: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "네트워크가 켜져 있으면 이 폴더의 명령은 이 컴퓨터와 로컬 네트워크의 서비스(모델 서버 포함)에도 닿을 수 있습니다."
 
@@ -8023,8 +8033,13 @@ msgstr "{path}을(를) 다시 바인드할 수 없습니다: Tureen 자체 데�
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
-msgstr "{path}에서 명령을 실행할 수 없습니다: 바깥 파일과 연결된 파일을 확인하기에는 너무 큽니다. 더 작은 폴더를 허용하세요."
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it and for files that may hold secrets. Grant a smaller folder, or work in a smaller one."
+msgstr "{path}에서 명령을 실행할 수 없습니다: 바깥 파일과 연결된 파일과 비밀을 담고 있을 수 있는 파일을 확인하기에는 너무 큽니다. 더 작은 폴더를 허용하거나 더 작은 폴더에서 작업하세요."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds more files that may hold secrets than the sandbox can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller folder."
+msgstr "{path}에서 명령을 실행할 수 없습니다: 비밀을 담고 있을 수 있는 파일이 샌드박스가 숨길 수 있는 것보다 많습니다. 이 폴더에서 \"명령이 비밀 파일을 읽도록 허용\"을 켜거나 더 작은 폴더를 허용하세요."
 
 #: src/tools/contain.py
 #, python-brace-format
@@ -10430,6 +10445,34 @@ msgstr "그 안의 Tureen 자체 데이터와 설정은 에이전트에게 계�
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
 msgstr "꺼짐: 이 폴더의 명령은 네트워크에 연결할 수 없습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files"
+msgstr "명령이 비밀 파일을 읽도록 허용"
+
+#: src/widgets/agent_folders.py
+msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
+msgstr "켜짐: 이 폴더의 명령은 .env와 키 파일 같은 비밀을 담고 있을 수 있는 파일을 읽을 수 있습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Off: files that may hold secrets, such as .env and key files, are hidden from commands in this folder. The file tools ask before reading them."
+msgstr "꺼짐: .env와 키 파일 같은 비밀을 담고 있을 수 있는 파일은 이 폴더의 명령에서 숨겨집니다. 파일 도구는 읽기 전에 묻습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files?"
+msgstr "명령이 비밀 파일을 읽도록 허용할까요?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in this folder will then read files that may hold secrets, such as .env and key files, and what they print goes to the model."
+msgstr "그러면 이 폴더의 명령이 .env와 키 파일 같은 비밀을 담고 있을 수 있는 파일을 읽게 되고, 명령이 출력하는 내용은 모델로 갑니다."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, they can also send them out."
+msgstr "네트워크가 켜져 있으면 그 내용을 외부로 보낼 수도 있습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read"
+msgstr "읽기 허용"
 
 #: src/widgets/agent_folders.py
 msgid "Secret: kept in the keyring"

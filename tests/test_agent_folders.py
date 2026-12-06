@@ -30,7 +30,7 @@ from src.engine.errors import (ClientNotPermittedError, FolderNotFoundError, Fol
 from src.engine.server import Server
 from src.runtime import Runtime
 from src.tools import contain
-from src.tools.paths import TUREEN, Folders, Grant
+from src.tools.paths import TUREEN, Folders, Grant, run_folders, with_run_grants
 from test_agent_loop import TARGET, AgentCase
 from test_chat_run import answering, call, done, piece
 from test_socket import Checker
@@ -112,6 +112,26 @@ class FolderStoreTests(StoreCase):
         self.assertEqual(self.store.holding(os.path.join(self.docs, 'a'))['id'], work['id'])
         with self.assertRaises(FolderNotFound):
             self.store.update(docs['id'], {'trust': 'ask'})
+
+    def test_a_folder_s_switch_for_files_that_may_hold_secrets_is_off_unless_set_and_reaches_its_grant(self):
+        """WP-191: `show_secrets`, off as a folder is granted, given to `add` and `update`, and carried by the grant
+        and a run's folder inside it."""
+        work = self.store.add(self.work)
+        self.assertFalse(work['show_secrets'])
+        docs = self.store.add(self.docs, show_secrets=True)
+        self.assertTrue(docs['show_secrets'])
+        self.assertTrue(self.store.update(work['id'], {'show_secrets': True})['show_secrets'])
+        self.assertFalse(self.store.update(work['id'], {'show_secrets': False, 'trust': 'trusted'})['show_secrets'])
+        self.assertEqual([grant.show_secrets for grant in self.store.grants()], [False, True])
+        inner = self.place('work', 'docs', 'inner')
+        folders = run_folders(inner, (), self.store.grants())
+        self.assertEqual(folders.granted[0].show_secrets, True)
+        for bad in (1, 'yes', None):
+            with self.subTest(value=bad), self.assertRaises(FolderRefused) as raised:
+                self.store.update(work['id'], {'show_secrets': bad})
+            self.assertEqual((raised.exception.reason, raised.exception.field), (agent_folders.UNFIT, 'show_secrets'))
+        # A folder granted for one run alone has no row, so its files are covered.
+        self.assertFalse(with_run_grants([], [{'path': self.other}])[0].show_secrets)
 
     def test_each_kind_of_refused_grant(self):
         self.refused('relative/work', agent_folders.NOT_ABSOLUTE)
@@ -214,6 +234,18 @@ class FolderCallTests(FolderCase):
             with self.subTest(id=folder_id), self.assertRaises(FolderNotFoundError) as raised:
                 self.engine.update_folder({'id': folder_id, 'trust': 'ask'})
             self.assertEqual(raised.exception.data, {'id': folder_id})
+
+    def test_show_secrets_is_given_changed_and_shown(self):
+        made = self.engine.add_folder({'path': self.work})
+        self.assertFalse(made['showSecrets'])
+        changed = self.engine.update_folder({'id': made['id'], 'showSecrets': True})
+        self.assertTrue(changed['showSecrets'])
+        self.assertTrue(self.engine.list_folders()['folders'][0]['showSecrets'])
+        self.assertFalse(self.engine.update_folder({'id': made['id'], 'showSecrets': False})['showSecrets'])
+        other = self.engine.add_folder({'path': self.other, 'showSecrets': True})
+        self.assertTrue(other['showSecrets'])
+        with self.assertRaises(InvalidParamsError):
+            self.engine.update_folder({'id': made['id'], 'showSecrets': 'yes'})
 
     def test_a_refused_grant_says_why_and_the_home_folder_needs_its_confirmation(self):
         for path, reason in (('/', 'root'), (self.own, 'own'), (self.home, 'home'), (os.path.join(self.root, 'no'),

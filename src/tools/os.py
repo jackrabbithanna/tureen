@@ -44,6 +44,7 @@ import base64
 import difflib
 import errno
 import fnmatch
+import functools
 import io
 import os
 import posixpath
@@ -136,18 +137,70 @@ def _plural(count: int, word: str, words: Optional[str] = None) -> str:
     return f'{count} {word if count == 1 else words or word + "s"}'
 
 
+class Guarded:
+    """The patterns of files that hold secrets (`SECRET_PATTERNS` and the user's `extra`), made ready to match many
+    paths, as a walk does (`tools.contain`); `secret` is `path`. A pattern of parts matches where its parts match the
+    path's, case aside, ending at the path's end; one whose last part is `*` matches anywhere above the end, so that
+    everything under a folder its other parts name is covered (`folder`)."""
+
+    def __init__(self, extra: tuple = ()):
+        ends, tails, under = [], [], []
+        for pattern in (*SECRET_PATTERNS, *extra):
+            wanted = [part.casefold() for part in str(pattern).split('/') if part]
+            if not wanted:
+                continue
+            if wanted[-1] == '*':
+                under.append([re.compile(fnmatch.translate(part)) for part in wanted[:-1]])
+            elif len(wanted) == 1:
+                ends.append(fnmatch.translate(wanted[0]))
+            else:
+                tails.append([re.compile(fnmatch.translate(part)) for part in wanted])
+        self._name = re.compile('|'.join(ends)) if ends else None
+        self._last = re.compile('|'.join(tail[-1].pattern for tail in tails)) if tails else None
+        self._tails, self._under = tails, under
+
+    def name(self, path: str) -> bool:
+        """Whether `path`, a file's, matches by its own end: its name, or its last parts for a pattern of several
+        (`.aws/credentials`); not counting a folder above it that `folder` covers."""
+        name = path.rstrip('/').rsplit('/', 1)[-1].casefold()
+        if self._name is not None and self._name.fullmatch(name):
+            return True
+        if self._last is None or not self._last.fullmatch(name):
+            return False
+        parts = [part.casefold() for part in path.split('/') if part]
+        return any(len(parts) >= len(tail) and all(want.fullmatch(part) for part, want in
+                                                     zip(parts[-len(tail):], tail)) for tail in self._tails)
+
+    def ends(self, parts: list) -> bool:
+        """Whether a pattern ending in `/*` names the folder whose path's parts (casefolded) are `parts`, by parts
+        that end at its own: so everything under it matches, whatever is above."""
+        for want in self._under:
+            if not want or len(parts) >= len(want) and all(
+                    pattern.fullmatch(part) for part, pattern in zip(parts[len(parts) - len(want):], want)):
+                return True
+        return False
+
+    def folder(self, path: str) -> bool:
+        """Whether everything under the folder `path` matches: a pattern ending in `/*` names it or a folder above
+        it."""
+        parts = [part.casefold() for part in path.split('/') if part]
+        return any(self.ends(parts[:end]) for end in range(len(parts) + 1))
+
+    def path(self, path: str) -> bool:
+        """Whether `path` names a file that holds secrets (`secret`)."""
+        parts = [part.casefold() for part in path.split('/') if part]
+        return bool(parts) and (self.name('/'.join(parts)) or any(self.ends(parts[:end]) for end in range(len(parts))))
+
+
+@functools.lru_cache(maxsize=16)
+def guarded(extra: tuple = ()) -> Guarded:
+    """`Guarded` for the user's patterns `extra`, made once for each set."""
+    return Guarded(extra)
+
+
 def secret(path: str, extra: Any = ()) -> bool:
     """Whether `path` names a file that holds secrets by `SECRET_PATTERNS` and the patterns `extra` (see the module)."""
-    parts = [part.casefold() for part in path.split('/') if part]
-    for pattern in (*SECRET_PATTERNS, *(extra or ())):
-        wanted = [part.casefold() for part in str(pattern).split('/') if part]
-        if not wanted:
-            continue
-        for start in range(len(parts) - len(wanted) + 1):
-            if (all(fnmatch.fnmatchcase(part, want) for part, want in zip(parts[start:], wanted))
-                    and (start + len(wanted) == len(parts) or wanted[-1] == '*')):
-                return True
-    return False
+    return guarded(tuple(str(pattern) for pattern in extra or ())).path(path)
 
 
 def _added(ctx: ToolContext) -> list:

@@ -564,7 +564,7 @@ class CollectionMigrationTests(unittest.TestCase):
             with sqlite3.connect(upgraded.backup_path) as conn:
                 self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 7)
                 self.assertEqual(json.loads(conn.execute("SELECT options FROM chats WHERE id='saved'").fetchone()[0]), options)
-            self.assertIn('.pre-v27-', upgraded.backup_path)
+            self.assertIn('.pre-v28-', upgraded.backup_path)
             self.assertIsNone(DatabaseManager(str(path)).backup_path)
 
     def test_collection_migration_failure_rolls_back_and_retries(self):

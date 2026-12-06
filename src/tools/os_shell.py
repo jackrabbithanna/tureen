@@ -30,9 +30,17 @@ every time, the word that made it so, and for a file that holds secrets the mode
 the whole kept as `text#n` (the result's artifact), which `read` pages. A command that did not end with exit code 0,
 or that was ended at its time limit or by a stop, is an error result with its output attached (the plan's tools
 section); `ToolResult.facts` keeps `where`, `contained`, `network`, `exitCode`, `signal`, `timedOut`, `cancelled`,
-`stoppable` and the processes `left`. Not contained, the result says a command may not be fully stoppable. Its time is
+`stoppable`, the processes `left` and how many files were `covered`. Not contained, the result says a command may not be fully stoppable. Its time is
 `runner.limit` of the run's settings and the call's `timeout`; its environment the runner's (`runner.environment`)
 with the folder's own values, a secret one read from the keyring and replaced in the output.
+
+**Files that may hold secrets** (WP-191): contained, those the profile covers (`contain.prepared`, the run's
+`agent.guarded_files` beside Tureen's patterns, each granted folder's own switch) are counted in the question (a note
+of kind `info`, from a walk made for the question alone, left out where the walk is refused) and in the result: the
+fact `covered`, and a sentence for the model that says how many, that opening one fails, that `read` asks for one,
+and the first `COVERED_NAMED` by name, from the working folder (names only: a listing shows them anyway, and the
+model is kept from taking an empty `.env` for the real one). Not contained, nothing is covered; a command that names
+one asks every time, as above, and the mode's words say commands can read them (`contain.readable`).
 
 **Git** (WP-178): a command line that runs a git which may change a repository (`commands.git_refused`) is refused
 in words that name the git tool, contained or not, typed or not; one that only reads it runs as any command. After
@@ -50,7 +58,7 @@ Words a model reads are English and not translated; a question's words are."""
 import logging
 import os
 import posixpath
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 from typing import Any, Callable, Iterable, Optional
 
 from ..cli.output import clean
@@ -58,7 +66,7 @@ from ..settings_registry import HIDE_HOME
 from . import commands, contain, paths, runner
 from . import git as git_tool
 from . import os as reading
-from .types import EXECUTE, SENT, WHERE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult, note
+from .types import EXECUTE, INFO, SENT, WHERE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult, note
 
 log = logging.getLogger(__name__)
 
@@ -70,6 +78,8 @@ OUTSIDE, PROTECTED, SECRET, UNSURE = 'outside', 'protected', 'secret', 'unsure'
 # What the result says of a command that was not contained (decision 3).
 NOT_STOPPABLE = ('It was not contained: a command outside the sandbox may not be fully stoppable, and programs it '
                  'starts can outlive it.')
+# How many of the files and folders covered for holding secrets the model is told by name (WP-191).
+COVERED_NAMED = 5
 
 
 def _working(ctx: ToolContext) -> tuple:
@@ -209,6 +219,11 @@ class Shell(Tool):
             where = contain.NETWORK if risk.network else contain.NO_NETWORK
             words: list = [_('It would run in a sandbox with the network on.') + ' ' + contain.local_services()
                            if risk.network else note(WHERE, _('It would run in a sandbox with no network.'))]
+            count = self._covered(ctx, risk)
+            if count:
+                words.append(note(INFO, ngettext('{count} file in its folders that may hold secrets is hidden from it.',
+                                                 '{count} files in its folders that may hold secrets are hidden from '
+                                                 'it.', count).format(count=count)))
         else:
             where = runner.PLAIN.where
             words = [_('It would run on this computer, not contained: it can do whatever you can, and if it is '
@@ -232,6 +247,33 @@ class Shell(Tool):
                     words.append(_('It names {0}, which Tureen cannot check.').format(shown))
         return Preview({'where': where, 'stoppable': risk.contained,
                         'seconds': runner.limit(ctx.settings, args.get('timeout'))}, tuple(words))
+
+    def _covered(self, ctx: ToolContext, risk: Risk) -> int:
+        """How many files and folders that may hold secrets the command would have covered, by a walk made for the
+        question; 0 where none, or where the walk is refused (the command then is too, in its words)."""
+        try:
+            folders, working = _working(ctx)
+            call = self._call(ctx, risk, folders, working, self._row(risk))
+            contain.fit(call)
+            return contain.scan(folders, guarded=call.guarded).covered
+        except Exception:
+            return 0
+
+    def _row(self, risk: Risk) -> Optional[dict]:
+        """The working folder's row, None for a folder granted for the run alone; LookupError for one no longer
+        granted."""
+        grant = risk.where.grant if risk.where is not None else None
+        if grant is None or grant.folder_id is None or self.folders is None:
+            return None
+        row = self.folders.get(grant.folder_id)
+        if row is None:
+            raise LookupError(grant.folder_id)
+        return row
+
+    def _call(self, ctx: ToolContext, risk: Risk, folders: paths.Folders, working: str,
+              row: Optional[dict]) -> contain.Call:
+        return contain.Call(folders, paths.home_folder(), working, risk.network, self._hides_home(ctx.profile),
+                            tuple(row['binds']) if row is not None else (), tuple(reading._added(ctx)))
 
     def _host_name(self, host_id: str) -> str:
         try:
@@ -265,18 +307,15 @@ class Shell(Tool):
         if contained != risk.contained:
             return ToolResult(error='The mode commands run in changed after this call was checked, so it was not '
                                     'run. Call it again to have it checked anew.')
-        grant = risk.where.grant if risk.where is not None else None
-        row = None
-        if grant is not None and grant.folder_id is not None and self.folders is not None:
-            row = self.folders.get(grant.folder_id)
-            if row is None:
-                return ToolResult(error=f'The working folder {clean(working)} is no longer granted, so the command '
-                                        'was not run.')
+        try:
+            row = self._row(risk)
+        except LookupError:
+            return ToolResult(error=f'The working folder {clean(working)} is no longer granted, so the command was '
+                                    'not run.')
+        found = contain.Scan()
         if contained:
-            call = contain.Call(folders, paths.home_folder(), working, risk.network, self._hides_home(ctx.profile),
-                                tuple(row['binds']) if row is not None else ())
             try:
-                form = contain.form(call, cancel=cancel)
+                form, found = contain.prepared(self._call(ctx, risk, folders, working, row), cancel=cancel)
             except contain.Refused as exc:
                 return ToolResult(error=str(exc), code='uncontainable')
         else:
@@ -294,8 +333,8 @@ class Shell(Tool):
                              started=watch.take if watch is not None else None)
         except runner.NotRun as exc:
             return ToolResult(error=str(exc), code=exc.reason)
-        found, notes = self._checked(watch, cancel)
-        return _result(ran, contained, risk.network, found, notes)
+        held, notes = self._checked(watch, cancel)
+        return _result(ran, contained, risk.network, held, notes, found, working)
 
     def _checked(self, watch: Any, cancel: Any) -> tuple:
         """(what the check after the command found and holds, notes to say) (see the module, `git.checked`)."""
@@ -320,12 +359,30 @@ def _git(command: str) -> None:
     raise ToolError(f'This command runs {clean(refused)}, which a command may not: ' + rule)
 
 
+def covered_words(found: contain.Scan, working: str) -> str:
+    """What the model is told of the files and folders that may hold secrets covered for a command (see the module),
+    or '' for none."""
+    count = found.covered
+    if not count:
+        return ''
+    named = [(os.path.relpath(path, working) if paths.within(path, working) else path) + ('/' if whole else '')
+             for whole, items in ((False, found.guarded), (True, found.guarded_folders)) for path in items]
+    shown = ', '.join(reading._name(name) for name in named[:COVERED_NAMED])
+    more = f' and {len(named) - COVERED_NAMED} more' if len(named) > COVERED_NAMED else ''
+    return (f'{count} file{"s" if count != 1 else ""} that may hold secrets {"were" if count != 1 else "was"} hidden '
+            'from the command: opening one fails with "Permission denied", and a folder of them is empty. read gives '
+            f'such a file, after asking the user. Hidden: {shown}{more}.')
+
+
 def _result(ran: runner.Ran, contained: bool, network: bool, found: Optional[list] = None,
-            notes: Iterable[str] = ()) -> ToolResult:
-    """The call's result from how the command went (see the module), and what the check after it found."""
+            notes: Iterable[str] = (), covered: contain.Scan = contain.Scan(), working: str = '/') -> ToolResult:
+    """The call's result from how the command went (see the module), what the check after it found, and what was
+    covered for it."""
     words = ran.words()
     if not contained:
         words += '\n' + NOT_STOPPABLE
+    if covered.covered:
+        words += '\n' + covered_words(covered, working)
     if found:
         words += ('\nAfter the command, Tureen found in the repository what could make git run a program: '
                   + ' '.join(found) + ' The git tool does not work in that folder until the user has looked at it.')
@@ -334,7 +391,7 @@ def _result(ran: runner.Ran, contained: bool, network: bool, found: Optional[lis
     facts = {'where': ran.where, 'contained': contained, 'network': network, 'exitCode': ran.code,
              'signal': ran.signal, 'timedOut': ran.timed_out, 'cancelled': ran.cancelled, 'stoppable': contained,
              'left': list(ran.left), 'seconds': round(ran.seconds, 3), 'outputBytes': ran.size,
-             'gitFound': list(found or ())}
+             'gitFound': list(found or ()), 'covered': covered.covered}
     if ran.timed_out or ran.cancelled or ran.failed or ran.code != 0:
         code = ('timed_out' if ran.timed_out else 'cancelled' if ran.cancelled else 'unwatched' if ran.failed
                 else 'exit')
@@ -349,4 +406,5 @@ def shell_tools(containment: Optional[Callable[[], Any]] = None, folders: Any = 
     return [Shell(containment, folders, settings, secrets, hosts, submit)]
 
 
-__all__ = ['NOT_STOPPABLE', 'OUTSIDE', 'PROTECTED', 'SECRET', 'SOURCE', 'Shell', 'UNSURE', 'shell_tools']
+__all__ = ['COVERED_NAMED', 'NOT_STOPPABLE', 'OUTSIDE', 'PROTECTED', 'SECRET', 'SOURCE', 'Shell', 'UNSURE',
+           'covered_words', 'shell_tools']

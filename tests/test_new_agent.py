@@ -79,11 +79,12 @@ class NewAgentCase(AgentCase):
         self.runtime.engine.containment = check
 
     def faked(self):
-        """`contain.form` as the sandbox would give it, but `/bin/sh -c` on this computer: the words are the sandbox's
-        (`test_os_shell.ShellCase.faked`)."""
+        """`contain.prepared` as the sandbox would give it, but `/bin/sh -c` on this computer: the words are the
+        sandbox's, nothing covered (`test_os_shell.ShellCase.faked`)."""
         def form(made, system=None, cancel=None, budget=contain.MOST_BINDS):
-            return runner.Form(('/bin/sh', '-c'), contain.NETWORK if made.network else contain.NO_NETWORK)
-        return patch.object(contain, 'form', side_effect=form)
+            return (runner.Form(('/bin/sh', '-c'), contain.NETWORK if made.network else contain.NO_NETWORK),
+                    contain.Scan())
+        return patch.object(contain, 'prepared', side_effect=form)
 
     def new_agent(self, *replies, folder=True, **fields):
         """A New Agent's run in the working folder (`folder` True), in another (a path), or in none (False)."""
@@ -131,7 +132,7 @@ class RunTests(NewAgentCase):
         self.assertIn(loop.EDIT_FORMAT, system)
         self.assertIn('in a sandbox where nothing outside these folders can be changed. There is no network.', system)
         self.assertIn(loop.GIT, system)
-        self.assertIn(loop.GUARDED, system)
+        self.assertIn(loop.GUARDED_HIDDEN, system)
         # Tureen's rules and the roles, then the folder's rules, then the editable part, as for Conductor.
         self.assertTrue(system.startswith(loop.RULES))
         self.assertLess(system.index('Roles:'), system.index('Your working folder'))
@@ -289,6 +290,17 @@ class PromptTests(unittest.TestCase):
         alone = folder_rules(paths.Folders('/w/project', (paths.Grant('/w/project', 'ask', 1),), ()), CONTAINED)
         self.assertNotIn('You may also use', alone)
         self.assertIn('Edit it thus.', folder_rules(self.folders(), CONTAINED, edit='Edit it thus.'))
+
+    def test_files_that_may_hold_secrets_are_said_hidden_from_contained_commands_unless_the_folder_shows_them(self):
+        """WP-191: the rule on such files says they are hidden from commands, where commands are contained and the
+        working folder's switch is off; not where they are not contained, nor where the folder shows them."""
+        self.assertIn(loop.GUARDED_HIDDEN, folder_rules(self.folders(), CONTAINED))
+        self.assertNotIn(loop.GUARDED, folder_rules(self.folders(), CONTAINED))
+        shown = paths.Folders('/w/project', (paths.Grant('/w/project', 'ask', 1, show_secrets=True),), ())
+        for made in (folder_rules(shown, CONTAINED), folder_rules(self.folders(), BY_RULE),
+                     folder_rules(self.folders(), NO_SHELL)):
+            self.assertIn(loop.GUARDED, made)
+            self.assertNotIn(loop.GUARDED_HIDDEN, made)
 
     def test_about_three_hundred_tokens_and_no_word_the_leak_tests_forbid(self):
         from src.context import estimate_tokens

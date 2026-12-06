@@ -2090,6 +2090,12 @@ msgid "It would run in a sandbox with no network."
 msgstr "ネットワークなしのサンドボックスで実行されます。"
 
 #: src/tools/os_shell.py
+#, python-brace-format
+msgid "{count} file in its folders that may hold secrets is hidden from it."
+msgid_plural "{count} files in its folders that may hold secrets are hidden from it."
+msgstr[0] "フォルダー内の秘密を含むかもしれないファイル {count} 件は、このコマンドから隠されています。"
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "ネットワークがオンのサンドボックスで実行されます。"
 
@@ -7972,6 +7978,10 @@ msgid "Until then, each command asks before it runs, by your rules."
 msgstr "それまでは、各コマンドは実行前にあなたのルールに従って確認します。"
 
 #: src/tools/contain.py
+msgid "Such a command can read every file you can, files that may hold secrets among them."
+msgstr "そのようなコマンドは、秘密を含むかもしれないファイルも含め、あなたが読めるすべてのファイルを読めます。"
+
+#: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr "ネットワークがオンのとき、このフォルダーのコマンドはこのコンピューターとローカルネットワーク上のサービス（モデルサーバーを含む）にも届きます。"
 
@@ -8022,8 +8032,13 @@ msgstr "{path} は戻してバインドできません: Tureen 自身のデー�
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
-msgstr "{path} ではコマンドを実行できません。外部のファイルにリンクされたファイルを確認するには大きすぎます。もっと小さなフォルダーを許可してください。"
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it and for files that may hold secrets. Grant a smaller folder, or work in a smaller one."
+msgstr "{path} ではコマンドを実行できません。外部のファイルにリンクされたファイルと、秘密を含むかもしれないファイルを確認するには大きすぎます。もっと小さなフォルダーを許可するか、小さなフォルダーで作業してください。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds more files that may hold secrets than the sandbox can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller folder."
+msgstr "{path} ではコマンドを実行できません。秘密を含むかもしれないファイルが、サンドボックスで隠せる数より多くあります。このフォルダーで「コマンドに秘密のファイルの読み取りを許可」をオンにするか、もっと小さなフォルダーを許可してください。"
 
 #: src/tools/contain.py
 #, python-brace-format
@@ -10429,6 +10444,34 @@ msgstr "その中の Tureen 自身のデータと設定はエージェントか�
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
 msgstr "オフ: このフォルダーのコマンドはネットワークに接続できません。"
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files"
+msgstr "コマンドに秘密のファイルの読み取りを許可"
+
+#: src/widgets/agent_folders.py
+msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
+msgstr "オン: このフォルダーのコマンドは、.env や鍵ファイルなど秘密を含むかもしれないファイルを読めます。"
+
+#: src/widgets/agent_folders.py
+msgid "Off: files that may hold secrets, such as .env and key files, are hidden from commands in this folder. The file tools ask before reading them."
+msgstr "オフ: .env や鍵ファイルなど秘密を含むかもしれないファイルは、このフォルダーのコマンドから隠されます。ファイルツールは読む前に確認します。"
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files?"
+msgstr "コマンドに秘密のファイルの読み取りを許可しますか?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in this folder will then read files that may hold secrets, such as .env and key files, and what they print goes to the model."
+msgstr "このフォルダーのコマンドは、.env や鍵ファイルなど秘密を含むかもしれないファイルを読むようになり、その出力はモデルに送られます。"
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, they can also send them out."
+msgstr "ネットワークがオンなら、それらを外部へ送ることもできます。"
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read"
+msgstr "読み取りを許可"
 
 #: src/widgets/agent_folders.py
 msgid "Secret: kept in the keyring"

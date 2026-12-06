@@ -157,6 +157,9 @@ GIT = ('.git is read-only to commands. Use the git tool for status, diff, log, s
        'over SSH with the user\'s SSH agent, or https for a public fetch.')
 GUARDED = ('A file that may hold keys or passwords (.env, key files and the like) is asked about each time it is '
            'read or changed.')
+# Said in its place where commands are contained and the working folder does not show such files to them (WP-191).
+GUARDED_HIDDEN = ('A file that may hold keys or passwords (.env, key files and the like) is hidden from commands; read, '
+                  'edit and write ask first.')
 
 
 def _commands(mode: Any, network: bool) -> str:
@@ -195,8 +198,9 @@ def folder_rules(folders: paths.Folders, mode: Any, edit: str = EDIT_FORMAT) -> 
     if others:
         lines.append('You may also use ' + ', '.join(
             found.path + (' (read-only)' if found.trust == 'read_only' else '') for found in others) + '.')
+    hidden = presets.has_shell(mode) and mode.mode == contain.CONTAINED and not (grant and grant.show_secrets)
     lines += ['A path outside these folders is asked about every time, and may be refused.', FILES, edit,
-              _commands(mode, bool(grant and grant.network)), GIT, GUARDED]
+              _commands(mode, bool(grant and grant.network)), GIT, GUARDED_HIDDEN if hidden else GUARDED]
     return '\n'.join(lines)
 
 

@@ -7,7 +7,8 @@ granted already used as it is (told to `done`), one granted meanwhile used after
 grant asked about with a line saying so, a link granted as the folder it was shown to be, the home folder granted only
 after the second question in the engine's words; nothing offered before the folders are read, and one grant at a
 time; refusals in the engine's words; each of a folder's settings changed and seen in the engine's answer (its trust
-level, raised to Write Without Asking after a question, the network turned on after its warning and off, a variable
+level, raised to Write Without Asking after a question, the network turned on after its warning and off, commands let
+read the files that may hold secrets after a question and stopped at once, a variable
 added, changed and removed, a secret one saved and never shown again, a bind-back confirmed, Look Again, asked first
 where something is held, a folder removed); a folder forgotten elsewhere closing its editor with a line; a line where
 commands do not run in a folder granted; the command rules of the window's profile; the page's settings rows, turning
@@ -412,6 +413,50 @@ class EditorTests(FoldersPageCase):
         pump_until(lambda: not self.stored(folder['id'])['network'] and not editor.busy, timeout=WAIT)
         self.assertIsNone(editor.question)
 
+    def test_commands_are_let_read_secret_files_after_a_question_and_stopped_at_once(self):
+        """WP-191: the switch is off as a folder is granted; turning it on asks first (Cancel the default), the
+        switch showing what is stored and insensitive meanwhile; turning it off acts at once."""
+        folder = self.granted(self.work)
+        self.page.refresh()
+        editor = self.editor(folder)
+        off = ('Off: files that may hold secrets, such as .env and key files, are hidden from commands in this '
+               'folder. The file tools ask before reading them.')
+        self.assertEqual((editor.secrets.get_title(), editor.secrets.get_active(), editor.secrets.get_subtitle()),
+                         ('Let Commands Read Secret Files', False, off))
+        editor.secrets.set_active(True)
+        pump_until(lambda: editor.question is not None and not editor.secrets.get_active()
+                   and not editor.secrets.get_sensitive(), timeout=WAIT)
+        self.assertEqual(editor.question.get_heading(), 'Let Commands Read Secret Files?')
+        self.assertEqual(editor.question.get_body(), 'Commands in this folder will then read files that may hold '
+                                                     'secrets, such as .env and key files, and what they print goes '
+                                                     'to the model.')
+        self.assertEqual(editor.question.get_default_response(), 'cancel')
+        editor.question.emit('response', 'cancel')
+        pump_until(lambda: editor.question is None and not editor.secrets.get_active()
+                   and editor.secrets.get_sensitive(), timeout=WAIT)
+        self.assertFalse(self.stored(folder['id'])['showSecrets'])
+        editor.secrets.set_active(True)
+        pump_until(lambda: editor.question is not None, timeout=WAIT)
+        editor.question.emit('response', 'show')
+        pump_until(lambda: self.stored(folder['id'])['showSecrets'] and editor.secrets.get_active()
+                   and editor.secrets.get_sensitive() and not editor.busy, timeout=WAIT)
+        self.assertEqual(editor.secrets.get_subtitle(), 'On: commands in this folder can read files that may hold '
+                                                        'secrets, such as .env and key files.')
+        editor.secrets.set_active(False)
+        pump_until(lambda: not self.stored(folder['id'])['showSecrets'] and not editor.busy
+                   and editor.secrets.get_subtitle() == off, timeout=WAIT)
+        self.assertIsNone(editor.question)
+        # With the folder's network on, the question says they can be sent out.
+        self.engine.update_folder({'id': folder['id'], 'network': True})
+        pump_until(lambda: editor.folder['network'], timeout=WAIT)
+        editor.secrets.set_active(True)
+        pump_until(lambda: editor.question is not None, timeout=WAIT)
+        self.assertTrue(editor.question.get_body().endswith(' With the network on, they can also send them out.'))
+        self.assertEqual(editor.question.get_body(), agent_folders.secrets_words(editor.folder))
+        editor.question.emit('response', 'cancel')
+        pump_until(lambda: editor.question is None and not editor.secrets.get_active(), timeout=WAIT)
+        self.assertFalse(self.stored(folder['id'])['showSecrets'])
+
     def save(self, editor, name, value, secret=False):
         editor.name_row.set_text(name)
         editor.secret_switch.set_active(secret)
@@ -682,7 +727,8 @@ class PageRowsTests(FoldersPageCase):
         for check, title, words in (
                 (contain.Check(contain.CONTAINED), 'Contained', contain.contained_sentence(True)),
                 (switched_off, 'Ask by Rule', 'Commands are not contained, because containing them is switched off. '
-                                              'Each command asks before it runs, by your rules.'),
+                                              'Each command asks before it runs, by your rules. '
+                                              + contain.readable()),
                 (apparmor, 'Ask by Rule', apparmor.sentence),
                 (flatpak, 'No Shell', 'Tureen runs as a Flatpak, where it cannot start its own sandbox for commands, '
                                       'so the agent has no shell tool there. The file tools still work.')):

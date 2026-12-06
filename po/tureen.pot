@@ -2077,6 +2077,13 @@ msgid "It would run in a sandbox with no network."
 msgstr ""
 
 #: src/tools/os_shell.py
+#, python-brace-format
+msgid "{count} file in its folders that may hold secrets is hidden from it."
+msgid_plural "{count} files in its folders that may hold secrets are hidden from it."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr ""
 
@@ -7955,6 +7962,10 @@ msgid "Until then, each command asks before it runs, by your rules."
 msgstr ""
 
 #: src/tools/contain.py
+msgid "Such a command can read every file you can, files that may hold secrets among them."
+msgstr ""
+
+#: src/tools/contain.py
 msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
 msgstr ""
 
@@ -8005,7 +8016,12 @@ msgstr ""
 
 #: src/tools/contain.py
 #, python-brace-format
-msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it and for files that may hold secrets. Grant a smaller folder, or work in a smaller one."
+msgstr ""
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds more files that may hold secrets than the sandbox can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller folder."
 msgstr ""
 
 #: src/tools/contain.py
@@ -10426,6 +10442,34 @@ msgstr ""
 
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
+msgstr ""
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files"
+msgstr ""
+
+#: src/widgets/agent_folders.py
+msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
+msgstr ""
+
+#: src/widgets/agent_folders.py
+msgid "Off: files that may hold secrets, such as .env and key files, are hidden from commands in this folder. The file tools ask before reading them."
+msgstr ""
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files?"
+msgstr ""
+
+#: src/widgets/agent_folders.py
+msgid "Commands in this folder will then read files that may hold secrets, such as .env and key files, and what they print goes to the model."
+msgstr ""
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, they can also send them out."
+msgstr ""
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read"
 msgstr ""
 
 #: src/widgets/agent_folders.py

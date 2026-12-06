@@ -9,6 +9,8 @@ refused: the path check keeps Tureen's folders outside it and protected (`tools.
 `reason` (`REASONS`) and words.
 
 **Trust levels** (S20): `read_only`, `ask`, `trusted`. **The network** is off unless the user turns it on.
+**`show_secrets`** (WP-191, version 28): whether contained commands in the folder may read its files that may hold
+secrets, which the sandbox otherwise covers (`tools.contain`); off unless the user turns it on.
 **Environment values** are a JSON object of names and text, or `{"secret": true}` for a value the keyring holds
 (`credentials`, by the folder's id; the engine's calls keep it there, `engine.folders`); a name that changes which
 program runs (`mcp_servers.DENIED`, as for a server) is refused. This store keeps them and does nothing else with them:
@@ -47,7 +49,7 @@ from .tools.paths import (BIND_FORM, BIND_HOME, BIND_OWN, TRUST, Folders, Grant,
 SECRET = {'secret': True}
 ENVIRONMENT_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 # What a caller may change of a folder; its path stays.
-FIELDS = ('trust', 'network', 'environment', 'binds')
+FIELDS = ('trust', 'network', 'environment', 'binds', 'show_secrets')
 # Why a folder is refused, as `FolderRefused.reason` gives it.
 NOT_ABSOLUTE, MISSING, ROOT, OWN, HOME, TAKEN, UNFIT = 'notAbsolute', 'missing', 'root', 'own', 'home', 'taken', 'unfit'
 MOVED = 'moved'  # the path resolves elsewhere than the folder the person was shown (WP-183)
@@ -142,8 +144,9 @@ def check(changes: dict, environ: Optional[Mapping[str, str]] = None, data: Opti
     made = dict(changes)
     if 'trust' in made and made['trust'] not in TRUST:
         raise FolderRefused(_('The trust level is one of read_only, ask and trusted.'), UNFIT, 'trust')
-    if 'network' in made and not isinstance(made['network'], bool):
-        raise FolderRefused('network is true or false', UNFIT, 'network')
+    for flag in ('network', 'show_secrets'):
+        if flag in made and not isinstance(made[flag], bool):
+            raise FolderRefused(f'{flag} is true or false', UNFIT, flag)
     if 'environment' in made:
         made['environment'] = _environment(made['environment'])
     if 'binds' in made:
@@ -154,6 +157,7 @@ def check(changes: dict, environ: Optional[Mapping[str, str]] = None, data: Opti
 def _row(row, binds: Iterable[str]) -> dict:
     found = dict(row)
     found['network'] = bool(found['network'])
+    found['show_secrets'] = bool(found['show_secrets'])
     found['environment'] = json.loads(found['environment'])
     found['binds'] = sorted(binds)
     kept = json.loads(found['repositories']) if found['repositories'] is not None else None
@@ -175,6 +179,12 @@ def migrate_folder_repositories(conn, progress=None):
     window before the git tool works in it."""
     conn.execute('ALTER TABLE agent_folders ADD COLUMN repositories TEXT')
     conn.execute("ALTER TABLE agent_folders ADD COLUMN git_held TEXT NOT NULL DEFAULT '[]'")
+
+
+def migrate_folder_secrets(conn, progress=None):
+    """Version 28: whether contained commands in each granted folder may read its files that may hold secrets (WP-191);
+    off for every folder granted before, so they are covered."""
+    conn.execute('ALTER TABLE agent_folders ADD COLUMN show_secrets INTEGER NOT NULL DEFAULT 0')
 
 
 def _text(value) -> str:
@@ -223,7 +233,8 @@ class AgentFolderDatabase(Repository):
 
     def grants(self) -> list:
         """Every granted folder as `tools.paths` takes it, with the bare repositories its record holds."""
-        return [Grant(row['path'], row['trust'], row['id'], row['network'], bare_of(row)) for row in self.folders()]
+        return [Grant(row['path'], row['trust'], row['id'], row['network'], bare_of(row), row['show_secrets'])
+                for row in self.folders()]
 
     def holding(self, path: str) -> Optional[dict]:
         """The granted folder that holds `path` once resolved, the deepest where folders nest; None for a path no
@@ -243,22 +254,23 @@ class AgentFolderDatabase(Repository):
 
     def add(self, path, trust: str = 'ask', network: bool = False, environment: Optional[dict] = None,
             binds: Optional[list] = None, home_confirmed: bool = False, added_by: str = 'preferences',
-            added_ref: Optional[str] = None, at: Optional[float] = None, shown: Optional[str] = None) -> dict:
+            added_ref: Optional[str] = None, at: Optional[float] = None, shown: Optional[str] = None,
+            show_secrets: bool = False) -> dict:
         """Grant a folder, resolved (see the module); its row. FolderRefused, in words, for one that may not be
         granted or does not fit."""
         if added_by not in SET_BY:
             raise ValueError(f'Unknown origin {added_by!r}')
-        made = check({'trust': trust, 'network': network, 'environment': environment or {}, 'binds': binds or []},
-                     self.environ, self.data)
+        made = check({'trust': trust, 'network': network, 'environment': environment or {}, 'binds': binds or [],
+                      'show_secrets': show_secrets}, self.environ, self.data)
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             found = self.check_path(path, home_confirmed, shown)
             try:
                 folder_id = conn.execute('''INSERT INTO agent_folders(path, trust, network, environment, added_by,
-                                            added_ref, added_at) VALUES (?, ?, ?, ?, ?, ?, ?)''',
+                                            added_ref, added_at, show_secrets) VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
                                          (found, made['trust'], int(made['network']), _text(made['environment']),
-                                          added_by, added_ref, at)).lastrowid
+                                          added_by, added_ref, at, int(made['show_secrets']))).lastrowid
             except sqlite3.IntegrityError:
                 raise FolderRefused(_('{path} is already granted.').format(path=found), TAKEN) from None
             conn.executemany('INSERT INTO agent_folder_binds(folder_id, path) VALUES (?, ?)',
@@ -276,7 +288,8 @@ class AgentFolderDatabase(Repository):
             conn.execute('BEGIN IMMEDIATE')
             if self._get(conn, folder_id) is None:
                 raise FolderNotFound(folder_id)
-            columns = {field: (int(value) if field == 'network' else _text(value) if field == 'environment' else value)
+            columns = {field: (int(value) if field in ('network', 'show_secrets') else _text(value)
+                               if field == 'environment' else value)
                        for field, value in made.items() if field != 'binds'}
             if columns:
                 conn.execute(f'UPDATE agent_folders SET {", ".join(f"{field}=?" for field in columns)} WHERE id=?',
