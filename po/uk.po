@@ -11155,3 +11155,164 @@ msgstr "Віддалені репозиторії {0}:"
 #: src/widgets/agent_folders.py
 msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
 msgstr "Також бере перелічені тут віддалені репозиторії, такими, як вони є зараз, як ті, якими можуть користуватися fetch, pull і push."
+
+#: src/tools/portal.py
+msgid "Commands run in the Flatpak’s own sandbox: they can change only the workspace, they see neither your home folder nor Tureen’s own data, and the network is off unless the workspace turns it on. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "Команди виконуються у власній пісочниці Flatpak: вони можуть змінювати лише робочий простір, не бачать ні вашої домашньої теки, ні власних даних Tureen, а мережа вимкнена, якщо її не вмикає робочий простір. Там є лише інструменти середовища виконання Flatpak: shell, звичні текстові інструменти й Python, але немає ні git, ні компілятора."
+
+#: src/tools/portal.py
+msgid "With the network on, a command here can reach everything this computer can, services running on it, a model server among them, included: the Flatpak’s sandbox has the network whole or not at all."
+msgstr "З увімкненою мережею команда тут може досягти всього, чого може досягти цей комп’ютер, зокрема служб, що працюють на ньому, серед них і сервера моделей: пісочниця Flatpak має мережу або повністю, або ніяк."
+
+#: src/tools/portal.py
+msgid "So the agent has no shell tool here; the file tools still work."
+msgstr "Тож агент не має тут інструмента shell; інструменти для файлів і далі працюють."
+
+#: src/tools/portal.py
+msgid "Commands cannot run: Tureen cannot reach the session bus, through which the Flatpak’s sandbox for commands is started."
+msgstr "Команди не можуть виконуватися: Tureen не може досягти сеансової шини, через яку запускається пісочниця Flatpak для команд."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the system’s Flatpak is too old for the sandbox Tureen starts commands in (its portal is version {version}). Update Flatpak to run commands."
+msgstr "Команди не можуть виконуватися: Flatpak у системі надто старий для пісочниці, в якій Tureen запускає команди (його портал має версію {version}). Оновіть Flatpak, щоб виконувати команди."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the folder for the check could not be given to the sandbox ({error})."
+msgstr "Команди не можуть виконуватися: теку для перевірки не вдалося надати пісочниці ({error})."
+
+#: src/tools/portal.py
+msgid "Commands cannot run: the Flatpak portal (flatpak-portal) is not running on this system."
+msgstr "Команди не можуть виконуватися: портал Flatpak (flatpak-portal) не працює в цій системі."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak portal refused to start the sandbox for commands ({said})."
+msgstr "Команди не можуть виконуватися: портал Flatpak відмовився запустити пісочницю для команд ({said})."
+
+#: src/tools/portal.py
+msgid "Commands cannot run in this folder: the Flatpak’s sandbox can be given only folders Tureen sees through a real mount, not folders picked in the file chooser."
+msgstr "Команди не можуть виконуватися в цій теці: пісочниці Flatpak можна надати лише теки, які Tureen бачить через справжнє монтування, а не теки, вибрані у вікні вибору файлів."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak’s sandbox for commands failed with “{line}”."
+msgstr "Команди не можуть виконуватися: пісочниця Flatpak для команд завершилася помилкою «{line}»."
+
+#: src/tools/workspace.py
+msgid "The workspace cannot be exported into itself, nor into a folder that holds it."
+msgstr "Робочий простір не можна експортувати ні в нього самого, ні в теку, яка його містить."
+
+#: src/engine/folders.py src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace could not be read ({error})."
+msgstr "Не вдалося прочитати робочий простір ({error})."
+
+#: src/tools/workspace.py
+msgid "The workspace holds too many entries to export at once."
+msgstr "Робочий простір містить забагато записів, щоб експортувати їх за один раз."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace holds more files than the {most} exported at once: {count}."
+msgstr "Робочий простір містить більше файлів, ніж {most}, що експортуються за один раз: {count}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace’s files take {size} MB, more than the {most} MB exported at once."
+msgstr "Файли робочого простору займають {size} MB, більше ніж {most} MB, що експортуються за один раз."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: in the folder chosen, these are not what the workspace has there (a file where it has a folder, a link, or the reverse): {paths}."
+msgstr "Нічого не експортовано: у вибраній теці це не те, що має там робочий простір (файл там, де в нього тека, посилання або навпаки): {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: the folder chosen has these files already: {paths}."
+msgstr "Нічого не експортовано: у вибраній теці вже є ці файли: {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Files exported to {folder}: {count}."
+msgstr "Файлів експортовано до {folder}: {count}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Left out, as they are not files: {paths}."
+msgstr "Пропущено, бо це не файли: {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "{path} grew while it was copied and was cut short."
+msgstr "{path} збільшився під час копіювання і був обрізаний."
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with the network on."
+msgstr "Вона виконувалася б у пісочниці Flatpak з увімкненою мережею."
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with no network."
+msgstr "Вона виконувалася б у пісочниці Flatpak без мережі."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace could not be made ({error})."
+msgstr "Не вдалося створити робочий простір ({error})."
+
+#: src/engine/folders.py
+msgid "There is a workspace only in the Flatpak."
+msgstr "Робочий простір є лише у Flatpak."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The export stopped: {error}. What was copied before stays."
+msgstr "Експорт зупинився: {error}. Те, що скопійовано раніше, залишається."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler. Export the files to keep them elsewhere."
+msgstr "Тут команди виконуються в пісочниці Flatpak лише з інструментами середовища виконання Flatpak: shell, звичні текстові інструменти й Python, але немає ні git, ні компілятора. Експортуйте файли, щоб зберегти їх деінде."
+
+#: src/widgets/agent_folders.py
+msgid "Workspace Files"
+msgstr "Файли робочого простору"
+
+#: src/widgets/agent_folders.py
+msgid "The workspace is empty."
+msgstr "Робочий простір порожній."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Workspace ({trust})"
+msgstr "Робочий простір ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Workspace"
+msgstr "Робочий простір"
+
+#: src/widgets/agent_folders.py
+msgid "More files are there than are listed here."
+msgstr "Там більше файлів, ніж показано тут."
+
+#: src/widgets/agent_folders.py
+msgid "Replace Files?"
+msgstr "Замінити файли?"
+
+#: src/widgets/agent_folders.py
+msgid "Replace"
+msgstr "Замінити"
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "The sandbox for commands did not start within {seconds} seconds."
+msgstr "Пісочниця для команд не запустилася протягом {seconds} с."
+
+#: src/tools/portal.py
+msgid "A command there can read every file of the workspace, files that may hold secrets among them, without asking."
+msgstr "Команда там може читати кожен файл робочого простору, зокрема й ті, що можуть містити секрети, не питаючи."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace cannot be exported into {path}: it is among Tureen’s own folders, which hold its data, settings and logs."
+msgstr "Робочий простір не можна експортувати в {path}: ця тека належить до власних тек Tureen, де зберігаються його дані, налаштування й журнали."

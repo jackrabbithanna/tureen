@@ -11146,3 +11146,164 @@ msgstr "المستودعات البعيدة لـ {0}:"
 #: src/widgets/agent_folders.py
 msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
 msgstr "ويأخذ أيضًا المستودعات البعيدة المدرجة هنا، كما هي الآن، على أنها التي يمكن أن تستخدمها عمليات fetch وpull وpush."
+
+#: src/tools/portal.py
+msgid "Commands run in the Flatpak’s own sandbox: they can change only the workspace, they see neither your home folder nor Tureen’s own data, and the network is off unless the workspace turns it on. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "تعمل الأوامر داخل صندوق العزل الخاص بـ Flatpak: لا يمكنها تغيير سوى مساحة العمل، ولا ترى مجلد منزلك ولا بيانات Tureen الخاصة، والشبكة مطفأة ما لم تشغّلها مساحة العمل. لا توجد هناك سوى أدوات بيئة تشغيل Flatpak: shell، وأدوات النصوص المعتادة، وPython، لكن لا git ولا مُصرّف."
+
+#: src/tools/portal.py
+msgid "With the network on, a command here can reach everything this computer can, services running on it, a model server among them, included: the Flatpak’s sandbox has the network whole or not at all."
+msgstr "حين تكون الشبكة مفعّلة، يستطيع الأمر هنا الوصول إلى كل ما يصل إليه هذا الحاسوب، بما في ذلك الخدمات العاملة عليه، ومنها خادم نماذج: فصندوق عزل Flatpak إما أن تكون له الشبكة كاملة أو لا تكون له إطلاقًا."
+
+#: src/tools/portal.py
+msgid "So the agent has no shell tool here; the file tools still work."
+msgstr "لذا لا توجد لدى الوكيل أداة shell هنا؛ وأدوات الملفات تظل تعمل."
+
+#: src/tools/portal.py
+msgid "Commands cannot run: Tureen cannot reach the session bus, through which the Flatpak’s sandbox for commands is started."
+msgstr "لا يمكن تشغيل الأوامر: لا يستطيع Tureen الوصول إلى ناقل الجلسة، الذي يبدأ عبره صندوق عزل Flatpak للأوامر."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the system’s Flatpak is too old for the sandbox Tureen starts commands in (its portal is version {version}). Update Flatpak to run commands."
+msgstr "لا يمكن تشغيل الأوامر: إصدار Flatpak في النظام أقدم من صندوق العزل الذي يشغّل فيه Tureen الأوامر (إصدار بوابته {version}). حدّث Flatpak لتشغيل الأوامر."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the folder for the check could not be given to the sandbox ({error})."
+msgstr "لا يمكن تشغيل الأوامر: تعذّر منح صندوق العزل مجلد الفحص ({error})."
+
+#: src/tools/portal.py
+msgid "Commands cannot run: the Flatpak portal (flatpak-portal) is not running on this system."
+msgstr "لا يمكن تشغيل الأوامر: بوابة Flatpak (flatpak-portal) لا تعمل على هذا النظام."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak portal refused to start the sandbox for commands ({said})."
+msgstr "لا يمكن تشغيل الأوامر: رفضت بوابة Flatpak بدء صندوق العزل للأوامر ({said})."
+
+#: src/tools/portal.py
+msgid "Commands cannot run in this folder: the Flatpak’s sandbox can be given only folders Tureen sees through a real mount, not folders picked in the file chooser."
+msgstr "لا يمكن تشغيل الأوامر في هذا المجلد: لا يمكن أن يُمنح صندوق عزل Flatpak إلا المجلدات التي يراها Tureen عبر ربط (mount) حقيقي، لا المجلدات المختارة في منتقي الملفات."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak’s sandbox for commands failed with “{line}”."
+msgstr "لا يمكن تشغيل الأوامر: فشل صندوق عزل Flatpak للأوامر مع «{line}»."
+
+#: src/tools/workspace.py
+msgid "The workspace cannot be exported into itself, nor into a folder that holds it."
+msgstr "لا يمكن تصدير مساحة العمل إلى نفسها، ولا إلى مجلد يحتويها."
+
+#: src/engine/folders.py src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace could not be read ({error})."
+msgstr "تعذّرت قراءة مساحة العمل ({error})."
+
+#: src/tools/workspace.py
+msgid "The workspace holds too many entries to export at once."
+msgstr "تحتوي مساحة العمل على مدخلات أكثر من أن تُصدَّر دفعة واحدة."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace holds more files than the {most} exported at once: {count}."
+msgstr "تحتوي مساحة العمل على ملفات أكثر من الـ {most} التي تُصدَّر دفعة واحدة: {count}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace’s files take {size} MB, more than the {most} MB exported at once."
+msgstr "تشغل ملفات مساحة العمل {size} MB، أكثر من الـ {most} MB التي تُصدَّر دفعة واحدة."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: in the folder chosen, these are not what the workspace has there (a file where it has a folder, a link, or the reverse): {paths}."
+msgstr "لم يُصدَّر شيء: في المجلد المختار، هذه ليست ما لدى مساحة العمل هناك (ملف حيث لديها مجلد، أو رابط، أو العكس): {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: the folder chosen has these files already: {paths}."
+msgstr "لم يُصدَّر شيء: المجلد المختار يحتوي هذه الملفات من قبل: {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Files exported to {folder}: {count}."
+msgstr "الملفات المصدَّرة إلى {folder}: {count}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Left out, as they are not files: {paths}."
+msgstr "استُبعدت لأنها ليست ملفات: {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "{path} grew while it was copied and was cut short."
+msgstr "كبر {path} أثناء نسخه فاقتُطع."
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with the network on."
+msgstr "سيعمل في صندوق عزل Flatpak والشبكة مفعّلة."
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with no network."
+msgstr "سيعمل في صندوق عزل Flatpak بلا شبكة."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace could not be made ({error})."
+msgstr "تعذّر إنشاء مساحة العمل ({error})."
+
+#: src/engine/folders.py
+msgid "There is a workspace only in the Flatpak."
+msgstr "لا توجد مساحة عمل إلا في Flatpak."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The export stopped: {error}. What was copied before stays."
+msgstr "توقف التصدير: {error}. ما نُسخ قبل ذلك يبقى."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler. Export the files to keep them elsewhere."
+msgstr "تعمل الأوامر هنا في صندوق عزل Flatpak، بأدوات بيئة تشغيل Flatpak وحدها: shell، وأدوات النصوص المعتادة، وPython، لكن لا git ولا مُصرّف. صدّر الملفات للاحتفاظ بها في مكان آخر."
+
+#: src/widgets/agent_folders.py
+msgid "Workspace Files"
+msgstr "ملفات مساحة العمل"
+
+#: src/widgets/agent_folders.py
+msgid "The workspace is empty."
+msgstr "مساحة العمل فارغة."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Workspace ({trust})"
+msgstr "مساحة العمل ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Workspace"
+msgstr "مساحة العمل"
+
+#: src/widgets/agent_folders.py
+msgid "More files are there than are listed here."
+msgstr "توجد ملفات أكثر مما هو مدرج هنا."
+
+#: src/widgets/agent_folders.py
+msgid "Replace Files?"
+msgstr "استبدال الملفات؟"
+
+#: src/widgets/agent_folders.py
+msgid "Replace"
+msgstr "استبدال"
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "The sandbox for commands did not start within {seconds} seconds."
+msgstr "لم يبدأ صندوق العزل للأوامر خلال {seconds} ثانية."
+
+#: src/tools/portal.py
+msgid "A command there can read every file of the workspace, files that may hold secrets among them, without asking."
+msgstr "يمكن للأمر هناك قراءة كل ملف في مساحة العمل، ومنها الملفات التي قد تحتوي على أسرار، دون أن يسأل."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace cannot be exported into {path}: it is among Tureen’s own folders, which hold its data, settings and logs."
+msgstr "لا يمكن تصدير مساحة العمل إلى {path}: فهو من مجلدات Tureen الخاصة التي تحفظ بياناته وإعداداته وسجلاته."

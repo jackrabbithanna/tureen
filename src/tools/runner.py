@@ -110,6 +110,8 @@ FIXED = (('LANG', 'C.UTF-8'), ('TERM', 'dumb'), ('PAGER', 'cat'), ('NO_COLOR', '
 # A value a folder's row keeps in the keyring (as `agent_folders.SECRET`), and a variable's name.
 SECRET = {'secret': True}
 NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
+# The stage of the ending where the Flatpak's sandbox was killed whole, in one step (`tools.portal`, WP-185).
+KILLED = 'killed'
 # Why a command was not run (`NotRun.reason`).
 BUSY, STOPPED, UNREAD, UNFIT, UNSTARTED = 'busy', 'stopped', 'unread', 'unfit', 'unstarted'
 
@@ -145,7 +147,10 @@ class Ran:
     `left_out` those left out of the middle of what was kept. `seconds` is how long it ran, `waited` how long it
     waited for its folder, `limit` its time limit. `left` are the processes it started that were still there as it
     ended, which may stay; `held_open` says that something still held its output open. `failed` says the runner
-    could not watch it to its end, and ended it if it had not ended."""
+    could not watch it to its end, and ended it if it had not ended. `left_ended` says those `left` were ended with
+    the sandbox once the command had ended (the Flatpak's, `tools.portal`), where natively they may stay. `unended`,
+    where not empty, says in words why Tureen could not see the command end nor end it (the Flatpak's: its connection
+    to the session bus lost, or the portal not taking the signal), so that it may still be running."""
     command: str
     where: str
     folder: str
@@ -165,9 +170,13 @@ class Ran:
     left: tuple
     held_open: bool
     failed: bool = False
+    left_ended: bool = False
+    unended: str = ''
 
     def status(self) -> str:
         """How it ended, in a sentence."""
+        if self.unended:
+            return self.unended
         if self.failed:
             if self.stage is None and self.code is not None:
                 return f'The runner could not watch the command to its end; it had ended with exit code {self.code}.'
@@ -176,7 +185,8 @@ class Ran:
             ended = (f'It was stopped at its time limit of {self.limit:g} seconds' if self.timed_out
                      else 'It was stopped before it finished')
             how = {reaper.TERMINATE: ' (it ended on SIGTERM)', reaper.KILL: ' (it did not end on SIGTERM and was killed)',
-                   reaper.STUCK: ' (it did not end even on SIGKILL)'}.get(self.stage or '', '')
+                   reaper.STUCK: ' (it did not end even on SIGKILL)',
+                   KILLED: ' (it was killed with everything it started)'}.get(self.stage or '', '')
             return ended + how + '.'
         if self.signal is not None:
             return f'It was ended by signal {self.signal}.'
@@ -190,7 +200,8 @@ class Ran:
             lines.append(f'It first waited {self.waited:.1f} seconds for another command in the same folder to end.')
         if self.left:
             lines.append('Processes it started were still running as it ended ('
-                         + ', '.join(str(pid) for pid in self.left) + '); they may stay until they end by themselves.')
+                         + ', '.join(str(pid) for pid in self.left) + ')' + ('; they were ended with its sandbox.'
+                         if self.left_ended else '; they may stay until they end by themselves.'))
         if self.held_open:
             lines.append('Something it started held its output open after it ended; output after that is not shown.')
         if not self.size:
@@ -658,4 +669,6 @@ def _result(running: _Command, command: str, folder: str, form: Form, seconds: f
                signal=-code if code is not None and code < 0 else None,
                timed_out=running.timed_out, cancelled=running.cancelled, stage=running.stage, tail=tail, cut=cut,
                artifact=handle, size=output.size, left_out=left_out, seconds=ran_for, waited=waited, limit=seconds,
-               left=running.left, held_open=running.held_open, failed=running.failed)
+               left=running.left, held_open=running.held_open, failed=running.failed,
+               unended=getattr(running, 'unended', ''),
+               left_ended=getattr(running, 'left_ended', False))

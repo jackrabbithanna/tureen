@@ -95,8 +95,10 @@ def state(path: str) -> Optional[str]:
         os.close(fd)
 
 
-def protected(path: str, own: Iterable[str]) -> bool:
-    return paths.is_git(path) or any(paths.within(path, folder) for folder in own)
+def protected(path: str, own: Iterable[str], workspace: Optional[str] = None) -> bool:
+    """Whether `path` is in a `.git` or in Tureen's `own` folders, the Flatpak's `workspace` (WP-185) not among
+    them."""
+    return paths.is_git(path) or paths.owned(path, tuple(own), workspace)
 
 
 class FileChangeDatabase(Repository):
@@ -169,9 +171,9 @@ class FileChangeDatabase(Repository):
 
     def revert(self, change_id: Optional[int] = None, run_id: Optional[str] = None, force: bool = False,
                own: Iterable[str] = (), submit: Optional[Callable] = None,
-               forced: Optional[Iterable[int]] = None) -> dict:
+               forced: Optional[Iterable[int]] = None, workspace: Optional[str] = None) -> dict:
         """Put back the change `change_id`, or every change of the run `run_id` not yet put back, the last first (see
-        the module). `own` are Tureen's own folders. KeyError for a change there is none of. The answer:
+        the module). `own` are Tureen's own folders, the Flatpak's `workspace` not among them. KeyError for a change there is none of. The answer:
         `reverted`, the ids put back; `changedSince`, the changes whose files changed since ({id, path}), none put
         back unless `force`; `refused`, the changes not put back ({id, path, reason}, `REASONS`). `submit(job)` runs
         the store's write of each change put back on the storage writer (in place when None): this runs on a thread
@@ -196,7 +198,7 @@ class FileChangeDatabase(Repository):
             path = row['path']
             reason = (REVERTED if row['reverted_at'] is not None
                       else LOST if row['before_mode'] is not None and row['before_sha256'] is None
-                      else PROTECTED if protected(path, own) else None)
+                      else PROTECTED if protected(path, own, workspace) else None)
             if reason is None:
                 now = expected[path] if path in expected else state(path)
                 if now == _MOVED:
@@ -216,7 +218,7 @@ class FileChangeDatabase(Repository):
             return answer
         for row, now in planned:
             with files.held(row['path']):
-                reason = self._put_back(row, now, overwrites(row), own, submit or (lambda job: job()))
+                reason = self._put_back(row, now, overwrites(row), own, submit or (lambda job: job()), workspace)
             if reason is None:
                 answer['reverted'].append(str(row['id']))
             elif reason == 'changed':
@@ -226,11 +228,11 @@ class FileChangeDatabase(Repository):
         return answer
 
     def _put_back(self, row: dict, expected: Optional[str], force: bool, own: tuple,
-                  submit: Callable) -> Optional[str]:
+                  submit: Callable, workspace: Optional[str] = None) -> Optional[str]:
         """Under the path's lock: put one change back, checked again; None when done, else why not ('changed': its
         file changed since the answer was worked out, and nobody said `force`)."""
         path = row['path']
-        if protected(path, own):
+        if protected(path, own, workspace):
             return PROTECTED
         now = state(path)
         if now == _MOVED:

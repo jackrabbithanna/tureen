@@ -27,7 +27,7 @@ HEADLESS = ['agent/__init__.py', 'agent/blocks.py', 'agent/context.py', 'agent/l
             'directory.py', 'keys.py', 'image_files.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
-            'tool_run.py', 'tools/__init__.py', 'tools/commands.py', 'tools/contain.py', 'tools/executor.py', 'tools/finding.py', 'tools/handles.py', 'tools/files.py', 'tools/git.py', 'tools/mcp.py', 'tools/os.py', 'tools/os_shell.py', 'tools/os_write.py', 'tools/paths.py', 'tools/policy.py', 'tools/questions.py', 'tools/registry.py', 'tools/runner.py', 'tools/starting.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py',
+            'tool_run.py', 'tools/__init__.py', 'tools/commands.py', 'tools/contain.py', 'tools/executor.py', 'tools/finding.py', 'tools/handles.py', 'tools/files.py', 'tools/git.py', 'tools/mcp.py', 'tools/os.py', 'tools/os_shell.py', 'tools/os_write.py', 'tools/paths.py', 'tools/policy.py', 'tools/portal.py', 'tools/questions.py', 'tools/registry.py', 'tools/runner.py', 'tools/starting.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py', 'tools/workspace.py',
             'drafts.py', 'export.py', 'history.py', 'run_words.py', 'image_convert.py', 'knowledge.py', 'notifications.py', 'session_links.py', 'knowledge_store.py', 'library_repository.py',
             'model_conversation.py', 'model_summary.py', 'records.py', 'recipe_store.py', 'mcp_servers.py', 'agent_folders.py', 'file_changes.py', 'mcp_import.py', 'flatpak.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
             'sending.py', 'services.py', 'settings_descriptors.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
@@ -49,6 +49,9 @@ SPAWNING = re.compile(r'^\s*(import|from)\s+(subprocess|multiprocessing|pty|asyn
 # `end` (step 6, decision 4), to the PID of a child it started and still holds.
 SIGNALLING = {'kill', 'killpg', 'send_signal', 'terminate', 'pthread_kill', 'pidfd_send_signal', 'sigqueue', 'tgkill'}
 SIGNALLER = ('engine/reaper.py', '_signal_held', 'end')
+# The one other (WP-185, as the trial of 2026-12-06 settled): in the Flatpak, once the portal has said a command ended,
+# one SIGKILL to its sandbox's first process, what it left; the portal's own calls start and signal the command.
+PORTAL_SIGNALLER = ('tools/portal.py', '_end_left')
 # These open a dialog on request, importing GTK only inside that function.
 LAZY_VIEWS = {'export.py'}
 # These read an image with Gdk, which needs no display, only inside the function that does: the fallback for when
@@ -251,7 +254,7 @@ class ArchitectureTests(unittest.TestCase):
                             isinstance(arg, ast.Constant) and arg.value in SIGNALLING for arg in node.args):
                         found.add((str(path.relative_to(ROOT / 'src')), within.get(node)))
         module, function, caller = SIGNALLER
-        self.assertEqual(found, {(module, function)})
+        self.assertEqual(found, {(module, function), PORTAL_SIGNALLER})
         # The function that signals is reached from the reaper's `end` alone.
         callers = {node.name for node in ast.walk(ast.parse((ROOT / 'src' / module).read_text()))
                    if isinstance(node, ast.FunctionDef) and any(
@@ -271,6 +274,29 @@ class ArchitectureTests(unittest.TestCase):
         uses = [path for path in SOURCES if re.search(rf'\b{function}\b', path.read_text())
                 and str(path.relative_to(ROOT / 'src')) != module]
         self.assertEqual(uses, [])
+
+    def test_the_portal_s_calls_and_its_one_kill_are_in_its_module_alone(self):
+        """WP-185: `Spawn` and `SpawnSignal` of the Flatpak portal are called from `tools/portal.py` alone, and its one
+        signal is SIGKILL to the sandbox's first process (`relpid`) with SIGKILL, at one call site, in the function
+        reached once the portal has said the command ended; sent by a pidfd, so that the process looked at is the one
+        signalled."""
+        named = re.compile(r"['\"](Spawn|SpawnSignal)['\"]")
+        self.assertEqual([str(path.relative_to(ROOT / 'src')) for path in SOURCES if named.search(path.read_text())],
+                         ['tools/portal.py'])
+        module, function = PORTAL_SIGNALLER
+        tree = ast.parse((ROOT / 'src' / module).read_text())
+        sends = [node for node in ast.walk(tree) if isinstance(node, ast.Call) and (
+            isinstance(node.func, ast.Attribute) and node.func.attr in SIGNALLING
+            or isinstance(node.func, ast.Name) and node.func.id in SIGNALLING)]
+        self.assertEqual([(ast.unparse(send.func), [ast.unparse(arg) for arg in send.args]) for send in sends],
+                         [('signal.pidfd_send_signal', ['handle', 'signal.SIGKILL'])])
+        callers = [node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and any(
+            isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and call.func.attr == function
+            for call in ast.walk(node))]
+        self.assertEqual(callers, ['_watch'])
+        watch = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == '_watch')
+        self.assertIn("if 'exited' in found:\n        self.code = _status(found['exited'])\n        self._end_left()",
+                      ast.unparse(watch))
 
     def test_no_module_imports_a_removed_store(self):
         named = re.compile(r'\b(' + '|'.join(REMOVED_STORES) + r')\b')

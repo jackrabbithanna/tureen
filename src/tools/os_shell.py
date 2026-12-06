@@ -57,6 +57,14 @@ there before is said in the result, in English, and kept with the granted folder
 `submit`), and the git tool refuses the folder until the user has had it looked at again. A folder that could not be
 checked is said and nothing is held; an error in the check is logged and leaves the result as it was.
 
+**In the Flatpak** (WP-185), contained means the Flatpak's own sandbox (`contain.Check.kind`, `tools.portal`): the
+command is started through the Flatpak portal, in the workspace alone for now (a run with any other folder is
+refused in words: a granted folder there is WP-186's), with the workspace writable (read-only for a `read_only`
+grant) and its `.git` folders and folders of linked files read-only (`contain.scan`'s walk; a Unix socket in it, which
+the portal cannot cover, refuses the command), the network whole or not at all by the folder's switch (no Landlock
+there: the question and the result say a command reaches everything this computer can), and only the runtime's
+programs. Nothing that may hold secrets is covered there: the portal cannot hide a file inside a folder it shows.
+
 `runner.run` starts the command on the thread that calls `run`, the executor's thread for the call, and returns only
 once the command has ended: bubblewrap's `--die-with-parent` is tied to that thread, which so lives as long as the
 command. When the executor gives a call up at a stop, the thread goes on until the runner has ended the command.
@@ -65,12 +73,14 @@ Words a model reads are English and not translated; a question's words are."""
 import logging
 import os
 import posixpath
+import stat
+from dataclasses import replace
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, Iterable, Optional
 
 from ..cli.output import clean
 from ..settings_registry import HIDE_HOME, NETWORK_PORTS
-from . import commands, contain, paths, runner
+from . import commands, contain, paths, portal, runner
 from . import git as git_tool
 from . import os as reading
 from .types import EXECUTE, INFO, SENT, WHERE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult, note
@@ -105,6 +115,10 @@ def _unready(mode: Any) -> Optional[str]:
     if mode is None:
         return ('No command can run here: whether commands run in a sandbox has not been decided, as the daemon '
                 'decides it when it starts, and a command is never run as if it were contained.')
+    if getattr(mode, 'mode', None) == contain.NO_SHELL and getattr(mode, 'kind', None) == contain.FLATPAK_SANDBOX:
+        return ('No command can run here: Tureen runs as a Flatpak, and the Flatpak\'s sandbox for commands did not '
+                f'start ({getattr(mode, "cause", None)}: {getattr(mode, "detail", "") or "no detail"}), so there is no '
+                'shell. The file tools still work.')
     if getattr(mode, 'mode', None) == contain.NO_SHELL:
         return ('No command can run here: Tureen runs as a Flatpak, where it cannot start its sandbox for commands, '
                 'so there is no shell. The file tools still work.')
@@ -216,6 +230,8 @@ class Shell(Tool):
             raise ToolError(f'The working folder {clean(working)} is not a granted folder, so no command can run in '
                             'it.')
         contained = mode.mode == contain.CONTAINED
+        if _flatpak(mode):
+            _workspace_alone(folders)
         # Contained, the folder's switch; not contained, nothing holds the network back.
         network = where.grant.network if contained else True
         every = not contained and _named(command, ctx) is not None
@@ -224,10 +240,16 @@ class Shell(Tool):
     def preview(self, args, ctx, risk):
         if risk.command is None:
             return None
-        if risk.contained:
+        if risk.contained and _flatpak(self._mode()):
+            where = portal.NETWORK_WHERE if risk.network else portal.NO_NETWORK_WHERE
+            words: list = [
+                _('It would run in the Flatpak’s sandbox with the network on.') + ' ' + portal.network_words()
+                if risk.network else note(WHERE, _('It would run in the Flatpak’s sandbox with no network.')),
+                note(INFO, portal.readable_words())]
+        elif risk.contained:
             rules = self._rules(ctx) if risk.network else contain.Rules()
             where = contain.network_where(rules) if risk.network else contain.NO_NETWORK
-            words: list = [_('It would run in a sandbox with the network on.') + ' ' + contain.local_services(rules)
+            words = [_('It would run in a sandbox with the network on.') + ' ' + contain.local_services(rules)
                            if risk.network else note(WHERE, _('It would run in a sandbox with no network.'))]
             count = self._covered(ctx, risk)
             if count:
@@ -332,6 +354,8 @@ class Shell(Tool):
         except LookupError:
             return ToolResult(error=f'The working folder {clean(working)} is no longer granted, so the command was '
                                     'not run.')
+        if contained and _flatpak(mode):
+            return self._in_flatpak(args, ctx, cancel, risk, folders, working, row)
         found = contain.Scan()
         rules = contain.Rules()
         if contained:
@@ -361,9 +385,92 @@ class Shell(Tool):
         held, notes = self._checked(watch, cancel)
         return _result(ran, contained, risk.network, held, notes, found, working)
 
+    def _in_flatpak(self, args, ctx: ToolContext, cancel: Any, risk: Risk, folders: paths.Folders, working: str,
+                    row: Optional[dict]) -> ToolResult:
+        """The command in the Flatpak's sandbox, through the portal (see the module)."""
+        try:
+            _workspace_alone(folders)
+            writable, read_only, identities = _exposed(folders, cancel)
+        except ToolError as exc:
+            return ToolResult(error=str(exc), code='uncontainable')
+        except contain.Refused as exc:
+            return ToolResult(error=str(exc), code='uncontainable')
+        watch = None
+        try:
+            watch = git_tool.Watch(working, folders, self.folders, True)
+        except Exception:
+            log.exception('The folders of a command could not be made ready to check')
+        try:
+            variables, hidden = portal.environment(row, self.secrets(), paths.home_folder())
+            ran = portal.run(risk.command or '', working, where=portal.NETWORK_WHERE if risk.network else
+                             portal.NO_NETWORK_WHERE, cwd=working,
+                             seconds=runner.limit(ctx.settings, args.get('timeout')), variables=variables,
+                             hidden=hidden, cancel=cancel, progress=ctx.progress, store=ctx.store_artifact,
+                             network=risk.network, writable=writable, read_only=read_only, expected=identities,
+                             started=watch.take if watch is not None else None)
+        except runner.NotRun as exc:
+            return ToolResult(error=str(exc), code=exc.reason)
+        held, notes = self._checked(watch, cancel)
+        return _result(ran, True, risk.network, held, notes)
+
     def _checked(self, watch: Any, cancel: Any) -> tuple:
         """(what the check after the command found and holds, notes to say) (see the module, `git.checked`)."""
         return git_tool.checked(watch, self.folders, self.submit, cancel)
+
+
+def _flatpak(mode: Any) -> bool:
+    """Whether commands are contained by the Flatpak's own sandbox (WP-185)."""
+    return getattr(mode, 'mode', None) == contain.CONTAINED and getattr(mode, 'kind', None) == contain.FLATPAK_SANDBOX
+
+
+def _workspace_alone(folders: paths.Folders) -> None:
+    """ToolError, in words, for a run in the Flatpak whose folders are other than its workspace (WP-186's)."""
+    others = [grant.path for grant in folders.granted if grant.path != folders.workspace]
+    if folders.workspace is None or folders.working != folders.workspace or others:
+        named = clean(others[0] if others else folders.working or '')
+        raise ToolError(f'In the Flatpak, commands run only in the workspace ({clean(folders.workspace or "none")}) '
+                        f'for now, and this run also has {named}, which its sandbox cannot be given; the file tools '
+                        'still work there. Work in the workspace alone to run commands.')
+
+
+def _exposed(folders: paths.Folders, cancel: Any) -> tuple:
+    """(the writable folders, the read-only ones, the identity of each) the Flatpak's sandbox is given: the run's
+    folders as granted, and read-only inside them every `.git` and folder of linked files the walk finds, each with
+    the (device, inode) it has reached from `/` through no link, which `portal.run` checks the descriptor it sends
+    against (a link swapped in between is refused there); contain.Refused, in words, for a Unix socket in them (the
+    portal cannot cover one), for a walk past its bounds, and for a folder a link now stands in place of."""
+    shown = paths.Folders(folders.working, tuple(replace(grant, show_secrets=True) for grant in folders.granted), ())
+    found = contain.scan(shown, cancel)
+    if found.sockets:
+        raise contain.Refused(f'Commands cannot run in {folders.working}: it holds a Unix socket '
+                              f'({clean(found.sockets[0])}), which the Flatpak\'s sandbox cannot keep a command from '
+                              'reaching. Remove it to run commands.', contain.SOCKETS)
+    writable = [grant.path for grant in folders.granted if grant.trust != 'read_only']
+    read_only = [grant.path for grant in folders.granted if grant.trust == 'read_only']
+    read_only += [path for path in (*found.gits, *found.links) if path not in read_only]
+    identities: dict = {}
+    for path in (*writable, *read_only):
+        found_at = _identity(path, path in writable)
+        if found_at is None:
+            raise contain.Refused(f'Commands cannot run: {clean(path)} is no longer the folder or file that was '
+                                  'granted or found: a link stands in its place, or on the way to it.', contain.CHANGED)
+        identities[path] = found_at
+    return writable, read_only, identities
+
+
+def _identity(path: str, folder: bool) -> Optional[tuple]:
+    """(device, inode) of `path` reached from `/` through no link, a folder (`folder`) or at least not a link; None
+    where it is not."""
+    try:
+        fd = paths.open_checked(path, getattr(os, 'O_PATH', os.O_RDONLY))
+    except (OSError, ValueError):
+        return None
+    try:
+        found = os.fstat(fd)
+    finally:
+        os.close(fd)
+    fits = stat.S_ISDIR(found.st_mode) if folder else not stat.S_ISLNK(found.st_mode)
+    return (found.st_dev, found.st_ino) if fits else None
 
 
 def _git(command: str) -> None:

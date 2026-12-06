@@ -27,11 +27,12 @@ from src.rule_words import risk_words
 from src.main import TureenApplication
 from src.providers import OllamaProvider, ProviderError
 from src.runtime import Runtime
-from src.tools import READ, ToolResult
+from src import flatpak
+from src.tools import READ, ToolResult, paths
 from src.widgets import timeline as tl
 from src.settings_descriptors import reach_words
 from src.widgets import agent_folders
-from src.widgets.agent_folders import AgentFolders
+from src.widgets.agent_folders import AgentFolders, workspace_words
 from src.widgets.agent_view import AgentTab, decide_result
 from src.widgets.approval_card import ApprovalCard
 from src.widgets.decision_view import DecisionTab
@@ -2098,6 +2099,56 @@ class NewAgentTests(AgentCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED, task['status'])
         record = self.storage.db.runs.get_run(task['id'])['request']
         self.assertEqual(record['folder'], other)
+
+    def test_in_the_flatpak_the_workspace_is_offered_granted_as_chosen_its_files_listed_and_exported(self):
+        """WP-185: in the Flatpak (`flatpak.FLATPAK_INFO` faked) the drop-down offers Workspace, granted at Ask Before
+        Writing as it is chosen and made; its files are listed with what commands there have, and exported into a
+        folder a faked dialog chose, a file there already replaced only after the question. Natively it is not there
+        (the other tests' lists)."""
+        info = os.path.join(self.root, 'flatpak-info')
+        with open(info, 'w', encoding='utf-8') as file:
+            file.write('[Application]\nname=io.github.jackrabbithanna.Tureen\n')
+        faked = patch.object(flatpak, 'FLATPAK_INFO', info)
+        faked.start()
+        self.addCleanup(faked.stop)
+        space = paths.workspace_of(self.storage.db.folders.data)
+        target = os.path.join(self.root, 'chosen')
+        os.makedirs(target)
+        window, _first = self.window()
+        tab = self.new_agent(window)
+        picker = self.picker(tab)
+        pump_until(lambda: strings(picker.working_choice) == [_('No folder chosen'), _('Workspace')], timeout=WAIT)
+        self.assertFalse(picker.workspace_box.get_visible())
+        picker.working_choice.set_selected(1)
+        pump_until(lambda: picker.working == space and tab.folder_chosen()
+                   and strings(picker.working_choice)[1] == _('Workspace ({trust})').format(
+                       trust=_('Ask Before Writing')), timeout=WAIT)
+        self.assertEqual(self.listed(), [(space, 'ask')])
+        self.assertTrue(os.path.isdir(space))
+        self.assertTrue(picker.workspace_box.get_visible())
+        self.assertEqual(picker.tools_note.get_text(), workspace_words())
+        with open(os.path.join(space, 'made.txt'), 'w', encoding='utf-8') as file:
+            file.write('made')
+        picker.read_files()
+        pump_until(lambda: [row.get_title() for row in list(picker.files_list)
+                            if isinstance(row, Adw.ActionRow)] == ['made.txt'], timeout=WAIT)
+        asked = []
+        picker.exporter = lambda widget, chosen: (asked.append(widget), chosen(target))
+        picker.export()
+        words = _('Files exported to {folder}: {count}.').format(folder=target, count=1)
+        pump_until(lambda: picker.files_note.get_text() == words and picker.export_button.get_sensitive(),
+                   timeout=WAIT)
+        self.assertEqual(asked, [picker])
+        with open(os.path.join(target, 'made.txt'), 'w', encoding='utf-8') as file:
+            file.write('mine')
+        picker.export()
+        pump_until(lambda: picker.export_question is not None, timeout=WAIT)
+        self.assertFalse(picker.export_button.get_sensitive())
+        picker.export_question.emit('response', 'replace')
+        pump_until(lambda: picker.files_note.get_text() == words and picker.export_button.get_sensitive(),
+                   timeout=WAIT)
+        with open(os.path.join(target, 'made.txt'), encoding='utf-8') as file:
+            self.assertEqual(file.read(), 'made')
 
     def test_a_working_folder_no_longer_granted_says_how_to_go_on(self):
         made = self.runtime.engine.add_folder({'path': self.work})

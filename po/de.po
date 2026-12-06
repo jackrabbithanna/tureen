@@ -11183,3 +11183,164 @@ msgstr "Die Remotes von {0}:"
 #: src/widgets/agent_folders.py
 msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
 msgstr "Es übernimmt auch die hier aufgeführten Remotes, wie sie jetzt sind, als diejenigen, die fetch, pull und push verwenden dürfen."
+
+#: src/tools/portal.py
+msgid "Commands run in the Flatpak’s own sandbox: they can change only the workspace, they see neither your home folder nor Tureen’s own data, and the network is off unless the workspace turns it on. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "Befehle laufen in der eigenen Sandbox des Flatpaks: Sie können nur den Arbeitsbereich ändern, sehen weder Ihren persönlichen Ordner noch Tureens eigene Daten, und das Netzwerk ist aus, solange der Arbeitsbereich es nicht einschaltet. Dort gibt es nur die Werkzeuge der Flatpak-Laufzeitumgebung: eine Shell, die üblichen Textwerkzeuge und Python, aber kein git und keinen Compiler."
+
+#: src/tools/portal.py
+msgid "With the network on, a command here can reach everything this computer can, services running on it, a model server among them, included: the Flatpak’s sandbox has the network whole or not at all."
+msgstr "Mit eingeschaltetem Netzwerk kann ein Befehl hier alles erreichen, was dieser Computer erreichen kann, einschließlich der Dienste, die auf ihm laufen, darunter ein Modellserver: Die Sandbox des Flatpaks hat das Netzwerk ganz oder gar nicht."
+
+#: src/tools/portal.py
+msgid "So the agent has no shell tool here; the file tools still work."
+msgstr "Daher hat der Agent hier kein Shell-Werkzeug; die Dateiwerkzeuge funktionieren weiterhin."
+
+#: src/tools/portal.py
+msgid "Commands cannot run: Tureen cannot reach the session bus, through which the Flatpak’s sandbox for commands is started."
+msgstr "Befehle können nicht ausgeführt werden: Tureen erreicht den Sitzungsbus nicht, über den die Sandbox des Flatpaks für Befehle gestartet wird."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the system’s Flatpak is too old for the sandbox Tureen starts commands in (its portal is version {version}). Update Flatpak to run commands."
+msgstr "Befehle können nicht ausgeführt werden: Das Flatpak des Systems ist zu alt für die Sandbox, in der Tureen Befehle startet (sein Portal hat Version {version}). Aktualisieren Sie Flatpak, um Befehle auszuführen."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the folder for the check could not be given to the sandbox ({error})."
+msgstr "Befehle können nicht ausgeführt werden: Der Ordner für die Prüfung konnte der Sandbox nicht übergeben werden ({error})."
+
+#: src/tools/portal.py
+msgid "Commands cannot run: the Flatpak portal (flatpak-portal) is not running on this system."
+msgstr "Befehle können nicht ausgeführt werden: Das Flatpak-Portal (flatpak-portal) läuft auf diesem System nicht."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak portal refused to start the sandbox for commands ({said})."
+msgstr "Befehle können nicht ausgeführt werden: Das Flatpak-Portal hat sich geweigert, die Sandbox für Befehle zu starten ({said})."
+
+#: src/tools/portal.py
+msgid "Commands cannot run in this folder: the Flatpak’s sandbox can be given only folders Tureen sees through a real mount, not folders picked in the file chooser."
+msgstr "Befehle können in diesem Ordner nicht ausgeführt werden: Der Sandbox des Flatpaks können nur Ordner übergeben werden, die Tureen über einen echten Einhängepunkt sieht, nicht in der Dateiauswahl gewählte Ordner."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak’s sandbox for commands failed with “{line}”."
+msgstr "Befehle können nicht ausgeführt werden: Die Sandbox des Flatpaks für Befehle ist mit „{line}“ fehlgeschlagen."
+
+#: src/tools/workspace.py
+msgid "The workspace cannot be exported into itself, nor into a folder that holds it."
+msgstr "Der Arbeitsbereich kann weder in sich selbst noch in einen Ordner exportiert werden, der ihn enthält."
+
+#: src/engine/folders.py src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace could not be read ({error})."
+msgstr "Der Arbeitsbereich konnte nicht gelesen werden ({error})."
+
+#: src/tools/workspace.py
+msgid "The workspace holds too many entries to export at once."
+msgstr "Der Arbeitsbereich enthält zu viele Einträge, um sie auf einmal zu exportieren."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace holds more files than the {most} exported at once: {count}."
+msgstr "Der Arbeitsbereich enthält mehr Dateien als die {most}, die auf einmal exportiert werden: {count}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace’s files take {size} MB, more than the {most} MB exported at once."
+msgstr "Die Dateien des Arbeitsbereichs belegen {size} MB, mehr als die {most} MB, die auf einmal exportiert werden."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: in the folder chosen, these are not what the workspace has there (a file where it has a folder, a link, or the reverse): {paths}."
+msgstr "Nichts wurde exportiert: Im gewählten Ordner ist Folgendes nicht das, was der Arbeitsbereich dort hat (eine Datei, wo er einen Ordner hat, eine Verknüpfung oder umgekehrt): {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: the folder chosen has these files already: {paths}."
+msgstr "Nichts wurde exportiert: Der gewählte Ordner enthält diese Dateien bereits: {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Files exported to {folder}: {count}."
+msgstr "Nach {folder} exportierte Dateien: {count}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Left out, as they are not files: {paths}."
+msgstr "Ausgelassen, da sie keine Dateien sind: {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "{path} grew while it was copied and was cut short."
+msgstr "{path} ist beim Kopieren gewachsen und wurde abgeschnitten."
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with the network on."
+msgstr "Er würde in der Sandbox des Flatpaks mit eingeschaltetem Netzwerk ausgeführt."
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with no network."
+msgstr "Er würde in der Sandbox des Flatpaks ohne Netzwerk ausgeführt."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace could not be made ({error})."
+msgstr "Der Arbeitsbereich konnte nicht angelegt werden ({error})."
+
+#: src/engine/folders.py
+msgid "There is a workspace only in the Flatpak."
+msgstr "Einen Arbeitsbereich gibt es nur im Flatpak."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The export stopped: {error}. What was copied before stays."
+msgstr "Der Export wurde abgebrochen: {error}. Was zuvor kopiert wurde, bleibt erhalten."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler. Export the files to keep them elsewhere."
+msgstr "Befehle laufen hier in der Sandbox des Flatpaks, allein mit den Werkzeugen der Flatpak-Laufzeitumgebung: eine Shell, die üblichen Textwerkzeuge und Python, aber kein git und kein Compiler. Exportieren Sie die Dateien, um sie anderswo aufzubewahren."
+
+#: src/widgets/agent_folders.py
+msgid "Workspace Files"
+msgstr "Dateien des Arbeitsbereichs"
+
+#: src/widgets/agent_folders.py
+msgid "The workspace is empty."
+msgstr "Der Arbeitsbereich ist leer."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Workspace ({trust})"
+msgstr "Arbeitsbereich ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Workspace"
+msgstr "Arbeitsbereich"
+
+#: src/widgets/agent_folders.py
+msgid "More files are there than are listed here."
+msgstr "Es gibt dort mehr Dateien, als hier aufgeführt sind."
+
+#: src/widgets/agent_folders.py
+msgid "Replace Files?"
+msgstr "Dateien ersetzen?"
+
+#: src/widgets/agent_folders.py
+msgid "Replace"
+msgstr "Ersetzen"
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "The sandbox for commands did not start within {seconds} seconds."
+msgstr "Die Sandbox für Befehle ist nicht innerhalb von {seconds} Sekunden gestartet."
+
+#: src/tools/portal.py
+msgid "A command there can read every file of the workspace, files that may hold secrets among them, without asking."
+msgstr "Ein Befehl dort kann jede Datei des Arbeitsbereichs lesen, auch Dateien, die Geheimnisse enthalten können, ohne zu fragen."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace cannot be exported into {path}: it is among Tureen’s own folders, which hold its data, settings and logs."
+msgstr "Der Arbeitsbereich kann nicht nach {path} exportiert werden: Dieser Ordner gehört zu Tureens eigenen Ordnern, die seine Daten, Einstellungen und Protokolle enthalten."

@@ -2245,7 +2245,8 @@ class Executor:
         store = self.folders
         grants = paths.with_run_grants(store.grants() if store is not None else (), context.request.get('runGrants'))
         return paths.run_folders(context.request.get('folder'), context.request.get('allowedFolders') or (), grants,
-                                 store.own() if store is not None else ())
+                                 store.own() if store is not None else (),
+                                 store.workspace() if store is not None else None)
 
 
 __all__ = ['ANSWERED_BY_CLIENT', 'ANSWERED_BY_REQUEST', 'ANSWERED_BY_WINDOW', 'APPROVERS', 'CLIENT_OPTIONS', 'Executor',

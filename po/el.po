@@ -11175,3 +11175,164 @@ msgstr "Τα απομακρυσμένα του {0}:"
 #: src/widgets/agent_folders.py
 msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
 msgstr "Παίρνει επίσης τα απομακρυσμένα που αναφέρονται εδώ, όπως είναι τώρα, ως αυτά που μπορούν να χρησιμοποιούν τα fetch, pull και push."
+
+#: src/tools/portal.py
+msgid "Commands run in the Flatpak’s own sandbox: they can change only the workspace, they see neither your home folder nor Tureen’s own data, and the network is off unless the workspace turns it on. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "Οι εντολές εκτελούνται στο sandbox του ίδιου του Flatpak: μπορούν να αλλάξουν μόνο τον χώρο εργασίας, δεν βλέπουν ούτε τον προσωπικό σας φάκελο ούτε τα δεδομένα του Tureen, και το δίκτυο είναι κλειστό εκτός αν το ανοίξει ο χώρος εργασίας. Εκεί υπάρχουν μόνο τα εργαλεία του περιβάλλοντος εκτέλεσης του Flatpak: ένα shell, τα συνήθη εργαλεία κειμένου και η Python, αλλά ούτε git ούτε μεταγλωττιστής."
+
+#: src/tools/portal.py
+msgid "With the network on, a command here can reach everything this computer can, services running on it, a model server among them, included: the Flatpak’s sandbox has the network whole or not at all."
+msgstr "Με ενεργό δίκτυο, μια εντολή εδώ μπορεί να φτάσει σε ό,τι φτάνει αυτός ο υπολογιστής, μαζί και στις υπηρεσίες που τρέχουν σε αυτόν, ανάμεσά τους και έναν διακομιστή μοντέλων: το sandbox του Flatpak έχει το δίκτυο ολόκληρο ή καθόλου."
+
+#: src/tools/portal.py
+msgid "So the agent has no shell tool here; the file tools still work."
+msgstr "Έτσι ο πράκτορας δεν έχει εδώ εργαλείο shell· τα εργαλεία αρχείων εξακολουθούν να λειτουργούν."
+
+#: src/tools/portal.py
+msgid "Commands cannot run: Tureen cannot reach the session bus, through which the Flatpak’s sandbox for commands is started."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν: το Tureen δεν μπορεί να φτάσει στον δίαυλο συνεδρίας, μέσω του οποίου ξεκινά το sandbox του Flatpak για εντολές."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the system’s Flatpak is too old for the sandbox Tureen starts commands in (its portal is version {version}). Update Flatpak to run commands."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν: το Flatpak του συστήματος είναι πολύ παλιό για το sandbox στο οποίο το Tureen ξεκινά εντολές (η πύλη του είναι έκδοση {version}). Ενημερώστε το Flatpak για να εκτελείτε εντολές."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the folder for the check could not be given to the sandbox ({error})."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν: ο φάκελος για τον έλεγχο δεν μπόρεσε να δοθεί στο sandbox ({error})."
+
+#: src/tools/portal.py
+msgid "Commands cannot run: the Flatpak portal (flatpak-portal) is not running on this system."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν: η πύλη του Flatpak (flatpak-portal) δεν εκτελείται σε αυτό το σύστημα."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak portal refused to start the sandbox for commands ({said})."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν: η πύλη του Flatpak αρνήθηκε να ξεκινήσει το sandbox για εντολές ({said})."
+
+#: src/tools/portal.py
+msgid "Commands cannot run in this folder: the Flatpak’s sandbox can be given only folders Tureen sees through a real mount, not folders picked in the file chooser."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν σε αυτόν τον φάκελο: στο sandbox του Flatpak μπορούν να δοθούν μόνο φάκελοι που το Tureen βλέπει μέσω πραγματικής προσάρτησης, όχι φάκελοι που επιλέχθηκαν στον επιλογέα αρχείων."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak’s sandbox for commands failed with “{line}”."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν: το sandbox του Flatpak για εντολές απέτυχε με «{line}»."
+
+#: src/tools/workspace.py
+msgid "The workspace cannot be exported into itself, nor into a folder that holds it."
+msgstr "Ο χώρος εργασίας δεν μπορεί να εξαχθεί στον εαυτό του, ούτε σε φάκελο που τον περιέχει."
+
+#: src/engine/folders.py src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace could not be read ({error})."
+msgstr "Δεν ήταν δυνατή η ανάγνωση του χώρου εργασίας ({error})."
+
+#: src/tools/workspace.py
+msgid "The workspace holds too many entries to export at once."
+msgstr "Ο χώρος εργασίας περιέχει πάρα πολλές καταχωρίσεις για να εξαχθούν με μία φορά."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace holds more files than the {most} exported at once: {count}."
+msgstr "Ο χώρος εργασίας περιέχει περισσότερα αρχεία από τα {most} που εξάγονται με μία φορά: {count}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace’s files take {size} MB, more than the {most} MB exported at once."
+msgstr "Τα αρχεία του χώρου εργασίας καταλαμβάνουν {size} MB, περισσότερα από τα {most} MB που εξάγονται με μία φορά."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: in the folder chosen, these are not what the workspace has there (a file where it has a folder, a link, or the reverse): {paths}."
+msgstr "Δεν εξήχθη τίποτα: στον επιλεγμένο φάκελο, αυτά δεν είναι ό,τι έχει εκεί ο χώρος εργασίας (ένα αρχείο όπου εκείνος έχει φάκελο, ένας σύνδεσμος, ή το αντίστροφο): {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: the folder chosen has these files already: {paths}."
+msgstr "Δεν εξήχθη τίποτα: ο επιλεγμένος φάκελος έχει ήδη αυτά τα αρχεία: {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Files exported to {folder}: {count}."
+msgstr "Αρχεία που εξήχθησαν στο {folder}: {count}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Left out, as they are not files: {paths}."
+msgstr "Παραλείφθηκαν, καθώς δεν είναι αρχεία: {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "{path} grew while it was copied and was cut short."
+msgstr "Το {path} μεγάλωσε όσο αντιγραφόταν και περικόπηκε."
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with the network on."
+msgstr "Θα εκτελούνταν στο sandbox του Flatpak με ενεργό δίκτυο."
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with no network."
+msgstr "Θα εκτελούνταν στο sandbox του Flatpak χωρίς δίκτυο."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace could not be made ({error})."
+msgstr "Δεν ήταν δυνατή η δημιουργία του χώρου εργασίας ({error})."
+
+#: src/engine/folders.py
+msgid "There is a workspace only in the Flatpak."
+msgstr "Χώρος εργασίας υπάρχει μόνο στο Flatpak."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The export stopped: {error}. What was copied before stays."
+msgstr "Η εξαγωγή σταμάτησε: {error}. Ό,τι αντιγράφηκε πριν μένει."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler. Export the files to keep them elsewhere."
+msgstr "Εδώ οι εντολές εκτελούνται στο sandbox του Flatpak, μόνο με τα εργαλεία του περιβάλλοντος εκτέλεσης του Flatpak: ένα shell, τα συνήθη εργαλεία κειμένου και η Python, αλλά ούτε git ούτε μεταγλωττιστής. Εξαγάγετε τα αρχεία για να τα κρατήσετε αλλού."
+
+#: src/widgets/agent_folders.py
+msgid "Workspace Files"
+msgstr "Αρχεία χώρου εργασίας"
+
+#: src/widgets/agent_folders.py
+msgid "The workspace is empty."
+msgstr "Ο χώρος εργασίας είναι κενός."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Workspace ({trust})"
+msgstr "Χώρος εργασίας ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Workspace"
+msgstr "Χώρος εργασίας"
+
+#: src/widgets/agent_folders.py
+msgid "More files are there than are listed here."
+msgstr "Υπάρχουν περισσότερα αρχεία από όσα παρατίθενται εδώ."
+
+#: src/widgets/agent_folders.py
+msgid "Replace Files?"
+msgstr "Αντικατάσταση αρχείων;"
+
+#: src/widgets/agent_folders.py
+msgid "Replace"
+msgstr "Αντικατάσταση"
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "The sandbox for commands did not start within {seconds} seconds."
+msgstr "Το sandbox για εντολές δεν ξεκίνησε μέσα σε {seconds} δευτερόλεπτα."
+
+#: src/tools/portal.py
+msgid "A command there can read every file of the workspace, files that may hold secrets among them, without asking."
+msgstr "Μια εντολή εκεί μπορεί να διαβάσει κάθε αρχείο του χώρου εργασίας, και όσα μπορεί να περιέχουν μυστικά, χωρίς να ρωτήσει."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace cannot be exported into {path}: it is among Tureen’s own folders, which hold its data, settings and logs."
+msgstr "Ο χώρος εργασίας δεν μπορεί να εξαχθεί στο {path}: ανήκει στους φακέλους του ίδιου του Tureen, που περιέχουν τα δεδομένα, τις ρυθμίσεις και τα αρχεία καταγραφής του."

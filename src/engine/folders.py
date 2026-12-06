@@ -52,7 +52,16 @@ keeps what it found with a folder (`agent_folders.hold_git`, through the store's
 
 **A folder granted for one run alone** (WP-184, `tureen run --folder` answered yes on a terminal): the run's request
 carries it (`runGrants`), checked here as the run starts as `folders/add` checks a folder (`_run_grants`), and nothing
-is written: it is not in the list, and lasts while the run does."""
+is written: it is not in the list, and lasts while the run does.
+
+**The Flatpak's workspace** (WP-185, `tools.workspace`): in the Flatpak, `folders/list` gives its path
+(`workspace`), and `folders/add` of that path makes it on first use and grants it as any folder; it is the one folder
+of Tureen's own that may be granted. `workspace/files` (a window) lists its files, bounded; `workspace/export` (a
+window) copies them into a folder the person chose, refused in words (`FolderRefusedError`, its reason in
+`data.reason`, the files it names in `data.paths`) where a file is there already unless `overwrite`, where there are
+too many or too large, where the folder chosen does not fit, or is among Tureen's own folders. Natively there is none: the list gives no
+`workspace`, and the two calls are refused. There the mode's sentence and a folder's network sentence are the
+Flatpak's (`tools.portal`): the network is whole or none, with no Landlock under it."""
 import logging
 import os
 from gettext import gettext as _
@@ -61,12 +70,13 @@ from typing import Any, Optional
 from ..agent_folders import SECRET, UNFIT, FolderNotFound, FolderRefused, check, check_path, secret_names
 from ..credentials import CredentialError
 from ..settings_registry import HIDE_HOME, NETWORK_PORTS
-from ..tools import contain
+from ..tools import contain, portal, workspace
 from ..tools import git as git_tool
-from ..tools.paths import home_folder, within
+from ..tools.paths import home_folder, owned, within
 from . import own
 from . import records as rec
-from .errors import CredentialRefusedError, FolderNotFoundError, FolderRefusedError, invalid
+from .errors import (CredentialRefusedError, FolderNotFoundError, FolderRefusedError, UnsupportedOperationError,
+                     invalid)
 
 log = logging.getLogger(__name__)
 
@@ -75,16 +85,18 @@ FIELDS = {'trust': 'trust', 'network': 'network', 'environment': 'environment', 
           'showSecrets': 'show_secrets'}
 
 
-def folder(row: dict, suggested=(), holds_own: bool = False, remotes=(), rules: contain.Rules = contain.Rules()) -> dict:
+def folder(row: dict, suggested=(), holds_own: bool = False, remotes=(), rules: contain.Rules = contain.Rules(),
+           network: Optional[str] = None) -> dict:
     """A granted folder's record from its row, with the bind-backs `suggested` for it, whether it `holds_own`, what
-    its network switch says when it is on (by the Landlock `rules` a command there would have), and its repositories'
-    `remotes` (`tools.git.remotes_shown`)."""
+    its network switch says when it is on (`network`, or by the Landlock `rules` a command there would have), and its
+    repositories' `remotes` (`tools.git.remotes_shown`)."""
     return {'id': str(row['id']), 'path': row['path'], 'trust': row['trust'], 'network': row['network'],
             'environment': row['environment'], 'binds': row['binds'], 'addedBy': row['added_by'],
             'addedRef': row['added_ref'], 'addedAt': rec.timestamp(row['added_at']),
             'showSecrets': row['show_secrets'], 'repositories': row['repositories'], 'gitHeld': row['git_held'],
             'suggestedBinds': list(suggested),
-            'holdsOwn': holds_own, 'networkSentence': contain.local_services(rules), 'remotes': list(remotes)}
+            'holdsOwn': holds_own, 'networkSentence': network or contain.local_services(rules),
+            'remotes': list(remotes)}
 
 
 def _refused(exc: FolderRefused):
@@ -149,7 +161,7 @@ class FolderCalls(own.Part):
         """The Landlock rules a contained command with the network on would have in `folders` (see the module): none
         until the daemon has found commands contained."""
         mode = self.containment
-        if mode is None or mode.mode != contain.CONTAINED:
+        if mode is None or mode.mode != contain.CONTAINED or mode.kind == contain.FLATPAK_SANDBOX:
             return contain.Rules()
         try:
             ports = self.settings_store.resolve_global(NETWORK_PORTS, 'agent')[0]
@@ -166,13 +178,19 @@ class FolderCalls(own.Part):
         own.params('folders/list', self._in(params or {}))
         rows = self.folder_store.folders()
         found: dict = {'folders': [self._folder_record(row) for row in rows]}
+        place = self.folder_store.workspace()
+        if place is not None:
+            found['workspace'] = place
         mode = self.containment
         if mode is not None:
             sentence = (contain.contained_sentence(self._hides_home()) if mode.mode == contain.CONTAINED
-                        else mode.sentence)
+                        and mode.kind != contain.FLATPAK_SANDBOX else mode.sentence)
             found['containment'] = {'mode': mode.mode, 'cause': mode.cause, 'sentence': sentence,
                                     'landlock': mode.landlock,
                                     'network': self._network_rules([row['path'] for row in rows]).record()}
+            if mode.kind == contain.FLATPAK_SANDBOX:
+                found['containment']['kind'] = mode.kind
+                found['containment']['network']['why'] = portal.network_words()
         return self._out(found)
 
     def add_folder(self, params: Any) -> dict:
@@ -182,6 +200,13 @@ class FolderCalls(own.Part):
         fields = {column: params[name] for name, column in FIELDS.items() if name in params}
         given = _secrets_given(fields, None)
         store = self.folder_store
+        place = store.workspace()
+        if place is not None and os.path.normpath(params['path']) == place:
+            try:
+                workspace.make(store.data)  # on first use (C34)
+            except OSError as error:
+                raise FolderRefusedError(_('The workspace could not be made ({error}).').format(
+                    error=error.strerror or error), {'reason': 'missing'}) from None
         try:
             row = self.write(lambda: store.add(params['path'], home_confirmed=params.get('homeConfirmed') is True,
                                                shown=params.get('shown'), **fields))
@@ -214,7 +239,8 @@ class FolderCalls(own.Part):
             if store is None or path not in named:
                 raise invalid(f'runGrants: {path} is not a folder of this run', ('metadata', rec.EXT, 'runGrants', number))
             try:
-                check_path(path, entry.get('homeConfirmed') is True, store.environ, store.data, shown=path)
+                check_path(path, entry.get('homeConfirmed') is True, store.environ, store.data, shown=path,
+                           workspace=store.workspace())
             except FolderRefused as exc:
                 raise _refused(exc) from None
 
@@ -222,8 +248,47 @@ class FolderCalls(own.Part):
         """A folder's record, with what the window's page shows of it beside its row (see the module)."""
         store = self.folder_store
         held = any(within(own, row['path']) and os.path.isdir(own) for own in store.own())
+        mode = self.containment
+        flat = mode is not None and mode.kind == contain.FLATPAK_SANDBOX
         return folder(row, contain.suggest(row['path'], home_folder(store.environ), row['binds']), held,
-                      git_tool.remotes_shown(row, self._unsafe()), self._network_rules([row['path']]))
+                      git_tool.remotes_shown(row, self._unsafe()), self._network_rules([row['path']]),
+                      portal.network_words() if flat else None)
+
+    def _workspace(self) -> str:
+        """The Flatpak's workspace; refused, in words, where there is none (natively)."""
+        place = self.folder_store.workspace()
+        if place is None:
+            raise UnsupportedOperationError(_('There is a workspace only in the Flatpak.'))
+        return place
+
+    def workspace_files(self, params: Any = None) -> dict:
+        """`workspace/files`: the workspace's files, bounded (`tools.workspace.files`), and its path."""
+        own.params('workspace/files', self._in(params or {}))
+        place = self._workspace()
+        try:
+            found = workspace.files(place)
+        except OSError as error:
+            raise FolderRefusedError(_('The workspace could not be read ({error}).').format(
+                error=error.strerror or error), {'reason': 'missing'}) from None
+        return self._out({'path': place, **found})
+
+    def export_workspace(self, params: Any) -> dict:
+        """`workspace/export`: copy the workspace's files into `folder`, a folder the person chose
+        (`tools.workspace.export`); what was copied, and the words that say so. Refused, in words, as that says."""
+        params = own.params('workspace/export', self._in(params))
+        place = self._workspace()
+        if owned(os.path.realpath(params['folder']), self.folder_store.own()):
+            raise FolderRefusedError(_('The workspace cannot be exported into {path}: it is among Tureen’s own folders, '
+                                       'which hold its data, settings and logs.').format(path=params['folder']),
+                                     {'reason': 'own', 'paths': []})
+        try:
+            found = workspace.export(place, params['folder'], params.get('overwrite') is True)
+        except workspace.Refused as exc:
+            raise FolderRefusedError(str(exc), {'reason': exc.reason, 'paths': list(exc.named)}) from None
+        except OSError as error:
+            raise FolderRefusedError(_('The export stopped: {error}. What was copied before stays.').format(
+                error=error.strerror or error), {'reason': 'failed'}) from None
+        return self._out({**found, 'words': workspace.exported_words(found, params['folder'])})
 
     def _look_through(self, row: dict) -> dict:
         """Record the repositories the folder holds now, and forget what a check found in it; its row. Refused, in

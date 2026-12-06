@@ -31,7 +31,8 @@ from src.engine import reaper
 from src.engine import records as rec
 from src.settings_descriptors import SettingRefused
 from src.settings_registry import COMMAND_SECONDS, HIDE_HOME, NETWORK_PORTS, SECRET_PATTERNS
-from src.tools import contain, os_shell, paths, runner
+from src import flatpak
+from src.tools import contain, os_shell, paths, portal, runner, workspace
 from src.tools import os as os_tools
 from test_contain_real import TEMPORARY, _why_not
 from test_mcp_server import McpCase
@@ -538,6 +539,73 @@ class WhereItIsTests(ShellCase):
         self.assertEqual(agent.refuse({'tools': ['shell']}, {}), 'There is no tool named shell.')
         self.assertEqual(ChatKind(self.runtime.context).refuse({'toolNames': ['shell']}, {}),
                          'There is no tool named shell.')
+
+
+class FlatpakTests(ShellCase):
+    """WP-185: in the Flatpak (`flatpak.FLATPAK_INFO` faked; the portal's `run` faked to run the command here), a
+    command in the workspace says it runs in the Flatpak's sandbox, with the network whole where it is on; a Unix
+    socket in the workspace refuses it in words; the git tool is refused in words."""
+
+    def setUp(self):
+        super().setUp()
+        info = os.path.join(self.root, 'flatpak-info')
+        with open(info, 'w', encoding='utf-8') as file:
+            file.write('[Application]\nname=io.github.jackrabbithanna.Tureen\n')
+        faked = patch.object(flatpak, 'FLATPAK_INFO', info)
+        faked.start()
+        self.addCleanup(faked.stop)
+        self.space = workspace.make(self.db.folders.data)
+        self.space_id = self.db.folders.add(self.space, trust='ask')['id']
+        self.ported: list = []
+
+        def ported(command, folder, **given):
+            self.ported.append((command, given['network'], given['where']))
+            return runner.run(command, folder, cwd=given['cwd'], form=runner.Form(('/bin/sh', '-c'), given['where']),
+                              seconds=given['seconds'], variables=given['variables'], cancel=given['cancel'],
+                              started=given['started'])
+        patcher = patch.object(portal, 'run', side_effect=ported)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.mode(contain.Check(contain.CONTAINED, sentence=portal.contained_words(), kind=contain.FLATPAK_SANDBOX))
+
+    def record(self, folder=True):
+        return {'kind': 'agent', 'folder': self.space}
+
+    def test_its_question_and_result_say_the_flatpak_s_sandbox_and_the_whole_network(self):
+        found, = self.ran(shell('echo hi'))
+        self.assertIn(f'It ran {portal.NO_NETWORK_WHERE}, in {self.space}', found.content)
+        self.db.folders.update(self.space_id, {'network': True})
+        os.chmod(self.write('say.sh', SAY, folder=self.space), stat.S_IRWXU)
+        task_id, (item,) = self.asking(shell('./say.sh hi'))
+        facts = ours(item)
+        print('\nThe Flatpak\'s question:', item['message'])
+        self.assertEqual((facts['where'], facts['contained'], facts['network']), (portal.NETWORK_WHERE, True, True))
+        self.assertEqual(facts['notes'][0]['text'], 'It would run in the Flatpak’s sandbox with the network on. '
+                                                   + portal.network_words())
+        self.assertEqual(facts['notes'][1]['text'], portal.readable_words())  # A: nothing is hidden there
+        self.refused_all(task_id, 1)
+        self.assertEqual(self.ported, [('echo hi', False, portal.NO_NETWORK_WHERE)])
+
+    def test_a_unix_socket_in_the_workspace_refuses_the_command(self):
+        import socket
+        held = socket.socket(socket.AF_UNIX)
+        self.addCleanup(held.close)
+        held.bind(os.path.join(self.space, 's.sock'))
+        found, = self.ran(shell('echo hi'))
+        self.assertIn(f'it holds a Unix socket ({os.path.join(self.space, "s.sock")})', found.content)
+        self.assertEqual(self.ported, [])
+
+    def test_the_git_tool_is_refused_in_words_and_not_offered(self):
+        from src.tools import git as git_tool
+        from src.tools.types import ToolError
+        for operation in ('status', 'pull'):
+            with self.subTest(operation=operation), self.assertRaisesRegex(ToolError,
+                                                                           'There is no git tool in the Flatpak'):
+                git_tool.Git().risk({'operation': operation}, None)
+        self.assertFalse(presets.has_git())
+        registry = self.runtime.context.tools
+        self.assertNotIn('git', presets.default_tools(presets.preset(presets.AGENT), registry))
+        self.assertNotIn('git', presets.listed(presets.preset(presets.AGENT), registry))
 
 
 class McpTests(McpCase):

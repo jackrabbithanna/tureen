@@ -2,7 +2,8 @@
 on when nothing names them, and the setting that holds the editable part of its system prompt: Conductor, with
 Tureen's own tools, and the New Agent (step 7, WP-180), with the OS tools beside them. The OS tools are listed for a
 run of a preset whose sources name them, and nowhere else (`tools.registry.NAMED_ONLY`): such a run needs a working
-folder, and is offered `shell` only where the daemon decided that commands can run (`has_shell`).
+folder, and is offered `shell` only where the daemon decided that commands can run (`has_shell`), and `git` only
+outside the Flatpak (`has_git`: there it has no git to run until host access is built, WP-187; the tool refuses).
 
 What a session records for its next run is in its settings' `request`, in the request record's fields for kind
 `agent`: `preset`, `tools` (the names switched on), `system`, `thinking`, and its folders: `folder`, the working
@@ -11,6 +12,7 @@ record, fixed as it starts (`loop.AgentKind.fill`), which checks a request's pre
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from .. import flatpak
 from ..settings_registry import AGENT_PROMPT
 
 CONDUCTOR = 'conductor'
@@ -20,6 +22,7 @@ AGENT = 'agent'
 # module stays light.
 TUREEN, OS = 'tureen', 'os'
 SHELL = 'shell'
+GIT = 'git'
 NO_SHELL = 'no_shell'
 
 
@@ -51,23 +54,34 @@ def has_shell(containment: Any) -> bool:
     return containment is not None and getattr(containment, 'mode', None) != NO_SHELL
 
 
+def has_git() -> bool:
+    """Whether the git tool is offered: not in the Flatpak, which has no git to run (WP-185; WP-187's host access)."""
+    return not flatpak.in_flatpak()
+
+
+def _offered(name: str, registry, shell: bool, git: bool) -> bool:
+    return registry.source(name) != OS or (name != SHELL or shell) and (name != GIT or git)
+
+
 def listed(found: Preset, registry, shell: bool = True) -> list:
     """The tools a run of the preset may name: those listed with its sources (`ToolRegistry.listed`), and `shell`
-    only where commands can run (`shell`): with none, it is not offered at all, and a call of it is an unknown
-    tool's."""
-    return [name for name in registry.listed(found.sources) if shell or registry.source(name) != OS or name != SHELL]
+    only where commands can run (`shell`), `git` only where it is offered (`has_git`): with none, it is not offered at
+    all, and a call of it is an unknown tool's."""
+    git = has_git()
+    return [name for name in registry.listed(found.sources) if _offered(name, registry, shell, git)]
 
 
 def default_tools(found: Preset, registry, shell: bool = True) -> list:
     """The tools a preset has on by default: every tool of each of its sources the registry has, in order; `shell`
-    only where commands can run."""
+    only where commands can run, `git` only where it is offered."""
     made: list = []
     for source in found.sources:
         try:
             made += registry.names(source)
         except ValueError:  # a source not registered has no tools
             continue
-    return made if shell else [name for name in made if name != SHELL or registry.source(name) != OS]
+    git = has_git()
+    return [name for name in made if _offered(name, registry, shell, git)]
 
 
 def names(value: Any) -> Optional[list]:

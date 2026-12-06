@@ -340,6 +340,7 @@ class _Walk:
     """A walk down from one folder (see the module), counting what it did not enter or stopped at."""
     own: tuple
     cancel: Any
+    workspace: Optional[str] = None  # the Flatpak's, entered though it lies in Tureen's own (`paths.owned`)
     met: int = 0
     stopped: bool = False  # past `WALK_ENTRIES`
     deep: int = 0  # folders not entered past `MAX_DEPTH`
@@ -365,7 +366,7 @@ class _Walk:
             yield entry, fd
             if entry.kind != 'directory' or self.stopped:
                 continue
-            if entry.name.casefold() == '.git' or any(paths.within(entry.real, own) for own in self.own):
+            if entry.name.casefold() == '.git' or paths.owned(entry.real, self.own, self.workspace):
                 self.kept_out.append(posixpath.normpath(entry.shown))
                 continue
             if depth + 1 >= MAX_DEPTH:
@@ -642,7 +643,7 @@ class Find(_OsTool):
             fd, info = _open(where.path)
         except _Failed as exc:
             return _failed(exc, where, ctx)
-        walk = _Walk(_folders(ctx).own, cancel)
+        walk = _Walk(_folders(ctx).own, cancel, _folders(ctx).workspace)
         found: list = []
         wanted = args.get('type')
         try:
@@ -814,7 +815,7 @@ class Grep(Tool):
                     if stat.S_ISREG(info.st_mode):
                         search.file(fd, shown, where.path, info.st_size)
                     elif stat.S_ISDIR(info.st_mode):
-                        walk = _Walk(_folders(ctx).own, cancel)
+                        walk = _Walk(_folders(ctx).own, cancel, _folders(ctx).workspace)
                         walks.append(walk)
                         for entry, parent in walk.entries(fd, where.path, given):
                             if entry.kind != 'file' or (search.include is not None

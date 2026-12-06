@@ -18,7 +18,12 @@ calls (`folders/...`, `rules/...`) on a worker; the window holds no store and bu
   chosen among the granted folders or from the dialog; with no folder granted it says what the agent can and cannot
   reach (`settings_descriptors.reach_words`). The tab says why Run is off (`set_note`) and keeps a session's folders
   read-only while one of its runs is under way (`set_read_only`). A working folder whose grant holds Tureen's own
-  folders has a line that says commands do not run there.
+  folders has a line that says commands do not run there. **In the Flatpak** (WP-185) the drop-down also offers
+  "Workspace", the folder `folders/list` names (`workspace`), granted at `ask` as it is first chosen (`folders/add`,
+  which makes it); with it chosen, the picker says that commands there have the Flatpak runtime's tools alone, lists
+  its files (`workspace/files`, bounded, read again with Refresh) and exports them with Export… into a folder chosen
+  with the desktop's dialog (`exporter`, a callable a test replaces): the engine copies (`workspace/export`), and a
+  file there already is replaced only after a question. Natively nothing of this is shown.
 - **The page** (`FolderMode`, `AgentFolders`, `FolderEditor`): at its head where commands run and why (CF6), in the
   words of `folders/list`'s `containment` in every mode, read again when `agent.contain` or `agent.hide_home` changes;
   the list of granted folders, each opened as a subpage with its trust level (raised to Write Without Asking only after
@@ -90,6 +95,12 @@ def grant_words(page: bool = False) -> str:
     return _('The agent may then list, search and read every file in it without asking, and change files there after '
              'asking once in each run. Its commands may run there as Preferences says under Folders, at the head of '
              'Commands.')
+
+
+def workspace_words() -> str:
+    """Said where the Flatpak's workspace is the working folder (WP-185)."""
+    return _('Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual '
+             'text tools and Python, but no git and no compiler. Export the files to keep them elsewhere.')
 
 
 def inside_words(grant: str) -> str:
@@ -354,6 +365,10 @@ class FolderPicker(Gtk.Box):
         self.granted: Optional[list] = None  # as `folders/list` gave them; None until read
         self.working: Optional[str] = None
         self.further: list = []
+        self.workspace: Optional[str] = None  # the Flatpak's, as `folders/list` names it; None natively
+        self.exporter: Chooser = select_folder
+        self.export_question: Optional[Adw.AlertDialog] = None  # the question shown now, for tests
+        self.exporting = False
         self.read_only = False
         self.active = False
         self.closed = False
@@ -392,6 +407,28 @@ class FolderPicker(Gtk.Box):
         self.reach.set_text(reach_words())
         for widget in (self.notice, self.warning, self.note, self.reach):
             self.append(widget)
+        self.workspace_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
+        heading = Gtk.Box(spacing=12)
+        heading.append(Gtk.Label(label=_('Workspace Files'), xalign=0, hexpand=True, css_classes=['heading']))
+        self.files_button = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text=_('Refresh'))
+        self.files_button.update_property([Gtk.AccessibleProperty.LABEL], [_('Refresh')])
+        self.files_button.connect('clicked', lambda _button: self.read_files())
+        heading.append(self.files_button)
+        self.export_button = Gtk.Button(label=_('Export…'))
+        self.export_button.connect('clicked', lambda _button: self.export())
+        heading.append(self.export_button)
+        self.workspace_box.append(heading)
+        self.tools_note = _label('dim-label')
+        self.tools_note.set_text(workspace_words())
+        self.tools_note.set_visible(True)
+        self.workspace_box.append(self.tools_note)
+        self.files_list = _boxed(_('Workspace Files'))
+        self.files_list.set_placeholder(Gtk.Label(label=_('The workspace is empty.'), wrap=True, margin_top=6,
+                                                  margin_bottom=6, css_classes=['dim-label']))
+        self.workspace_box.append(self.files_list)
+        self.files_note = _label('dim-label')
+        self.workspace_box.append(self.files_note)
+        self.append(self.workspace_box)
         self._disconnect = self.directory.connect('folders', self.refresh)
         self.connect('map', lambda *_args: self.refresh())
 
@@ -433,6 +470,7 @@ class FolderPicker(Gtk.Box):
         if self.notice.get_text() == _('The granted folders could not be read.'):
             self._say('')
         self.granted = found['folders']
+        self.workspace = found.get('workspace')
         self._show()
         self.emit('listed')
 
@@ -457,6 +495,8 @@ class FolderPicker(Gtk.Box):
 
     def _label(self, path: str) -> str:
         folder = self.holder(path)
+        if path == self.workspace:
+            return _('Workspace ({trust})').format(trust=trust_title(folder['trust'])) if folder else _('Workspace')
         if folder is None:
             return _('{path} (not granted)').format(path=visible_line(path))
         if folder['path'] != path:
@@ -475,7 +515,9 @@ class FolderPicker(Gtk.Box):
     def _show(self) -> None:
         granted = self.paths() or []
         self._choices = [None, *granted]
-        if self.working is not None and self.working not in granted:
+        if self.workspace is not None and self.workspace not in granted:
+            self._choices.append(self.workspace)
+        if self.working is not None and self.working not in self._choices:
             self._choices.append(self.working)
         self.working_choice.handler_block(self._handler)
         try:
@@ -489,6 +531,73 @@ class FolderPicker(Gtk.Box):
         self._show_further()
         self._show_warning()
         self.reach.set_visible(self.granted is not None and not self.granted and not self.read_only)
+        self._show_workspace()
+
+    def _show_workspace(self) -> None:
+        """The workspace's files and Export…, where it is the working folder (see the module)."""
+        shown = self.workspace is not None and self.working == self.workspace
+        was = self.workspace_box.get_visible()
+        self.workspace_box.set_visible(shown)
+        self.export_button.set_sensitive(shown and not self.exporting)
+        if shown and not was:
+            self.read_files()
+
+    def read_files(self) -> None:
+        """Read the workspace's files again, on a worker."""
+        if self.closed or self.workspace is None:
+            return
+        self.directory.call(self.engine.workspace_files, self._files_read)
+
+    def _files_read(self, found, error) -> None:
+        if self.closed:
+            return
+        _clear(self.files_list)
+        if found is None:
+            self.files_note.set_text(_error_words(error))
+            self.files_note.set_visible(True)
+            return
+        for item in found['files']:
+            self.files_list.append(Adw.ActionRow(title=visible_line(item['path']), use_markup=False,
+                                                 subtitle=GLib.format_size(item['size'])))
+        self.files_note.set_text(_('More files are there than are listed here.') if found.get('more') else '')
+        self.files_note.set_visible(bool(found.get('more')))
+
+    def export(self) -> None:
+        """Export the workspace's files into a folder chosen with the dialog (see the module)."""
+        if self.closed or self.exporting or self.workspace is None:
+            return
+        self._exporting(True)
+        self.exporter(self, self._export_chosen)
+
+    def _exporting(self, busy: bool) -> None:
+        self.exporting = busy
+        self.export_button.set_sensitive(not busy and self.working == self.workspace)
+
+    def _export_chosen(self, path: Optional[str], overwrite: bool = False) -> None:
+        if self.closed:
+            return
+        if path is None:
+            self._exporting(False)
+            return
+        self.directory.call(self.engine.export_workspace,
+                            lambda found, error: self._exported(path, overwrite, found, error),
+                            {'folder': path, **({'overwrite': True} if overwrite else {})})
+
+    def _exported(self, path: str, overwrite: bool, found: Optional[dict], error: Any) -> None:
+        if self.closed:
+            return
+        data = error.data if isinstance(error, EngineError) else None
+        if found is None and not overwrite and isinstance(data, dict) and data.get('reason') == 'exists':
+            self.export_question = ask(self, _('Replace Files?'), _refusal_words(error), 'replace', _('Replace'),
+                                       lambda: self._export_chosen(path, True), destructive=True,
+                                       closed=self._export_answered, cancelled=lambda: self._exporting(False))
+            return
+        self._exporting(False)
+        self.files_note.set_text(visible(found['words']) if found is not None else _refusal_words(error))
+        self.files_note.set_visible(True)
+
+    def _export_answered(self) -> None:
+        self.export_question = None
 
     def _show_warning(self) -> None:
         """A line where the working folder's grant holds Tureen's own folders, and commands do not run in it."""
@@ -528,11 +637,26 @@ class FolderPicker(Gtk.Box):
         path = self._choices[index] if 0 <= index < len(self._choices) else None
         if path == self.working or self.read_only:
             return
+        if path is not None and path == self.workspace and self.holder(path) is None:
+            self.directory.call(self.engine.add_folder, self._workspace_granted,
+                                {'path': path, 'shown': path, 'trust': 'ask'})
+            return
         self.working = path
         self.further = [found for found in self.further if found != path]
         self._show_further()  # the list chosen from is left as it is while it tells of the choice
         self._show_warning()
+        self._show_workspace()
         self.emit('changed')
+
+    def _workspace_granted(self, found: Optional[dict], error: Any) -> None:
+        """The workspace, granted as it was first chosen: chosen; refused, said, and nothing chosen."""
+        if self.closed:
+            return
+        if found is None:
+            self._say(_refusal_words(error))
+            self._show()
+            return
+        self._chose_working(found, found['path'])
 
     def _toggled(self, path: str, on: bool) -> None:
         if self.read_only or on == (path in self.further):
@@ -570,6 +694,8 @@ class FolderPicker(Gtk.Box):
         self._disconnect()
         self.granting.close()
         self.adding.close()
+        if self.export_question is not None:
+            self.export_question.force_close()
 
 
 def _decided(containment: Optional[dict]) -> tuple:

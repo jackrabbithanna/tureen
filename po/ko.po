@@ -10924,3 +10924,164 @@ msgstr "{0}의 원격 저장소:"
 #: src/widgets/agent_folders.py
 msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
 msgstr "여기에 나열된 원격 저장소도 지금 상태 그대로 fetch, pull, push가 사용할 수 있는 원격 저장소로 받아들입니다."
+
+#: src/tools/portal.py
+msgid "Commands run in the Flatpak’s own sandbox: they can change only the workspace, they see neither your home folder nor Tureen’s own data, and the network is off unless the workspace turns it on. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "명령은 Flatpak 자체 샌드박스에서 실행됩니다. 작업 공간만 변경할 수 있고, 홈 폴더도 Tureen 자체 데이터도 볼 수 없으며, 작업 공간이 켜지 않는 한 네트워크는 꺼져 있습니다. 그곳에는 Flatpak 런타임의 도구만 있습니다. 셸, 일반적인 텍스트 도구, Python은 있지만 git과 컴파일러는 없습니다."
+
+#: src/tools/portal.py
+msgid "With the network on, a command here can reach everything this computer can, services running on it, a model server among them, included: the Flatpak’s sandbox has the network whole or not at all."
+msgstr "네트워크가 켜져 있으면 여기의 명령은 이 컴퓨터가 접근할 수 있는 모든 것에 접근할 수 있으며, 여기에는 이 컴퓨터에서 실행 중인 서비스와 그중 모델 서버도 포함됩니다. Flatpak의 샌드박스는 네트워크를 전부 갖거나 전혀 갖지 않습니다."
+
+#: src/tools/portal.py
+msgid "So the agent has no shell tool here; the file tools still work."
+msgstr "따라서 여기서는 에이전트에 shell 도구가 없습니다. 파일 도구는 계속 작동합니다."
+
+#: src/tools/portal.py
+msgid "Commands cannot run: Tureen cannot reach the session bus, through which the Flatpak’s sandbox for commands is started."
+msgstr "명령을 실행할 수 없습니다: Tureen이 세션 버스에 연결할 수 없습니다. 명령용 Flatpak 샌드박스는 이 버스를 통해 시작됩니다."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the system’s Flatpak is too old for the sandbox Tureen starts commands in (its portal is version {version}). Update Flatpak to run commands."
+msgstr "명령을 실행할 수 없습니다: 시스템의 Flatpak이 Tureen이 명령을 시작하는 샌드박스에 비해 너무 오래되었습니다(포털 버전 {version}). 명령을 실행하려면 Flatpak을 업데이트하세요."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the folder for the check could not be given to the sandbox ({error})."
+msgstr "명령을 실행할 수 없습니다: 검사용 폴더를 샌드박스에 넘겨줄 수 없었습니다({error})."
+
+#: src/tools/portal.py
+msgid "Commands cannot run: the Flatpak portal (flatpak-portal) is not running on this system."
+msgstr "명령을 실행할 수 없습니다: 이 시스템에서 Flatpak 포털(flatpak-portal)이 실행되고 있지 않습니다."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak portal refused to start the sandbox for commands ({said})."
+msgstr "명령을 실행할 수 없습니다: Flatpak 포털이 명령용 샌드박스 시작을 거부했습니다({said})."
+
+#: src/tools/portal.py
+msgid "Commands cannot run in this folder: the Flatpak’s sandbox can be given only folders Tureen sees through a real mount, not folders picked in the file chooser."
+msgstr "이 폴더에서는 명령을 실행할 수 없습니다: Flatpak의 샌드박스에는 Tureen이 실제 마운트를 통해 보는 폴더만 넘겨줄 수 있으며, 파일 선택기에서 고른 폴더는 넘겨줄 수 없습니다."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak’s sandbox for commands failed with “{line}”."
+msgstr "명령을 실행할 수 없습니다: 명령용 Flatpak 샌드박스가 “{line}” 오류로 실패했습니다."
+
+#: src/tools/workspace.py
+msgid "The workspace cannot be exported into itself, nor into a folder that holds it."
+msgstr "작업 공간은 자기 자신 안으로도, 자신을 담은 폴더 안으로도 내보낼 수 없습니다."
+
+#: src/engine/folders.py src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace could not be read ({error})."
+msgstr "작업 공간을 읽을 수 없었습니다({error})."
+
+#: src/tools/workspace.py
+msgid "The workspace holds too many entries to export at once."
+msgstr "작업 공간에 항목이 너무 많아 한 번에 내보낼 수 없습니다."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace holds more files than the {most} exported at once: {count}."
+msgstr "작업 공간에 한 번에 내보낼 수 있는 {most}개보다 많은 파일이 있습니다: {count}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace’s files take {size} MB, more than the {most} MB exported at once."
+msgstr "작업 공간의 파일이 {size} MB로, 한 번에 내보낼 수 있는 {most} MB보다 큽니다."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: in the folder chosen, these are not what the workspace has there (a file where it has a folder, a link, or the reverse): {paths}."
+msgstr "아무것도 내보내지 않았습니다: 선택한 폴더에서 다음 항목은 작업 공간의 그 위치에 있는 것과 다릅니다(작업 공간에는 폴더가 있는 곳의 파일, 링크, 또는 그 반대): {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: the folder chosen has these files already: {paths}."
+msgstr "아무것도 내보내지 않았습니다: 선택한 폴더에 이미 다음 파일이 있습니다: {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Files exported to {folder}: {count}."
+msgstr "{folder}(으)로 내보낸 파일: {count}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Left out, as they are not files: {paths}."
+msgstr "파일이 아니어서 제외됨: {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "{path} grew while it was copied and was cut short."
+msgstr "{path}이(가) 복사되는 동안 커져서 잘렸습니다."
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with the network on."
+msgstr "네트워크가 켜진 Flatpak의 샌드박스에서 실행됩니다."
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with no network."
+msgstr "네트워크가 없는 Flatpak의 샌드박스에서 실행됩니다."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace could not be made ({error})."
+msgstr "작업 공간을 만들 수 없었습니다({error})."
+
+#: src/engine/folders.py
+msgid "There is a workspace only in the Flatpak."
+msgstr "작업 공간은 Flatpak에만 있습니다."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The export stopped: {error}. What was copied before stays."
+msgstr "내보내기가 중지되었습니다: {error}. 그 전에 복사된 것은 남습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler. Export the files to keep them elsewhere."
+msgstr "여기서 명령은 Flatpak의 샌드박스에서 Flatpak 런타임의 도구만으로 실행됩니다. 셸, 일반적인 텍스트 도구, Python은 있지만 git과 컴파일러는 없습니다. 파일을 다른 곳에 보관하려면 내보내세요."
+
+#: src/widgets/agent_folders.py
+msgid "Workspace Files"
+msgstr "작업 공간 파일"
+
+#: src/widgets/agent_folders.py
+msgid "The workspace is empty."
+msgstr "작업 공간이 비어 있습니다."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Workspace ({trust})"
+msgstr "작업 공간 ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Workspace"
+msgstr "작업 공간"
+
+#: src/widgets/agent_folders.py
+msgid "More files are there than are listed here."
+msgstr "여기에 표시된 것보다 더 많은 파일이 있습니다."
+
+#: src/widgets/agent_folders.py
+msgid "Replace Files?"
+msgstr "파일을 바꾸시겠습니까?"
+
+#: src/widgets/agent_folders.py
+msgid "Replace"
+msgstr "바꾸기"
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "The sandbox for commands did not start within {seconds} seconds."
+msgstr "명령용 샌드박스가 {seconds}초 안에 시작되지 않았습니다."
+
+#: src/tools/portal.py
+msgid "A command there can read every file of the workspace, files that may hold secrets among them, without asking."
+msgstr "그곳의 명령은 비밀이 담겼을 수 있는 파일을 포함해 작업 공간의 모든 파일을 묻지 않고 읽을 수 있습니다."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace cannot be exported into {path}: it is among Tureen’s own folders, which hold its data, settings and logs."
+msgstr "작업 공간을 {path}(으)로 내보낼 수 없습니다. 이곳은 Tureen의 데이터, 설정, 로그를 보관하는 Tureen 자체 폴더 중 하나입니다."

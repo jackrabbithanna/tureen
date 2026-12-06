@@ -64,7 +64,10 @@ ending of a server are told to the windows (`server_moved`).
 
 Once its engine is open it decides the mode the agent's commands are in (step 7, WP-176, `tools.contain.decide`): the
 sandbox started once, for at most `contain.CHECK_SECONDS` and its ending, before it binds its socket; in the Flatpak,
-or with `agent.contain` off, nothing is started. The answer is kept on the engine (`Engine.containment`), which
+or with `agent.contain` off, nothing is started. In the Flatpak (WP-185) the check is the Flatpak's own sandbox's,
+through its portal, whatever `agent.contain` says (`tools.portal.check`, in a folder made in the data folder's
+`workspaces`), and its one connection to the portal is closed as the daemon stops; servers there are never contained
+(CF4). The answer is kept on the engine (`Engine.containment`), which
 `folders/list` gives, and logged with bubblewrap's own words on a failure. A change of `agent.contain` decides it again,
 on a thread of its own; nothing else does (a change of the system, bubblewrap installed say, waits for the next start).
 Whether a stdio MCP server may run in a sandbox (WP-188) is that same check (`Engine.server_containment`), which its
@@ -87,7 +90,7 @@ from collections import Counter
 from gettext import gettext as _
 from typing import TYPE_CHECKING, Callable, Optional
 
-from . import notifications
+from . import flatpak, notifications
 from .attach_failure import no_runtime_folder
 from .credentials import CredentialError
 from .engine import attach, reaper
@@ -643,6 +646,9 @@ class Daemon:
                 self.notices.close()
             if self.reaper is not None:
                 self.reaper.stop()
+            if flatpak.in_flatpak():
+                from .tools import portal
+                portal.close()
 
     def _idle(self) -> bool:
         """Whether the engine has nothing in progress, its store's writes included (see the module)."""
@@ -688,7 +694,8 @@ class Daemon:
             enabled = self._contain_enabled(engine)
             for _try in range(3):
                 try:
-                    found = contain.decide(enabled, own=paths.own_folders(data=self.data))
+                    found = contain.decide(enabled, own=paths.own_folders(data=self.data),
+                                           workspaces=os.path.join(self.data, paths.WORKSPACES))
                 except Exception:
                     log.exception('Whether commands can be contained could not be found out')
                     return
@@ -700,13 +707,17 @@ class Daemon:
                 log.warning('The setting %s kept changing while the mode of commands was decided; the last decision '
                             'is kept', CONTAIN)
             engine.containment = found
-            log.info('Commands: %s%s%s (Landlock ABI %d)', found.mode, f', {found.cause}' if found.cause else '',
-                     f': {found.detail}' if found.detail else '', found.landlock)
+            log.info('Commands: %s%s%s (%s)', found.mode, f', {found.cause}' if found.cause else '',
+                     f': {found.detail}' if found.detail else '',
+                     'the Flatpak\'s sandbox' if found.kind == contain.FLATPAK_SANDBOX
+                     else f'Landlock ABI {found.landlock}')
             engine.server_containment = self._server_check(found, engine.server_containment)
 
     def _server_check(self, found, known):
         """Whether stdio MCP servers may run in a sandbox (WP-188): the check just made for commands, or, where
-        `agent.contain` is off and none was made, one made for servers alone, once."""
+        `agent.contain` is off and none was made, one made for servers alone, once; in the Flatpak, none (CF4)."""
+        if found.kind == contain.FLATPAK_SANDBOX:
+            return contain.check()
         if found.cause != contain.SWITCHED_OFF:
             return found
         if known is not None and known.cause != contain.SWITCHED_OFF:

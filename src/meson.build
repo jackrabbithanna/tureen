@@ -299,6 +299,7 @@ tureen_tools_sources = [
   'tools/os_write.py',
   'tools/files.py',
   'tools/paths.py',
+  'tools/portal.py',
   'tools/runner.py',
   'tools/policy.py',
   'tools/questions.py',
@@ -308,6 +309,7 @@ tureen_tools_sources = [
   'tools/tureen.py',
   'tools/types.py',
   'tools/web.py',
+  'tools/workspace.py',
 ]
 
 install_data(tureen_tools_sources, install_dir: moduledir / 'tools')

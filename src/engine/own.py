@@ -625,9 +625,11 @@ DEFS.update({
                                                 'ports': {'type': ['array', 'null'],
                                                           'items': {'type': 'integer', 'minimum': 1,
                                                                     'maximum': 65535}},
-                                                'why': NULL_TEXT})}),
+                                                'why': NULL_TEXT})},
+                           {'kind': {'enum': ['bubblewrap', 'flatpak']}}),
+    # `workspace`: in the Flatpak, its workspace (WP-185), granted on first use by `folders/add`.
     'folders/list#result': _object({'folders': {'type': 'array', 'items': _ref('Folder')}},
-                                   {'containment': _ref('Containment')}),
+                                   {'containment': _ref('Containment'), 'workspace': FOLDER_PATH}),
     # `homeConfirmed`: the user confirmed a second time that the home folder, or one that holds it, is granted.
     # `shown`: the folder resolved as the person was shown it; refused (`moved`) where `path` resolves elsewhere now.
     'folders/add#params': _object({'path': FOLDER_PATH}, {**FOLDER_GIVEN, 'homeConfirmed': FLAG,
@@ -638,6 +640,14 @@ DEFS.update({
     'folders/update#result': _ref('Folder'),
     'folders/remove#params': _object({'id': ID}),
     'folders/remove#result': _object({'removed': FLAG}),
+    # The Flatpak's workspace (WP-185): its files, bounded, and an export of them into a folder the person chose.
+    'workspace/files#params': _object({}),
+    'workspace/files#result': _object({'path': FOLDER_PATH, 'more': FLAG,
+                                       'files': {'type': 'array', 'items': _object({'path': TEXT, 'size': COUNT})}}),
+    'workspace/export#params': _object({'folder': FOLDER_PATH}, {'overwrite': FLAG}),
+    'workspace/export#result': _object({'copied': {'type': 'array', 'items': TEXT},
+                                        'leftOut': {'type': 'array', 'items': TEXT}, 'bytes': COUNT,
+                                        'cut': {'type': 'array', 'items': TEXT}, 'words': TEXT}),
     FOLDERS_CHANGED: _object({}),
 })
 
@@ -759,7 +769,7 @@ CALLS = {
     'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
     'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
     'folders/list': 'list_folders', 'folders/add': 'add_folder', 'folders/update': 'update_folder',
-    'folders/remove': 'remove_folder',
+    'folders/remove': 'remove_folder', 'workspace/files': 'workspace_files', 'workspace/export': 'export_workspace',
     'changes/list': 'list_changes', 'changes/revert': 'revert_changes',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
 # The calls that carry a key or a secret value inwards: a refusal of their params never quotes what was sent.

@@ -157,6 +157,11 @@ GIT = ('.git is read-only to commands. Use the git tool for status, diff, log, s
        'over SSH with the user\'s SSH agent, or https for a public fetch.')
 GUARDED = ('A file that may hold keys or passwords (.env, key files and the like) is asked about each time it is '
            'read or changed.')
+# Said in its place in the Flatpak, which has no git (WP-185; host access is WP-187's).
+NO_GIT = 'There is no git here: no git tool, and no git for commands.'
+# Said in its place in the Flatpak, whose sandbox shows a folder whole (WP-185).
+GUARDED_FLATPAK = ('A file that may hold keys or passwords (.env, key files and the like) is asked about when read, '
+                   'edit or write use it; commands can read it unasked.')
 # Said in its place where commands are contained and the working folder does not show such files to them (WP-191).
 GUARDED_HIDDEN = ('A file that may hold keys or passwords (.env, key files and the like) is hidden from commands; read, '
                   'edit and write ask first.')
@@ -166,7 +171,14 @@ def _commands(mode: Any, network: bool) -> str:
     """What the folder's rules say of commands, in the daemon's mode (`tools.contain`) with the working folder's
     network switch."""
     if not presets.has_shell(mode):
-        return 'There is no shell here, so no command can run: work with the file tools and git.'
+        return 'There is no shell here, so no command can run: work with the file tools' + (
+            ' and git.' if presets.has_git() else '.')
+    if mode.mode == contain.CONTAINED and getattr(mode, 'kind', None) == contain.FLATPAK_SANDBOX:
+        where = ('shell runs a command line in the working folder, in the Flatpak\'s sandbox, which has only sh, '
+                 'coreutils, grep, sed, awk, find and python3 with its standard library: no compiler. ')
+        if network:
+            return where + 'The network is on for this folder, so each command is asked about first. ' + NO_INPUT
+        return where + 'There is no network. ' + NO_INPUT
     if mode.mode == contain.CONTAINED:
         where = ('shell runs a command line in the working folder, in a sandbox where nothing outside these '
                  'folders can be changed. ')
@@ -198,9 +210,13 @@ def folder_rules(folders: paths.Folders, mode: Any, edit: str = EDIT_FORMAT) -> 
     if others:
         lines.append('You may also use ' + ', '.join(
             found.path + (' (read-only)' if found.trust == 'read_only' else '') for found in others) + '.')
-    hidden = presets.has_shell(mode) and mode.mode == contain.CONTAINED and not (grant and grant.show_secrets)
+    flat = presets.has_shell(mode) and mode.mode == contain.CONTAINED \
+        and getattr(mode, 'kind', None) == contain.FLATPAK_SANDBOX
+    hidden = presets.has_shell(mode) and mode.mode == contain.CONTAINED and not (grant and grant.show_secrets) \
+        and not flat
     lines += ['A path outside these folders is asked about every time, and may be refused.', FILES, edit,
-              _commands(mode, bool(grant and grant.network)), GIT, GUARDED_HIDDEN if hidden else GUARDED]
+              _commands(mode, bool(grant and grant.network)), GIT if presets.has_git() else NO_GIT,
+              GUARDED_HIDDEN if hidden else GUARDED_FLATPAK if flat else GUARDED]
     return '\n'.join(lines)
 
 
@@ -576,7 +592,8 @@ class AgentKind(RunKind):
         store = self.app.executor.folders
         grants = paths.with_run_grants(store.grants(), record.get('runGrants')) if store is not None else []
         if not os.path.isabs(folder) or store is None or \
-                paths.Folders(granted=tuple(grants), own=store.own()).where(folder).grant is None:
+                paths.Folders(granted=tuple(grants), own=store.own(), workspace=store.workspace()).where(folder).grant \
+                is None:
             return _('{0} is not a granted folder, so a New Agent run cannot work in it.').format(folder)
         return None
 
@@ -683,7 +700,8 @@ class AgentKind(RunKind):
         store = self.app.executor.folders
         grants = paths.with_run_grants(store.grants() if store is not None else (), record.get('runGrants'))
         folders = paths.run_folders(record.get('folder'), record.get('allowedFolders') or (), grants,
-                                    store.own() if store is not None else ())
+                                    store.own() if store is not None else (),
+                                    store.workspace() if store is not None else None)
         return folder_rules(folders, self._mode(),
                             blocks.prompt(folders.working) if form == blocks.BLOCK else EDIT_FORMAT)
 
@@ -843,7 +861,8 @@ class AgentKind(RunKind):
             return
         try:
             folders = paths.run_folders(record.get('folder'), record.get('allowedFolders') or (),
-                                        paths.with_run_grants(store.grants(), record.get('runGrants')), store.own())
+                                        paths.with_run_grants(store.grants(), record.get('runGrants')), store.own(),
+                                        store.workspace())
             dirty = tool.uncommitted(folders)
         except Exception:
             log.exception('Whether the working folder of run %s has uncommitted changes could not be found',

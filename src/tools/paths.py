@@ -13,7 +13,10 @@ entry itself and anything under it (`GIT`), and so is a bare repository a grante
 Tureen's own folders (`TUREEN`). Tureen's own folders
 (`own_folders`: its data, configuration, state, cache and runtime folders) are never inside, even under a folder
 granted whole, such as `~/.local/share`: a path in them is outside and protected, so a read of one asks every time
-and a write is refused.
+and a write is refused. **The one exception is the Flatpak's workspace** (WP-185, C34, `workspace_of`): the folder
+`workspaces/default` in Tureen's data folder, where the Flatpak's agent works when nothing else is granted. A run's
+`Folders.workspace` names it, in the Flatpak alone; a path in it is not one of Tureen's own (`owned`), and nothing
+else of the data folder is let in by it.
 
 **A run's folders** (`run_folders`): its working folder and further allowed folders, each with the trust level of the
 granted folder that holds it, and every granted folder inside one of them with its own. A run's folder that no
@@ -37,6 +40,8 @@ TUREEN = 'tureen'
 BASES = (('XDG_DATA_HOME', ('.local', 'share')), ('XDG_CONFIG_HOME', ('.config',)),
          ('XDG_STATE_HOME', ('.local', 'state')), ('XDG_CACHE_HOME', ('.cache',)))
 NAME = 'tureen'
+# The Flatpak's workspace (WP-185, C34): one, `default`, in the folder `workspaces` of Tureen's data folder.
+WORKSPACES, WORKSPACE = 'workspaces', 'default'
 # A part of a path opened by `open_parent`: a folder, never followed through a link.
 _FOLDER = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC | getattr(os, 'O_PATH', os.O_RDONLY)
 
@@ -130,6 +135,17 @@ def own_folders(environ: Optional[Mapping[str, str]] = None, data: Optional[str]
     return tuple(dict.fromkeys(os.path.realpath(path) for path in found))
 
 
+def workspace_of(data: str) -> str:
+    """The Flatpak's workspace in the data folder `data` (resolved): `workspaces/default` in it."""
+    return os.path.join(os.path.realpath(data), WORKSPACES, WORKSPACE)
+
+
+def owned(path: str, own: Iterable[str], workspace: Optional[str] = None) -> bool:
+    """Whether a resolved `path` is or lies in one of Tureen's `own` folders, the `workspace` (the Flatpak's, or None)
+    and what it holds aside."""
+    return any(within(path, folder) for folder in own) and not (workspace is not None and within(path, workspace))
+
+
 # Why a folder may not be bound back into the sandbox (`bind_fault`).
 BIND_FORM, BIND_HOME, BIND_OWN = 'form', 'home', 'own'
 
@@ -150,10 +166,12 @@ def bind_fault(path, home: str, own: Iterable[str]) -> Optional[str]:
 @dataclass(frozen=True)
 class Folders:
     """The folders of one run, as `ToolContext.folders` carries them: the working folder (None: none), the `Grant`s
-    the run may reach, and Tureen's own folders, all resolved."""
+    the run may reach, and Tureen's own folders, all resolved; and in the Flatpak its workspace, the one folder in
+    Tureen's own that is not kept out (`workspace_of`; None natively)."""
     working: Optional[str] = None
     granted: tuple = ()
     own: tuple = ()
+    workspace: Optional[str] = None
 
     def resolve(self, path: str) -> str:
         return resolve(path, self.working)
@@ -161,7 +179,7 @@ class Folders:
     def where(self, path: str) -> Where:
         """Where `path` lies, resolved against the working folder (see the module). PathError as `resolve`."""
         found = self.resolve(path)
-        if any(within(found, folder) for folder in self.own):
+        if owned(found, self.own, self.workspace):
             return Where(found, None, TUREEN)
         holders = [grant for grant in self.granted if within(found, grant.path)]
         holder = max(holders, key=lambda grant: len(grant.path)) if holders else None
@@ -173,11 +191,11 @@ class Folders:
         return tuple(dict.fromkeys(repository for grant in self.granted for repository in grant.bare))
 
 
-def run_folders(working: Optional[str], allowed: Iterable[str], grants: Iterable[Grant], own: Iterable[str] = ()) \
-        -> Folders:
+def run_folders(working: Optional[str], allowed: Iterable[str], grants: Iterable[Grant], own: Iterable[str] = (),
+                workspace: Optional[str] = None) -> Folders:
     """A run's `Folders`: `working` and `allowed` (the request's `folder` and `allowedFolders`; one that is not an
     absolute path is left out) resolved, each with the trust level of the deepest of `grants` that holds it, and each
-    of `grants` inside one of them; `own`, Tureen's own folders (`own_folders`)."""
+    of `grants` inside one of them; `own`, Tureen's own folders (`own_folders`); `workspace`, the Flatpak's."""
     grants = list(grants)
     working = os.path.realpath(working) if isinstance(working, str) and os.path.isabs(working) else None
     run = [working] if working is not None else []
@@ -192,7 +210,7 @@ def run_folders(working: Optional[str], allowed: Iterable[str], grants: Iterable
         for grant in grants:
             if within(grant.path, folder):
                 granted.setdefault(grant.path, grant)
-    return Folders(working, tuple(granted.values()), tuple(own))
+    return Folders(working, tuple(granted.values()), tuple(own), workspace)
 
 
 # The trust level of a folder granted for one run alone (WP-184), as the window grants a folder.

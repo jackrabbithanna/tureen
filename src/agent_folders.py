@@ -40,11 +40,12 @@ import time
 from gettext import gettext as _
 from typing import Callable, Iterable, Mapping, Optional
 
+from . import flatpak
 from .mcp_servers import DENIED
 from .settings_store import SET_BY
 from .store_common import Repository
-from .tools.paths import (BIND_FORM, BIND_HOME, BIND_OWN, TRUST, Folders, Grant, bind_fault, home_folder, own_folders,
-                          within)
+from .tools.paths import (BIND_FORM, BIND_HOME, BIND_OWN, TRUST, Folders, Grant, bind_fault, home_folder, owned,
+                          own_folders, within, workspace_of)
 
 SECRET = {'secret': True}
 ENVIRONMENT_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
@@ -70,11 +71,12 @@ class FolderNotFound(KeyError):
 
 
 def check_path(path, home_confirmed: bool = False, environ: Optional[Mapping[str, str]] = None,
-               data: Optional[str] = None, shown: Optional[str] = None) -> str:
+               data: Optional[str] = None, shown: Optional[str] = None, workspace: Optional[str] = None) -> str:
     """`path` resolved, when it may be granted (see the module); FolderRefused, in words, when not. `environ` gives
-    the home folder and Tureen's own folders (`os.environ` when None), `data` the store's folder. Given `shown`, the
-    folder resolved as a person was shown it, refused (`MOVED`) where `path` resolves elsewhere now: a link changed
-    while the question was open."""
+    the home folder and Tureen's own folders (`os.environ` when None), `data` the store's folder; `workspace`, the
+    Flatpak's (`workspace`, None natively), is the one folder of Tureen's own that may be granted, itself alone. Given
+    `shown`, the folder resolved as a person was shown it, refused (`MOVED`) where `path` resolves elsewhere now: a
+    link changed while the question was open."""
     if not isinstance(path, str) or '\0' in path or not os.path.isabs(path):
         raise FolderRefused(_('A folder is a full path, beginning with /.'), NOT_ABSOLUTE)
     found = os.path.realpath(path)
@@ -85,7 +87,7 @@ def check_path(path, home_confirmed: bool = False, environ: Optional[Mapping[str
         raise FolderRefused(_('There is no folder at {path}.').format(path=found), MISSING)
     if found == '/':
         raise FolderRefused(_('The whole file system cannot be granted; choose a folder inside it.'), ROOT)
-    if any(within(found, own) for own in own_folders(environ, data)):
+    if owned(found, own_folders(environ, data)) and found != workspace:
         raise FolderRefused(_('{path} holds Tureen’s own data or settings, which an agent may not reach.')
                             .format(path=found), OWN)
     if not home_confirmed and within(home_folder(environ), found):
@@ -231,6 +233,11 @@ class AgentFolderDatabase(Repository):
         """Tureen's own folders, resolved (`tools.paths.own_folders`)."""
         return own_folders(self.environ, self.data)
 
+    def workspace(self) -> Optional[str]:
+        """The Flatpak's workspace (`tools.paths.workspace_of`) in this store's folder, in the Flatpak alone; None
+        natively, or with no folder."""
+        return workspace_of(self.data) if self.data and flatpak.in_flatpak() else None
+
     def grants(self) -> list:
         """Every granted folder as `tools.paths` takes it, with the bare repositories its record holds."""
         return [Grant(row['path'], row['trust'], row['id'], row['network'], bare_of(row), row['show_secrets'])
@@ -239,12 +246,12 @@ class AgentFolderDatabase(Repository):
     def holding(self, path: str) -> Optional[dict]:
         """The granted folder that holds `path` once resolved, the deepest where folders nest; None for a path no
         folder holds, or one in Tureen's own folders."""
-        found = Folders(granted=tuple(self.grants()), own=self.own()).where(path).grant
+        found = Folders(granted=tuple(self.grants()), own=self.own(), workspace=self.workspace()).where(path).grant
         return self.get(found.folder_id) if found is not None and found.folder_id is not None else None
 
     def check_path(self, path, home_confirmed: bool = False, shown: Optional[str] = None) -> str:
         """`check_path` with this store's folder and environment, and that no folder is granted at it already."""
-        found = check_path(path, home_confirmed, self.environ, self.data, shown)
+        found = check_path(path, home_confirmed, self.environ, self.data, shown, self.workspace())
         with self._get_conn() as conn:
             if conn.execute('SELECT 1 FROM agent_folders WHERE path=?', (found,)).fetchone():
                 raise FolderRefused(_('{path} is already granted.').format(path=found), TAKEN)

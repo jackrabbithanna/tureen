@@ -185,6 +185,7 @@ OWN_ACCESS = {
     'servers/test': WINDOW, 'servers/log': WINDOW,
     # The folders granted to the agent: anyone may read the list; only the window may change it.
     'folders/list': READ, 'folders/add': WINDOW, 'folders/update': WINDOW, 'folders/remove': WINDOW,
+    'workspace/files': WINDOW, 'workspace/export': WINDOW,
     # What the file tools changed: anyone may read the list; only the window may put a change back.
     'changes/list': READ, 'changes/revert': WINDOW,
     'collections/list': READ, 'collections/get': READ, 'collections/create': WRITE, 'collections/update': WRITE,

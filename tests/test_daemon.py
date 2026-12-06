@@ -1256,7 +1256,7 @@ class ContainTests(unittest.TestCase):
         inside, overlapped, decided = [0], [], []
         first_in, let_go = threading.Event(), threading.Event()
 
-        def decide(enabled, own=()):
+        def decide(enabled, own=(), **_given):
             inside[0] += 1
             overlapped.append(inside[0] > 1)
             decided.append(enabled)

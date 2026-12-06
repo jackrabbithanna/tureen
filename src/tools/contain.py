@@ -237,6 +237,9 @@ except BaseException as error:
 '''
 
 CONTAINED, ASK_BY_RULE, NO_SHELL = 'contained', 'ask_by_rule', 'no_shell'
+# Which sandbox contains commands (`Check.kind`): bubblewrap's, natively; the Flatpak's own, through its portal
+# (WP-185, `tools.portal`).
+BUBBLEWRAP, FLATPAK_SANDBOX = 'bubblewrap', 'flatpak'
 FLATPAK, MISSING, USERNS_OFF, APPARMOR, OTHER, SWITCHED_OFF = (
     'flatpak', 'missing', 'userns_off', 'apparmor', 'other', 'switched_off')
 # Why a folder is refused for commands (`Refused.reason`).
@@ -289,13 +292,15 @@ SERVER_BIND_BACKS = (
 
 class Check(NamedTuple):
     """What the start-up check found: the mode; on failure its cause and the words for the user; for the log, what
-    bubblewrap said (its exit status and last line, or that it ran out of time); and the kernel's Landlock ABI, 0
-    where it has none."""
+    the sandbox said (its exit status and last line, or that it ran out of time); the kernel's Landlock ABI, 0
+    where it has none; and which sandbox it is (`kind`: `BUBBLEWRAP`, or `FLATPAK_SANDBOX` in the Flatpak, WP-185),
+    so that whoever asks only whether commands are contained reads `mode` alone."""
     mode: str
     cause: Optional[str] = None
     sentence: str = ''
     detail: str = ''
     landlock: int = 0
+    kind: str = BUBBLEWRAP
 
 
 class Rules(NamedTuple):
@@ -1236,11 +1241,15 @@ def _still(call: Call, binds: list, found: Scan):
 
 
 def decide(enabled: bool = True, folder: Optional[str] = None, home: Optional[str] = None, own: Iterable[str] = (),
-           system: Optional[System] = None, seconds: float = CHECK_SECONDS) -> Check:
+           system: Optional[System] = None, seconds: float = CHECK_SECONDS, workspaces: Optional[str] = None) -> Check:
     """The mode commands are in, as the daemon decides it as it starts and when `agent.contain` changes: in the
-    Flatpak no shell, whatever the setting; with the setting off, "ask by rule", with nothing started; else the
-    check. With the kernel's Landlock ABI."""
+    Flatpak, whatever the setting, its own sandbox's check (`tools.portal.check`, in a folder made in `workspaces`,
+    the data folder's folder of workspaces), and no shell where there is none to make it there; with the setting off,
+    "ask by rule", with nothing started; else the check. With the kernel's Landlock ABI."""
     system = system or System()
+    if system.in_flatpak() and workspaces is not None:
+        from . import portal  # it loads Gio, which nothing else here needs
+        return portal.check(workspaces)
     landlock = system.landlock_abi()
     if not enabled and not system.in_flatpak():
         return Check(ASK_BY_RULE, SWITCHED_OFF, _('Commands are not contained, because containing them is switched '

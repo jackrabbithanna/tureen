@@ -10,7 +10,11 @@ no command can run, `shell` is not offered at all. Then where the OS tools are n
 calling: a call of `shell` is an unknown tool's, and no command starts), `--tools all`, a chat, a recipe and Tureen's
 MCP server; and what `tools/list` shows to whom. A folder granted for one command's run alone (WP-184's `runGrants`)
 is checked as the run starts, used at `ask` and kept nowhere but in the run's record. A tool that asks a model, the only kind of sub-agent there is, asks it
-with no tools. Every command is harmless (`cat` of a test file) and ends by itself."""
+with no tools. In the Flatpak (`flatpak.FLATPAK_INFO` faked, the portal's `run` faked to run the command here; WP-185):
+a run in the workspace, granted in the window or on the terminal, runs its command through the portal with the
+workspace writable and its `.git` read-only, offers no git, and has the Flatpak's rules in its prompt; a command in
+another folder is refused in words; nothing else of the data folder can be a run's folder, and natively the workspace
+is Tureen's own like the rest. Every command is harmless (`cat` of a test file) and ends by itself."""
 import os
 import shutil
 import tempfile
@@ -27,8 +31,9 @@ from src.chat_run import ChatKind
 from src.cli import run as cli_run
 from src.engine import events as ev
 from src.engine import records as rec
+from src import flatpak
 from src.engine.errors import FolderRefusedError, InvalidParamsError
-from src.tools import contain, paths, runner
+from src.tools import contain, paths, portal, runner, workspace
 from test_agent_loop import TARGET, AgentCase
 from test_chat_run import answering, call, done, piece
 from test_contain_real import TEMPORARY, _why_not
@@ -38,6 +43,7 @@ OS_TOOLS = ['ls', 'find', 'grep', 'read', 'write', 'edit', 'shell', 'git']
 CONTAINED = contain.Check(contain.CONTAINED)
 BY_RULE = contain.Check(contain.ASK_BY_RULE, contain.SWITCHED_OFF, 'Commands are not contained.')
 NO_SHELL = contain.Check(contain.NO_SHELL, contain.FLATPAK, 'Tureen runs as a Flatpak.')
+FLATPAK_MODE = contain.Check(contain.CONTAINED, sentence='In the Flatpak.', kind=contain.FLATPAK_SANDBOX)
 NOTES = 'one\ntwo\nthree\n'
 
 
@@ -308,6 +314,133 @@ class PromptTests(unittest.TestCase):
         self.assertLess(estimate_tokens(made), 330)
         for word in ('secret', 'credential', 'api_key', 'hostname', 'http://'):
             self.assertNotIn(word, made.lower())
+
+    def test_the_flatpak_s_rules_say_its_sandbox_its_tools_and_no_git_within_the_limit(self):
+        """WP-185: in the Flatpak, the runtime's tools alone, no git, and no word that such files are hidden."""
+        from src.context import estimate_tokens
+        with flatpak_faked(self):
+            for network in (False, True):
+                made = folder_rules(self.folders(network=network), FLATPAK_MODE)
+                self.assertLess(estimate_tokens(made), 330)
+                self.assertIn('in the Flatpak\'s sandbox, which has only sh, coreutils', made)
+                self.assertIn(loop.NO_GIT, made)
+                self.assertNotIn(loop.GIT, made)
+                self.assertIn(loop.GUARDED_FLATPAK, made)
+                self.assertNotIn(loop.GUARDED_HIDDEN, made)
+                self.assertNotIn(loop.GUARDED, made)
+                print(f'\nFlatpak rules, network {network}: {estimate_tokens(made)} tokens')
+                for word in ('secret', 'credential', 'api_key', 'hostname', 'http://'):
+                    self.assertNotIn(word, made.lower())
+            self.assertIn('There is no network.', folder_rules(self.folders(), FLATPAK_MODE))
+            self.assertIn('work with the file tools.', folder_rules(self.folders(), NO_SHELL))
+        self.assertIn(loop.GIT, folder_rules(self.folders(), CONTAINED))  # natively, as it was
+
+
+def flatpak_faked(case):
+    """`flatpak.FLATPAK_INFO` faked to a file of the test's own, so that Tureen takes itself to be the Flatpak."""
+    folder = tempfile.mkdtemp(prefix='tureen-flatpak-')
+    case.addCleanup(shutil.rmtree, folder, True)
+    info = os.path.join(folder, 'flatpak-info')
+    with open(info, 'w', encoding='utf-8') as file:
+        file.write('[Application]\nname=io.github.jackrabbithanna.Tureen\n')
+    return patch.object(flatpak, 'FLATPAK_INFO', info)
+
+
+class WorkspaceTests(NewAgentCase):
+    command_run = RunGrantTests.command_run
+
+    """The Flatpak's workspace as a run's folder (see the module)."""
+
+    def setUp(self):
+        super().setUp()
+        faked = flatpak_faked(self)
+        faked.start()
+        self.addCleanup(faked.stop)
+        self.data = self.db.folders.data
+        self.space = workspace.make(self.data)
+        os.makedirs(os.path.join(self.space, '.git'))
+        with open(os.path.join(self.space, 'notes.txt'), 'w', encoding='utf-8') as stream:
+            stream.write(NOTES)
+        self.ported: list = []
+
+        def ported(command, folder, **given):
+            self.ported.append({'command': command, 'folder': folder, 'writable': list(given['writable']),
+                                'read_only': list(given['read_only']), 'network': given['network'],
+                                'where': given['where']})
+            return runner.run(command, folder, cwd=given['cwd'], form=runner.Form(('/bin/sh', '-c'), given['where']),
+                              seconds=given['seconds'],
+                              variables=given['variables'], hidden=given['hidden'], cancel=given['cancel'],
+                              progress=given['progress'], store=given['store'], started=given['started'])
+        patcher = patch.object(portal, 'run', side_effect=ported)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.mode(FLATPAK_MODE)
+
+    def test_a_command_runs_in_the_workspace_through_the_portal_with_its_git_read_only_and_no_git_offered(self):
+        self.db.folders.add(self.space, trust='trusted')
+        task = self.new_agent([piece(calls=[call('shell', command='cat notes.txt')]), done()],
+                              [piece('Ran.'), done()], folder=self.space)
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.results(task['id']))
+        self.assertEqual(self.ended(task['id']), [('shell', 'ok', None)])
+        self.assertIn('two', self.results(task['id'])[0])
+        self.assertEqual(self.ported, [{'command': 'cat notes.txt', 'folder': self.space, 'writable': [self.space],
+                                        'read_only': [os.path.join(self.space, '.git')], 'network': False,
+                                        'where': portal.NO_NETWORK_WHERE}])
+        self.assertNotIn('git', self.offered())
+        self.assertIn('shell', self.offered())
+        self.assertIn(loop.NO_GIT, self.system())
+        self.assertIn('in the Flatpak\'s sandbox', self.system())
+
+    def test_a_command_in_another_folder_is_refused_in_words_and_the_file_tools_still_work(self):
+        task = self.new_agent([piece(calls=[call('shell', command='cat notes.txt'),
+                                            call('read', path='notes.txt')]), done()], [piece('Could not.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.results(task['id']))
+        results = self.results(task['id'])
+        self.assertIn('In the Flatpak, commands run only in the workspace', results[0])
+        self.assertIn('two', results[1])
+        self.assertEqual(self.ported, [])
+
+    def test_a_run_granted_on_the_terminal_in_the_workspace_starts_and_natively_it_is_tureen_s_own(self):
+        task = self.command_run([piece('Hello.'), done()], folder=self.space)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        for folder in (self.data, os.path.join(self.data, paths.WORKSPACES), os.path.join(self.space, '.git')):
+            with self.subTest(folder=folder), self.assertRaises(FolderRefusedError) as refused:
+                self.command_run(folder=folder)
+            self.assertEqual(refused.exception.data['reason'], 'own')
+        with patch.object(flatpak, 'FLATPAK_INFO', os.path.join(self.root, 'none')), \
+                self.assertRaises(FolderRefusedError) as refused:
+            self.command_run(folder=self.space)
+        self.assertEqual(refused.exception.data['reason'], 'own')
+
+    def test_an_edit_in_the_workspace_can_be_reverted_and_nothing_else_of_the_data_folder_can(self):
+        from src.file_changes import protected
+        self.db.folders.add(self.space, trust='trusted')
+        task = self.new_agent([piece(calls=[call('edit', path='notes.txt', old_text='two', new_text='TWO')]), done()],
+                              [piece('Edited.'), done()], folder=self.space)
+        self.assertEqual(self.ended(task['id']), [('edit', 'ok', None)])
+        listed = self.engine.list_changes({'runId': task['id']})['changes']
+        self.assertEqual([item['canRevert'] for item in listed], [True])
+        self.assertEqual(self.engine.revert_changes({'runId': task['id']})['reverted'], [listed[0]['id']])
+        with open(os.path.join(self.space, 'notes.txt'), encoding='utf-8') as stream:
+            self.assertEqual(stream.read(), NOTES)
+        own = paths.own_folders(self.db.folders.environ, self.data)
+        for path in (os.path.join(self.data, 'tureen.db'), os.path.join(self.data, paths.WORKSPACES, 'other', 'f'),
+                     os.path.join(self.space, '.git', 'config')):
+            self.assertTrue(protected(path, own, self.space), path)
+        self.assertFalse(protected(os.path.join(self.space, 'notes.txt'), own, self.space))
+        self.assertTrue(protected(os.path.join(self.space, 'notes.txt'), own))  # natively, Tureen's own
+
+    def test_nothing_else_of_the_data_folder_is_reached_from_the_workspace(self):
+        own = paths.own_folders(self.db.folders.environ, self.data)
+        made = paths.run_folders(self.space, [], [paths.Grant(self.space, 'trusted', 1)], own, self.space)
+        self.assertNotEqual(made.where(os.path.join(self.space, 'notes.txt')).protected, paths.TUREEN)
+        for path in (os.path.join(self.data, 'tureen.db'), os.path.join(self.data, paths.WORKSPACES, 'other'),
+                     os.path.join(self.space, '..', '..', 'tureen.db')):
+            with self.subTest(path=path):
+                self.assertEqual(made.where(path).protected, paths.TUREEN)
+        self.assertEqual(self.db.folders.workspace(), self.space)
+        with patch.object(flatpak, 'FLATPAK_INFO', os.path.join(self.root, 'none')):
+            self.assertIsNone(self.db.folders.workspace())
 
 
 class WhereTheyAreNotTests(NewAgentCase):

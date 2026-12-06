@@ -15,7 +15,7 @@ from . import records as rec
 from .errors import invalid
 
 
-def change(row: dict, own_paths: tuple, now: Optional[str], last: str) -> dict:
+def change(row: dict, own_paths: tuple, now: Optional[str], last: str, workspace: Optional[str] = None) -> dict:
     """A change's record from its row, with what its file holds now (`now`, `file_changes.state`): whether the file
     changed since the last change of its path in the run not put back (`last`, the hash it wrote) and whether it can be
     put back (`canRevert`, perhaps only with `force`; putting it back puts back the later ones with it). A change that
@@ -24,7 +24,8 @@ def change(row: dict, own_paths: tuple, now: Optional[str], last: str) -> dict:
     reverted = row['reverted_at'] is not None
     changed = not reverted and now != last
     lost = not made and row['before_sha256'] is None
-    can = (not reverted and not lost and not protected(row['path'], own_paths) and now not in ('moved', 'unreadable')
+    can = (not reverted and not lost and not protected(row['path'], own_paths, workspace)
+           and now not in ('moved', 'unreadable')
            and not (made and changed and now is not None))
     return {'id': str(row['id']), 'runId': row['run_id'], 'toolCallId': row['tool_call_id'], 'path': row['path'],
             'at': rec.timestamp(row['changed_at']), 'created': made, 'reverted': reverted, 'canRevert': can,
@@ -55,8 +56,9 @@ class ChangeCalls(own.Part):
                 last[row['run_id'], row['path']] = row['after_sha256']
                 if row['path'] not in now:
                     now[row['path']] = state(row['path'])
+        workspace = self.folder_store.workspace()
         return self._out({'changes': [change(row, own_paths, now.get(row['path']),
-                                             last.get((row['run_id'], row['path']), '')) for row in rows]})
+                                             last.get((row['run_id'], row['path']), ''), workspace) for row in rows]})
 
     def revert_changes(self, params: Any) -> dict:
         """`changes/revert`: put back one change (`id`), or every change of a run not yet put back (`runId`), the last
@@ -70,11 +72,13 @@ class ChangeCalls(own.Part):
             change_id = _id(params['id'])
             try:
                 answer = store.revert(change_id=change_id, force=force, own=own_paths, submit=self.write,
+                                      workspace=self.folder_store.workspace(),
                                       forced=forced)
             except KeyError:
                 raise invalid(_('There is no such change.'), ('id',)) from None
         else:
             answer = store.revert(run_id=params['runId'], force=force, own=own_paths, submit=self.write,
+                                  workspace=self.folder_store.workspace(),
                                   forced=forced)
         return self._out(answer)
 
