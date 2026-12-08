@@ -926,6 +926,12 @@ class RowTests(unittest.TestCase):
         note = tl.NoteRow(timeline)
         note.bind(tl.Row('t/custom:n', tl.NOTE, 't', {'name': 'log', 'value': {'lines': text}}))
         self.assertLessEqual(len(note.content.get_text()), tl.RESULT_CHARS)
+        # The suggestion of the other edit format (WP-181) shows its words, not its name and its record.
+        edit_format = tl.NoteRow(timeline)
+        edit_format.bind(tl.Row('t/custom:e', tl.NOTE, 't', {'name': ev.EDIT_FORMAT, 'value': {
+            'form': 'tool', 'suggested': 'block', 'text': 'It may do better with search/replace blocks.'}}))
+        self.assertEqual((edit_format.title.get_text(), edit_format.content.get_text()),
+                         (_('Edit Format'), 'It may do better with search/replace blocks.'))
         # Laid out whole, as before: 1 MB took 112 s here (Raspberry Pi), so 50 kB stands for it.
         fields['result'] = text[:50_000]
         _whole, before = bound(RESULT_CHARS=len(text) + 1, RESULT_LINES=len(text))

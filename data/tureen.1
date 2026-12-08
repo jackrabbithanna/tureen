@@ -416,6 +416,27 @@ The most turns the model may take before it is asked whether to go on.
 It may only lower the setting
 .B limits.max_turns
 (12 unless changed); a higher value is bad arguments.
+.TP
+.BI \-\-folder " PATH"
+Work in this folder: the run is a New Agent's, with the tools that list, search, read, write and edit files and run
+commands, and git.
+The path is taken against the current directory and resolved, and that is the folder shown and used.
+A folder a granted folder holds, itself or one above it, is used under that grant.
+A folder no grant holds is asked about on the terminal, for this run only: answered yes, it may be used while the
+run lasts and is not added to the granted folders; the home folder, or one that holds it, is asked about a second
+time.
+With no terminal, or answered no, nothing is granted, the run is not started and the status is 3; a folder is
+granted for good in Tureen's window, under Folders in Preferences.
+The root folder and Tureen's own folders are refused.
+Without
+.BR \-\-folder ,
+the run is the Conductor's, with none of these tools, whatever the current directory.
+.TP
+.BI \-\-allow\-folder " PATH"
+A further folder the run may use, taken as
+.B \-\-folder
+is; it may be given more than once, and only with
+.BR \-\-folder .
 .PP
 It also takes the model options and the run options below, but not
 .BR \-\-no\-log :
@@ -435,6 +456,10 @@ each call that ended
 and a summary of earlier work
 .RI ( "Summarising earlier work" )
 are said on standard error as they come: on a terminal in one line rewritten in place, else a line each.
+In a New Agent's run, a file's change is said with its path and its counts, a command with its exit code, and a git
+operation by its name, on the call's line; with
+.BR \-\-trace ,
+a command's output as it comes too.
 A run that reached a limit, was stuck repeating itself or filled its model's context still prints its answer so
 far, says why it stopped, and ends with status 4.
 A question about a call that nobody answered ends it with status 3.
@@ -492,6 +517,18 @@ Without it, the tool is given none.
 .BI "\-o, \-\-output" " PATH"
 A file or a folder to write each file the tool stored to.
 Without it, nothing is written and a file's handle is printed.
+.TP
+.BI \-\-folder " PATH"
+The folder the call works in, taken against the current directory and resolved: where a command runs, and what a
+relative path is taken against.
+It must be one a granted folder holds; any other is refused, with status 3.
+A typed
+.B shell
+call needs it.
+.TP
+.BI \-\-allow\-folder " PATH"
+A further granted folder the call may use; it may be given more than once, and only with
+.BR \-\-folder .
 .PP
 It also takes the run options.
 .SS "Model options"
@@ -564,7 +601,7 @@ or of a command, and exit.
 .B \-\-version
 Show the version and exit.
 .SH APPROVAL
-A call that the person typed is not asked about when it reads, reaches the network or uses a paid host:
+A call that the person typed is not asked about, whatever it does:
 .BR "tools call" ,
 .BR search ,
 .BR models ,
@@ -574,11 +611,11 @@ and
 on a paid host run unasked.
 A typed
 .B "tools call"
-of an outside MCP server's tool is not asked about, whatever its class and the server's trust level; the server
+of an outside MCP server's tool is not asked about either, whatever the server's trust level; the server
 and the tool must be switched on and the tool accepted, and Never Allow rules and the limits hold.
-Any other call, a typed call of Tureen's own tools that changes something or runs a program, or a call a model
-chooses
-.RB ( "chat \-\-tool" ),
+Any other call, a call a model chooses
+.RB ( "chat \-\-tool" )
+or a recipe's step,
 is decided as in the window, by the approval settings and the Always Allow rules, and asked about where they do not
 allow it; an outside tool's by its server's trust level.
 A call to an address on this computer or the local network is asked about every time.
@@ -587,6 +624,14 @@ hold.
 .PP
 The question is asked on the terminal the command runs in, read from the terminal itself and not from standard
 input: the tool, its class, the address, the model and host, and the call's arguments.
+A change to a file shows the file, the lines it adds and removes and its diff, cut to fit the terminal with the
+number of lines not shown said above it, coloured unless
+.B NO_COLOR
+is set; a command shows itself whole, its folder, its time limit and where it would run; a git operation shows its
+fields.
+What came from a run is shown with each control character and direction mark as its code point, such as U+202E,
+and warnings start with
+.BR ! .
 The answer is
 .B y
 (yes, once),
@@ -756,6 +801,9 @@ Where the socket's folder is; see DESCRIPTION.
 .B XDG_DATA_HOME
 Where the data folder is.
 .TP
+.B NO_COLOR
+When set and not empty, a diff in a question is not coloured.
+.TP
 .B TUREEN_DEBUG
 When set, a failure nothing caught is said with its traceback, and the warnings of the modules a command runs are
 said on standard error.
@@ -769,6 +817,8 @@ tureen image "A lighthouse at dawn" \-o pictures/
 tureen run \-\-tools list_models,generate_text "Which of my models can see images? Ask one to describe itself."
 tureen recipe run weekly\-report \-\-var topic=sales \-\-var notes=@notes.txt
 tureen recipe run report.json \-\-explain
+tureen run \-\-folder ~/projects/site "Fix the broken links in the README."
+tureen tools call shell \-\-folder ~/projects/site \-\-args \(aq{"command": "make check"}\(aq
 tureen search handbook "When is the maintenance window?"
 tureen tools call list_models \-\-args \(aq{"kind": "image"}\(aq
 tureen collections add handbook notes.pdf chapter\-2.md

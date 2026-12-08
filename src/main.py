@@ -15,7 +15,7 @@ from . import session_links
 
 # The window's actions that open a new tab, offered to the desktop as application actions.
 NEW_TAB_ACTIONS = ('new_tab', 'new_chat_tab', 'new_comparison', 'new_model_conversation', 'new_decision', 'new_image',
-                   'new_conductor')
+                   'new_conductor', 'new_agent')
 # The desktop file's actions (its `Actions=`), each the name of the application action it activates over D-Bus, and
 # the window's action that opens the tab. GLib takes no underscore in an action's name (`Gio.action_name_is_valid`),
 # so these are names of their own beside the older ones above, which shortcuts and menus keep.

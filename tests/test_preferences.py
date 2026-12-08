@@ -373,7 +373,8 @@ class SettingRowTests(unittest.TestCase):
         self.storage.submit(self.settings.clear, 't.text')
         pump_until(lambda: text.row.get_text() == 'hello' and not text.reset.get_visible())
         self.dialog.force_close()
-        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers - 1)
+        # The dialog's and the Folders page's folder list's (which follows `agent.network_ports`, WP-192).
+        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers - 2)
         self.storage.submit(self.settings.set, 't.text', 'after', set_by='command')
         self.settle()
         self.assertEqual(text.row.get_text(), 'hello')
@@ -478,8 +479,9 @@ class PreferencesWindowTests(unittest.TestCase):
         self.window.lookup_action('preferences').activate(None)
         self.assertEqual(self.window.get_dialogs().get_n_items(), 1)
         self.assertIs(self.window.preferences, dialog)
-        # The dialog's, and the MCP clients page's tool switches' and HTTP's.
-        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 3)
+        # The dialog's, the MCP clients page's tool switches' and HTTP's, and the Folders page's mode and folder list
+        # (which reads the folders again when `agent.network_ports` changes, WP-192).
+        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 5)
         # What the app reads: the General page with the default host, and the Tools page with the built-in roles'
         # models and the policy.
         roles = next(row for row in dialog.column_rows if isinstance(row, RolesList))
@@ -502,8 +504,13 @@ class PreferencesWindowTests(unittest.TestCase):
                                           # The MCP servers page: no server kept, its add row and time limits.
                                           'Add Server', 'Import Servers', 'Export Servers', 'Time for an MCP server to start (seconds)',
                                           'Time for an outside tool call (seconds)',
-                                          'Close an idle MCP server after (seconds)'])
-        self.assertEqual(groups(dialog), [*TOOLS_GROUPS, *MCP_GROUPS, *SERVERS_GROUPS])
+                                          'Close an idle MCP server after (seconds)',
+                                          # The Folders page: where commands run, not known with no daemon, the
+                                          # settings of commands, Add Folder, and the files that hold secrets.
+                                          'Not Known Yet', 'Contain commands', 'Hide the home folder from commands',
+                                          'Ports commands may connect to', 'Time for a command (seconds)', 'Longest time for a command (seconds)',
+                                          'Add Folder…', 'Files that hold secrets'])
+        self.assertEqual(groups(dialog), [*TOOLS_GROUPS, *MCP_GROUPS, *SERVERS_GROUPS, *FOLDERS_GROUPS])
         page = dialog.get_visible_page()
         self.assertEqual((page.get_name(), page.get_title()), ('general', 'General'))
         dialog.close()
@@ -624,6 +631,8 @@ TOOLS_GROUPS = ['Hosts', 'Notifications', 'Command Line', 'Roles', 'When to Ask'
 MCP_GROUPS = ['Tools', 'Models', 'When to Ask', 'Limits', 'Rules', 'HTTP']
 # The MCP servers page's (WP-156; its own tests are `test_mcp_servers_page`).
 SERVERS_GROUPS = ['Servers', 'Time Limits']
+# The Folders page's (WP-183; its own tests are `test_agent_folders_page`).
+FOLDERS_GROUPS = ['Commands', 'Granted Folders', 'Command Rules', 'Files']
 ASKING_WORDS = ['Allow Without Asking', 'Ask Once per Run', 'Ask Every Time']
 
 
@@ -709,10 +718,13 @@ class ToolsPageTests(PageCase):
                          + [key for key in shown if key.startswith('limits.')] + [settings_registry.MAX_OUTPUT]
                          + [settings_registry.MCP_HTTP, settings_registry.MCP_HTTP_PORT]
                          + [settings_registry.MCP_START_SECONDS, settings_registry.MCP_CALL_SECONDS,
-                            settings_registry.MCP_IDLE_SECONDS])
+                            settings_registry.MCP_IDLE_SECONDS]
+                         + [settings_registry.CONTAIN, settings_registry.HIDE_HOME, settings_registry.NETWORK_PORTS,
+                            settings_registry.COMMAND_SECONDS, settings_registry.COMMAND_SECONDS_MAX,
+                            settings_registry.SECRET_PATTERNS])
         self.assertNotIn('default_model', self.dialog.setting_rows)
         self.assertNotIn('approval.remember', self.settings.registry)  # removed: an answer says how long it holds
-        self.assertEqual(groups(self.dialog), [*TOOLS_GROUPS, *MCP_GROUPS, *SERVERS_GROUPS])
+        self.assertEqual(groups(self.dialog), [*TOOLS_GROUPS, *MCP_GROUPS, *SERVERS_GROUPS, *FOLDERS_GROUPS])
         # The agent's output cap is the registry's, on the limits' group after the policy's.
         shown.append(settings_registry.MAX_OUTPUT)
         limits = [key for key in shown if self.settings.registry.get(key).group.id == 'limits']
@@ -1014,7 +1026,7 @@ class McpClientsPageTests(PageCase):
         return found
 
     def test_the_page_has_its_groups_and_the_mcp_profile_s_own_rows(self):
-        self.assertEqual(groups(self.dialog), [*TOOLS_GROUPS, *MCP_GROUPS, *SERVERS_GROUPS])
+        self.assertEqual(groups(self.dialog), [*TOOLS_GROUPS, *MCP_GROUPS, *SERVERS_GROUPS, *FOLDERS_GROUPS])
         self.assertEqual(list(self.dialog.profile_rows), [*ASKING, 'limits.max_tool_calls', 'limits.cost_budget'])
         page = next(page for page in self.dialog._pages.values() if page.get_name() == 'mcp')
         self.assertEqual(page.get_title(), 'MCP Clients')
@@ -1216,7 +1228,7 @@ class McpHttpPageTests(PageCase):
 
     def test_the_switch_and_the_port_are_written_for_every_profile_and_the_state_is_said(self):
         page = self.page()
-        self.assertEqual(groups(self.dialog)[-1 - len(SERVERS_GROUPS)], 'HTTP')
+        self.assertEqual(groups(self.dialog)[-1 - len(SERVERS_GROUPS) - len(FOLDERS_GROUPS)], 'HTTP')
         switch, port = self.row(settings_registry.MCP_HTTP), self.row(settings_registry.MCP_HTTP_PORT)
         self.assertEqual((switch.row.get_title(), port.row.get_title()), ('MCP over HTTP', 'Port for MCP over HTTP'))
         http = self.dialog._groups['mcp_http']

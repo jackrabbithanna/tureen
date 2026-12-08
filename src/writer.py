@@ -1,7 +1,10 @@
-"""Ordered database jobs that remain retryable after a write failure."""
+"""Ordered database jobs that remain retryable after a write failure, and a job run on them guarded
+(`write_guarded`)."""
+import time
 from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
 from threading import Lock
+from typing import Any, Callable, Optional
 
 
 class OrderedWriter:
@@ -82,3 +85,49 @@ class OrderedWriter:
                 raise RuntimeError('Storage still has unsaved changes')
             self._closed = True
         self._executor.shutdown(wait=False)
+
+
+class WriteRefused(RuntimeError):
+    """The writer did not run a guarded job: it was stopped by another job's failure or closed, or the wait ran out
+    while the job was still queued (then it never runs, even after a retry)."""
+
+
+def write_guarded(writer: OrderedWriter, job: Callable[[], Any], timeout: Optional[float] = None) -> Any:
+    """Run `job` on `writer` and wait for it, as `Engine.write` does: its exception is handed back, so the writer is
+    left running; refused at once (`WriteRefused`) while the writer is stopped or closed; a job still queued when the
+    writer stops or closes, or when `timeout` seconds pass, is abandoned and never runs. One already running is
+    waited for."""
+    if writer.error is not None:
+        raise WriteRefused(f'The storage is not taking writes: {writer.error}')
+    deadline = None if timeout is None else time.monotonic() + timeout
+    guard, state = Lock(), ['queued']
+
+    def guarded():
+        with guard:
+            if state[0] == 'abandoned':
+                return False, WriteRefused('The write was abandoned')
+            state[0] = 'running'
+        try:
+            return True, job()
+        except Exception as exc:
+            return False, exc
+    try:
+        future = writer.submit(guarded)
+    except Exception as exc:
+        raise WriteRefused(f'The storage did not take the write: {exc}') from exc
+    while True:
+        try:
+            ok, value = future.result(0.05)
+            break
+        except TimeoutError:
+            pass
+        late = deadline is not None and time.monotonic() > deadline
+        if writer.error is not None or writer.closed or late:
+            with guard:
+                if state[0] == 'queued':
+                    state[0] = 'abandoned'
+                    reason = writer.error if writer.error is not None else 'no time was left' if late else 'it is closed'
+                    raise WriteRefused(f'The storage did not take the write: {reason}')
+    if not ok:
+        raise value
+    return value

@@ -531,6 +531,76 @@ class MarkedTests(HistoryCase):
         self.assertEqual(self.client().list_jobs()['jobs'], [])  # no job was begun
 
 
+class OsStepTests(HistoryCase):
+    """A New Agent's file steps and a typed command's step (step 7, WP-184), in words and in JSON, in a folder the
+    test granted under its own temporary folder; commands in "ask by rule", harmless and short."""
+
+    def setUp(self):
+        super().setUp()
+        self.work = os.path.realpath(os.path.join(self.folder, 'work'))
+        os.makedirs(self.work)
+        Path(self.work, 'notes.txt').write_text('one\ntwo\nthree\n')
+        self.client().set_setting({'key': 'agent.contain', 'value': False})
+        self.client().add_folder({'path': self.work, 'trust': 'trusted'})
+
+    def test_a_run_s_file_steps_show_their_path_and_counts_as_the_run_said_them(self):
+        self.script([piece(calls=[tool_call('write', path='new.txt', content='a\nb\n')]), done()],
+                    [piece(calls=[tool_call('edit', path='notes.txt', old_text='two', new_text='TWO')]), done()],
+                    [piece('Done.'), done()])
+        status, out, err = self.tureen('run', '--host', 'Local', '--model', 'test', '--folder', self.work, 'Do it.')
+        self.assertEqual((status, out), (statuses.OK, 'Done.\n'), err)
+        new, notes = os.path.join(self.work, 'new.txt'), os.path.join(self.work, 'notes.txt')
+        # As it ran: on the call's line.
+        self.assertIn(f': done · {new}: 2 lines added, 0 lines removed\n', err)
+        self.assertIn(f': done · {notes}: 1 line added, 1 line removed\n', err)
+        session = self.client().list_tasks({})['tasks'][0]['contextId']
+        lines = self.shown(session)
+        # On a line of its own under the call's.
+        at = lines.index(f'    Step: {new}: 2 lines added, 0 lines removed')
+        self.assertTrue(lines[at - 1].startswith('  Tool call write (done): '), lines)
+        self.assertIn(f'    Step: {notes}: 1 line added, 1 line removed', lines)
+        status, said, _err = self.tureen('history', 'show', session, '--json')
+        facts = [facts for facts in re.findall(r'"facts":\s*(\{[^{}]*\})', said)]
+        self.assertIn({'path': new, 'created': True, 'added': 2, 'removed': 0}, [json.loads(found) for found in facts])
+
+    def test_a_typed_command_s_step_shows_the_command_and_its_exit_code(self):
+        session = self.tool('shell', '--folder', self.work, '--args', json.dumps({'command': 'cat notes.txt'}))
+        lines = self.shown(session)
+        self.assertIn('  Step: cat notes.txt · Exit code 0', lines)
+        session = self.tool('shell', '--folder', self.work, '--args', json.dumps({'command': 'exit 3'}),
+                            expected=statuses.FAILED)
+        self.assertIn('  Step: exit 3 · Exit code 3', self.shown(session))
+
+
+class StepWordsTests(unittest.TestCase):
+    """The one line of an OS tool's step, and a run's notes, as a run and `history` say them."""
+
+    def test_each_step_s_line(self):
+        from src.cli.runner import ran_words
+        self.assertEqual(ran_words('edit', '{}', {'path': '/w/a\nb', 'created': False, 'added': 3, 'removed': 1}),
+                         '/w/a⟨U+000A⟩b: 3 lines added, 1 line removed')
+        self.assertEqual(ran_words('shell', json.dumps({'command': 'make\x1b[2J check'}),
+                                   {'exitCode': 2, 'where': 'here'}), 'make⟨U+001B⟩[2J check · Exit code 2')
+        self.assertEqual(ran_words('shell', {'command': 'sleep 9'}, {'timedOut': True, 'signal': 9}),
+                         'sleep 9 · Stopped at its time limit. · Ended by signal 9')
+        self.assertEqual(ran_words('git', '{}', {'operation': 'commit', 'exitCode': 0}),
+                         'Operation: git commit · Exit code 0')
+        for name, arguments, facts in (('read', '{}', {'path': '/w/a'}), ('shell', '{}', {'exitCode': 0}),
+                                       ('edit', '{}', {}), ('shell', '{"command": "ls"}', None)):
+            self.assertIsNone(ran_words(name, arguments, facts))
+
+    def test_a_run_s_notes_in_history(self):
+        from src.engine import events as ev
+        shown = history.Shown({'kind': 'agent'}, lambda artifact: artifact)
+        items = [{'kind': 'custom', 'fields': {'name': ev.UNCOMMITTED, 'value': {
+                     'folder': '/w', 'text': 'The repository in /w has uncommitted changes.'}}, 'children': []},
+                 {'kind': 'custom', 'fields': {'name': ev.EDIT_FORMAT, 'value': {'text': 'Try the edit tool.'}},
+                  'children': []},
+                 {'kind': 'custom', 'fields': {'name': 'other', 'value': {'text': 'Not ours.'}}, 'children': []}]
+        self.assertEqual(shown.items(items, {}, '  '), ['  Note: The repository in /w has uncommitted changes.',
+                                                        '  Note: Try the edit tool.'])
+
+
 class WordsTests(unittest.TestCase):
     def test_the_kinds_are_the_history_s_and_a_tool_run_s(self):
         from src import history as kept

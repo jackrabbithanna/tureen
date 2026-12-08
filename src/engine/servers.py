@@ -20,6 +20,16 @@ memory (`mcp.client.Servers.state`): `notStarted`, `starting`, `connected`, or `
 (`message`). Each change is told as a change of the server, a connection that drops by itself included, as is a tool
 list the daemon read and kept (`keep_server_tools`), so that a window shows a new or changed tool as it comes.
 
+**A sandbox for a server over stdio** (step 7, WP-188): `contained` and `containedFolders` are given and shown as
+the other fields are, for a server over stdio alone; each folder given is resolved, and refused, in words, where the
+sandbox may not show it (`tools.contain.server_folder_fault`). A record also shows `suggestedFolders`, the folders
+Tureen suggests for the server's command and the user has not added (`tools.contain.server_suggestions`, made again
+at each read: a suggestion is no row); the window adds one as a further folder. `servers/list` says whether servers can
+run in a sandbox here (`sandbox`: `available`, and `why` not), by the start-up check the daemon made for servers
+(`Engine.server_containment`). Changing either is a change to how the server runs: its connection is ended, and its
+rules and accepted tools stay, since the program is the same (`mcp_servers.PROGRAM`). A test of a saved server that
+does not give them is run as the server is kept, contained or not.
+
 **In the Flatpak** (CF4, `flatpak.in_flatpak`) no server is started over stdio: a server over stdio is not added
 or changed so as to be on, nor tested, and one that is on all the same is `failed`, saying why.
 
@@ -48,6 +58,8 @@ from ..mcp import client as mcp_client
 from ..flatpak import in_flatpak, stdio_refused
 from ..mcp_servers import (NAME, NAME_LENGTH, PROGRAM, RESERVED, SECRET, ServerNotFound, ServerRefused, check,
                            secret_names)
+from ..tools import contain
+from ..tools.paths import home_folder, own_folders
 from . import own
 from . import records as rec
 from .errors import CredentialRefusedError, ServerNotFoundError, invalid
@@ -58,10 +70,14 @@ log = logging.getLogger(__name__)
 FIELDS = {'name': 'name', 'transport': 'transport', 'command': 'command', 'arguments': 'arguments',
           'workingFolder': 'working_folder', 'environment': 'environment', 'url': 'url', 'headers': 'headers',
           'isEnabled': 'is_enabled', 'isRequired': 'is_required', 'modelAnswers': 'model_answers', 'trust': 'trust',
-          'startSeconds': 'start_seconds', 'callSeconds': 'call_seconds'}
+          'startSeconds': 'start_seconds', 'callSeconds': 'call_seconds', 'contained': 'contained',
+          'containedFolders': 'contained_folders'}
 CALLED = {column: name for name, column in FIELDS.items()}
 # What a running connection was made with: a change of any ends it, and the next call starts it as the row then is.
-REACHED = ('transport', 'command', 'arguments', 'working_folder', 'environment', 'url', 'headers')
+REACHED = ('transport', 'command', 'arguments', 'working_folder', 'environment', 'url', 'headers', 'contained',
+           'contained_folders')
+# What a test of a saved server that does not give it takes from the server as it is kept.
+SANDBOX = ('contained', 'contained_folders')
 # What makes a server the program a test tried, with what it is given (`_tried`), and the part of it that a
 # secret kept for a server is sent to in a test (S21's fields, and how it is reached).
 TRIED = ('transport', 'command', 'arguments', 'working_folder', 'url')
@@ -74,11 +90,13 @@ LOG_BYTES = 64 * 1024
 UNNAMED = 'server'
 
 
-def server(row: dict, state: tuple = (mcp_client.NOT_STARTED, None), counts: tuple = (0, 0)) -> dict:
-    """A server's record from its row, how it is (`state`, as `Servers.state` gives it, unless the row is off), and
-    how many of its tools are accepted and how many new or changed (`counts`, `McpServerDatabase.tool_counts`): a
-    secret value is only `{"secret": true}`, as the row has it."""
+def server(row: dict, state: tuple = (mcp_client.NOT_STARTED, None), counts: tuple = (0, 0),
+           suggested: Any = ()) -> dict:
+    """A server's record from its row, how it is (`state`, as `Servers.state` gives it, unless the row is off), how
+    many of its tools are accepted and how many new or changed (`counts`, `McpServerDatabase.tool_counts`), and the
+    folders `suggested` for its sandbox: a secret value is only `{"secret": true}`, as the row has it."""
     made = {name: row[column] for name, column in FIELDS.items()}
+    made['suggestedFolders'] = list(suggested)
     made['toolCounts'] = {'accepted': counts[0], 'marked': counts[1]}
     found, message = ('off', None) if not row['is_enabled'] else state
     made['state'] = {'state': found, **({'message': message} if message else {})}
@@ -191,7 +209,47 @@ class ServerCalls(own.Part):
 
     def _record(self, row: dict, counts: Optional[dict] = None) -> dict:
         counts = self.server_store.tool_counts() if counts is None else counts
-        return server(row, self._state(row), counts.get(row['id'], (0, 0)))
+        return server(row, self._state(row), counts.get(row['id'], (0, 0)), self._suggested(row))
+
+    def _places(self) -> tuple:
+        """(the home folder, Tureen's own folders), as the granted folders' store sees them."""
+        store = getattr(self, 'folder_store', None)
+        environ = getattr(store, 'environ', None)
+        own = store.own() if store is not None else own_folders(environ)
+        return home_folder(environ), own
+
+    def _suggested(self, row: dict) -> list:
+        """The folders Tureen suggests for a stdio server's sandbox (see the module); none for one over HTTP, or in
+        the Flatpak, where none is started."""
+        if row['transport'] != 'stdio' or not row['command'] or in_flatpak():
+            return []
+        search = row['environment'].get('PATH')
+        search = search if isinstance(search, str) else os.environ.get('PATH', os.defpath)
+        shown = [item['path'] for item in row['contained_folders']] + ([row['working_folder']]
+                                                                     if row['working_folder'] else [])
+        try:
+            return contain.server_suggestions(row['command'], search, self._places()[0], shown)
+        except OSError:
+            log.exception('The folders to suggest for the server %s could not be found', row['id'])
+            return []
+
+    def _sandbox_folders(self, fields: dict) -> None:
+        """A sandbox's further folders as given, each resolved; refused, in words, where it may not be shown."""
+        folders = fields.get('contained_folders')
+        if not isinstance(folders, list):
+            return
+        home, own = self._places()
+        made = []
+        for item in folders:
+            path = item.get('path') if isinstance(item, dict) else None
+            if not isinstance(path, str) or not os.path.isabs(path) or '\0' in path:
+                return  # the store refuses it, in words
+            found = os.path.realpath(path)
+            fault = contain.server_folder_fault(found, home, own)
+            if fault is not None:
+                raise invalid(fault, ('containedFolders',))
+            made.append(dict(item, path=found))
+        fields['contained_folders'] = made
 
     # Told by the daemon.
 
@@ -284,7 +342,9 @@ class ServerCalls(own.Part):
         """`servers/list`: every outside MCP server, by name, case aside."""
         own.params('servers/list', self._in(params or {}))
         counts = self.server_store.tool_counts()
-        return self._out({'servers': [self._record(row, counts) for row in self.server_store.servers()]})
+        why = contain.server_sandbox_words(self.server_containment)
+        return self._out({'servers': [self._record(row, counts) for row in self.server_store.servers()],
+                          'sandbox': {'available': why is None, **({'why': why} if why is not None else {})}})
 
     def get_server(self, params: Any) -> Optional[dict]:
         """`servers/get`: the server of `id`, or of `name` (case aside), with its `tools`; null where there is none."""
@@ -306,6 +366,7 @@ class ServerCalls(own.Part):
         imported = params.get('importedFrom')
         if imported is not None:
             fields['is_enabled'] = False
+        self._sandbox_folders(fields)
         try:
             made = self.server_store.check(fields)
         except ServerRefused as exc:
@@ -335,6 +396,7 @@ class ServerCalls(own.Part):
         server_id = params['id']
         old = self._server_row(server_id)
         fields, given = self._secrets_given(params, old)
+        self._sandbox_folders(fields)
         store = self.server_store
         try:
             made = store.check(dict({column: old[column] for column in FIELDS.values()}, **fields), server_id)
@@ -395,6 +457,9 @@ class ServerCalls(own.Part):
         if not isinstance(name, str) or len(name) > NAME_LENGTH or not NAME.fullmatch(name) or name.lower() == RESERVED:
             given_fields['name'] = old['name'] if old is not None else UNNAMED  # a test needs no name of its own
         fields, given = self._secrets_given(given_fields, old)
+        if old is not None and fields.get('transport', old['transport']) == old['transport']:
+            fields = dict({column: old[column] for column in SANDBOX}, **fields)  # run as it is kept
+        self._sandbox_folders(fields)
         try:
             made = check(dict(fields, is_enabled=True))
         except ServerRefused as exc:

@@ -61,6 +61,13 @@ SEARCH_SECONDS = 120.0
 LIBRARY_HOST_SECONDS = SEARCH_SECONDS + HOST_SECONDS + 10.0
 # A write of the library waits for the storage writer, which may be deleting many vectors.
 LIBRARY_WRITE_SECONDS = WRITE_SECONDS + CALL_SECONDS
+# A revert puts back each file under its lock, keeping what it did through the storage writer, each as a file tool
+# waits for it (`tools.os_write.KEEP_SECONDS`); a run's revert holds several: its bound is a few times that.
+KEEP_SECONDS = 30.0
+REVERT_SECONDS = 4 * KEEP_SECONDS + CALL_SECONDS
+# An export of the Flatpak's workspace copies up to `tools.workspace.EXPORT_BYTES` into a folder of the document
+# portal, which may be slow.
+EXPORT_SECONDS = 600.0
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
             'sessions/deleteAll': DELETE_ALL_SECONDS,
             'hosts/test': HOST_CALL_SECONDS, 'models/list': EMBEDDING_SECONDS + CALL_SECONDS,
@@ -73,7 +80,8 @@ TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_S
             'collections/delete': LIBRARY_WRITE_SECONDS, 'documents/update': LIBRARY_WRITE_SECONDS,
             'documents/delete': LIBRARY_WRITE_SECONDS, 'indexes/delete': LIBRARY_WRITE_SECONDS,
             'documents/extract': LIBRARY_WRITE_SECONDS, HTTP_TOKEN: KEYRING_SECONDS, NEW_HTTP_TOKEN: KEYRING_SECONDS,
-            'servers/add': KEYRING_SECONDS, 'servers/update': KEYRING_SECONDS, 'servers/remove': KEYRING_SECONDS}
+            'servers/add': KEYRING_SECONDS, 'servers/update': KEYRING_SECONDS, 'servers/remove': KEYRING_SECONDS,
+            'changes/revert': REVERT_SECONDS, 'workspace/export': EXPORT_SECONDS}
 
 # The engine's public members a client has, and those it has not, with why. A test holds these to `Engine`.
 MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', 'subscribe_events', 'unsubscribe',
@@ -87,6 +95,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'list_hosts', 'get_host', 'host_address', 'test_host', 'add_host', 'update_host', 'delete_host', 'list_models',
             'get_model', 'resolve_model', 'running_models', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
             'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'listen_changes',
+            # On a model's own settings.
+            'get_model_settings', 'set_model_settings',
             # On the remembered answers to approvals.
             'list_rules', 'delete_rule',
             # On roles and allowed models.
@@ -96,6 +106,10 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On outside MCP servers.
             'list_servers', 'get_server', 'add_server', 'update_server', 'remove_server', 'test_server',
             'accept_server_tools', 'set_server_tool', 'server_log',
+            # On the folders granted to the agent.
+            'list_folders', 'add_folder', 'update_folder', 'remove_folder', 'workspace_files', 'export_workspace',
+            # On what the file tools changed.
+            'list_changes', 'revert_changes',
             # On Tureen's tools.
             'list_tools',
             # On the knowledge library.
@@ -125,6 +139,8 @@ NOT_MIRRORED = {
     'rule_store': 'A view never opens the store.',
     'recipe_store': 'A view never opens the store.',
     'server_store': 'A view never opens the store.',
+    'folder_store': 'A view never opens the store.',
+    'change_store': 'A view never opens the store.',
     'max_running': "The daemon's pool of workers.",
     'round_trip': 'A test mode of the in-process engine; over the socket every message is JSON.',
     'context': "The application's services the daemon made its engine with.",
@@ -139,6 +155,9 @@ NOT_MIRRORED = {
     'reachable': "The engine's own, as a question is asked and a connection closes: whether somebody can be told.",
     'notifier': "The daemon's: who tells a person that a run waits, with nobody attached.",
     'teller': "The daemon's: whether a person could be told by a notification now, before anything is asked.",
+    'containment': "The daemon's start-up check of the commands' mode; a client reads it in `folders/list`.",
+    'server_containment': "The daemon's start-up check of whether stdio MCP servers can run in a sandbox; a client "
+                          "reads it in `servers/list`.",
     'window_reachable': "The engine's own, as an outside client's run would ask: whether a person at a window can be "
                         "asked now.",
     'held_by_questions': "The daemon's own measure of its life, as `idle` is.",
@@ -362,6 +381,12 @@ class EngineClient:
     def clear_setting(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('settings/clear', params, timeout)
 
+    def get_model_settings(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('modelSettings/get', params, timeout)
+
+    def set_model_settings(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('modelSettings/set', params, timeout)
+
     # On the remembered answers to approvals (`engine.rules`).
 
     def list_rules(self, params: Any = None, timeout: Optional[float] = None) -> dict:
@@ -435,6 +460,34 @@ class EngineClient:
 
     def server_log(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('servers/log', params, timeout)
+
+    # On the folders granted to the agent (`engine.folders`).
+
+    def list_folders(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/list', params or {}, timeout)
+
+    def add_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/add', params, timeout)
+
+    def update_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/update', params, timeout)
+
+    def remove_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/remove', params, timeout)
+
+    def workspace_files(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('workspace/files', params or {}, timeout)
+
+    def export_workspace(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('workspace/export', params, timeout)
+
+    # On what the file tools changed (`engine.changes`).
+
+    def list_changes(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('changes/list', params, timeout)
+
+    def revert_changes(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('changes/revert', params, timeout)
 
     # On Tureen's tools (`engine.tools`).
 

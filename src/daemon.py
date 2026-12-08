@@ -61,6 +61,18 @@ it up (PM7), and every stop ends them all, side by side, within its deadline (`S
 store, on the engine's writer thread (`_remember_form`, the engine's `keep_server_tools`), and a list kept registers
 the server's accepted tools again (`tools.mcp`), whose calls go over these connections; it and each start, failure and
 ending of a server are told to the windows (`server_moved`).
+
+Once its engine is open it decides the mode the agent's commands are in (step 7, WP-176, `tools.contain.decide`): the
+sandbox started once, for at most `contain.CHECK_SECONDS` and its ending, before it binds its socket; in the Flatpak,
+or with `agent.contain` off, nothing is started. In the Flatpak (WP-185) the check is the Flatpak's own sandbox's,
+through its portal, whatever `agent.contain` says (`tools.portal.check`, in a folder made in the data folder's
+`workspaces`), and its one connection to the portal is closed as the daemon stops; servers there are never contained
+(CF4). The answer is kept on the engine (`Engine.containment`), which
+`folders/list` gives, and logged with bubblewrap's own words on a failure. A change of `agent.contain` decides it again,
+on a thread of its own; nothing else does (a change of the system, bubblewrap installed say, waits for the next start).
+Whether a stdio MCP server may run in a sandbox (WP-188) is that same check (`Engine.server_containment`), which its
+holder of connections reads at each contained start: with `agent.contain` off, which is the agent's commands' setting
+and not the servers', the check is made for servers alone, once, so that the sandbox is still started once then.
 """
 import argparse
 import ctypes
@@ -78,7 +90,7 @@ from collections import Counter
 from gettext import gettext as _
 from typing import TYPE_CHECKING, Callable, Optional
 
-from . import notifications
+from . import flatpak, notifications
 from .attach_failure import no_runtime_folder
 from .credentials import CredentialError
 from .engine import attach, reaper
@@ -91,7 +103,8 @@ from .engine.server import READ, WRITE, Caller, Method, Server, Service, check_p
 from .mcp import client as mcp_client
 from .mcp import http as mcp_http
 from .mcp.http_token import HttpToken
-from .settings_registry import MCP_HTTP, MCP_HTTP_PORT, MCP_START_SECONDS
+from .settings_registry import CONTAIN, MCP_HTTP, MCP_HTTP_PORT, MCP_START_SECONDS
+from .tools import contain, paths
 
 if TYPE_CHECKING:
     from .runtime import Runtime
@@ -496,6 +509,7 @@ class Daemon:
         self.servers: Optional[mcp_client.Servers] = None
         self.passed = False
         self._stopping = threading.Lock()
+        self._containing = threading.Lock()  # one decision of the mode of commands at a time (`_contain`)
         self._stopped = False
         self._held_since: Optional[float] = None
         self._retried = 0.0
@@ -562,9 +576,12 @@ class Daemon:
                 log.exception('The sessions not to be kept could not be read')
             self.adopts = peer.adopt_orphans()
             self.reaper = reaper.Reaper(self.reap_seconds).start()
+            self._contain()
+            engine = runtime.engine
             self.servers = mcp_client.Servers(self.data, runtime.context.credentials, self.version,
                                               start_seconds=self._start_seconds, moved=runtime.engine.server_moved,
-                                              keep=runtime.engine.keep_server_tools, remember=self._remember_form)
+                                              keep=runtime.engine.keep_server_tools, remember=self._remember_form,
+                                              sandbox=lambda: engine.server_containment)
             runtime.context.outside_tools.attach(self.servers)
             self.life = Life(self._idle, self.grace, waits=runtime.engine.held_by_questions)
             life = self.life
@@ -629,6 +646,10 @@ class Daemon:
                 self.notices.close()
             if self.reaper is not None:
                 self.reaper.stop()
+            if flatpak.in_flatpak():
+                from .tools import host, portal
+                portal.close()
+                host.close()
 
     def _idle(self) -> bool:
         """Whether the engine has nothing in progress, its store's writes included (see the module)."""
@@ -660,6 +681,65 @@ class Daemon:
             log.exception('The setting %s could not be read; %s s it is', MCP_START_SECONDS,
                           mcp_client.START_SECONDS)
             return mcp_client.START_SECONDS
+
+    def _contain(self):
+        """Decide the mode the agent's commands are in, as `agent.contain` says now, and keep it on the engine. One at
+        a time (`_containing`), so that the start and every change of the setting are decided in turn; the setting is
+        read again, under the lock, just before the mode is kept, and decided again if it changed meanwhile, so the
+        mode kept is that of the setting's last value. Reading the setting here, on a thread of its own, is safe: the
+        store gives each thread its own connection to the database (`Connections.connection`), and a read in WAL mode
+        neither waits for the writer nor is seen half-written."""
+        assert self.runtime is not None
+        engine = self.runtime.engine
+        with self._containing:
+            enabled = self._contain_enabled(engine)
+            for _try in range(3):
+                try:
+                    found = contain.decide(enabled, own=paths.own_folders(data=self.data),
+                                           workspaces=os.path.join(self.data, paths.WORKSPACES))
+                except Exception:
+                    log.exception('Whether commands can be contained could not be found out')
+                    return
+                now = self._contain_enabled(engine)
+                if now == enabled:
+                    break
+                enabled = now
+            else:
+                log.warning('The setting %s kept changing while the mode of commands was decided; the last decision '
+                            'is kept', CONTAIN)
+            engine.containment = found
+            log.info('Commands: %s%s%s (%s)', found.mode, f', {found.cause}' if found.cause else '',
+                     f': {found.detail}' if found.detail else '',
+                     'the Flatpak\'s sandbox' if found.kind == contain.FLATPAK_SANDBOX
+                     else f'this computer\'s sandbox, from the Flatpak, Landlock ABI {found.landlock}, {found.facts}'
+                     if found.kind == contain.HOST else f'Landlock ABI {found.landlock}')
+            engine.server_containment = self._server_check(found, engine.server_containment)
+
+    def _server_check(self, found, known):
+        """Whether stdio MCP servers may run in a sandbox (WP-188): the check just made for commands, or, where
+        `agent.contain` is off and none was made, one made for servers alone, once; in the Flatpak, none (CF4)."""
+        if found.kind in (contain.FLATPAK_SANDBOX, contain.HOST):
+            return contain.check()
+        if found.cause != contain.SWITCHED_OFF:
+            return found
+        if known is not None and known.cause != contain.SWITCHED_OFF:
+            return known
+        try:
+            checked = contain.check(own=paths.own_folders(data=self.data))
+        except Exception:
+            log.exception('Whether servers can be contained could not be found out')
+            return None
+        log.info('Servers: %s%s%s', checked.mode, f', {checked.cause}' if checked.cause else '',
+                 f': {checked.detail}' if checked.detail else '')
+        return checked
+
+    @staticmethod
+    def _contain_enabled(engine) -> bool:
+        try:
+            return engine.get_settings({'keys': [CONTAIN]})['values'][CONTAIN]['value'] is not False
+        except Exception:
+            log.exception('The setting %s could not be read; commands are contained where they can be', CONTAIN)
+            return True
 
     def _remember_form(self, server_id: str, revision: str):
         """Remember the protocol revision a server answered in (C57), on the writer."""
@@ -699,11 +779,15 @@ class Daemon:
         return self.notices is not None and self.notices.waiting(task_id)
 
     def _settings_changed(self, item: dict):
-        """A change of the settings: MCP over HTTP looks again when it is one of its own."""
+        """A change of the settings: MCP over HTTP looks again when it is one of its own; the mode of commands is
+        decided again when `agent.contain` changes."""
         keys = (item.get('params') or {}).get('keys') or ()
-        if item.get('method') == own.SETTINGS_CHANGED and {MCP_HTTP, MCP_HTTP_PORT} & set(keys) \
-                and self.door is not None:
+        if item.get('method') != own.SETTINGS_CHANGED:
+            return
+        if {MCP_HTTP, MCP_HTTP_PORT} & set(keys) and self.door is not None:
             self.door.poke()
+        if CONTAIN in keys and self.runtime is not None:
+            threading.Thread(target=self._contain, name='TureenContain', daemon=True).start()
 
     def token_changed(self):
         """MCP over HTTP's token was made, changed or dropped, or the keyring found otherwise (`HttpToken`): the

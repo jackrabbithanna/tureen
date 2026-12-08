@@ -1,0 +1,278 @@
+# Files, commands and git: the New Agent
+
+A **New Agent** session gives a model a task to work on in folders of your computer that you grant it. Besides Tureen's own tools (see [Agent runs](agents.md)), it lists, searches, reads, writes and edits files there, runs commands in its working folder, and works with the folder's git repository through a tool of Tureen's. These are the *OS tools*. No other kind of session has them: a Conductor run, a chat, a recipe and a program that uses [Tureen's MCP server](mcp-server.md) never see them.
+
+Where a sandbox can be started, every command runs inside one, and only the agent's folders can be changed. Where it cannot, each command is asked about first. Tureen says which holds for your computer in Preferences, on the **Folders** page, at the head of **Commands**.
+
+## An example
+
+A folder `~/notes` holds a file `ideas.md` and a folder `drafts`. In Preferences, on the **Folders** page, **Add Folder…** chooses it and **Grant Folder** grants it, at **Ask Before Writing**. From a terminal, where your home folder is `/home/you`, a call you type lists it:
+
+```sh example
+tureen tools call ls --folder ~/notes --args '{"path": "."}'
+```
+
+```text output
+/home/you/notes: 2 entries:
+drafts/
+ideas.md
+```
+
+and another reads the file:
+
+```sh example
+tureen tools call read --folder ~/notes --args '{"path": "ideas.md"}'
+```
+
+```text output
+/home/you/notes/ideas.md (26 bytes) — all 2 lines:
+
+Grow basil.
+Fix the gate.
+```
+
+Neither is asked about: a call you type is not (see [A call you type](#a-call-you-type)). The same folder given to a model's run:
+
+```sh
+tureen run --host lab --model small-model --folder ~/notes "Add a heading to ideas.md."
+```
+
+makes the run a New Agent's, working in `~/notes`. The first change it makes there is asked about on the terminal, once in the run, as **Ask Before Writing** says.
+
+## Granting a folder
+
+The agent works only in folders you grant it. A folder is given to it in three places:
+
+- **In Preferences, on the Folders page:** **Add Folder…** under **Granted Folders** chooses a folder and asks **Grant This Folder?**; **Grant Folder** grants it at **Ask Before Writing**. Choosing a granted folder opens its settings: **Trust Level**, **Network**, **Let Commands Read Secret Files**, **Variables**, **Bound Back for Tools**, **Repositories** and **Remove Folder**.
+- **In a New Agent tab:** **Working Folder** offers the granted folders, and **Choose Folder…** another, which is asked about the same way and granted at **Ask Before Writing**. **Further Folders** adds more folders to the run (**Add Folder…**). A folder inside a granted one is used under that grant, with no new grant: it is shown as **{path} (in {grant}, {trust})**.
+- **From a command:** `tureen run --folder PATH` asks on the terminal about a folder no grant holds, for that run alone; it is not added to the list. No command grants a folder for good (see [Command line](command-line.md#run)).
+
+| Trust level | What the agent may do there |
+| --- | --- |
+| **Read Only** | The agent may read files here but never change them. |
+| **Ask Before Writing** | The agent asks once in each run before it first changes files here. |
+| **Write Without Asking** | The agent changes files here without asking. Asked first, as it is set. |
+
+In every folder the file tools list, search and read without asking, a file that may hold secrets apart, unless you changed **Reading** on the **Tools** page. Anything outside the run's folders they ask about every time. One answer in an **Ask Before Writing** folder covers the run's later changes there, a commit through the git tool among them, whichever of **Allow Once** and **Allow for This Run** gave it.
+
+**Refused as a grant:** the whole file system (`/`), and a folder that is, or lies inside, Tureen's own data or settings. **Your home folder**, or a folder that holds it, is asked about a second time, **Grant Your Whole Home Folder?**: the agent could then reach every file of yours. A folder that holds Tureen's own folders, such as `~/.local/share`, may be granted. Tureen's own data and settings inside it are not part of the grant: commands do not see them, the file tools neither change nor search them, and a model's read of a file there is asked about every time, as one outside the folders is. While such a folder is not **Read Only**, no command runs in it.
+
+**Remove Folder** ends the agent's work there; the folder's files stay as they are. A run working in it goes on, and what it then does there is asked about every time.
+
+## A New Agent run
+
+**New Agent**, in the main menu after **New Conductor**, opens an Agents tab whose run works in a folder. Run is off until a working folder is chosen, and the tab says why: **No folder is granted to the agent yet, so a New Agent run cannot start.** or **Choose a working folder: a New Agent run works in one of the granted folders.** The rest of the tab, the timeline, the approvals, the limits and the history are an agent's run's (see [Agent runs](agents.md)).
+
+The model is told the folders, how to read before it edits, that its commands have no terminal and no network unless the folder turns it on, and that git goes through the git tool. When the working folder's repository has changes that are not committed, the run's first turn says so once: **The repository in … has uncommitted changes.**
+
+**Edits.** A model edits a file with the `edit` tool, or with search/replace blocks in its text. Which form a model gets is **Edit Format** at the head of its details in **Manage Models**: **Edit tool** or **Search/replace blocks**. A block is checked, asked about and kept as an `edit` call is. After several failed edits in a run, the timeline suggests the other form once.
+
+## The tools
+
+| Tool | Title | What it does | When it asks |
+| --- | --- | --- | --- |
+| `ls` | **List Folder** | Lists a folder | Inside the folders, as **Reading** says (not, unless you change it); outside them, every time |
+| `find` | **Find Files** | Finds files by name under a folder | The same |
+| `grep` | **Search Files** | Searches file contents by a regular expression | The same |
+| `read` | **Read File** | Gives a file, or a range of its lines; an image is kept as a handle the model looks at with **View Image** | The same; and a file that may hold secrets, every time |
+| `write` | **Write File** | Creates or replaces a file | By the folder's trust level; outside the folders, every time |
+| `edit` | **Edit File** | Replaces one exact piece of a file's text | The same |
+| `shell` | **Run Command** | Runs a command line in the working folder | See [Commands](#commands) |
+| `git` | **Git** | Works on the working folder's repository | See [The git tool](#the-git-tool) |
+
+- **What a question says.** A read that names a path says where its content goes: **What it holds will be sent to {model} on {host}.** A write or an edit shows the file, its counts of lines added and removed, and the diff, and warns when a write shrinks a file sharply or an edit only deletes. A command shows the command whole, its folder, its time limit and where it would run.
+- **Limits.** `read` gives at most 500 lines or 32 KiB a call and says where to go on; `ls` and `find` give 1,000 entries, `grep` 200 matching lines. A longer list is kept whole under a handle such as `text#1`, which `read` pages. `write` and `edit` change no file over 16 MiB.
+- **Never changed:** a `.git` folder, which only the git tool changes, and Tureen's own folders. A path in the folders that is, or goes through, a link leading out of them is refused for a change, in words that say where it leads. The searches follow no link, and do not enter `.git` or Tureen's own folders.
+- **Files that may hold secrets**, such as `.env`, `.netrc`, `*.pem`, `*.key`, SSH keys and the files of `.ssh` and `.gnupg`: a `read`, `write` or `edit` of one asks every time, and its content is not shown on the card; `find` and `grep` list its name and skip its content. **Files that hold secrets** (`agent.guarded_files`) on the **Folders** page adds patterns of your own, such as `*.secret` or `private/*`, to Tureen's list; clearing it removes only yours.
+
+## Commands
+
+A command runs in the run's working folder, one at a time in a folder, with no terminal and nothing on its standard input. Where it runs is said on its card and in its result: in a sandbox with no network, in a sandbox with the network on, or on this computer, not contained.
+
+- **Its environment** is a short fixed list (`PATH` as Tureen's background service has it, `HOME`, `USER`, `LOGNAME`, `LANG=C.UTF-8`, `TERM=dumb`, `PAGER=cat`, `NO_COLOR=1`, `GIT_EDITOR=true`), then the folder's **Variables**. A variable that changes which program a command runs, such as `LD_PRELOAD`, is refused. A value marked **Secret** is kept in the keyring, and replaced by `[hidden]` wherever a command prints it.
+- **Its time limit** is **Time for a command (seconds)** (`agent.command_seconds`, 120), unless the model asks for longer, up to **Longest time for a command (seconds)** (`agent.command_seconds_max`, 3600). At the limit it is sent a terminate signal, and two seconds later a kill signal; its result says it was stopped.
+- **Its output:** standard output and error in one stream, as it came. The model gets the exit code and the last 200 lines or 16 KiB; the whole, up to 8 MiB, is kept under a handle. While it runs, the timeline shows **Output so far**, and `tureen run --trace` prints it.
+
+Commands are in one of three modes, decided once as Tureen's background service starts and again when **Contain commands** changes. The **Folders** page shows the mode at the head of **Commands** with why: **Contained**, **Ask by Rule** or **No Shell**.
+
+### Contained
+
+**Contained:** each command runs in a sandbox made with bubblewrap (`/usr/bin/bwrap`). A contained command with the network off runs without being asked. In it:
+
+- **Only the run's folders can be changed,** and those of them that are **Read Only** cannot. The rest of the system is seen read-only.
+- **Your home folder is empty,** apart from folders bound back for a project's tools (below). **Hide the home folder from commands** (`agent.hide_home`), switched off, shows it whole, read-only, but Tureen's own folders: the keys and passwords kept there can then be read and, with the network on, sent out. It is asked about before it is switched off.
+- **Tureen's own data, settings and logs are hidden,** wherever they are. So are `/tmp` and `/run` (a command has an empty one of its own), `/var/snap`, every socket in the folders, and the session bus.
+- **Every `.git` folder is read-only,** at any depth. A `git` command that would change a repository is refused with words that name the git tool; reading ones, such as `git status`, `git diff` and `git log`, run.
+- **A file that also has a name outside the folders** (a hard link) is read-only, so the outside file cannot be changed through it.
+- **Files that may hold secrets are covered:** a command cannot open them (**Permission denied**), remove, rename or replace them. Their count is said on the card and in the result: **3 files in its folders that may hold secrets are hidden from it.** **Let Commands Read Secret Files**, on a folder's settings, shows them to commands there, asked first.
+- **Everything a command started ends with it,** the sandbox with it. Tureen looks once more, a second after it ended, and names any program still running in its result.
+
+**What is not closed.** The sandbox shows the rest of the system read-only: `/etc`, `/media`, `/mnt` and other users' home folders as their permissions allow. Not covered as files that may hold secrets: one made after the command started, one in a folder bound back, `.git/config`, a hard link whose other name is outside the folders, a folder whose own name matches a pattern, and the home folder's files when it is shown. The patterns also cover `.env.example` and a virtual environment's `cacert.pem`, which a command that uses that environment then cannot read (switch **Let Commands Read Secret Files** on for that folder, if that matters to you).
+
+**Refused for commands, in words:** a folder that holds more files linked outside it than about 100 read-only places cover; one too large to check (200,000 entries, or 10 seconds); one that holds more than 2,000 files that may hold secrets; a folder that is or holds `/tmp`, `/run` or another place the sandbox hides; and a folder that is not **Read Only** and holds Tureen's own folders, such as a writable grant of your home folder or of `~/.config`. The file tools still work in each.
+
+**Bound Back for Tools.** A project's tools often live in your home folder: `~/.rustup`, `~/.cargo/bin`, `~/.nvm/versions`, `~/.pyenv`, `~/go/pkg/mod` and `~/.deno/bin`. Tureen suggests one where the folder's files call for it; **Bind Back** shows it, read-only, to every command in that folder. Nothing is bound back until you confirm it, and only while the home folder is hidden.
+
+### The network
+
+**Network**, on a folder's settings, is off unless you turn it on, asked first. With it on, each command in that folder asks before it runs, as a command does in [Ask by Rule](#ask-by-rule), and a command allowed can download and send out whatever it can read.
+
+Where this computer's kernel can narrow it (Landlock), **Ports commands may connect to** (`agent.network_ports`, `22, 53, 80, 443` unless changed, at most 64) are the only TCP ports such a command may connect to, on any computer, this one included. Empty, it may connect to any port. What holds is said on the switch and on every card, for example: **With the network on, a command in this folder can connect to any computer, this one included, on TCP ports 22, 53, 80, 443 only, and cannot reach this computer’s abstract sockets; a local service on one of those ports is reachable, and so is anything over UDP.**
+
+- **Needs Landlock ABI 4** to hold the ports, and ABI 6 to keep commands from this computer's abstract sockets. Below ABI 4, or with no Python of the system to put the rules on with, nothing narrows what commands reach, and the words say so: services on this computer and on the local network, a model server among them, can be reached.
+- **Never narrowed:** UDP, and a service on this computer or the local network on a listed port.
+
+### Ask by Rule
+
+**Ask by Rule:** commands run on this computer, not contained. Such a command can do whatever you can, can read every file you can, files that may hold secrets among them, and, if it is stopped, programs it started may keep running. So every command asks before it runs, but:
+
+- a single plain command that only reads, such as `ls`, `cat` or `wc`, whose every operand lies in the run's folders, runs unasked;
+- a command line every piece of which a **Command Rule** allows runs unasked. **Always Allow** on a command's card keeps such a rule for the words the card shows (**A rule would cover every command that starts with:**); none is offered for a shell, an interpreter, or a program that deletes, moves, signals or downloads;
+- a command that names a path outside the run's folders, in `.git` or Tureen's own folders, or a file that may hold secrets, asks every time, offered **Allow Once** and **No**;
+- in a **Read Only** folder, a command not on the list of plain reading commands asks every time.
+
+An installation is in **Ask by Rule** for one of these reasons, each said on the **Folders** page in these words. Each but the first goes on: **Until then, each command asks before it runs, by your rules.** Every one ends: **Such a command can read every file you can, files that may hold secrets among them.**
+
+| Why | What the page says |
+| --- | --- |
+| **Contain commands** (`agent.contain`) switched off | Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules. |
+| No bubblewrap | Commands cannot be contained because bubblewrap is not installed at /usr/bin/bwrap. Install the bubblewrap package to run them in a sandbox. |
+| User namespaces off | Commands cannot be contained because this system has user namespaces turned off (user.max_user_namespaces or kernel.unprivileged_userns_clone is 0). |
+| AppArmor | Commands cannot be contained because AppArmor does not allow /usr/bin/bwrap to create user namespaces. Install the AppArmor profile for this path to run commands in a sandbox. |
+| Anything else | Commands cannot be contained because the sandbox did not start. Tureen’s log has bubblewrap’s own message. |
+
+**Contain commands** is on unless you switch it off, which is asked first. A short list of commands is refused whatever else holds, a typed call's included. That list guards against accidents, not against a program that means harm: the sandbox is the boundary, and in **Ask by Rule** your answer is.
+
+## The git tool
+
+The git tool works on the repository at the top of the working folder, on this computer and outside the sandbox, with Tureen's own options. The model never writes a git command line: it names an operation, and Tureen builds the arguments.
+
+| Operations | What they do | When they ask |
+| --- | --- | --- |
+| `status`, `diff`, `log`, `show` | Read the repository | As a read: not inside the folders |
+| `add`, `commit`, `branch` (make one, or list them), `switch`, `restore`, `stash` (`push`, `list`, `pop`, `apply`) | Change it | As a write to the folder, by its trust level. A `restore` of the working tree asks every time: it discards changes that **Revert** cannot put back |
+| `fetch` | Fetches a remote's branches | As a call that reaches the network |
+| `pull` | A fetch, then a fast-forward of the current branch | As a write that also reaches the network |
+| `push` | Sends the current branch to the same name on the remote | Every time: no rule, earlier answer or `--yes` covers it |
+
+- **Which repositories:** only those the folder held when it was granted or last looked at, listed under **Repositories** on its settings. A repository that appears later, a nested one or a folder granted for one run alone is refused. **Look Again** takes the folder's repositories, and their remotes, as they are now. After each command, Tureen looks at the folder's repositories; what a command changed there that git does not make itself (a new submodule, a `.git` moved or linked elsewhere, a rebase left pending) is said in the command's result, and the git tool waits until you look again: **The git tool waits for this folder to be looked at again.**
+- **Pinned and off:** your global and system git configuration (`~/.gitconfig`) is not read, hooks do not run, nothing is signed, no pager or editor starts, and submodules are not entered. A commit is made by the repository's own `user.name` and `user.email`; with none, it is refused. A repository whose own configuration names a program (an include, a filter, a diff or merge driver, a hook) is refused, naming the key. Where a `.gitattributes` names a `filter=`, such as git-lfs's, the changing operations are refused, since the filter is set in the configuration Tureen does not read.
+- **Never continued:** a rebase, merge, cherry-pick, revert or bisect left pending. The changing operations are refused until you finish it yourself.
+- **Files that may hold secrets** are left out of `add`, `diff` and `show` unless named, and one named asks every time.
+- **Which git:** the first `git` on the `PATH` of Tureen's background service, version 2.36 or later, and none in a folder a command may change.
+
+### Fetch, pull and push
+
+- **Which remotes:** one the repository names, by its name, `origin` unless the branch says another. Only remotes recorded with the folder: a remote added or changed since is refused until **Look Again**, which lists the remotes and asks first.
+- **Over SSH, the SSH agent's socket and nothing else.** Tureen passes `SSH_AUTH_SOCK` and runs `ssh` with no configuration file, so host aliases in `~/.ssh/config` do not work; your `~/.ssh/known_hosts` is read, and a host not in it is refused. No key file is read. With no SSH agent, a remote over SSH is refused before git starts.
+- **Over HTTPS, fetch and pull only,** with no credentials: no `~/.netrc`, credential helper or proxy, and an address that holds a user name is refused. A push over HTTPS, plain HTTP, `git://` and other schemes are refused.
+- **A remote that is a folder** must lie in the run's folders and be a repository its folder recorded; a push goes only to a bare repository in a folder that is not **Read Only**.
+- **Push** sends the current branch alone. Its card names the remote's address, the branch and how many commits; what runs is checked against what you answered, and a difference refuses it. A forced push, a push of tags and a mirror are refused.
+- **Pull** is fast-forward only: branches that have diverged are refused, and the fetch stands.
+
+## A call you type
+
+`tureen tools call` reaches the OS tools by their names, `ls`, `read`, `shell`, `git` and the rest, though `tureen tools list` does not list them:
+
+```sh
+tureen tools call shell --folder ~/notes --args '{"command": "wc -l ideas.md"}'
+```
+
+- **`--folder PATH`** is the folder the call works in: where a command runs, and what a relative path is taken against. It must be one a granted folder holds; any other is refused, with nothing asked. A typed `shell` needs it.
+- **Typing the call is the approval.** It is not asked about, whatever its class: a write in an **Ask Before Writing** folder, a command with the network on, a path outside the folders, a push. `--yes` changes nothing here.
+- **What it does not skip:** every refusal. A **Read Only** folder is not changed, `.git` and Tureen's own folders are not changed, a link leading out is not written through, the list of refused commands and a **Never Allow** rule hold, and a command still runs in the sandbox where commands are contained: typing lifts the question, not the sandbox.
+
+A model's calls in `tureen run --folder` are asked about on the terminal, as in the window (see [Approval](command-line.md#approval)); `--yes write` lets its writes in an **Ask Before Writing** folder run, and `--yes execute` is refused.
+
+## Revert
+
+What `write` and `edit` changed can be put back, from the window. Each file step in the timeline has **Revert**, and a run's **Revert All** puts back every change of the newest run of the session, the last first. Each asks first, and a revert is off while a run of the session is working or waiting for an answer.
+
+- Reverting one change also puts back the run's later changes of that file.
+- **A file changed since** by something else is not put back without asking: **Files Changed Since** names it, and **Revert Anyway** puts it back, losing what changed since.
+- A file the run made is removed, if it still holds what was written.
+
+**What Revert cannot put back:** what commands changed, which is not tracked; what the git tool changed; and the folders the file tools made, which stay. There is no revert from the command line.
+
+## Outside MCP servers in a sandbox
+
+An outside MCP server started over stdio can run in a sandbox of its own: **Run in a Sandbox**, on the server's settings, off unless you switch it on. See [Outside MCP servers](mcp-client.md#what-a-stdio-server-can-do).
+
+## In the Flatpak
+
+The Flatpak cannot start its own bubblewrap, so its agent works in one of three kinds of folder, and its commands run in the Flatpak's sandbox or, with host access, in this computer's.
+
+### Nothing granted: the workspace
+
+With nothing granted, the agent works in a **workspace**, one folder inside Tureen's own data (`~/.var/app/io.github.jackrabbithanna.Tureen/data/tureen/workspaces/default`), offered in the picker as **Workspace**, at **Ask Before Writing**. It is the one place of Tureen's own an agent may have; the rest of Tureen's data is not part of it.
+
+- **Commands** run in the Flatpak's own sandbox, with the Flatpak runtime's tools alone: a shell, the usual text tools and Python, but no git and no compiler. There is no git tool. With [host access](#host-access), they run in this computer's sandbox instead.
+- **The network** in the Flatpak's sandbox is whole or not at all: turned on, a command can reach everything this computer can, the services running on it included.
+- **Files that may hold secrets cannot be hidden** from commands in the Flatpak's sandbox: a command there reads them without asking, and the page, each card and the model's rules say so.
+- **Workspace Files**, in the New Agent tab, lists the workspace's files; **Export…** copies them to a folder you choose, never into Tureen's own folders, and replaces nothing unless you answer **Replace**. **Revert** works there.
+
+### A folder from the file dialog
+
+A folder chosen with **Add Folder…** in the Flatpak comes through the file dialog. Tureen shows and sends its real path, where the document portal gives it (version 5 or later); where it does not, the folder is shown as Tureen sees it, and the words say its real place is not known. The file tools work there; there is no shell, and the New Agent tab, with it as the working folder, says what would give one:
+
+> To run commands here, give Tureen a filesystem permission for it by typing this in a terminal, then start Tureen again: flatpak override --user --filesystem=FOLDER io.github.jackrabbithanna.Tureen. Or work in the workspace.
+
+The tab gives the folder's real path where `FOLDER` stands here. Tureen never runs that command; typing it is your choice.
+
+### A folder by filesystem permission
+
+```sh
+flatpak override --user --filesystem=FOLDER io.github.jackrabbithanna.Tureen
+```
+
+gives the Flatpak, and so Tureen, the folder `FOLDER` at its real path, once Tureen is started again. A folder Tureen sees through such a permission, granted by that path or given to `tureen run --folder`, runs commands in the Flatpak's sandbox as the workspace does, with the same tools and the same limits. With `--filesystem=FOLDER:ro`, the permission is read-only, and neither commands nor the file tools change the folder, whatever its trust level.
+
+To take it back:
+
+```sh
+flatpak override --user --nofilesystem=FOLDER io.github.jackrabbithanna.Tureen
+```
+
+### Host access
+
+```sh
+flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.jackrabbithanna.Tureen
+```
+
+lets the Flatpak start programs on this computer. Tureen then runs each command in this computer's own bubblewrap, with this computer's own programs, as a native install does, and the git tool uses this computer's `/usr/bin/git`, 2.36 or later, for local work alone: **fetch, pull and push are not offered in the Flatpak.** The home folder is always hidden from commands, and **Contain commands** changes nothing. A folder from the file dialog runs commands at its real place where this computer's document portal is version 5 or later and that place is known; the New Agent tab says when it cannot.
+
+**What host access gives Tureen itself.** The Flatpak no longer confines Tureen: Tureen may then run any program on this computer, outside any sandbox, with your rights. Tureen starts every command through bubblewrap, by one function of its own code, but only that code holds it to that, not the Flatpak; if Tureen had a fault, or a model found a way past it, nothing else would stop it. With host access, Tureen is in effect a native app packaged as a Flatpak. A filesystem permission for one folder is the narrower trust: Tureen gets that folder and nothing more, and the poorer tools.
+
+Tureen checks host access as its background service starts: if a check of this computer fails, commands run in the Flatpak's sandbox, and the page says why.
+
+To take it back:
+
+```sh
+flatpak override --user --no-talk-name=org.freedesktop.Flatpak io.github.jackrabbithanna.Tureen
+```
+
+`flatpak override --user --show io.github.jackrabbithanna.Tureen` shows what you have given the Flatpak, and `flatpak override --user --reset io.github.jackrabbithanna.Tureen` takes back every permission you gave it, not only these.
+
+## Settings
+
+On the **Folders** page of Preferences, under **Commands** and **Files**:
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| **Contain commands** (`agent.contain`) | On | Runs the agent's commands in a sandbox. Off, each command asks by your rules. Changes nothing in the Flatpak |
+| **Hide the home folder from commands** (`agent.hide_home`) | On | Shows contained commands an empty home folder |
+| **Ports commands may connect to** (`agent.network_ports`) | 22, 53, 80, 443 | The TCP ports a contained command may connect to in a folder with the network on |
+| **Time for a command (seconds)** (`agent.command_seconds`) | 120 | How long a command may take, unless the agent asks for longer |
+| **Longest time for a command (seconds)** (`agent.command_seconds_max`) | 3600 | The most time the agent may ask for |
+| **Files that hold secrets** (`agent.guarded_files`) | Empty | Your patterns, added to Tureen's own |
+
+**Command Rules** lists the rules kept with **Always Allow** and **Never Allow** on a command's card. A folder's own settings are listed under [Granting a folder](#granting-a-folder).
+
+## Not built yet
+
+- Commands that keep running in the background after their call.
+- Revert from the command line, and **Revert All** for a run older than the newest.
+- Fetch, pull and push in the Flatpak, and stdio MCP servers there.
+- Landlock where commands are not contained, and commands over SSH.
+- Keeping your "no" to a folder Tureen suggests binding back: a suggestion stays listed until confirmed.
+- Editing a call's arguments on its approval card.

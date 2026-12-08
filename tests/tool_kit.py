@@ -1,7 +1,9 @@
 """Tools for tests only: one of each risk class, and the few a run of tools must be shown to survive.
 
 Each tool keeps the arguments of its calls in `calls`. `kit_registry()` registers a fresh set under the source
-'kit'. `Waiting` holds its call until the test releases it or the call is stopped; `Cancel` is a stop for a
+'kit'. `kit_read` and `kit_write` given a `path` say where it lies, as an OS file tool's risk does (`Risk.where`, from
+the run's folders); `kit_execute` given a `command` (beside its `argv`, `shell_call` makes both) says it runs that line, `contained` or not and with the `network`
+or not, in the working folder, as the `shell` tool's risk will (`Risk.command`). Nothing is read, written or run. `Waiting` holds its call until the test releases it or the call is stopped; `Cancel` is a stop for a
 test that has no run (a `Gio.Cancellable` serves as well). `handle_tools()` are two more, kept out of `kit_tools()`:
 one that stores an artifact and one that takes artifact values. `Roled` asks the role writer's model, kept out too.
 """
@@ -12,6 +14,7 @@ from urllib.parse import urlsplit
 
 from src.tools import (ARTIFACT_KINDS, EXECUTE, NETWORK, PAID, READ, WRITE, Risk, RoleUnbound, Tool, ToolRegistry,
                        ToolResult)
+from src.tools.paths import Folders
 
 WAIT = 10.0  # a waiting tool gives up after this, rather than hang a test
 
@@ -46,27 +49,55 @@ class KitTool(Tool):
                           structured={'tool': self.name, 'arguments': args}, summary=f'{self.name} ran')
 
 
+def where(path, ctx):
+    """Where `path` lies among the run's folders (`ToolContext.folders`), or with none: outside, as `paths` says."""
+    return (ctx.folders or Folders()).where(path)
+
+
+class PathTool(KitTool):
+    """A kit tool whose call may name a `path`: its risk then says where it lies."""
+
+    def risk(self, args, ctx):
+        if 'path' in args:
+            return Risk(self.risk_class, where=where(args['path'], ctx))
+        return self.risk_class
+
+
 def _object(properties, required=()):
     return {'type': 'object', 'properties': properties, 'required': list(required), 'additionalProperties': False}
 
 
-class Look(KitTool):
+class Look(PathTool):
     name, title, risk_class = 'kit_read', 'Look', READ
     description = 'Read a value by its key.'
-    input_schema = _object({'key': {'type': 'string'}}, ['key'])
+    input_schema = _object({'key': {'type': 'string'}, 'path': {'type': 'string'}}, ['key'])
 
 
-class Note(KitTool):
+class Note(PathTool):
     name, title, risk_class = 'kit_write', 'Note', WRITE
     description = 'Write lines under a key.'
-    input_schema = _object({'key': {'type': 'string'}, 'lines': {'type': 'array', 'items': {'type': 'string'}}},
-                           ['key', 'lines'])
+    input_schema = _object({'key': {'type': 'string'}, 'lines': {'type': 'array', 'items': {'type': 'string'}},
+                            'path': {'type': 'string'}}, ['key', 'lines'])
+
+
+class Scribble(Note):
+    """A second writing tool, for a test that registers it under a source of its own."""
+    name, title = 'kit_scribble', 'Scribble'
 
 
 class Execute(KitTool):
     name, title, risk_class = 'kit_execute', 'Execute', EXECUTE
     description = 'Run a program with its arguments.'
-    input_schema = _object({'argv': {'type': 'array', 'items': {'type': 'string'}, 'minItems': 1}}, ['argv'])
+    input_schema = _object({'argv': {'type': 'array', 'items': {'type': 'string'}, 'minItems': 1},
+                            'command': {'type': 'string'}, 'contained': {'type': 'boolean'},
+                            'network': {'type': 'boolean'}}, ['argv'])
+
+    def risk(self, args, ctx):
+        if 'command' in args:
+            folder = ctx.folders.working if ctx.folders is not None else None
+            return Risk(EXECUTE, where=where(folder, ctx) if folder else None, command=args['command'],
+                        contained=args.get('contained', False), network=args.get('network', False))
+        return EXECUTE
 
 
 class Fetch(KitTool):
@@ -265,6 +296,11 @@ class Roled(KitTool):
     def run(self, args, ctx, cancel):
         self.models.append((ctx.risk.host_id, ctx.risk.model))
         return ToolResult(summary='wrote')
+
+
+def shell_call(command, **flags):
+    """`kit_execute`'s arguments for a call that runs `command`, with `contained` and `network` as given."""
+    return {'argv': ['sh', '-c', command], 'command': command, **flags}
 
 
 def kit_tools():

@@ -1500,6 +1500,13 @@ msgstr "{key} lazima iwe orodha ya majina, bila jina kurudiwa."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
+msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
+msgstr[0] "{key} lazima iwe orodha ya nambari kamili isiyozidi {most} kati ya {minimum} na {maximum}, bila kurudiwa."
+msgstr[1] "{key} lazima iwe orodha ya nambari kamili zisizozidi {most} kati ya {minimum} na {maximum}, bila kurudiwa."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} lazima iwe nambari."
 
@@ -1654,6 +1661,46 @@ msgstr "Maelekezo ya wakala"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Kile wakala anaambiwa kuhusu kazi yake, baada ya kanuni anazopewa na Tureen."
+
+#: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "Faili zinazohifadhi siri"
+
+#: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "Muda wa amri (sekunde)"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "Muda ambao amri inayoendeshwa na wakala inaweza kuchukua kabla ya kusimamishwa, isipokuwa wakala aombe zaidi."
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "Muda mrefu zaidi wa amri (sekunde)"
+
+#: src/settings_registry.py
+msgid "Contain commands"
+msgstr "Tenga amri"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "Endesha amri za wakala katika sandbox, ambapo folda zao pekee ndizo zinaweza kubadilishwa na mtandao umezimwa isipokuwa folda iuwashe. Ikizimwa, kila amri huuliza kabla ya kuendeshwa, kwa kanuni zako."
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "Ficha folda ya nyumbani kwa amri"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "Amri ndani ya sandbox zinaona folda ya nyumbani tupu, isipokuwa folda zilizounganishwa tena kwa zana za mradi. Ikizimwa, zinaweza kuisoma yote isipokuwa folda za Tureen zenyewe, pamoja na funguo na nenosiri zilizohifadhiwa humo, na katika folda yenye mtandao umewashwa zinaweza kuzituma nje."
+
+#: src/settings_registry.py
+msgid "Ports commands may connect to"
+msgstr "Milango ambayo amri zinaweza kuunganishwa nayo"
+
+#: src/settings_registry.py
+msgid "In a folder with the network on, the only TCP ports a command in the sandbox may connect to, on any computer, this one included, where the kernel can hold it to them. Separate them with commas. Empty, it may connect to any port, so every service on this computer can be reached."
+msgstr "Katika folda yenye mtandao umewashwa, milango pekee ya TCP ambayo amri ndani ya kisanduku inaweza kuunganishwa nayo, kwenye kompyuta yoyote, hii ikiwemo, pale kerneli inapoweza kuizuia kwayo. Yatenganishe kwa koma. Orodha ikiwa tupu, inaweza kuunganishwa na mlango wowote, kwa hivyo kila huduma ya kompyuta hii inafikika."
 
 #: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
@@ -1951,6 +1998,51 @@ msgstr "Ruhusu {0} ya seva ya nje {1} iendeshwe? Zana hii inatoka nje ya Tureen.
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "Ruhusu {0} iendeshe amri {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "Ruhusu {0} ibadilishe {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "Ruhusu {0} ibadilishe {1}? Iko nje ya folda ambazo uendeshaji huu unaweza kutumia."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "Ruhusu {0} isome {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "Ruhusu {0} isome {1}? Iko nje ya folda ambazo uendeshaji huu unaweza kutumia."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Ruhusu {0} isome {1}? Jina lake linalingana na mtindo wa faili zinazohifadhi siri."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Ruhusu {0} ibadilishe {1}? Jina lake linalingana na mtindo wa faili zinazohifadhi siri."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "Badiliko linatoka kwa {0} kwenye {1}; kilichomo kwenye faili hakitumwi kwake."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "Kilichomo kitatumwa kwa {0} kwenye {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Ruhusu {0} itumie {1} kwenye {2}?"
 
@@ -2000,6 +2092,11 @@ msgstr "Uendeshaji huu umefikia kikomo chake cha zamu: {0}. Ruhusu {1} zaidi?"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "Uhariri wa {0} umeshindwa mara {1} katika uendeshaji huu. Ruhusu majaribio {2} zaidi?"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "Uendeshaji huu umetumia bajeti yake ya ${0}. Ruhusu ${1} zaidi?"
 
@@ -2046,6 +2143,91 @@ msgstr "Zana ya nje {0} imeondoka: seva yake {1} haiiorodheshi tena."
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "Zana ya nje {0} imeondoka: hakuna seva ya nje inayoitwa {1}."
 
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "Orodhesha folda"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "Tafuta faili"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "Tafuta ndani ya faili"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "Soma faili"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "Andika faili"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "Hariri faili"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "Maandishi ya kubadilishwa hayamo kwenye faili jinsi lilivyo sasa, kwa hivyo uhariri ungeshindwa."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "Faili lingekuwa dogo sana: mistari {0} badala ya {1}."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "Linafuta mistari tu: {0} imeondolewa, hakuna iliyoongezwa."
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "Faili lina majina mengine (viungo thabiti): yatabaki na maudhui yake ya zamani."
+
+#: src/tools/os_shell.py
+msgid "Run Command"
+msgstr "Endesha amri"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with no network."
+msgstr "Ingeendeshwa katika sandbox isiyo na mtandao."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{count} file in its folders that may hold secrets is hidden from it."
+msgid_plural "{count} files in its folders that may hold secrets are hidden from it."
+msgstr[0] "Faili {count} katika folda zake inayoweza kuhifadhi siri imefichwa kwake."
+msgstr[1] "Faili {count} katika folda zake zinazoweza kuhifadhi siri zimefichwa kwake."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with the network on."
+msgstr "Ingeendeshwa katika sandbox yenye mtandao umewashwa."
+
+#: src/tools/os_shell.py
+msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
+msgstr "Ingeendeshwa kwenye kompyuta hii, bila kutengwa: inaweza kufanya lolote unaloweza kufanya, na ikisimamishwa, programu ilizoanzisha zinaweza kuendelea kufanya kazi."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is outside the folders this run may use."
+msgstr "Inataja {0}, iliyo nje ya folda ambazo uendeshaji huu unaweza kutumia."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is protected: a .git folder or one of Tureen’s own folders."
+msgstr "Inataja {0}, iliyolindwa: folda ya .git au mojawapo ya folda za Tureen yenyewe."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{0} matches a pattern of files that hold secrets."
+msgstr "{0} inalingana na mtindo wa faili zinazohifadhi siri."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which Tureen cannot check."
+msgstr "Inataja {0}, ambayo Tureen haiwezi kukagua."
+
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "Katika uendeshaji wa wakala tu: seva yake haiiweki alama ya kusoma tu."
@@ -2076,9 +2258,42 @@ msgstr[1] "Imesimamishwa baada ya mizunguko {0} ya miito ya zana."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Modeli ilitoa hoja zake tu, na haikutoa jibu ilipoulizwa tena."
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "Muundo wa uhariri"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Jinsi modeli hii inavyoeleza badiliko la faili katika uendeshaji wa Wakala Mpya: kwa kuita zana ya edit, au kwa kuandika vizuizi vya tafuta na ubadilishe katika jibu lake. Baadhi ya modeli ndogo hufanya vizuri zaidi kwa vizuizi."
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "Zana ya edit"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "Vizuizi vya tafuta na ubadilishe"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "{0} imeshindwa kulinganisha mabadiliko kadhaa katika uendeshaji huu. Huenda ikafanya vizuri zaidi kwa vizuizi vya tafuta na ubadilishe: vichague kama muundo wake wa uhariri katika Maelezo ya modeli, ndani ya Dhibiti modeli."
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "{0} imeshindwa kulinganisha vizuizi kadhaa vya tafuta na ubadilishe katika uendeshaji huu. Huenda ikafanya vizuri zaidi kwa zana ya edit: ichague kama muundo wake wa uhariri katika Maelezo ya modeli, ndani ya Dhibiti modeli."
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "Hakuna modeli iliyofungwa kwenye jukumu orchestrator. Funga moja, au taja seva pangishi na modeli."
+
+#: src/agent/loop.py
+msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "Uendeshaji wa Wakala Mpya hufanya kazi katika folda, na hakuna iliyochaguliwa. Chagua mojawapo ya folda zilizotolewa kuwa folda yake ya kazi."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
+msgstr "{0} si folda iliyotolewa, kwa hivyo uendeshaji wa Wakala Mpya hauwezi kufanya kazi ndani yake."
 
 #: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
@@ -2859,6 +3074,26 @@ msgstr "Picha Mpya"
 #: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
 msgid "New Conductor"
 msgstr "Kiongozi Mpya"
+
+#: src/widgets/agent_view.py src/window.ui
+msgid "New Agent"
+msgstr "Wakala Mpya"
+
+#: src/widgets/agent_view.py
+msgid "No folder chosen"
+msgstr "Hakuna folda iliyochaguliwa"
+
+#: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
+msgstr "Bado hakuna folda iliyotolewa kwa wakala, kwa hivyo uendeshaji wa Wakala Mpya hauwezi kuanza."
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: a New Agent run works in one of the granted folders."
+msgstr "Chagua folda ya kazi: uendeshaji wa Wakala Mpya hufanya kazi katika mojawapo ya folda zilizotolewa."
+
+#: src/widgets/agent_view.py
+msgid "The granted folders could not be read."
+msgstr "Folda zilizotolewa hazikuweza kusomwa."
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -6059,6 +6294,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "endelea, kikomo cha zamu kikiongezwa kwa {0}"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "endelea, majaribio {0} zaidi ya uhariri"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "endelea"
 
@@ -7922,6 +8162,137 @@ msgstr "Anwani (HTTP)"
 msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
 msgstr "Katika Flatpak, Tureen hufikia seva za MCP kupitia HTTP pekee: seva iliyoanzishwa kupitia stdio ingeendeshwa nje ya sandbox."
 
+#: src/tools/contain.py
+msgid "Tureen runs as a Flatpak, where it cannot start its own sandbox for commands, so the agent has no shell tool there. The file tools still work."
+msgstr "Tureen inaendeshwa kama Flatpak, ambapo haiwezi kuanzisha sandbox yake yenyewe kwa amri, kwa hiyo wakala hana zana ya shell hapo. Zana za faili bado zinafanya kazi."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because bubblewrap is not installed at /usr/bin/bwrap. Install the bubblewrap package to run them in a sandbox."
+msgstr "Amri haziwezi kutengwa kwa sababu bubblewrap haijasakinishwa kwenye /usr/bin/bwrap. Sakinisha kifurushi cha bubblewrap ili kuziendesha ndani ya sandbox."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because this system has user namespaces turned off (user.max_user_namespaces or kernel.unprivileged_userns_clone is 0)."
+msgstr "Amri haziwezi kutengwa kwa sababu mfumo huu umezima nafasi za majina za watumiaji (user.max_user_namespaces au kernel.unprivileged_userns_clone ni 0)."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot be contained because AppArmor does not allow {0} to create user namespaces. Install the AppArmor profile for this path to run commands in a sandbox."
+msgstr "Amri haziwezi kutengwa kwa sababu AppArmor hairuhusu {0} kuunda nafasi za majina za watumiaji. Sakinisha wasifu wa AppArmor wa njia hii ili kuendesha amri ndani ya sandbox."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "Amri haziwezi kutengwa kwa sababu sandbox haikuanza. Kumbukumbu ya Tureen ina ujumbe wa bubblewrap wenyewe."
+
+#: src/tools/contain.py
+msgid "Until then, each command asks before it runs, by your rules."
+msgstr "Hadi hapo, kila amri huuliza kabla ya kuendeshwa, kwa kanuni zako."
+
+#: src/tools/contain.py
+msgid "Such a command can read every file you can, files that may hold secrets among them."
+msgstr "Amri kama hiyo inaweza kusoma kila faili unayoweza kusoma, zikiwemo faili zinazoweza kuhifadhi siri."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "Mtandao ukiwa umewashwa, amri katika folda hii zinaweza pia kufikia huduma za kompyuta hii na za mtandao wa karibu, ikiwemo seva ya modeli."
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot narrow what commands reach over the network: that needs Landlock ABI 4 or later."
+msgstr "Kerneli ya kompyuta hii haiwezi kupunguza kile ambacho amri hufikia kupitia mtandao: hilo linahitaji Landlock ABI 4 au mpya zaidi."
+
+#: src/tools/contain.py
+msgid "The list of ports is empty, and this computer’s kernel cannot keep commands from its abstract sockets (that needs Landlock ABI 6 or later), so nothing narrows what they reach over the network."
+msgstr "Orodha ya milango ni tupu, na kerneli ya kompyuta hii haiwezi kuzuia amri zisifikie soketi zake dhahania (hilo linahitaji Landlock ABI 6 au mpya zaidi), kwa hivyo hakuna kinachopunguza kile zinachofikia kupitia mtandao."
+
+#: src/tools/contain.py
+msgid "No Python of the system was found outside the run’s folders and the home folder to put the network rules on with, so nothing narrows what commands reach over the network."
+msgstr "Hakuna Python ya mfumo iliyopatikana nje ya folda za uendeshaji na folda ya nyumbani ya kuweka nayo kanuni za mtandao, kwa hivyo hakuna kinachopunguza kile ambacho amri hufikia kupitia mtandao."
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot keep commands from its abstract sockets: that needs Landlock ABI 6 or later."
+msgstr "Kerneli ya kompyuta hii haiwezi kuzuia amri zisifikie soketi zake dhahania: hilo linahitaji Landlock ABI 6 au mpya zaidi."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them, but not this computer’s abstract sockets."
+msgstr "Mtandao ukiwa umewashwa, amri katika folda hii zinaweza pia kufikia huduma za kompyuta hii na za mtandao wa karibu, ikiwemo seva ya modeli, lakini si soketi dhahania za kompyuta hii."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only, and cannot reach this computer’s abstract sockets; a local service on that port is reachable, and so is anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only, and cannot reach this computer’s abstract sockets; a local service on one of those ports is reachable, and so is anything over UDP."
+msgstr[0] "Mtandao ukiwa umewashwa, amri katika folda hii inaweza kuunganishwa na kompyuta yoyote, hii ikiwemo, kwenye mlango wa TCP {ports} pekee, na haiwezi kufikia soketi dhahania za kompyuta hii; huduma ya karibu kwenye mlango huo inafikika, na hivyo hivyo chochote kupitia UDP."
+msgstr[1] "Mtandao ukiwa umewashwa, amri katika folda hii inaweza kuunganishwa na kompyuta yoyote, hii ikiwemo, kwenye milango ya TCP {ports} pekee, na haiwezi kufikia soketi dhahania za kompyuta hii; huduma ya karibu kwenye mmoja wa milango hiyo inafikika, na hivyo hivyo chochote kupitia UDP."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only; a local service on that port is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only; a local service on one of those ports is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgstr[0] "Mtandao ukiwa umewashwa, amri katika folda hii inaweza kuunganishwa na kompyuta yoyote, hii ikiwemo, kwenye mlango wa TCP {ports} pekee; huduma ya karibu kwenye mlango huo inafikika, na hivyo hivyo soketi dhahania za kompyuta hii na chochote kupitia UDP."
+msgstr[1] "Mtandao ukiwa umewashwa, amri katika folda hii inaweza kuunganishwa na kompyuta yoyote, hii ikiwemo, kwenye milango ya TCP {ports} pekee; huduma ya karibu kwenye mmoja wa milango hiyo inafikika, na hivyo hivyo soketi dhahania za kompyuta hii na chochote kupitia UDP."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "Amri haziwezi kuendeshwa zikiwa na {folder} kati ya folda zake: ni, ina au iko ndani ya {path}, ambayo sandbox huiweka mbali nazo."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "Amri haziwezi kuendeshwa zikiwa na {folder} kati ya folda zake: ni au iko ndani ya folda ya .git, ambayo amri haziruhusiwi kubadilisha."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "Amri haziwezi kuendeshwa zikiwa na {folder} kati ya folda zake: ina {own}, data au mipangilio ya Tureen yenyewe, ambayo amri ingeweza kuitoa mafichoni. Toa folda finyu zaidi, au fanya hii iwe ya kusoma tu."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "Amri haziwezi kuendeshwa zikiwa na {folder} kati ya folda zake: zina soketi nyingi kuliko sandbox inavyoweza kufunika."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "Amri haziwezi kuendeshwa zikiwa na {folder} kati ya folda zake: {path} haiwezi kuorodheshwa, kwa hiyo kilichomo hakiwezi kukaguliwa."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "Amri haziwezi kuendeshwa: {path} si tena folda iliyoruhusiwa, kwa sababu kiungo kimesimama mahali pake."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "{path} haiwezi kuunganishwa tena: toa njia kamili, bila . wala .. ndani yake na bila / mwishoni."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "{path} haiwezi kuunganishwa tena: folda inayounganishwa tena kwa zana za mradi iko ndani ya folda yako ya nyumbani."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "{path} haiwezi kuunganishwa tena: ni, ina au iko ndani ya data au mipangilio ya Tureen yenyewe."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it and for files that may hold secrets. Grant a smaller folder, or work in a smaller one."
+msgstr "Amri haziwezi kuendeshwa katika {path}: ni kubwa mno kukaguliwa kwa faili zilizounganishwa na faili za nje yake na kwa faili zinazoweza kuhifadhi siri. Ruhusu folda ndogo zaidi, au fanya kazi katika folda ndogo zaidi."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds more files that may hold secrets than the sandbox can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller folder."
+msgstr "Amri haziwezi kuendeshwa katika {path}: ina faili nyingi zinazoweza kuhifadhi siri kuliko sandbox inavyoweza kuficha. Washa “Ruhusu Amri Kusoma Faili za Siri” kwa folda hii, au ruhusu folda ndogo zaidi."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "Amri haziwezi kuendeshwa katika {path}: ina faili zenye majina pia nje yake, katika sehemu nyingi mno kuzizuia zisibadilishwe. Ruhusu folda ndogo zaidi, au ondoa viungo."
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "Amri hazitengwi, kwa sababu kuzitenga kumezimwa. Kila amri huuliza kabla ya kuendeshwa, kwa kanuni zako."
+
 #: src/widgets/mcp_servers.py
 msgid "Connected"
 msgstr "Imeunganishwa"
@@ -8087,6 +8458,38 @@ msgid "Show Log"
 msgstr "Onyesha Kumbukumbu"
 
 #: src/widgets/mcp_servers.py
+msgid "Outside the sandbox the server can read and change every file you can, Tureen’s data among them."
+msgstr "Nje ya sandbox seva inaweza kusoma na kubadilisha kila faili unaloweza wewe, ikiwemo data ya Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox?"
+msgstr "Endesha Bila Sandbox?"
+
+#: src/widgets/mcp_servers.py
+msgid "Suggested for the server’s command."
+msgstr "Imependekezwa kwa amri ya seva."
+
+#: src/widgets/mcp_servers.py
+msgid "Folders in the Sandbox"
+msgstr "Folda Ndani ya Sandbox"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox"
+msgstr "Endesha Bila Sandbox"
+
+#: src/widgets/mcp_servers.py
+msgid "Run in a Sandbox"
+msgstr "Endesha Ndani ya Sandbox"
+
+#: src/widgets/mcp_servers.py
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
+msgstr "Folda yako ya nyumbani na data ya Tureen zimefichwa kutoka kwa seva, na inaweza kubadilisha folda yake ya kazi tu na folda zilizo hapa chini ambazo si za kusoma tu. Mtandao, na huduma za kompyuta hii, bado vinaweza kufikiwa."
+
+#: src/widgets/mcp_servers.py
+msgid "Read and Write"
+msgstr "Kusoma na Kuandika"
+
+#: src/widgets/mcp_servers.py
 #, python-brace-format
 msgid "Use {0}"
 msgstr "Tumia {0}"
@@ -8124,7 +8527,7 @@ msgstr "Amri"
 msgid "Arguments, separated by spaces"
 msgstr "Hoja, zilizotenganishwa kwa nafasi"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/widgets/agent_view.py
 msgid "Working Folder"
 msgstr "Folda ya Kazi"
 
@@ -8681,6 +9084,14 @@ msgstr "{field}: mapishi mengine yanaitwa {name}."
 msgid "This server was removed."
 msgstr "Seva hii imeondolewa."
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr "Folda hii haijatolewa tena."
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "Hakuna badiliko kama hilo."
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "Huduma ya chinichini ya Tureen pekee ndiyo huanzisha seva za MCP; seva hii haikuanzishwa."
@@ -8703,6 +9114,11 @@ msgstr "Seva ilijaribiwa kama programu nyingine; ijaribu tena ili kukubali zana 
 msgid "No secret is kept for {name}; enter its value."
 msgstr "Hakuna siri iliyohifadhiwa kwa {name}; weka thamani yake."
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "Thamani ya siri ya {name} ina urefu wa angalau baiti {count}, katika mstari mmoja."
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8715,6 +9131,14 @@ msgstr "Imeshindikana kuhifadhi thamani za siri za seva kwenye hifadhi ya funguo
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "Imeshindikana kuondoa thamani za siri za seva kwenye hifadhi ya funguo. Fungua hifadhi ya funguo na ujaribu tena."
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Haikuwezekana kuhifadhi thamani za siri za folda kwenye hifadhi ya funguo. Fungua hifadhi ya funguo na ujaribu tena."
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Haikuwezekana kuondoa thamani za siri za folda kwenye hifadhi ya funguo. Fungua hifadhi ya funguo na ujaribu tena."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8773,6 +9197,38 @@ msgstr "Kila hoja ni maandishi."
 msgid "The working folder is a full path, beginning with /."
 msgstr "Folda ya kazi ni njia kamili, inayoanza na /."
 
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr "Folda ni njia kamili, inayoanza na /."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr "Hakuna folda kwenye {path}."
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr "Mfumo mzima wa faili hauwezi kutolewa; chagua folda iliyo ndani yake."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr "{path} ina data au mipangilio ya Tureen yenyewe, ambayo wakala hawezi kuifikia."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr "{path} ina folda yako yote ya nyumbani, kwa hivyo wakala angeweza kufikia kila faili lako. Thibitisha ili uitoe hata hivyo."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr "{path} tayari imetolewa."
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
+msgstr "Kiwango cha imani ni read_only, ask au trusted."
+
 #: src/mcp_servers.py
 msgid "The trust level is one of ask, ask_writes and never_ask."
 msgstr "Kiwango cha imani ni ask, ask_writes au never_ask."
@@ -8780,6 +9236,15 @@ msgstr "Kiwango cha imani ni ask, ask_writes au never_ask."
 #: src/mcp_servers.py
 msgid "A time limit is a number of seconds above 0."
 msgstr "Kikomo cha muda ni idadi ya sekunde zaidi ya 0."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s sandbox has at most {count} further folders."
+msgstr "Sandbox ya seva ina folda za ziada zisizozidi {count}."
+
+#: src/mcp_servers.py
+msgid "Only a server started over stdio can run in a sandbox."
+msgstr "Ni seva inayoanzishwa kupitia stdio pekee inayoweza kuendeshwa ndani ya sandbox."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8794,6 +9259,11 @@ msgstr "Seva nyingine tayari ina jina hili."
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "{name} hubadilisha programu ambayo seva huendesha, kwa hivyo seva haiwezi kupewa."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "{name} hubadilisha programu ambayo amri inaendesha, kwa hivyo folda haiwezi kuitoa."
 
 #: src/mcp/client.py
 #, python-brace-format
@@ -8934,6 +9404,15 @@ msgstr "Orodha ya zana za seva {name} ina kurasa zaidi ya {count}; haikuchukuliw
 #, python-brace-format
 msgid "The request {method} to the server {name} was cancelled."
 msgstr "Ombi {method} kwa seva {name} lilighairiwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} is set to run in a sandbox, so it was not started. {reason}"
+msgstr "Seva {name} imewekwa iendeshwe ndani ya sandbox, kwa hiyo haikuanzishwa. {reason}"
+
+#: src/mcp/client.py
+msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
+msgstr "Ilianzishwa ndani ya sandbox, inayoficha folda yako ya nyumbani na data ya Tureen kutoka kwake: kumbukumbu yake inaweza kusema ni nini haikuweza kufikia. Ongeza folda hiyo kwenye sandbox ya seva, au iendeshe bila sandbox."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -9635,3 +10114,1333 @@ msgstr "Matokeo yake hayakukaguliwa: uendeshaji haukuisha kwa jibu la mwisho."
 #, python-brace-format
 msgid "Step {0}"
 msgstr "Hatua {0}"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} cannot be looked through for repositories: {path} cannot be listed."
+msgstr "Haiwezekani kutafuta hazina katika {folder}: {path} haiwezi kuorodheshwa."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} is too large to look through for repositories. Grant a smaller folder."
+msgstr "{folder} ni kubwa mno kutafuta hazina ndani yake. Ruhusu folda ndogo zaidi."
+
+#: src/tools/git.py
+msgid "Git"
+msgstr "Git"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox."
+msgstr "Ingeendesha git {0} katika {1}, kwenye kompyuta hii na si ndani ya sandbox."
+
+#: src/tools/git.py
+msgid "The files whose changes it would discard could not be listed."
+msgstr "Faili ambazo mabadiliko yake yangetupwa hazikuweza kuorodheshwa."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would discard the uncommitted changes to these files: {0}."
+msgstr "Ingetupa mabadiliko ambayo hayajahifadhiwa katika faili hizi: {0}."
+
+#: src/tools/git.py
+msgid "None of these paths has changes to discard."
+msgstr "Hakuna njia kati ya hizi yenye mabadiliko ya kutupa."
+
+#: src/tools/git.py
+msgid "It discards uncommitted changes, which Tureen cannot put back, so it is asked about every time."
+msgstr "Inatupa mabadiliko ambayo hayajahifadhiwa, ambayo Tureen haiwezi kuyarudisha, kwa hivyo inaulizwa kila mara."
+
+#: src/tools/git.py
+msgid "The files it would stage could not be listed."
+msgstr "Faili ambazo ingeziandaa hazikuweza kuorodheshwa."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would stage: {0}."
+msgstr "Ingeandaa: {0}."
+
+#: src/tools/git.py
+msgid "There is nothing to stage in these paths."
+msgstr "Hakuna cha kuandaa katika njia hizi."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "{0} and {1} more"
+msgstr "{0} na {1} zaidi"
+
+#: src/activity_window.py src/widgets/agent_view.py
+msgid "Revert All…"
+msgstr "Rejesha yote…"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
+msgstr "Hazina katika {0} ina mabadiliko ambayo hayajahifadhiwa. Git haiwezi kuyatofautisha na mabadiliko ya uendeshaji huu, na Rejesha hurejesha tu kile ambacho zana za faili za Tureen zilibadilisha, si kile ambacho amri au git zilibadilisha."
+
+#: src/widgets/json_view.py src/widgets/tool_view.py
+msgid "Diff"
+msgstr "Tofauti"
+
+#: src/widgets/timeline.py src/widgets/tool_view.py
+msgid "Output"
+msgstr "Matokeo"
+
+#: src/widgets/timeline.py
+msgid "Output so far"
+msgstr "Matokeo hadi sasa"
+
+#: src/widgets/timeline.py
+msgid "Uncommitted Changes"
+msgstr "Mabadiliko ambayo hayajahifadhiwa"
+
+#: src/widgets/tool_view.py
+msgid "Loading…"
+msgstr "Inapakia…"
+
+#: src/widgets/tool_view.py
+msgid "It could not be read."
+msgstr "Haikuweza kusomwa."
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Diff"
+msgstr "Fungua tofauti zote"
+
+#: src/widgets/tool_view.py
+msgid "Stopped at its time limit."
+msgstr "Ilisimamishwa kwenye kikomo chake cha muda."
+
+#: src/widgets/tool_view.py
+msgid "Stopped before it finished: the call was cancelled."
+msgstr "Ilisimamishwa kabla ya kumaliza: mwito ulighairiwa."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Exit code {0}"
+msgstr "Msimbo wa kutoka {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Ended by signal {0}"
+msgstr "Ilikomeshwa na ishara {0}"
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, not contained."
+msgstr "Iliendeshwa kwenye kompyuta hii, bila kuzuiliwa."
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with the network on."
+msgstr "Iliendeshwa katika sandbox yenye mtandao umewashwa."
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with no network."
+msgstr "Iliendeshwa katika sandbox isiyo na mtandao."
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, outside the sandbox."
+msgstr "Iliendeshwa kwenye kompyuta hii, nje ya sandbox."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "It took {0} second."
+msgid_plural "It took {0} seconds."
+msgstr[0] "Ilichukua sekunde {0}."
+msgstr[1] "Ilichukua sekunde {0}."
+
+#: src/widgets/tool_view.py
+msgid "It took less than a second."
+msgstr "Ilichukua chini ya sekunde moja."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} process it started was still running as it ended, and may stay until it ends by itself."
+msgid_plural "{0} processes it started were still running as it ended, and may stay until they end by themselves."
+msgstr[0] "Mchakato {0} iliouanzisha ulikuwa bado unaendelea ilipomalizika, na unaweza kubaki hadi umalizike wenyewe."
+msgstr[1] "Michakato {0} iliyoianzisha ilikuwa bado inaendelea ilipomalizika, na inaweza kubaki hadi imalizike yenyewe."
+
+#: src/widgets/tool_view.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Operation: git {0}"
+msgstr "Operesheni: git {0}"
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Output"
+msgstr "Fungua matokeo yote"
+
+#: src/widgets/agent_view.py
+msgid "Revert…"
+msgstr "Rejesha…"
+
+#: src/widgets/agent_view.py
+msgid "Reverted"
+msgstr "Imerejeshwa"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0}: {1} …"
+msgstr "{0}: {1} …"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for every command that starts with {0}."
+msgstr "Huandika kanuni kwa kila amri inayoanza na {0}."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Folder: {0}"
+msgstr "Folda: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Time limit: {0} second"
+msgid_plural "Time limit: {0} seconds"
+msgstr[0] "Kikomo cha muda: sekunde {0}"
+msgstr[1] "Kikomo cha muda: sekunde {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{added}, {removed}"
+msgstr "{added}, {removed}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line added"
+msgid_plural "{0} lines added"
+msgstr[0] "Mstari {0} umeongezwa"
+msgstr[1] "Mistari {0} imeongezwa"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line removed"
+msgid_plural "{0} lines removed"
+msgstr[0] "Mstari {0} umeondolewa"
+msgstr[1] "Mistari {0} imeondolewa"
+
+#: src/widgets/approval_card.py
+msgid "It is outside the folders this run may use."
+msgstr "Iko nje ya folda ambazo uendeshaji huu unaweza kutumia."
+
+#: src/widgets/approval_card.py
+msgid "It is in a protected place: a .git folder or one of Tureen’s own folders."
+msgstr "Iko mahali palipolindwa: folda ya .git au mojawapo ya folda za Tureen yenyewe."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The edit would fail: {0}"
+msgstr "Uhariri ungeshindwa: {0}"
+
+#: src/widgets/approval_card.py
+msgid "A new file."
+msgstr "Faili jipya."
+
+#: src/widgets/approval_card.py
+msgid "What the file holds now is not text: it would be replaced whole."
+msgstr "Kilichomo kwenye faili sasa si maandishi: lingebadilishwa lote."
+
+#: src/widgets/approval_card.py
+msgid "No line of it is shown: its name matches a pattern of files that hold secrets."
+msgstr "Hakuna mstari wake unaoonyeshwa: jina lake linalingana na mtindo wa faili zinazohifadhi siri."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} more line is not shown."
+msgid_plural "{0} more lines are not shown."
+msgstr[0] "Mstari {0} zaidi hauonyeshwi."
+msgstr[1] "Mistari {0} zaidi haionyeshwi."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Paths: {0}"
+msgstr "Njia: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "New branch: {0}"
+msgstr "Tawi jipya: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Branch: {0}"
+msgstr "Tawi: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Stash: {0}"
+msgstr "Stash: {0}"
+
+#: src/widgets/approval_card.py
+msgid "Only what is staged changes: the files themselves are left as they are."
+msgstr "Kinachobadilika ni kilichoandaliwa tu: faili zenyewe zinabaki kama zilivyo."
+
+#: src/widgets/approval_card.py
+msgid "Message"
+msgstr "Ujumbe"
+
+#: src/widgets/reverting.py
+msgid "Reverted: the file is as it was before this change."
+msgstr "Imerejeshwa: faili liko kama lilivyokuwa kabla ya badiliko hili."
+
+#: src/widgets/reverting.py
+msgid "Not reverted again: it was reverted already."
+msgstr "Haijarejeshwa tena: lilikuwa limerejeshwa tayari."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: what the file held before was not kept."
+msgstr "Haijarejeshwa: kilichokuwa kwenye faili awali hakikuhifadhiwa."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file is in a protected place."
+msgstr "Haijarejeshwa: faili liko mahali palipolindwa."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: its path now goes through a link."
+msgstr "Haijarejeshwa: njia yake sasa inapita kupitia kiungo."
+
+#: src/widgets/reverting.py
+msgid "Not removed: the run made this file, and it has changed since, so it was kept."
+msgstr "Halijaondolewa: uendeshaji uliunda faili hili, na limebadilika tangu hapo, kwa hiyo limebakizwa."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file could not be written."
+msgstr "Haijarejeshwa: faili halikuweza kuandikwa."
+
+#: src/widgets/reverting.py
+msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
+msgstr "Rejesha haiwezi kurejesha kile ambacho amri zilibadilisha, ambacho hakifuatiliwi, wala kile ambacho git ilibadilisha; folda ambazo zana za faili ziliunda zinabaki."
+
+#: src/widgets/reverting.py
+msgid "This change was reverted."
+msgstr "Badiliko hili limerejeshwa."
+
+#: src/widgets/reverting.py
+msgid "This change cannot be reverted."
+msgstr "Badiliko hili haliwezi kurejeshwa."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this change."
+msgstr "{0} inarejeshwa kama ilivyokuwa kabla ya badiliko hili."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} later change of this file in the run is put back with it."
+msgid_plural "{0} later changes of this file in the run are put back with it."
+msgstr[0] "Badiliko {0} la baadaye la faili hili katika uendeshaji linarejeshwa pamoja nalo."
+msgstr[1] "Mabadiliko {0} ya baadaye ya faili hili katika uendeshaji yanarejeshwa pamoja nalo."
+
+#: src/widgets/reverting.py
+msgid "Revert This Change?"
+msgstr "Rejesha badiliko hili?"
+
+#: src/widgets/reverting.py
+msgid "Revert"
+msgstr "Rejesha"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} file is affected."
+msgid_plural "{0} files are affected."
+msgstr[0] "Faili {0} linaathiriwa."
+msgstr[1] "Faili {0} zinaathiriwa."
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Run?"
+msgstr "Rejesha mabadiliko yote ya uendeshaji huu?"
+
+#: src/widgets/reverting.py
+msgid "Revert All"
+msgstr "Rejesha yote"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "Not reverted: {0}"
+msgstr "Haijarejeshwa: {0}"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file changed after the run changed it."
+msgstr "Haijarejeshwa: faili lilibadilika baada ya uendeshaji kulibadilisha."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "This file changed after the run changed it: {0}. Revert Anyway puts it back and loses what changed since."
+msgid_plural "These files changed after the run changed them: {0}. Revert Anyway puts them back and loses what changed since."
+msgstr[0] "Faili hili lilibadilika baada ya uendeshaji kulibadilisha: {0}. Rejesha hata hivyo hulirejesha na kupoteza kilichobadilika tangu hapo."
+msgstr[1] "Faili hizi zilibadilika baada ya uendeshaji kuzibadilisha: {0}. Rejesha hata hivyo huzirejesha na kupoteza kilichobadilika tangu hapo."
+
+#: src/widgets/reverting.py
+msgid "Files Changed Since"
+msgstr "Faili zilizobadilika tangu hapo"
+
+#: src/widgets/reverting.py
+msgid "Revert Anyway"
+msgstr "Rejesha hata hivyo"
+
+#: src/widgets/approval_card.py
+msgid "Text to Replace"
+msgstr "Maandishi ya kubadilishwa"
+
+#: src/widgets/approval_card.py
+msgid "Replacement"
+msgstr "Mbadala"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The new content is {0} byte."
+msgid_plural "The new content is {0} bytes."
+msgstr[0] "Maudhui mapya ni baiti {0}."
+msgstr[1] "Maudhui mapya ni baiti {0}."
+
+#: src/widgets/approval_card.py
+msgid "New Content"
+msgstr "Maudhui mapya"
+
+#: src/widgets/approval_card.py
+msgid "Nor is what the call asks shown: its old text quotes the file, and its new text would be written to it."
+msgstr "Wala kile ambacho mwito unaomba hakionyeshwi: maandishi yake ya zamani yananukuu faili, na maandishi yake mapya yangeandikwa ndani yake."
+
+#: src/widgets/approval_card.py
+msgid "The file is too large to show the change line by line: what the call asks is shown instead."
+msgstr "Faili ni kubwa mno kuonyesha badiliko mstari kwa mstari: kile ambacho mwito unaomba kinaonyeshwa badala yake."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line"
+msgid_plural "{0} lines"
+msgstr[0] "Mstari {0}"
+msgstr[1] "Mistari {0}"
+
+#: src/widgets/approval_card.py
+msgid "A rule would cover every command that starts with:"
+msgstr "Kanuni ingeshughulikia kila amri inayoanza na:"
+
+#: src/widgets/reverting.py
+msgid "It is taking long; the list will show what was put back."
+msgstr "Inachukua muda mrefu; orodha itaonyesha kilichorejeshwa."
+
+#: src/widgets/reverting.py
+msgid "A change can be reverted once no run of this session is working or waiting for an answer."
+msgstr "Badiliko linaweza kurejeshwa mara tu hakuna uendeshaji wa kipindi hiki unaofanya kazi au kusubiri jibu."
+
+#: src/widgets/reverting.py
+msgid "A revert is under way."
+msgstr "Urejeshaji unaendelea."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”, started {1}."
+msgstr "Uendeshaji “{0}”, ulioanza {1}."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”."
+msgstr "Uendeshaji “{0}”."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run started {0}."
+msgstr "Uendeshaji ulioanza {0}."
+
+#: src/widgets/reverting.py
+msgid "The newest run of this session."
+msgstr "Uendeshaji mpya zaidi wa kipindi hiki."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change it made is put back."
+msgid_plural "{0} changes it made are put back, the last first."
+msgstr[0] "Badiliko {0} lililofanywa nalo linarejeshwa."
+msgstr[1] "Mabadiliko {0} yaliyofanywa nalo yanarejeshwa, la mwisho kwanza."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change cannot be put back: what its file held before was not kept, the file is in a protected place or behind a link, or the run made the file and it has changed since."
+msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
+msgstr[0] "Badiliko {0} haliwezi kurejeshwa: kile faili yake ilichokuwa nacho awali hakikuhifadhiwa, faili iko mahali palipolindwa au nyuma ya kiungo, au uendeshaji uliunda faili na imebadilika tangu hapo."
+msgstr[1] "Mabadiliko {0} hayawezi kurejeshwa: kile faili zake zilichokuwa nacho awali hakikuhifadhiwa, faili ziko mahali palipolindwa au nyuma ya kiungo, au uendeshaji uliziunda na zimebadilika tangu hapo."
+
+#: src/widgets/agent_folders.py
+msgid "Read Only"
+msgstr "Kusoma Tu"
+
+#: src/widgets/agent_folders.py
+msgid "Ask Before Writing"
+msgstr "Uliza Kabla ya Kuandika"
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking"
+msgstr "Andika Bila Kuuliza"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may read files here but never change them."
+msgstr "Wakala anaweza kusoma faili hapa lakini kamwe asizibadilishe."
+
+#: src/widgets/agent_folders.py
+msgid "The agent changes files here without asking."
+msgstr "Wakala hubadilisha faili hapa bila kuuliza."
+
+#: src/widgets/agent_folders.py
+msgid "The agent asks once in each run before it first changes files here."
+msgstr "Wakala huuliza mara moja katika kila uendeshaji kabla ya kubadilisha faili hapa kwa mara ya kwanza."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, each command in this folder asks before it runs, and a command allowed can download and send out whatever it can read."
+msgstr "Mtandao ukiwa umewashwa, kila amri katika folda hii huuliza kabla ya kuendeshwa, na amri iliyoruhusiwa inaweza kupakua na kutuma nje chochote inachoweza kusoma."
+
+#: src/widgets/agent_folders.py
+msgid "Contained"
+msgstr "Imetengwa"
+
+#: src/widgets/agent_folders.py
+msgid "Ask by Rule"
+msgstr "Uliza kwa Kanuni"
+
+#: src/widgets/agent_folders.py
+msgid "No Shell"
+msgstr "Hakuna Shell"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known Yet"
+msgstr "Bado Haijulikani"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen has not yet found out whether it can contain commands here."
+msgstr "Tureen bado haijagundua kama inaweza kutenga amri hapa."
+
+#: src/widgets/agent_folders.py
+msgid "Commands run in a sandbox: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on."
+msgstr "Amri huendeshwa katika sanduku la mchanga: zinaweza kubadilisha folda za uendeshaji pekee, hazioni folda yako ya nyumbani wala data ya Tureen yenyewe, na mtandao umezimwa isipokuwa folda iuwashe."
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder"
+msgstr "Chagua Folda"
+
+#: src/widgets/agent_folders.py
+msgid "Grant This Folder?"
+msgstr "Ruhusu Folda Hii?"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Folder"
+msgstr "Ruhusu Folda"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Your Whole Home Folder?"
+msgstr "Ruhusu Folda Yako Yote ya Nyumbani?"
+
+#: src/widgets/agent_folders.py
+msgid "Grant All the Same"
+msgstr "Ruhusu Hata Hivyo"
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder…"
+msgstr "Chagua Folda…"
+
+#: src/widgets/agent_folders.py
+msgid "Further Folders"
+msgstr "Folda Zaidi"
+
+#: src/widgets/agent_folders.py
+msgid "Add Folder…"
+msgstr "Ongeza Folda…"
+
+#: src/widgets/agent_folders.py
+msgid "No other folder is granted."
+msgstr "Hakuna folda nyingine iliyoruhusiwa."
+
+#: src/widgets/agent_folders.py
+msgid "{path} (not granted)"
+msgstr "{path} (haijaruhusiwa)"
+
+#: src/widgets/agent_folders.py
+msgid "{path} ({trust})"
+msgstr "{path} ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Not granted"
+msgstr "Haijaruhusiwa"
+
+#: src/widgets/agent_folders.py src/settings_descriptors.py
+msgid "Granted Folders"
+msgstr "Folda Zilizoruhusiwa"
+
+#: src/widgets/agent_folders.py
+msgid "Network on"
+msgstr "Mtandao umewashwa"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool waits for this folder to be looked at again."
+msgstr "Zana ya git inasubiri folda hii iangaliwe tena."
+
+#: src/widgets/agent_folders.py
+msgid "Folder"
+msgstr "Folda"
+
+#: src/widgets/agent_folders.py
+msgid "Holds Tureen’s Own Folders"
+msgstr "Ina Folda za Tureen Yenyewe"
+
+#: src/widgets/agent_folders.py
+msgid "Trust Level"
+msgstr "Kiwango cha Uaminifu"
+
+#: src/widgets/agent_folders.py
+msgid "Network"
+msgstr "Mtandao"
+
+#: src/widgets/agent_folders.py
+msgid "Given to each command run in this folder, beside Tureen’s short fixed list. A secret value is kept in the keyring and never shown again; enter a new one to replace it."
+msgstr "Hupewa kila amri inayoendeshwa katika folda hii, pamoja na orodha fupi isiyobadilika ya Tureen. Thamani ya siri huhifadhiwa kwenye keyring na haionyeshwi tena kamwe; weka mpya ili kuibadilisha."
+
+#: src/widgets/agent_folders.py
+msgid "No variables"
+msgstr "Hakuna vigezo"
+
+#: src/widgets/agent_folders.py
+msgid "Add or Change a Variable"
+msgstr "Ongeza au Badilisha Kigezo"
+
+#: src/widgets/agent_folders.py
+msgid "Secret Value"
+msgstr "Thamani ya Siri"
+
+#: src/widgets/agent_folders.py
+msgid "Kept in the keyring, and hidden once saved."
+msgstr "Imehifadhiwa kwenye keyring, na hufichwa ikishahifadhiwa."
+
+#: src/widgets/agent_folders.py
+msgid "Save Variable"
+msgstr "Hifadhi Kigezo"
+
+#: src/widgets/agent_folders.py
+msgid "Bound Back for Tools"
+msgstr "Zilizounganishwa kwa Zana"
+
+#: src/widgets/agent_folders.py
+msgid "Folders in your home folder that the sandbox shows, read-only, so that a project’s tools work there. Tureen suggests them from the project’s files; nothing is bound back until you confirm it. They are used only while the home folder is hidden from commands."
+msgstr "Folda ndani ya folda yako ya nyumbani ambazo sanduku la mchanga huonyesha, kwa kusoma tu, ili zana za mradi zifanye kazi humo. Tureen huzipendekeza kutoka kwa faili za mradi; hakuna kinachounganishwa hadi uthibitishe. Hutumika tu wakati folda ya nyumbani imefichwa kutoka kwa amri."
+
+#: src/widgets/agent_folders.py
+msgid "Nothing is bound back, and nothing is suggested."
+msgstr "Hakuna kilichounganishwa, na hakuna kinachopendekezwa."
+
+#: src/widgets/agent_folders.py
+msgid "Repositories"
+msgstr "Hazina"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool works only in the repositories recorded here, as the folder held them when it was granted or last looked at."
+msgstr "Zana ya git hufanya kazi tu katika hazina zilizorekodiwa hapa, kama folda ilivyokuwa nazo ilipoaruhusiwa au ilipoangaliwa mara ya mwisho."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again"
+msgstr "Angalia Tena"
+
+#: src/widgets/agent_folders.py
+msgid "Remove Folder"
+msgstr "Ondoa Folda"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it. Its files stay as they are."
+msgstr "Wakala hawezi tena kufanya kazi ndani yake. Faili zake hubaki kama zilivyo."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
+msgstr "Data na mipangilio ya Tureen yenyewe ndani yake hubaki imefichwa kwa wakala. Maadamu folda si ya kusoma tu, hakuna amri inayoendeshwa ndani yake."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent."
+msgstr "Data na mipangilio ya Tureen yenyewe ndani yake hubaki imefichwa kwa wakala."
+
+#: src/widgets/agent_folders.py
+msgid "Off: commands in this folder cannot reach the network."
+msgstr "Umezimwa: amri katika folda hii haziwezi kufikia mtandao."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files"
+msgstr "Ruhusu Amri Kusoma Faili za Siri"
+
+#: src/widgets/agent_folders.py
+msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
+msgstr "Imewashwa: amri katika folda hii zinaweza kusoma faili zinazoweza kuhifadhi siri, kama vile faili za .env na faili za funguo."
+
+#: src/widgets/agent_folders.py
+msgid "Off: files that may hold secrets, such as .env and key files, are hidden from commands in this folder. The file tools ask before reading them."
+msgstr "Imezimwa: faili zinazoweza kuhifadhi siri, kama vile faili za .env na faili za funguo, zimefichwa kwa amri katika folda hii. Zana za faili huuliza kabla ya kuzisoma."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files?"
+msgstr "Ruhusu Amri Kusoma Faili za Siri?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in this folder will then read files that may hold secrets, such as .env and key files, and what they print goes to the model."
+msgstr "Amri katika folda hii zitasoma faili zinazoweza kuhifadhi siri, kama vile faili za .env na faili za funguo, na zinachochapisha kitaenda kwa modeli."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, they can also send them out."
+msgstr "Mtandao ukiwa umewashwa, zinaweza pia kuzituma nje."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read"
+msgstr "Ruhusu Kusoma"
+
+#: src/widgets/agent_folders.py
+msgid "Secret: kept in the keyring"
+msgstr "Siri: imehifadhiwa kwenye keyring"
+
+#: src/widgets/agent_folders.py
+msgid "Change"
+msgstr "Badilisha"
+
+#: src/widgets/agent_folders.py
+msgid "Change {name}"
+msgstr "Badilisha {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Remove {name}"
+msgstr "Ondoa {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Bound back, read-only"
+msgstr "Imeunganishwa, kusoma tu"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Binding Back"
+msgstr "Acha Kuunganisha"
+
+#: src/widgets/agent_folders.py
+msgid "Bind Back"
+msgstr "Unganisha"
+
+#: src/widgets/agent_folders.py
+msgid "None recorded: the git tool works here once the folder is looked at again."
+msgstr "Hakuna iliyorekodiwa: zana ya git hufanya kazi hapa mara folda ikiangaliwa tena."
+
+#: src/widgets/agent_folders.py
+msgid "The folder held no repository when it was last looked at."
+msgstr "Folda haikuwa na hazina ilipoangaliwa mara ya mwisho."
+
+#: src/widgets/agent_folders.py
+msgid "Found after a command"
+msgstr "Imepatikana baada ya amri"
+
+#: src/widgets/agent_folders.py
+msgid "Turn the Network On?"
+msgstr "Washa Mtandao?"
+
+#: src/widgets/agent_folders.py
+msgid "Turn On"
+msgstr "Washa"
+
+#: src/widgets/agent_folders.py
+msgid "Give the variable a name."
+msgstr "Kipe kigezo jina."
+
+#: src/widgets/agent_folders.py
+msgid "Enter the secret value of {name}."
+msgstr "Weka thamani ya siri ya {name}."
+
+#: src/widgets/agent_folders.py
+msgid "Remove {path}?"
+msgstr "Ondoa {path}?"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it, and its variables are removed with it. Its files stay as they are."
+msgstr "Wakala hawezi tena kufanya kazi ndani yake, na vigezo vyake vinaondolewa pamoja nayo. Faili zake hubaki kama zilivyo."
+
+#: src/settings_descriptors.py
+msgid "Folders"
+msgstr "Folda"
+
+#: src/settings_descriptors.py
+msgid "Choose one to change its trust level, its network, its variables and what is bound back for its tools."
+msgstr "Chagua moja ili kubadilisha kiwango chake cha uaminifu, mtandao wake, vigezo vyake na kilichounganishwa kwa zana zake."
+
+#: src/settings_descriptors.py
+msgid "Files"
+msgstr "Faili"
+
+#: src/agent_folders.py
+msgid "{path} now leads to {found}, not to the folder you were shown, so nothing was granted. Choose the folder again."
+msgstr "{path} sasa inaelekea {found}, si kwenye folda uliyoonyeshwa, kwa hiyo hakuna kilichoruhusiwa. Chagua folda tena."
+
+#: src/preferences.py
+msgid "No command rule: each command asks as the mode above says"
+msgstr "Hakuna kanuni ya amri: kila amri huuliza kama hali iliyo juu inavyosema"
+
+#: src/preferences.py
+msgid "Allow: runs without asking"
+msgstr "Ruhusu: huendeshwa bila kuuliza"
+
+#: src/preferences.py
+msgid "Never: refused without asking"
+msgstr "Kamwe: hukataliwa bila kuuliza"
+
+#: src/settings_descriptors.py
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "Wakala hufanya kazi katika folda unazomruhusu. Ndani yake zana zake za faili huorodhesha, kutafuta na kusoma faili bila kuuliza, na kubadilisha faili kama kiwango cha uaminifu cha kila folda kinavyosema; chochote nje yake huuliza kila mara. Hazifikii kamwe data na mipangilio ya Tureen yenyewe, na hazibadilishi kamwe .git ya hazina, ambayo zana ya git pekee huibadilisha. Kama amri zake zinaendeshwa, na zinachoweza kufikia, hutegemea kompyuta hii na mipangilio yako, kama Mapendeleo yanavyosema chini ya Folda, mwanzoni mwa Amri."
+
+#: src/settings_descriptors.py
+msgid "Command Rules"
+msgstr "Kanuni za Amri"
+
+#: src/settings_descriptors.py
+msgid "Commands that begin with these words run without asking where they would ask (Allow), or are refused without asking (Never), kept with Always Allow or Never Allow on a command’s card. Remove one to be asked again."
+msgstr "Amri zinazoanza kwa maneno haya huendeshwa bila kuuliza mahali ambapo zingeuliza (Ruhusu), au hukataliwa bila kuuliza (Kamwe), zilizohifadhiwa kwa Ruhusu kila wakati au Usiruhusu kamwe kwenye kadi ya amri. Ondoa moja ili uulizwe tena."
+
+#: src/settings_registry.py
+msgid "Patterns of file names that the agent asks about before reading and whose content it never searches, such as *.secret or private/*. They are added to Tureen’s own list, so clearing the field removes only yours. Separate them with commas; a pattern cannot hold a comma."
+msgstr "Mifumo ya majina ya faili ambayo wakala huuliza kabla ya kusoma na ambayo maudhui yake hayatafuti kamwe, kama *.secret au private/*. Huongezwa kwenye orodha ya Tureen yenyewe, kwa hiyo kufuta sehemu hii huondoa yako tu. Zitenganishe kwa koma; mfumo hauwezi kuwa na koma."
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command. Where it is below the time for a command, the lower of the two holds."
+msgstr "Muda mrefu zaidi ambao wakala anaweza kuomba kwa amri moja. Ukiwa chini ya muda wa amri, ule mdogo kati ya hiyo miwili ndio hutumika."
+
+#: src/tools/contain.py
+msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
+msgstr "Amri huendeshwa katika sanduku la mchanga: zinaweza kubadilisha folda za uendeshaji pekee na kusoma sehemu iliyobaki ya folda yako ya nyumbani, pamoja na funguo na nenosiri zilizohifadhiwa humo, lakini si data ya Tureen yenyewe. Mtandao umezimwa isipokuwa folda iuwashe; humo, amri inaweza kutuma inachosoma."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{path} cannot be given to a server’s sandbox: it is, holds or lies inside {folder}, which the sandbox keeps from the server."
+msgstr "{path} haiwezi kupewa sandbox ya seva: ni {folder}, inaishikilia au iko ndani yake, ambayo sandbox huiweka mbali na seva."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
+msgstr "Amri ya seva {command} iko ndani ya {folder}, ambayo sandbox yake inaificha; ongeza {folder} kwenye sandbox yake, ya kusoma tu, ili kuiendesha humo."
+
+#: src/tools/contain.py
+msgid "Whether servers can run in a sandbox here is not known yet."
+msgstr "Bado haijulikani kama seva zinaweza kuendeshwa ndani ya sandbox hapa."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox because bubblewrap is not installed at /usr/bin/bwrap."
+msgstr "Seva haziwezi kuendeshwa ndani ya sandbox kwa sababu bubblewrap haijasakinishwa kwenye /usr/bin/bwrap."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox here, because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "Seva haziwezi kuendeshwa ndani ya sandbox hapa, kwa sababu sandbox haikuanza. Kumbukumbu ya Tureen ina ujumbe wa bubblewrap wenyewe."
+
+#: src/widgets/agent_view.py
+msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."
+msgstr "Folda ya kazi {path} haijaruhusiwa tena. Chagua nyingine, au iruhusu tena kwa Chagua Folda… au katika Mapendeleo, chini ya Folda."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
+msgstr "Kisha wakala anaweza kuorodhesha, kutafuta na kusoma kila faili ndani yake bila kuuliza, na kubadilisha faili humo baada ya kuuliza mara moja katika kila uendeshaji. Amri zake zinaweza kuendeshwa humo kama mwanzo wa Amri hapo juu unavyosema."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "Kisha wakala anaweza kuorodhesha, kutafuta na kusoma kila faili ndani yake bila kuuliza, na kubadilisha faili humo baada ya kuuliza mara moja katika kila uendeshaji. Amri zake zinaweza kuendeshwa humo kama Mapendeleo yanavyosema chini ya Folda, mwanzoni mwa Amri."
+
+#: src/widgets/agent_folders.py
+msgid "It lies inside {grant}, which is granted already. Granted on its own, it has a trust level of its own."
+msgstr "Iko ndani ya {grant}, ambayo tayari imeruhusiwa. Ikiruhusiwa peke yake, ina kiwango chake cha uaminifu."
+
+#: src/widgets/agent_folders.py
+msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "Amri haziendeshwi katika {path} maadamu si ya kusoma tu, kwa sababu ina folda za Tureen yenyewe."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing Commands?"
+msgstr "Acha Kutenga Amri?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands then run on this computer, not in a sandbox: each asks before it runs, by your rules, and a command allowed can reach whatever you can, the network included."
+msgstr "Kisha amri huendeshwa kwenye kompyuta hii, si katika sanduku la mchanga: kila moja huuliza kabla ya kuendeshwa, kwa kanuni zako, na amri iliyoruhusiwa inaweza kufikia chochote unachoweza kufikia, mtandao ukiwemo."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing"
+msgstr "Acha Kutenga"
+
+#: src/widgets/agent_folders.py
+msgid "Show Your Home Folder to Commands?"
+msgstr "Onyesha Folda Yako ya Nyumbani kwa Amri?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in the sandbox can then read your whole home folder but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "Kisha amri katika sanduku la mchanga zinaweza kusoma folda yako yote ya nyumbani isipokuwa folda za Tureen yenyewe, pamoja na funguo na nenosiri zilizohifadhiwa humo, na katika folda yenye mtandao umewashwa zinaweza kuzituma nje."
+
+#: src/widgets/agent_folders.py
+msgid "Show Home Folder"
+msgstr "Onyesha Folda ya Nyumbani"
+
+#: src/widgets/agent_folders.py
+msgid "{path} (in {grant}, {trust})"
+msgstr "{path} (ndani ya {grant}, {trust})"
+
+#: src/widgets/agent_folders.py
+msgid "In {grant}: {trust}"
+msgstr "Ndani ya {grant}: {trust}"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known"
+msgstr "Haijulikani"
+
+#: src/widgets/agent_folders.py
+msgid "Suggested for this folder’s tools. Bind Back shows {path}, read-only, to every command in this folder."
+msgstr "Imependekezwa kwa zana za folda hii. Unganisha huonyesha {path}, kwa kusoma tu, kwa kila amri katika folda hii."
+
+#: src/widgets/agent_folders.py
+msgid "{path} is no longer granted."
+msgstr "{path} haijaruhusiwa tena."
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking?"
+msgstr "Andika Bila Kuuliza?"
+
+#: src/widgets/agent_folders.py
+msgid "The agent will then change files in {path} without asking, in every run."
+msgstr "Kisha wakala atabadilisha faili katika {path} bila kuuliza, katika kila uendeshaji."
+
+#: src/widgets/agent_folders.py
+msgid "Looking again takes the repositories in this folder as they are now as the ones the git tool works in."
+msgstr "Kuangalia tena huchukua hazina za folda hii kama zilivyo sasa kuwa zile ambazo zana ya git hufanya kazi ndani yake."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again?"
+msgstr "Angalia Tena?"
+
+#: src/widgets/agent_folders.py
+msgid "A run working in this folder goes on; what it then does there is asked about every time."
+msgstr "Uendeshaji unaofanya kazi katika folda hii huendelea; anachofanya humo baadaye huulizwa kila mara."
+
+#: src/cli/folders.py
+msgid "--allow-folder needs --folder: the folder the run works in comes first."
+msgstr "--allow-folder inahitaji --folder: folda ambamo uendeshaji unafanya kazi huja kwanza."
+
+#: src/cli/folders.py
+msgid "A folder is a path that is not empty."
+msgstr "Folda ni njia isiyo tupu."
+
+#: src/cli/folders.py
+msgid "Grant it in Tureen’s window, under Folders in Preferences."
+msgstr "Iruhusu katika dirisha la Tureen, chini ya Folda katika Mapendeleo."
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder."
+msgstr "{path} si folda iliyoruhusiwa."
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder, and there is no terminal here to ask whether to grant it for this run."
+msgstr "{path} si folda iliyoruhusiwa, na hakuna terminal hapa ya kuuliza kama iruhusiwe kwa uendeshaji huu."
+
+#: src/cli/folders.py
+msgid "Or run the command on a terminal, where it is asked."
+msgstr "Au endesha amri kwenye terminal, ambapo inaulizwa."
+
+#: src/cli/folders.py
+msgid "Grant this folder for this run only?"
+msgstr "Ruhusu folda hii kwa uendeshaji huu pekee?"
+
+#: src/cli/folders.py
+msgid "It is not added to the granted folders: once the run has ended, it is granted no longer."
+msgstr "Haiongezwi kwenye folda zilizoruhusiwa: uendeshaji ukiisha, haitaruhusiwa tena."
+
+#: src/cli/folders.py
+msgid "Stopped before anything was sent."
+msgstr "Imesimamishwa kabla chochote hakijatumwa."
+
+#: src/cli/folders.py
+msgid "Nothing was granted, so the run was not started."
+msgstr "Hakuna kilichoruhusiwa, kwa hivyo uendeshaji haukuanzishwa."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Note: {0}"
+msgstr "Dokezo: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Step: {0}"
+msgstr "Hatua: {0}"
+
+#: src/cli/run.py
+msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Fanya kazi katika folda hii, kwa zana za faili na amri: uendeshaji ni wa Wakala Mpya. Folda isiyo ndani ya ruhusa yoyote inaulizwa kwenye terminal, kwa uendeshaji huu pekee"
+
+#: src/cli/run.py
+msgid "A further folder the run may use; may be given more than once. Needs --folder"
+msgstr "Folda nyingine ambayo uendeshaji unaweza kutumia; inaweza kutolewa zaidi ya mara moja. Inahitaji --folder"
+
+#: src/cli/tools.py
+msgid "The folder the call works in, one a grant holds: where a command runs, and what a relative path is taken against. A typed shell call needs it"
+msgstr "Folda ambamo wito unafanya kazi, iliyo ndani ya ruhusa: mahali amri inapoendeshwa, na kile njia ya jamaa inachukuliwa dhidi yake. Wito wa shell ulioandikwa unaihitaji"
+
+#: src/cli/tools.py
+msgid "A further granted folder the call may use; may be given more than once. Needs --folder"
+msgstr "Folda nyingine iliyoruhusiwa ambayo wito unaweza kutumia; inaweza kutolewa zaidi ya mara moja. Inahitaji --folder"
+
+#: src/cli/tools.py
+msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
+msgstr "Wito wa shell ulioandikwa unahitaji --folder: folda ambamo amri yake inaendeshwa, iliyo ndani ya ruhusa."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "It connects to {0}: what it sends leaves this computer."
+msgstr "Inaunganisha na {0}: inachotuma kinaondoka kwenye kompyuta hii."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Remote: {0}"
+msgstr "Rimoti: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "The remote has no such branch: all {0} commit of it would be pushed."
+msgid_plural "The remote has no such branch: all {0} commits of it would be pushed."
+msgstr[0] "Rimoti haina tawi kama hilo: commit yake {0} ingesukumwa."
+msgstr[1] "Rimoti haina tawi kama hilo: commit zake zote {0} zingesukumwa."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} commit would be pushed."
+msgid_plural "{0} commits would be pushed."
+msgstr[0] "Commit {0} ingesukumwa."
+msgstr[1] "Commit {0} zingesukumwa."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "What it would reach could not be worked out; the git tool checks again as it runs, and refuses it then."
+msgstr "Haikuwezekana kujua ingefikia nini; zana ya git hukagua tena inapoendeshwa, na kuikataa wakati huo."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox, and connect to {2} over the network."
+msgstr "Ingeendesha git {0} katika {1}, kwenye kompyuta hii na si ndani ya sandbox, na kuunganisha na {2} kupitia mtandao."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox; the remote is a folder on this computer."
+msgstr "Ingeendesha git {0} katika {1}, kwenye kompyuta hii na si ndani ya sandbox; rimoti ni folda kwenye kompyuta hii."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "A push publishes commits, so it is asked about every time: no rule, earlier answer or --yes covers it."
+msgstr "Push huchapisha commit, kwa hiyo huulizwa kila mara: hakuna kanuni, jibu la awali wala --yes linaloifunika."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}, changed since the last look:"
+msgstr "Remote za {0}, zilizobadilika tangu ukaguzi wa mwisho:"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0} could not be read at the last look."
+msgstr "Remote za {0} hazikuweza kusomwa katika ukaguzi wa mwisho."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}:"
+msgstr "Remote za {0}:"
+
+#: src/widgets/agent_folders.py
+msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
+msgstr "Pia huchukua remote zilizoorodheshwa hapa, jinsi zilivyo sasa, kuwa zile ambazo fetch, pull na push zinaweza kutumia."
+
+#: src/tools/portal.py
+msgid "Commands run in the Flatpak’s own sandbox, in the workspace and in folders you gave Tureen a filesystem permission for: they can change only those folders, they see neither the rest of your home folder nor Tureen’s own data, and the network is off unless the folder turns it on. In a folder chosen in the file dialog there is no shell. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "Amri huendeshwa ndani ya kisanduku cha Flatpak chenyewe, kwenye eneo la kazi na kwenye folda ulizoipa Tureen ruhusa ya mfumo wa faili: zinaweza kubadilisha folda hizo tu, hazioni sehemu nyingine ya folda yako ya nyumbani wala data ya Tureen yenyewe, na mtandao umezimwa isipokuwa folda iuwashe. Katika folda iliyochaguliwa kwenye kidirisha cha faili hakuna shell. Huko kuna zana za runtime ya Flatpak pekee: shell, zana za kawaida za maandishi na Python, lakini bila git na bila kikusanyaji."
+
+#: src/tools/portal.py
+msgid "With the network on, a command here can reach everything this computer can, services running on it, a model server among them, included: the Flatpak’s sandbox has the network whole or not at all."
+msgstr "Mtandao ukiwa umewashwa, amri hapa inaweza kufikia kila kitu ambacho kompyuta hii inaweza kufikia, zikiwemo huduma zinazoendeshwa juu yake, seva ya modeli ikiwa mojawapo: sandbox ya Flatpak ina mtandao wote au haina kabisa."
+
+#: src/tools/portal.py
+msgid "So the agent has no shell tool here; the file tools still work."
+msgstr "Kwa hiyo wakala hana zana ya shell hapa; zana za faili bado zinafanya kazi."
+
+#: src/tools/portal.py
+msgid "Commands cannot run: Tureen cannot reach the session bus, through which the Flatpak’s sandbox for commands is started."
+msgstr "Amri haziwezi kuendeshwa: Tureen haiwezi kufikia basi ya kipindi (session bus), ambayo kupitia kwayo sandbox ya Flatpak kwa amri huanzishwa."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the system’s Flatpak is too old for the sandbox Tureen starts commands in (its portal is version {version}). Update Flatpak to run commands."
+msgstr "Amri haziwezi kuendeshwa: Flatpak ya mfumo ni ya zamani mno kwa sandbox ambamo Tureen huanzisha amri (lango lake ni toleo {version}). Sasisha Flatpak ili kuendesha amri."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the folder for the check could not be given to the sandbox ({error})."
+msgstr "Amri haziwezi kuendeshwa: folda ya ukaguzi haikuweza kupewa sandbox ({error})."
+
+#: src/tools/portal.py
+msgid "Commands cannot run: the Flatpak portal (flatpak-portal) is not running on this system."
+msgstr "Amri haziwezi kuendeshwa: lango la Flatpak (flatpak-portal) haliendeshwi kwenye mfumo huu."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak portal refused to start the sandbox for commands ({said})."
+msgstr "Amri haziwezi kuendeshwa: lango la Flatpak lilikataa kuanzisha sandbox kwa amri ({said})."
+
+#: src/tools/portal.py
+msgid "Commands cannot run in this folder: the Flatpak’s sandbox can be given only folders Tureen sees through a real mount, not folders picked in the file chooser."
+msgstr "Amri haziwezi kuendeshwa katika folda hii: sandbox ya Flatpak inaweza kupewa tu folda ambazo Tureen inaziona kupitia uwekaji (mount) halisi, si folda zilizochaguliwa katika kichagua faili."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak’s sandbox for commands failed with “{line}”."
+msgstr "Amri haziwezi kuendeshwa: sandbox ya Flatpak kwa amri ilishindwa na “{line}”."
+
+#: src/tools/workspace.py
+msgid "The workspace cannot be exported into itself, nor into a folder that holds it."
+msgstr "Eneo la kazi haliwezi kuhamishwa ndani yake lenyewe, wala ndani ya folda inayolishikilia."
+
+#: src/engine/folders.py src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace could not be read ({error})."
+msgstr "Eneo la kazi halikuweza kusomwa ({error})."
+
+#: src/tools/workspace.py
+msgid "The workspace holds too many entries to export at once."
+msgstr "Eneo la kazi lina vipengee vingi mno kuhamishwa kwa mara moja."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace holds more files than the {most} exported at once: {count}."
+msgstr "Eneo la kazi lina faili nyingi kuliko {most} zinazohamishwa kwa mara moja: {count}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace’s files take {size} MB, more than the {most} MB exported at once."
+msgstr "Faili za eneo la kazi zinachukua {size} MB, zaidi ya {most} MB zinazohamishwa kwa mara moja."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: in the folder chosen, these are not what the workspace has there (a file where it has a folder, a link, or the reverse): {paths}."
+msgstr "Hakuna kilichohamishwa: katika folda iliyochaguliwa, hivi si vile ambavyo eneo la kazi lina hapo (faili mahali ambapo lina folda, kiungo, au kinyume chake): {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: the folder chosen has these files already: {paths}."
+msgstr "Hakuna kilichohamishwa: folda iliyochaguliwa tayari ina faili hizi: {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Files exported to {folder}: {count}."
+msgstr "Faili zilizohamishwa kwenda {folder}: {count}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Left out, as they are not files: {paths}."
+msgstr "Zimeachwa nje, kwa kuwa si faili: {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "{path} grew while it was copied and was cut short."
+msgstr "{path} iliongezeka ukubwa ilipokuwa ikinakiliwa na ikakatwa."
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with the network on."
+msgstr "Ingeendeshwa katika sandbox ya Flatpak yenye mtandao umewashwa."
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with no network."
+msgstr "Ingeendeshwa katika sandbox ya Flatpak isiyo na mtandao."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace could not be made ({error})."
+msgstr "Eneo la kazi halikuweza kuundwa ({error})."
+
+#: src/engine/folders.py
+msgid "There is a workspace only in the Flatpak."
+msgstr "Eneo la kazi lipo katika Flatpak pekee."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The export stopped: {error}. What was copied before stays."
+msgstr "Uhamishaji ulisimama: {error}. Kilichonakiliwa kabla kinabaki."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler. Export the files to keep them elsewhere."
+msgstr "Amri hapa huendeshwa katika sandbox ya Flatpak, zikiwa na zana za mazingira ya uendeshaji ya Flatpak pekee: shell, zana za kawaida za maandishi na Python, lakini hakuna git wala kikusanyaji. Hamisha faili ili kuzihifadhi mahali pengine."
+
+#: src/widgets/agent_folders.py
+msgid "Workspace Files"
+msgstr "Faili za Eneo la Kazi"
+
+#: src/widgets/agent_folders.py
+msgid "The workspace is empty."
+msgstr "Eneo la kazi ni tupu."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Workspace ({trust})"
+msgstr "Eneo la Kazi ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Workspace"
+msgstr "Eneo la Kazi"
+
+#: src/widgets/agent_folders.py
+msgid "More files are there than are listed here."
+msgstr "Kuna faili nyingi zaidi kuliko zilizoorodheshwa hapa."
+
+#: src/widgets/agent_folders.py
+msgid "Replace Files?"
+msgstr "Badilisha Faili?"
+
+#: src/widgets/agent_folders.py
+msgid "Replace"
+msgstr "Badilisha"
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "The sandbox for commands did not start within {seconds} seconds."
+msgstr "Sandbox kwa amri haikuanza ndani ya sekunde {seconds}."
+
+#: src/tools/portal.py
+msgid "A command there can read every file of the folders it is given, files that may hold secrets among them, without asking."
+msgstr "Amri huko inaweza kusoma kila faili ya folda inazopewa, zikiwemo faili zinazoweza kuwa na siri, bila kuuliza."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace cannot be exported into {path}: it is among Tureen’s own folders, which hold its data, settings and logs."
+msgstr "Eneo la kazi haliwezi kuhamishwa hadi {path}: ni mojawapo ya folda za Tureen zenyewe, zinazohifadhi data, mipangilio na kumbukumbu zake."
+
+#: src/flatpak.py
+msgid "Commands cannot run in this folder: it was chosen in the file dialog, and the Flatpak’s sandbox for commands can be given only folders Tureen sees at their real place. The file tools work here."
+msgstr "Amri haziwezi kuendeshwa katika folda hii: ilichaguliwa kwenye kidirisha cha faili, na kisanduku cha amri cha Flatpak kinaweza kupewa tu folda ambazo Tureen inaziona mahali pake halisi. Zana za faili zinafanya kazi hapa."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "Its real place on this computer is not known. To run commands in it, give Tureen a filesystem permission for the folder with flatpak override --user --filesystem=FOLDER {app}, or work in the workspace."
+msgstr "Mahali pake halisi kwenye kompyuta hii hapajulikani. Ili kuendesha amri ndani yake, ipe Tureen ruhusa ya mfumo wa faili kwa folda hiyo kwa flatpak override --user --filesystem=FOLDER {app}, au fanya kazi kwenye eneo la kazi."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "To run commands here, give Tureen a filesystem permission for it by typing this in a terminal, then start Tureen again: {command}. Or work in the workspace."
+msgstr "Ili kuendesha amri hapa, ipe Tureen ruhusa ya mfumo wa faili kwake kwa kuandika hiki kwenye terminal, kisha anzisha Tureen tena: {command}. Au fanya kazi kwenye eneo la kazi."
+
+#: src/flatpak.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "Hapa amri huendeshwa ndani ya kisanduku cha Flatpak, kwa zana za runtime ya Flatpak pekee: shell, zana za kawaida za maandishi na Python, lakini bila git na bila kikusanyaji."
+
+#: src/flatpak.py
+msgid "Tureen’s permission for this folder is read-only, so neither commands nor the file tools can change it."
+msgstr "Ruhusa ya Tureen kwa folda hii ni ya kusoma tu, kwa hivyo wala amri wala zana za faili haziwezi kuibadilisha."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{path} was chosen in the file dialog, so the command cannot see it."
+msgstr "{path} ilichaguliwa kwenye kidirisha cha faili, kwa hivyo amri haiwezi kuiona."
+
+#: src/settings_registry.py
+msgid "In the Flatpak there is no mode without a sandbox: commands run in one or not at all, whether this is on or off."
+msgstr "Katika Flatpak hakuna hali isiyo na sandbox: amri huendeshwa ndani ya moja au haziendeshwi kabisa, iwe hii imewashwa au imezimwa."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, in a sandbox on this computer with this computer’s git."
+msgstr "Ingeendesha git {0} katika {1}, ndani ya sandbox kwenye kompyuta hii kwa git ya kompyuta hii."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: Tureen cannot see it now."
+msgstr "Amri haziwezi kuendeshwa zikiwa na {folder} kati ya folda zake: Tureen haiwezi kuiona sasa."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: Tureen cannot reach the session bus."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: Tureen haiwezi kufikia basi la kipindi."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the folder for the check could not be made ({error})."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: folda ya ukaguzi haikuweza kuundwa ({error})."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: bubblewrap is not installed at /usr/bin/bwrap there."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: bubblewrap haijasakinishwa huko kwenye /usr/bin/bwrap."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: it refused to start the sandbox ({said})."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: ilikataa kuanzisha sandbox ({said})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "The sandbox for commands on this computer did not start within {seconds} seconds."
+msgstr "Sandbox ya amri kwenye kompyuta hii haikuanza ndani ya sekunde {seconds}."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: it does not let bubblewrap create user namespaces (AppArmor, or user namespaces switched off)."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: hairuhusu bubblewrap kuunda nafasi za majina za mtumiaji (AppArmor, au nafasi za majina za mtumiaji zimezimwa)."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: the folder for the check could not be given to the sandbox."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: folda ya ukaguzi haikuweza kupewa sandbox."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the sandbox failed with “{line}”."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: sandbox ilishindwa kwa “{line}”."
+
+#: src/tools/host.py
+msgid "Commands run in a sandbox on this computer, with this computer’s own programs: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on. Tureen may run any program on this computer, as you allowed; it starts every command in the sandbox."
+msgstr "Amri huendeshwa ndani ya sandbox kwenye kompyuta hii, kwa programu za kompyuta hii yenyewe: zinaweza kubadilisha folda za uendeshaji pekee, hazioni folda yako ya nyumbani wala data ya Tureen yenyewe, na mtandao umezimwa isipokuwa folda iuwashe. Tureen inaweza kuendesha programu yoyote kwenye kompyuta hii, kama ulivyoruhusu; huanzisha kila amri ndani ya sandbox."
+
+#: src/tools/host.py
+msgid "The git tool uses this computer’s git, on this computer alone: fetch, pull and push are not offered in the Flatpak."
+msgstr "Zana ya git hutumia git ya kompyuta hii, kwenye kompyuta hii pekee: fetch, pull na push hazitolewi katika Flatpak."
+
+#: src/tools/host.py
+msgid "There is no git tool: this computer has no git at /usr/bin/git, version 2.36 or later."
+msgstr "Hakuna zana ya git: kompyuta hii haina git kwenye /usr/bin/git, toleo 2.36 au jipya zaidi."
+
+#: src/tools/host.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs."
+msgstr "Hapa amri huendeshwa ndani ya sandbox kwenye kompyuta hii, kwa programu za kompyuta hii yenyewe."
+
+#: src/tools/host.py
+msgid "It was chosen in the file dialog: commands run in it at its real place, which Tureen checks only through the file dialog’s view of it."
+msgstr "Ilichaguliwa katika kidirisha cha faili: amri huendeshwa ndani yake mahali pake halisi, ambapo Tureen hukagua kupitia mwonekano wa kidirisha cha faili pekee."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with the network on."
+msgstr "Ingeendeshwa ndani ya sandbox kwenye kompyuta hii mtandao ukiwa umewashwa."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with no network."
+msgstr "Ingeendeshwa ndani ya sandbox kwenye kompyuta hii bila mtandao."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs. Export the files to keep them elsewhere."
+msgstr "Hapa amri huendeshwa ndani ya sandbox kwenye kompyuta hii, kwa programu za kompyuta hii yenyewe. Hamisha faili ili kuzihifadhi mahali pengine."
+
+#: src/settings_registry.py
+msgid "In the Flatpak the home folder is always hidden from commands, on this computer too, whether this is on or off: they see only the run’s folders and the folders bound back for a project’s tools that Tureen can see."
+msgstr "Katika Flatpak folda ya nyumbani hufichwa kila mara kutoka kwa amri, kwenye kompyuta hii pia, iwe hii imewashwa au imezimwa: zinaona folda za uendeshaji tu na folda zilizounganishwa tena kwa zana za mradi ambazo Tureen inaweza kuziona."
+
+#: src/tools/contain.py src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check failed ({error})."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: ukaguzi wake umeshindwa ({error})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check did not end within {seconds} seconds."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: ukaguzi wake haukuisha ndani ya sekunde {seconds}."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: what it has could not be found out, so its sandbox could not be made as it must be."
+msgstr "Amri haziwezi kuendeshwa kwenye kompyuta hii: haikuwezekana kujua ina nini, kwa hiyo sanduku lake la mchanga halikuweza kuandaliwa kama inavyopaswa."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and this computer’s document portal is too old to say surely where it really is. The file tools work here."
+msgstr "Amri na zana ya git haziwezi kuendeshwa katika folda hii: ilichaguliwa katika kidirisha cha faili, na lango la nyaraka la kompyuta hii ni la zamani mno kusema kwa uhakika iko wapi hasa. Zana za faili zinafanya kazi hapa."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and it lies inside {folder}, another granted folder that commands may change, whose folders above it Tureen cannot check. The file tools work here."
+msgstr "Amri na zana ya git haziwezi kuendeshwa katika folda hii: ilichaguliwa katika kidirisha cha faili, na iko ndani ya {folder}, folda nyingine iliyoruhusiwa ambayo amri zinaweza kubadilisha na ambayo Tureen haiwezi kukagua folda zilizo juu yake. Zana za faili zinafanya kazi hapa."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and its real place on this computer is not known. The file tools work here."
+msgstr "Amri na zana ya git haziwezi kuendeshwa katika folda hii: ilichaguliwa katika kidirisha cha faili, na mahali pake halisi kwenye kompyuta hii hapajulikani. Zana za faili zinafanya kazi hapa."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
+msgstr "Zimeunganishwa tena kwa folda hii, lakini Tureen haizioni kutoka Flatpak, kwa hiyo amri kwenye kompyuta hii hazizipati: {folders}."

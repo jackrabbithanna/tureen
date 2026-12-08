@@ -15,6 +15,7 @@ import logging
 import os
 import re
 import select
+import shlex
 import shutil
 import signal
 import subprocess
@@ -256,11 +257,13 @@ class EndingTests(Daemon):
 
 
 class YesTests(Daemon):
-    def test_yes_lets_a_typed_write_run_and_is_refused_for_execute_and_any_other_word(self):
+    def test_a_typed_write_runs_unasked_and_yes_is_kept_and_refused_for_execute_and_any_other_word(self):
+        # Typing is the approval, whatever the call's class (step 7, decision 6): `--yes` adds nothing to a typed call
+        # and is still read, checked and kept in the request.
         write = json.dumps({'key': 'k', 'lines': ['x']})
         status, out, err = self.call('kit_write', '--args', write)
-        self.assertEqual((status, out), (statuses.REFUSED, ''))
-        self.assertIn('kit_write', err)
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertTrue(out.startswith('kit_write ran\n'), out)
         status, out, err = self.call('kit_write', '--args', write, '--yes', 'write', '--yes', 'write')
         self.assertEqual((status, err), (statuses.OK, ''))
         self.assertTrue(out.startswith('kit_write ran\n'), out)
@@ -638,7 +641,9 @@ class StopTests(Daemon):
         time.sleep(0.005)
         child.signal(signal.SIGINT)
         status, out, _err = child.wait()
-        self.assertEqual(status, statuses.INTERRUPTED)
+        # 130 when both came while the run was being stopped; ended by the second itself (-2, which a shell also
+        # reports as 130) when the first had already stopped the run and the command was on its way out.
+        self.assertIn(status, (statuses.INTERRUPTED, -signal.SIGINT))
         for line in out.splitlines():
             json.loads(line)  # never half a line
         until(lambda: self.state(task_id) == rec.CANCELED, WAIT, 'The run was left going')
@@ -777,6 +782,117 @@ class LostTests(Daemon):
                                          'ended. The run may have stopped with it.\n')
 
 
+GIT = shutil.which('git')
+# The project's own tree, which no test's git may reach (`FolderCallTests.git`).
+PROJECT = str(ROOT)
+
+
+class FolderCallTests(Daemon):
+    """`tools call --folder` (step 7, WP-184): each OS tool typed in a folder the test granted under its own temporary
+    folder, nothing asked (typing the call is its approval); commands in "ask by rule", harmless and short."""
+
+    def setUp(self):
+        super().setUp()
+        # The daemon inherits this: an SSH agent's socket that is not there, in the test's folder.
+        agent = patch.dict(os.environ, {'SSH_AUTH_SOCK': os.path.join(self.base, 'no-agent.sock')})
+        agent.start()
+        self.addCleanup(agent.stop)
+        self.work = os.path.realpath(os.path.join(self.base, 'work'))
+        self.other = os.path.realpath(os.path.join(self.base, 'other'))
+        for path in (self.work, self.other):
+            os.makedirs(path)
+        self.assertFalse(self.work.startswith(PROJECT + '/'))
+        Path(self.work, 'notes.txt').write_text('one\ntwo\nthree\n')
+        self.client().set_setting({'key': 'agent.contain', 'value': False})
+        self.client().add_folder({'path': self.work, 'trust': 'ask'})
+
+    def typed(self, tool, *extra, **arguments):
+        return self.call(tool, '--folder', self.work, *extra, '--args', json.dumps(arguments))
+
+    def git(self, *args, bare=None):
+        """The test's own git, pinned to the repository it made in the working folder (or to the bare repository
+        `bare`), as `test_os_git` pins it."""
+        place = {'GIT_DIR': bare} if bare else {'GIT_DIR': os.path.join(self.work, '.git'), 'GIT_WORK_TREE': self.work}
+        variables = {'PATH': os.environ.get('PATH', os.defpath), 'HOME': os.environ['HOME'], 'LANG': 'C', **place,
+                     'GIT_CEILING_DIRECTORIES': os.path.dirname(self.base), 'GIT_CONFIG_GLOBAL': '/dev/null',
+                     'GIT_CONFIG_NOSYSTEM': '1', 'GIT_TERMINAL_PROMPT': '0'}
+        return subprocess.run([GIT, '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', *args],
+                              cwd=self.work, env=variables, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                              timeout=WAIT, check=True).stdout
+
+    def test_the_reading_tools_in_a_granted_folder(self):
+        for tool, arguments, found in (('read', {'path': 'notes.txt'}, 'two'), ('ls', {'path': '.'}, 'notes.txt'),
+                                       ('grep', {'pattern': 'thr', 'paths': ['.']}, 'three'),
+                                       ('find', {'path': '.', 'name': '*.txt'}, 'notes.txt')):
+            with self.subTest(tool=tool):
+                status, out, err = self.typed(tool, **arguments)
+                self.assertEqual(status, statuses.OK, err)
+                self.assertIn(found, out)
+
+    def test_a_write_and_an_edit_typed_run_unasked(self):
+        status, out, err = self.typed('write', path='new.txt', content='made\n')
+        self.assertEqual(status, statuses.OK, err)
+        self.assertEqual(Path(self.work, 'new.txt').read_text(), 'made\n')
+        status, out, err = self.typed('edit', '--allow-folder', self.work, path='notes.txt', old_text='two',
+                                      new_text='TWO')
+        self.assertEqual(status, statuses.OK, err)
+        self.assertEqual(Path(self.work, 'notes.txt').read_text(), 'one\nTWO\nthree\n')
+
+    def test_a_typed_shell_runs_in_its_folder_and_needs_one(self):
+        status, out, err = self.typed('shell', command='cat notes.txt')
+        self.assertEqual(status, statuses.OK, err)
+        self.assertIn('one\ntwo\nthree', out)
+        count = len(self.tasks())
+        status, out, err = self.call('shell', '--args', json.dumps({'command': 'cat notes.txt'}))
+        self.assertEqual((status, out), (statuses.USAGE, ''))
+        self.assertIn('A typed shell call needs --folder', err)
+        self.assertEqual(len(self.tasks()), count)
+
+    @unittest.skipUnless(GIT, 'There is no git where the tests run, so the git tool cannot be tried on a repository.')
+    def test_a_typed_git_call_in_a_repository_of_the_folder(self):
+        self.git('init', '-q')
+        folder = next(found for found in self.client().list_folders()['folders'] if found['path'] == self.work)
+        self.client().update_folder({'id': folder['id'], 'repositories': 'rescan'})
+        status, out, err = self.typed('git', operation='status')
+        self.assertEqual(status, statuses.OK, err)
+        self.assertIn('notes.txt', out)
+
+    @unittest.skipUnless(GIT, 'There is no git where the tests run, so the git tool cannot be tried on a repository.')
+    def test_a_typed_push_to_a_bare_repository_of_the_folder_runs_unasked(self):
+        bare = os.path.join(self.work, 'remote.git')
+        os.makedirs(bare)
+        self.git('init', '-q', '--bare', bare=bare)
+        self.git('init', '-q', '-b', 'main')
+        signed = ('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid')
+        self.git('add', 'notes.txt')
+        self.git(*signed, 'commit', '-q', '-m', 'one')
+        self.git('remote', 'add', 'origin', bare)
+        self.git('push', '-q', '-u', 'origin', 'main')
+        Path(self.work, 'more.txt').write_text('more\n')
+        self.git('add', 'more.txt')
+        self.git(*signed, 'commit', '-q', '-m', 'two')
+        made = self.git('rev-parse', 'HEAD').strip()
+        folder = next(found for found in self.client().list_folders()['folders'] if found['path'] == self.work)
+        self.client().update_folder({'id': folder['id'], 'repositories': 'rescan'})
+        status, out, err = self.typed('git', operation='push')
+        self.assertEqual(status, statuses.OK, err + out)
+        self.assertEqual(self.git('rev-parse', 'refs/heads/main', bare=bare).strip(), made)
+        self.assertIn(f'Remote origin, {bare}.', out)
+        self.assertIn('1 commit to send', out)
+        self.assertIn('refs/heads/main:refs/heads/main', out)
+
+    def test_a_folder_no_grant_holds_is_refused_with_how_to_grant_it_and_nothing_asked(self):
+        for argv in (('--folder', self.other), ('--folder', self.work, '--allow-folder', self.other)):
+            with self.subTest(argv=argv):
+                status, out, err = self.call('read', *argv, '--args', json.dumps({'path': 'notes.txt'}))
+                self.assertEqual((status, out), (statuses.REFUSED, ''))
+                self.assertEqual(err, f'tureen: {self.other} is not a granted folder. Grant it in Tureen’s window, '
+                                      'under Folders in Preferences.\n')
+        status, _out, err = self.call('read', '--allow-folder', self.work, '--args', '{"path": "x"}')
+        self.assertEqual(status, statuses.USAGE)
+        self.assertIn('--allow-folder needs --folder', err)
+
+
 class LauncherTests(Daemon):
     """The real launcher, built from `tureen.in` as the build writes it, against a daemon the test started."""
 
@@ -792,7 +908,7 @@ class LauncherTests(Daemon):
             text = text.replace(key, value)
         self.launcher = os.path.join(package, 'launch')
         Path(self.launcher).write_text(text)
-        self.env = {**os.environ}
+        self.env = {**os.environ, 'SSH_AUTH_SOCK': os.path.join(self.base, 'no-agent.sock')}
         for name in FOLDERS:
             self.env[name] = os.path.join(self.base, name.lower())
             os.makedirs(self.env[name], 0o700)
@@ -814,6 +930,50 @@ class LauncherTests(Daemon):
     def test_a_call_through_the_launcher_prints_its_result(self):
         done = self.launch('tools', 'call', 'kit_read', '--args', READ_ARGS)
         self.assertEqual((done.returncode, done.stdout, done.stderr), (statuses.OK, READ_TEXT, ''))
+
+    def test_a_command_a_typed_shell_runs_may_only_read_the_launcher_it_calls_is_refused_a_run(self):
+        # The daemon marks a connection whose process descends from it (C38): the shell's command calls the real
+        # launcher, its folders the test's own, given on the command itself so that no other daemon is ever reached.
+        work = os.path.join(self.base, 'work')
+        os.makedirs(work)
+        self.client().set_setting({'key': 'agent.contain', 'value': False})
+        self.client().add_folder({'path': os.path.realpath(work), 'trust': 'ask'})
+        folders = ' '.join(f'{name}={shlex.quote(self.env[name])}' for name in FOLDERS)
+        inner = (f'{folders} {shlex.quote(sys.executable)} {shlex.quote(self.launcher)} tools call kit_read --args '
+                 f'{shlex.quote(READ_ARGS)}; echo "status $?"')
+        done = self.launch('tools', 'call', 'shell', '--folder', work, '--args', json.dumps({'command': inner}))
+        said = done.stdout + done.stderr
+        self.assertIn('This command was started by Tureen’s agent, and such a command may only read', said)
+        self.assertIn(f'status {statuses.REFUSED}', said)
+        # The shell's run alone: no kit_read was started.
+        self.assertEqual(len(self.tasks()), 1)
+
+    @unittest.skipUnless(GIT, 'There is no git where the tests run, so the git tool cannot be tried on a repository.')
+    def test_a_push_typed_through_the_launcher_runs_unasked(self):
+        # A push asks every time, but a typed call is its own approval: the real launcher, no terminal, no --yes.
+        self.work = os.path.realpath(os.path.join(self.base, 'work'))
+        bare = os.path.join(self.work, 'remote.git')
+        os.makedirs(bare)
+        Path(self.work, 'notes.txt').write_text('one\n')
+        git = FolderCallTests.git
+        git(self, 'init', '-q', '--bare', bare=bare)
+        git(self, 'init', '-q', '-b', 'main')
+        signed = ('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid')
+        git(self, 'add', 'notes.txt')
+        git(self, *signed, 'commit', '-q', '-m', 'one')
+        git(self, 'remote', 'add', 'origin', bare)
+        git(self, 'push', '-q', '-u', 'origin', 'main')
+        Path(self.work, 'more.txt').write_text('more\n')
+        git(self, 'add', 'more.txt')
+        git(self, *signed, 'commit', '-q', '-m', 'two')
+        made = git(self, 'rev-parse', 'HEAD').strip()
+        self.client().set_setting({'key': 'agent.contain', 'value': False})
+        self.client().add_folder({'path': self.work, 'trust': 'ask'})
+        done = self.launch('tools', 'call', 'git', '--folder', self.work, '--args', json.dumps({'operation': 'push'}))
+        self.assertEqual(done.returncode, statuses.OK, done.stdout + done.stderr)
+        self.assertIn(f'Remote origin, {bare}.', done.stdout)
+        self.assertIn('1 commit to send', done.stdout)
+        self.assertEqual(git(self, 'rev-parse', 'refs/heads/main', bare=bare).strip(), made)
 
     def test_a_failing_call_through_the_launcher_says_why_with_its_status(self):
         done = self.launch('tools', 'call', 'kit_raise')

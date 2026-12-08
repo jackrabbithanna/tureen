@@ -154,7 +154,7 @@ def _stream(engine, subscribe, notice) -> Callable:
 
 
 # Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, outside
-# MCP servers and knowledge, by class
+# MCP servers, granted folders and knowledge, by class
 # (engine-protocol.md, "The calls, written out").
 OWN_ACCESS = {
     'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
@@ -169,6 +169,8 @@ OWN_ACCESS = {
     'models/pull': WRITE, 'models/delete': WINDOW,
     'jobs/list': READ, 'jobs/get': READ, 'jobs/cancel': WRITE,
     'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW, 'rules/list': READ, 'rules/delete': WINDOW,
+    # A model's own settings: anyone may read them; only the window may change them, as it does settings.
+    'modelSettings/get': READ, 'modelSettings/set': WINDOW,
     'tools/list': READ,
     # A value for every session is the window's alone; a session's own is any writer's (`engine.roles`).
     'roles/list': READ, 'roles/set': WRITE, 'roles/clear': WRITE, 'allowedModels/list': READ,
@@ -181,6 +183,11 @@ OWN_ACCESS = {
     'servers/remove': WINDOW, 'servers/accept': WINDOW, 'servers/setTool': WINDOW,
     # A test starts the program it is given; a server's log may hold what it was given: the window's alone too.
     'servers/test': WINDOW, 'servers/log': WINDOW,
+    # The folders granted to the agent: anyone may read the list; only the window may change it.
+    'folders/list': READ, 'folders/add': WINDOW, 'folders/update': WINDOW, 'folders/remove': WINDOW,
+    'workspace/files': WINDOW, 'workspace/export': WINDOW,
+    # What the file tools changed: anyone may read the list; only the window may put a change back.
+    'changes/list': READ, 'changes/revert': WINDOW,
     'collections/list': READ, 'collections/get': READ, 'collections/create': WRITE, 'collections/update': WRITE,
     'collections/build': WRITE, 'collections/remove': WRITE, 'collections/delete': WRITE,
     'collections/search': READ, 'collections/check': READ, 'collections/cancelSearch': READ,

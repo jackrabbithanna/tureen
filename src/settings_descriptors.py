@@ -7,14 +7,15 @@ once something reads it, so declaring one never puts a control in the dialog.
 """
 import math
 from dataclasses import dataclass, field
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 from typing import Any, Callable, Mapping, Optional
 
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The layering rule's seven layers, from the bottom up.
 LAYERS = ('default', 'profile_default', 'global', 'profile', 'session', 'recipe', 'request')
-# `names` is a list of names, each a text, none twice (`mcp_server.tools`).
-KINDS = ('switch', 'number', 'text', 'choice', 'model', 'names')
+# `names` is a list of names, each a text, none twice (`mcp_server.tools`); `numbers` a list of whole numbers, each
+# within `minimum` and `maximum`, none twice, at most `most` of them (`agent.network_ports`).
+KINDS = ('switch', 'number', 'text', 'choice', 'model', 'names', 'numbers')
 # Which way a policy setting is tighter: a smaller number, or a choice later in its order.
 DIRECTIONS = ('smaller', 'later')
 
@@ -57,10 +58,11 @@ def _no_text():
 
 @dataclass(frozen=True)
 class Page:
-    """A page of Preferences. `title` is called when it is shown."""
+    """A page of Preferences. `title` and `description` are called when it is shown."""
     id: str
     title: Callable[[], str] = _no_text
     icon: str = ''
+    description: Callable[[], str] = _no_text
 
 
 @dataclass(frozen=True)
@@ -86,6 +88,30 @@ RULES = Group('rules', TOOLS, lambda: _('Rules'),
               lambda: _('Answers kept with Always Allow or Never Allow. Remove one to be asked again.'))
 
 
+def reach_words() -> str:
+    """What the agent can reach and what it cannot, for a person meeting the folders first (WP-183): the Folders
+    page's description, and the New Agent's tab until a folder is granted."""
+    return _('The agent works in the folders you grant it. In them its file tools list, search and read files without '
+             'asking, and change files as each folder’s trust level says; anything outside them they ask about every '
+             'time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only '
+             'the git tool changes. Whether its commands run, and what they can reach, depends on this computer and '
+             'your settings, as Preferences says under Folders, at the head of Commands.')
+
+
+# The agent's folders (step 7, WP-183): where its commands run and why (CF6), with the settings of commands; the
+# granted folders (`widgets.agent_folders`); the command prefixes allowed; and the files that hold secrets.
+FOLDERS = Page('folders', lambda: _('Folders'), 'folder-symbolic', reach_words)
+FOLDER_COMMANDS = Group('folder_commands', FOLDERS, lambda: _('Commands'))
+FOLDER_LIST = Group('folder_list', FOLDERS, lambda: _('Granted Folders'),
+                    lambda: _('Choose one to change its trust level, its network, its variables and what is bound '
+                              'back for its tools.'))
+FOLDER_RULES = Group('folder_rules', FOLDERS, lambda: _('Command Rules'),
+                     lambda: _('Commands that begin with these words run without asking where they would ask (Allow), '
+                               'or are refused without asking (Never), kept with Always Allow or Never Allow on a '
+                               'command’s card. Remove one to be asked again.'))
+FOLDER_FILES = Group('folder_files', FOLDERS, lambda: _('Files'))
+
+
 @dataclass(frozen=True)
 class Descriptor:
     """One setting. `label` and `help` are called when they are shown, so they are translated then."""
@@ -107,6 +133,8 @@ class Descriptor:
     choice_labels: Optional[Callable[[], tuple]] = None
     group: Optional[Group] = None
     shown: bool = False
+    # The most items a `numbers` list may hold.
+    most: Optional[int] = None
 
     def __post_init__(self):
         if self.kind not in KINDS:
@@ -121,6 +149,8 @@ class Descriptor:
             raise ValueError(f'{self.key}: unknown profile in {sorted(self.profile_defaults)}')
         if self.choice_labels is not None and self.kind != 'choice':
             raise ValueError(f'{self.key}: labels for choices on a {self.kind}')
+        if self.kind == 'numbers' and None in (self.minimum, self.maximum, self.most):
+            raise ValueError(f'{self.key}: a list of numbers needs its bounds and its most')
         if self.shown and self.group is None:
             raise ValueError(f'{self.key}: shown in Preferences with no group to be shown in')
 
@@ -172,6 +202,17 @@ def validate(descriptor, value, layer=None):
     if kind == 'names' and not (isinstance(value, list) and all(isinstance(name, str) and name for name in value)
                                 and len(set(value)) == len(value)):
         refuse(_('{key} must be a list of names, none twice.'))
+    if kind == 'numbers' and not (
+            isinstance(value, list) and all(isinstance(item, int) and not isinstance(item, bool) for item in value)
+            and all((descriptor.minimum is None or item >= descriptor.minimum)
+                    and (descriptor.maximum is None or item <= descriptor.maximum) for item in value)
+            and len(set(value)) == len(value) and (descriptor.most is None or len(value) <= descriptor.most)):
+        raise InvalidValue(ngettext('{key} must be a list of at most {most} whole number from {minimum} to {maximum}, '
+                                    'none twice.',
+                                    '{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, '
+                                    'none twice.', descriptor.most or 0)
+                           .format(key=key, most=descriptor.most, minimum=descriptor.minimum,
+                                   maximum=descriptor.maximum), key, layer)
     if kind == 'number':
         if not finite_number(value):
             refuse(_('{key} must be a number.'))

@@ -1407,6 +1407,12 @@ msgstr "{key} 必须是名称列表，且不能重复。"
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
+msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
+msgstr[0] "{key} 必须是最多 {most} 个从 {minimum} 到 {maximum} 的整数组成的列表，且不能重复。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} 必须是数字。"
 
@@ -1561,6 +1567,46 @@ msgstr "智能体说明"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "在 Tureen 给出的规则之后，告诉智能体的关于其工作的内容。"
+
+#: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "存放机密的文件"
+
+#: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "命令的时间（秒）"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "智能体运行的命令在被停止前可以持续的时间，除非智能体要求更长时间。"
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "命令的最长时间（秒）"
+
+#: src/settings_registry.py
+msgid "Contain commands"
+msgstr "隔离命令"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "在沙盒中运行代理的命令，只能更改它们自己的文件夹，且除非某个文件夹开启网络，否则网络关闭。关闭后，每条命令都会在运行前按你的规则询问。"
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "对命令隐藏主文件夹"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "沙盒中的命令看到的是空的主文件夹，为项目工具重新绑定的文件夹除外。关闭后，它们可以读取其中除 Tureen 自身文件夹以外的全部内容，包括保存在那里的密钥和密码；在开启网络的文件夹中还能把它们发送出去。"
+
+#: src/settings_registry.py
+msgid "Ports commands may connect to"
+msgstr "命令可以连接的端口"
+
+#: src/settings_registry.py
+msgid "In a folder with the network on, the only TCP ports a command in the sandbox may connect to, on any computer, this one included, where the kernel can hold it to them. Separate them with commas. Empty, it may connect to any port, so every service on this computer can be reached."
+msgstr "在开启网络的文件夹中，沙盒里的命令唯一可以连接的 TCP 端口，适用于任何计算机，包括本机，前提是内核能将它限制在这些端口上。用逗号分隔。留空时它可以连接任何端口，因此本机的每个服务都可以访问。"
 
 #: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
@@ -1857,6 +1903,51 @@ msgstr "允许外部服务器 {1} 的 {0} 运行吗？此工具来自 Tureen 之
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "允许 {0} 运行命令 {1} 吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "允许 {0} 更改 {1} 吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "允许 {0} 更改 {1} 吗？它位于此次运行可以使用的文件夹之外。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "允许 {0} 读取 {1} 吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "允许 {0} 读取 {1} 吗？它位于此次运行可以使用的文件夹之外。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "允许 {0} 读取 {1} 吗？其名称与存放机密的文件模式相匹配。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "允许 {0} 更改 {1} 吗？其名称与存放机密的文件模式相匹配。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "此更改来自 {1} 上的 {0}；文件内容不会发送给它。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "其内容将发送到 {1} 上的 {0}。"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "允许 {0} 使用 {2} 上的 {1} 吗？"
 
@@ -1906,6 +1997,11 @@ msgstr "本次运行已达到轮次上限：{0}。再允许 {1} 轮吗？"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "本次运行中对 {0} 的编辑已失败 {1} 次。再允许尝试 {2} 次吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "本次运行已用完 ${0} 的预算。再允许 ${1} 吗？"
 
@@ -1952,6 +2048,90 @@ msgstr "外部工具 {0} 已不存在：其服务器 {1} 不再列出它。"
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "外部工具 {0} 已不存在：没有名为 {1} 的外部服务器。"
 
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "列出文件夹"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "查找文件"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "在文件中搜索"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "读取文件"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "写入文件"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "编辑文件"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "要替换的文本不在文件当前的内容中，因此编辑会失败。"
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "文件会大幅缩小：从 {1} 行变为 {0} 行。"
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "只删除行：删除 {0} 行，未添加任何行。"
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "该文件还有其他名称（硬链接）：它们会保留旧内容。"
+
+#: src/tools/os_shell.py
+msgid "Run Command"
+msgstr "运行命令"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with no network."
+msgstr "它将在没有网络的沙盒中运行。"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{count} file in its folders that may hold secrets is hidden from it."
+msgid_plural "{count} files in its folders that may hold secrets are hidden from it."
+msgstr[0] "其文件夹中有 {count} 个可能存放机密的文件对它隐藏。"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with the network on."
+msgstr "它将在开启网络的沙盒中运行。"
+
+#: src/tools/os_shell.py
+msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
+msgstr "它将在这台电脑上运行，不受隔离：它能做你能做的任何事，即使被停止，它启动的程序也可能继续运行。"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is outside the folders this run may use."
+msgstr "它指向 {0}，该位置在此次运行可以使用的文件夹之外。"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is protected: a .git folder or one of Tureen’s own folders."
+msgstr "它指向 {0}，该位置受保护：.git 文件夹或 Tureen 自身的文件夹之一。"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{0} matches a pattern of files that hold secrets."
+msgstr "{0} 与存放机密的文件模式相匹配。"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which Tureen cannot check."
+msgstr "它指向 {0}，Tureen 无法检查。"
+
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "仅限智能体运行：其服务器未将其标记为只读。"
@@ -1981,9 +2161,42 @@ msgstr[0] "已在 {0} 轮工具调用后停止。"
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "模型只给出了推理过程，再次询问后仍没有回答。"
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "编辑格式"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "此模型在新建智能体运行中如何表述对文件的更改：调用 edit 工具，或在回复中写出搜索/替换块。一些小模型用块效果更好。"
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "edit 工具"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "搜索/替换块"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "{0} 在本次运行中有多处编辑未能匹配。它改用搜索/替换块可能效果更好：在“管理模型”的“模型详情”中将其选为编辑格式。"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "{0} 在本次运行中有多个搜索/替换块未能匹配。它改用 edit 工具可能效果更好：在“管理模型”的“模型详情”中将其选为编辑格式。"
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "角色 orchestrator 没有绑定模型。请绑定一个，或指定主机和模型。"
+
+#: src/agent/loop.py
+msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "新智能体运行在一个文件夹中工作，但没有选择文件夹。请选择一个已授予的文件夹作为其工作文件夹。"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
+msgstr "{0} 不是已授予的文件夹，因此新智能体运行无法在其中工作。"
 
 #: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
@@ -2741,6 +2954,26 @@ msgstr "新建图像"
 #: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
 msgid "New Conductor"
 msgstr "新建指挥"
+
+#: src/widgets/agent_view.py src/window.ui
+msgid "New Agent"
+msgstr "新建智能体"
+
+#: src/widgets/agent_view.py
+msgid "No folder chosen"
+msgstr "未选择文件夹"
+
+#: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
+msgstr "还没有向智能体授予任何文件夹，因此无法开始新智能体运行。"
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: a New Agent run works in one of the granted folders."
+msgstr "请选择一个工作文件夹：新智能体运行在已授予的文件夹之一中工作。"
+
+#: src/widgets/agent_view.py
+msgid "The granted folders could not be read."
+msgstr "无法读取已授予的文件夹。"
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -5883,6 +6116,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "继续，轮次上限提高 {0}"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "继续，再尝试编辑 {0} 次"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "继续"
 
@@ -7714,6 +7952,135 @@ msgstr "地址 (HTTP)"
 msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
 msgstr "在 Flatpak 中，Tureen 只通过 HTTP 访问 MCP 服务器：通过 stdio 启动的服务器会在沙盒之外运行。"
 
+#: src/tools/contain.py
+msgid "Tureen runs as a Flatpak, where it cannot start its own sandbox for commands, so the agent has no shell tool there. The file tools still work."
+msgstr "Tureen 以 Flatpak 方式运行，在那里无法为命令启动自己的沙盒，因此代理在那里没有 shell 工具。文件工具仍可使用。"
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because bubblewrap is not installed at /usr/bin/bwrap. Install the bubblewrap package to run them in a sandbox."
+msgstr "无法隔离命令，因为 bubblewrap 未安装在 /usr/bin/bwrap。请安装 bubblewrap 软件包，以便在沙盒中运行命令。"
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because this system has user namespaces turned off (user.max_user_namespaces or kernel.unprivileged_userns_clone is 0)."
+msgstr "无法隔离命令，因为此系统关闭了用户命名空间（user.max_user_namespaces 或 kernel.unprivileged_userns_clone 为 0）。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot be contained because AppArmor does not allow {0} to create user namespaces. Install the AppArmor profile for this path to run commands in a sandbox."
+msgstr "无法隔离命令，因为 AppArmor 不允许 {0} 创建用户命名空间。请为此路径安装 AppArmor 配置文件，以便在沙盒中运行命令。"
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "无法隔离命令，因为沙盒没有启动。bubblewrap 自己的消息在 Tureen 的日志中。"
+
+#: src/tools/contain.py
+msgid "Until then, each command asks before it runs, by your rules."
+msgstr "在此之前，每条命令都会在运行前按你的规则询问。"
+
+#: src/tools/contain.py
+msgid "Such a command can read every file you can, files that may hold secrets among them."
+msgstr "这样的命令可以读取你能读取的每个文件，包括可能存放机密的文件。"
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "网络开启时，此文件夹中的命令还可以访问本机和局域网上的服务，其中包括模型服务器。"
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot narrow what commands reach over the network: that needs Landlock ABI 4 or later."
+msgstr "本机内核无法限制命令通过网络能访问什么：这需要 Landlock ABI 4 或更高版本。"
+
+#: src/tools/contain.py
+msgid "The list of ports is empty, and this computer’s kernel cannot keep commands from its abstract sockets (that needs Landlock ABI 6 or later), so nothing narrows what they reach over the network."
+msgstr "端口列表为空，而本机内核无法阻止命令访问其抽象套接字（这需要 Landlock ABI 6 或更高版本），因此没有任何东西限制命令通过网络能访问什么。"
+
+#: src/tools/contain.py
+msgid "No Python of the system was found outside the run’s folders and the home folder to put the network rules on with, so nothing narrows what commands reach over the network."
+msgstr "在运行的文件夹和主文件夹之外没有找到可用于施加网络规则的系统 Python，因此没有任何东西限制命令通过网络能访问什么。"
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot keep commands from its abstract sockets: that needs Landlock ABI 6 or later."
+msgstr "本机内核无法阻止命令访问其抽象套接字：这需要 Landlock ABI 6 或更高版本。"
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them, but not this computer’s abstract sockets."
+msgstr "网络开启时，此文件夹中的命令还可以访问本机和局域网上的服务，其中包括模型服务器，但不能访问本机的抽象套接字。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only, and cannot reach this computer’s abstract sockets; a local service on that port is reachable, and so is anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only, and cannot reach this computer’s abstract sockets; a local service on one of those ports is reachable, and so is anything over UDP."
+msgstr[0] "网络开启时，此文件夹中的命令只能通过 TCP 端口 {ports} 连接任何计算机（包括本机），且不能访问本机的抽象套接字；这些端口上的本地服务可以访问，通过 UDP 的任何内容也可以。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only; a local service on that port is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only; a local service on one of those ports is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgstr[0] "网络开启时，此文件夹中的命令只能通过 TCP 端口 {ports} 连接任何计算机（包括本机）；这些端口上的本地服务可以访问，本机的抽象套接字和通过 UDP 的任何内容也可以。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "{folder} 在命令的文件夹中时无法运行命令：它就是、包含或位于 {path} 中，沙盒让命令无法触及该处。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "{folder} 在命令的文件夹中时无法运行命令：它是 .git 文件夹或位于其中，命令不得更改它。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "{folder} 在命令的文件夹中时无法运行命令：它包含 {own}，即 Tureen 自身的数据或设置，命令可能把它移出隐藏处。请授予一个更小的文件夹，或将此文件夹设为只读。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "{folder} 在命令的文件夹中时无法运行命令：其中的套接字多于沙盒所能遮盖的数量。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "{folder} 在命令的文件夹中时无法运行命令：无法列出 {path} 的内容，因此无法检查其中有什么。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "无法运行命令：{path} 已不再是所授予的文件夹，因为它的位置上放着一个链接。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "无法重新绑定 {path}：请给出完整路径，其中不含 . 或 ..，结尾也没有 /。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "无法重新绑定 {path}：为项目工具重新绑定的文件夹应位于你的主文件夹中。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "无法重新绑定 {path}：它就是、包含或位于 Tureen 自身的数据或设置中。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it and for files that may hold secrets. Grant a smaller folder, or work in a smaller one."
+msgstr "无法在 {path} 中运行命令：它太大，无法检查与外部文件链接的文件以及可能存放机密的文件。请授予一个更小的文件夹，或在更小的文件夹中工作。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds more files that may hold secrets than the sandbox can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller folder."
+msgstr "无法在 {path} 中运行命令：其中可能存放机密的文件多于沙盒能够隐藏的数量。请为此文件夹开启“允许命令读取机密文件”，或授予一个更小的文件夹。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "无法在 {path} 中运行命令：它在太多位置含有在外部也有名称的文件，无法防止这些文件被更改。请授予一个更小的文件夹，或移除这些链接。"
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "命令未被隔离，因为隔离已关闭。每条命令都会在运行前按你的规则询问。"
+
 #: src/widgets/mcp_servers.py
 msgid "Connected"
 msgstr "已连接"
@@ -7879,6 +8246,38 @@ msgid "Show Log"
 msgstr "显示日志"
 
 #: src/widgets/mcp_servers.py
+msgid "Outside the sandbox the server can read and change every file you can, Tureen’s data among them."
+msgstr "在沙盒之外，服务器可以读取和更改你能访问的每个文件，包括 Tureen 的数据。"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox?"
+msgstr "不使用沙盒运行？"
+
+#: src/widgets/mcp_servers.py
+msgid "Suggested for the server’s command."
+msgstr "为服务器的命令建议。"
+
+#: src/widgets/mcp_servers.py
+msgid "Folders in the Sandbox"
+msgstr "沙盒中的文件夹"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox"
+msgstr "不使用沙盒运行"
+
+#: src/widgets/mcp_servers.py
+msgid "Run in a Sandbox"
+msgstr "在沙盒中运行"
+
+#: src/widgets/mcp_servers.py
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
+msgstr "你的主文件夹和 Tureen 的数据对服务器隐藏，它只能更改自己的工作文件夹以及下方非只读的文件夹。网络和这台电脑上的服务仍然可以访问。"
+
+#: src/widgets/mcp_servers.py
+msgid "Read and Write"
+msgstr "读写"
+
+#: src/widgets/mcp_servers.py
 #, python-brace-format
 msgid "Use {0}"
 msgstr "使用 {0}"
@@ -7916,7 +8315,7 @@ msgstr "命令"
 msgid "Arguments, separated by spaces"
 msgstr "参数，以空格分隔"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/widgets/agent_view.py
 msgid "Working Folder"
 msgstr "工作文件夹"
 
@@ -8471,6 +8870,14 @@ msgstr "{field}：另一个配方名为 {name}。"
 msgid "This server was removed."
 msgstr "此服务器已被移除。"
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr "此文件夹已不再被授予。"
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "没有这样的更改。"
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "只有 Tureen 的后台服务会启动 MCP 服务器；此服务器未启动。"
@@ -8493,6 +8900,11 @@ msgstr "服务器是作为另一个程序测试的；请再次测试以接受其
 msgid "No secret is kept for {name}; enter its value."
 msgstr "{name} 没有保存的机密值；请输入它的值。"
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "{name} 的机密值至少 {count} 字节，且只占一行。"
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8505,6 +8917,14 @@ msgstr "无法将服务器的机密值保存到密钥环。请解锁密钥环后
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "无法从密钥环移除服务器的机密值。请解锁密钥环后重试。"
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "无法将文件夹的机密值保存到密钥环。请解锁密钥环后重试。"
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "无法从密钥环中移除文件夹的机密值。请解锁密钥环后重试。"
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8563,6 +8983,38 @@ msgstr "每个参数都是文本。"
 msgid "The working folder is a full path, beginning with /."
 msgstr "工作文件夹是以 / 开头的完整路径。"
 
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr "文件夹是以 / 开头的完整路径。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr "{path} 处没有文件夹。"
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr "不能授予整个文件系统；请选择其中的一个文件夹。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr "{path} 包含 Tureen 自己的数据或设置，智能体不可触及。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr "{path} 包含你的整个主文件夹，因此智能体可以触及你的每个文件。确认后仍可授予。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr "{path} 已被授予。"
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
+msgstr "信任级别为 read_only、ask 或 trusted 之一。"
+
 #: src/mcp_servers.py
 msgid "The trust level is one of ask, ask_writes and never_ask."
 msgstr "信任级别为 ask、ask_writes 或 never_ask 之一。"
@@ -8570,6 +9022,15 @@ msgstr "信任级别为 ask、ask_writes 或 never_ask 之一。"
 #: src/mcp_servers.py
 msgid "A time limit is a number of seconds above 0."
 msgstr "时间限制是大于 0 的秒数。"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s sandbox has at most {count} further folders."
+msgstr "服务器的沙盒最多有 {count} 个额外文件夹。"
+
+#: src/mcp_servers.py
+msgid "Only a server started over stdio can run in a sandbox."
+msgstr "只有通过 stdio 启动的服务器才能在沙盒中运行。"
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8584,6 +9045,11 @@ msgstr "已有另一个服务器使用此名称。"
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "{name} 会改变服务器运行的程序，因此不能提供给服务器。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "{name} 会改变命令运行的程序，因此文件夹不能提供它。"
 
 #: src/mcp/client.py
 #, python-brace-format
@@ -8724,6 +9190,15 @@ msgstr "服务器 {name} 的工具列表超过 {count} 页；未予采用。"
 #, python-brace-format
 msgid "The request {method} to the server {name} was cancelled."
 msgstr "发往服务器 {name} 的请求 {method} 已取消。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} is set to run in a sandbox, so it was not started. {reason}"
+msgstr "服务器 {name} 被设置为在沙盒中运行，因此没有启动。{reason}"
+
+#: src/mcp/client.py
+msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
+msgstr "它是在沙盒中启动的，沙盒对它隐藏了你的主文件夹和 Tureen 的数据：它的日志可能说明了它无法访问的内容。请把该文件夹加入服务器的沙盒，或在沙盒之外运行它。"
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -9425,3 +9900,1318 @@ msgstr "其结果未经检查：运行没有以最终回答结束。"
 #, python-brace-format
 msgid "Step {0}"
 msgstr "步骤 {0}"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} cannot be looked through for repositories: {path} cannot be listed."
+msgstr "无法在 {folder} 中查找仓库：无法列出 {path}。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} is too large to look through for repositories. Grant a smaller folder."
+msgstr "{folder} 太大，无法查找其中的仓库。请授予一个更小的文件夹。"
+
+#: src/tools/git.py
+msgid "Git"
+msgstr "Git"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox."
+msgstr "它会在 {1} 中运行 git {0}，在这台计算机上，而不是在沙箱中。"
+
+#: src/tools/git.py
+msgid "The files whose changes it would discard could not be listed."
+msgstr "无法列出其更改将被丢弃的文件。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would discard the uncommitted changes to these files: {0}."
+msgstr "它会丢弃这些文件中未提交的更改：{0}。"
+
+#: src/tools/git.py
+msgid "None of these paths has changes to discard."
+msgstr "这些路径都没有可丢弃的更改。"
+
+#: src/tools/git.py
+msgid "It discards uncommitted changes, which Tureen cannot put back, so it is asked about every time."
+msgstr "它会丢弃未提交的更改，Tureen 无法恢复这些更改，因此每次都会询问。"
+
+#: src/tools/git.py
+msgid "The files it would stage could not be listed."
+msgstr "无法列出它将暂存的文件。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would stage: {0}."
+msgstr "它会暂存：{0}。"
+
+#: src/tools/git.py
+msgid "There is nothing to stage in these paths."
+msgstr "这些路径中没有可暂存的内容。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "{0} and {1} more"
+msgstr "{0} 及另外 {1} 项"
+
+#: src/activity_window.py src/widgets/agent_view.py
+msgid "Revert All…"
+msgstr "全部还原…"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
+msgstr "{0} 中的仓库有未提交的更改。Git 无法将它们与本次运行所做的更改区分开，而“还原”只恢复 Tureen 的文件工具所做的更改，不恢复命令或 git 所做的更改。"
+
+#: src/widgets/json_view.py src/widgets/tool_view.py
+msgid "Diff"
+msgstr "差异"
+
+#: src/widgets/timeline.py src/widgets/tool_view.py
+msgid "Output"
+msgstr "输出"
+
+#: src/widgets/timeline.py
+msgid "Output so far"
+msgstr "目前的输出"
+
+#: src/widgets/timeline.py
+msgid "Uncommitted Changes"
+msgstr "未提交的更改"
+
+#: src/widgets/tool_view.py
+msgid "Loading…"
+msgstr "正在加载…"
+
+#: src/widgets/tool_view.py
+msgid "It could not be read."
+msgstr "无法读取。"
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Diff"
+msgstr "打开完整差异"
+
+#: src/widgets/tool_view.py
+msgid "Stopped at its time limit."
+msgstr "在时间限制处停止。"
+
+#: src/widgets/tool_view.py
+msgid "Stopped before it finished: the call was cancelled."
+msgstr "完成前已停止：调用已取消。"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Exit code {0}"
+msgstr "退出码 {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Ended by signal {0}"
+msgstr "被信号 {0} 终止"
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, not contained."
+msgstr "在这台计算机上运行，未受隔离。"
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with the network on."
+msgstr "在开启网络的沙盒中运行。"
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with no network."
+msgstr "在无网络的沙盒中运行。"
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, outside the sandbox."
+msgstr "在这台计算机上、沙盒之外运行。"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "It took {0} second."
+msgid_plural "It took {0} seconds."
+msgstr[0] "用时 {0} 秒。"
+
+#: src/widgets/tool_view.py
+msgid "It took less than a second."
+msgstr "用时不到一秒。"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} process it started was still running as it ended, and may stay until it ends by itself."
+msgid_plural "{0} processes it started were still running as it ended, and may stay until they end by themselves."
+msgstr[0] "它启动的 {0} 个进程在它结束时仍在运行，可能会一直留到自行结束。"
+
+#: src/widgets/tool_view.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Operation: git {0}"
+msgstr "操作：git {0}"
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Output"
+msgstr "打开完整输出"
+
+#: src/widgets/agent_view.py
+msgid "Revert…"
+msgstr "还原…"
+
+#: src/widgets/agent_view.py
+msgid "Reverted"
+msgstr "已还原"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0}: {1} …"
+msgstr "{0}：{1} …"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for every command that starts with {0}."
+msgstr "为每个以 {0} 开头的命令写入一条规则。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Folder: {0}"
+msgstr "文件夹：{0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Time limit: {0} second"
+msgid_plural "Time limit: {0} seconds"
+msgstr[0] "时间限制：{0} 秒"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{added}, {removed}"
+msgstr "{added}，{removed}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line added"
+msgid_plural "{0} lines added"
+msgstr[0] "添加 {0} 行"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line removed"
+msgid_plural "{0} lines removed"
+msgstr[0] "删除 {0} 行"
+
+#: src/widgets/approval_card.py
+msgid "It is outside the folders this run may use."
+msgstr "它在本次运行可用的文件夹之外。"
+
+#: src/widgets/approval_card.py
+msgid "It is in a protected place: a .git folder or one of Tureen’s own folders."
+msgstr "它在受保护的位置：.git 文件夹或 Tureen 自己的文件夹之一。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The edit would fail: {0}"
+msgstr "编辑将会失败：{0}"
+
+#: src/widgets/approval_card.py
+msgid "A new file."
+msgstr "新文件。"
+
+#: src/widgets/approval_card.py
+msgid "What the file holds now is not text: it would be replaced whole."
+msgstr "文件现在的内容不是文本：将被整体替换。"
+
+#: src/widgets/approval_card.py
+msgid "No line of it is shown: its name matches a pattern of files that hold secrets."
+msgstr "不显示任何行：其名称匹配保存机密的文件模式。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} more line is not shown."
+msgid_plural "{0} more lines are not shown."
+msgstr[0] "还有 {0} 行未显示。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Paths: {0}"
+msgstr "路径：{0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "New branch: {0}"
+msgstr "新分支：{0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Branch: {0}"
+msgstr "分支：{0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Stash: {0}"
+msgstr "Stash：{0}"
+
+#: src/widgets/approval_card.py
+msgid "Only what is staged changes: the files themselves are left as they are."
+msgstr "只更改暂存的内容：文件本身保持不变。"
+
+#: src/widgets/approval_card.py
+msgid "Message"
+msgstr "消息"
+
+#: src/widgets/reverting.py
+msgid "Reverted: the file is as it was before this change."
+msgstr "已还原：文件恢复为此更改之前的样子。"
+
+#: src/widgets/reverting.py
+msgid "Not reverted again: it was reverted already."
+msgstr "未再次还原：它已经还原过。"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: what the file held before was not kept."
+msgstr "未还原：文件之前的内容没有保留。"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file is in a protected place."
+msgstr "未还原：文件位于受保护的位置。"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: its path now goes through a link."
+msgstr "未还原：它的路径现在经过一个链接。"
+
+#: src/widgets/reverting.py
+msgid "Not removed: the run made this file, and it has changed since, so it was kept."
+msgstr "未删除：此文件由本次运行创建，之后又有更改，因此保留。"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file could not be written."
+msgstr "未还原：无法写入文件。"
+
+#: src/widgets/reverting.py
+msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
+msgstr "“还原”无法恢复命令所做的更改（这些不被跟踪），也无法恢复 git 所做的更改；文件工具创建的文件夹会保留。"
+
+#: src/widgets/reverting.py
+msgid "This change was reverted."
+msgstr "此更改已还原。"
+
+#: src/widgets/reverting.py
+msgid "This change cannot be reverted."
+msgstr "此更改无法还原。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this change."
+msgstr "{0} 将恢复为此更改之前的样子。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} later change of this file in the run is put back with it."
+msgid_plural "{0} later changes of this file in the run are put back with it."
+msgstr[0] "本次运行中此文件之后的 {0} 处更改也会一并还原。"
+
+#: src/widgets/reverting.py
+msgid "Revert This Change?"
+msgstr "还原此更改？"
+
+#: src/widgets/reverting.py
+msgid "Revert"
+msgstr "还原"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} file is affected."
+msgid_plural "{0} files are affected."
+msgstr[0] "影响 {0} 个文件。"
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Run?"
+msgstr "还原本次运行的所有更改？"
+
+#: src/widgets/reverting.py
+msgid "Revert All"
+msgstr "全部还原"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "Not reverted: {0}"
+msgstr "未还原：{0}"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file changed after the run changed it."
+msgstr "未还原：运行更改文件之后，文件又有了更改。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "This file changed after the run changed it: {0}. Revert Anyway puts it back and loses what changed since."
+msgid_plural "These files changed after the run changed them: {0}. Revert Anyway puts them back and loses what changed since."
+msgstr[0] "以下文件在运行更改之后又有了更改：{0}。“仍然还原”会将其恢复，并丢失之后的更改。"
+
+#: src/widgets/reverting.py
+msgid "Files Changed Since"
+msgstr "之后更改的文件"
+
+#: src/widgets/reverting.py
+msgid "Revert Anyway"
+msgstr "仍然还原"
+
+#: src/widgets/approval_card.py
+msgid "Text to Replace"
+msgstr "要替换的文本"
+
+#: src/widgets/approval_card.py
+msgid "Replacement"
+msgstr "替换为"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The new content is {0} byte."
+msgid_plural "The new content is {0} bytes."
+msgstr[0] "新内容为 {0} 字节。"
+
+#: src/widgets/approval_card.py
+msgid "New Content"
+msgstr "新内容"
+
+#: src/widgets/approval_card.py
+msgid "Nor is what the call asks shown: its old text quotes the file, and its new text would be written to it."
+msgstr "调用所要求的内容也不显示：其旧文本引用了该文件，而其新文本将被写入该文件。"
+
+#: src/widgets/approval_card.py
+msgid "The file is too large to show the change line by line: what the call asks is shown instead."
+msgstr "文件太大，无法逐行显示更改：改为显示调用所要求的内容。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line"
+msgid_plural "{0} lines"
+msgstr[0] "{0} 行"
+
+#: src/widgets/approval_card.py
+msgid "A rule would cover every command that starts with:"
+msgstr "规则将涵盖以下列内容开头的每条命令："
+
+#: src/widgets/reverting.py
+msgid "It is taking long; the list will show what was put back."
+msgstr "耗时较长；列表将显示已恢复的内容。"
+
+#: src/widgets/reverting.py
+msgid "A change can be reverted once no run of this session is working or waiting for an answer."
+msgstr "当此会话中没有正在工作或等待回答的运行时，才能撤销更改。"
+
+#: src/widgets/reverting.py
+msgid "A revert is under way."
+msgstr "正在撤销。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”, started {1}."
+msgstr "运行“{0}”，开始于 {1}。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”."
+msgstr "运行“{0}”。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run started {0}."
+msgstr "开始于 {0} 的运行。"
+
+#: src/widgets/reverting.py
+msgid "The newest run of this session."
+msgstr "此会话最新的运行。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change it made is put back."
+msgid_plural "{0} changes it made are put back, the last first."
+msgstr[0] "将撤销其所做的 {0} 项更改，从最后一项开始。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change cannot be put back: what its file held before was not kept, the file is in a protected place or behind a link, or the run made the file and it has changed since."
+msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
+msgstr[0] "{0} 项更改无法撤销：其文件之前的内容未被保留、文件位于受保护的位置或链接之后，或者该文件由运行创建且之后又被更改。"
+
+#: src/widgets/agent_folders.py
+msgid "Read Only"
+msgstr "只读"
+
+#: src/widgets/agent_folders.py
+msgid "Ask Before Writing"
+msgstr "写入前询问"
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking"
+msgstr "无需询问即写入"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may read files here but never change them."
+msgstr "智能体可以读取此处的文件，但绝不会更改它们。"
+
+#: src/widgets/agent_folders.py
+msgid "The agent changes files here without asking."
+msgstr "智能体无需询问即可更改此处的文件。"
+
+#: src/widgets/agent_folders.py
+msgid "The agent asks once in each run before it first changes files here."
+msgstr "智能体在每次运行中首次更改此处的文件之前询问一次。"
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, each command in this folder asks before it runs, and a command allowed can download and send out whatever it can read."
+msgstr "开启网络后，此文件夹中的每条命令在运行前都会询问，而被允许的命令可以下载并发送出它能读取的任何内容。"
+
+#: src/widgets/agent_folders.py
+msgid "Contained"
+msgstr "已隔离"
+
+#: src/widgets/agent_folders.py
+msgid "Ask by Rule"
+msgstr "按规则询问"
+
+#: src/widgets/agent_folders.py
+msgid "No Shell"
+msgstr "无 Shell"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known Yet"
+msgstr "尚不清楚"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen has not yet found out whether it can contain commands here."
+msgstr "Tureen 尚未确定能否在此隔离命令。"
+
+#: src/widgets/agent_folders.py
+msgid "Commands run in a sandbox: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on."
+msgstr "命令在沙盒中运行：它们只能更改本次运行的文件夹，看不到您的主文件夹和 Tureen 自己的数据，除非某个文件夹开启网络，否则网络处于关闭状态。"
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder"
+msgstr "选择文件夹"
+
+#: src/widgets/agent_folders.py
+msgid "Grant This Folder?"
+msgstr "授予此文件夹？"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Folder"
+msgstr "授予文件夹"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Your Whole Home Folder?"
+msgstr "授予您的整个主文件夹？"
+
+#: src/widgets/agent_folders.py
+msgid "Grant All the Same"
+msgstr "仍然授予"
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder…"
+msgstr "选择文件夹…"
+
+#: src/widgets/agent_folders.py
+msgid "Further Folders"
+msgstr "其他文件夹"
+
+#: src/widgets/agent_folders.py
+msgid "Add Folder…"
+msgstr "添加文件夹…"
+
+#: src/widgets/agent_folders.py
+msgid "No other folder is granted."
+msgstr "未授予其他文件夹。"
+
+#: src/widgets/agent_folders.py
+msgid "{path} (not granted)"
+msgstr "{path}（未授予）"
+
+#: src/widgets/agent_folders.py
+msgid "{path} ({trust})"
+msgstr "{path}（{trust}）"
+
+#: src/widgets/agent_folders.py
+msgid "Not granted"
+msgstr "未授予"
+
+#: src/widgets/agent_folders.py src/settings_descriptors.py
+msgid "Granted Folders"
+msgstr "已授予的文件夹"
+
+#: src/widgets/agent_folders.py
+msgid "Network on"
+msgstr "网络已开启"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool waits for this folder to be looked at again."
+msgstr "git 工具正在等待重新查看此文件夹。"
+
+#: src/widgets/agent_folders.py
+msgid "Folder"
+msgstr "文件夹"
+
+#: src/widgets/agent_folders.py
+msgid "Holds Tureen’s Own Folders"
+msgstr "包含 Tureen 自己的文件夹"
+
+#: src/widgets/agent_folders.py
+msgid "Trust Level"
+msgstr "信任级别"
+
+#: src/widgets/agent_folders.py
+msgid "Network"
+msgstr "网络"
+
+#: src/widgets/agent_folders.py
+msgid "Given to each command run in this folder, beside Tureen’s short fixed list. A secret value is kept in the keyring and never shown again; enter a new one to replace it."
+msgstr "除 Tureen 简短的固定列表外，还会提供给在此文件夹中运行的每条命令。机密值保存在密钥环中，不会再次显示；输入新值即可替换。"
+
+#: src/widgets/agent_folders.py
+msgid "No variables"
+msgstr "无变量"
+
+#: src/widgets/agent_folders.py
+msgid "Add or Change a Variable"
+msgstr "添加或更改变量"
+
+#: src/widgets/agent_folders.py
+msgid "Secret Value"
+msgstr "机密值"
+
+#: src/widgets/agent_folders.py
+msgid "Kept in the keyring, and hidden once saved."
+msgstr "保存在密钥环中，保存后隐藏。"
+
+#: src/widgets/agent_folders.py
+msgid "Save Variable"
+msgstr "保存变量"
+
+#: src/widgets/agent_folders.py
+msgid "Bound Back for Tools"
+msgstr "为工具回绑"
+
+#: src/widgets/agent_folders.py
+msgid "Folders in your home folder that the sandbox shows, read-only, so that a project’s tools work there. Tureen suggests them from the project’s files; nothing is bound back until you confirm it. They are used only while the home folder is hidden from commands."
+msgstr "主文件夹中由沙盒以只读方式显示的文件夹，以便项目的工具在那里工作。Tureen 根据项目的文件提出建议；在您确认之前不会回绑任何内容。仅当主文件夹对命令隐藏时才会使用它们。"
+
+#: src/widgets/agent_folders.py
+msgid "Nothing is bound back, and nothing is suggested."
+msgstr "没有回绑任何内容，也没有建议。"
+
+#: src/widgets/agent_folders.py
+msgid "Repositories"
+msgstr "仓库"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool works only in the repositories recorded here, as the folder held them when it was granted or last looked at."
+msgstr "git 工具只在此处记录的仓库中工作，即文件夹在被授予或上次查看时所包含的仓库。"
+
+#: src/widgets/agent_folders.py
+msgid "Look Again"
+msgstr "重新查看"
+
+#: src/widgets/agent_folders.py
+msgid "Remove Folder"
+msgstr "移除文件夹"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it. Its files stay as they are."
+msgstr "智能体将无法再在其中工作。其文件保持原样。"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
+msgstr "其中 Tureen 自己的数据和设置仍对智能体隐藏。只要该文件夹不是只读的，就不会在其中运行命令。"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent."
+msgstr "其中 Tureen 自己的数据和设置仍对智能体隐藏。"
+
+#: src/widgets/agent_folders.py
+msgid "Off: commands in this folder cannot reach the network."
+msgstr "关闭：此文件夹中的命令无法访问网络。"
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files"
+msgstr "允许命令读取机密文件"
+
+#: src/widgets/agent_folders.py
+msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
+msgstr "开启：此文件夹中的命令可以读取可能存放机密的文件，例如 .env 和密钥文件。"
+
+#: src/widgets/agent_folders.py
+msgid "Off: files that may hold secrets, such as .env and key files, are hidden from commands in this folder. The file tools ask before reading them."
+msgstr "关闭：可能存放机密的文件（例如 .env 和密钥文件）对此文件夹中的命令隐藏。文件工具在读取它们之前会询问。"
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files?"
+msgstr "允许命令读取机密文件？"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in this folder will then read files that may hold secrets, such as .env and key files, and what they print goes to the model."
+msgstr "此后，此文件夹中的命令将读取可能存放机密的文件，例如 .env 和密钥文件，它们输出的内容会发送给模型。"
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, they can also send them out."
+msgstr "开启网络时，它们还能将这些内容发送出去。"
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read"
+msgstr "允许读取"
+
+#: src/widgets/agent_folders.py
+msgid "Secret: kept in the keyring"
+msgstr "机密：保存在密钥环中"
+
+#: src/widgets/agent_folders.py
+msgid "Change"
+msgstr "更改"
+
+#: src/widgets/agent_folders.py
+msgid "Change {name}"
+msgstr "更改 {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Remove {name}"
+msgstr "移除 {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Bound back, read-only"
+msgstr "已回绑，只读"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Binding Back"
+msgstr "停止回绑"
+
+#: src/widgets/agent_folders.py
+msgid "Bind Back"
+msgstr "回绑"
+
+#: src/widgets/agent_folders.py
+msgid "None recorded: the git tool works here once the folder is looked at again."
+msgstr "无记录：重新查看文件夹后，git 工具即可在此工作。"
+
+#: src/widgets/agent_folders.py
+msgid "The folder held no repository when it was last looked at."
+msgstr "上次查看时该文件夹不包含任何仓库。"
+
+#: src/widgets/agent_folders.py
+msgid "Found after a command"
+msgstr "在命令之后发现"
+
+#: src/widgets/agent_folders.py
+msgid "Turn the Network On?"
+msgstr "开启网络？"
+
+#: src/widgets/agent_folders.py
+msgid "Turn On"
+msgstr "开启"
+
+#: src/widgets/agent_folders.py
+msgid "Give the variable a name."
+msgstr "请为变量命名。"
+
+#: src/widgets/agent_folders.py
+msgid "Enter the secret value of {name}."
+msgstr "请输入 {name} 的机密值。"
+
+#: src/widgets/agent_folders.py
+msgid "Remove {path}?"
+msgstr "移除 {path}？"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it, and its variables are removed with it. Its files stay as they are."
+msgstr "智能体将无法再在其中工作，其变量也会随之移除。其文件保持原样。"
+
+#: src/settings_descriptors.py
+msgid "Folders"
+msgstr "文件夹"
+
+#: src/settings_descriptors.py
+msgid "Choose one to change its trust level, its network, its variables and what is bound back for its tools."
+msgstr "选择一个以更改其信任级别、网络、变量以及为其工具回绑的内容。"
+
+#: src/settings_descriptors.py
+msgid "Files"
+msgstr "文件"
+
+#: src/agent_folders.py
+msgid "{path} now leads to {found}, not to the folder you were shown, so nothing was granted. Choose the folder again."
+msgstr "{path} 现在指向 {found}，而不是向您显示的文件夹，因此没有授予任何内容。请重新选择文件夹。"
+
+#: src/preferences.py
+msgid "No command rule: each command asks as the mode above says"
+msgstr "没有命令规则：每条命令按上方的模式询问"
+
+#: src/preferences.py
+msgid "Allow: runs without asking"
+msgstr "允许：无需询问即运行"
+
+#: src/preferences.py
+msgid "Never: refused without asking"
+msgstr "从不：无需询问即拒绝"
+
+#: src/settings_descriptors.py
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "智能体在您授予它的文件夹中工作。在这些文件夹中，它的文件工具无需询问即可列出、搜索和读取文件，并按每个文件夹的信任级别更改文件；对于其外的任何内容，它们每次都会询问。它们永远不会触及 Tureen 自己的数据和设置，也永远不会更改仓库的 .git（只有 git 工具会更改）。它的命令是否运行、能触及什么，取决于这台计算机和您的设置，如首选项“文件夹”中“命令”开头所示。"
+
+#: src/settings_descriptors.py
+msgid "Command Rules"
+msgstr "命令规则"
+
+#: src/settings_descriptors.py
+msgid "Commands that begin with these words run without asking where they would ask (Allow), or are refused without asking (Never), kept with Always Allow or Never Allow on a command’s card. Remove one to be asked again."
+msgstr "以这些词开头的命令在本应询问之处无需询问即运行（允许），或无需询问即被拒绝（从不），通过命令卡片上的“始终允许”或“从不允许”保存。移除一条即可重新被询问。"
+
+#: src/settings_registry.py
+msgid "Patterns of file names that the agent asks about before reading and whose content it never searches, such as *.secret or private/*. They are added to Tureen’s own list, so clearing the field removes only yours. Separate them with commas; a pattern cannot hold a comma."
+msgstr "智能体在读取前会询问、且从不搜索其内容的文件名模式，例如 *.secret 或 private/*。它们会添加到 Tureen 自己的列表中，因此清空此字段只会移除您添加的。用逗号分隔；模式中不能包含逗号。"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command. Where it is below the time for a command, the lower of the two holds."
+msgstr "智能体可为一条命令请求的最长时间。如果它低于命令时间，则以两者中较小者为准。"
+
+#: src/tools/contain.py
+msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
+msgstr "命令在沙盒中运行：它们只能更改本次运行的文件夹，并可读取您主文件夹的其余部分（包括其中保存的密钥和密码），但不能读取 Tureen 自己的数据。除非某个文件夹开启网络，否则网络关闭；在开启的文件夹中，命令可以发送它读取的内容。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{path} cannot be given to a server’s sandbox: it is, holds or lies inside {folder}, which the sandbox keeps from the server."
+msgstr "无法把 {path} 交给服务器的沙盒：它就是 {folder}、包含它或位于其中，而沙盒会让服务器无法接触 {folder}。"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
+msgstr "服务器的命令 {command} 位于 {folder}，而它的沙盒会隐藏该文件夹；请以只读方式把 {folder} 加入它的沙盒，以便在其中运行。"
+
+#: src/tools/contain.py
+msgid "Whether servers can run in a sandbox here is not known yet."
+msgstr "尚不清楚服务器能否在此处的沙盒中运行。"
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox because bubblewrap is not installed at /usr/bin/bwrap."
+msgstr "服务器无法在沙盒中运行，因为 bubblewrap 未安装在 /usr/bin/bwrap。"
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox here, because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "服务器无法在此处的沙盒中运行，因为沙盒没有启动。Tureen 的日志中有 bubblewrap 自己的消息。"
+
+#: src/widgets/agent_view.py
+msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."
+msgstr "工作文件夹 {path} 已不再被授予。请选择另一个，或通过“选择文件夹…”或在首选项的“文件夹”中重新授予。"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
+msgstr "智能体随后可以无需询问地列出、搜索和读取其中的每个文件，并在每次运行中询问一次后更改那里的文件。它的命令可以按上方“命令”开头所示在那里运行。"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "智能体随后可以无需询问地列出、搜索和读取其中的每个文件，并在每次运行中询问一次后更改那里的文件。它的命令可以按首选项“文件夹”中“命令”开头所示在那里运行。"
+
+#: src/widgets/agent_folders.py
+msgid "It lies inside {grant}, which is granted already. Granted on its own, it has a trust level of its own."
+msgstr "它位于已授予的 {grant} 中。单独授予后，它有自己的信任级别。"
+
+#: src/widgets/agent_folders.py
+msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "由于 {path} 包含 Tureen 自己的文件夹，在它不是只读时不会在其中运行命令。"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing Commands?"
+msgstr "停止隔离命令？"
+
+#: src/widgets/agent_folders.py
+msgid "Commands then run on this computer, not in a sandbox: each asks before it runs, by your rules, and a command allowed can reach whatever you can, the network included."
+msgstr "命令随后将在这台计算机上运行，而不是在沙盒中：每条命令都会按您的规则在运行前询问，而被允许的命令可以触及您能触及的一切，包括网络。"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing"
+msgstr "停止隔离"
+
+#: src/widgets/agent_folders.py
+msgid "Show Your Home Folder to Commands?"
+msgstr "向命令显示您的主文件夹？"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in the sandbox can then read your whole home folder but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "沙盒中的命令随后可以读取除 Tureen 自己的文件夹之外的整个主文件夹，包括其中保存的密钥和密码；在开启网络的文件夹中，它们可以将其发送出去。"
+
+#: src/widgets/agent_folders.py
+msgid "Show Home Folder"
+msgstr "显示主文件夹"
+
+#: src/widgets/agent_folders.py
+msgid "{path} (in {grant}, {trust})"
+msgstr "{path}（在 {grant} 中，{trust}）"
+
+#: src/widgets/agent_folders.py
+msgid "In {grant}: {trust}"
+msgstr "在 {grant} 中：{trust}"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known"
+msgstr "未知"
+
+#: src/widgets/agent_folders.py
+msgid "Suggested for this folder’s tools. Bind Back shows {path}, read-only, to every command in this folder."
+msgstr "为此文件夹的工具建议。“回绑”会以只读方式向此文件夹中的每条命令显示 {path}。"
+
+#: src/widgets/agent_folders.py
+msgid "{path} is no longer granted."
+msgstr "{path} 已不再被授予。"
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking?"
+msgstr "无需询问即写入？"
+
+#: src/widgets/agent_folders.py
+msgid "The agent will then change files in {path} without asking, in every run."
+msgstr "智能体随后将在每次运行中无需询问即更改 {path} 中的文件。"
+
+#: src/widgets/agent_folders.py
+msgid "Looking again takes the repositories in this folder as they are now as the ones the git tool works in."
+msgstr "重新查看会将此文件夹中仓库的当前状态作为 git 工具工作的仓库。"
+
+#: src/widgets/agent_folders.py
+msgid "Look Again?"
+msgstr "重新查看？"
+
+#: src/widgets/agent_folders.py
+msgid "A run working in this folder goes on; what it then does there is asked about every time."
+msgstr "在此文件夹中工作的运行会继续；它之后在那里所做的每件事都会被询问。"
+
+#: src/cli/folders.py
+msgid "--allow-folder needs --folder: the folder the run works in comes first."
+msgstr "--allow-folder 需要 --folder：运行所在的文件夹要先给出。"
+
+#: src/cli/folders.py
+msgid "A folder is a path that is not empty."
+msgstr "文件夹是一个非空的路径。"
+
+#: src/cli/folders.py
+msgid "Grant it in Tureen’s window, under Folders in Preferences."
+msgstr "请在 Tureen 窗口的首选项中的“文件夹”下授予。"
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder."
+msgstr "{path} 不是已授予的文件夹。"
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder, and there is no terminal here to ask whether to grant it for this run."
+msgstr "{path} 不是已授予的文件夹，这里也没有终端可以询问是否为本次运行授予它。"
+
+#: src/cli/folders.py
+msgid "Or run the command on a terminal, where it is asked."
+msgstr "或者在终端中运行该命令，那里会询问。"
+
+#: src/cli/folders.py
+msgid "Grant this folder for this run only?"
+msgstr "仅为本次运行授予此文件夹？"
+
+#: src/cli/folders.py
+msgid "It is not added to the granted folders: once the run has ended, it is granted no longer."
+msgstr "它不会加入已授予的文件夹：运行结束后便不再授予。"
+
+#: src/cli/folders.py
+msgid "Stopped before anything was sent."
+msgstr "在发送任何内容之前已停止。"
+
+#: src/cli/folders.py
+msgid "Nothing was granted, so the run was not started."
+msgstr "未授予任何内容，因此运行没有开始。"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Note: {0}"
+msgstr "备注：{0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Step: {0}"
+msgstr "步骤：{0}"
+
+#: src/cli/run.py
+msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "在此文件夹中工作，使用文件和命令工具：本次运行属于新代理。任何授予都不包含的文件夹会在终端中询问，仅限本次运行"
+
+#: src/cli/run.py
+msgid "A further folder the run may use; may be given more than once. Needs --folder"
+msgstr "运行可使用的另一个文件夹；可多次给出。需要 --folder"
+
+#: src/cli/tools.py
+msgid "The folder the call works in, one a grant holds: where a command runs, and what a relative path is taken against. A typed shell call needs it"
+msgstr "调用工作所在的文件夹，须为某个授予所包含：命令运行的位置，以及相对路径的基准。键入的 shell 调用需要它"
+
+#: src/cli/tools.py
+msgid "A further granted folder the call may use; may be given more than once. Needs --folder"
+msgstr "调用可使用的另一个已授予文件夹；可多次给出。需要 --folder"
+
+#: src/cli/tools.py
+msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
+msgstr "键入的 shell 调用需要 --folder：其命令运行所在、且为某个授予所包含的文件夹。"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "It connects to {0}: what it sends leaves this computer."
+msgstr "它会连接到 {0}：它发送的内容会离开这台计算机。"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Remote: {0}"
+msgstr "远程：{0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "The remote has no such branch: all {0} commit of it would be pushed."
+msgid_plural "The remote has no such branch: all {0} commits of it would be pushed."
+msgstr[0] "远程没有这个分支：它的全部 {0} 个提交都会被推送。"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} commit would be pushed."
+msgid_plural "{0} commits would be pushed."
+msgstr[0] "将推送 {0} 个提交。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "What it would reach could not be worked out; the git tool checks again as it runs, and refuses it then."
+msgstr "无法确定它会连接到哪里；git 工具会在运行时再次检查，并在那时拒绝。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox, and connect to {2} over the network."
+msgstr "它会在 {1} 中运行 git {0}，在这台计算机上，而不是在沙箱中，并通过网络连接到 {2}。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox; the remote is a folder on this computer."
+msgstr "它会在 {1} 中运行 git {0}，在这台计算机上，而不是在沙箱中；远程是这台计算机上的一个文件夹。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "A push publishes commits, so it is asked about every time: no rule, earlier answer or --yes covers it."
+msgstr "推送会公开提交，因此每次都会询问：任何规则、之前的回答或 --yes 都不能涵盖它。"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}, changed since the last look:"
+msgstr "{0} 的远程仓库（自上次查看后已更改）："
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0} could not be read at the last look."
+msgstr "上次查看时无法读取 {0} 的远程仓库。"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}:"
+msgstr "{0} 的远程仓库："
+
+#: src/widgets/agent_folders.py
+msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
+msgstr "它还会将此处列出的远程仓库按其当前状态，作为 fetch、pull 和 push 可以使用的远程仓库。"
+
+#: src/tools/portal.py
+msgid "Commands run in the Flatpak’s own sandbox, in the workspace and in folders you gave Tureen a filesystem permission for: they can change only those folders, they see neither the rest of your home folder nor Tureen’s own data, and the network is off unless the folder turns it on. In a folder chosen in the file dialog there is no shell. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "命令在 Flatpak 自己的沙箱中运行，位于工作区以及你为 Tureen 授予了文件系统权限的文件夹中：它们只能更改这些文件夹，看不到主文件夹的其余部分，也看不到 Tureen 自己的数据；除非文件夹开启网络，否则网络是关闭的。在文件对话框中选择的文件夹里没有 shell。那里只有 Flatpak 运行时的工具：一个 shell、常用的文本工具和 Python，但没有 git，也没有编译器。"
+
+#: src/tools/portal.py
+msgid "With the network on, a command here can reach everything this computer can, services running on it, a model server among them, included: the Flatpak’s sandbox has the network whole or not at all."
+msgstr "开启网络时，这里的命令可以访问这台计算机能访问的一切，包括其上运行的服务，其中也有模型服务器：Flatpak 的沙盒要么拥有全部网络，要么完全没有网络。"
+
+#: src/tools/portal.py
+msgid "So the agent has no shell tool here; the file tools still work."
+msgstr "因此智能体在这里没有 shell 工具；文件工具仍可使用。"
+
+#: src/tools/portal.py
+msgid "Commands cannot run: Tureen cannot reach the session bus, through which the Flatpak’s sandbox for commands is started."
+msgstr "无法运行命令：Tureen 无法访问会话总线，而用于命令的 Flatpak 沙盒正是通过它启动的。"
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the system’s Flatpak is too old for the sandbox Tureen starts commands in (its portal is version {version}). Update Flatpak to run commands."
+msgstr "无法运行命令：系统的 Flatpak 太旧，不支持 Tureen 用来启动命令的沙盒（其门户版本为 {version}）。请更新 Flatpak 以运行命令。"
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the folder for the check could not be given to the sandbox ({error})."
+msgstr "无法运行命令：无法将用于检查的文件夹提供给沙盒（{error}）。"
+
+#: src/tools/portal.py
+msgid "Commands cannot run: the Flatpak portal (flatpak-portal) is not running on this system."
+msgstr "无法运行命令：此系统上未运行 Flatpak 门户（flatpak-portal）。"
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak portal refused to start the sandbox for commands ({said})."
+msgstr "无法运行命令：Flatpak 门户拒绝为命令启动沙盒（{said}）。"
+
+#: src/tools/portal.py
+msgid "Commands cannot run in this folder: the Flatpak’s sandbox can be given only folders Tureen sees through a real mount, not folders picked in the file chooser."
+msgstr "无法在此文件夹中运行命令：只能将 Tureen 通过真实挂载看到的文件夹提供给 Flatpak 的沙盒，不能提供在文件选择器中选取的文件夹。"
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak’s sandbox for commands failed with “{line}”."
+msgstr "无法运行命令：用于命令的 Flatpak 沙盒失败，信息为“{line}”。"
+
+#: src/tools/workspace.py
+msgid "The workspace cannot be exported into itself, nor into a folder that holds it."
+msgstr "工作区不能导出到自身，也不能导出到包含它的文件夹。"
+
+#: src/engine/folders.py src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace could not be read ({error})."
+msgstr "无法读取工作区（{error}）。"
+
+#: src/tools/workspace.py
+msgid "The workspace holds too many entries to export at once."
+msgstr "工作区中的条目过多，无法一次导出。"
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace holds more files than the {most} exported at once: {count}."
+msgstr "工作区中的文件多于一次可导出的 {most} 个：{count}。"
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace’s files take {size} MB, more than the {most} MB exported at once."
+msgstr "工作区的文件占用 {size} MB，超过一次可导出的 {most} MB。"
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: in the folder chosen, these are not what the workspace has there (a file where it has a folder, a link, or the reverse): {paths}."
+msgstr "未导出任何内容：在所选文件夹中，以下各项与工作区在该处的内容不符（工作区为文件夹之处是文件、链接，或反之）：{paths}。"
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: the folder chosen has these files already: {paths}."
+msgstr "未导出任何内容：所选文件夹中已有这些文件：{paths}。"
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Files exported to {folder}: {count}."
+msgstr "已导出到 {folder} 的文件：{count}。"
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Left out, as they are not files: {paths}."
+msgstr "因不是文件而略过：{paths}。"
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "{path} grew while it was copied and was cut short."
+msgstr "{path} 在复制期间变大，已被截断。"
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with the network on."
+msgstr "它将在开启网络的 Flatpak 沙盒中运行。"
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with no network."
+msgstr "它将在没有网络的 Flatpak 沙盒中运行。"
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace could not be made ({error})."
+msgstr "无法创建工作区（{error}）。"
+
+#: src/engine/folders.py
+msgid "There is a workspace only in the Flatpak."
+msgstr "只有在 Flatpak 中才有工作区。"
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The export stopped: {error}. What was copied before stays."
+msgstr "导出已停止：{error}。之前已复制的内容会保留。"
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler. Export the files to keep them elsewhere."
+msgstr "这里的命令在 Flatpak 的沙盒中运行，只有 Flatpak 运行时的工具：一个 shell、常用的文本工具和 Python，但没有 git，也没有编译器。导出文件以将其保存在别处。"
+
+#: src/widgets/agent_folders.py
+msgid "Workspace Files"
+msgstr "工作区文件"
+
+#: src/widgets/agent_folders.py
+msgid "The workspace is empty."
+msgstr "工作区为空。"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Workspace ({trust})"
+msgstr "工作区（{trust}）"
+
+#: src/widgets/agent_folders.py
+msgid "Workspace"
+msgstr "工作区"
+
+#: src/widgets/agent_folders.py
+msgid "More files are there than are listed here."
+msgstr "实际文件比此处列出的更多。"
+
+#: src/widgets/agent_folders.py
+msgid "Replace Files?"
+msgstr "替换文件？"
+
+#: src/widgets/agent_folders.py
+msgid "Replace"
+msgstr "替换"
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "The sandbox for commands did not start within {seconds} seconds."
+msgstr "用于命令的沙盒未在 {seconds} 秒内启动。"
+
+#: src/tools/portal.py
+msgid "A command there can read every file of the folders it is given, files that may hold secrets among them, without asking."
+msgstr "那里的命令可以不经询问读取它所获得的文件夹中的每个文件，包括可能含有机密的文件。"
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace cannot be exported into {path}: it is among Tureen’s own folders, which hold its data, settings and logs."
+msgstr "无法将工作区导出到 {path}：它属于 Tureen 自己的文件夹，其中保存着它的数据、设置和日志。"
+
+#: src/flatpak.py
+msgid "Commands cannot run in this folder: it was chosen in the file dialog, and the Flatpak’s sandbox for commands can be given only folders Tureen sees at their real place. The file tools work here."
+msgstr "无法在此文件夹中运行命令：它是在文件对话框中选择的，而 Flatpak 的命令沙箱只能获得 Tureen 在其真实位置看到的文件夹。文件工具在这里可以使用。"
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "Its real place on this computer is not known. To run commands in it, give Tureen a filesystem permission for the folder with flatpak override --user --filesystem=FOLDER {app}, or work in the workspace."
+msgstr "不知道它在这台计算机上的真实位置。要在其中运行命令，请用 flatpak override --user --filesystem=FOLDER {app} 为 Tureen 授予该文件夹的文件系统权限，或在工作区中工作。"
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "To run commands here, give Tureen a filesystem permission for it by typing this in a terminal, then start Tureen again: {command}. Or work in the workspace."
+msgstr "要在这里运行命令，请在终端中输入以下内容为 Tureen 授予它的文件系统权限，然后重新启动 Tureen：{command}。或在工作区中工作。"
+
+#: src/flatpak.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "这里的命令在 Flatpak 的沙箱中运行，只有 Flatpak 运行时的工具：一个 shell、常用的文本工具和 Python，但没有 git，也没有编译器。"
+
+#: src/flatpak.py
+msgid "Tureen’s permission for this folder is read-only, so neither commands nor the file tools can change it."
+msgstr "Tureen 对此文件夹的权限是只读的，因此命令和文件工具都不能更改它。"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{path} was chosen in the file dialog, so the command cannot see it."
+msgstr "{path} 是在文件对话框中选择的，因此命令看不到它。"
+
+#: src/settings_registry.py
+msgid "In the Flatpak there is no mode without a sandbox: commands run in one or not at all, whether this is on or off."
+msgstr "在 Flatpak 中没有不使用沙盒的模式：无论此项是开是关，命令要么在沙盒中运行，要么根本不运行。"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, in a sandbox on this computer with this computer’s git."
+msgstr "它会在 {1} 中运行 git {0}，在这台电脑上的沙盒中，使用这台电脑的 git。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: Tureen cannot see it now."
+msgstr "当 {folder} 在其文件夹中时命令无法运行：Tureen 现在看不到它。"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: Tureen cannot reach the session bus."
+msgstr "命令无法在这台电脑上运行：Tureen 无法连接会话总线。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the folder for the check could not be made ({error})."
+msgstr "命令无法在这台电脑上运行：无法创建用于检查的文件夹（{error}）。"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: bubblewrap is not installed at /usr/bin/bwrap there."
+msgstr "命令无法在这台电脑上运行：那里的 /usr/bin/bwrap 未安装 bubblewrap。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: it refused to start the sandbox ({said})."
+msgstr "命令无法在这台电脑上运行：它拒绝启动沙盒（{said}）。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "The sandbox for commands on this computer did not start within {seconds} seconds."
+msgstr "这台电脑上用于命令的沙盒未在 {seconds} 秒内启动。"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: it does not let bubblewrap create user namespaces (AppArmor, or user namespaces switched off)."
+msgstr "命令无法在这台电脑上运行：它不允许 bubblewrap 创建用户命名空间（AppArmor，或用户命名空间已关闭）。"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: the folder for the check could not be given to the sandbox."
+msgstr "命令无法在这台电脑上运行：无法把用于检查的文件夹交给沙盒。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the sandbox failed with “{line}”."
+msgstr "命令无法在这台电脑上运行：沙盒失败，信息为“{line}”。"
+
+#: src/tools/host.py
+msgid "Commands run in a sandbox on this computer, with this computer’s own programs: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on. Tureen may run any program on this computer, as you allowed; it starts every command in the sandbox."
+msgstr "命令在这台电脑上的沙盒中运行，使用这台电脑自己的程序：它们只能更改本次运行的文件夹，既看不到你的主文件夹，也看不到 Tureen 自己的数据，并且除非某个文件夹打开网络，否则网络是关闭的。按照你的允许，Tureen 可以在这台电脑上运行任何程序；它会在沙盒中启动每个命令。"
+
+#: src/tools/host.py
+msgid "The git tool uses this computer’s git, on this computer alone: fetch, pull and push are not offered in the Flatpak."
+msgstr "git 工具使用这台电脑的 git，仅在这台电脑上：Flatpak 中不提供 fetch、pull 和 push。"
+
+#: src/tools/host.py
+msgid "There is no git tool: this computer has no git at /usr/bin/git, version 2.36 or later."
+msgstr "没有 git 工具：这台电脑的 /usr/bin/git 没有 2.36 或更高版本的 git。"
+
+#: src/tools/host.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs."
+msgstr "这里的命令在这台电脑上的沙盒中运行，使用这台电脑自己的程序。"
+
+#: src/tools/host.py
+msgid "It was chosen in the file dialog: commands run in it at its real place, which Tureen checks only through the file dialog’s view of it."
+msgstr "它是在文件对话框中选择的：命令在它的真实位置运行，而 Tureen 只能通过文件对话框所呈现的视图来检查它。"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with the network on."
+msgstr "它会在这台电脑上一个打开网络的沙盒中运行。"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with no network."
+msgstr "它会在这台电脑上一个没有网络的沙盒中运行。"
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs. Export the files to keep them elsewhere."
+msgstr "这里的命令在这台电脑上的沙盒中运行，使用这台电脑自己的程序。导出文件以将其保存在别处。"
+
+#: src/settings_registry.py
+msgid "In the Flatpak the home folder is always hidden from commands, on this computer too, whether this is on or off: they see only the run’s folders and the folders bound back for a project’s tools that Tureen can see."
+msgstr "在 Flatpak 中，无论此项开启与否，主文件夹在这台计算机上也始终对命令隐藏：命令只能看到本次运行的文件夹，以及 Tureen 能看到的、为项目工具绑定回来的文件夹。"
+
+#: src/tools/contain.py src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check failed ({error})."
+msgstr "命令无法在这台计算机上运行：它们的检查失败了（{error}）。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check did not end within {seconds} seconds."
+msgstr "命令无法在这台计算机上运行：它们的检查没有在 {seconds} 秒内结束。"
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: what it has could not be found out, so its sandbox could not be made as it must be."
+msgstr "命令无法在这台计算机上运行：无法查明它有什么，因此无法按要求建立它的沙盒。"
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and this computer’s document portal is too old to say surely where it really is. The file tools work here."
+msgstr "命令和 git 工具无法在此文件夹中运行：它是在文件对话框中选择的，而这台计算机的文档门户太旧，无法确定地说出它的实际位置。文件工具在这里可用。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and it lies inside {folder}, another granted folder that commands may change, whose folders above it Tureen cannot check. The file tools work here."
+msgstr "命令和 git 工具无法在此文件夹中运行：它是在文件对话框中选择的，并且位于 {folder} 之内，那是另一个命令可以更改的已授权文件夹，Tureen 无法检查它的上级文件夹。文件工具在这里可用。"
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and its real place on this computer is not known. The file tools work here."
+msgstr "命令和 git 工具无法在此文件夹中运行：它是在文件对话框中选择的，并且它在这台计算机上的实际位置未知。文件工具在这里可用。"
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
+msgstr "为此文件夹绑定回来，但 Tureen 在 Flatpak 中看不到，因此这台计算机上的命令得不到它们：{folders}。"

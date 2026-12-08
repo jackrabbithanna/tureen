@@ -15,6 +15,23 @@ in words the model reads (`policy.SWITCHED_OFF`), whatever it was offered, and a
 Over `mcp_client.max_tools` outside tools, their definitions are held back and the model is offered `find_tools`;
 each tool it finds is offered from the next request on, in every later stretch too (`tools.finding`).
 
+The tools a run may name are those listed for its preset (`presets.listed`): only the New Agent's names the OS tools
+(step 7, WP-180), so a Conductor's, a recipe's and a chat's never have them, and a call of one there is an unknown
+tool's. A New Agent's run does not start without a working folder that a granted folder holds (`refuse`); `shell` is
+not offered at all where the daemon decided no command can run, and the system prompt holds the folder's rules
+(`folder_rules`) between the roles and the editable part. A tool that asks a model (`generate_text`, `decide`,
+`generate_image`) asks it with no tools, so nothing it asks reaches the OS tools or the folders.
+
+The edit format (step 7, WP-181, C8): each stretch reads its model's `edit_format` (`model_settings`, `edit_form`). In
+the block form, `edit` is held back (callable, not offered), the folder's rules describe search/replace blocks
+(`agent.blocks.prompt`), and each block of a reply's text is a call of `edit` Tureen makes in the reply's round, before
+the reply's own calls (`Executor.run_calls(blocks=)`), so that it is checked, asked about, kept and counted as the tool
+form's; a block that is no edit fails in words. A reply with blocks is a turn whose results go back to the model as the
+user's words after its reply (`chat_run.context_of`), and the run goes on; one with neither blocks nor calls is the
+answer. A model in the tool form whose text holds a block gets no edit from it, and no hint. After
+`agent.blocks.SUGGEST_AFTER` edits that did not match in the run's form, the run suggests the other form to the person,
+once (`_suggest`, a `CUSTOM` event `events.EDIT_FORMAT`).
+
 A turn is one request of the model, with the round of calls its reply made, and a step of the run (`turn N`). Every
 request is one: asking again after a failed request, after a reply of reasoning alone, and the nudge after an empty
 one each make a new turn, checked against the limit before it is sent. The turns are counted from the steps in the
@@ -58,12 +75,15 @@ said is answered by another turn instead.
 """
 from dataclasses import dataclass, replace
 from gettext import gettext as _
+import logging
 import math
+import os
 import time
 from typing import Any, Optional
 
 from gi.repository import Gio
 
+from .. import flatpak
 from ..chat_run import (COMPLETE, FAILED, NOTE, TOO_LONG, Spent, agui_tools, ask_model, asking, chat_title,
                         check_target, close, context_of, encoder, exported_runs, prepare, reply_cost, reply_figures,
                         round_end, said_nothing, stream_model, transcript, usage_of)
@@ -75,16 +95,21 @@ from ..providers import ProviderError, RequestCancelled, thinking_values, too_lo
 from ..records import WireOptions
 from ..settings_registry import DEFAULT_AGENT_PROMPT, DEFAULT_MAX_OUTPUT, MAX_OUTPUT
 from ..settings_store import ORCHESTRATOR
-from ..tools import finding, starting
+from ..tools import contain, finding, paths, starting
+from ..tools import git as git_tool
 from ..tools import target as targets
 from ..tools.executor import released, spent_by
+from ..tools.policy import EDIT_TOOL
 from ..tools.types import Caller
+from . import blocks
 from . import context as contexts
 from . import presets
 from . import questions
 from . import stuck as stuck_loops
 from . import summary as summaries
 from .request import KIND, request_message, request_record, send_params
+
+log = logging.getLogger(__name__)
 
 # The name of a turn's step, and its number in it.
 TURN = 'turn'
@@ -119,6 +144,128 @@ write {{text#1}} inside a text argument, and the text is put in its place, or gi
 argument's value to pass the file itself. A path reaches into a result: {{decision#3.answers.age_fit.answer}}."""
 
 
+# The folder's rules, the part Tureen writes for a run with the OS tools (the New Agent's, WP-180), between the roles
+# and the editable part. The edit format's own part is `EDIT_FORMAT` in the tool form, and the block form's words
+# (`agent.blocks.prompt`) for a model whose edit format is `block` (WP-181, `folder_rules(edit=)`).
+EDIT_FORMAT = ('To change part of a file, call edit with its path, old_text copied exactly from what read gave, and '
+               'new_text to put in its place. old_text must be found once: give enough lines around the change.')
+FILES = ('Look before you change: ls, find and grep find files, and read reads one. Read a file before you edit it, '
+         'and edit only from what read gave. write makes a new file, or replaces a whole one. An image that read '
+         'finds is kept as image#n: look at it with view_image.')
+NO_INPUT = 'There is no terminal and no input, so a command must not wait for an answer.'
+GIT = ('.git is read-only to commands. Use the git tool for status, diff, log, show, add, commit, branch, switch, '
+       'restore and stash, and for fetch, pull (fast-forward only) and push (asked every time); remotes are reached '
+       'over SSH with the user\'s SSH agent, or https for a public fetch.')
+GUARDED = ('A file that may hold keys or passwords (.env, key files and the like) is asked about each time it is '
+           'read or changed.')
+# Said in its place in the Flatpak, which has no git (WP-185; host access is WP-187's).
+NO_GIT = 'There is no git here: no git tool, and no git for commands.'
+# Said in its place in the Flatpak with host access (WP-187): this computer's git, for local work alone; or none.
+GIT_HOST = ('.git is read-only to commands. Use the git tool for status, diff, log, show, add, commit, branch, switch, '
+            'restore and stash; fetch, pull and push are not offered here.')
+NO_GIT_HOST = 'There is no git tool here.'
+# Said in its place in the Flatpak, whose sandbox shows a folder whole (WP-185).
+GUARDED_FLATPAK = ('A file that may hold keys or passwords (.env, key files and the like) is asked about when read, '
+                   'edit or write use it; commands can read it unasked.')
+# Said in place of where commands run, in the Flatpak, where the working folder was chosen in the file dialog (WP-186).
+NO_SHELL_DIALOG = ('There is no shell in your working folder: it was chosen in the file dialog, and the Flatpak\'s '
+                   'sandbox for commands cannot be given it. Work with the file tools.')
+# Said in its place where commands are contained and the working folder does not show such files to them (WP-191).
+GUARDED_HIDDEN = ('A file that may hold keys or passwords (.env, key files and the like) is hidden from commands; read, '
+                  'edit and write ask first.')
+
+
+def _commands(mode: Any, network: bool) -> str:
+    """What the folder's rules say of commands, in the daemon's mode (`tools.contain`) with the working folder's
+    network switch."""
+    if not presets.has_shell(mode):
+        return 'There is no shell here, so no command can run: work with the file tools' + (
+            ' and git.' if presets.has_git(mode) else '.')
+    if mode.mode == contain.CONTAINED and getattr(mode, 'kind', None) == contain.HOST:
+        where = ('shell runs a command line in the working folder, in a sandbox on this computer with its own '
+                 'programs, where nothing outside these folders can be changed. ')
+        if network:
+            return where + 'The network is on for this folder, so each command is asked about first. ' + NO_INPUT
+        return where + 'There is no network. ' + NO_INPUT
+    if mode.mode == contain.CONTAINED and getattr(mode, 'kind', None) == contain.FLATPAK_SANDBOX:
+        where = ('shell runs a command line in the working folder, in the Flatpak\'s sandbox, which has only sh, '
+                 'coreutils, grep, sed, awk, find and python3 with its standard library: no compiler. ')
+        if network:
+            return where + 'The network is on for this folder, so each command is asked about first. ' + NO_INPUT
+        return where + 'There is no network. ' + NO_INPUT
+    if mode.mode == contain.CONTAINED:
+        where = ('shell runs a command line in the working folder, in a sandbox where nothing outside these '
+                 'folders can be changed. ')
+        if network:
+            return where + 'The network is on for this folder, so each command is asked about first. ' + NO_INPUT
+        return where + 'There is no network. ' + NO_INPUT
+    return ('shell runs a command line in the working folder, on this computer and not in a sandbox, with the '
+            'network on, so each command may be asked about before it runs. ' + NO_INPUT)
+
+
+def uncommitted_words(folder: str) -> str:
+    """The warning of C10 (`events.UNCOMMITTED`), in a person's words."""
+    return _('The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run '
+             'makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git '
+             'changed.').format(folder)
+
+
+def folder_rules(folders: paths.Folders, mode: Any, edit: str = EDIT_FORMAT) -> str:
+    """The folder's rules (see `EDIT_FORMAT`): the working folder and the other folders of the run (`folders`, with
+    their grants), read-only ones said so; reading before editing; the edit format's own part (`edit`); where
+    commands run, from the daemon's `mode` and the working folder's network switch (in the Flatpak, none in a
+    working folder chosen in the file dialog, WP-186); git; files that hold keys. Words a model reads: English."""
+    working = folders.working or ''
+    grant = folders.where(working).grant if working else None
+    lines = [f'Your working folder is {working}; a relative path is taken from there.'
+             + (' It is read-only: its files can be read, not changed.' if grant and grant.trust == 'read_only'
+                else '')]
+    others = [found for found in folders.granted if found.path != working]
+    if others:
+        lines.append('You may also use ' + ', '.join(
+            found.path + (' (read-only)' if found.trust == 'read_only' else '') for found in others) + '.')
+    flat = presets.has_shell(mode) and mode.mode == contain.CONTAINED \
+        and getattr(mode, 'kind', None) == contain.FLATPAK_SANDBOX
+    dialog = flat and bool(working) and folders.place(working) == flatpak.DIALOG
+    refused = _host_dialog(folders, mode)
+    hidden = presets.has_shell(mode) and mode.mode == contain.CONTAINED and not (grant and grant.show_secrets) \
+        and not flat and refused is None
+    lines += ['A path outside these folders is asked about every time, and may be refused.', FILES, edit,
+              NO_SHELL_DIALOG if dialog else refused if refused is not None
+              else _commands(mode, bool(grant and grant.network)),
+              *([] if refused is not None else [_git_rules(mode)]),
+              GUARDED_HIDDEN if hidden else GUARDED_FLATPAK if flat and not dialog else GUARDED]
+    return '\n'.join(lines)
+
+
+def _host_dialog(folders: paths.Folders, mode: Any) -> Optional[str]:
+    """With host access, where the working folder was chosen in the file dialog and is not given to commands or the
+    git tool on this computer (`tools.host.dialog_fault`): what the folder's rules say in place of both; else None."""
+    from ..tools import host
+    facts = host.mode(mode)
+    working = folders.working
+    if facts is None or not working or folders.place(working) != flatpak.DIALOG:
+        return None
+    fault = host.dialog_fault(working, facts, [grant.path for grant in folders.granted if grant.trust != 'read_only'])
+    if fault is None:
+        return None
+    return (f'There is no shell and no git tool in your working folder: it was chosen in the file dialog, and '
+            f'{fault[0]}. Work with the file tools.')
+
+
+def _git_rules(mode: Any) -> str:
+    """What the folder's rules say of git, in the daemon's mode."""
+    if getattr(mode, 'kind', None) == contain.HOST and getattr(mode, 'mode', None) == contain.CONTAINED:
+        return GIT_HOST if presets.has_git(mode) else NO_GIT_HOST
+    return GIT if presets.has_git(mode) else NO_GIT
+
+
+def _formed(tools, form: str):
+    """The run's set as the model is offered it in its edit format: in blocks, `edit` held back (callable, not
+    offered, `ToolSet.holding`), its blocks being its edits."""
+    return tools.holding([EDIT_TOOL]) if form == blocks.BLOCK else tools
+
+
 def _model(host: Optional[str], model: Optional[str]) -> str:
     if host is None:
         return 'any model on any host'
@@ -127,15 +274,18 @@ def _model(host: Optional[str], model: Optional[str]) -> str:
     return f'{model} on {host}'
 
 
-def system_prompt(editable: str, roles: list, allowed: list) -> str:
+def system_prompt(editable: str, roles: list, allowed: list, folder: Optional[str] = None) -> str:
     """The orchestrator's system prompt: the rules of tools and handles, the roles with the model each is bound to,
-    the models a call may name, then `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are
-    (host or None, model or None), None for any. Words a model reads: English."""
+    the models a call may name, the folder's rules where the run has the OS tools (`folder`, `folder_rules`), then
+    `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are (host or None, model or None), None for
+    any. Words a model reads: English."""
     lines = [RULES, '', 'Roles: a tool that asks a model takes a role, and uses the model bound to it.']
     for name, kind, bound in roles:
         lines.append(f'- {name} ({kind}): ' + (_model(*bound) if bound else 'bound to no model'))
     lines += ['', 'A tool also takes a model by name, as {"model": {"host": ..., "name": ...}}. You may name '
               + (', '.join(_model(host, model) for host, model in allowed) if allowed else 'no model') + '.']
+    if folder:
+        lines += ['', folder]
     if editable.strip():
         lines += ['', editable.strip()]
     return '\n'.join(lines)
@@ -400,6 +550,7 @@ class _Stretch:
         self.first = context.first
         self.asked_loaded = False
         self.asked_at: Optional[float] = None
+        self.form = blocks.TOOL  # the model's edit format (`AgentKind.edit_form`)
 
 
 @dataclass(frozen=True)
@@ -440,36 +591,75 @@ class AgentKind(RunKind):
             raise rec.InvalidRequest('tools: a tool is named more than once', ('tools',))
 
     def fill(self, record, session):
-        """The run's preset, tools, system prompt and thinking, fixed as it starts: the request's; else, in an
-        agent's session of the same preset, the session's settings' (`presets.requested`); else the preset's, its
+        """The run's preset, tools, system prompt, thinking and folders, fixed as it starts: the request's; else, in
+        an agent's session of the same preset, the session's settings' (`presets.requested`); else the preset's, its
         default tools (the system prompt is then left out, and the preset's setting is read from the run's settings),
-        and thinking off."""
+        thinking off, and no folder. The folders are taken together: a request that names one names the run's."""
         given = presets.requested(session['settings']) if session is not None and session['kind'] == KIND else {}
         name = record.get('preset') or given.get('preset') or presets.CONDUCTOR
         if given.get('preset', presets.CONDUCTOR) != name:
             given = {}
         filled = {**record, 'preset': name}
         if 'tools' not in filled:
-            filled['tools'] = given['tools'] if 'tools' in given else presets.default_tools(presets.preset(name),
-                                                                                           self.app.tools)
+            filled['tools'] = given['tools'] if 'tools' in given else presets.default_tools(
+                presets.preset(name), self.app.tools, containment=self._mode())
         if 'system' not in filled and 'system' in given:
             filled['system'] = given['system']
         if 'thinking' not in filled:
             filled['thinking'] = given.get('thinking', False)  # off unless the request or the session says
+        if 'folder' not in filled and 'allowedFolders' not in filled:  # the folders go together
+            filled.update({field: given[field] for field in ('folder', 'allowedFolders') if field in given})
         return filled
 
     def refuse(self, record, settings):
-        registered = set(self.app.tools.names())
+        found = presets.preset(record.get('preset'))
+        registered = set(self.app.tools.listed(found.sources))
         for name in record.get('tools') or []:
             if name not in registered:
                 return _('There is no tool named {0}.').format(name)
+        if presets.works_in_folders(found):
+            return self._unfoldered(record)
         return None
+
+    def _unfoldered(self, record) -> Optional[str]:
+        """Why a run with the OS tools cannot start in the folder its record names: it names none, or one no granted
+        folder holds (as `agent_folders.holding` finds it) nor any granted for the run alone (`runGrants`, WP-184); None
+        when it can."""
+        folder = record.get('folder')
+        if not folder:
+            return _('A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as '
+                     'its working folder.')
+        store = self.app.executor.folders
+        grants = paths.with_run_grants(store.grants(), record.get('runGrants')) if store is not None else []
+        if not os.path.isabs(folder) or store is None or \
+                paths.Folders(granted=tuple(grants), own=store.own(), workspace=store.workspace()).where(folder).grant \
+                is None:
+            return _('{0} is not a granted folder, so a New Agent run cannot work in it.').format(folder)
+        return None
+
+    def _mode(self) -> Any:
+        """The mode commands are in, as the daemon decided it (`Engine.containment`); None where nothing did."""
+        engine = getattr(self.app, 'engine', None)
+        return getattr(engine, 'containment', None)
 
     def tools(self, record):
         """The tools the run offers the model as it starts: those its record switches on; over the most outside
-        tools a run may send, `find_tools` in their place (`tools.finding`)."""
+        tools a run may send, `find_tools` in their place (`tools.finding`); without `edit` where the model the record
+        names edits in blocks (`edit_form`). A run bound by role learns its model only as it runs: its list here keeps
+        `edit`, though the model is not sent it in the block form."""
         tools = self.tool_set(record)
-        return agui_tools(finding.searching(tools, finding.over(tools, record.get('settings'))).wire_tools()) or None
+        target = record.get('target')
+        form = self.edit_form(record, target) if isinstance(target, dict) else blocks.TOOL
+        tools = _formed(finding.searching(tools, finding.over(tools, record.get('settings'))), form)
+        return agui_tools(tools.wire_tools()) or None
+
+    def edit_form(self, record, target) -> str:
+        """How the run's model states a change to a file (WP-181, C8): its own `edit_format` (`model_settings`), read
+        as each stretch starts, for a run with the OS tools; `tool` for any other run."""
+        if not presets.works_in_folders(presets.preset(record.get('preset'))):
+            return blocks.TOOL
+        return blocks.form_of(self.settings.model_setting(target['hostId'], target['model'], blocks.KEY,
+                                                          blocks.TOOL))
 
     def left_out(self, record, events):
         """The names of the tools of the outside servers this run left out (`tools.starting`): no longer offered."""
@@ -480,9 +670,12 @@ class AgentKind(RunKind):
 
     def tool_set(self, record):
         """The run's set: the tools its record switches on that are registered now, and every other registered tool
-        switched off. A name no longer registered is left out, and a call to it is settled as unknown."""
+        switched off; of the tools listed for its preset (`presets.listed`), so the OS tools only in a New Agent's
+        run, and `shell` there only where commands can run. A name no longer registered or not listed is left out,
+        and a call to it is settled as unknown."""
         registry = self.app.tools
-        registered = registry.names()
+        mode = self._mode()
+        registered = presets.listed(presets.preset(record.get('preset')), registry, presets.has_shell(mode), mode)
         on = [name for name in presets.run_tools(record, registry) if name in registered]
         return registry.tool_set(on, off=[name for name in registered if name not in on])
 
@@ -531,13 +724,27 @@ class AgentKind(RunKind):
         host = storage.get_host(host_id) or {}
         return rec.target(host_id, model, host.get('name'), host.get('hostname'))
 
-    def _wire(self, context, tools):
+    def _wire(self, context, tools, form=blocks.TOOL):
         record = context.request
         prompt = presets.preset(record.get('preset')).prompt
         editable = record['system'] if 'system' in record else context.settings.get(prompt, DEFAULT_AGENT_PROMPT)
         system = system_prompt(editable if isinstance(editable, str) else '', self._roles(context),
-                               self._allowed(context))
+                               self._allowed(context), self._folder_rules(context, form))
         return WireOptions(system=system, tools=tools.wire_tools() or None)
+
+    def _folder_rules(self, context, form=blocks.TOOL) -> Optional[str]:
+        """The folder's rules for a run with the OS tools (`folder_rules`), from its record's folders and the
+        granted folders as they are now, the edit format's part in the run's `form`; None for a run without them."""
+        record = context.request
+        if not presets.works_in_folders(presets.preset(record.get('preset'))):
+            return None
+        store = self.app.executor.folders
+        grants = paths.with_run_grants(store.grants() if store is not None else (), record.get('runGrants'))
+        folders = paths.run_folders(record.get('folder'), record.get('allowedFolders') or (), grants,
+                                    store.own() if store is not None else (),
+                                    store.workspace() if store is not None else None)
+        return folder_rules(folders, self._mode(),
+                            blocks.prompt(folders.working) if form == blocks.BLOCK else EDIT_FORMAT)
 
     @staticmethod
     def _sending(context, connection, wire, details):
@@ -581,11 +788,14 @@ class AgentKind(RunKind):
         fresh = context.first or question is not None
         if context.first:
             context.spent(None, ev.tureen_metadata(asked=False))  # a stop before the host is asked says so
+            self._uncommitted(context)
         if not fresh:
             tools = starting.without(tools, starting.left_out(context))
         plain = tools
-        tools = finding.offering(finding.searching(plain, search), context.history())
-        wire = self._wire(context, tools)
+        # The model's edit format (WP-181): in blocks, `edit` is held back, callable and not offered.
+        form = self.edit_form(context.request, target)
+        tools = _formed(finding.offering(finding.searching(plain, search), context.history()), form)
+        wire = self._wire(context, tools, form)
         turn = turns(context)
         spent = Spent()
         if not fresh:
@@ -617,11 +827,12 @@ class AgentKind(RunKind):
             plain, started = starting.start(app, context, plain, question, not_asked)
             if started is not None:
                 return started
-            tools = finding.offering(finding.searching(plain, search), context.history())
+            tools = _formed(finding.offering(finding.searching(plain, search), context.history()), form)
             wire = replace(wire, tools=tools.wire_tools() or None)
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
                            details)
         stretch.first = fresh
+        stretch.form = form
         while True:
             # The safe point: a pause asked is taken, and what was sent to the run, before the log is read.
             try:
@@ -635,6 +846,7 @@ class AgentKind(RunKind):
             if rule is not None:
                 with context.keeping():
                     return close(context, _said_last(context), stretch.spent, stuck=rule, note=stuck_loops.note(rule))
+            self._suggest(context, stretch, history)
             # The request a host refused as too long, summarised for since, is tried again in the same turn: no
             # turn more is made, and only the budget can stop it.
             again = summarised(context) == summaries.REFUSED
@@ -674,6 +886,45 @@ class AgentKind(RunKind):
                 return self._answered(context, outcome.text, stretch.spent)
             if outcome is not None:
                 return outcome
+
+    def _uncommitted(self, context) -> None:
+        """Once, as a run with the OS tools starts (its first stretch), a warning that the repository at the top of its
+        working folder has uncommitted changes (C10): a `CUSTOM` event `events.UNCOMMITTED` the timeline shows, which
+        never goes to the model. The git tool looks (`Git.uncommitted`: hardened, bounded by its seconds); where it
+        would refuse, there is no repository or no git, or no answer came in time, nothing is said, and the run goes
+        on either way."""
+        record = context.request
+        if not presets.works_in_folders(presets.preset(record.get('preset'))):
+            return
+        tool = self.app.tools.get(git_tool.Git.name)
+        store = self.app.executor.folders
+        if not isinstance(tool, git_tool.Git) or store is None or not record.get('folder'):
+            return
+        try:
+            folders = paths.run_folders(record.get('folder'), record.get('allowedFolders') or (),
+                                        paths.with_run_grants(store.grants(), record.get('runGrants')), store.own(),
+                                        store.workspace())
+            dirty = tool.uncommitted(folders)
+        except Exception:
+            log.exception('Whether the working folder of run %s has uncommitted changes could not be found',
+                          context.task_id)
+            return
+        if dirty and folders.working is not None:
+            with context.holding():
+                context.emit(ev.custom(ev.UNCOMMITTED, {'folder': folders.working, 'text': uncommitted_words(
+                    folders.working)}))
+
+    def _suggest(self, context, stretch, history):
+        """Once a run, after `blocks.SUGGEST_AFTER` edits that did not match in the form the run uses, suggest the
+        other form to the person (`ev.EDIT_FORMAT`, a `CUSTOM` event the timeline shows), naming the model."""
+        if not presets.works_in_folders(presets.preset(context.request.get('preset'))) or blocks.suggested(history):
+            return
+        count = blocks.failures(history, stretch.form)
+        if count < blocks.SUGGEST_AFTER:
+            return
+        with context.holding():
+            context.emit(ev.custom(ev.EDIT_FORMAT, blocks.suggestion(stretch.target['hostId'], stretch.model,
+                                                                     stretch.form, count)))
 
     def _resumed(self, context, tools, target, spent, wire):
         cancel = Gio.Cancellable()
@@ -879,12 +1130,15 @@ class AgentKind(RunKind):
                                 metadata=stretch.spent.metadata())
         if mark is not None:
             return None
-        if not reply.calls:
+        # In the block form, the reply's search/replace blocks are its edits, applied before its calls in one round.
+        found = blocks.parse(reply.text) if stretch.form == blocks.BLOCK else []
+        if not reply.calls and not found:
             return _Answer(reply.text)
         made = app.executor.run_calls(context, stretch.tools, reply.calls, parent=reply.message.id,
                                       caller=stretch.caller,
                                       answerer=questions.answerer(app, stretch.target, stretch.wire, cancel,
-                                                                  (stretch.connection, stretch.details)))
+                                                                  (stretch.connection, stretch.details)),
+                                      blocks=[(block.number, block.call(), block.words()) for block in found])
         return self._after(context, made, stretch.spent, lambda _context: reply.text)
 
     def _after(self, context, made, spent, said):

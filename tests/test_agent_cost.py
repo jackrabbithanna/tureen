@@ -250,8 +250,8 @@ class ContextTests(CostCase):
     def test_a_num_ctx_the_request_is_sent_with_rules(self):
         self.loaded(20000)
         given = loop.AgentKind._wire
-        own = patch.object(loop.AgentKind, '_wire', lambda kind, context, tools: replace(
-            given(kind, context, tools), options={'num_ctx': 600}))
+        own = patch.object(loop.AgentKind, '_wire', lambda kind, context, tools, *more: replace(
+            given(kind, context, tools, *more), options={'num_ctx': 600}))
         own.start()
         self.addCleanup(own.stop)
         task = self.agent('small')

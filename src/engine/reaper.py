@@ -13,7 +13,7 @@ reaper did not know of could lose its status to it. A zombie is taken only once 
 looks, which is a margin, not a protection.
 
 The one exception to "no signal" (step 6, decision 4) is `end`, for an outside MCP server over stdio that does not go
-when its input is closed: SIGTERM, then SIGKILL, to the one PID of a child `spawn` started and that is still named and
+when its input is closed, and for a command stopped or at its time limit (step 7, `tools.runner`): SIGTERM, then SIGKILL, to the one PID of a child `spawn` started and that is still named and
 unreaped, checked and sent under the lock that every `poll` of it takes, so that the number cannot have passed to
 another process. Never a group, PID 0 or -1, and never the child's own children: an orphan it leaves is adopted and
 reaped as any other. A test of the architecture fails for a signal sent anywhere else in the source.
@@ -35,8 +35,10 @@ KILL_SECONDS = 5.0
 # What ended a child (`Ended.stage`): its input closed, SIGTERM, SIGKILL; or nothing within the waits.
 INPUT, TERMINATE, KILL, STUCK = 'input', 'terminate', 'kill', 'stuck'
 
-# For a module that starts a child through `spawn` and must not import `subprocess` itself (a test of the architecture).
+# For a module that starts a child through `spawn` and must not import `subprocess` itself (a test of the architecture):
+# a pipe, and standard error sent where standard output goes.
 PIPE = subprocess.PIPE
+STDOUT = subprocess.STDOUT
 Child: TypeAlias = subprocess.Popen
 
 _lock = threading.RLock()

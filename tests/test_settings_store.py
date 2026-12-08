@@ -90,7 +90,11 @@ CREATE TABLE agent_folders(
     environment TEXT NOT NULL DEFAULT '{}',
     added_by TEXT NOT NULL CHECK(added_by IN ('preferences', 'approval', 'command', 'import', 'default')),
     added_ref TEXT,
-    added_at REAL NOT NULL);
+    added_at REAL NOT NULL,
+    repositories TEXT,
+    git_held TEXT NOT NULL DEFAULT '[]',
+    show_secrets INTEGER NOT NULL DEFAULT 0,
+    seen TEXT);
 CREATE TABLE agent_folder_binds(
     folder_id INTEGER NOT NULL REFERENCES agent_folders(id) ON DELETE CASCADE,
     path TEXT NOT NULL,
@@ -115,6 +119,7 @@ CREATE TABLE mcp_servers(
     added_ref TEXT,
     added_at REAL NOT NULL,
     updated_at REAL NOT NULL, is_required INTEGER NOT NULL DEFAULT 0, model_answers INTEGER NOT NULL DEFAULT 0,
+    contained INTEGER NOT NULL DEFAULT 0, contained_folders TEXT NOT NULL DEFAULT '[]',
     CHECK((transport = 'stdio' AND command IS NOT NULL AND url IS NULL)
        OR (transport = 'http' AND url IS NOT NULL AND command IS NULL)));
 CREATE TABLE mcp_server_tools(
@@ -165,6 +170,12 @@ KEYS = {
     'mcp_client.call_seconds': (300, {}, False, False),
     'mcp_client.idle_seconds': (600, {}, False, False),
     'mcp_client.max_tools': (40, {}, False, False),
+    'agent.guarded_files': ([], {}, False, False),
+    'agent.command_seconds': (120, {}, False, False),
+    'agent.command_seconds_max': (3600, {}, False, False),
+    'agent.contain': (True, {}, False, False),
+    'agent.hide_home': (True, {}, False, False),
+    'agent.network_ports': ([22, 53, 80, 443], {}, False, False),
     'agent.system_prompt': (settings_registry.DEFAULT_AGENT_PROMPT, {}, False, False),
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,
@@ -228,7 +239,7 @@ class MigrationTests(Fixture):
         self.assertEqual(self.version(self.path), 17)
 
     def test_a_new_database_has_the_tables_and_indexes_as_the_page_writes_them(self):
-        self.assertEqual(self.version(self.path), 25)
+        self.assertEqual(self.version(self.path), 30)
         with self.db._get_conn() as conn:
             stored = schema(conn)
             for statement in statements(PAGE_SQL) + statements(ARTIFACT_INDEXES):
@@ -262,9 +273,9 @@ class MigrationTests(Fixture):
     def test_an_upgrade_from_version_17_names_every_host_and_writes_the_defaults(self):
         self.version_17(['Local Ollama', 'local  ollama', 'LM Studio (10.0.0.136)', '本地', '', 'Local-Ollama'])
         db = self.open()
-        self.assertIn('.pre-v25-', db.backup_path)
+        self.assertIn('.pre-v30-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 17)
-        self.assertEqual(self.version(self.path), 25)
+        self.assertEqual(self.version(self.path), 30)
         names = [db.settings.short_name(f'h{index}') for index in range(6)]
         self.assertEqual(names, ['local-ollama', 'local-ollama-2', 'lm-studio-10-0-0-136', 'host', 'host-2', 'local-ollama-3'])
         for name in names:
@@ -295,8 +306,8 @@ class MigrationTests(Fixture):
     def test_version_21_adds_the_orchestrator_once_whatever_path_the_database_took(self):
         self.version_20()
         upgraded = self.open()
-        self.assertIn('.pre-v25-', upgraded.backup_path)
-        self.assertEqual(self.version(self.path), 25)
+        self.assertIn('.pre-v30-', upgraded.backup_path)
+        self.assertEqual(self.version(self.path), 30)
         roles = self.roles_of(upgraded)
         self.assertEqual([role for role in roles if role[0] == 'orchestrator'], [('orchestrator', 'chat', None, None, 1)])
         fresh = DatabaseManager(str(Path(self.temp.name) / 'fresh.db'))
@@ -473,14 +484,17 @@ class DescriptorTests(unittest.TestCase):
 
     def test_no_declared_setting_is_shown_in_preferences_until_something_reads_it(self):
         # What the policy reads is shown (WP-72), the turns and the budget among it (WP-105), and the agent's output
-        # cap beside the limits (WP-106), the notifications' switches (WP-109); default_model has no reader yet. A declared setting is not shown by default.
+        # cap beside the limits (WP-106), the notifications' switches (WP-109), the agent's commands and folders (WP-183);
+        # default_model has no reader yet. A declared setting is not shown by default.
         self.assertEqual([d.key for d in default_registry() if d.shown],
                          ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
                           'limits.cost_budget', 'limits.chat_tool_rounds',
                           'approval.paid', 'approval.read', 'approval.write', 'approval.execute', 'approval.network',
                           'approval.wait_seconds', 'notify.approval', 'notify.run_finished',
                           'notify.reply_finished', 'activity.record_commands', 'activity.keep_days',
-                          'agent.max_output_tokens'])
+                          'agent.max_output_tokens', 'agent.contain', 'agent.hide_home', 'agent.network_ports',
+                          'agent.guarded_files',
+                          'agent.command_seconds', 'agent.command_seconds_max'])
         self.assertFalse(Descriptor('a', 'switch', False, group=Group('g', GENERAL)).shown)
 
     def test_each_type_is_validated(self):
@@ -494,6 +508,8 @@ class DescriptorTests(unittest.TestCase):
                 [None, {'hostId': 'h', 'model': 'm'}],
                 [{'hostId': 'h'}, {'hostId': 'h', 'model': ''}, {'hostId': 'h', 'model': 'm', 'extra': 1}, 'h/m', {'hostId': 1, 'model': 'm'}])),
             (Descriptor('off', 'names', []), ([[], ['a'], ['a', 'b']], [None, 'a', ['a', 'a'], [''], [1], ('a',), {'a': 1}])),
+            (Descriptor('ports', 'numbers', [], integer=True, minimum=1, maximum=9, most=2),
+             ([[], [1], [9, 1]], [None, 1, [0], [10], [1, 1], [1, 2, 3], ['1'], [1.0], [True], (1,)])),
         ]
         for descriptor, (good, bad) in cases:
             for value in good:

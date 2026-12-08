@@ -1467,6 +1467,17 @@ msgstr "يجب أن يكون {key} قائمة أسماء، بلا تكرار."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
+msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
+msgstr[0] "يجب أن يكون {key} قائمة من {most} أعداد صحيحة على الأكثر، من {minimum} إلى {maximum}، بلا تكرار."
+msgstr[1] "يجب أن يكون {key} قائمة من {most} عدد صحيح على الأكثر، من {minimum} إلى {maximum}، بلا تكرار."
+msgstr[2] "يجب أن يكون {key} قائمة من {most} أعداد صحيحة على الأكثر، من {minimum} إلى {maximum}، بلا تكرار."
+msgstr[3] "يجب أن يكون {key} قائمة من {most} أعداد صحيحة على الأكثر، من {minimum} إلى {maximum}، بلا تكرار."
+msgstr[4] "يجب أن يكون {key} قائمة من {most} أعداد صحيحة على الأكثر، من {minimum} إلى {maximum}، بلا تكرار."
+msgstr[5] "يجب أن يكون {key} قائمة من {most} أعداد صحيحة على الأكثر، من {minimum} إلى {maximum}، بلا تكرار."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "يجب أن يكون {key} رقمًا."
 
@@ -1621,6 +1632,46 @@ msgstr "تعليمات الوكيل"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "ما يُقال للوكيل عن عمله، بعد القواعد التي يعطيه إياها Tureen."
+
+#: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "ملفات تحتوي على أسرار"
+
+#: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "مدة الأمر (بالثواني)"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "المدة التي يمكن أن يستغرقها أمر يشغّله الوكيل قبل إيقافه، ما لم يطلب الوكيل مدة أطول."
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "أطول مدة للأمر (بالثواني)"
+
+#: src/settings_registry.py
+msgid "Contain commands"
+msgstr "عزل الأوامر"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "تشغيل أوامر الوكيل في صندوق عزل، حيث لا يمكن تغيير إلا مجلداتها والشبكة متوقفة ما لم يشغّلها مجلد. عند الإيقاف، يسأل كل أمر قبل تشغيله، وفق قواعدك."
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "إخفاء مجلد المنزل عن الأوامر"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "ترى الأوامر في وضع الحماية مجلد منزل فارغًا، باستثناء المجلدات المربوطة مجددًا لأدوات مشروع. عند إيقافه، يمكنها قراءته كله عدا مجلدات Tureen الخاصة، بما في ذلك المفاتيح وكلمات المرور المحفوظة فيه، وفي مجلد شبكته مشغلة يمكنها إرسالها إلى الخارج."
+
+#: src/settings_registry.py
+msgid "Ports commands may connect to"
+msgstr "المنافذ التي يمكن للأوامر الاتصال بها"
+
+#: src/settings_registry.py
+msgid "In a folder with the network on, the only TCP ports a command in the sandbox may connect to, on any computer, this one included, where the kernel can hold it to them. Separate them with commas. Empty, it may connect to any port, so every service on this computer can be reached."
+msgstr "في مجلد شبكته مشغّلة، منافذ TCP الوحيدة التي يمكن لأمر داخل البيئة المعزولة الاتصال بها، على أي حاسوب، ومنها هذا الحاسوب، حيث تستطيع النواة قصره عليها. افصل بينها بفواصل. إذا كانت القائمة فارغة يمكنه الاتصال بأي منفذ، فيمكن الوصول إلى كل خدمة على هذا الحاسوب."
 
 #: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
@@ -1922,6 +1973,51 @@ msgstr "هل تسمح بتشغيل {0} من الخادم الخارجي {1}؟ ت
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "هل تسمح لـ{0} بتشغيل الأمر {1}؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "هل تسمح لـ{0} بتغيير {1}؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "هل تسمح لـ{0} بتغيير {1}؟ إنه خارج المجلدات التي يمكن لهذا التشغيل استخدامها."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "هل تسمح لـ{0} بقراءة {1}؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "هل تسمح لـ{0} بقراءة {1}؟ إنه خارج المجلدات التي يمكن لهذا التشغيل استخدامها."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "هل تسمح لـ{0} بقراءة {1}؟ يطابق اسمه نمطًا لملفات تحتوي على أسرار."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "هل تسمح لـ{0} بتغيير {1}؟ يطابق اسمه نمطًا لملفات تحتوي على أسرار."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "يأتي التغيير من {0} على {1}؛ ولا يُرسَل إليه ما يحتويه الملف."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "سيُرسَل ما يحتويه إلى {0} على {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "هل تسمح لـ{0} باستخدام {1} على {2}؟"
 
@@ -1971,6 +2067,11 @@ msgstr "بلغ هذا التشغيل حده من الأدوار: {0}. هل تس�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "فشلت تعديلات {0} {1} مرات في هذا التشغيل. هل تسمح بـ {2} محاولات أخرى؟"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "استنفد هذا التشغيل ميزانيته البالغة ${0}. هل تسمح بمبلغ ${1} إضافي؟"
 
@@ -2017,6 +2118,95 @@ msgstr "الأداة الخارجية {0} لم تعد موجودة: خادمها
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "الأداة الخارجية {0} لم تعد موجودة: لا يوجد خادم خارجي باسم {1}."
 
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "سرد المجلد"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "البحث عن ملفات"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "البحث في الملفات"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "قراءة ملف"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "كتابة ملف"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "تعديل ملف"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "النص المراد استبداله غير موجود في الملف كما هو الآن، لذا سيفشل التعديل."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "سيصبح الملف أصغر بكثير: {0} سطرًا بدلًا من {1}."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "يحذف أسطرًا فقط: أُزيل {0}، ولم يُضف أي سطر."
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "للملف أسماء أخرى (روابط صلبة): ستحتفظ بمحتواه القديم."
+
+#: src/tools/os_shell.py
+msgid "Run Command"
+msgstr "تشغيل أمر"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with no network."
+msgstr "سيعمل في صندوق عزل بلا شبكة."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{count} file in its folders that may hold secrets is hidden from it."
+msgid_plural "{count} files in its folders that may hold secrets are hidden from it."
+msgstr[0] "عدد الملفات المخفية عنه في مجلداته والتي قد تحتوي على أسرار: {count}."
+msgstr[1] "عدد الملفات المخفية عنه في مجلداته والتي قد تحتوي على أسرار: {count}."
+msgstr[2] "عدد الملفات المخفية عنه في مجلداته والتي قد تحتوي على أسرار: {count}."
+msgstr[3] "عدد الملفات المخفية عنه في مجلداته والتي قد تحتوي على أسرار: {count}."
+msgstr[4] "عدد الملفات المخفية عنه في مجلداته والتي قد تحتوي على أسرار: {count}."
+msgstr[5] "عدد الملفات المخفية عنه في مجلداته والتي قد تحتوي على أسرار: {count}."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with the network on."
+msgstr "سيعمل في صندوق عزل مع تشغيل الشبكة."
+
+#: src/tools/os_shell.py
+msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
+msgstr "سيعمل على هذا الحاسوب، دون عزل: يمكنه فعل كل ما يمكنك فعله، وإذا أُوقف فقد تبقى البرامج التي بدأها قيد التشغيل."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is outside the folders this run may use."
+msgstr "يذكر {0}، وهو خارج المجلدات التي يمكن لهذا التشغيل استخدامها."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is protected: a .git folder or one of Tureen’s own folders."
+msgstr "يذكر {0}، وهو محمي: مجلد .git أو أحد مجلدات Tureen الخاصة."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{0} matches a pattern of files that hold secrets."
+msgstr "يطابق {0} نمطًا لملفات تحتوي على أسرار."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which Tureen cannot check."
+msgstr "يذكر {0}، ولا يستطيع Tureen التحقق منه."
+
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "في تشغيل وكيل فقط: خادمها لا يصفها بأنها للقراءة فقط."
@@ -2051,9 +2241,42 @@ msgstr[5] "توقف بعد {0} جولة من استدعاءات الأدوات."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "لم يقدّم النموذج سوى استدلاله، ولم يقدّم أي إجابة عند سؤاله مرة أخرى."
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "تنسيق التعديل"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "كيف يعبّر هذا النموذج عن تغيير في ملف في تشغيل «وكيل جديد»: باستدعاء أداة التعديل، أو بكتابة كتل بحث واستبدال في ردّه. بعض النماذج الصغيرة تُحسن العمل بالكتل."
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "أداة التعديل"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "كتل البحث والاستبدال"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "أخفق {0} في مطابقة عدة تعديلات في هذا التشغيل. قد يُحسن العمل بكتل البحث والاستبدال: اخترها تنسيقًا لتعديله في «تفاصيل النموذج»، ضمن «إدارة النماذج»."
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "أخفق {0} في مطابقة عدة كتل بحث واستبدال في هذا التشغيل. قد يُحسن العمل بأداة التعديل: اخترها تنسيقًا لتعديله في «تفاصيل النموذج»، ضمن «إدارة النماذج»."
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "لا يوجد نموذج مرتبط بالدور orchestrator. اربط نموذجًا، أو سمِّ مضيفًا ونموذجًا."
+
+#: src/agent/loop.py
+msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "يعمل تشغيل الوكيل الجديد في مجلد، ولم يُختر أي مجلد. اختر أحد المجلدات الممنوحة ليكون مجلد عمله."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
+msgstr "{0} ليس مجلدًا ممنوحًا، لذا لا يمكن لتشغيل الوكيل الجديد أن يعمل فيه."
 
 #: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
@@ -2816,6 +3039,26 @@ msgstr "صورة جديدة"
 #: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
 msgid "New Conductor"
 msgstr "قائد جديد"
+
+#: src/widgets/agent_view.py src/window.ui
+msgid "New Agent"
+msgstr "وكيل جديد"
+
+#: src/widgets/agent_view.py
+msgid "No folder chosen"
+msgstr "لم يُختر أي مجلد"
+
+#: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
+msgstr "لم يُمنح أي مجلد للوكيل بعد، لذا لا يمكن بدء تشغيل للوكيل الجديد."
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: a New Agent run works in one of the granted folders."
+msgstr "اختر مجلد عمل: يعمل تشغيل الوكيل الجديد في أحد المجلدات الممنوحة."
+
+#: src/widgets/agent_view.py
+msgid "The granted folders could not be read."
+msgstr "تعذّرت قراءة المجلدات الممنوحة."
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -5992,6 +6235,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "المتابعة، مع رفع حد الأدوار بمقدار {0}"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "المتابعة، مع {0} محاولات أخرى للتعديل"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "المتابعة"
 
@@ -7846,6 +8094,145 @@ msgstr "عنوان (HTTP)"
 msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
 msgstr "في Flatpak يصل Tureen إلى خوادم MCP عبر HTTP فقط: فالخادم الذي يبدأ عبر stdio سيعمل خارج صندوق العزل."
 
+#: src/tools/contain.py
+msgid "Tureen runs as a Flatpak, where it cannot start its own sandbox for commands, so the agent has no shell tool there. The file tools still work."
+msgstr "يعمل Tureen كـ Flatpak، حيث لا يستطيع تشغيل صندوق عزل خاص به للأوامر، لذا لا توجد لدى الوكيل أداة shell هناك. أدوات الملفات تظل تعمل."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because bubblewrap is not installed at /usr/bin/bwrap. Install the bubblewrap package to run them in a sandbox."
+msgstr "لا يمكن عزل الأوامر لأن bubblewrap غير مثبت في /usr/bin/bwrap. ثبّت حزمة bubblewrap لتشغيلها داخل صندوق عزل."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because this system has user namespaces turned off (user.max_user_namespaces or kernel.unprivileged_userns_clone is 0)."
+msgstr "لا يمكن عزل الأوامر لأن مساحات أسماء المستخدمين معطلة في هذا النظام (user.max_user_namespaces أو kernel.unprivileged_userns_clone يساوي 0)."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot be contained because AppArmor does not allow {0} to create user namespaces. Install the AppArmor profile for this path to run commands in a sandbox."
+msgstr "لا يمكن عزل الأوامر لأن AppArmor لا يسمح لـ {0} بإنشاء مساحات أسماء المستخدمين. ثبّت ملف تعريف AppArmor لهذا المسار لتشغيل الأوامر داخل صندوق عزل."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "لا يمكن عزل الأوامر لأن صندوق العزل لم يبدأ. يحتوي سجل Tureen على رسالة bubblewrap نفسها."
+
+#: src/tools/contain.py
+msgid "Until then, each command asks before it runs, by your rules."
+msgstr "حتى ذلك الحين، يسأل كل أمر قبل تشغيله، وفق قواعدك."
+
+#: src/tools/contain.py
+msgid "Such a command can read every file you can, files that may hold secrets among them."
+msgstr "يستطيع مثل هذا الأمر قراءة كل ملف تستطيع قراءته، ومنها الملفات التي قد تحتوي على أسرار."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "عند تشغيل الشبكة، يمكن للأوامر في هذا المجلد أيضًا الوصول إلى خدمات على هذا الحاسوب وعلى الشبكة المحلية، ومنها خادم نماذج."
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot narrow what commands reach over the network: that needs Landlock ABI 4 or later."
+msgstr "لا تستطيع نواة هذا الحاسوب تضييق ما تصل إليه الأوامر عبر الشبكة: يلزم لذلك Landlock ABI 4 أو أحدث."
+
+#: src/tools/contain.py
+msgid "The list of ports is empty, and this computer’s kernel cannot keep commands from its abstract sockets (that needs Landlock ABI 6 or later), so nothing narrows what they reach over the network."
+msgstr "قائمة المنافذ فارغة، ولا تستطيع نواة هذا الحاسوب إبعاد الأوامر عن مقابسه المجردة (يلزم لذلك Landlock ABI 6 أو أحدث)، فلا شيء يضيّق ما تصل إليه عبر الشبكة."
+
+#: src/tools/contain.py
+msgid "No Python of the system was found outside the run’s folders and the home folder to put the network rules on with, so nothing narrows what commands reach over the network."
+msgstr "لم يُعثر على Python من النظام خارج مجلدات التشغيل والمجلد الشخصي لتطبيق قواعد الشبكة به، فلا شيء يضيّق ما تصل إليه الأوامر عبر الشبكة."
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot keep commands from its abstract sockets: that needs Landlock ABI 6 or later."
+msgstr "لا تستطيع نواة هذا الحاسوب إبعاد الأوامر عن مقابسه المجردة: يلزم لذلك Landlock ABI 6 أو أحدث."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them, but not this computer’s abstract sockets."
+msgstr "عند تشغيل الشبكة، يمكن للأوامر في هذا المجلد أيضًا الوصول إلى خدمات على هذا الحاسوب وعلى الشبكة المحلية، ومنها خادم نماذج، ولكن ليس إلى المقابس المجردة لهذا الحاسوب."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only, and cannot reach this computer’s abstract sockets; a local service on that port is reachable, and so is anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only, and cannot reach this computer’s abstract sockets; a local service on one of those ports is reachable, and so is anything over UDP."
+msgstr[0] "عند تشغيل الشبكة، يمكن لأمر في هذا المجلد الاتصال بأي حاسوب، ومنه هذا الحاسوب، عبر منافذ TCP {ports} فقط، ولا يمكنه الوصول إلى المقابس المجردة لهذا الحاسوب؛ ويمكن الوصول إلى خدمة محلية على أحد تلك المنافذ، وكذلك إلى أي شيء عبر UDP."
+msgstr[1] "عند تشغيل الشبكة، يمكن لأمر في هذا المجلد الاتصال بأي حاسوب، ومنه هذا الحاسوب، عبر منفذ TCP {ports} فقط، ولا يمكنه الوصول إلى المقابس المجردة لهذا الحاسوب؛ ويمكن الوصول إلى خدمة محلية على ذلك المنفذ، وكذلك إلى أي شيء عبر UDP."
+msgstr[2] "عند تشغيل الشبكة، يمكن لأمر في هذا المجلد الاتصال بأي حاسوب، ومنه هذا الحاسوب، عبر منافذ TCP {ports} فقط، ولا يمكنه الوصول إلى المقابس المجردة لهذا الحاسوب؛ ويمكن الوصول إلى خدمة محلية على أحد تلك المنافذ، وكذلك إلى أي شيء عبر UDP."
+msgstr[3] "عند تشغيل الشبكة، يمكن لأمر في هذا المجلد الاتصال بأي حاسوب، ومنه هذا الحاسوب، عبر منافذ TCP {ports} فقط، ولا يمكنه الوصول إلى المقابس المجردة لهذا الحاسوب؛ ويمكن الوصول إلى خدمة محلية على أحد تلك المنافذ، وكذلك إلى أي شيء عبر UDP."
+msgstr[4] "عند تشغيل الشبكة، يمكن لأمر في هذا المجلد الاتصال بأي حاسوب، ومنه هذا الحاسوب، عبر منافذ TCP {ports} فقط، ولا يمكنه الوصول إلى المقابس المجردة لهذا الحاسوب؛ ويمكن الوصول إلى خدمة محلية على أحد تلك المنافذ، وكذلك إلى أي شيء عبر UDP."
+msgstr[5] "عند تشغيل الشبكة، يمكن لأمر في هذا المجلد الاتصال بأي حاسوب، ومنه هذا الحاسوب، عبر منافذ TCP {ports} فقط، ولا يمكنه الوصول إلى المقابس المجردة لهذا الحاسوب؛ ويمكن الوصول إلى خدمة محلية على أحد تلك المنافذ، وكذلك إلى أي شيء عبر UDP."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only; a local service on that port is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only; a local service on one of those ports is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgstr[0] "عند تشغيل الشبكة، يمكن لأمر في هذا المجلد الاتصال بأي حاسوب، ومنه هذا الحاسوب، عبر منافذ TCP {ports} فقط؛ ويمكن الوصول إلى خدمة محلية على أحد تلك المنافذ، وكذلك إلى المقابس المجردة لهذا الحاسوب وإلى أي شيء عبر UDP."
+msgstr[1] "عند تشغيل الشبكة، يمكن لأمر في هذا المجلد الاتصال بأي حاسوب، ومنه هذا الحاسوب، عبر منفذ TCP {ports} فقط؛ ويمكن الوصول إلى خدمة محلية على ذلك المنفذ، وكذلك إلى المقابس المجردة لهذا الحاسوب وإلى أي شيء عبر UDP."
+msgstr[2] "عند تشغيل الشبكة، يمكن لأمر في هذا المجلد الاتصال بأي حاسوب، ومنه هذا الحاسوب، عبر منافذ TCP {ports} فقط؛ ويمكن الوصول إلى خدمة محلية على أحد تلك المنافذ، وكذلك إلى المقابس المجردة لهذا الحاسوب وإلى أي شيء عبر UDP."
+msgstr[3] "عند تشغيل الشبكة، يمكن لأمر في هذا المجلد الاتصال بأي حاسوب، ومنه هذا الحاسوب، عبر منافذ TCP {ports} فقط؛ ويمكن الوصول إلى خدمة محلية على أحد تلك المنافذ، وكذلك إلى المقابس المجردة لهذا الحاسوب وإلى أي شيء عبر UDP."
+msgstr[4] "عند تشغيل الشبكة، يمكن لأمر في هذا المجلد الاتصال بأي حاسوب، ومنه هذا الحاسوب، عبر منافذ TCP {ports} فقط؛ ويمكن الوصول إلى خدمة محلية على أحد تلك المنافذ، وكذلك إلى المقابس المجردة لهذا الحاسوب وإلى أي شيء عبر UDP."
+msgstr[5] "عند تشغيل الشبكة، يمكن لأمر في هذا المجلد الاتصال بأي حاسوب، ومنه هذا الحاسوب، عبر منافذ TCP {ports} فقط؛ ويمكن الوصول إلى خدمة محلية على أحد تلك المنافذ، وكذلك إلى المقابس المجردة لهذا الحاسوب وإلى أي شيء عبر UDP."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "لا يمكن تشغيل الأوامر و{folder} بين مجلداتها: فهو {path} نفسه أو يحويه أو يقع داخله، ووضع الحماية يُبقيه بعيدًا عن متناولها."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "لا يمكن تشغيل الأوامر و{folder} بين مجلداتها: فهو مجلد ‎.git أو يقع داخل واحد، ولا يحق للأوامر تغييره."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "لا يمكن تشغيل الأوامر و{folder} بين مجلداتها: فهو يحوي {own}، أي بيانات Tureen أو إعداداته الخاصة، التي قد ينقلها أمر خارج مخبئها. امنح مجلدًا أضيق، أو اجعل هذا للقراءة فقط."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "لا يمكن تشغيل الأوامر و{folder} بين مجلداتها: فهي تحوي مقابس أكثر مما يستطيع وضع الحماية تغطيته."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "لا يمكن تشغيل الأوامر و{folder} بين مجلداتها: لا يمكن سرد {path}، لذا لا يمكن فحص ما يحويه."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "لا يمكن تشغيل الأوامر: لم يعد {path} المجلد الذي مُنح، لأن رابطًا يقوم مكانه."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "لا يمكن ربط {path} مجددًا: أعطِ مسارًا كاملًا، بلا . أو .. فيه وبلا / في آخره."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "لا يمكن ربط {path} مجددًا: المجلد المربوط مجددًا لأدوات مشروع يقع داخل مجلد منزلك."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "لا يمكن ربط {path} مجددًا: فهو بيانات Tureen أو إعداداته الخاصة، أو يحويها، أو يقع داخلها."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it and for files that may hold secrets. Grant a smaller folder, or work in a smaller one."
+msgstr "لا يمكن تشغيل الأوامر في {path}: إنه أكبر من أن يُفحص بحثًا عن ملفات مرتبطة بملفات خارجه وعن ملفات قد تحتوي على أسرار. امنح مجلدًا أصغر، أو اعمل في مجلد أصغر."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds more files that may hold secrets than the sandbox can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller folder."
+msgstr "لا يمكن تشغيل الأوامر في {path}: يحوي ملفات قد تحتوي على أسرار أكثر مما يستطيع صندوق العزل إخفاءه. شغّل «السماح للأوامر بقراءة الملفات السرية» لهذا المجلد، أو امنح مجلدًا أصغر."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "لا يمكن تشغيل الأوامر في {path}: يحوي ملفات لها أسماء خارجه أيضًا، في أماكن أكثر من أن تُحمى من التغيير. امنح مجلدًا أصغر، أو أزل الروابط."
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "الأوامر غير معزولة، لأن عزلها متوقف. يسأل كل أمر قبل تشغيله، وفق قواعدك."
+
 #: src/widgets/mcp_servers.py
 msgid "Connected"
 msgstr "متصل"
@@ -8011,6 +8398,38 @@ msgid "Show Log"
 msgstr "عرض السجل"
 
 #: src/widgets/mcp_servers.py
+msgid "Outside the sandbox the server can read and change every file you can, Tureen’s data among them."
+msgstr "خارج صندوق العزل يستطيع الخادم قراءة كل ملف تستطيع أنت قراءته وتغييره، ومنها بيانات Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox?"
+msgstr "التشغيل دون صندوق عزل؟"
+
+#: src/widgets/mcp_servers.py
+msgid "Suggested for the server’s command."
+msgstr "مقترح لأمر الخادم."
+
+#: src/widgets/mcp_servers.py
+msgid "Folders in the Sandbox"
+msgstr "المجلدات داخل صندوق العزل"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox"
+msgstr "التشغيل دون صندوق عزل"
+
+#: src/widgets/mcp_servers.py
+msgid "Run in a Sandbox"
+msgstr "التشغيل داخل صندوق عزل"
+
+#: src/widgets/mcp_servers.py
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
+msgstr "يُخفى مجلد المنزل وبيانات Tureen عن الخادم، ولا يستطيع تغيير شيء إلا مجلد عمله والمجلدات أدناه التي ليست للقراءة فقط. لا يزال بإمكانه الوصول إلى الشبكة والخدمات على هذا الحاسوب."
+
+#: src/widgets/mcp_servers.py
+msgid "Read and Write"
+msgstr "قراءة وكتابة"
+
+#: src/widgets/mcp_servers.py
 #, python-brace-format
 msgid "Use {0}"
 msgstr "استخدام {0}"
@@ -8048,7 +8467,7 @@ msgstr "الأمر"
 msgid "Arguments, separated by spaces"
 msgstr "الوسائط، مفصولة بمسافات"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/widgets/agent_view.py
 msgid "Working Folder"
 msgstr "مجلد العمل"
 
@@ -8613,6 +9032,14 @@ msgstr "{field}: توجد وصفة أخرى باسم {name}."
 msgid "This server was removed."
 msgstr "أُزيل هذا الخادم."
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr "لم يعد هذا المجلد ممنوحًا."
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "لا يوجد تغيير كهذا."
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "لا يبدأ خوادم MCP إلا خدمة Tureen الخلفية؛ لم يُبدأ هذا الخادم."
@@ -8635,6 +9062,11 @@ msgstr "اختُبر الخادم بوصفه برنامجًا آخر؛ اختب�
 msgid "No secret is kept for {name}; enter its value."
 msgstr "لا يوجد سر محفوظ لـ {name}؛ أدخل قيمته."
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "القيمة السرية لـ {name} طولها {count} بايت على الأقل، في سطر واحد."
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8647,6 +9079,14 @@ msgstr "تعذّر حفظ القيم السرية للخادم في حلقة ا�
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "تعذّرت إزالة القيم السرية للخادم من حلقة المفاتيح. افتح قفل حلقة المفاتيح وأعد المحاولة."
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "تعذّر حفظ القيم السرية للمجلد في حلقة المفاتيح. افتح قفل حلقة المفاتيح وأعد المحاولة."
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "تعذّرت إزالة القيم السرية للمجلد من حلقة المفاتيح. افتح قفل حلقة المفاتيح وأعد المحاولة."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8705,6 +9145,38 @@ msgstr "كل وسيط نص."
 msgid "The working folder is a full path, beginning with /."
 msgstr "مجلد العمل مسار كامل يبدأ بـ /."
 
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr "المجلد مسار كامل يبدأ بـ /."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr "لا يوجد مجلد في {path}."
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr "لا يمكن منح نظام الملفات كله؛ اختر مجلدًا داخله."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr "يحتوي {path} على بيانات Tureen أو إعداداته الخاصة، ولا يجوز لوكيل الوصول إليها."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr "يحتوي {path} على مجلد المنزل كاملًا، فيمكن لوكيل الوصول إلى كل ملف من ملفاتك. أكّد ذلك لمنحه رغم ذلك."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr "{path} ممنوح بالفعل."
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
+msgstr "مستوى الثقة واحد من read_only و ask و trusted."
+
 #: src/mcp_servers.py
 msgid "The trust level is one of ask, ask_writes and never_ask."
 msgstr "مستوى الثقة واحد من ask و ask_writes و never_ask."
@@ -8712,6 +9184,15 @@ msgstr "مستوى الثقة واحد من ask و ask_writes و never_ask."
 #: src/mcp_servers.py
 msgid "A time limit is a number of seconds above 0."
 msgstr "حد الوقت عدد من الثواني أكبر من 0."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s sandbox has at most {count} further folders."
+msgstr "يضم صندوق عزل الخادم {count} مجلدات إضافية على الأكثر."
+
+#: src/mcp_servers.py
+msgid "Only a server started over stdio can run in a sandbox."
+msgstr "لا يمكن تشغيل خادم داخل صندوق عزل إلا إذا كان يُشغَّل عبر stdio."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8726,6 +9207,11 @@ msgstr "لخادم آخر هذا الاسم بالفعل."
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "يغيّر {name} البرنامج الذي يشغّله الخادم، لذا لا يجوز إعطاؤه لخادم."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "يغيّر {name} البرنامج الذي يشغّله الأمر، لذا لا يجوز للمجلد أن يعطيه."
 
 #: src/mcp/client.py
 #, python-brace-format
@@ -8866,6 +9352,15 @@ msgstr "قائمة أدوات الخادم {name} فيها أكثر من {count}
 #, python-brace-format
 msgid "The request {method} to the server {name} was cancelled."
 msgstr "أُلغي الطلب {method} إلى الخادم {name}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} is set to run in a sandbox, so it was not started. {reason}"
+msgstr "الخادم {name} مضبوط ليعمل داخل صندوق عزل، لذا لم يُشغَّل. {reason}"
+
+#: src/mcp/client.py
+msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
+msgstr "شُغِّل داخل صندوق عزل يخفي عنه مجلد المنزل وبيانات Tureen: قد يذكر سجله ما لم يستطع الوصول إليه. أضف ذلك المجلد إلى صندوق عزل الخادم، أو شغّله دون صندوق العزل."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -9567,3 +10062,1393 @@ msgstr "لم تُفحص نتيجتها: لم تنتهِ العملية بإجا�
 #, python-brace-format
 msgid "Step {0}"
 msgstr "الخطوة {0}"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} cannot be looked through for repositories: {path} cannot be listed."
+msgstr "لا يمكن البحث في {folder} عن المستودعات: لا يمكن سرد {path}."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} is too large to look through for repositories. Grant a smaller folder."
+msgstr "{folder} كبير جدًا للبحث فيه عن المستودعات. امنح مجلدًا أصغر."
+
+#: src/tools/git.py
+msgid "Git"
+msgstr "Git"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox."
+msgstr "سيشغّل git {0} في {1}، على هذا الحاسوب وليس في صندوق العزل."
+
+#: src/tools/git.py
+msgid "The files whose changes it would discard could not be listed."
+msgstr "تعذّر سرد الملفات التي ستُتجاهَل تغييراتها."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would discard the uncommitted changes to these files: {0}."
+msgstr "سيتجاهل التغييرات غير المُودَعة في هذه الملفات: {0}."
+
+#: src/tools/git.py
+msgid "None of these paths has changes to discard."
+msgstr "لا يوجد في أيٍّ من هذه المسارات تغييرات لتجاهلها."
+
+#: src/tools/git.py
+msgid "It discards uncommitted changes, which Tureen cannot put back, so it is asked about every time."
+msgstr "يتجاهل التغييرات غير المُودَعة، ولا يستطيع Tureen استعادتها، لذا يُسأل عنه في كل مرة."
+
+#: src/tools/git.py
+msgid "The files it would stage could not be listed."
+msgstr "تعذّر سرد الملفات التي سيضيفها إلى منطقة التجهيز."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would stage: {0}."
+msgstr "سيضيف إلى منطقة التجهيز: {0}."
+
+#: src/tools/git.py
+msgid "There is nothing to stage in these paths."
+msgstr "لا يوجد ما يُضاف إلى منطقة التجهيز في هذه المسارات."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "{0} and {1} more"
+msgstr "{0} و{1} أخرى"
+
+#: src/activity_window.py src/widgets/agent_view.py
+msgid "Revert All…"
+msgstr "التراجع عن الكل…"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
+msgstr "في المستودع في {0} تغييرات غير مودعة. لا يستطيع Git تمييزها عن التغييرات التي يجريها هذا التشغيل، والتراجع يعيد فقط ما غيّرته أدوات الملفات في Tureen، لا ما غيّرته الأوامر أو git."
+
+#: src/widgets/json_view.py src/widgets/tool_view.py
+msgid "Diff"
+msgstr "الفروق"
+
+#: src/widgets/timeline.py src/widgets/tool_view.py
+msgid "Output"
+msgstr "المخرجات"
+
+#: src/widgets/timeline.py
+msgid "Output so far"
+msgstr "المخرجات حتى الآن"
+
+#: src/widgets/timeline.py
+msgid "Uncommitted Changes"
+msgstr "تغييرات غير مودعة"
+
+#: src/widgets/tool_view.py
+msgid "Loading…"
+msgstr "جارٍ التحميل…"
+
+#: src/widgets/tool_view.py
+msgid "It could not be read."
+msgstr "تعذّرت قراءته."
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Diff"
+msgstr "فتح الفروق كاملة"
+
+#: src/widgets/tool_view.py
+msgid "Stopped at its time limit."
+msgstr "أُوقف عند حدّه الزمني."
+
+#: src/widgets/tool_view.py
+msgid "Stopped before it finished: the call was cancelled."
+msgstr "أُوقف قبل أن ينتهي: أُلغي الاستدعاء."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Exit code {0}"
+msgstr "رمز الخروج {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Ended by signal {0}"
+msgstr "أنهته الإشارة {0}"
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, not contained."
+msgstr "عمل على هذا الحاسوب، دون احتواء."
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with the network on."
+msgstr "عمل في بيئة معزولة والشبكة مفعّلة."
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with no network."
+msgstr "عمل في بيئة معزولة دون شبكة."
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, outside the sandbox."
+msgstr "عمل على هذا الحاسوب، خارج البيئة المعزولة."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "It took {0} second."
+msgid_plural "It took {0} seconds."
+msgstr[0] "استغرق {0} ثانية."
+msgstr[1] "استغرق {0} ثانية."
+msgstr[2] "استغرق {0} ثانيتين."
+msgstr[3] "استغرق {0} ثوانٍ."
+msgstr[4] "استغرق {0} ثانية."
+msgstr[5] "استغرق {0} ثانية."
+
+#: src/widgets/tool_view.py
+msgid "It took less than a second."
+msgstr "استغرق أقل من ثانية."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} process it started was still running as it ended, and may stay until it ends by itself."
+msgid_plural "{0} processes it started were still running as it ended, and may stay until they end by themselves."
+msgstr[0] "{0} عملية بدأها كانت لا تزال تعمل عند انتهائه، وقد تبقى حتى تنتهي من تلقاء نفسها."
+msgstr[1] "{0} عملية بدأها كانت لا تزال تعمل عند انتهائه، وقد تبقى حتى تنتهي من تلقاء نفسها."
+msgstr[2] "{0} عمليتان بدأهما كانتا لا تزالان تعملان عند انتهائه، وقد تبقيان حتى تنتهيا من تلقاء نفسيهما."
+msgstr[3] "{0} عمليات بدأها كانت لا تزال تعمل عند انتهائه، وقد تبقى حتى تنتهي من تلقاء نفسها."
+msgstr[4] "{0} عملية بدأها كانت لا تزال تعمل عند انتهائه، وقد تبقى حتى تنتهي من تلقاء نفسها."
+msgstr[5] "{0} عملية بدأها كانت لا تزال تعمل عند انتهائه، وقد تبقى حتى تنتهي من تلقاء نفسها."
+
+#: src/widgets/tool_view.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Operation: git {0}"
+msgstr "العملية: git {0}"
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Output"
+msgstr "فتح المخرجات كاملة"
+
+#: src/widgets/agent_view.py
+msgid "Revert…"
+msgstr "تراجع…"
+
+#: src/widgets/agent_view.py
+msgid "Reverted"
+msgstr "تم التراجع"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0}: {1} …"
+msgstr "{0}: {1} …"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for every command that starts with {0}."
+msgstr "يكتب قاعدة لكل أمر يبدأ بـ {0}."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Folder: {0}"
+msgstr "المجلد: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Time limit: {0} second"
+msgid_plural "Time limit: {0} seconds"
+msgstr[0] "الحد الزمني: {0} ثانية"
+msgstr[1] "الحد الزمني: {0} ثانية"
+msgstr[2] "الحد الزمني: {0} ثانيتان"
+msgstr[3] "الحد الزمني: {0} ثوانٍ"
+msgstr[4] "الحد الزمني: {0} ثانية"
+msgstr[5] "الحد الزمني: {0} ثانية"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{added}, {removed}"
+msgstr "{added}، {removed}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line added"
+msgid_plural "{0} lines added"
+msgstr[0] "أُضيف {0} سطر"
+msgstr[1] "أُضيف {0} سطر"
+msgstr[2] "أُضيف {0} سطران"
+msgstr[3] "أُضيفت {0} أسطر"
+msgstr[4] "أُضيف {0} سطرًا"
+msgstr[5] "أُضيف {0} سطر"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line removed"
+msgid_plural "{0} lines removed"
+msgstr[0] "أُزيل {0} سطر"
+msgstr[1] "أُزيل {0} سطر"
+msgstr[2] "أُزيل {0} سطران"
+msgstr[3] "أُزيلت {0} أسطر"
+msgstr[4] "أُزيل {0} سطرًا"
+msgstr[5] "أُزيل {0} سطر"
+
+#: src/widgets/approval_card.py
+msgid "It is outside the folders this run may use."
+msgstr "إنه خارج المجلدات التي يجوز لهذا التشغيل استخدامها."
+
+#: src/widgets/approval_card.py
+msgid "It is in a protected place: a .git folder or one of Tureen’s own folders."
+msgstr "إنه في مكان محمي: مجلد .git أو أحد مجلدات Tureen الخاصة."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The edit would fail: {0}"
+msgstr "سيفشل التعديل: {0}"
+
+#: src/widgets/approval_card.py
+msgid "A new file."
+msgstr "ملف جديد."
+
+#: src/widgets/approval_card.py
+msgid "What the file holds now is not text: it would be replaced whole."
+msgstr "ما يحويه الملف الآن ليس نصًا: سيُستبدل كاملًا."
+
+#: src/widgets/approval_card.py
+msgid "No line of it is shown: its name matches a pattern of files that hold secrets."
+msgstr "لا يُعرض أي سطر منه: اسمه يطابق نمطًا للملفات التي تحوي أسرارًا."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} more line is not shown."
+msgid_plural "{0} more lines are not shown."
+msgstr[0] "{0} سطر آخر غير معروض."
+msgstr[1] "{0} سطر آخر غير معروض."
+msgstr[2] "{0} سطران آخران غير معروضين."
+msgstr[3] "{0} أسطر أخرى غير معروضة."
+msgstr[4] "{0} سطرًا آخر غير معروض."
+msgstr[5] "{0} سطر آخر غير معروض."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Paths: {0}"
+msgstr "المسارات: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "New branch: {0}"
+msgstr "فرع جديد: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Branch: {0}"
+msgstr "الفرع: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Stash: {0}"
+msgstr "Stash: {0}"
+
+#: src/widgets/approval_card.py
+msgid "Only what is staged changes: the files themselves are left as they are."
+msgstr "لا يتغير إلا ما هو مُجهّز: الملفات نفسها تبقى كما هي."
+
+#: src/widgets/approval_card.py
+msgid "Message"
+msgstr "الرسالة"
+
+#: src/widgets/reverting.py
+msgid "Reverted: the file is as it was before this change."
+msgstr "تم التراجع: الملف كما كان قبل هذا التغيير."
+
+#: src/widgets/reverting.py
+msgid "Not reverted again: it was reverted already."
+msgstr "لم يُتراجع عنه مجددًا: كان قد تُرُوجع عنه من قبل."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: what the file held before was not kept."
+msgstr "لم يُتراجع عنه: لم يُحفظ ما كان في الملف من قبل."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file is in a protected place."
+msgstr "لم يُتراجع عنه: الملف في مكان محمي."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: its path now goes through a link."
+msgstr "لم يُتراجع عنه: مساره يمر الآن عبر رابط."
+
+#: src/widgets/reverting.py
+msgid "Not removed: the run made this file, and it has changed since, so it was kept."
+msgstr "لم يُحذف: أنشأ التشغيل هذا الملف، وقد تغيّر منذ ذلك، فأُبقي عليه."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file could not be written."
+msgstr "لم يُتراجع عنه: تعذّرت كتابة الملف."
+
+#: src/widgets/reverting.py
+msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
+msgstr "لا يستطيع التراجع إعادة ما غيّرته الأوامر، فهو غير متتبَّع، ولا ما غيّره git؛ وتبقى المجلدات التي أنشأتها أدوات الملفات."
+
+#: src/widgets/reverting.py
+msgid "This change was reverted."
+msgstr "تم التراجع عن هذا التغيير."
+
+#: src/widgets/reverting.py
+msgid "This change cannot be reverted."
+msgstr "لا يمكن التراجع عن هذا التغيير."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this change."
+msgstr "يُعاد {0} كما كان قبل هذا التغيير."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} later change of this file in the run is put back with it."
+msgid_plural "{0} later changes of this file in the run are put back with it."
+msgstr[0] "يُتراجع معه عن {0} تغيير لاحق لهذا الملف في التشغيل."
+msgstr[1] "يُتراجع معه عن {0} تغيير لاحق لهذا الملف في التشغيل."
+msgstr[2] "يُتراجع معه عن {0} تغييرين لاحقين لهذا الملف في التشغيل."
+msgstr[3] "يُتراجع معه عن {0} تغييرات لاحقة لهذا الملف في التشغيل."
+msgstr[4] "يُتراجع معه عن {0} تغييرًا لاحقًا لهذا الملف في التشغيل."
+msgstr[5] "يُتراجع معه عن {0} تغيير لاحق لهذا الملف في التشغيل."
+
+#: src/widgets/reverting.py
+msgid "Revert This Change?"
+msgstr "التراجع عن هذا التغيير؟"
+
+#: src/widgets/reverting.py
+msgid "Revert"
+msgstr "تراجع"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} file is affected."
+msgid_plural "{0} files are affected."
+msgstr[0] "يتأثر {0} ملف."
+msgstr[1] "يتأثر {0} ملف."
+msgstr[2] "يتأثر {0} ملفان."
+msgstr[3] "تتأثر {0} ملفات."
+msgstr[4] "يتأثر {0} ملفًا."
+msgstr[5] "يتأثر {0} ملف."
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Run?"
+msgstr "التراجع عن كل تغييرات هذا التشغيل؟"
+
+#: src/widgets/reverting.py
+msgid "Revert All"
+msgstr "التراجع عن الكل"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "Not reverted: {0}"
+msgstr "لم يُتراجع عنه: {0}"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file changed after the run changed it."
+msgstr "لم يُتراجع عنه: تغيّر الملف بعد أن غيّره التشغيل."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "This file changed after the run changed it: {0}. Revert Anyway puts it back and loses what changed since."
+msgid_plural "These files changed after the run changed them: {0}. Revert Anyway puts them back and loses what changed since."
+msgstr[0] "تغيّر هذا الملف بعد أن غيّره التشغيل: {0}. التراجع على أي حال يعيده ويضيع ما تغيّر منذ ذلك."
+msgstr[1] "تغيّر هذا الملف بعد أن غيّره التشغيل: {0}. التراجع على أي حال يعيده ويضيع ما تغيّر منذ ذلك."
+msgstr[2] "تغيّر هذان الملفان بعد أن غيّرهما التشغيل: {0}. التراجع على أي حال يعيدهما ويضيع ما تغيّر منذ ذلك."
+msgstr[3] "تغيّرت هذه الملفات بعد أن غيّرها التشغيل: {0}. التراجع على أي حال يعيدها ويضيع ما تغيّر منذ ذلك."
+msgstr[4] "تغيّرت هذه الملفات بعد أن غيّرها التشغيل: {0}. التراجع على أي حال يعيدها ويضيع ما تغيّر منذ ذلك."
+msgstr[5] "تغيّرت هذه الملفات بعد أن غيّرها التشغيل: {0}. التراجع على أي حال يعيدها ويضيع ما تغيّر منذ ذلك."
+
+#: src/widgets/reverting.py
+msgid "Files Changed Since"
+msgstr "ملفات تغيّرت منذ ذلك"
+
+#: src/widgets/reverting.py
+msgid "Revert Anyway"
+msgstr "التراجع على أي حال"
+
+#: src/widgets/approval_card.py
+msgid "Text to Replace"
+msgstr "النص المراد استبداله"
+
+#: src/widgets/approval_card.py
+msgid "Replacement"
+msgstr "البديل"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The new content is {0} byte."
+msgid_plural "The new content is {0} bytes."
+msgstr[0] "المحتوى الجديد {0} بايت."
+msgstr[1] "المحتوى الجديد {0} بايت."
+msgstr[2] "المحتوى الجديد {0} بايت."
+msgstr[3] "المحتوى الجديد {0} بايتات."
+msgstr[4] "المحتوى الجديد {0} بايتًا."
+msgstr[5] "المحتوى الجديد {0} بايت."
+
+#: src/widgets/approval_card.py
+msgid "New Content"
+msgstr "المحتوى الجديد"
+
+#: src/widgets/approval_card.py
+msgid "Nor is what the call asks shown: its old text quotes the file, and its new text would be written to it."
+msgstr "ولا يُعرض ما يطلبه الاستدعاء: نصه القديم يقتبس من الملف، ونصه الجديد سيُكتب فيه."
+
+#: src/widgets/approval_card.py
+msgid "The file is too large to show the change line by line: what the call asks is shown instead."
+msgstr "الملف أكبر من أن يُعرض التغيير سطرًا بسطر: يُعرض بدلًا من ذلك ما يطلبه الاستدعاء."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line"
+msgid_plural "{0} lines"
+msgstr[0] "{0} سطر"
+msgstr[1] "سطر واحد"
+msgstr[2] "سطران"
+msgstr[3] "{0} أسطر"
+msgstr[4] "{0} سطرًا"
+msgstr[5] "{0} سطر"
+
+#: src/widgets/approval_card.py
+msgid "A rule would cover every command that starts with:"
+msgstr "ستشمل القاعدة كل أمر يبدأ بـ:"
+
+#: src/widgets/reverting.py
+msgid "It is taking long; the list will show what was put back."
+msgstr "يستغرق الأمر وقتًا طويلًا؛ ستُظهر القائمة ما أُعيد."
+
+#: src/widgets/reverting.py
+msgid "A change can be reverted once no run of this session is working or waiting for an answer."
+msgstr "يمكن التراجع عن تغيير حين لا يكون أي تشغيل في هذه الجلسة يعمل أو ينتظر إجابة."
+
+#: src/widgets/reverting.py
+msgid "A revert is under way."
+msgstr "يجري التراجع الآن."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”, started {1}."
+msgstr "التشغيل «{0}»، الذي بدأ {1}."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”."
+msgstr "التشغيل «{0}»."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run started {0}."
+msgstr "التشغيل الذي بدأ {0}."
+
+#: src/widgets/reverting.py
+msgid "The newest run of this session."
+msgstr "أحدث تشغيل في هذه الجلسة."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change it made is put back."
+msgid_plural "{0} changes it made are put back, the last first."
+msgstr[0] "يُعاد {0} تغيير أجراه."
+msgstr[1] "يُعاد تغيير واحد أجراه."
+msgstr[2] "يُعاد تغييران أجراهما، الأخير أولًا."
+msgstr[3] "تُعاد {0} تغييرات أجراها، الأخير أولًا."
+msgstr[4] "يُعاد {0} تغييرًا أجراه، الأخير أولًا."
+msgstr[5] "يُعاد {0} تغيير أجراه، الأخير أولًا."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change cannot be put back: what its file held before was not kept, the file is in a protected place or behind a link, or the run made the file and it has changed since."
+msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
+msgstr[0] "لا يمكن إعادة {0} تغيير: لم يُحفظ ما كان في ملفاته من قبل، أو الملفات في مكان محمي أو خلف رابط، أو أنشأها التشغيل وتغيّرت منذ ذلك الحين."
+msgstr[1] "لا يمكن إعادة تغيير واحد: لم يُحفظ ما كان في ملفه من قبل، أو الملف في مكان محمي أو خلف رابط، أو أنشأه التشغيل وتغيّر منذ ذلك الحين."
+msgstr[2] "لا يمكن إعادة تغييرين: لم يُحفظ ما كان في ملفيهما من قبل، أو الملفان في مكان محمي أو خلف رابط، أو أنشأهما التشغيل وتغيّرا منذ ذلك الحين."
+msgstr[3] "لا يمكن إعادة {0} تغييرات: لم يُحفظ ما كان في ملفاتها من قبل، أو الملفات في مكان محمي أو خلف رابط، أو أنشأها التشغيل وتغيّرت منذ ذلك الحين."
+msgstr[4] "لا يمكن إعادة {0} تغييرًا: لم يُحفظ ما كان في ملفاتها من قبل، أو الملفات في مكان محمي أو خلف رابط، أو أنشأها التشغيل وتغيّرت منذ ذلك الحين."
+msgstr[5] "لا يمكن إعادة {0} تغيير: لم يُحفظ ما كان في ملفاتها من قبل، أو الملفات في مكان محمي أو خلف رابط، أو أنشأها التشغيل وتغيّرت منذ ذلك الحين."
+
+#: src/widgets/agent_folders.py
+msgid "Read Only"
+msgstr "للقراءة فقط"
+
+#: src/widgets/agent_folders.py
+msgid "Ask Before Writing"
+msgstr "السؤال قبل الكتابة"
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking"
+msgstr "الكتابة دون سؤال"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may read files here but never change them."
+msgstr "يمكن للوكيل قراءة الملفات هنا لكنه لا يغيّرها أبدًا."
+
+#: src/widgets/agent_folders.py
+msgid "The agent changes files here without asking."
+msgstr "يغيّر الوكيل الملفات هنا دون سؤال."
+
+#: src/widgets/agent_folders.py
+msgid "The agent asks once in each run before it first changes files here."
+msgstr "يسأل الوكيل مرة واحدة في كل تشغيل قبل أن يغيّر الملفات هنا لأول مرة."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, each command in this folder asks before it runs, and a command allowed can download and send out whatever it can read."
+msgstr "عند تشغيل الشبكة، يسأل كل أمر في هذا المجلد قبل أن يعمل، ويمكن للأمر المسموح به أن ينزّل ويرسل إلى الخارج كل ما يستطيع قراءته."
+
+#: src/widgets/agent_folders.py
+msgid "Contained"
+msgstr "معزول"
+
+#: src/widgets/agent_folders.py
+msgid "Ask by Rule"
+msgstr "السؤال حسب القواعد"
+
+#: src/widgets/agent_folders.py
+msgid "No Shell"
+msgstr "لا توجد صدفة"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known Yet"
+msgstr "غير معروف بعد"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen has not yet found out whether it can contain commands here."
+msgstr "لم يتحقق Tureen بعد مما إذا كان يستطيع عزل الأوامر هنا."
+
+#: src/widgets/agent_folders.py
+msgid "Commands run in a sandbox: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on."
+msgstr "تعمل الأوامر داخل بيئة عزل: لا يمكنها تغيير سوى مجلدات التشغيل، ولا ترى مجلد المنزل ولا بيانات Tureen الخاصة، والشبكة مطفأة ما لم يشغّلها مجلد."
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder"
+msgstr "اختيار مجلد"
+
+#: src/widgets/agent_folders.py
+msgid "Grant This Folder?"
+msgstr "منح هذا المجلد؟"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Folder"
+msgstr "منح المجلد"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Your Whole Home Folder?"
+msgstr "منح مجلد المنزل بأكمله؟"
+
+#: src/widgets/agent_folders.py
+msgid "Grant All the Same"
+msgstr "المنح على أي حال"
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder…"
+msgstr "اختيار مجلد…"
+
+#: src/widgets/agent_folders.py
+msgid "Further Folders"
+msgstr "مجلدات أخرى"
+
+#: src/widgets/agent_folders.py
+msgid "Add Folder…"
+msgstr "إضافة مجلد…"
+
+#: src/widgets/agent_folders.py
+msgid "No other folder is granted."
+msgstr "لم يُمنح أي مجلد آخر."
+
+#: src/widgets/agent_folders.py
+msgid "{path} (not granted)"
+msgstr "{path} (غير ممنوح)"
+
+#: src/widgets/agent_folders.py
+msgid "{path} ({trust})"
+msgstr "{path} ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Not granted"
+msgstr "غير ممنوح"
+
+#: src/widgets/agent_folders.py src/settings_descriptors.py
+msgid "Granted Folders"
+msgstr "المجلدات الممنوحة"
+
+#: src/widgets/agent_folders.py
+msgid "Network on"
+msgstr "الشبكة مشغّلة"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool waits for this folder to be looked at again."
+msgstr "تنتظر أداة git أن يُفحص هذا المجلد مجددًا."
+
+#: src/widgets/agent_folders.py
+msgid "Folder"
+msgstr "المجلد"
+
+#: src/widgets/agent_folders.py
+msgid "Holds Tureen’s Own Folders"
+msgstr "يحتوي مجلدات Tureen الخاصة"
+
+#: src/widgets/agent_folders.py
+msgid "Trust Level"
+msgstr "مستوى الثقة"
+
+#: src/widgets/agent_folders.py
+msgid "Network"
+msgstr "الشبكة"
+
+#: src/widgets/agent_folders.py
+msgid "Given to each command run in this folder, beside Tureen’s short fixed list. A secret value is kept in the keyring and never shown again; enter a new one to replace it."
+msgstr "تُعطى لكل أمر يعمل في هذا المجلد، إلى جانب قائمة Tureen الثابتة القصيرة. تُحفظ القيمة السرية في حلقة المفاتيح ولا تُعرض مرة أخرى أبدًا؛ أدخل قيمة جديدة لاستبدالها."
+
+#: src/widgets/agent_folders.py
+msgid "No variables"
+msgstr "لا توجد متغيرات"
+
+#: src/widgets/agent_folders.py
+msgid "Add or Change a Variable"
+msgstr "إضافة متغير أو تغييره"
+
+#: src/widgets/agent_folders.py
+msgid "Secret Value"
+msgstr "القيمة السرية"
+
+#: src/widgets/agent_folders.py
+msgid "Kept in the keyring, and hidden once saved."
+msgstr "محفوظة في حلقة المفاتيح، ومخفية بعد الحفظ."
+
+#: src/widgets/agent_folders.py
+msgid "Save Variable"
+msgstr "حفظ المتغير"
+
+#: src/widgets/agent_folders.py
+msgid "Bound Back for Tools"
+msgstr "مربوطة للأدوات"
+
+#: src/widgets/agent_folders.py
+msgid "Folders in your home folder that the sandbox shows, read-only, so that a project’s tools work there. Tureen suggests them from the project’s files; nothing is bound back until you confirm it. They are used only while the home folder is hidden from commands."
+msgstr "مجلدات داخل مجلد المنزل تعرضها بيئة العزل للقراءة فقط، كي تعمل أدوات المشروع هناك. يقترحها Tureen من ملفات المشروع؛ ولا يُربط شيء حتى تؤكده. ولا تُستخدم إلا ما دام مجلد المنزل مخفيًا عن الأوامر."
+
+#: src/widgets/agent_folders.py
+msgid "Nothing is bound back, and nothing is suggested."
+msgstr "لا شيء مربوط، ولا شيء مقترح."
+
+#: src/widgets/agent_folders.py
+msgid "Repositories"
+msgstr "المستودعات"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool works only in the repositories recorded here, as the folder held them when it was granted or last looked at."
+msgstr "لا تعمل أداة git إلا في المستودعات المسجلة هنا، كما كانت في المجلد عند منحه أو عند آخر فحص له."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again"
+msgstr "الفحص مجددًا"
+
+#: src/widgets/agent_folders.py
+msgid "Remove Folder"
+msgstr "إزالة المجلد"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it. Its files stay as they are."
+msgstr "لن يعود الوكيل قادرًا على العمل فيه. تبقى ملفاته كما هي."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
+msgstr "تبقى بيانات Tureen وإعداداته داخله مخفية عن الوكيل. وما دام المجلد ليس للقراءة فقط، لا يعمل فيه أي أمر."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent."
+msgstr "تبقى بيانات Tureen وإعداداته داخله مخفية عن الوكيل."
+
+#: src/widgets/agent_folders.py
+msgid "Off: commands in this folder cannot reach the network."
+msgstr "مطفأة: لا تستطيع الأوامر في هذا المجلد الوصول إلى الشبكة."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files"
+msgstr "السماح للأوامر بقراءة الملفات السرية"
+
+#: src/widgets/agent_folders.py
+msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
+msgstr "مشغّل: تستطيع الأوامر في هذا المجلد قراءة الملفات التي قد تحتوي على أسرار، مثل ملفات .env وملفات المفاتيح."
+
+#: src/widgets/agent_folders.py
+msgid "Off: files that may hold secrets, such as .env and key files, are hidden from commands in this folder. The file tools ask before reading them."
+msgstr "مطفأ: الملفات التي قد تحتوي على أسرار، مثل ملفات .env وملفات المفاتيح، مخفية عن الأوامر في هذا المجلد. تسأل أدوات الملفات قبل قراءتها."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files?"
+msgstr "السماح للأوامر بقراءة الملفات السرية؟"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in this folder will then read files that may hold secrets, such as .env and key files, and what they print goes to the model."
+msgstr "ستقرأ الأوامر في هذا المجلد عندئذٍ الملفات التي قد تحتوي على أسرار، مثل ملفات .env وملفات المفاتيح، وما تطبعه يذهب إلى النموذج."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, they can also send them out."
+msgstr "ومع تشغيل الشبكة، تستطيع أيضًا إرسالها إلى الخارج."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read"
+msgstr "السماح بالقراءة"
+
+#: src/widgets/agent_folders.py
+msgid "Secret: kept in the keyring"
+msgstr "سري: محفوظ في حلقة المفاتيح"
+
+#: src/widgets/agent_folders.py
+msgid "Change"
+msgstr "تغيير"
+
+#: src/widgets/agent_folders.py
+msgid "Change {name}"
+msgstr "تغيير {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Remove {name}"
+msgstr "إزالة {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Bound back, read-only"
+msgstr "مربوط، للقراءة فقط"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Binding Back"
+msgstr "إيقاف الربط"
+
+#: src/widgets/agent_folders.py
+msgid "Bind Back"
+msgstr "ربط"
+
+#: src/widgets/agent_folders.py
+msgid "None recorded: the git tool works here once the folder is looked at again."
+msgstr "لا شيء مسجل: تعمل أداة git هنا بعد أن يُفحص المجلد مجددًا."
+
+#: src/widgets/agent_folders.py
+msgid "The folder held no repository when it was last looked at."
+msgstr "لم يكن في المجلد أي مستودع عند آخر فحص له."
+
+#: src/widgets/agent_folders.py
+msgid "Found after a command"
+msgstr "وُجد بعد أمر"
+
+#: src/widgets/agent_folders.py
+msgid "Turn the Network On?"
+msgstr "تشغيل الشبكة؟"
+
+#: src/widgets/agent_folders.py
+msgid "Turn On"
+msgstr "تشغيل"
+
+#: src/widgets/agent_folders.py
+msgid "Give the variable a name."
+msgstr "أعطِ المتغير اسمًا."
+
+#: src/widgets/agent_folders.py
+msgid "Enter the secret value of {name}."
+msgstr "أدخل القيمة السرية لـ {name}."
+
+#: src/widgets/agent_folders.py
+msgid "Remove {path}?"
+msgstr "إزالة {path}؟"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it, and its variables are removed with it. Its files stay as they are."
+msgstr "لن يعود الوكيل قادرًا على العمل فيه، وتُزال متغيراته معه. تبقى ملفاته كما هي."
+
+#: src/settings_descriptors.py
+msgid "Folders"
+msgstr "المجلدات"
+
+#: src/settings_descriptors.py
+msgid "Choose one to change its trust level, its network, its variables and what is bound back for its tools."
+msgstr "اختر واحدًا لتغيير مستوى ثقته وشبكته ومتغيراته وما يُربط لأدواته."
+
+#: src/settings_descriptors.py
+msgid "Files"
+msgstr "الملفات"
+
+#: src/agent_folders.py
+msgid "{path} now leads to {found}, not to the folder you were shown, so nothing was granted. Choose the folder again."
+msgstr "يؤدي {path} الآن إلى {found}، لا إلى المجلد الذي عُرض عليك، لذا لم يُمنح شيء. اختر المجلد مرة أخرى."
+
+#: src/preferences.py
+msgid "No command rule: each command asks as the mode above says"
+msgstr "لا توجد قاعدة أوامر: يسأل كل أمر كما يقول الوضع أعلاه"
+
+#: src/preferences.py
+msgid "Allow: runs without asking"
+msgstr "السماح: يعمل دون سؤال"
+
+#: src/preferences.py
+msgid "Never: refused without asking"
+msgstr "أبدًا: يُرفض دون سؤال"
+
+#: src/settings_descriptors.py
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "يعمل الوكيل في المجلدات التي تمنحها له. فيها تسرد أدوات الملفات الخاصة به الملفات وتبحث فيها وتقرأها دون سؤال، وتغيّر الملفات كما يقول مستوى ثقة كل مجلد؛ وكل ما هو خارجها تسأل عنه في كل مرة. لا تصل أبدًا إلى بيانات Tureen وإعداداته، ولا تغيّر أبدًا ‎.git الخاص بالمستودع، الذي لا تغيّره إلا أداة git. أما هل تعمل أوامره، وما الذي يمكنها الوصول إليه، فيعتمد على هذا الحاسوب وإعداداتك، كما تقول التفضيلات تحت المجلدات، في أعلى الأوامر."
+
+#: src/settings_descriptors.py
+msgid "Command Rules"
+msgstr "قواعد الأوامر"
+
+#: src/settings_descriptors.py
+msgid "Commands that begin with these words run without asking where they would ask (Allow), or are refused without asking (Never), kept with Always Allow or Never Allow on a command’s card. Remove one to be asked again."
+msgstr "الأوامر التي تبدأ بهذه الكلمات تعمل دون سؤال حيث كانت ستسأل (السماح)، أو تُرفض دون سؤال (أبدًا)، وقد حُفظت بزر السماح دائمًا أو عدم السماح أبدًا على بطاقة الأمر. أزل واحدة ليُطرح السؤال مجددًا."
+
+#: src/settings_registry.py
+msgid "Patterns of file names that the agent asks about before reading and whose content it never searches, such as *.secret or private/*. They are added to Tureen’s own list, so clearing the field removes only yours. Separate them with commas; a pattern cannot hold a comma."
+msgstr "أنماط أسماء الملفات التي يسأل عنها الوكيل قبل القراءة ولا يبحث في محتواها أبدًا، مثل ‎*.secret أو private/*‎. تُضاف إلى قائمة Tureen الخاصة، لذا فإن إفراغ الحقل يزيل أنماطك فقط. افصل بينها بفواصل؛ لا يمكن أن يحتوي النمط على فاصلة."
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command. Where it is below the time for a command, the lower of the two holds."
+msgstr "أطول وقت يمكن للوكيل أن يطلبه لأمر واحد. إذا كان أقل من وقت الأمر، يسري الأقل بين الاثنين."
+
+#: src/tools/contain.py
+msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
+msgstr "تعمل الأوامر داخل بيئة عزل: لا يمكنها تغيير سوى مجلدات التشغيل، ويمكنها قراءة بقية مجلد المنزل، بما فيه المفاتيح وكلمات المرور المحفوظة هناك، لكن لا يمكنها قراءة بيانات Tureen. الشبكة مطفأة ما لم يشغّلها مجلد؛ وهناك يمكن للأمر أن يرسل ما يقرؤه."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{path} cannot be given to a server’s sandbox: it is, holds or lies inside {folder}, which the sandbox keeps from the server."
+msgstr "لا يمكن إعطاء {path} لصندوق عزل الخادم: فهو {folder} نفسه أو يحتويه أو يقع داخله، والصندوق يُبقيه بعيدًا عن الخادم."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
+msgstr "يقع أمر الخادم {command} في {folder}، الذي يخفيه صندوق عزله؛ أضف {folder} إلى صندوق عزله للقراءة فقط لتشغيله هناك."
+
+#: src/tools/contain.py
+msgid "Whether servers can run in a sandbox here is not known yet."
+msgstr "لا يُعرف بعد ما إذا كان يمكن تشغيل الخوادم داخل صندوق عزل هنا."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox because bubblewrap is not installed at /usr/bin/bwrap."
+msgstr "لا يمكن تشغيل الخوادم داخل صندوق عزل لأن bubblewrap غير مثبت في /usr/bin/bwrap."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox here, because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "لا يمكن تشغيل الخوادم داخل صندوق عزل هنا لأن الصندوق لم يبدأ. يحتوي سجل Tureen على رسالة bubblewrap نفسها."
+
+#: src/widgets/agent_view.py
+msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."
+msgstr "مجلد العمل {path} لم يعد ممنوحًا. اختر غيره، أو امنحه مجددًا عبر اختيار مجلد… أو من التفضيلات، تحت المجلدات."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
+msgstr "يمكن للوكيل حينها أن يسرد كل ملف فيه ويبحث فيه ويقرأه دون سؤال، وأن يغيّر الملفات هناك بعد السؤال مرة واحدة في كل تشغيل. ويمكن أن تعمل أوامره هناك كما يقول أعلى الأوامر أعلاه."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "يمكن للوكيل حينها أن يسرد كل ملف فيه ويبحث فيه ويقرأه دون سؤال، وأن يغيّر الملفات هناك بعد السؤال مرة واحدة في كل تشغيل. ويمكن أن تعمل أوامره هناك كما تقول التفضيلات تحت المجلدات، في أعلى الأوامر."
+
+#: src/widgets/agent_folders.py
+msgid "It lies inside {grant}, which is granted already. Granted on its own, it has a trust level of its own."
+msgstr "يقع داخل {grant}، وهو ممنوح بالفعل. إذا مُنح وحده، فله مستوى ثقة خاص به."
+
+#: src/widgets/agent_folders.py
+msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "لا تعمل الأوامر في {path} ما دام ليس للقراءة فقط، لأنه يحتوي مجلدات Tureen الخاصة."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing Commands?"
+msgstr "إيقاف عزل الأوامر؟"
+
+#: src/widgets/agent_folders.py
+msgid "Commands then run on this computer, not in a sandbox: each asks before it runs, by your rules, and a command allowed can reach whatever you can, the network included."
+msgstr "ستعمل الأوامر حينها على هذا الحاسوب لا داخل بيئة عزل: يسأل كل أمر قبل أن يعمل، حسب قواعدك، ويمكن للأمر المسموح به أن يصل إلى كل ما يمكنك الوصول إليه، بما في ذلك الشبكة."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing"
+msgstr "إيقاف العزل"
+
+#: src/widgets/agent_folders.py
+msgid "Show Your Home Folder to Commands?"
+msgstr "إظهار مجلد المنزل للأوامر؟"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in the sandbox can then read your whole home folder but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "يمكن للأوامر داخل بيئة العزل حينها قراءة مجلد المنزل كله عدا مجلدات Tureen، بما فيه المفاتيح وكلمات المرور المحفوظة هناك، وفي مجلد شبكته مشغّلة يمكنها إرسالها إلى الخارج."
+
+#: src/widgets/agent_folders.py
+msgid "Show Home Folder"
+msgstr "إظهار مجلد المنزل"
+
+#: src/widgets/agent_folders.py
+msgid "{path} (in {grant}, {trust})"
+msgstr "{path} (في {grant}، {trust})"
+
+#: src/widgets/agent_folders.py
+msgid "In {grant}: {trust}"
+msgstr "في {grant}: {trust}"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known"
+msgstr "غير معروف"
+
+#: src/widgets/agent_folders.py
+msgid "Suggested for this folder’s tools. Bind Back shows {path}, read-only, to every command in this folder."
+msgstr "مقترح لأدوات هذا المجلد. يعرض الربط {path}، للقراءة فقط، لكل أمر في هذا المجلد."
+
+#: src/widgets/agent_folders.py
+msgid "{path} is no longer granted."
+msgstr "لم يعد {path} ممنوحًا."
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking?"
+msgstr "الكتابة دون سؤال؟"
+
+#: src/widgets/agent_folders.py
+msgid "The agent will then change files in {path} without asking, in every run."
+msgstr "سيغيّر الوكيل حينها الملفات في {path} دون سؤال، في كل تشغيل."
+
+#: src/widgets/agent_folders.py
+msgid "Looking again takes the repositories in this folder as they are now as the ones the git tool works in."
+msgstr "الفحص مجددًا يعتمد مستودعات هذا المجلد كما هي الآن على أنها المستودعات التي تعمل فيها أداة git."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again?"
+msgstr "الفحص مجددًا؟"
+
+#: src/widgets/agent_folders.py
+msgid "A run working in this folder goes on; what it then does there is asked about every time."
+msgstr "يستمر التشغيل الذي يعمل في هذا المجلد؛ وكل ما يفعله هناك بعد ذلك يُسأل عنه في كل مرة."
+
+#: src/cli/folders.py
+msgid "--allow-folder needs --folder: the folder the run works in comes first."
+msgstr "يحتاج ‎--allow-folder‎ إلى ‎--folder‎: المجلد الذي يعمل فيه التشغيل يأتي أولًا."
+
+#: src/cli/folders.py
+msgid "A folder is a path that is not empty."
+msgstr "المجلد مسار غير فارغ."
+
+#: src/cli/folders.py
+msgid "Grant it in Tureen’s window, under Folders in Preferences."
+msgstr "امنحه في نافذة Tureen، ضمن المجلدات في التفضيلات."
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder."
+msgstr "{path} ليس مجلدًا ممنوحًا."
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder, and there is no terminal here to ask whether to grant it for this run."
+msgstr "{path} ليس مجلدًا ممنوحًا، ولا توجد طرفية هنا للسؤال عن منحه لهذا التشغيل."
+
+#: src/cli/folders.py
+msgid "Or run the command on a terminal, where it is asked."
+msgstr "أو شغّل الأمر في طرفية، حيث يُسأل عنه."
+
+#: src/cli/folders.py
+msgid "Grant this folder for this run only?"
+msgstr "منح هذا المجلد لهذا التشغيل فقط؟"
+
+#: src/cli/folders.py
+msgid "It is not added to the granted folders: once the run has ended, it is granted no longer."
+msgstr "لا يُضاف إلى المجلدات الممنوحة: بعد انتهاء التشغيل لا يعود ممنوحًا."
+
+#: src/cli/folders.py
+msgid "Stopped before anything was sent."
+msgstr "توقف قبل إرسال أي شيء."
+
+#: src/cli/folders.py
+msgid "Nothing was granted, so the run was not started."
+msgstr "لم يُمنح شيء، لذا لم يبدأ التشغيل."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Note: {0}"
+msgstr "ملاحظة: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Step: {0}"
+msgstr "خطوة: {0}"
+
+#: src/cli/run.py
+msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "العمل في هذا المجلد، بأدوات الملفات والأوامر: التشغيل لوكيل جديد. يُسأل في الطرفية عن مجلد لا تشمله أي منحة، لهذا التشغيل فقط"
+
+#: src/cli/run.py
+msgid "A further folder the run may use; may be given more than once. Needs --folder"
+msgstr "مجلد إضافي يمكن للتشغيل استخدامه؛ يمكن إعطاؤه أكثر من مرة. يحتاج ‎--folder‎"
+
+#: src/cli/tools.py
+msgid "The folder the call works in, one a grant holds: where a command runs, and what a relative path is taken against. A typed shell call needs it"
+msgstr "المجلد الذي يعمل فيه الاستدعاء، مجلد تشمله منحة: حيث يعمل الأمر، وما يُؤخذ المسار النسبي بالنسبة إليه. يحتاجه استدعاء shell مكتوب"
+
+#: src/cli/tools.py
+msgid "A further granted folder the call may use; may be given more than once. Needs --folder"
+msgstr "مجلد ممنوح إضافي يمكن للاستدعاء استخدامه؛ يمكن إعطاؤه أكثر من مرة. يحتاج ‎--folder‎"
+
+#: src/cli/tools.py
+msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
+msgstr "يحتاج استدعاء shell المكتوب إلى ‎--folder‎: المجلد الذي يعمل فيه أمره، مجلد تشمله منحة."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "It connects to {0}: what it sends leaves this computer."
+msgstr "يتصل بـ {0}: ما يرسله يغادر هذا الحاسوب."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Remote: {0}"
+msgstr "المستودع البعيد: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "The remote has no such branch: all {0} commit of it would be pushed."
+msgid_plural "The remote has no such branch: all {0} commits of it would be pushed."
+msgstr[0] "لا يحتوي المستودع البعيد على هذا الفرع: لن يُدفع أي إيداع ({0})."
+msgstr[1] "لا يحتوي المستودع البعيد على هذا الفرع: سيُدفع إيداعه الوحيد ({0})."
+msgstr[2] "لا يحتوي المستودع البعيد على هذا الفرع: سيُدفع إيداعاه ({0})."
+msgstr[3] "لا يحتوي المستودع البعيد على هذا الفرع: ستُدفع إيداعاته الـ {0} كلها."
+msgstr[4] "لا يحتوي المستودع البعيد على هذا الفرع: ستُدفع إيداعاته الـ {0} كلها."
+msgstr[5] "لا يحتوي المستودع البعيد على هذا الفرع: ستُدفع إيداعاته الـ {0} كلها."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} commit would be pushed."
+msgid_plural "{0} commits would be pushed."
+msgstr[0] "لن يُدفع أي إيداع ({0})."
+msgstr[1] "سيُدفع إيداع واحد ({0})."
+msgstr[2] "سيُدفع إيداعان ({0})."
+msgstr[3] "ستُدفع {0} إيداعات."
+msgstr[4] "سيُدفع {0} إيداعًا."
+msgstr[5] "سيُدفع {0} إيداع."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "What it would reach could not be worked out; the git tool checks again as it runs, and refuses it then."
+msgstr "تعذّر تحديد ما سيصل إليه؛ تتحقق أداة git مجددًا أثناء التشغيل، وترفضه حينها."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox, and connect to {2} over the network."
+msgstr "سيشغّل git {0} في {1}، على هذا الحاسوب وليس في صندوق العزل، ويتصل بـ {2} عبر الشبكة."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox; the remote is a folder on this computer."
+msgstr "سيشغّل git {0} في {1}، على هذا الحاسوب وليس في صندوق العزل؛ المستودع البعيد مجلد على هذا الحاسوب."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "A push publishes commits, so it is asked about every time: no rule, earlier answer or --yes covers it."
+msgstr "الدفع ينشر الإيداعات، لذا يُسأل عنه في كل مرة: لا تغطيه أي قاعدة أو إجابة سابقة أو --yes."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}, changed since the last look:"
+msgstr "المستودعات البعيدة لـ {0}، وقد تغيّرت منذ آخر نظرة:"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0} could not be read at the last look."
+msgstr "تعذّرت قراءة المستودعات البعيدة لـ {0} في آخر نظرة."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}:"
+msgstr "المستودعات البعيدة لـ {0}:"
+
+#: src/widgets/agent_folders.py
+msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
+msgstr "ويأخذ أيضًا المستودعات البعيدة المدرجة هنا، كما هي الآن، على أنها التي يمكن أن تستخدمها عمليات fetch وpull وpush."
+
+#: src/tools/portal.py
+msgid "Commands run in the Flatpak’s own sandbox, in the workspace and in folders you gave Tureen a filesystem permission for: they can change only those folders, they see neither the rest of your home folder nor Tureen’s own data, and the network is off unless the folder turns it on. In a folder chosen in the file dialog there is no shell. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "تعمل الأوامر في صندوق عزل Flatpak الخاص، في مساحة العمل وفي المجلدات التي منحت Tureen إذنًا بنظام الملفات لها: لا تستطيع تغيير شيء سوى تلك المجلدات، ولا ترى بقية مجلد المنزل ولا بيانات Tureen نفسه، والشبكة مطفأة ما لم يشغّلها المجلد. في مجلد اختير في مربع حوار الملفات لا توجد shell. لا يوجد هناك إلا أدوات بيئة تشغيل Flatpak: shell وأدوات النصوص المعتادة وPython، دون git ودون مترجم برمجي."
+
+#: src/tools/portal.py
+msgid "With the network on, a command here can reach everything this computer can, services running on it, a model server among them, included: the Flatpak’s sandbox has the network whole or not at all."
+msgstr "حين تكون الشبكة مفعّلة، يستطيع الأمر هنا الوصول إلى كل ما يصل إليه هذا الحاسوب، بما في ذلك الخدمات العاملة عليه، ومنها خادم نماذج: فصندوق عزل Flatpak إما أن تكون له الشبكة كاملة أو لا تكون له إطلاقًا."
+
+#: src/tools/portal.py
+msgid "So the agent has no shell tool here; the file tools still work."
+msgstr "لذا لا توجد لدى الوكيل أداة shell هنا؛ وأدوات الملفات تظل تعمل."
+
+#: src/tools/portal.py
+msgid "Commands cannot run: Tureen cannot reach the session bus, through which the Flatpak’s sandbox for commands is started."
+msgstr "لا يمكن تشغيل الأوامر: لا يستطيع Tureen الوصول إلى ناقل الجلسة، الذي يبدأ عبره صندوق عزل Flatpak للأوامر."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the system’s Flatpak is too old for the sandbox Tureen starts commands in (its portal is version {version}). Update Flatpak to run commands."
+msgstr "لا يمكن تشغيل الأوامر: إصدار Flatpak في النظام أقدم من صندوق العزل الذي يشغّل فيه Tureen الأوامر (إصدار بوابته {version}). حدّث Flatpak لتشغيل الأوامر."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the folder for the check could not be given to the sandbox ({error})."
+msgstr "لا يمكن تشغيل الأوامر: تعذّر منح صندوق العزل مجلد الفحص ({error})."
+
+#: src/tools/portal.py
+msgid "Commands cannot run: the Flatpak portal (flatpak-portal) is not running on this system."
+msgstr "لا يمكن تشغيل الأوامر: بوابة Flatpak (flatpak-portal) لا تعمل على هذا النظام."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak portal refused to start the sandbox for commands ({said})."
+msgstr "لا يمكن تشغيل الأوامر: رفضت بوابة Flatpak بدء صندوق العزل للأوامر ({said})."
+
+#: src/tools/portal.py
+msgid "Commands cannot run in this folder: the Flatpak’s sandbox can be given only folders Tureen sees through a real mount, not folders picked in the file chooser."
+msgstr "لا يمكن تشغيل الأوامر في هذا المجلد: لا يمكن أن يُمنح صندوق عزل Flatpak إلا المجلدات التي يراها Tureen عبر ربط (mount) حقيقي، لا المجلدات المختارة في منتقي الملفات."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak’s sandbox for commands failed with “{line}”."
+msgstr "لا يمكن تشغيل الأوامر: فشل صندوق عزل Flatpak للأوامر مع «{line}»."
+
+#: src/tools/workspace.py
+msgid "The workspace cannot be exported into itself, nor into a folder that holds it."
+msgstr "لا يمكن تصدير مساحة العمل إلى نفسها، ولا إلى مجلد يحتويها."
+
+#: src/engine/folders.py src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace could not be read ({error})."
+msgstr "تعذّرت قراءة مساحة العمل ({error})."
+
+#: src/tools/workspace.py
+msgid "The workspace holds too many entries to export at once."
+msgstr "تحتوي مساحة العمل على مدخلات أكثر من أن تُصدَّر دفعة واحدة."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace holds more files than the {most} exported at once: {count}."
+msgstr "تحتوي مساحة العمل على ملفات أكثر من الـ {most} التي تُصدَّر دفعة واحدة: {count}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace’s files take {size} MB, more than the {most} MB exported at once."
+msgstr "تشغل ملفات مساحة العمل {size} MB، أكثر من الـ {most} MB التي تُصدَّر دفعة واحدة."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: in the folder chosen, these are not what the workspace has there (a file where it has a folder, a link, or the reverse): {paths}."
+msgstr "لم يُصدَّر شيء: في المجلد المختار، هذه ليست ما لدى مساحة العمل هناك (ملف حيث لديها مجلد، أو رابط، أو العكس): {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: the folder chosen has these files already: {paths}."
+msgstr "لم يُصدَّر شيء: المجلد المختار يحتوي هذه الملفات من قبل: {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Files exported to {folder}: {count}."
+msgstr "الملفات المصدَّرة إلى {folder}: {count}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Left out, as they are not files: {paths}."
+msgstr "استُبعدت لأنها ليست ملفات: {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "{path} grew while it was copied and was cut short."
+msgstr "كبر {path} أثناء نسخه فاقتُطع."
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with the network on."
+msgstr "سيعمل في صندوق عزل Flatpak والشبكة مفعّلة."
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with no network."
+msgstr "سيعمل في صندوق عزل Flatpak بلا شبكة."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace could not be made ({error})."
+msgstr "تعذّر إنشاء مساحة العمل ({error})."
+
+#: src/engine/folders.py
+msgid "There is a workspace only in the Flatpak."
+msgstr "لا توجد مساحة عمل إلا في Flatpak."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The export stopped: {error}. What was copied before stays."
+msgstr "توقف التصدير: {error}. ما نُسخ قبل ذلك يبقى."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler. Export the files to keep them elsewhere."
+msgstr "تعمل الأوامر هنا في صندوق عزل Flatpak، بأدوات بيئة تشغيل Flatpak وحدها: shell، وأدوات النصوص المعتادة، وPython، لكن لا git ولا مُصرّف. صدّر الملفات للاحتفاظ بها في مكان آخر."
+
+#: src/widgets/agent_folders.py
+msgid "Workspace Files"
+msgstr "ملفات مساحة العمل"
+
+#: src/widgets/agent_folders.py
+msgid "The workspace is empty."
+msgstr "مساحة العمل فارغة."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Workspace ({trust})"
+msgstr "مساحة العمل ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Workspace"
+msgstr "مساحة العمل"
+
+#: src/widgets/agent_folders.py
+msgid "More files are there than are listed here."
+msgstr "توجد ملفات أكثر مما هو مدرج هنا."
+
+#: src/widgets/agent_folders.py
+msgid "Replace Files?"
+msgstr "استبدال الملفات؟"
+
+#: src/widgets/agent_folders.py
+msgid "Replace"
+msgstr "استبدال"
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "The sandbox for commands did not start within {seconds} seconds."
+msgstr "لم يبدأ صندوق العزل للأوامر خلال {seconds} ثانية."
+
+#: src/tools/portal.py
+msgid "A command there can read every file of the folders it is given, files that may hold secrets among them, without asking."
+msgstr "يستطيع الأمر هناك قراءة كل ملف في المجلدات التي يُعطاها، ومنها ملفات قد تحتوي أسرارًا، دون أن يسأل."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace cannot be exported into {path}: it is among Tureen’s own folders, which hold its data, settings and logs."
+msgstr "لا يمكن تصدير مساحة العمل إلى {path}: فهو من مجلدات Tureen الخاصة التي تحفظ بياناته وإعداداته وسجلاته."
+
+#: src/flatpak.py
+msgid "Commands cannot run in this folder: it was chosen in the file dialog, and the Flatpak’s sandbox for commands can be given only folders Tureen sees at their real place. The file tools work here."
+msgstr "لا يمكن تشغيل الأوامر في هذا المجلد: فقد اختير في مربع حوار الملفات، ولا يمكن أن يُعطى صندوق عزل الأوامر في Flatpak إلا المجلدات التي يراها Tureen في مكانها الحقيقي. أدوات الملفات تعمل هنا."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "Its real place on this computer is not known. To run commands in it, give Tureen a filesystem permission for the folder with flatpak override --user --filesystem=FOLDER {app}, or work in the workspace."
+msgstr "مكانه الحقيقي على هذا الحاسوب غير معروف. لتشغيل الأوامر فيه، امنح Tureen إذنًا بنظام الملفات لهذا المجلد باستخدام flatpak override --user --filesystem=FOLDER {app}، أو اعمل في مساحة العمل."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "To run commands here, give Tureen a filesystem permission for it by typing this in a terminal, then start Tureen again: {command}. Or work in the workspace."
+msgstr "لتشغيل الأوامر هنا، امنح Tureen إذنًا بنظام الملفات له بكتابة هذا في الطرفية، ثم شغّل Tureen من جديد: {command}. أو اعمل في مساحة العمل."
+
+#: src/flatpak.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "تعمل الأوامر هنا في صندوق عزل Flatpak، بأدوات بيئة تشغيل Flatpak وحدها: shell وأدوات النصوص المعتادة وPython، دون git ودون مترجم برمجي."
+
+#: src/flatpak.py
+msgid "Tureen’s permission for this folder is read-only, so neither commands nor the file tools can change it."
+msgstr "إذن Tureen لهذا المجلد للقراءة فقط، لذا لا تستطيع الأوامر ولا أدوات الملفات تغييره."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{path} was chosen in the file dialog, so the command cannot see it."
+msgstr "اختير {path} في مربع حوار الملفات، لذا لا يستطيع الأمر رؤيته."
+
+#: src/settings_registry.py
+msgid "In the Flatpak there is no mode without a sandbox: commands run in one or not at all, whether this is on or off."
+msgstr "لا يوجد في Flatpak وضع بلا بيئة معزولة: تعمل الأوامر في بيئة معزولة أو لا تعمل إطلاقًا، سواء كان هذا مفعّلًا أم لا."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, in a sandbox on this computer with this computer’s git."
+msgstr "سيشغّل git {0} في {1}، في بيئة معزولة على هذا الحاسوب باستخدام git الخاص بهذا الحاسوب."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: Tureen cannot see it now."
+msgstr "لا يمكن تشغيل الأوامر و{folder} من مجلداتها: لا يستطيع Tureen رؤيته الآن."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: Tureen cannot reach the session bus."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: لا يستطيع Tureen الوصول إلى ناقل الجلسة."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the folder for the check could not be made ({error})."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: تعذّر إنشاء مجلد الفحص ({error})."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: bubblewrap is not installed at /usr/bin/bwrap there."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: bubblewrap غير مثبت هناك في /usr/bin/bwrap."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: it refused to start the sandbox ({said})."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: رفض بدء البيئة المعزولة ({said})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "The sandbox for commands on this computer did not start within {seconds} seconds."
+msgstr "لم تبدأ البيئة المعزولة للأوامر على هذا الحاسوب خلال {seconds} ثانية."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: it does not let bubblewrap create user namespaces (AppArmor, or user namespaces switched off)."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: لا يسمح لـ bubblewrap بإنشاء نطاقات أسماء المستخدم (AppArmor، أو أن نطاقات أسماء المستخدم معطّلة)."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: the folder for the check could not be given to the sandbox."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: تعذّر إعطاء مجلد الفحص للبيئة المعزولة."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the sandbox failed with “{line}”."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: فشلت البيئة المعزولة بالرسالة «{line}»."
+
+#: src/tools/host.py
+msgid "Commands run in a sandbox on this computer, with this computer’s own programs: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on. Tureen may run any program on this computer, as you allowed; it starts every command in the sandbox."
+msgstr "تعمل الأوامر في بيئة معزولة على هذا الحاسوب، ببرامج هذا الحاسوب نفسه: لا يمكنها تغيير سوى مجلدات التشغيل، ولا ترى مجلد المنزل ولا بيانات Tureen الخاصة، والشبكة مطفأة ما لم يشغّلها مجلد. يمكن لـ Tureen تشغيل أي برنامج على هذا الحاسوب كما سمحت؛ وهو يبدأ كل أمر في البيئة المعزولة."
+
+#: src/tools/host.py
+msgid "The git tool uses this computer’s git, on this computer alone: fetch, pull and push are not offered in the Flatpak."
+msgstr "تستخدم أداة git برنامج git الخاص بهذا الحاسوب، على هذا الحاسوب وحده: لا تُعرض fetch وpull وpush في Flatpak."
+
+#: src/tools/host.py
+msgid "There is no git tool: this computer has no git at /usr/bin/git, version 2.36 or later."
+msgstr "لا توجد أداة git: ليس على هذا الحاسوب git في /usr/bin/git بالإصدار 2.36 أو أحدث."
+
+#: src/tools/host.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs."
+msgstr "تعمل الأوامر هنا في بيئة معزولة على هذا الحاسوب، ببرامج هذا الحاسوب نفسه."
+
+#: src/tools/host.py
+msgid "It was chosen in the file dialog: commands run in it at its real place, which Tureen checks only through the file dialog’s view of it."
+msgstr "اختير في مربع حوار الملفات: تعمل الأوامر فيه في مكانه الحقيقي، الذي لا يفحصه Tureen إلا من خلال عرض مربع حوار الملفات له."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with the network on."
+msgstr "سيعمل في بيئة معزولة على هذا الحاسوب والشبكة مفعّلة."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with no network."
+msgstr "سيعمل في بيئة معزولة على هذا الحاسوب بلا شبكة."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs. Export the files to keep them elsewhere."
+msgstr "تعمل الأوامر هنا في بيئة معزولة على هذا الحاسوب، ببرامج هذا الحاسوب نفسه. صدّر الملفات للاحتفاظ بها في مكان آخر."
+
+#: src/settings_registry.py
+msgid "In the Flatpak the home folder is always hidden from commands, on this computer too, whether this is on or off: they see only the run’s folders and the folders bound back for a project’s tools that Tureen can see."
+msgstr "في Flatpak يكون المجلد المنزلي مخفيًا دائمًا عن الأوامر، على هذا الحاسوب أيضًا، سواء كان هذا مفعّلًا أم لا: لا ترى إلا مجلدات التشغيل والمجلدات المربوطة لأدوات مشروع التي يستطيع Tureen رؤيتها."
+
+#: src/tools/contain.py src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check failed ({error})."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: فشل فحصها ({error})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check did not end within {seconds} seconds."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: لم ينتهِ فحصها خلال {seconds} ثانية."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: what it has could not be found out, so its sandbox could not be made as it must be."
+msgstr "لا يمكن تشغيل الأوامر على هذا الحاسوب: تعذّرت معرفة ما فيه، لذا تعذّر إعداد بيئته المعزولة كما يجب."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and this computer’s document portal is too old to say surely where it really is. The file tools work here."
+msgstr "لا يمكن تشغيل الأوامر وأداة git في هذا المجلد: اختير من نافذة الملفات، وبوابة المستندات على هذا الحاسوب أقدم من أن تقول بيقين أين يقع فعلًا. أدوات الملفات تعمل هنا."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and it lies inside {folder}, another granted folder that commands may change, whose folders above it Tureen cannot check. The file tools work here."
+msgstr "لا يمكن تشغيل الأوامر وأداة git في هذا المجلد: اختير من نافذة الملفات ويقع داخل {folder}، وهو مجلد ممنوح آخر يمكن للأوامر تغييره ولا يستطيع Tureen فحص المجلدات التي فوقه. أدوات الملفات تعمل هنا."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and its real place on this computer is not known. The file tools work here."
+msgstr "لا يمكن تشغيل الأوامر وأداة git في هذا المجلد: اختير من نافذة الملفات ومكانه الحقيقي على هذا الحاسوب غير معروف. أدوات الملفات تعمل هنا."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
+msgstr "مربوطة لهذا المجلد، لكن Tureen لا يراها من Flatpak، لذا لا تحصل عليها الأوامر على هذا الحاسوب: {folders}."

@@ -50,6 +50,7 @@ from .model_summary import prices
 from .settings_policy import CHAT_TOOL_ROUNDS, DESCRIPTORS
 from .structured import schema_validator, validate_response
 from .tool_calling import InvalidTools, inspect_calls, parse_tools, valid_call
+from .agent.blocks import result_note
 from .tools.executor import released
 from .tools.tureen import GENERATE_TEXT, search
 from .tools.types import Caller
@@ -471,7 +472,9 @@ def context_of(details, run_id=None, origins=None):
     that what a host is sent is always a call and its result. The image `view_image` gave a model follows the
     results of its reply as a user's message with that image (a host takes no image in a tool's result), read
     again from its artifact. Such added messages carry `NOTE` (`_sendable` joins them to a user message beside
-    them)."""
+    them). A call Tureen made for a search/replace block of a reply's text (marked `block`, WP-181) is not sent as a
+    call: the reply is its text, and each block's result follows its results as the user's words
+    (`agent.blocks.result_note`), its number and path, in the order the results were written."""
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
     for event in details['events']:
         kind, owner = event['type'], event['owner']
@@ -504,6 +507,8 @@ def context_of(details, run_id=None, origins=None):
         first.setdefault(row['run_id'], len(first))
     before = first.get(run_id)
     made, children, notes, order, holder, sent_ids, answered = {}, {}, {}, [], {}, {}, set()
+    blocked = {}  # a block's call (WP-181): its (number, path); and the replies whose block results began
+    began = set()
     origin = {}
     retrieval = None
     for row in ordered:
@@ -522,6 +527,10 @@ def context_of(details, run_id=None, origins=None):
                 if started is None or ((started['ours'] or {}).get('origin')) == ev.ENGINE:
                     continue
                 holder[call['id']] = uid
+                number = (started['ours'] or {}).get('block')
+                if number is not None:
+                    blocked[call['id']] = (number, _block_path(call))
+                    continue  # Tureen's call for a block of the reply's text: its result is the user's words
                 if _malformed(results.get(call['id'])):
                     continue
                 made_call = _sent_call(call, started)
@@ -554,6 +563,12 @@ def context_of(details, run_id=None, origins=None):
                 content = _('Tool result not provided: tool round cancelled by user.')
             if _malformed(results.get(call_id)):
                 message = {'role': 'user', 'content': _malformed_note(started['name']), NOTE: True}
+            elif call_id in blocked:
+                parent = holder.get(call_id)
+                number, path = blocked[call_id]
+                message = {'role': 'user', NOTE: True, 'content': result_note(
+                    number, path, content, result.get('ending') == ev.ENDED_OK, parent not in began)}
+                began.add(parent)
             elif call_id in sent_ids:
                 answered.add(call_id)
                 message = _tool_message(content, started['name'], sent_ids[call_id])
@@ -597,6 +612,16 @@ def context_of(details, run_id=None, origins=None):
     if origins is not None:
         origins.extend(origin[id(message)] for message in messages)
     return messages, retrieval
+
+
+def _block_path(call):
+    """The path a block's call names, from its arguments as the log keeps them; None where it names none."""
+    try:
+        arguments = json.loads(call['function'].get('arguments') or '{}')
+    except (TypeError, ValueError, RecursionError):
+        return None
+    path = arguments.get('path') if isinstance(arguments, dict) else None
+    return path if isinstance(path, str) else None
 
 
 def _malformed(result):
@@ -1240,7 +1265,7 @@ class ChatKind(RunKind):
                 schema_validator(record['format'])
             except (ValueError, RecursionError) as exc:
                 return str(exc) if isinstance(exc, ValueError) else _('The schema nests too deep.')
-        registered = set(self.app.tools.names())
+        registered = set(self.app.tools.listed())
         names = tool_names_of(record)
         for name in names:
             if name not in registered:
@@ -1277,10 +1302,10 @@ class ChatKind(RunKind):
         return chat_title(''.join(part['text'] for part in message.get('parts', []) if 'text' in part))
 
     def _tool_set(self, record):
-        """Tureen's tools the record switches on that are registered now; a name no longer registered is left out,
-        and a call to it is settled as unknown."""
+        """Tureen's tools the record switches on that are registered and listed now (`ToolRegistry.listed`: never
+        the OS tools); a name no longer registered is left out, and a call to it is settled as unknown."""
         registry = self.app.tools
-        known = set(registry.names())
+        known = set(registry.listed())
         return registry.tool_set([name for name in tool_names_of(record) if name in known])
 
     def run(self, context):

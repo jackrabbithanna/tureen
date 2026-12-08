@@ -20,6 +20,12 @@ NAME = re.compile(r'[A-Za-z0-9_-]{1,64}')
 NAME_LENGTH = 64
 # An outside server's tool is registered as `server__part` (`tools.mcp`, `mcp_servers`).
 OUTSIDE_JOIN = '__'
+# The source of the OS tools (`tools.os`, step 7): listed only for a run of a preset that names it, the New Agent's
+# (`agent.presets`, WP-180), and never offered to an outside MCP client (`mcp.server`, and a run of the `mcp` profile
+# refuses them, `executor`); a call the user typed reaches them too (`tool_run`).
+OS = 'os'
+# The sources whose tools `ToolRegistry.listed` leaves out unless it is given them by name.
+NAMED_ONLY = (OS,)
 # Why `ToolRegistry.replace` left a tool out: it is unfit (its name, schema or another field), or its name is given
 # twice or is another tool's.
 UNFIT = 'unfit'
@@ -122,13 +128,18 @@ class ToolSet:
     (`is_off`), where a name outside the set is an unknown tool.
 
     A tool switched on may also be held back (`held`, WP-160): callable as any tool on, but its definition is not
-    offered (`wire_tools`, `mcp_tools`) until the set is told it was found (`offering`)."""
+    offered (`wire_tools`, `mcp_tools`) until the set is told it was found (`offering`).
 
-    def __init__(self, tools: list, validators: dict, off: Iterable[str] = (), held: Iterable[str] = ()):
+    Each tool's source, as the registry has it (`sources`, by name; `source`), tells the policy whose answers cover
+    whose calls (step 7, WP-172): Tureen's own, an outside server's, the OS tools'."""
+
+    def __init__(self, tools: list, validators: dict, off: Iterable[str] = (), held: Iterable[str] = (),
+                 sources: Optional[dict] = None):
         self._tools = {tool.name: tool for tool in tools}
         self._validators = validators
         self._off = frozenset(off)
         self._held = frozenset(held) - self._off
+        self._sources = {name: sources[name] for name in self._tools if name in sources} if sources else {}
 
     def __len__(self):
         return len(self.names())
@@ -148,17 +159,30 @@ class ToolSet:
         """Whether `name` is a tool of the set switched on whose definition is held back."""
         return name in self._held
 
-    def searching(self, tool: Tool, validator: Any, held: Iterable[str]) -> 'ToolSet':
-        """This set with `tool` added, on, and the tools `held` held back."""
+    def source(self, name: str) -> Optional[str]:
+        """The source the tool `name` was registered under; None for one the set does not hold or knows none of."""
+        return self._sources.get(name)
+
+    def searching(self, tool: Tool, validator: Any, held: Iterable[str], source: Optional[str] = None) -> 'ToolSet':
+        """This set with `tool` added, on, of `source`, and the tools `held` held back."""
         tools = [found for name, found in self._tools.items() if name != tool.name] + [tool]
-        return ToolSet(tools, {**self._validators, tool.name: validator}, self._off, held)
+        return ToolSet(tools, {**self._validators, tool.name: validator}, self._off, held,
+                       {**self._sources, tool.name: source})
 
     def offering(self, names: Iterable[str]) -> 'ToolSet':
         """This set with the tools `names` no longer held back."""
         found = set(names)
         if not found & self._held:
             return self
-        return ToolSet(list(self._tools.values()), self._validators, self._off, self._held - found)
+        return ToolSet(list(self._tools.values()), self._validators, self._off, self._held - found, self._sources)
+
+    def holding(self, names: Iterable[str]) -> 'ToolSet':
+        """This set with the tools `names` that are on held back too: callable, not offered (an agent's `edit` in
+        the block form of edits, WP-181)."""
+        found = set(names) & set(self.names())
+        if found <= self._held:
+            return self
+        return ToolSet(list(self._tools.values()), self._validators, self._off, self._held | found, self._sources)
 
     def every(self) -> list:
         """Every tool of the set, on or off."""
@@ -176,7 +200,7 @@ class ToolSet:
         gone = set(names)
         kept = [tool for name, tool in self._tools.items() if name not in gone]
         return ToolSet(kept, {tool.name: self._validators[tool.name] for tool in kept}, self._off - gone,
-                       self._held - gone)
+                       self._held - gone, self._sources)
 
     def repaired(self, name: Any) -> Any:
         """The name a model meant (C19, after goose): an outside tool's `server.tool`, where the set holds no tool
@@ -321,6 +345,21 @@ class ToolRegistry:
                 raise UnknownTool(f'Unknown source of tools: {source}')
             return list(self._sources[source])
 
+    def listed(self, sources: Iterable[str] = ()) -> list:
+        """The names of the tools of every source but those listed only where named (`NAMED_ONLY`) and not named in
+        `sources`: what a run, a chat, a recipe and `tools/list` may name and offer. A run's `sources` are its
+        preset's (`agent.presets`), so only a New Agent's names the OS tools. A call the user typed reaches any
+        registered tool (`names`)."""
+        named = set(sources)
+        with self._lock:
+            hidden = {name for source in NAMED_ONLY if source not in named for name in self._sources.get(source, ())}
+            return [name for name in self._tools if name not in hidden]
+
+    def source(self, name: str) -> Optional[str]:
+        """The source the tool `name` is registered under; None for a name not registered."""
+        with self._lock:
+            return next((source for source, given in self._sources.items() if name in given), None)
+
     def tool_set(self, names: Iterable[str], off: Iterable[str] = ()) -> ToolSet:
         """The tools named, each once, in the order given, and the tools `off` names, switched off (`ToolSet`). An
         unknown name refuses the whole set."""
@@ -331,5 +370,6 @@ class ToolRegistry:
             unknown = [name for name in every if name not in self._tools]
             if unknown:
                 raise UnknownTool('Unknown tool: ' + ', '.join(map(str, unknown)))
+            sources = {name: source for source, given in self._sources.items() for name in given}
             return ToolSet([self._tools[name] for name in every], {name: self._validators[name] for name in every},
-                           switched_off)
+                           switched_off, sources=sources)

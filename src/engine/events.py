@@ -45,6 +45,14 @@ ELICITATION = 'tureen:elicitation'
 # The name of the `CUSTOM` event that records a summary of an agent's earlier work (`agent.summary`): its `value` holds
 # the summary's text and what the model no longer sees. A custom event's name begins with `TUREEN`.
 SUMMARY = TUREEN + ':summary'
+# The name of the `CUSTOM` event by which an agent's run suggests the other edit format for its model, once a run, after
+# edits that did not match (`agent.blocks`, step 7, WP-181): its `value` names the model, its host, the form the run
+# uses and the one suggested, and holds the words a person reads (`text`).
+EDIT_FORMAT = TUREEN + ':editFormat'
+# The name of the `CUSTOM` event by which a run with the OS tools warns, once, as it starts, that the repository of its
+# working folder has uncommitted changes (C10, step 7, WP-182): its `value` names the `folder` and holds the words a
+# person reads (`text`). It never goes to the model.
+UNCOMMITTED = TUREEN + ':uncommitted'
 RESOLVED, CANCELLED = 'resolved', 'cancelled'
 ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS = 'allow_once', 'allow_always', 'reject_once', 'reject_always'
 OPTION_KINDS = (ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)

@@ -67,11 +67,33 @@ from ..engine import records as rec
 from ..engine.errors import EngineError
 from ..engine.reader import Added, Changed, Follower, SessionReader
 from ..markdown_view import MarkdownView
-from ..notifications import plain
+from ..notifications import UNSAFE_CODES, plain
 from .feedback import copy_text
 from .json_view import code_view
 
 log = logging.getLogger(__name__)
+
+# What `visible` shows each character of `UNSAFE_CODES` as, and the line and paragraph separators too: its code point,
+# so that what is shown can be told from what is there.
+_SHOWN = {code: f'⟨U+{code:04X}⟩' for code in (*UNSAFE_CODES, 0x2028, 0x2029)}
+
+
+def visible(text: Any) -> str:
+    """Text from a run that a card or a step shows as what will run or what changed (a command, a path, a diff, a
+    git message, an output): every control character but the newline and the tab, every bidirectional override or
+    isolate and every direction mark shown visibly, as its code point (`⟨U+202E⟩`), never dropped. A tab stays a tab;
+    a carriage return before a newline is taken out with it."""
+    return str(text if text is not None else '').replace('\r\n', '\n').translate(_SHOWN)
+
+
+# What `visible_line` shows besides: the newline, the carriage return and the tab, as their code points.
+_SHOWN_LINE = {**_SHOWN, **{code: f'⟨U+{code:04X}⟩' for code in (0x09, 0x0A, 0x0D)}}
+
+
+def visible_line(text: Any) -> str:
+    """`visible` for what is one line (a path, a name, a command's words) shown in a heading, a row or a sentence: the
+    newline, the carriage return and the tab shown as their code points too, so that one value cannot look like two."""
+    return str(text if text is not None else '').translate(_SHOWN_LINE)
 
 PAGE = 30          # runs in the first page: what the view opens with
 PIECE = 500        # runs in each later piece
@@ -866,9 +888,27 @@ def summary_words(value: Any) -> str:
     return said
 
 
+# A tool's progress (`tools.executor.PROGRESS`), which a command's carries its latest output in (`output`).
+PROGRESS = 'progress'
+# The most an output's view is tall before it scrolls.
+OUTPUT_HEIGHT = 240
+
+
+def progress_output(fields: dict) -> Optional[str]:
+    """The latest output a command's progress (an activity) carries, or None for any other row's fields."""
+    content = fields.get('content')
+    if fields.get('activityType') != PROGRESS or not isinstance(content, dict):
+        return None
+    output = content.get('output')
+    return output if isinstance(output, str) else None
+
+
 class NoteRow(RowWidget):
     """An activity or a custom event: its type and its content, shortened. A summary of an agent's earlier work says
-    how much it summarised, and opens to its text; the messages it summarised are still drawn above it."""
+    how much it summarised, and opens to its text; the messages it summarised are still drawn above it. A command's
+    progress shows its output as it comes (`progress_output`), each snapshot in place of the one before, in a
+    fixed-width font, set as plain text; the view follows the end unless the person scrolled it up. The warning of
+    uncommitted changes (C10) says its words."""
     KIND = NOTE
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -878,6 +918,12 @@ class NoteRow(RowWidget):
         self.summary = _label()
         self.expander = Gtk.Expander(label=_('Show the summary'), child=self.summary, visible=False)
         self.expander.connect('notify::expanded', self._toggled)
+        self.output: Optional[Gtk.TextView] = None  # a command's output, made when one is first drawn
+        self.output_window: Optional[Gtk.ScrolledWindow] = None
+        self._output_text: Optional[str] = None
+        self._moving = False
+        self._settling = False  # new output is being laid out: the view's own moves are not the person's
+        self._settle = 0
         self.append(self.title)
         self.append(self.content)
         self.append(self.expander)
@@ -886,8 +932,88 @@ class NoteRow(RowWidget):
         if self.row is not None:
             self.row.ui['expanded'] = expander.get_expanded()
 
+    def _make_output(self) -> Gtk.TextView:
+        view = Gtk.TextView(editable=False, cursor_visible=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR,
+                            left_margin=8, right_margin=8, top_margin=6, bottom_margin=6)
+        view.set_direction(Gtk.TextDirection.LTR)
+        view.update_property([Gtk.AccessibleProperty.LABEL], [_('Output')])
+        self.output = view
+        self.output_window = Gtk.ScrolledWindow(child=view, max_content_height=OUTPUT_HEIGHT,
+                                                propagate_natural_height=True, hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                                css_classes=['editor-frame'])
+        adjustment = self.output_window.get_vadjustment()
+        adjustment.connect('value-changed', self._output_moved)
+        adjustment.connect('changed', self._output_grew)
+        self.append(self.output_window)
+        return view
+
+    def output_follows(self) -> bool:
+        """Whether the output's view follows its end: until the person scrolls it up, and again once they scroll it
+        back to the end."""
+        return self.row is not None and self.row.ui.get('output_up') is not True
+
+    def _output_moved(self, adjustment: Gtk.Adjustment) -> None:
+        # While new text is laid out the view moves itself: only a move made when it has settled is the person's.
+        if self._moving or self._settling or self.row is None:
+            return
+        at_end = adjustment.get_value() + adjustment.get_page_size() >= adjustment.get_upper() - SLACK
+        self.row.ui['output_up'] = not at_end
+
+    def _output_grew(self, adjustment: Gtk.Adjustment) -> None:
+        if self.output_follows():
+            self._to_end(adjustment)
+
+    def _to_end(self, adjustment: Gtk.Adjustment) -> None:
+        self._moving = True
+        try:
+            adjustment.set_value(adjustment.get_upper() - adjustment.get_page_size())
+        finally:
+            self._moving = False
+
+    def _show_output(self, output: Optional[str]) -> None:
+        if output is None:
+            if self.output_window is not None:
+                self.output_window.set_visible(False)
+            self._output_text = None
+            return
+        view = self.output or self._make_output()
+        assert self.output_window is not None
+        self.output_window.set_visible(True)
+        if output != self._output_text:
+            self._output_text = output
+            self._settling = True
+            view.get_buffer().set_text(visible(output))  # plain text, nothing in it markup, every mark shown
+            if self.output_follows():
+                self._to_end(self.output_window.get_vadjustment())
+            if not self._settle:
+                self._settle = GLib.idle_add(self._output_settled, priority=GLib.PRIORITY_LOW)
+
+    def _output_settled(self) -> bool:
+        """The new text is laid out (this runs after GTK's own work on it): the view is at its end where it follows,
+        and from here a move is the person's again."""
+        self._settle = 0
+        self._settling = False
+        if self.output_window is not None and self.output_follows():
+            self._to_end(self.output_window.get_vadjustment())
+        return GLib.SOURCE_REMOVE
+
     def draw(self, fields):
         value = fields.get('value')
+        output = progress_output(fields)
+        self._show_output(output)
+        if output is not None:
+            # A command's output as it comes: the view in place of the content as text.
+            self.expander.set_visible(False)
+            self.title.set_text(_('Output so far'))
+            self.content.set_visible(False)
+            return
+        self.content.set_visible(True)
+        if fields.get('name') == ev.UNCOMMITTED and isinstance(value, dict) and isinstance(value.get('text'), str):
+            # The warning of uncommitted changes as a run starts (C10, step 7, WP-182), in the user's language.
+            self.expander.set_visible(False)
+            self.title.set_text(_('Uncommitted Changes'))
+            self.content.set_text(visible(value['text']))
+            return
         if fields.get('name') == ev.SUMMARY and isinstance(value, dict):
             self.title.set_text(_('Summary of earlier work'))
             self.content.set_text(summary_words(value))
@@ -896,6 +1022,11 @@ class NoteRow(RowWidget):
             self.expander.set_visible(True)
             return
         self.expander.set_visible(False)
+        if fields.get('name') == ev.EDIT_FORMAT and isinstance(value, dict) and isinstance(value.get('text'), str):
+            # The suggestion of the other edit format (step 7, WP-181): its words, already in the user's language.
+            self.title.set_text(_('Edit Format'))
+            self.content.set_text(value['text'])
+            return
         self.title.set_text(fields.get('activityType') or fields.get('name') or '')
         self.content.set_text(_bounded_json(fields.get('content', fields.get('value')), RESULT_CHARS))
 

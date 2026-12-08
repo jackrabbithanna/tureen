@@ -6,19 +6,53 @@ has no side effects: it reads no store, setting, rule or clock and writes nothin
 log) and does the asking, the counting and the writing of rules.
 
 The order is the layering rule's, and the first step that settles a call ends the check:
-1. fixed refusals: the tool or its source switched off; a `write` or `execute` call in a chat;
-2. allowed models; 3. a `deny` rule; 4. the limits; 5. whether to ask, from the class and `approval.<class>`, or for
-an outside MCP server's tool (`Tool.server_id`) from its trust level instead (L5, `TRUST`);
+1. fixed refusals: the tool or its source switched off; a `write` or `execute` call in a chat; a command on the
+blocked list (`commands.blocked`); a write to a protected path (`.git`, Tureen's own folders) or into a `read_only`
+folder;
+2. allowed models; 3. a `deny` rule (for a command, one for its tool or for the words of any of its pieces);
+4. the limits; 5. whether to ask, from the class and `approval.<class>`, or for an outside MCP server's tool
+(`Tool.server_id`) from its trust level instead (L5, `TRUST`), or for a file tool's write inside a granted folder from
+the folder's trust level instead (S20);
 6. an `allow` rule, or an answer "for this run" that covers the call; 7. ask, or refuse with nobody to ask.
 A call marked always-ask passes 1 to 4 like any other and is then always asked, offered once or no.
 
 Step 5 has two answers of "no need" before the setting's, each with its own `by`: the call the user typed (`typed`:
-the one call of a `tool` run a command started, which the daemon marks, in `TYPED_CLASSES` alone, or an outside tool's
-of any class, decision 6 of step 6), and a class `--yes` named for the run (`yes`; never `execute`; a command's
-alone). So, in all: refusals (fixed, models, `deny`, limits), then always-ask, then typed, `--yes`, the setting or
-the trust level, rules and answers. Neither lifts a refusal, a limit or an always-ask call, which asks even when
-typed: with nobody to ask, it is refused. A command's run (`cli`) is offered the terminal's options
-(`TERMINAL_OPTIONS`), which write no rule.
+the one call of a `tool` run a command started, which the daemon marks, of any class, decision 6 of steps 6 and 7),
+and a class `--yes` named for the run (`yes`; never `execute`; a command's alone). So, in all: refusals (fixed, models,
+`deny`, limits), then always-ask, then typed, then a path outside the folders, then a command's own steps, then
+`--yes`, the setting or the trust level, rules and answers. None of these lifts a refusal or a limit; nothing lifts an
+always-ask call, which asks even when typed: with nobody to ask, it is refused. A command's run (`cli`) is offered the
+terminal's options (`TERMINAL_OPTIONS`), which write no rule.
+
+**Paths** (`Risk.where`, step 7). A call that names a path outside the run's folders asks every time, offered once or
+no: no setting, rule, `--yes` or earlier answer lets it through, but typing it does. Inside them a read is
+`approval.read`'s (by default, it runs); a write is the folder's trust level's: `read_only` refused, `ask` asked once
+per run for that folder, `trusted` run unasked (`by` `trust`); a `tool` rule's allow is not read for a call that
+names a path, its deny is. `--yes write` lets a write in an `ask` folder run as it lets an outside tool's call past its
+trust level (`by` `yes`): it is read before either. A write to a protected path is refused, typed or not.
+"Always" and "never" are not offered for a path: no rule kind names one, and a folder's trust level is how the user
+says "always" for it. A tool marks any other call so (`Risk.ask_every`) where it knows what the policy cannot see:
+a secret file inside a folder, a listed command whose operand lies outside; from `risk`, or from `confirm`. A write
+that also reaches the network (`Risk.reaches`, the git tool's pull, WP-179) is a write in its folder and a network call
+besides: a `trusted` folder lets it through only as `approval.network` would, `--yes` needs `network` named as well as
+`write`, and an earlier answer covers it only from a call that also reaches.
+
+**Commands** (`Risk.command`, step 7), after the refusals and typing: contained with the network off, it runs
+(`by` `contained`); then a single plain command on the unasked list runs (`unasked`); then the prefix rules: a line
+runs when each of its pieces is covered by an `allow` rule of its words or by the unasked list, one rule at least
+covers one, and no piece a rule covers is fed by a pipe (`echo x | make check -f -` asks; `make check | tail` does
+not) (`by` `rule`); then `approval.execute` and the run's answers; else it asks, offering "always" and "never"
+only where the line has a prefix to remember (`commands.prefix`, in `Ask.prefix`). A `tool` rule's allow is not read
+for a command: no rule allows every command. Not contained, it is the same from the unasked list on, but in a folder
+made `read_only`: a command run there that is not on the unasked list is asked about every time, offered once or no,
+whatever the rules, `approval.execute` or earlier answers say (typed, it runs). Contained, the sandbox holds that
+folder read-only (WP-176), and nothing changes. A deny `command` rule is matched against each command the line runs
+through its wrappers, its program by name (`Call.command_denies`); an allow rule only against a piece as typed.
+
+**Answers** cover by source (`Call.source`, `Answer.source`): under `once_per_run` an earlier yes covers a call only
+of the same source and class, the same folder for a path (none for a call that names none), and the same containment
+and network for a command; "for this run" covers the same tool with the same host, model and site, and the same
+folder and command line.
 
 An outside tool's trust level stands where `approval.<class>` stands, and `approval.*` is not read for it: `ask`
 asks every call; `ask_writes` asks a call of a tool its server does not mark read-only (class `write`, decision 2);
@@ -27,12 +61,13 @@ asks every call; `ask_writes` asks a call of a tool its server does not mark rea
 
 Reasons are for the model and are not translated; the executor words the card.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Mapping, Optional, Sequence, Union
 
 from ..settings_descriptors import PROFILES
 from ..settings_policy import ASKING, DESCRIPTORS, SKIPPABLE
-from .types import EXECUTE, NETWORK, PAID, READ, WRITE, Risk, Tool, as_risk
+from . import commands
+from .types import EXECUTE, NETWORK, WRITE, Risk, Tool, as_risk
 
 # The answers an approval may offer, in the order they are offered.
 ALLOW_ONCE = 'allow_once'
@@ -47,11 +82,6 @@ ALLOWING = (ALLOW_ONCE, ALLOW_RUN, ALLOW_ALWAYS, ALLOW_SITE)
 OPTION_KINDS = {ALLOW_ONCE: 'allow_once', ALLOW_RUN: 'allow_always', ALLOW_ALWAYS: 'allow_always',
                 ALLOW_SITE: 'allow_always', REJECT_ONCE: 'reject_once', REJECT_ALWAYS: 'reject_always'}
 
-# The classes a typed call of Tureen's own tools is not asked about. Decision 3 of step 3 names paid and network; read
-# is never asked by default. `write` and `execute` wait for step 4 to widen this deliberately: a typed call of those
-# classes is checked as any call is (fail closed). A typed call of an outside MCP server's tool is not asked about
-# whatever its class (decision 6 of step 6: typing it is the approval).
-TYPED_CLASSES = (PAID, NETWORK, READ)
 # The options a terminal offers (the `cli` profile): its answers write no rule. An always-ask call is offered
 # `allow_once` and `reject_once` alone, as from any profile.
 TERMINAL_OPTIONS = (ALLOW_ONCE, ALLOW_RUN, REJECT_ONCE)
@@ -62,7 +92,9 @@ BY_RULE = 'rule'  # an `allow` rule
 BY_ANSWER = 'answer'  # an answer in this run: under `once_per_run`, or "for this run" covering the call
 BY_TYPED = 'typed'  # the call the user typed on a command line
 BY_YES = 'yes'  # a class `--yes` named for the run
-BY_TRUST = 'trust'  # an outside tool's trust level asks nothing of this call
+BY_TRUST = 'trust'  # an outside tool's trust level, or a granted folder's, asks nothing of this call
+BY_CONTAINED = 'contained'  # a command contained with the network off
+BY_UNASKED = 'unasked'  # a command on the unasked list
 
 # Which step refused a call.
 SWITCHED_OFF = 'switched_off'
@@ -70,11 +102,16 @@ CHAT = 'chat'
 MODEL = 'model'
 DENY = 'deny'
 NOBODY = 'nobody'
+BLOCKED = 'blocked'  # a command on the blocked list
+PROTECTED = 'protected'  # a write to `.git` or Tureen's own folders
+READ_ONLY = 'read_only'  # a write into a `read_only` folder
 
 # An outside MCP server's trust levels (`mcp_servers.TRUST`), a server's or one tool's: ask every call, ask a call of
 # a tool not marked read-only, ask none.
 ASK, ASK_WRITES, NEVER_ASK = 'ask', 'ask_writes', 'never_ask'
 TRUST = (ASK, ASK_WRITES, NEVER_ASK)
+# A granted folder's trust levels (`paths.TRUST`, S20), for a file tool's write there.
+FOLDER_READ_ONLY, FOLDER_ASK, FOLDER_TRUSTED = 'read_only', 'ask', 'trusted'
 
 # Where an outside client's models are allowed, said to its model after a model refused it (the `mcp` profile alone).
 OUTSIDE_MODELS = 'The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients page.'
@@ -82,19 +119,36 @@ OUTSIDE_MODELS = 'The user allows the models outside clients may use in Tureen�
 MAX_TOOL_CALLS = 'limits.max_tool_calls'
 COST_BUDGET = 'limits.cost_budget'
 MAX_TURNS = 'limits.max_turns'
+# The file tool whose failures are counted, path by path (step 7, WP-174, D1): after `EDIT_TRIES` edits of one path in
+# a row in a run whose old_text did not match (`EDIT_NO_MATCH`), the run stops and asks to allow as many again
+# (`edit_limit`); an edit of the path that is made starts the count again. Not a setting.
+EDIT_TOOL = 'edit'
+EDIT_FAILURES = 'edit_failures'
+EDIT_TRIES = 3
+# The code of an `edit` result whose old_text was not found, or found more than once: the failures counted.
+EDIT_NO_MATCH = 'no_match'
 DEFAULTS = {descriptor.key: descriptor for descriptor in DESCRIPTORS}
 
 
 @dataclass(frozen=True)
 class Answer:
     """An answer given to an approval earlier in this run, read back from the run's log: the option chosen and
-    the call it answered."""
+    the call it answered, with its tool's source, the path it named and the granted folder that held it (None
+    outside), and the command line it ran with whether contained and with the network (None for a call that ran
+    none)."""
     option_id: str
     tool: str
     risk_class: str
     host_id: Optional[str] = None
     model: Optional[str] = None
     site: Optional[str] = None
+    source: Optional[str] = None
+    path: Optional[str] = None
+    folder: Optional[str] = None
+    command: Optional[str] = None
+    contained: Optional[bool] = None
+    network: Optional[bool] = None
+    reaches: bool = False  # the call was a write that also reaches the network (`Risk.reaches`)
 
 
 @dataclass(frozen=True)
@@ -108,10 +162,16 @@ class Call:
     `tool_calls` counts the calls the run already made; `spent` is its cost so far, None when unknown;
     `raised_calls` and `raised_budget` are what the user granted beyond the limits in this run. `can_ask` is
     whether the run has somebody to approve. `switched_off` is whether the tool or its source is off. `typed` is
-    whether the call is the one the user typed (honoured for a `tool` run of the `cli` profile alone, in
-    `TYPED_CLASSES`, or of any class for an outside tool); `yes` the classes `--yes` named for the run (`SKIPPABLE` alone, for the `cli` profile alone).
+    whether the call is the one the user typed (honoured for a `tool` run of the `cli` profile alone, of any class);
+    `yes` the classes `--yes` named for the run (`SKIPPABLE` alone, for the `cli` profile alone).
     `trust` is an outside tool's trust level (`TRUST`), its own where it has one, else its server's, read as the
-    call is checked; it stands in for `approval.*` for a tool with a `server_id`, and is not read for any other."""
+    call is checked; it stands in for `approval.*` for a tool with a `server_id`, and is not read for any other.
+    `source` is the registry's source of the tool (`ToolSet.source`), by which answers cover. `command_rules` are, for
+    a call that runs a command, the rules `matching` found for the words of each of its pieces, in order
+    (`commands.Line.guessed`; for an unknown line only a deny among them is read); `rules` are then its tool's.
+    `command_denies` are the deny `command` rules `matching` found for each command the line runs as seen through its
+    wrappers, its program by name (`commands.unwrapped`): `nice npm publish` and `/usr/bin/npm publish` meet a deny
+    for `npm publish`; an allow is matched only as typed."""
     tool: Tool
     risk: Union[str, Risk]
     arguments: Mapping[str, Any]
@@ -132,6 +192,9 @@ class Call:
     trust: Optional[str] = None
     typed: bool = False
     yes: frozenset = frozenset()
+    source: Optional[str] = None
+    command_rules: Sequence[Sequence[Mapping[str, Any]]] = ()
+    command_denies: Sequence[Mapping[str, Any]] = ()
 
 
 @dataclass(frozen=True)
@@ -147,7 +210,8 @@ class Allow:
 @dataclass(frozen=True)
 class Ask:
     """A person is asked. `options` are the option ids to offer, in order; the rest is what the card is worded
-    from."""
+    from: for an OS tool's call, the `risk` with where it works and what it runs, and for a command the `prefix` an
+    "always" would remember (None where none is offered)."""
     risk_class: str
     options: tuple
     tool: Tool
@@ -156,6 +220,8 @@ class Ask:
     model: Optional[str] = None
     site: Optional[str] = None
     always_ask: bool = False
+    risk: Optional[Risk] = field(default=None, compare=False)
+    prefix: Optional[tuple] = None
 
 
 @dataclass(frozen=True)
@@ -170,11 +236,13 @@ class Refuse:
 @dataclass(frozen=True)
 class Limit:
     """The run has reached a limit: `key`, its `value`, what was granted beyond it in the run (`raised`) and how
-    far this call would be over the two together (`over`). The run stops and asks to allow more."""
+    far this call would be over the two together (`over`). The run stops and asks to allow more. `path` is the file
+    whose edits failed, for `EDIT_FAILURES` alone."""
     key: str
     value: float
     raised: float
     over: float
+    path: Optional[str] = None
 
 
 Verdict = Union[Allow, Ask, Refuse, Limit]
@@ -192,11 +260,44 @@ def _site(site: Optional[str]) -> Optional[str]:
     return site.strip().lower() if isinstance(site, str) and site.strip() else None
 
 
+def _folder(risk: Risk) -> Optional[str]:
+    """The granted folder that holds the path a file tool's call names; None for a call that names none, or one
+    outside."""
+    if risk.command is not None or risk.where is None or risk.where.grant is None:
+        return None
+    return risk.where.grant.path
+
+
+def _scope(risk: Risk) -> tuple:
+    """What an earlier yes and a later call must share for the one to cover the other, beside the source and the
+    class: whether a path is named and the folder that holds it; whether a command is run, contained and with the
+    network."""
+    file_call = risk.command is None and risk.where is not None
+    ran = risk.command is not None
+    return (file_call, _folder(risk), ran, risk.contained if ran else None, risk.network if ran else None,
+            risk.reaches)
+
+
+def _answer_scope(answer: Answer) -> tuple:
+    ran = answer.command is not None
+    return (answer.path is not None and not ran, answer.folder if not ran else None, ran,
+            bool(answer.contained) if ran else None, bool(answer.network) if ran else None, bool(answer.reaches))
+
+
+def _once(answer: Answer, call: Call, risk: Risk) -> bool:
+    """Whether an earlier allowing answer meets `once_per_run` (or a folder's `ask`) for the call: the same source,
+    class and scope (`_scope`), whatever the tool."""
+    return (answer.option_id in ALLOWING and answer.risk_class == risk.risk_class and answer.source == call.source
+            and _answer_scope(answer) == _scope(risk))
+
+
 def _covers(answer: Answer, call: Call, risk: Risk) -> bool:
-    """Whether an answer "for this run" covers the call: the same tool and class of risk, host and model, and the
-    same site."""
-    return (answer.option_id == ALLOW_RUN and answer.tool == call.tool.name and answer.risk_class == risk.risk_class
-            and answer.host_id == call.host_id and answer.model == call.model and _site(answer.site) == risk.site)
+    """Whether an answer "for this run" covers the call: the same tool and source, class of risk, host and model,
+    the same site, and the same scope and command line."""
+    return (answer.option_id == ALLOW_RUN and answer.tool == call.tool.name and answer.source == call.source
+            and answer.risk_class == risk.risk_class and answer.host_id == call.host_id and answer.model == call.model
+            and _site(answer.site) == risk.site and _answer_scope(answer) == _scope(risk)
+            and answer.command == risk.command)
 
 
 def _limit(call: Call) -> Optional[Limit]:
@@ -230,18 +331,78 @@ def turn_limit(settings: dict, profile: str, turns: int, raised: float) -> Optio
     return Limit(MAX_TURNS, value, raised, turns + 1 - (value + raised))
 
 
-def _ask(call: Call, risk: Risk) -> Verdict:
+def edit_limit(failures: Mapping[str, int], raised: Mapping[str, float]) -> Optional[Limit]:
+    """Whether a run whose `edit` calls failed `failures` times, by the path each named, has reached `EDIT_TRIES`
+    failures of one path with what was granted beyond it for that path (`raised`): the first such path's limit."""
+    for path, count in failures.items():
+        more = raised.get(path, 0)
+        if count >= EDIT_TRIES + more:
+            return Limit(EDIT_FAILURES, EDIT_TRIES, more, count - (EDIT_TRIES + more), path)
+    return None
+
+
+def _ask(call: Call, risk: Risk, every: bool = False, line: Optional[commands.Line] = None) -> Verdict:
+    """Ask, or refuse with nobody to ask. `every`: the call is asked every time, as an always-ask call is, offered
+    once or no (a path outside the folders, or `Risk.ask_every`). `line`: the command the call runs, offered "always"
+    and "never" for its prefix alone, and not at all without one."""
     name = call.tool.name
     if not call.can_ask:
         return Refuse(NOBODY, f'The call to {name} needs approval, and nobody is there to approve it.')
-    if risk.always_ask:
+    found = commands.prefix(line) if line is not None else None
+    if risk.always_ask or every:
         options: tuple = (ALLOW_ONCE, REJECT_ONCE)
     elif call.profile == 'cli':
         options = TERMINAL_OPTIONS
+    elif line is not None:
+        options = (ALLOW_ONCE, ALLOW_RUN, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS) if found else (
+            ALLOW_ONCE, ALLOW_RUN, REJECT_ONCE)
+    elif risk.where is not None:
+        options = (ALLOW_ONCE, ALLOW_RUN, REJECT_ONCE)
     else:
         options = (ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE if risk.site else ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)
     return Ask(risk.risk_class, options, call.tool, call.arguments, call.host_id, call.model, risk.site,
-               risk.always_ask)
+               risk.always_ask, risk, found if ALLOW_ALWAYS in options else None)
+
+
+def _fixed(call: Call, risk: Risk, line: Optional[commands.Line]) -> Optional[Refuse]:
+    """The refusals of step 1 that an OS tool's call adds: a blocked command; a write to a protected path or into a
+    `read_only` folder."""
+    name = call.tool.name
+    if line is not None:
+        found = commands.blocked(line)
+        if found is not None:
+            return Refuse(BLOCKED, f'The command is on Tureen’s blocked list ({found}), so {name} may not run it, '
+                                   'whatever is allowed.')
+    where = risk.where
+    if line is None and where is not None and risk.risk_class == WRITE:
+        if where.protected is not None:
+            return Refuse(PROTECTED, f'{where.path} is protected: {name} may not change it. '
+                                     + ('.git is changed through git alone.' if where.protected == 'git'
+                                        else 'It is one of Tureen’s own folders.'))
+        if where.grant is not None and where.grant.trust == FOLDER_READ_ONLY:
+            return Refuse(READ_ONLY, f'{where.path} is in a folder the user made read-only, so {name} may not '
+                                     'change it.')
+    return None
+
+
+def _command(call: Call, line: commands.Line, risk: Risk) -> Optional[Allow]:
+    """A command's own steps before the setting: contained with the network off; the unasked list; the prefix rules,
+    each piece covered by a rule or the list."""
+    if risk.contained and not risk.network:
+        return Allow(BY_CONTAINED)
+    if commands.unasked(line):
+        return Allow(BY_UNASKED)
+    if line.unknown or not line.pieces or len(call.command_rules) != len(line.pieces):
+        return None
+    allowing: list = []
+    for index, (words, rules) in enumerate(zip(line.pieces, call.command_rules)):
+        if commands.reads(words):
+            continue
+        ids = [rule['id'] for rule in rules if rule['effect'] == 'allow']
+        if not ids or index and line.joins[index - 1] == '|':  # a piece a rule covers may not read a pipe
+            return None
+        allowing += ids
+    return Allow(BY_RULE, rule_ids=tuple(dict.fromkeys(allowing))) if allowing else None
 
 
 def check(call: Call) -> Verdict:
@@ -251,6 +412,8 @@ def check(call: Call) -> Verdict:
     risk = as_risk(call.risk)
     name = call.tool.name
     outside = call.tool.server_id is not None
+    line = commands.parse(risk.command) if risk.command is not None else None
+    where = risk.where if line is None else None  # a command's folder is where it runs, not a path it names
     # 1. Fixed refusals. Nothing lifts these.
     if call.switched_off:
         return Refuse(SWITCHED_OFF, f'The tool {name} is switched off.')
@@ -262,47 +425,78 @@ def check(call: Call) -> Verdict:
                                 'agent run, in the Agents section, not in a chat.')
         return Refuse(CHAT, f'The tool {name} may change files or run commands, which a chat does not do. Such '
                             'tools run in an agent run, in the Agents section, not in a chat.')
+    fixed = _fixed(call, risk, line)
+    if fixed is not None:
+        return fixed
     # 2. Allowed models.
     if call.model_allowed is False:
         reason = (f'The model {call.model} is not among the allowed models, so {name} may not use it. '
                   'list_models lists the models this run may use.')
         return Refuse(MODEL, f'{reason} {OUTSIDE_MODELS}' if call.profile == 'mcp' else reason)
-    # 3. A deny rule; a deny wins over an allow (as `rule_store.verdict` has it).
-    denying = tuple(rule['id'] for rule in call.rules if rule['effect'] == 'deny')
+    # 3. A deny rule; a deny wins over an allow (as `rule_store.verdict` has it). For a command, one of its tool or
+    # of the words of any of its pieces.
+    denying = tuple(rule['id'] for rules in (call.rules, *call.command_rules, call.command_denies) for rule in rules
+                    if rule['effect'] == 'deny')
     if denying:
-        return Refuse(DENY, f'A rule the user set refuses this call to {name}.', denying)
+        return Refuse(DENY, f'A rule the user set refuses this call to {name}.', tuple(dict.fromkeys(denying)))
     # 4. Limits.
     reached = _limit(call)
     if reached is not None:
         return reached
     if risk.always_ask:
-        return _ask(call, risk)
-    # 5. Whether to ask: not for the call the user typed, nor for a class `--yes` named (which the settings carry
-    # as `never` too); else by class, or for an outside tool by its trust level. An unknown value asks.
-    if (call.typed and (outside or risk.risk_class in TYPED_CLASSES) and call.kind == 'tool'
-            and call.profile == 'cli'):
+        return _ask(call, risk, line=line)
+    # 5. Whether to ask: not for the call the user typed; a path outside the folders always; a command by its own
+    # steps; not for a class `--yes` named (which the settings carry as `never` too); else by class, or for an outside
+    # tool by its trust level, or for a write in a granted folder by the folder's. An unknown value asks.
+    if call.typed and call.kind == 'tool' and call.profile == 'cli':
         return Allow(BY_TYPED)
+    if risk.ask_every or where is not None and not where.inside:
+        return _ask(call, risk, every=True)
+    if (line is not None and not risk.contained and risk.where is not None and risk.where.grant is not None
+            and risk.where.grant.trust == FOLDER_READ_ONLY and not commands.unasked(line)):
+        return _ask(call, risk, every=True)  # a command in a read-only folder, not held by the sandbox
+    if line is not None:
+        allowed = _command(call, line, risk)
+        if allowed is not None:
+            return allowed
     key = f'approval.{risk.risk_class}'
-    if risk.risk_class in call.yes and risk.risk_class in SKIPPABLE and call.profile == 'cli':
+    if (risk.risk_class in call.yes and risk.risk_class in SKIPPABLE and call.profile == 'cli'
+            and (not risk.reaches or NETWORK in call.yes)):
         return Allow(BY_YES, key=key)
     if outside:
         if call.trust == NEVER_ASK or call.trust == ASK_WRITES and risk.risk_class != WRITE:
             return Allow(BY_TRUST)
+    elif where is not None and where.grant is not None and risk.risk_class == WRITE:
+        if where.grant.trust == FOLDER_TRUSTED and not risk.reaches:
+            return Allow(BY_TRUST)
+        if where.grant.trust == FOLDER_TRUSTED:  # a write that reaches the network: the network's setting decides
+            asking = _setting(call, f'approval.{NETWORK}')
+            if asking == ASKING[0]:
+                return Allow(BY_SETTING, key=f'approval.{NETWORK}')
+            if asking == ASKING[1]:
+                for answer in call.answers:
+                    if _once(answer, call, risk):
+                        return Allow(BY_ANSWER, key=f'approval.{NETWORK}', answer=answer)
+        elif where.grant.trust == FOLDER_ASK:
+            for answer in call.answers:
+                if _once(answer, call, risk):
+                    return Allow(BY_ANSWER, answer=answer)
     else:
         asking = _setting(call, key)
         if asking == ASKING[0]:
             return Allow(BY_SETTING, key=key)
         if asking == ASKING[1]:
             for answer in call.answers:
-                if answer.option_id in ALLOWING and answer.risk_class == risk.risk_class:
+                if _once(answer, call, risk):
                     return Allow(BY_ANSWER, key=key, answer=answer)
-    # 6. An allow rule, honoured even where the setting says `always`; then an answer for this run.
-    allowing = tuple(rule['id'] for rule in call.rules if rule['effect'] == 'allow')
+    # 6. An allow rule, honoured even where the setting says `always`; then an answer for this run. A command's are
+    # its pieces' (above): its tool's allow is not read, nor for a call that names a path, which its folder decides.
+    allowing = tuple(rule['id'] for rule in call.rules
+                     if rule['effect'] == 'allow') if line is None and where is None else ()
     if allowing:
         return Allow(BY_RULE, rule_ids=allowing)
     for answer in call.answers:
         if _covers(answer, call, risk):
             return Allow(BY_ANSWER, answer=answer)
     # 7. Ask, or refuse with nobody to ask.
-    return _ask(call, risk)
-
+    return _ask(call, risk, line=line)

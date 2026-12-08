@@ -83,6 +83,7 @@ one).
 """
 import errno
 import functools
+import json
 import os
 import select
 import signal
@@ -102,7 +103,7 @@ from ..engine.feed import STOPPED, UNCLOSED
 from ..engine.reader import Follower, RunReader
 from . import statuses
 from .options import Options
-from .output import INDENT, PROGRAM, Output, cell_text, clean, cut, json_line, width_of
+from .output import INDENT, PROGRAM, Output, cell_text, clean, cut, json_line, visible, visible_line, width_of
 from .service import Failed, not_yours, not_yours_words
 
 # How long a stopped run is waited for: the engine's own bound on a kind keeping what it has, and a little more.
@@ -136,6 +137,8 @@ OVER_ANSWERED, OVER_EXPIRED, OVER_ENDED = 'answered', 'expired', 'ended'
 OVER_UNATTENDED = 'unattended'
 
 _REFUSALS = frozenset({names.REFUSED, names.NOBODY, names.REJECTED, names.UNANSWERED})
+# A tool's progress, an activity's type (`tools.executor.PROGRESS`), whose `output` is a command's latest tail.
+PROGRESS = 'progress'
 # Each piece's type, and the field that names what it belongs to.
 _PIECES = {piece: key for piece, key in ev.CONTENT.values()}
 # What each end closes: its pieces' type.
@@ -326,10 +329,79 @@ def step_lead(name) -> str:
     return step_words(name)
 
 
+# The OS tools whose steps say what they changed or ran (`ran_words`), named here so that a command loads none of them.
+FILE_TOOLS, SHELL_TOOL, GIT_TOOL = ('write', 'edit'), 'shell', 'git'
+# The most characters of a command a step's line shows (its head and tail, `approver.middle_cut`).
+COMMAND_CHARS = 200
+# The notes a run gives a person and never its model (`events.UNCOMMITTED`, `events.EDIT_FORMAT`), said as notes.
+NOTES = (ev.UNCOMMITTED, ev.EDIT_FORMAT)
+
+
+def _arguments(text) -> dict:
+    try:
+        found = json.loads(text) if isinstance(text, str) and text else text
+    except (ValueError, RecursionError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def ran_words(name, arguments, facts) -> Optional[str]:
+    """An OS tool's step on one line, as a run's steps and `tureen history` say it (step 7, WP-184): a file's
+    change, its path and its counts; a command, and how it ended; a git operation, and how it ended. `arguments` are
+    the call's (JSON text, or a dict), `facts` its result's (`ToolResult.facts`). None for any other call, or one whose
+    result says nothing of it (it failed before it ran). What came from the run is shown on one line, every mark and
+    control as its code point (`output.visible_line`)."""
+    from .approver import counts_words, middle_cut
+    facts = facts if isinstance(facts, dict) else {}
+    if name in FILE_TOOLS:
+        path, added, removed = facts.get('path'), facts.get('added'), facts.get('removed')
+        if not isinstance(path, str) or not isinstance(added, int) or not isinstance(removed, int):
+            return None
+        return _('{0}: {1}').format(visible_line(path), counts_words(added, removed))
+    if name == SHELL_TOOL:
+        command = _arguments(arguments).get('command')
+        if not isinstance(command, str) or not facts:
+            return None
+        said = [middle_cut(visible_line(command), COMMAND_CHARS)]
+    elif name == GIT_TOOL and isinstance(facts.get('operation'), str):
+        said = [_('Operation: git {0}').format(visible_line(facts['operation']))]
+    else:
+        return None
+    if facts.get('timedOut'):
+        said.append(_('Stopped at its time limit.'))
+    code, number = facts.get('exitCode'), facts.get('signal')
+    if isinstance(code, int) and not isinstance(code, bool):
+        said.append(_('Exit code {0}').format(code))
+    elif isinstance(number, int) and not isinstance(number, bool):
+        said.append(_('Ended by signal {0}').format(number))
+    return ' · '.join(said)
+
+
+def note_text(event: dict) -> Optional[str]:
+    """The words of a note a run gives a person (`NOTES`: uncommitted changes where it started, the other edit
+    format), or None for any other event."""
+    if event.get('type') != ev.CUSTOM or event.get('name') not in NOTES:
+        return None
+    value = event.get('value')
+    text = value.get('text') if isinstance(value, dict) else None
+    return text if isinstance(text, str) and text else None
+
+
+def new_output(before: str, after: str) -> str:
+    """What a command's output so far (`after`, the latest tail a progress activity carries) holds beyond the tail
+    shown before (`before`): after the longest end of `before` that `after` begins with."""
+    for start in range(len(before) + 1):
+        if after.startswith(before[start:]):
+            return after[len(before) - start:]
+    return after
+
+
 class Steps:
     """An agent's steps and tool calls, on standard error as they come (`Printer` with `titles`): each step as it
     starts (`step_words`), and each tool call by its title (`titles`, by the tool's name; the name for a tool not
-    listed) as it ends, with how it ended, after its step's lead (`step_lead`). On a terminal (`in_place`) the step under way, and the call under way in
+    listed) as it ends, with how it ended, after its step's lead (`step_lead`), and for an OS tool's file, command or git
+step what it changed or ran (`ran_words`); and a note a run gives a person (`note_text`). On a terminal (`in_place`)
+the step under way, and the call under way in
     it, is one line rewritten in place, cut to the terminal's width, and a call that ended is a line of its own; it is
     rubbed out (`rub`) before anything else is written to the terminal, and drawn again by the next event. Otherwise
     a line a step (each name once in a row: a turn taken up again after a question is not said twice) and a line a
@@ -357,8 +429,15 @@ class Steps:
             self._place(self._lead(_('calling {0}').format(self._title(calls, event))))
         elif kind == ev.TOOL_CALL_RESULT:
             from ..run_words import ending_words
-            ending = ((event.get('metadata') or {}).get(ev.TUREEN) or {}).get('ending')
-            self._say(self._lead(_('{0}: {1}').format(self._title(calls, event), ending_words({'ending': ending}))))
+            ours = (event.get('metadata') or {}).get(ev.TUREEN) or {}
+            said = _('{0}: {1}').format(self._title(calls, event), ending_words({'ending': ours.get('ending')}))
+            name, arguments = calls.get(event.get('toolCallId'), ['', ''])
+            ran = ran_words(name, arguments, ours.get('facts'))
+            self._say(self._lead(f'{said} · {ran}' if ran else said))
+            if self.in_place and self.step is not None:
+                self._place(self.step)
+        elif note_text(event) is not None:
+            self._say(note_text(event) or '')
             if self.in_place and self.step is not None:
                 self._place(self.step)
 
@@ -447,6 +526,7 @@ class Printer:
         self._written = ''            # the last character on standard output
         self._last = ''               # the last character of the answer's text
         self._reasoning = ''          # the last character of the reasoning on standard error
+        self._outputs: dict = {}      # a command's progress (its message id) -> its output as last shown, with --trace
 
     def rejoining(self):
         """The subscription is made again: each piece next of something open is its whole text so far."""
@@ -557,6 +637,26 @@ class Printer:
         elif kind == ev.TOOL_CALL_RESULT and trace:
             name = self.calls.get(event.get('toolCallId'), [''])[0]
             self.say(_('{0} answered: {1}').format(name, _text_of(event.get('content'))))
+        elif kind == ev.ACTIVITY_SNAPSHOT and trace and event.get('activityType') == PROGRESS:
+            given = (event.get('content') or {}).get('output')
+            if isinstance(given, str):
+                self._command_output(str(event.get('messageId')), given)
+
+    def _command_output(self, key: str, text: str):
+        """A command's output as it comes (with `--trace`): what its latest tail holds beyond the one before, each
+        whole line indented on standard error, every mark and control as its code point (`output.visible`); a line not
+        yet ended waits for the next."""
+        before = self._outputs.get(key, '')
+        self._outputs[key] = text
+        new = new_output(before, text)
+        ended = new.rfind('\n')
+        if ended < 0:
+            self._outputs[key] = text[:len(text) - len(new)]  # shown up to here; the rest comes again
+            return
+        self._outputs[key] = text[:len(text) - len(new) + ended + 1]
+        lines = new[:ended].split('\n')
+        self.rub()
+        self._error(''.join(INDENT + visible(line) + '\n' for line in lines))
 
     def _answer(self, text):
         if not text:

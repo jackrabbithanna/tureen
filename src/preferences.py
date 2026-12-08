@@ -7,11 +7,14 @@ apply-at-once behaviour, as the remembered answers to approvals have (`RulesList
 profile, but on the MCP clients page, whose rows are the `mcp` profile's own (`MCP_ROWS`, with the tools offered to
 outside clients, the models they may use and the rules made for them), except HTTP's, which are global (`HTTP_KEYS`),
 with how the listener is and its token (`McpHttp`). The MCP servers page lists the outside servers Tureen may use
-(`McpServers`, step 6) and the time limits for every server (`SERVER_KEYS`). Everything is read and
+(`McpServers`, step 6) and the time limits for every server (`SERVER_KEYS`). The Folders page (step 7) says where the
+agent's commands run and why (`FolderMode`), with the settings of commands; lists the granted folders (`AgentFolders`),
+the command prefixes allowed (`CommandRulesList`) and the files that hold secrets. Everything is read and
 written through the engine's calls (`settings/...`, `hosts/update`, `rules/...`) on a worker, and a change made
 anywhere comes back as its notice.
 """
 import logging
+import shlex
 import time
 from dataclasses import replace
 from gettext import gettext as _
@@ -23,15 +26,17 @@ from .drafts import Lane
 from .engine import own
 from .engine.errors import EngineError
 from .rule_words import rule_words
-from .settings_descriptors import ACTIVITY, APPROVALS, GENERAL, LIMITS, NOTIFICATIONS, RULES, TOOLS, Group, Page
+from .settings_descriptors import (ACTIVITY, APPROVALS, FOLDER_COMMANDS, FOLDER_FILES, FOLDER_LIST, FOLDER_RULES,
+                                   GENERAL, LIMITS, NOTIFICATIONS, RULES, TOOLS, Group, Page)
 from .settings_registry import (MCP_CALL_SECONDS, MCP_HTTP as HTTP_ON, MCP_HTTP_PORT, MCP_IDLE_SECONDS,
                                 MCP_START_SECONDS, default_registry)
+from .widgets.agent_folders import AgentFolders, FolderMode, setting_question
 from .widgets.mcp_clients import McpHttp, McpModels, McpTools
 from .widgets.mcp_servers import McpServers
 from .widgets.role_picker import RolePicker, entries_of
 from .widgets.session_guards import ASKING, kind_words
 from .widgets.setting_rows import SettingRow
-from .widgets.timeline import plain
+from .widgets.timeline import plain, visible_line
 
 log = logging.getLogger(__name__)
 
@@ -121,8 +126,10 @@ class RulesList:
     when the hosts change (a host removed takes its rules with no rules notice) and after a removal: a row goes when
     the list says so. A removal that fails leaves its row, which says so. A rule names a tool by its title
     (`Directory.tools`), a host by its name, or as removed, and an outside MCP server by its name (`servers/list`,
-    read with the rules where one names a server, and again when a server one names changes)."""
+    read with the rules where one names a server, and again when a server one names changes). Given `kind`, the rules
+    of that kind alone."""
     profile: Optional[str] = None
+    kind: Optional[str] = None
 
     def __init__(self, context) -> None:
         self.context = context
@@ -159,12 +166,14 @@ class RulesList:
             self._again = True
             return
         self._reading, self._again = True, False
-        engine, profile = self.engine, self.profile
+        engine = self.engine
+        params = {**({'profile': self.profile} if self.profile is not None else {}),
+                  **({'kind': self.kind} if self.kind else {})}
 
         def work():
             listing = error = None
             try:
-                listing = engine.list_rules({'profile': profile}) if profile else engine.list_rules()
+                listing = engine.list_rules(params) if params else engine.list_rules()
                 if any(rule['kind'] == 'mcp_tool' for rule in listing['rules']):
                     listing = dict(listing, servers={server['id']: server['name']
                                                      for server in engine.list_servers()['servers']})
@@ -397,6 +406,27 @@ class McpRulesList(RulesList):
         return _('No rules for MCP clients')
 
 
+class CommandRulesList(RulesList):
+    """The command prefixes allowed or never allowed (`rules/list` of kind `command`) for the window's profile, ''
+    (the user's own work: a tab's, and a New Agent's runs, judged as profile `agent`), on the Folders page; the Tools
+    page lists them too, among every rule. A rule is kept for the profile, not for a folder: it covers a command in any
+    folder. Each prefix is shown as a shell reads it, in a monospace font, as one line, marked Allow or Never."""
+    kind = 'command'
+    profile = ''
+
+    def empty(self) -> str:
+        return _('No command rule: each command asks as the mode above says')
+
+    def _make(self, rule):
+        row = super()._make(rule)
+        row.set_title(visible_line(shlex.join(rule['prefix'])))
+        row.add_css_class('monospace')
+        effect = _('Allow: runs without asking') if rule['effect'] == 'allow' else _('Never: refused without asking')
+        if rule['id'] not in self.failures:
+            row.set_subtitle(f'{effect}\n{rule_details(rule)}')
+        return row
+
+
 # The MCP clients page (step 5, WP-135): what programs that reach Tureen over MCP are offered and may do. Every
 # client gets the same. HTTP's rows (WP-140) are for every profile: whether it is on, its port, then `McpHttp`.
 MCP = Page('mcp', lambda: _('MCP Clients'), 'network-server-symbolic')
@@ -437,10 +467,12 @@ SERVER_KEYS = (MCP_START_SECONDS, MCP_CALL_SECONDS, MCP_IDLE_SECONDS)
 # The rows for values that are columns of other tables, by the group they are shown in. A row that reads a setting
 # (`setting`) is placed only where the registry declares it.
 COLUMN_ROWS = ((HOSTS, DefaultHostRow), (ROLES, RolesList), (RULES, RulesList), (MCP_TOOLS, McpTools),
-               (MCP_MODELS, McpModels), (MCP_RULES, McpRulesList), (MCP_HTTP, McpHttp), (SERVERS_LIST, McpServers))
+               (MCP_MODELS, McpModels), (MCP_RULES, McpRulesList), (MCP_HTTP, McpHttp), (SERVERS_LIST, McpServers),
+               (FOLDER_COMMANDS, FolderMode), (FOLDER_LIST, AgentFolders), (FOLDER_RULES, CommandRulesList))
 # The groups in the order they stand; any other after them, in the order met.
 ORDER = (HOSTS.id, NOTIFICATIONS.id, ACTIVITY.id, ROLES.id, APPROVALS.id, LIMITS.id, RULES.id, MCP_TOOLS.id,
-         MCP_MODELS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id, SERVERS_LIST.id, SERVERS_LIMITS.id)
+         MCP_MODELS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id, SERVERS_LIST.id, SERVERS_LIMITS.id,
+         FOLDER_COMMANDS.id, FOLDER_LIST.id, FOLDER_RULES.id, FOLDER_FILES.id)
 
 
 class PreferencesDialog(Adw.PreferencesDialog):
@@ -481,7 +513,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
                                  profile=MCP_PROFILE)
                 self.profile_rows[descriptor.key] = row
             else:
-                row = SettingRow(self.engine, self.lane.submit, what)
+                row = SettingRow(self.engine, self.lane.submit, what, question=setting_question)
                 self.setting_rows[what.key] = row
             self._group(group).add(row.row)
         self.closed = False
@@ -493,7 +525,8 @@ class PreferencesDialog(Adw.PreferencesDialog):
     def _group(self, group):
         if group.id not in self._groups:
             if group.page.id not in self._pages:
-                page = Adw.PreferencesPage(name=group.page.id, title=group.page.title(), icon_name=group.page.icon)
+                page = Adw.PreferencesPage(name=group.page.id, title=group.page.title(), icon_name=group.page.icon,
+                                           description=group.page.description())
                 self.add(page)
                 self._pages[group.page.id] = page
             widget = Adw.PreferencesGroup(title=group.title(), description=group.description() or None)

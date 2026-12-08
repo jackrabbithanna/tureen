@@ -139,7 +139,7 @@ class ToolUITests(unittest.TestCase):
         db = DatabaseManager(path)
         self.addCleanup(db.close)
         with db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 25)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 30)
         with sqlite3.connect(db.backup_path) as backup:
             self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 4)
             self.assertEqual(backup.execute('SELECT content, response_metadata FROM messages').fetchall(),

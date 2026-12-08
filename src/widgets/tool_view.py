@@ -1,16 +1,20 @@
 """Editors and transcript cards for the manual tool-calling playground, and how the result of a call of one of
-Tureen's own tools is shown on its compact card (`tool_renderers`)."""
-from gettext import gettext as _
+Tureen's own tools is shown on its card (`tool_renderers`): a file tool's change as its diff, a command's and a git
+operation's how it ended and the end of its output, each kept whole behind Open Whole (`WholeText`)."""
+from gettext import gettext as _, ngettext
 from decimal import Decimal, InvalidOperation
 import json
-from gi.repository import Gtk
+import logging
+from gi.repository import Adw, GLib, Gtk
 from ..artifact_ids import parse_artifact_url
 from ..engine import events as ev
 from ..model_summary import amount
 from . import timeline as tl
 from .decision_images import Bounded, load
-from .json_view import TextEditor, code_view
+from .json_view import TextEditor, code_view, diff_view
 from ..tool_calling import EXAMPLE_TOOLS, parse_tools, valid_call
+
+log = logging.getLogger(__name__)
 
 # The side a tool's image is shown at, at most.
 IMAGE_SIDE = 240
@@ -263,13 +267,168 @@ def page_result(fields, host_name=lambda host_id: None):
                 if handle else None)
 
 
+class WholeText(Adw.Dialog):
+    """What a call kept whole as a text artifact (a diff, a command's output), read through the engine by its id on a
+    worker (`read(artifact_id)`, which `submit` runs) and shown read-only, as plain text, in a fixed-width font, every
+    character that could change how it reads shown as its code point (`timeline.visible`)."""
+
+    def __init__(self, title: str, artifact_id: str, read, submit) -> None:
+        super().__init__(title=title, content_width=760, content_height=560)
+        self.artifact_id = artifact_id
+        self.closed = False
+        self.connect('closed', lambda *args: setattr(self, 'closed', True))
+        view = Adw.ToolbarView()
+        view.add_top_bar(Adw.HeaderBar())
+        self.status = tl._label(label=_('Loading…'), css_classes=['dim-label'], margin_start=12, margin_end=12)
+        self.view = code_view(language=None)
+        self.view.set_direction(Gtk.TextDirection.LTR)
+        self.view.set_monospace(True)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.append(self.status)
+        box.append(Gtk.ScrolledWindow(child=self.view, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        view.set_content(box)
+        self.set_child(view)
+        self.text: str = ''
+        self.loaded = False
+
+        def work():
+            try:
+                data, error = read(artifact_id), None
+            except Exception as exc:
+                data, error = None, exc
+            GLib.idle_add(lambda: self._read(data, error) and False)
+        try:
+            submit(work)
+        except RuntimeError as exc:  # the workers were shut down as the application quit
+            self._read(None, exc)
+
+    def _read(self, data, error) -> None:
+        if self.closed:
+            return
+        if error is not None or data is None:
+            log.warning('A kept text could not be read: %s', error)
+            self.status.set_text(_('It could not be read.'))
+            return
+        self.text = tl.visible(bytes(data).decode('utf-8', 'replace'))
+        self.view.get_buffer().set_text(self.text)  # plain text, nothing in it markup, every mark shown
+        self.status.set_visible(False)
+        self.loaded = True
+
+
+def _kept(fields):
+    """The id of the artifact a call kept whole (`artifactUrl`), or None."""
+    try:
+        return parse_artifact_url(_ours(fields).get('artifactUrl'))
+    except ValueError:
+        return None
+
+
+def whole_button(fields, label, title, read, submit):
+    """A button that shows what the call kept whole (`WholeText`), or None where it kept nothing."""
+    artifact_id = _kept(fields)
+    if artifact_id is None:
+        return None
+    button = Gtk.Button(label=label, halign=Gtk.Align.START)
+
+    def opened(*_args):
+        dialog = WholeText(title, artifact_id, read, submit)
+        button.dialog = dialog  # for tests: the dialog the button opened last
+        dialog.present(button.get_root())
+    button.connect('clicked', opened)
+    return button
+
+
+def file_result(fields, read, submit, host_name=lambda host_id: None):
+    """A `write` or `edit` (a block's too) as its step shows it: what the model read of it, its diff when the result
+    holds it (`tools.os_write`: after a blank line, when it is not too long), and the whole diff behind Open Whole
+    Diff. A call that failed or was refused shows its words."""
+    text = _result_text(fields)
+    if fields.get('ending') not in (None, ev.ENDED_OK):
+        return text_result(fields, host_name)
+    words, _gap, diff = text.partition('\n\n')
+    lines = diff.split('\n') if diff else []
+    shows_diff = bool(lines) and all(line[:1] in ('+', '-', ' ', '@', '\\') or not line for line in lines)
+    if not shows_diff:
+        words = text
+    return _box(tl._text(tl.visible(words)) if words else None, diff_view(diff) if shows_diff else None,
+                whole_button(fields, _('Open Whole Diff'), _('Diff'), read, submit))
+
+
+def _facts(fields):
+    found = _ours(fields).get('facts')
+    return found if isinstance(found, dict) else {}
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def ran_words(facts) -> list:
+    """How a command or a git operation ended, from its result's facts (`ToolResult.facts`), as (words, warning)
+    lines: its exit code or the signal that ended it, stopped at its time limit or cancelled, where it ran, for how
+    long, and the processes it started that were still running as it ended."""
+    lines = []
+    if facts.get('timedOut'):
+        lines.append((_('Stopped at its time limit.'), True))
+    elif facts.get('cancelled'):
+        lines.append((_('Stopped before it finished: the call was cancelled.'), True))
+    if _number(facts.get('exitCode')):
+        lines.append((_('Exit code {0}').format(facts['exitCode']), facts['exitCode'] != 0))
+    elif _number(facts.get('signal')):
+        lines.append((_('Ended by signal {0}').format(facts['signal']), True))
+    if 'contained' in facts:
+        if not facts.get('contained'):
+            lines.append((_('It ran on this computer, not contained.'), True))
+        elif facts.get('network'):
+            lines.append((_('It ran in a sandbox with the network on.'), False))
+        else:
+            lines.append((_('It ran in a sandbox with no network.'), False))
+    elif 'operation' in facts:
+        lines.append((_('It ran on this computer, outside the sandbox.'), False))
+    seconds = facts.get('seconds')
+    if _number(seconds):
+        whole = round(seconds)
+        lines.append((ngettext('It took {0} second.', 'It took {0} seconds.', whole).format(whole) if whole >= 1
+                      else _('It took less than a second.'), False))
+    left = [pid for pid in facts.get('left') or () if _number(pid)]
+    if left:
+        lines.append((ngettext('{0} process it started was still running as it ended, and may stay until it ends by '
+                               'itself.', '{0} processes it started were still running as it ended, and may stay '
+                               'until they end by themselves.', len(left)).format(len(left)), True))
+    return lines
+
+
+def ran_result(fields, read, submit, host_name=lambda host_id: None):
+    """A `shell` or `git` call as its step shows it: the git operation, how it ended (`ran_words`), then what the
+    model read (the end of the output, in a fixed-width font), and the whole output behind Open Whole Output."""
+    facts = _facts(fields)
+    lines = []
+    if isinstance(facts.get('operation'), str):
+        lines.append(tl._label(label=_('Operation: git {0}').format(tl.plain(facts['operation'])),
+                               css_classes=['heading']))
+    for words, warning in ran_words(facts):
+        lines.append(tl._label(label=words, css_classes=['warning' if warning else 'dim-label']))
+    text = tl.visible(_result_text(fields))
+    shown = tl._text(text) if text else None
+    if shown is not None:
+        (shown.preview if isinstance(shown, tl.LongText) else shown).add_css_class('monospace')
+    return _box(*lines, shown, whole_button(fields, _('Open Whole Output'), _('Output'), read, submit))
+
+
 def tool_renderers(read, submit, host_name=lambda host_id: None):
-    """What shows the result of each of Tureen's tools on its card, by the tool's name (`Timeline.renderers`):
+    """What shows the result of each of Tureen's tools on its card, by the tool's name (`Timeline.renderers`), the OS
+    tools' among them (`write`, `edit`, `shell`, `git`):
     `read(artifact_id)` gives an artifact's bytes on a worker that `submit` runs, and `host_name(host_id)` a host's
     name, or None."""
     def images(fields):
         return image_result(fields, read, submit, host_name)
     def text(fields):
         return text_result(fields, host_name)
+    def changed(fields):
+        return file_result(fields, read, submit, host_name)
+
+    def ran(fields):
+        return ran_result(fields, read, submit, host_name)
     return {'view_image': images, 'generate_image': images, 'search_collection': passages_result,
-            'fetch_url': page_result, 'generate_text': text, 'decide': text, 'list_models': text}
+            'fetch_url': page_result, 'generate_text': text, 'decide': text, 'list_models': text,
+            'write': changed, 'edit': changed, 'shell': ran, 'git': ran}

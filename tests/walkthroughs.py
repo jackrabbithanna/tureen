@@ -411,7 +411,8 @@ def engine_tool_call():
     walk.call('c1', 'kit_network', {'url': 'https://example.org'}, parent=ident('m1'))
     question = ev.interrupt('i1', ev.APPROVAL, 'Allow Fetch to run?', 'c1', ev.approval_schema(TOOL_OPTIONS),
                             '2026-11-27T18:30:00Z', TOOL_OPTIONS, 'network',
-                            metadata={'asker': 'executor', 'tool': 'kit_network', 'alwaysAsk': False})
+                            metadata={'asker': 'executor', 'tool': 'kit_network', 'alwaysAsk': False,
+                                      'source': 'kit'})
     walk.finish(ident('S1'), ev.interrupted([question]))
     walk.state(rec.AUTH_REQUIRED, rec.message(ident('why'), rec.ROLE_AGENT, [rec.text_part('Allow Fetch to run?')]))
     entries = [ev.resume_entry('i1', payload={'optionId': 'allow_once'})]

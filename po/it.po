@@ -1508,6 +1508,13 @@ msgstr "{key} deve essere un elenco di nomi, senza ripetizioni."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
+msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
+msgstr[0] "{key} deve essere un elenco di al massimo {most} numero intero da {minimum} a {maximum}, senza ripetizioni."
+msgstr[1] "{key} deve essere un elenco di al massimo {most} numeri interi da {minimum} a {maximum}, senza ripetizioni."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} deve essere un numero."
 
@@ -1662,6 +1669,46 @@ msgstr "Istruzioni dell’agente"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Ciò che viene detto a un agente sul suo lavoro, dopo le regole che Tureen gli dà."
+
+#: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "File che contengono segreti"
+
+#: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "Tempo per un comando (secondi)"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "Quanto può durare un comando eseguito dall’agente prima di essere fermato, a meno che l’agente non chieda di più."
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "Tempo massimo per un comando (secondi)"
+
+#: src/settings_registry.py
+msgid "Contain commands"
+msgstr "Isola i comandi"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "Esegue i comandi dell’agente in una sandbox, dove si possono modificare solo le loro cartelle e la rete è spenta a meno che una cartella non la attivi. Disattivato, ogni comando chiede prima di essere eseguito, secondo le tue regole."
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "Nascondi la cartella home ai comandi"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "I comandi nella sandbox vedono una cartella home vuota, a parte le cartelle ricollegate per gli strumenti di un progetto. Disattivato, possono leggerla tutta tranne le cartelle di Tureen, comprese le chiavi e le password conservate lì, e in una cartella con la rete attiva possono inviarle fuori."
+
+#: src/settings_registry.py
+msgid "Ports commands may connect to"
+msgstr "Porte a cui i comandi possono connettersi"
+
+#: src/settings_registry.py
+msgid "In a folder with the network on, the only TCP ports a command in the sandbox may connect to, on any computer, this one included, where the kernel can hold it to them. Separate them with commas. Empty, it may connect to any port, so every service on this computer can be reached."
+msgstr "In una cartella con la rete attiva, le sole porte TCP a cui un comando nella sandbox può connettersi, su qualsiasi computer, questo compreso, dove il kernel può limitarlo a esse. Separale con virgole. Se l’elenco è vuoto, può connettersi a qualsiasi porta, quindi ogni servizio di questo computer è raggiungibile."
 
 #: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
@@ -1959,6 +2006,51 @@ msgstr "Consentire l’esecuzione di {0} del server esterno {1}? Questo strument
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "Consentire a {0} di eseguire il comando {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "Consentire a {0} di modificare {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "Consentire a {0} di modificare {1}? Si trova fuori dalle cartelle che questa esecuzione può usare."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "Consentire a {0} di leggere {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "Consentire a {0} di leggere {1}? Si trova fuori dalle cartelle che questa esecuzione può usare."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Consentire a {0} di leggere {1}? Il suo nome corrisponde a un modello di file che contengono segreti."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Consentire a {0} di modificare {1}? Il suo nome corrisponde a un modello di file che contengono segreti."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "La modifica viene da {0} su {1}; ciò che il file contiene non gli viene inviato."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "Ciò che contiene sarà inviato a {0} su {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Consentire a {0} di usare {1} su {2}?"
 
@@ -2008,6 +2100,11 @@ msgstr "Questa esecuzione ha raggiunto il limite di turni: {0}. Consentirne altr
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "Le modifiche di {0} sono fallite {1} volte in questa esecuzione. Consentire altri {2} tentativi?"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "Questa esecuzione ha esaurito il budget di ${0}. Consentire altri ${1}?"
 
@@ -2054,6 +2151,91 @@ msgstr "Lo strumento esterno {0} non c’è più: il suo server {1} non lo elenc
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "Lo strumento esterno {0} non c’è più: nessun server esterno si chiama {1}."
 
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "Elenca cartella"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "Trova file"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "Cerca nei file"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "Leggi file"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "Scrivi file"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "Modifica file"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "Il testo da sostituire non è nel file così com’è ora, quindi la modifica non riuscirebbe."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "Il file diventerebbe molto più piccolo: {0} righe invece di {1}."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "Elimina soltanto righe: {0} rimosse, nessuna aggiunta."
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "Il file ha altri nomi (collegamenti fisici): manterranno il vecchio contenuto."
+
+#: src/tools/os_shell.py
+msgid "Run Command"
+msgstr "Esegui comando"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with no network."
+msgstr "Verrebbe eseguito in una sandbox senza rete."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{count} file in its folders that may hold secrets is hidden from it."
+msgid_plural "{count} files in its folders that may hold secrets are hidden from it."
+msgstr[0] "{count} file nelle sue cartelle che può contenere segreti gli è nascosto."
+msgstr[1] "{count} file nelle sue cartelle che possono contenere segreti gli sono nascosti."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with the network on."
+msgstr "Verrebbe eseguito in una sandbox con la rete attiva."
+
+#: src/tools/os_shell.py
+msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
+msgstr "Verrebbe eseguito su questo computer, non isolato: può fare tutto ciò che puoi fare tu e, se viene fermato, i programmi che ha avviato potrebbero continuare a funzionare."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is outside the folders this run may use."
+msgstr "Nomina {0}, che si trova fuori dalle cartelle che questa esecuzione può usare."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is protected: a .git folder or one of Tureen’s own folders."
+msgstr "Nomina {0}, che è protetto: una cartella .git o una delle cartelle di Tureen."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{0} matches a pattern of files that hold secrets."
+msgstr "{0} corrisponde a un modello di file che contengono segreti."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which Tureen cannot check."
+msgstr "Nomina {0}, che Tureen non può controllare."
+
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "Solo in un’esecuzione di agente: il suo server non lo indica come di sola lettura."
@@ -2084,9 +2266,42 @@ msgstr[1] "Interrotto dopo {0} giri di chiamate a strumenti."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Il modello ha dato solo il suo ragionamento e nessuna risposta quando gli è stato richiesto."
 
+#: src/agent/blocks.py src/widgets/timeline.py
+msgid "Edit Format"
+msgstr "Formato di modifica"
+
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Come questo modello indica una modifica a un file in un’esecuzione di Nuovo agente: chiamando lo strumento edit, o scrivendo blocchi di ricerca e sostituzione nella sua risposta. Alcuni modelli piccoli rendono meglio con i blocchi."
+
+#: src/agent/blocks.py
+msgid "Edit tool"
+msgstr "Strumento edit"
+
+#: src/agent/blocks.py
+msgid "Search/replace blocks"
+msgstr "Blocchi di ricerca e sostituzione"
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several edits in this run. It may do better with search/replace blocks: choose them as its edit format in its Model Details, in Manage Models."
+msgstr "{0} non è riuscito a far corrispondere diverse modifiche in questa esecuzione. Potrebbe rendere meglio con i blocchi di ricerca e sostituzione: sceglili come suo formato di modifica nei suoi Dettagli del modello, in Gestisci modelli."
+
+#: src/agent/blocks.py
+msgid "{0} failed to match several search/replace blocks in this run. It may do better with the edit tool: choose it as its edit format in its Model Details, in Manage Models."
+msgstr "{0} non è riuscito a far corrispondere diversi blocchi di ricerca e sostituzione in questa esecuzione. Potrebbe rendere meglio con lo strumento edit: sceglilo come suo formato di modifica nei suoi Dettagli del modello, in Gestisci modelli."
+
 #: src/agent/loop.py
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "Nessun modello è associato al ruolo orchestrator. Associane uno, o indica un host e un modello."
+
+#: src/agent/loop.py
+msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "Un’esecuzione di Nuovo agente lavora in una cartella, e non ne è stata scelta nessuna. Scegli una delle cartelle concesse come sua cartella di lavoro."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
+msgstr "{0} non è una cartella concessa, quindi un’esecuzione di Nuovo agente non può lavorarci."
 
 #: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
@@ -2867,6 +3082,26 @@ msgstr "Nuova immagine"
 #: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
 msgid "New Conductor"
 msgstr "Nuovo direttore"
+
+#: src/widgets/agent_view.py src/window.ui
+msgid "New Agent"
+msgstr "Nuovo agente"
+
+#: src/widgets/agent_view.py
+msgid "No folder chosen"
+msgstr "Nessuna cartella scelta"
+
+#: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
+msgstr "Nessuna cartella è ancora concessa all’agente, quindi un’esecuzione di Nuovo agente non può iniziare."
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: a New Agent run works in one of the granted folders."
+msgstr "Scegli una cartella di lavoro: un’esecuzione di Nuovo agente lavora in una delle cartelle concesse."
+
+#: src/widgets/agent_view.py
+msgid "The granted folders could not be read."
+msgstr "Non è stato possibile leggere le cartelle concesse."
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -6068,6 +6303,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "continua, con il limite di turni aumentato di {0}"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "continua, con altri {0} tentativi per la modifica"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "continua"
 
@@ -7930,6 +8170,137 @@ msgstr "Un indirizzo (HTTP)"
 msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
 msgstr "Nel Flatpak, Tureen raggiunge i server MCP solo tramite HTTP: un server avviato tramite stdio verrebbe eseguito fuori dalla sandbox."
 
+#: src/tools/contain.py
+msgid "Tureen runs as a Flatpak, where it cannot start its own sandbox for commands, so the agent has no shell tool there. The file tools still work."
+msgstr "Tureen è eseguito come Flatpak, dove non può avviare una propria sandbox per i comandi, quindi lì l’agente non ha lo strumento shell. Gli strumenti per i file continuano a funzionare."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because bubblewrap is not installed at /usr/bin/bwrap. Install the bubblewrap package to run them in a sandbox."
+msgstr "I comandi non possono essere isolati perché bubblewrap non è installato in /usr/bin/bwrap. Installa il pacchetto bubblewrap per eseguirli in una sandbox."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because this system has user namespaces turned off (user.max_user_namespaces or kernel.unprivileged_userns_clone is 0)."
+msgstr "I comandi non possono essere isolati perché questo sistema ha gli spazi dei nomi utente disattivati (user.max_user_namespaces o kernel.unprivileged_userns_clone vale 0)."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot be contained because AppArmor does not allow {0} to create user namespaces. Install the AppArmor profile for this path to run commands in a sandbox."
+msgstr "I comandi non possono essere isolati perché AppArmor non consente a {0} di creare spazi dei nomi utente. Installa il profilo AppArmor per questo percorso per eseguire i comandi in una sandbox."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "I comandi non possono essere isolati perché la sandbox non si è avviata. Il registro di Tureen contiene il messaggio di bubblewrap stesso."
+
+#: src/tools/contain.py
+msgid "Until then, each command asks before it runs, by your rules."
+msgstr "Fino ad allora, ogni comando chiede prima di essere eseguito, secondo le tue regole."
+
+#: src/tools/contain.py
+msgid "Such a command can read every file you can, files that may hold secrets among them."
+msgstr "Un comando del genere può leggere ogni file che puoi leggere tu, compresi quelli che possono contenere segreti."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "Con la rete attiva, i comandi in questa cartella possono raggiungere anche i servizi di questo computer e della rete locale, tra cui un server di modelli."
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot narrow what commands reach over the network: that needs Landlock ABI 4 or later."
+msgstr "Il kernel di questo computer non può limitare ciò che i comandi raggiungono in rete: serve Landlock ABI 4 o successiva."
+
+#: src/tools/contain.py
+msgid "The list of ports is empty, and this computer’s kernel cannot keep commands from its abstract sockets (that needs Landlock ABI 6 or later), so nothing narrows what they reach over the network."
+msgstr "L’elenco delle porte è vuoto e il kernel di questo computer non può tenere i comandi lontani dai suoi socket astratti (serve Landlock ABI 6 o successiva), quindi nulla limita ciò che raggiungono in rete."
+
+#: src/tools/contain.py
+msgid "No Python of the system was found outside the run’s folders and the home folder to put the network rules on with, so nothing narrows what commands reach over the network."
+msgstr "Non è stato trovato alcun Python di sistema fuori dalle cartelle dell’esecuzione e dalla cartella home con cui applicare le regole di rete, quindi nulla limita ciò che i comandi raggiungono in rete."
+
+#: src/tools/contain.py
+msgid "This computer’s kernel cannot keep commands from its abstract sockets: that needs Landlock ABI 6 or later."
+msgstr "Il kernel di questo computer non può tenere i comandi lontani dai suoi socket astratti: serve Landlock ABI 6 o successiva."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them, but not this computer’s abstract sockets."
+msgstr "Con la rete attiva, i comandi in questa cartella possono raggiungere anche i servizi di questo computer e della rete locale, tra cui un server di modelli, ma non i socket astratti di questo computer."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only, and cannot reach this computer’s abstract sockets; a local service on that port is reachable, and so is anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only, and cannot reach this computer’s abstract sockets; a local service on one of those ports is reachable, and so is anything over UDP."
+msgstr[0] "Con la rete attiva, un comando in questa cartella può connettersi a qualsiasi computer, questo compreso, solo sulla porta TCP {ports}, e non può raggiungere i socket astratti di questo computer; un servizio locale su quella porta è raggiungibile, e così tutto ciò che passa per UDP."
+msgstr[1] "Con la rete attiva, un comando in questa cartella può connettersi a qualsiasi computer, questo compreso, solo sulle porte TCP {ports}, e non può raggiungere i socket astratti di questo computer; un servizio locale su una di quelle porte è raggiungibile, e così tutto ciò che passa per UDP."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "With the network on, a command in this folder can connect to any computer, this one included, on TCP port {ports} only; a local service on that port is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgid_plural "With the network on, a command in this folder can connect to any computer, this one included, on TCP ports {ports} only; a local service on one of those ports is reachable, and so are this computer’s abstract sockets and anything over UDP."
+msgstr[0] "Con la rete attiva, un comando in questa cartella può connettersi a qualsiasi computer, questo compreso, solo sulla porta TCP {ports}; un servizio locale su quella porta è raggiungibile, e così i socket astratti di questo computer e tutto ciò che passa per UDP."
+msgstr[1] "Con la rete attiva, un comando in questa cartella può connettersi a qualsiasi computer, questo compreso, solo sulle porte TCP {ports}; un servizio locale su una di quelle porte è raggiungibile, e così i socket astratti di questo computer e tutto ciò che passa per UDP."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "I comandi non possono essere eseguiti con {folder} tra le loro cartelle: è, contiene o si trova in {path}, che la sandbox tiene fuori dalla loro portata."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "I comandi non possono essere eseguiti con {folder} tra le loro cartelle: è o si trova in una cartella .git, che i comandi non possono modificare."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "I comandi non possono essere eseguiti con {folder} tra le loro cartelle: contiene {own}, i dati o le impostazioni di Tureen, che un comando potrebbe spostare fuori dal nascondiglio. Concedi una cartella più ristretta, o rendi questa di sola lettura."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "I comandi non possono essere eseguiti con {folder} tra le loro cartelle: contengono più socket di quanti la sandbox ne possa coprire."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "I comandi non possono essere eseguiti con {folder} tra le loro cartelle: {path} non può essere elencata, quindi il suo contenuto non può essere controllato."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "I comandi non possono essere eseguiti: {path} non è più la cartella concessa, perché al suo posto c’è un collegamento."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "{path} non può essere ricollegata: indica un percorso completo, senza . o .. e senza / alla fine."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "{path} non può essere ricollegata: una cartella ricollegata per gli strumenti di un progetto si trova nella tua cartella home."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "{path} non può essere ricollegata: è, contiene o si trova nei dati o nelle impostazioni di Tureen."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it and for files that may hold secrets. Grant a smaller folder, or work in a smaller one."
+msgstr "I comandi non possono essere eseguiti in {path}: è troppo grande per cercarvi i file collegati a file esterni e i file che possono contenere segreti. Concedi una cartella più piccola, o lavora in una più piccola."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds more files that may hold secrets than the sandbox can hide. Turn on Let Commands Read Secret Files for this folder, or grant a smaller folder."
+msgstr "I comandi non possono essere eseguiti in {path}: contiene più file che possono contenere segreti di quanti la sandbox ne possa nascondere. Attiva «Lascia leggere ai comandi i file segreti» per questa cartella, o concedi una cartella più piccola."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "I comandi non possono essere eseguiti in {path}: contiene file che hanno anche nomi all’esterno, in troppi punti per impedire che vengano modificati. Concedi una cartella più piccola, o rimuovi i collegamenti."
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "I comandi non sono isolati, perché l’isolamento è disattivato. Ogni comando chiede prima di essere eseguito, secondo le tue regole."
+
 #: src/widgets/mcp_servers.py
 msgid "Connected"
 msgstr "Connesso"
@@ -8095,6 +8466,38 @@ msgid "Show Log"
 msgstr "Mostra registro"
 
 #: src/widgets/mcp_servers.py
+msgid "Outside the sandbox the server can read and change every file you can, Tureen’s data among them."
+msgstr "Fuori dalla sandbox il server può leggere e modificare ogni file che puoi leggere e modificare tu, compresi i dati di Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox?"
+msgstr "Eseguire senza sandbox?"
+
+#: src/widgets/mcp_servers.py
+msgid "Suggested for the server’s command."
+msgstr "Suggerita per il comando del server."
+
+#: src/widgets/mcp_servers.py
+msgid "Folders in the Sandbox"
+msgstr "Cartelle nella sandbox"
+
+#: src/widgets/mcp_servers.py
+msgid "Run Without Sandbox"
+msgstr "Esegui senza sandbox"
+
+#: src/widgets/mcp_servers.py
+msgid "Run in a Sandbox"
+msgstr "Esegui in una sandbox"
+
+#: src/widgets/mcp_servers.py
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
+msgstr "La tua cartella home e i dati di Tureen sono nascosti al server, che può modificare solo la sua cartella di lavoro e le cartelle qui sotto che non sono in sola lettura. La rete e i servizi di questo computer restano raggiungibili."
+
+#: src/widgets/mcp_servers.py
+msgid "Read and Write"
+msgstr "Lettura e scrittura"
+
+#: src/widgets/mcp_servers.py
 #, python-brace-format
 msgid "Use {0}"
 msgstr "Usa {0}"
@@ -8132,7 +8535,7 @@ msgstr "Comando"
 msgid "Arguments, separated by spaces"
 msgstr "Argomenti, separati da spazi"
 
-#: src/widgets/mcp_servers.py
+#: src/widgets/mcp_servers.py src/widgets/agent_view.py
 msgid "Working Folder"
 msgstr "Cartella di lavoro"
 
@@ -8689,6 +9092,14 @@ msgstr "{field}: un’altra ricetta si chiama {name}."
 msgid "This server was removed."
 msgstr "Questo server è stato rimosso."
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr "Questa cartella non è più concessa."
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "Questa modifica non esiste."
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "Solo il servizio in background di Tureen avvia server MCP; questo non è stato avviato."
@@ -8711,6 +9122,11 @@ msgstr "Il server è stato provato come un altro programma; provalo di nuovo per
 msgid "No secret is kept for {name}; enter its value."
 msgstr "Nessun segreto è conservato per {name}; inserisci il suo valore."
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "Il valore segreto di {name} è lungo almeno {count} byte, su una sola riga."
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8723,6 +9139,14 @@ msgstr "Impossibile conservare i valori segreti del server nel portachiavi. Sblo
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "Impossibile rimuovere i valori segreti del server dal portachiavi. Sblocca il portachiavi e riprova."
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Impossibile conservare i valori segreti della cartella nel portachiavi. Sblocca il portachiavi e riprova."
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Impossibile rimuovere i valori segreti della cartella dal portachiavi. Sblocca il portachiavi e riprova."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8781,6 +9205,38 @@ msgstr "Ogni argomento è testo."
 msgid "The working folder is a full path, beginning with /."
 msgstr "La cartella di lavoro è un percorso completo, che inizia con /."
 
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr "Una cartella è un percorso completo, che inizia con /."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr "Non c’è nessuna cartella in {path}."
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr "Non si può concedere l’intero file system; scegli una cartella al suo interno."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr "{path} contiene i dati o le impostazioni di Tureen stesso, che un agente non può raggiungere."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr "{path} contiene tutta la tua cartella home, quindi un agente potrebbe raggiungere ogni tuo file. Confermalo per concederla comunque."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr "{path} è già concessa."
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
+msgstr "Il livello di fiducia è read_only, ask o trusted."
+
 #: src/mcp_servers.py
 msgid "The trust level is one of ask, ask_writes and never_ask."
 msgstr "Il livello di fiducia è ask, ask_writes o never_ask."
@@ -8788,6 +9244,15 @@ msgstr "Il livello di fiducia è ask, ask_writes o never_ask."
 #: src/mcp_servers.py
 msgid "A time limit is a number of seconds above 0."
 msgstr "Un limite di tempo è un numero di secondi maggiore di 0."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s sandbox has at most {count} further folders."
+msgstr "La sandbox di un server ha al massimo {count} cartelle aggiuntive."
+
+#: src/mcp_servers.py
+msgid "Only a server started over stdio can run in a sandbox."
+msgstr "Solo un server avviato tramite stdio può essere eseguito in una sandbox."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8802,6 +9267,11 @@ msgstr "Un altro server ha già questo nome."
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "{name} cambia il programma che un server esegue, quindi non può essere dato a un server."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "{name} cambia il programma eseguito da un comando, quindi una cartella non può fornirlo."
 
 #: src/mcp/client.py
 #, python-brace-format
@@ -8942,6 +9412,15 @@ msgstr "L’elenco degli strumenti del server {name} ha più di {count} pagine; 
 #, python-brace-format
 msgid "The request {method} to the server {name} was cancelled."
 msgstr "La richiesta {method} al server {name} è stata annullata."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} is set to run in a sandbox, so it was not started. {reason}"
+msgstr "Il server {name} è impostato per essere eseguito in una sandbox, quindi non è stato avviato. {reason}"
+
+#: src/mcp/client.py
+msgid "It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox."
+msgstr "È stato avviato in una sandbox, che gli nasconde la tua cartella home e i dati di Tureen: il suo registro può dire cosa non ha potuto raggiungere. Aggiungi quella cartella alla sandbox del server, oppure eseguilo senza sandbox."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -9643,3 +10122,1333 @@ msgstr "Il suo risultato non è stato controllato: l’esecuzione non è termina
 #, python-brace-format
 msgid "Step {0}"
 msgstr "Passaggio {0}"
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} cannot be looked through for repositories: {path} cannot be listed."
+msgstr "Impossibile cercare repository in {folder}: impossibile elencare {path}."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{folder} is too large to look through for repositories. Grant a smaller folder."
+msgstr "{folder} è troppo grande per cercarvi repository. Concedi una cartella più piccola."
+
+#: src/tools/git.py
+msgid "Git"
+msgstr "Git"
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox."
+msgstr "Eseguirebbe git {0} in {1}, su questo computer e non nella sandbox."
+
+#: src/tools/git.py
+msgid "The files whose changes it would discard could not be listed."
+msgstr "Non è stato possibile elencare i file le cui modifiche verrebbero scartate."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would discard the uncommitted changes to these files: {0}."
+msgstr "Scarterebbe le modifiche non salvate in commit di questi file: {0}."
+
+#: src/tools/git.py
+msgid "None of these paths has changes to discard."
+msgstr "Nessuno di questi percorsi ha modifiche da scartare."
+
+#: src/tools/git.py
+msgid "It discards uncommitted changes, which Tureen cannot put back, so it is asked about every time."
+msgstr "Scarta modifiche non salvate in commit, che Tureen non può ripristinare, quindi viene chiesto ogni volta."
+
+#: src/tools/git.py
+msgid "The files it would stage could not be listed."
+msgstr "Non è stato possibile elencare i file che aggiungerebbe all’area di stage."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would stage: {0}."
+msgstr "Aggiungerebbe all’area di stage: {0}."
+
+#: src/tools/git.py
+msgid "There is nothing to stage in these paths."
+msgstr "In questi percorsi non c’è nulla da aggiungere all’area di stage."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "{0} and {1} more"
+msgstr "{0} e altri {1}"
+
+#: src/activity_window.py src/widgets/agent_view.py
+msgid "Revert All…"
+msgstr "Ripristina tutto…"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
+msgstr "Il repository in {0} ha modifiche non registrate. Git non può distinguerle dalle modifiche di questa esecuzione, e Ripristina rimette solo ciò che hanno cambiato gli strumenti per i file di Tureen, non ciò che hanno cambiato i comandi o git."
+
+#: src/widgets/json_view.py src/widgets/tool_view.py
+msgid "Diff"
+msgstr "Diff"
+
+#: src/widgets/timeline.py src/widgets/tool_view.py
+msgid "Output"
+msgstr "Output"
+
+#: src/widgets/timeline.py
+msgid "Output so far"
+msgstr "Output finora"
+
+#: src/widgets/timeline.py
+msgid "Uncommitted Changes"
+msgstr "Modifiche non registrate"
+
+#: src/widgets/tool_view.py
+msgid "Loading…"
+msgstr "Caricamento…"
+
+#: src/widgets/tool_view.py
+msgid "It could not be read."
+msgstr "Non è stato possibile leggerlo."
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Diff"
+msgstr "Apri il diff intero"
+
+#: src/widgets/tool_view.py
+msgid "Stopped at its time limit."
+msgstr "Interrotto al suo limite di tempo."
+
+#: src/widgets/tool_view.py
+msgid "Stopped before it finished: the call was cancelled."
+msgstr "Interrotto prima della fine: la chiamata è stata annullata."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Exit code {0}"
+msgstr "Codice di uscita {0}"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "Ended by signal {0}"
+msgstr "Terminato dal segnale {0}"
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, not contained."
+msgstr "È stato eseguito su questo computer, non isolato."
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with the network on."
+msgstr "È stato eseguito in una sandbox con la rete attiva."
+
+#: src/widgets/tool_view.py
+msgid "It ran in a sandbox with no network."
+msgstr "È stato eseguito in una sandbox senza rete."
+
+#: src/widgets/tool_view.py
+msgid "It ran on this computer, outside the sandbox."
+msgstr "È stato eseguito su questo computer, fuori dalla sandbox."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "It took {0} second."
+msgid_plural "It took {0} seconds."
+msgstr[0] "Ha impiegato {0} secondo."
+msgstr[1] "Ha impiegato {0} secondi."
+
+#: src/widgets/tool_view.py
+msgid "It took less than a second."
+msgstr "Ha impiegato meno di un secondo."
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "{0} process it started was still running as it ended, and may stay until it ends by itself."
+msgid_plural "{0} processes it started were still running as it ended, and may stay until they end by themselves."
+msgstr[0] "{0} processo che ha avviato era ancora in esecuzione alla fine e può restare finché non termina da solo."
+msgstr[1] "{0} processi che ha avviato erano ancora in esecuzione alla fine e possono restare finché non terminano da soli."
+
+#: src/widgets/tool_view.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Operation: git {0}"
+msgstr "Operazione: git {0}"
+
+#: src/widgets/tool_view.py
+msgid "Open Whole Output"
+msgstr "Apri l’output intero"
+
+#: src/widgets/agent_view.py
+msgid "Revert…"
+msgstr "Ripristina…"
+
+#: src/widgets/agent_view.py
+msgid "Reverted"
+msgstr "Ripristinato"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0}: {1} …"
+msgstr "{0}: {1} …"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for every command that starts with {0}."
+msgstr "Scrive una regola per ogni comando che inizia con {0}."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Folder: {0}"
+msgstr "Cartella: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Time limit: {0} second"
+msgid_plural "Time limit: {0} seconds"
+msgstr[0] "Limite di tempo: {0} secondo"
+msgstr[1] "Limite di tempo: {0} secondi"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{added}, {removed}"
+msgstr "{added}, {removed}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line added"
+msgid_plural "{0} lines added"
+msgstr[0] "{0} riga aggiunta"
+msgstr[1] "{0} righe aggiunte"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line removed"
+msgid_plural "{0} lines removed"
+msgstr[0] "{0} riga rimossa"
+msgstr[1] "{0} righe rimosse"
+
+#: src/widgets/approval_card.py
+msgid "It is outside the folders this run may use."
+msgstr "È fuori dalle cartelle che questa esecuzione può usare."
+
+#: src/widgets/approval_card.py
+msgid "It is in a protected place: a .git folder or one of Tureen’s own folders."
+msgstr "È in un luogo protetto: una cartella .git o una delle cartelle proprie di Tureen."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The edit would fail: {0}"
+msgstr "La modifica fallirebbe: {0}"
+
+#: src/widgets/approval_card.py
+msgid "A new file."
+msgstr "Un file nuovo."
+
+#: src/widgets/approval_card.py
+msgid "What the file holds now is not text: it would be replaced whole."
+msgstr "Ciò che il file contiene ora non è testo: verrebbe sostituito per intero."
+
+#: src/widgets/approval_card.py
+msgid "No line of it is shown: its name matches a pattern of files that hold secrets."
+msgstr "Nessuna riga viene mostrata: il suo nome corrisponde a un modello di file che contengono segreti."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} more line is not shown."
+msgid_plural "{0} more lines are not shown."
+msgstr[0] "{0} altra riga non è mostrata."
+msgstr[1] "{0} altre righe non sono mostrate."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Paths: {0}"
+msgstr "Percorsi: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "New branch: {0}"
+msgstr "Nuovo branch: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Branch: {0}"
+msgstr "Branch: {0}"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Stash: {0}"
+msgstr "Stash: {0}"
+
+#: src/widgets/approval_card.py
+msgid "Only what is staged changes: the files themselves are left as they are."
+msgstr "Cambia solo ciò che è nell’area di stage: i file stessi restano come sono."
+
+#: src/widgets/approval_card.py
+msgid "Message"
+msgstr "Messaggio"
+
+#: src/widgets/reverting.py
+msgid "Reverted: the file is as it was before this change."
+msgstr "Ripristinato: il file è com’era prima di questa modifica."
+
+#: src/widgets/reverting.py
+msgid "Not reverted again: it was reverted already."
+msgstr "Non ripristinato di nuovo: era già stato ripristinato."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: what the file held before was not kept."
+msgstr "Non ripristinato: ciò che il file conteneva prima non è stato conservato."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file is in a protected place."
+msgstr "Non ripristinato: il file è in un luogo protetto."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: its path now goes through a link."
+msgstr "Non ripristinato: il suo percorso ora passa per un collegamento."
+
+#: src/widgets/reverting.py
+msgid "Not removed: the run made this file, and it has changed since, so it was kept."
+msgstr "Non rimosso: l’esecuzione ha creato questo file, che da allora è cambiato, quindi è stato conservato."
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file could not be written."
+msgstr "Non ripristinato: non è stato possibile scrivere il file."
+
+#: src/widgets/reverting.py
+msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
+msgstr "Ripristina non può rimettere ciò che hanno cambiato i comandi, che non viene tracciato, né ciò che ha cambiato git; le cartelle create dagli strumenti per i file restano."
+
+#: src/widgets/reverting.py
+msgid "This change was reverted."
+msgstr "Questa modifica è stata ripristinata."
+
+#: src/widgets/reverting.py
+msgid "This change cannot be reverted."
+msgstr "Questa modifica non può essere ripristinata."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this change."
+msgstr "{0} torna com’era prima di questa modifica."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} later change of this file in the run is put back with it."
+msgid_plural "{0} later changes of this file in the run are put back with it."
+msgstr[0] "{0} modifica successiva di questo file nell’esecuzione viene ripristinata insieme."
+msgstr[1] "{0} modifiche successive di questo file nell’esecuzione vengono ripristinate insieme."
+
+#: src/widgets/reverting.py
+msgid "Revert This Change?"
+msgstr "Ripristinare questa modifica?"
+
+#: src/widgets/reverting.py
+msgid "Revert"
+msgstr "Ripristina"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} file is affected."
+msgid_plural "{0} files are affected."
+msgstr[0] "{0} file interessato."
+msgstr[1] "{0} file interessati."
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Run?"
+msgstr "Ripristinare tutte le modifiche di questa esecuzione?"
+
+#: src/widgets/reverting.py
+msgid "Revert All"
+msgstr "Ripristina tutto"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "Not reverted: {0}"
+msgstr "Non ripristinato: {0}"
+
+#: src/widgets/reverting.py
+msgid "Not reverted: the file changed after the run changed it."
+msgstr "Non ripristinato: il file è cambiato dopo che l’esecuzione lo ha modificato."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "This file changed after the run changed it: {0}. Revert Anyway puts it back and loses what changed since."
+msgid_plural "These files changed after the run changed them: {0}. Revert Anyway puts them back and loses what changed since."
+msgstr[0] "Questo file è cambiato dopo che l’esecuzione lo ha modificato: {0}. Ripristina comunque lo rimette e perde ciò che è cambiato da allora."
+msgstr[1] "Questi file sono cambiati dopo che l’esecuzione li ha modificati: {0}. Ripristina comunque li rimette e perde ciò che è cambiato da allora."
+
+#: src/widgets/reverting.py
+msgid "Files Changed Since"
+msgstr "File cambiati da allora"
+
+#: src/widgets/reverting.py
+msgid "Revert Anyway"
+msgstr "Ripristina comunque"
+
+#: src/widgets/approval_card.py
+msgid "Text to Replace"
+msgstr "Testo da sostituire"
+
+#: src/widgets/approval_card.py
+msgid "Replacement"
+msgstr "Sostituzione"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "The new content is {0} byte."
+msgid_plural "The new content is {0} bytes."
+msgstr[0] "Il nuovo contenuto è di {0} byte."
+msgstr[1] "Il nuovo contenuto è di {0} byte."
+
+#: src/widgets/approval_card.py
+msgid "New Content"
+msgstr "Nuovo contenuto"
+
+#: src/widgets/approval_card.py
+msgid "Nor is what the call asks shown: its old text quotes the file, and its new text would be written to it."
+msgstr "Non è mostrato nemmeno ciò che la chiamata chiede: il suo vecchio testo cita il file e il suo nuovo testo vi verrebbe scritto."
+
+#: src/widgets/approval_card.py
+msgid "The file is too large to show the change line by line: what the call asks is shown instead."
+msgstr "Il file è troppo grande per mostrare la modifica riga per riga: viene mostrato invece ciò che la chiamata chiede."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} line"
+msgid_plural "{0} lines"
+msgstr[0] "{0} riga"
+msgstr[1] "{0} righe"
+
+#: src/widgets/approval_card.py
+msgid "A rule would cover every command that starts with:"
+msgstr "Una regola coprirebbe ogni comando che inizia con:"
+
+#: src/widgets/reverting.py
+msgid "It is taking long; the list will show what was put back."
+msgstr "Ci vuole tempo; l’elenco mostrerà ciò che è stato ripristinato."
+
+#: src/widgets/reverting.py
+msgid "A change can be reverted once no run of this session is working or waiting for an answer."
+msgstr "Una modifica può essere annullata quando nessuna esecuzione di questa sessione è al lavoro o in attesa di una risposta."
+
+#: src/widgets/reverting.py
+msgid "A revert is under way."
+msgstr "Un annullamento è in corso."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”, started {1}."
+msgstr "L’esecuzione «{0}», avviata il {1}."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run “{0}”."
+msgstr "L’esecuzione «{0}»."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run started {0}."
+msgstr "L’esecuzione avviata il {0}."
+
+#: src/widgets/reverting.py
+msgid "The newest run of this session."
+msgstr "L’esecuzione più recente di questa sessione."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change it made is put back."
+msgid_plural "{0} changes it made are put back, the last first."
+msgstr[0] "{0} modifica che ha fatto viene annullata."
+msgstr[1] "{0} modifiche che ha fatto vengono annullate, l’ultima per prima."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change cannot be put back: what its file held before was not kept, the file is in a protected place or behind a link, or the run made the file and it has changed since."
+msgid_plural "{0} changes cannot be put back: what their files held before was not kept, the files are in a protected place or behind a link, or the run made them and they have changed since."
+msgstr[0] "{0} modifica non può essere annullata: ciò che il suo file conteneva prima non è stato conservato, il file è in un luogo protetto o dietro un collegamento, oppure l’esecuzione ha creato il file ed è cambiato da allora."
+msgstr[1] "{0} modifiche non possono essere annullate: ciò che i loro file contenevano prima non è stato conservato, i file sono in un luogo protetto o dietro un collegamento, oppure l’esecuzione li ha creati e sono cambiati da allora."
+
+#: src/widgets/agent_folders.py
+msgid "Read Only"
+msgstr "Sola lettura"
+
+#: src/widgets/agent_folders.py
+msgid "Ask Before Writing"
+msgstr "Chiedi prima di scrivere"
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking"
+msgstr "Scrivi senza chiedere"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may read files here but never change them."
+msgstr "L’agente può leggere i file qui, ma mai modificarli."
+
+#: src/widgets/agent_folders.py
+msgid "The agent changes files here without asking."
+msgstr "L’agente modifica i file qui senza chiedere."
+
+#: src/widgets/agent_folders.py
+msgid "The agent asks once in each run before it first changes files here."
+msgstr "L’agente chiede una volta in ogni esecuzione prima di modificare per la prima volta i file qui."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, each command in this folder asks before it runs, and a command allowed can download and send out whatever it can read."
+msgstr "Con la rete attiva, ogni comando in questa cartella chiede prima di eseguirsi, e un comando consentito può scaricare e inviare tutto ciò che può leggere."
+
+#: src/widgets/agent_folders.py
+msgid "Contained"
+msgstr "Isolato"
+
+#: src/widgets/agent_folders.py
+msgid "Ask by Rule"
+msgstr "Chiedi secondo le regole"
+
+#: src/widgets/agent_folders.py
+msgid "No Shell"
+msgstr "Nessuna shell"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known Yet"
+msgstr "Non ancora noto"
+
+#: src/widgets/agent_folders.py
+msgid "Tureen has not yet found out whether it can contain commands here."
+msgstr "Tureen non ha ancora scoperto se può isolare i comandi qui."
+
+#: src/widgets/agent_folders.py
+msgid "Commands run in a sandbox: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on."
+msgstr "I comandi si eseguono in una sandbox: possono modificare solo le cartelle dell’esecuzione, non vedono né la tua cartella home né i dati di Tureen, e la rete è spenta a meno che una cartella non la attivi."
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder"
+msgstr "Scegli cartella"
+
+#: src/widgets/agent_folders.py
+msgid "Grant This Folder?"
+msgstr "Concedere questa cartella?"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Folder"
+msgstr "Concedi cartella"
+
+#: src/widgets/agent_folders.py
+msgid "Grant Your Whole Home Folder?"
+msgstr "Concedere tutta la tua cartella home?"
+
+#: src/widgets/agent_folders.py
+msgid "Grant All the Same"
+msgstr "Concedi comunque"
+
+#: src/widgets/agent_folders.py
+msgid "Choose Folder…"
+msgstr "Scegli cartella…"
+
+#: src/widgets/agent_folders.py
+msgid "Further Folders"
+msgstr "Altre cartelle"
+
+#: src/widgets/agent_folders.py
+msgid "Add Folder…"
+msgstr "Aggiungi cartella…"
+
+#: src/widgets/agent_folders.py
+msgid "No other folder is granted."
+msgstr "Nessun’altra cartella è concessa."
+
+#: src/widgets/agent_folders.py
+msgid "{path} (not granted)"
+msgstr "{path} (non concessa)"
+
+#: src/widgets/agent_folders.py
+msgid "{path} ({trust})"
+msgstr "{path} ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Not granted"
+msgstr "Non concessa"
+
+#: src/widgets/agent_folders.py src/settings_descriptors.py
+msgid "Granted Folders"
+msgstr "Cartelle concesse"
+
+#: src/widgets/agent_folders.py
+msgid "Network on"
+msgstr "Rete attiva"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool waits for this folder to be looked at again."
+msgstr "Lo strumento git attende che questa cartella sia esaminata di nuovo."
+
+#: src/widgets/agent_folders.py
+msgid "Folder"
+msgstr "Cartella"
+
+#: src/widgets/agent_folders.py
+msgid "Holds Tureen’s Own Folders"
+msgstr "Contiene le cartelle di Tureen"
+
+#: src/widgets/agent_folders.py
+msgid "Trust Level"
+msgstr "Livello di fiducia"
+
+#: src/widgets/agent_folders.py
+msgid "Network"
+msgstr "Rete"
+
+#: src/widgets/agent_folders.py
+msgid "Given to each command run in this folder, beside Tureen’s short fixed list. A secret value is kept in the keyring and never shown again; enter a new one to replace it."
+msgstr "Date a ogni comando eseguito in questa cartella, oltre alla breve lista fissa di Tureen. Un valore segreto è conservato nel portachiavi e non viene più mostrato; inseriscine uno nuovo per sostituirlo."
+
+#: src/widgets/agent_folders.py
+msgid "No variables"
+msgstr "Nessuna variabile"
+
+#: src/widgets/agent_folders.py
+msgid "Add or Change a Variable"
+msgstr "Aggiungi o modifica una variabile"
+
+#: src/widgets/agent_folders.py
+msgid "Secret Value"
+msgstr "Valore segreto"
+
+#: src/widgets/agent_folders.py
+msgid "Kept in the keyring, and hidden once saved."
+msgstr "Conservato nel portachiavi e nascosto una volta salvato."
+
+#: src/widgets/agent_folders.py
+msgid "Save Variable"
+msgstr "Salva variabile"
+
+#: src/widgets/agent_folders.py
+msgid "Bound Back for Tools"
+msgstr "Ricollegate per gli strumenti"
+
+#: src/widgets/agent_folders.py
+msgid "Folders in your home folder that the sandbox shows, read-only, so that a project’s tools work there. Tureen suggests them from the project’s files; nothing is bound back until you confirm it. They are used only while the home folder is hidden from commands."
+msgstr "Cartelle della tua cartella home che la sandbox mostra in sola lettura, perché gli strumenti di un progetto funzionino lì. Tureen le suggerisce in base ai file del progetto; nulla viene ricollegato finché non lo confermi. Sono usate solo mentre la cartella home è nascosta ai comandi."
+
+#: src/widgets/agent_folders.py
+msgid "Nothing is bound back, and nothing is suggested."
+msgstr "Nulla è ricollegato e nulla è suggerito."
+
+#: src/widgets/agent_folders.py
+msgid "Repositories"
+msgstr "Repository"
+
+#: src/widgets/agent_folders.py
+msgid "The git tool works only in the repositories recorded here, as the folder held them when it was granted or last looked at."
+msgstr "Lo strumento git funziona solo nei repository registrati qui, come la cartella li conteneva quando è stata concessa o esaminata l’ultima volta."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again"
+msgstr "Esamina di nuovo"
+
+#: src/widgets/agent_folders.py
+msgid "Remove Folder"
+msgstr "Rimuovi cartella"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it. Its files stay as they are."
+msgstr "L’agente non può più lavorarci. I suoi file restano come sono."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
+msgstr "I dati e le impostazioni di Tureen al suo interno restano nascosti all’agente. Finché la cartella non è in sola lettura, nessun comando vi si esegue."
+
+#: src/widgets/agent_folders.py
+msgid "Tureen’s own data and settings inside it stay hidden from the agent."
+msgstr "I dati e le impostazioni di Tureen al suo interno restano nascosti all’agente."
+
+#: src/widgets/agent_folders.py
+msgid "Off: commands in this folder cannot reach the network."
+msgstr "Spenta: i comandi in questa cartella non possono raggiungere la rete."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files"
+msgstr "Lascia leggere ai comandi i file segreti"
+
+#: src/widgets/agent_folders.py
+msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
+msgstr "Attivo: i comandi in questa cartella possono leggere i file che possono contenere segreti, come i file .env e i file di chiavi."
+
+#: src/widgets/agent_folders.py
+msgid "Off: files that may hold secrets, such as .env and key files, are hidden from commands in this folder. The file tools ask before reading them."
+msgstr "Spento: i file che possono contenere segreti, come i file .env e i file di chiavi, sono nascosti ai comandi in questa cartella. Gli strumenti dei file chiedono prima di leggerli."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read Secret Files?"
+msgstr "Lasciare leggere ai comandi i file segreti?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in this folder will then read files that may hold secrets, such as .env and key files, and what they print goes to the model."
+msgstr "I comandi in questa cartella leggeranno allora i file che possono contenere segreti, come i file .env e i file di chiavi, e ciò che stampano va al modello."
+
+#: src/widgets/agent_folders.py
+msgid "With the network on, they can also send them out."
+msgstr "Con la rete attiva, possono anche inviarli all’esterno."
+
+#: src/widgets/agent_folders.py
+msgid "Let Commands Read"
+msgstr "Lascia leggere"
+
+#: src/widgets/agent_folders.py
+msgid "Secret: kept in the keyring"
+msgstr "Segreto: conservato nel portachiavi"
+
+#: src/widgets/agent_folders.py
+msgid "Change"
+msgstr "Modifica"
+
+#: src/widgets/agent_folders.py
+msgid "Change {name}"
+msgstr "Modifica {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Remove {name}"
+msgstr "Rimuovi {name}"
+
+#: src/widgets/agent_folders.py
+msgid "Bound back, read-only"
+msgstr "Ricollegata, sola lettura"
+
+#: src/widgets/agent_folders.py
+msgid "Stop Binding Back"
+msgstr "Smetti di ricollegare"
+
+#: src/widgets/agent_folders.py
+msgid "Bind Back"
+msgstr "Ricollega"
+
+#: src/widgets/agent_folders.py
+msgid "None recorded: the git tool works here once the folder is looked at again."
+msgstr "Nessuno registrato: lo strumento git funziona qui una volta che la cartella è esaminata di nuovo."
+
+#: src/widgets/agent_folders.py
+msgid "The folder held no repository when it was last looked at."
+msgstr "La cartella non conteneva alcun repository l’ultima volta che è stata esaminata."
+
+#: src/widgets/agent_folders.py
+msgid "Found after a command"
+msgstr "Trovato dopo un comando"
+
+#: src/widgets/agent_folders.py
+msgid "Turn the Network On?"
+msgstr "Attivare la rete?"
+
+#: src/widgets/agent_folders.py
+msgid "Turn On"
+msgstr "Attiva"
+
+#: src/widgets/agent_folders.py
+msgid "Give the variable a name."
+msgstr "Dai un nome alla variabile."
+
+#: src/widgets/agent_folders.py
+msgid "Enter the secret value of {name}."
+msgstr "Inserisci il valore segreto di {name}."
+
+#: src/widgets/agent_folders.py
+msgid "Remove {path}?"
+msgstr "Rimuovere {path}?"
+
+#: src/widgets/agent_folders.py
+msgid "The agent can no longer work in it, and its variables are removed with it. Its files stay as they are."
+msgstr "L’agente non può più lavorarci, e le sue variabili sono rimosse con essa. I suoi file restano come sono."
+
+#: src/settings_descriptors.py
+msgid "Folders"
+msgstr "Cartelle"
+
+#: src/settings_descriptors.py
+msgid "Choose one to change its trust level, its network, its variables and what is bound back for its tools."
+msgstr "Scegline una per cambiarne il livello di fiducia, la rete, le variabili e ciò che è ricollegato per i suoi strumenti."
+
+#: src/settings_descriptors.py
+msgid "Files"
+msgstr "File"
+
+#: src/agent_folders.py
+msgid "{path} now leads to {found}, not to the folder you were shown, so nothing was granted. Choose the folder again."
+msgstr "{path} ora porta a {found}, non alla cartella che ti è stata mostrata, quindi non è stato concesso nulla. Scegli di nuovo la cartella."
+
+#: src/preferences.py
+msgid "No command rule: each command asks as the mode above says"
+msgstr "Nessuna regola dei comandi: ogni comando chiede come dice la modalità qui sopra"
+
+#: src/preferences.py
+msgid "Allow: runs without asking"
+msgstr "Consenti: si esegue senza chiedere"
+
+#: src/preferences.py
+msgid "Never: refused without asking"
+msgstr "Mai: rifiutato senza chiedere"
+
+#: src/settings_descriptors.py
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "L’agente lavora nelle cartelle che gli concedi. In esse i suoi strumenti per i file elencano, cercano e leggono i file senza chiedere, e modificano i file come dice il livello di fiducia di ogni cartella; per tutto ciò che è fuori chiedono ogni volta. Non raggiungono mai i dati e le impostazioni di Tureen e non modificano mai il .git di un repository, che solo lo strumento git modifica. Se i suoi comandi si eseguono, e cosa possono raggiungere, dipende da questo computer e dalle tue impostazioni, come dicono le Preferenze sotto Cartelle, in cima a Comandi."
+
+#: src/settings_descriptors.py
+msgid "Command Rules"
+msgstr "Regole dei comandi"
+
+#: src/settings_descriptors.py
+msgid "Commands that begin with these words run without asking where they would ask (Allow), or are refused without asking (Never), kept with Always Allow or Never Allow on a command’s card. Remove one to be asked again."
+msgstr "I comandi che iniziano con queste parole si eseguono senza chiedere dove chiederebbero (Consenti), o sono rifiutati senza chiedere (Mai), conservati con Consenti sempre o Non consentire mai sulla scheda di un comando. Rimuovine una perché venga chiesto di nuovo."
+
+#: src/settings_registry.py
+msgid "Patterns of file names that the agent asks about before reading and whose content it never searches, such as *.secret or private/*. They are added to Tureen’s own list, so clearing the field removes only yours. Separate them with commas; a pattern cannot hold a comma."
+msgstr "Modelli di nomi di file per cui l’agente chiede prima di leggere e il cui contenuto non cerca mai, come *.secret o private/*. Si aggiungono all’elenco di Tureen, quindi svuotare il campo rimuove solo i tuoi. Separali con virgole; un modello non può contenere una virgola."
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command. Where it is below the time for a command, the lower of the two holds."
+msgstr "Il tempo massimo che l’agente può chiedere per un comando. Se è inferiore al tempo per un comando, vale il minore dei due."
+
+#: src/tools/contain.py
+msgid "Commands run in a sandbox: they can change only the run’s folders and can read the rest of your home folder, keys and passwords kept there included, but not Tureen’s own data. The network is off unless a folder turns it on; there, a command can send out what it reads."
+msgstr "I comandi si eseguono in una sandbox: possono modificare solo le cartelle dell’esecuzione e leggere il resto della tua cartella home, chiavi e password lì conservate comprese, ma non i dati di Tureen. La rete è spenta a meno che una cartella non la attivi; lì, un comando può inviare ciò che legge."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "{path} cannot be given to a server’s sandbox: it is, holds or lies inside {folder}, which the sandbox keeps from the server."
+msgstr "{path} non può essere dato alla sandbox di un server: è, contiene o si trova dentro {folder}, che la sandbox tiene lontano dal server."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "The server’s command {command} lies in {folder}, which its sandbox hides; add {folder} to its sandbox, read-only, to run it there."
+msgstr "Il comando {command} del server si trova in {folder}, che la sua sandbox nasconde; aggiungi {folder} alla sua sandbox, in sola lettura, per eseguirlo lì."
+
+#: src/tools/contain.py
+msgid "Whether servers can run in a sandbox here is not known yet."
+msgstr "Non si sa ancora se qui i server possono essere eseguiti in una sandbox."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox because bubblewrap is not installed at /usr/bin/bwrap."
+msgstr "I server non possono essere eseguiti in una sandbox perché bubblewrap non è installato in /usr/bin/bwrap."
+
+#: src/tools/contain.py
+msgid "Servers cannot run in a sandbox here, because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "Qui i server non possono essere eseguiti in una sandbox, perché la sandbox non si è avviata. Il registro di Tureen contiene il messaggio di bubblewrap."
+
+#: src/widgets/agent_view.py
+msgid "The working folder {path} is no longer granted. Choose another, or grant it again with Choose Folder… or in Preferences, under Folders."
+msgstr "La cartella di lavoro {path} non è più concessa. Scegline un’altra, o concedila di nuovo con Scegli cartella… o nelle Preferenze, sotto Cartelle."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
+msgstr "L’agente potrà allora elencare, cercare e leggere ogni file al suo interno senza chiedere, e modificarvi i file dopo aver chiesto una volta in ogni esecuzione. I suoi comandi potranno eseguirsi lì come dice la cima di Comandi qui sopra."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "L’agente potrà allora elencare, cercare e leggere ogni file al suo interno senza chiedere, e modificarvi i file dopo aver chiesto una volta in ogni esecuzione. I suoi comandi potranno eseguirsi lì come dicono le Preferenze sotto Cartelle, in cima a Comandi."
+
+#: src/widgets/agent_folders.py
+msgid "It lies inside {grant}, which is granted already. Granted on its own, it has a trust level of its own."
+msgstr "Si trova dentro {grant}, che è già concessa. Concessa da sola, ha un proprio livello di fiducia."
+
+#: src/widgets/agent_folders.py
+msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "In {path} non si esegue alcun comando finché non è in sola lettura, perché contiene le cartelle di Tureen."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing Commands?"
+msgstr "Smettere di isolare i comandi?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands then run on this computer, not in a sandbox: each asks before it runs, by your rules, and a command allowed can reach whatever you can, the network included."
+msgstr "I comandi si eseguiranno allora su questo computer, non in una sandbox: ognuno chiede prima di eseguirsi, secondo le tue regole, e un comando consentito può raggiungere tutto ciò che puoi raggiungere tu, rete compresa."
+
+#: src/widgets/agent_folders.py
+msgid "Stop Containing"
+msgstr "Smetti di isolare"
+
+#: src/widgets/agent_folders.py
+msgid "Show Your Home Folder to Commands?"
+msgstr "Mostrare la tua cartella home ai comandi?"
+
+#: src/widgets/agent_folders.py
+msgid "Commands in the sandbox can then read your whole home folder but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "I comandi nella sandbox potranno allora leggere tutta la tua cartella home tranne le cartelle di Tureen, chiavi e password lì conservate comprese, e in una cartella con la rete attiva potranno inviarle."
+
+#: src/widgets/agent_folders.py
+msgid "Show Home Folder"
+msgstr "Mostra cartella home"
+
+#: src/widgets/agent_folders.py
+msgid "{path} (in {grant}, {trust})"
+msgstr "{path} (in {grant}, {trust})"
+
+#: src/widgets/agent_folders.py
+msgid "In {grant}: {trust}"
+msgstr "In {grant}: {trust}"
+
+#: src/widgets/agent_folders.py
+msgid "Not Known"
+msgstr "Non noto"
+
+#: src/widgets/agent_folders.py
+msgid "Suggested for this folder’s tools. Bind Back shows {path}, read-only, to every command in this folder."
+msgstr "Suggerita per gli strumenti di questa cartella. Ricollega mostra {path}, in sola lettura, a ogni comando in questa cartella."
+
+#: src/widgets/agent_folders.py
+msgid "{path} is no longer granted."
+msgstr "{path} non è più concessa."
+
+#: src/widgets/agent_folders.py
+msgid "Write Without Asking?"
+msgstr "Scrivere senza chiedere?"
+
+#: src/widgets/agent_folders.py
+msgid "The agent will then change files in {path} without asking, in every run."
+msgstr "L’agente modificherà allora i file in {path} senza chiedere, in ogni esecuzione."
+
+#: src/widgets/agent_folders.py
+msgid "Looking again takes the repositories in this folder as they are now as the ones the git tool works in."
+msgstr "Esaminare di nuovo prende i repository di questa cartella come sono ora come quelli in cui lavora lo strumento git."
+
+#: src/widgets/agent_folders.py
+msgid "Look Again?"
+msgstr "Esaminare di nuovo?"
+
+#: src/widgets/agent_folders.py
+msgid "A run working in this folder goes on; what it then does there is asked about every time."
+msgstr "Un’esecuzione che lavora in questa cartella continua; ciò che vi fa dopo viene chiesto ogni volta."
+
+#: src/cli/folders.py
+msgid "--allow-folder needs --folder: the folder the run works in comes first."
+msgstr "--allow-folder richiede --folder: la cartella in cui lavora l’esecuzione viene prima."
+
+#: src/cli/folders.py
+msgid "A folder is a path that is not empty."
+msgstr "Una cartella è un percorso non vuoto."
+
+#: src/cli/folders.py
+msgid "Grant it in Tureen’s window, under Folders in Preferences."
+msgstr "Concedila nella finestra di Tureen, in Cartelle nelle Preferenze."
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder."
+msgstr "{path} non è una cartella concessa."
+
+#: src/cli/folders.py
+#, python-brace-format
+msgid "{path} is not a granted folder, and there is no terminal here to ask whether to grant it for this run."
+msgstr "{path} non è una cartella concessa, e qui non c’è un terminale per chiedere se concederla per questa esecuzione."
+
+#: src/cli/folders.py
+msgid "Or run the command on a terminal, where it is asked."
+msgstr "Oppure esegui il comando in un terminale, dove viene chiesto."
+
+#: src/cli/folders.py
+msgid "Grant this folder for this run only?"
+msgstr "Concedere questa cartella solo per questa esecuzione?"
+
+#: src/cli/folders.py
+msgid "It is not added to the granted folders: once the run has ended, it is granted no longer."
+msgstr "Non viene aggiunta alle cartelle concesse: finita l’esecuzione, non è più concessa."
+
+#: src/cli/folders.py
+msgid "Stopped before anything was sent."
+msgstr "Interrotto prima che venisse inviato qualcosa."
+
+#: src/cli/folders.py
+msgid "Nothing was granted, so the run was not started."
+msgstr "Non è stato concesso nulla, quindi l’esecuzione non è stata avviata."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Note: {0}"
+msgstr "Nota: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Step: {0}"
+msgstr "Passo: {0}"
+
+#: src/cli/run.py
+msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Lavora in questa cartella, con gli strumenti per file e comandi: l’esecuzione è di un Nuovo agente. Per una cartella che nessuna concessione comprende viene chiesto nel terminale, solo per questa esecuzione"
+
+#: src/cli/run.py
+msgid "A further folder the run may use; may be given more than once. Needs --folder"
+msgstr "Un’altra cartella che l’esecuzione può usare; può essere data più volte. Richiede --folder"
+
+#: src/cli/tools.py
+msgid "The folder the call works in, one a grant holds: where a command runs, and what a relative path is taken against. A typed shell call needs it"
+msgstr "La cartella in cui lavora la chiamata, una che una concessione comprende: dove viene eseguito un comando e rispetto a cosa si prende un percorso relativo. Una chiamata shell digitata la richiede"
+
+#: src/cli/tools.py
+msgid "A further granted folder the call may use; may be given more than once. Needs --folder"
+msgstr "Un’altra cartella concessa che la chiamata può usare; può essere data più volte. Richiede --folder"
+
+#: src/cli/tools.py
+msgid "A typed shell call needs --folder: the folder its command runs in, one a grant holds."
+msgstr "Una chiamata shell digitata richiede --folder: la cartella in cui viene eseguito il suo comando, una che una concessione comprende."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "It connects to {0}: what it sends leaves this computer."
+msgstr "Si connette a {0}: ciò che invia lascia questo computer."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "Remote: {0}"
+msgstr "Remoto: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "The remote has no such branch: all {0} commit of it would be pushed."
+msgid_plural "The remote has no such branch: all {0} commits of it would be pushed."
+msgstr[0] "Il remoto non ha questo ramo: verrebbe inviato il suo {0} commit."
+msgstr[1] "Il remoto non ha questo ramo: verrebbero inviati tutti i suoi {0} commit."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "{0} commit would be pushed."
+msgid_plural "{0} commits would be pushed."
+msgstr[0] "Verrebbe inviato {0} commit."
+msgstr[1] "Verrebbero inviati {0} commit."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "What it would reach could not be worked out; the git tool checks again as it runs, and refuses it then."
+msgstr "Non è stato possibile stabilire cosa raggiungerebbe; lo strumento git ricontrolla durante l’esecuzione e allora lo rifiuta."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox, and connect to {2} over the network."
+msgstr "Eseguirebbe git {0} in {1}, su questo computer e non nella sandbox, e si connetterebbe a {2} in rete."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, on this computer and not in the sandbox; the remote is a folder on this computer."
+msgstr "Eseguirebbe git {0} in {1}, su questo computer e non nella sandbox; il remoto è una cartella di questo computer."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "A push publishes commits, so it is asked about every time: no rule, earlier answer or --yes covers it."
+msgstr "Un push pubblica commit, quindi viene chiesto ogni volta: nessuna regola, risposta precedente o --yes lo copre."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}, changed since the last look:"
+msgstr "I remoti di {0}, cambiati dall’ultimo controllo:"
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0} could not be read at the last look."
+msgstr "Non è stato possibile leggere i remoti di {0} all’ultimo controllo."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "The remotes of {0}:"
+msgstr "I remoti di {0}:"
+
+#: src/widgets/agent_folders.py
+msgid "It also takes the remotes listed here, as they are now, as the ones fetch, pull and push may use."
+msgstr "Prende anche i remoti elencati qui, così come sono ora, come quelli che fetch, pull e push possono usare."
+
+#: src/tools/portal.py
+msgid "Commands run in the Flatpak’s own sandbox, in the workspace and in folders you gave Tureen a filesystem permission for: they can change only those folders, they see neither the rest of your home folder nor Tureen’s own data, and the network is off unless the folder turns it on. In a folder chosen in the file dialog there is no shell. Only the Flatpak runtime’s tools are there: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "I comandi vengono eseguiti nella sandbox propria del Flatpak, nello spazio di lavoro e nelle cartelle per cui hai dato a Tureen un permesso sul file system: possono modificare solo quelle cartelle, non vedono né il resto della tua cartella home né i dati di Tureen stesso, e la rete è spenta a meno che la cartella non la attivi. In una cartella scelta nella finestra di selezione dei file non c’è una shell. Lì ci sono solo gli strumenti del runtime Flatpak: una shell, i consueti strumenti per il testo e Python, ma niente git e nessun compilatore."
+
+#: src/tools/portal.py
+msgid "With the network on, a command here can reach everything this computer can, services running on it, a model server among them, included: the Flatpak’s sandbox has the network whole or not at all."
+msgstr "Con la rete attiva, un comando qui può raggiungere tutto ciò che raggiunge questo computer, compresi i servizi in esecuzione su di esso, tra cui un server di modelli: la sandbox del Flatpak ha la rete per intero o per niente."
+
+#: src/tools/portal.py
+msgid "So the agent has no shell tool here; the file tools still work."
+msgstr "Quindi qui l’agente non ha lo strumento shell; gli strumenti per i file continuano a funzionare."
+
+#: src/tools/portal.py
+msgid "Commands cannot run: Tureen cannot reach the session bus, through which the Flatpak’s sandbox for commands is started."
+msgstr "I comandi non possono essere eseguiti: Tureen non raggiunge il bus di sessione, tramite cui viene avviata la sandbox del Flatpak per i comandi."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the system’s Flatpak is too old for the sandbox Tureen starts commands in (its portal is version {version}). Update Flatpak to run commands."
+msgstr "I comandi non possono essere eseguiti: il Flatpak del sistema è troppo vecchio per la sandbox in cui Tureen avvia i comandi (il suo portale è alla versione {version}). Aggiorna Flatpak per eseguire i comandi."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the folder for the check could not be given to the sandbox ({error})."
+msgstr "I comandi non possono essere eseguiti: non è stato possibile dare alla sandbox la cartella per il controllo ({error})."
+
+#: src/tools/portal.py
+msgid "Commands cannot run: the Flatpak portal (flatpak-portal) is not running on this system."
+msgstr "I comandi non possono essere eseguiti: il portale Flatpak (flatpak-portal) non è in esecuzione su questo sistema."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak portal refused to start the sandbox for commands ({said})."
+msgstr "I comandi non possono essere eseguiti: il portale Flatpak ha rifiutato di avviare la sandbox per i comandi ({said})."
+
+#: src/tools/portal.py
+msgid "Commands cannot run in this folder: the Flatpak’s sandbox can be given only folders Tureen sees through a real mount, not folders picked in the file chooser."
+msgstr "I comandi non possono essere eseguiti in questa cartella: alla sandbox del Flatpak si possono dare solo cartelle che Tureen vede tramite un vero punto di montaggio, non cartelle scelte nel selettore di file."
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "Commands cannot run: the Flatpak’s sandbox for commands failed with “{line}”."
+msgstr "I comandi non possono essere eseguiti: la sandbox del Flatpak per i comandi non è riuscita con «{line}»."
+
+#: src/tools/workspace.py
+msgid "The workspace cannot be exported into itself, nor into a folder that holds it."
+msgstr "L’area di lavoro non può essere esportata in sé stessa, né in una cartella che la contiene."
+
+#: src/engine/folders.py src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace could not be read ({error})."
+msgstr "Impossibile leggere l’area di lavoro ({error})."
+
+#: src/tools/workspace.py
+msgid "The workspace holds too many entries to export at once."
+msgstr "L’area di lavoro contiene troppe voci per esportarle tutte in una volta."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace holds more files than the {most} exported at once: {count}."
+msgstr "L’area di lavoro contiene più file dei {most} esportati in una volta: {count}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "The workspace’s files take {size} MB, more than the {most} MB exported at once."
+msgstr "I file dell’area di lavoro occupano {size} MB, più dei {most} MB esportati in una volta."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: in the folder chosen, these are not what the workspace has there (a file where it has a folder, a link, or the reverse): {paths}."
+msgstr "Non è stato esportato nulla: nella cartella scelta, questi non sono ciò che l’area di lavoro ha lì (un file dove essa ha una cartella, un collegamento, o il contrario): {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Nothing was exported: the folder chosen has these files already: {paths}."
+msgstr "Non è stato esportato nulla: la cartella scelta contiene già questi file: {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Files exported to {folder}: {count}."
+msgstr "File esportati in {folder}: {count}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "Left out, as they are not files: {paths}."
+msgstr "Esclusi, perché non sono file: {paths}."
+
+#: src/tools/workspace.py
+#, python-brace-format
+msgid "{path} grew while it was copied and was cut short."
+msgstr "{path} è cresciuto durante la copia ed è stato troncato."
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with the network on."
+msgstr "Verrebbe eseguito nella sandbox del Flatpak con la rete attiva."
+
+#: src/tools/os_shell.py
+msgid "It would run in the Flatpak’s sandbox with no network."
+msgstr "Verrebbe eseguito nella sandbox del Flatpak senza rete."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace could not be made ({error})."
+msgstr "Impossibile creare l’area di lavoro ({error})."
+
+#: src/engine/folders.py
+msgid "There is a workspace only in the Flatpak."
+msgstr "C’è un’area di lavoro solo nel Flatpak."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The export stopped: {error}. What was copied before stays."
+msgstr "L’esportazione si è interrotta: {error}. Ciò che è stato copiato prima resta."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler. Export the files to keep them elsewhere."
+msgstr "Qui i comandi si eseguono nella sandbox del Flatpak, con i soli strumenti del runtime Flatpak: una shell, i soliti strumenti per il testo e Python, ma niente git e nessun compilatore. Esporta i file per conservarli altrove."
+
+#: src/widgets/agent_folders.py
+msgid "Workspace Files"
+msgstr "File dell’area di lavoro"
+
+#: src/widgets/agent_folders.py
+msgid "The workspace is empty."
+msgstr "L’area di lavoro è vuota."
+
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Workspace ({trust})"
+msgstr "Area di lavoro ({trust})"
+
+#: src/widgets/agent_folders.py
+msgid "Workspace"
+msgstr "Area di lavoro"
+
+#: src/widgets/agent_folders.py
+msgid "More files are there than are listed here."
+msgstr "Ci sono più file di quelli elencati qui."
+
+#: src/widgets/agent_folders.py
+msgid "Replace Files?"
+msgstr "Sostituire i file?"
+
+#: src/widgets/agent_folders.py
+msgid "Replace"
+msgstr "Sostituisci"
+
+#: src/tools/portal.py
+#, python-brace-format
+msgid "The sandbox for commands did not start within {seconds} seconds."
+msgstr "La sandbox per i comandi non si è avviata entro {seconds} secondi."
+
+#: src/tools/portal.py
+msgid "A command there can read every file of the folders it is given, files that may hold secrets among them, without asking."
+msgstr "Un comando lì può leggere ogni file delle cartelle che riceve, anche file che possono contenere segreti, senza chiedere."
+
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The workspace cannot be exported into {path}: it is among Tureen’s own folders, which hold its data, settings and logs."
+msgstr "L’area di lavoro non può essere esportata in {path}: è tra le cartelle di Tureen, che contengono i suoi dati, le impostazioni e i registri."
+
+#: src/flatpak.py
+msgid "Commands cannot run in this folder: it was chosen in the file dialog, and the Flatpak’s sandbox for commands can be given only folders Tureen sees at their real place. The file tools work here."
+msgstr "In questa cartella non si possono eseguire comandi: è stata scelta nella finestra di selezione dei file, e alla sandbox dei comandi del Flatpak si possono dare solo cartelle che Tureen vede nella loro posizione reale. Gli strumenti per i file funzionano qui."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "Its real place on this computer is not known. To run commands in it, give Tureen a filesystem permission for the folder with flatpak override --user --filesystem=FOLDER {app}, or work in the workspace."
+msgstr "La sua posizione reale su questo computer non è nota. Per eseguirvi comandi, dai a Tureen un permesso sul file system per la cartella con flatpak override --user --filesystem=FOLDER {app}, oppure lavora nello spazio di lavoro."
+
+#: src/flatpak.py
+#, python-brace-format
+msgid "To run commands here, give Tureen a filesystem permission for it by typing this in a terminal, then start Tureen again: {command}. Or work in the workspace."
+msgstr "Per eseguire comandi qui, dai a Tureen un permesso sul file system per la cartella digitando questo in un terminale, poi riavvia Tureen: {command}. Oppure lavora nello spazio di lavoro."
+
+#: src/flatpak.py
+msgid "Commands here run in the Flatpak’s sandbox, with the Flatpak runtime’s tools alone: a shell, the usual text tools and Python, but no git and no compiler."
+msgstr "Qui i comandi vengono eseguiti nella sandbox del Flatpak, con i soli strumenti del runtime Flatpak: una shell, i consueti strumenti per il testo e Python, ma niente git e nessun compilatore."
+
+#: src/flatpak.py
+msgid "Tureen’s permission for this folder is read-only, so neither commands nor the file tools can change it."
+msgstr "Il permesso di Tureen per questa cartella è di sola lettura, quindi né i comandi né gli strumenti per i file possono modificarla."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{path} was chosen in the file dialog, so the command cannot see it."
+msgstr "{path} è stata scelta nella finestra di selezione dei file, quindi il comando non può vederla."
+
+#: src/settings_registry.py
+msgid "In the Flatpak there is no mode without a sandbox: commands run in one or not at all, whether this is on or off."
+msgstr "Nel Flatpak non c’è una modalità senza sandbox: i comandi vengono eseguiti in una sandbox o per niente, che questa opzione sia attiva o no."
+
+#: src/tools/git.py
+#, python-brace-format
+msgid "It would run git {0} in {1}, in a sandbox on this computer with this computer’s git."
+msgstr "Eseguirebbe git {0} in {1}, in una sandbox su questo computer con il git di questo computer."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: Tureen cannot see it now."
+msgstr "I comandi non possono essere eseguiti con {folder} tra le loro cartelle: Tureen ora non riesce a vederla."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: Tureen cannot reach the session bus."
+msgstr "I comandi non possono essere eseguiti su questo computer: Tureen non raggiunge il bus di sessione."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the folder for the check could not be made ({error})."
+msgstr "I comandi non possono essere eseguiti su questo computer: non è stato possibile creare la cartella per il controllo ({error})."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: bubblewrap is not installed at /usr/bin/bwrap there."
+msgstr "I comandi non possono essere eseguiti su questo computer: bubblewrap non vi è installato in /usr/bin/bwrap."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: it refused to start the sandbox ({said})."
+msgstr "I comandi non possono essere eseguiti su questo computer: si è rifiutato di avviare la sandbox ({said})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "The sandbox for commands on this computer did not start within {seconds} seconds."
+msgstr "La sandbox per i comandi su questo computer non si è avviata entro {seconds} secondi."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: it does not let bubblewrap create user namespaces (AppArmor, or user namespaces switched off)."
+msgstr "I comandi non possono essere eseguiti su questo computer: non permette a bubblewrap di creare spazi dei nomi utente (AppArmor, oppure gli spazi dei nomi utente sono disattivati)."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: the folder for the check could not be given to the sandbox."
+msgstr "I comandi non possono essere eseguiti su questo computer: non è stato possibile dare alla sandbox la cartella per il controllo."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: the sandbox failed with “{line}”."
+msgstr "I comandi non possono essere eseguiti su questo computer: la sandbox è fallita con «{line}»."
+
+#: src/tools/host.py
+msgid "Commands run in a sandbox on this computer, with this computer’s own programs: they can change only the run’s folders, they see neither your home folder nor Tureen’s own data, and the network is off unless a folder turns it on. Tureen may run any program on this computer, as you allowed; it starts every command in the sandbox."
+msgstr "I comandi vengono eseguiti in una sandbox su questo computer, con i programmi di questo computer: possono modificare solo le cartelle dell’esecuzione, non vedono né la tua cartella personale né i dati propri di Tureen, e la rete è spenta a meno che una cartella non la attivi. Tureen può eseguire qualsiasi programma su questo computer, come hai permesso; avvia ogni comando nella sandbox."
+
+#: src/tools/host.py
+msgid "The git tool uses this computer’s git, on this computer alone: fetch, pull and push are not offered in the Flatpak."
+msgstr "Lo strumento git usa il git di questo computer, solo su questo computer: fetch, pull e push non sono offerti nel Flatpak."
+
+#: src/tools/host.py
+msgid "There is no git tool: this computer has no git at /usr/bin/git, version 2.36 or later."
+msgstr "Non c’è lo strumento git: questo computer non ha git in /usr/bin/git, versione 2.36 o successiva."
+
+#: src/tools/host.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs."
+msgstr "Qui i comandi vengono eseguiti in una sandbox su questo computer, con i programmi di questo computer."
+
+#: src/tools/host.py
+msgid "It was chosen in the file dialog: commands run in it at its real place, which Tureen checks only through the file dialog’s view of it."
+msgstr "È stata scelta nella finestra di selezione dei file: i comandi vi vengono eseguiti nella sua posizione reale, che Tureen controlla solo attraverso la vista che ne dà la finestra di selezione."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with the network on."
+msgstr "Verrebbe eseguito in una sandbox su questo computer con la rete attiva."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox on this computer with no network."
+msgstr "Verrebbe eseguito in una sandbox su questo computer senza rete."
+
+#: src/widgets/agent_folders.py
+msgid "Commands here run in a sandbox on this computer, with this computer’s own programs. Export the files to keep them elsewhere."
+msgstr "Qui i comandi vengono eseguiti in una sandbox su questo computer, con i programmi di questo computer. Esporta i file per conservarli altrove."
+
+#: src/settings_registry.py
+msgid "In the Flatpak the home folder is always hidden from commands, on this computer too, whether this is on or off: they see only the run’s folders and the folders bound back for a project’s tools that Tureen can see."
+msgstr "Nel Flatpak la cartella home è sempre nascosta ai comandi, anche su questo computer, che questa opzione sia attiva o no: vedono solo le cartelle dell’esecuzione e le cartelle ricollegate per gli strumenti di un progetto che Tureen può vedere."
+
+#: src/tools/contain.py src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check failed ({error})."
+msgstr "I comandi non possono essere eseguiti su questo computer: il loro controllo non è riuscito ({error})."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands cannot run on this computer: their check did not end within {seconds} seconds."
+msgstr "I comandi non possono essere eseguiti su questo computer: il loro controllo non è terminato entro {seconds} secondi."
+
+#: src/tools/host.py
+msgid "Commands cannot run on this computer: what it has could not be found out, so its sandbox could not be made as it must be."
+msgstr "I comandi non possono essere eseguiti su questo computer: non è stato possibile scoprire che cosa ha, quindi la sua sandbox non ha potuto essere preparata come deve."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and this computer’s document portal is too old to say surely where it really is. The file tools work here."
+msgstr "I comandi e lo strumento git non possono essere eseguiti in questa cartella: è stata scelta nella finestra dei file, e il portale dei documenti di questo computer è troppo vecchio per dire con certezza dove si trova davvero. Gli strumenti per i file funzionano qui."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and it lies inside {folder}, another granted folder that commands may change, whose folders above it Tureen cannot check. The file tools work here."
+msgstr "I comandi e lo strumento git non possono essere eseguiti in questa cartella: è stata scelta nella finestra dei file e si trova dentro {folder}, un’altra cartella concessa che i comandi possono modificare e le cui cartelle superiori Tureen non può controllare. Gli strumenti per i file funzionano qui."
+
+#: src/tools/host.py
+msgid "Commands and the git tool cannot run in this folder: it was chosen in the file dialog, and its real place on this computer is not known. The file tools work here."
+msgstr "I comandi e lo strumento git non possono essere eseguiti in questa cartella: è stata scelta nella finestra dei file e la sua posizione reale su questo computer non è nota. Gli strumenti per i file funzionano qui."
+
+#: src/tools/host.py
+#, python-brace-format
+msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
+msgstr "Ricollegate per questa cartella, ma non visibili a Tureen dal Flatpak, quindi i comandi su questo computer non le ricevono: {folders}."

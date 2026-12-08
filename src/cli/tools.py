@@ -10,19 +10,27 @@ NaN or Infinity, nested at most `DEPTH` deep; anything else is bad arguments, sa
 (an image) prints its handle, as the result's text says it; with `-o`, each file the tool stored is written too, as
 `tureen image` writes its images (`files.write_results`), its name the command's own and never the tool's, and its
 path printed after the text (with `--json`, on standard error). Where `-o` points is checked before anything is
-sent."""
+sent.
+
+**`--folder PATH`** (step 7, WP-184) is the folder the call works in, and `--allow-folder PATH` further ones (the
+request's `folder` and `allowedFolders`), each resolved as typed and one a grant holds, or the call is refused in words
+that say how to grant it (`folders`): nothing is asked, since typing the call is its approval (decision 6). A typed
+`shell` needs `--folder`. Without them an OS tool's call has no folder: a relative path has nothing to be taken
+against, and a path is outside the run's folders, which a typed call may name all the same."""
 import argparse
 import json
 import sys
 from gettext import gettext as _
 
-from . import files, options, statuses
+from . import files, folders, options, statuses
 
 # The pattern of a file's name that `-o` writes when it names a folder: `tureen-file-<date>-<time>.<ext>`.
 PREFIX = 'tureen-file'
 # How deep the arguments may nest: well within what the daemon reads of a line (`wire.DEPTH_SURE`), with the
 # message around them.
 DEPTH = 32
+# The command tool (`tools.os_shell.Shell.name`), which a typed call names only with `--folder`.
+SHELL = 'shell'
 
 
 def add(commands):
@@ -48,6 +56,9 @@ def add(commands):
                              'Without it, the tool is given none'))
     files.add_output(call, _('A file or a folder to write each file the tool stored to. Without it, nothing is '
                              'written'))
+    folders.add(call, _('The folder the call works in, one a grant holds: where a command runs, and what a relative '
+                        'path is taken against. A typed shell call needs it'),
+                _('A further granted folder the call may use; may be given more than once. Needs --folder'))
     options.add(call)
     call.set_defaults(run=call_tool)
 
@@ -149,13 +160,23 @@ def call_tool(arguments, service) -> int:
     target = files.target(arguments.to, service.output) if arguments.to is not None else None
     if arguments.to is not None and target is None:
         return statuses.USAGE
+    where = folders.read(arguments, service.output, service)
+    if where is None:
+        return statuses.USAGE
+    if arguments.name == SHELL and where.working is None:
+        service.output.say(_('A typed shell call needs --folder: the folder its command runs in, one a grant holds.'))
+        return statuses.USAGE
     given = read_arguments(arguments.arguments, service.output)
     if given is None:
         return statuses.USAGE
+    refused = folders.must_be_granted(service, where)
+    if refused is not None:
+        return refused
     from ..engine import records as rec
     from . import approver
     try:
-        record = rec.request_record('tool', name=arguments.name, arguments=given, yes=list(chosen.yes) or None)
+        record = rec.request_record('tool', name=arguments.name, arguments=given, yes=list(chosen.yes) or None,
+                                    folder=where.working, allowed_folders=list(where.allowed) or None)
     except rec.InvalidRecord as error:
         service.output.say(_('The call cannot be made: {0}').format(error))
         return statuses.USAGE

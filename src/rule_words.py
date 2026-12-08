@@ -1,6 +1,7 @@
 """A remembered answer to approvals (`rules/list`'s rule) in the words a person reads, for Preferences' list and for
 `tureen rules list`, and a call's class of risk as a question about it says it, for the terminal's and the window's
 approval; no widgets."""
+import shlex
 from gettext import gettext as _
 from typing import Callable, Optional
 
@@ -43,5 +44,6 @@ def rule_words(rule: dict, tool_title: Callable, host_name: Callable, shown: Cal
     if kind == 'command':
         words = (_('Always allow commands starting with {prefix}') if allow
                  else _('Never allow commands starting with {prefix}'))
-        return words.format(prefix=shown(' '.join(rule['prefix'])))
+        # The words as a shell reads them, so that a word holding a space shows as one.
+        return words.format(prefix=shown(shlex.join(rule['prefix'])))
     return (_('Always allow {tool}') if allow else _('Never allow {tool}')).format(tool=tool)

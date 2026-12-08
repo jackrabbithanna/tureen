@@ -7,6 +7,7 @@ from .storage import ChatStorage
 from .tools import ToolRegistry
 from .tools.executor import Executor
 from .tools.mcp import OutsideTools
+from .writer import write_guarded
 
 
 class AppContext:
@@ -24,10 +25,11 @@ class AppContext:
         # this context take a tool set from and hand their calls to.
         self.tools = ToolRegistry()
         db = self.storage.db
-        self.executor = Executor(db.settings, db.rules, db.runs, self.services, db.hosts, self.providers.connection)
+        self.executor = Executor(db.settings, db.rules, db.runs, self.services, db.hosts, self.providers.connection,
+                                 db.folders)
         # The outside MCP servers' tools in that registry, registered by `Runtime` as it starts and called over the
         # daemon's connections once it attaches them.
-        self.outside_tools = OutsideTools(self.tools, db.servers, lambda job: self.storage.writer.submit(job).result(),
+        self.outside_tools = OutsideTools(self.tools, db.servers, lambda job: write_guarded(self.storage.writer, job),
                                           self._setting)
         # The engine, set by `Runtime`; and, for a window over it in process (tests and tools alone), that window's
         # copy of its hosts.

@@ -9,7 +9,9 @@ said on standard error, and `--json` gives the call's result, its `nextCursor` w
 `history show ID` reads the session (`sessions/get`) and its runs (`sessions/read`, a page of `run_words.PAGE` runs
 at a time, from the end) and prints each run as the reader folds its events (`reader.SessionReader.fold`): its prompt and
 reply in full; reasoning, a tool call and its result each summarised on one line (a call's name, how it ended, its
-arguments as the terminal's approver cuts them); a decision's state, its questions and the answers; an image's
+arguments as the terminal's approver cuts them); a file's change (its path and counts), a command (and how it ended) and a git operation each on a line of their own
+(`runner.ran_words`, as a run says them as it goes); the notes a run gives a person (uncommitted changes where it
+started, the other edit format), each a line; a decision's state, its questions and the answers; an image's
 prompt and the files it made, by id, type and size (`artifacts/read` of no bytes); a tool run's tool, arguments,
 ending and result in full; and why a run did not complete. A session says where it is kept: in the history, or in
 the activity, made by a command or by an MCP client. A file is never read whole. With `--json`, one JSON object:
@@ -300,6 +302,11 @@ class Shown:
             elif kind == 'subagent':
                 made.append(lead + _('Subagent {0}').format(summary(fields.get('name') or fields.get('subagentRunId'))))
                 made += self.items(item['children'], record, lead + INDENT)
+            elif kind == 'custom':
+                from .runner import note_text
+                said = note_text({'type': 'CUSTOM', 'name': fields.get('name'), 'value': fields.get('value')})
+                if said is not None:
+                    made.append(lead + _('Note: {0}').format(summary(said)))
         return made
 
     def message(self, fields: dict, lead: str) -> list:
@@ -325,7 +332,7 @@ class Shown:
             return self.images(fields, lead)
         made = [lead + _('Tool call {0} ({1}): {2}').format(summary(name), ending_words(fields),
                                                             arguments_shown(fields.get('arguments'))[0])]
-        made += came_from(fields, lead + INDENT)
+        made += came_from(fields, lead + INDENT) + ran(fields, lead + INDENT)
         result = content_text(fields.get('result'))
         if result.strip():
             made.append(lead + INDENT + _('Result: {0}').format(summary(result)))
@@ -419,7 +426,7 @@ class Shown:
         arguments = call.get('arguments') or json.dumps(record.get('arguments') or {}, ensure_ascii=False)
         made = [INDENT + _('Tool: {0}').format(summary(call.get('name') or record.get('name'))),
                 INDENT + _('Arguments: {0}').format(arguments_shown(arguments)[0])]
-        made += came_from(call, INDENT)
+        made += came_from(call, INDENT) + ran(call, INDENT)
         if call:
             made.append(INDENT + _('Ending: {0}').format(ending_words(call)))
         result = block(given if given is not None else content_text(call.get('result')), CONTENT)
@@ -452,6 +459,14 @@ def came_from(fields: dict, lead: str) -> list:
         return []
     return [lead + _('From outside Tureen: the server {0}, its tool {1}').format(summary(found.get('server') or ''),
                                                                                summary(found.get('tool') or ''))]
+
+
+def ran(fields: dict, lead: str) -> list:
+    """An OS tool's file, command or git step: a line saying what it changed or ran (`runner.ran_words`: the file
+    and its counts, the command or the git operation and how it ended), as the run said it; none for another call."""
+    from .runner import ran_words
+    said = ran_words(fields.get('name'), fields.get('arguments'), _tureens(fields).get('facts'))
+    return [lead + _('Step: {0}').format(said)] if said else []
 
 
 def answer_text(answer) -> str:

@@ -640,12 +640,13 @@ PARSER_MODULES = ['src', 'src.cli', 'src.cli.main', 'src.cli.names', 'src.cli.ou
 # What a command that calls the daemon loads besides: the commands (the parser registers each), the model options,
 # the client and the words for a failure.
 COMMAND_MODULES = sorted(PARSER_MODULES + [
-    'src.attach_failure', 'src.cli.chat', 'src.cli.collections', 'src.cli.decide', 'src.cli.files', 'src.cli.history', 'src.cli.hosts',
+    'src.attach_failure', 'src.cli.chat', 'src.cli.collections', 'src.cli.decide', 'src.cli.files', 'src.cli.folders',
+    'src.cli.history', 'src.cli.hosts',
     'src.cli.image', 'src.cli.model_options', 'src.cli.models', 'src.cli.options', 'src.cli.recipe', 'src.cli.rules',
     'src.cli.run', 'src.cli.search', 'src.cli.service', 'src.cli.settings', 'src.cli.tools', 'src.engine', 'src.engine.attach',
     'src.engine.client', 'src.engine.connection', 'src.engine.errors', 'src.engine.events', 'src.engine.feed',
     'src.engine.lock', 'src.engine.names', 'src.engine.peer', 'src.engine.records', 'src.engine.schema',
-    'src.engine.server', 'src.engine.wire', 'src.run_words', 'src.sent_files', 'src.settings_descriptors',
+    'src.engine.server', 'src.engine.wire', 'src.flatpak', 'src.run_words', 'src.sent_files', 'src.settings_descriptors',
     'src.settings_policy'])  # `SKIPPABLE`, for a request's `yes` (WP-82); it loads no more than its descriptors
 # What a command that starts a run loads besides (`tools call`): the runner, and the reader it follows the run with.
 RUN_MODULES = sorted(COMMAND_MODULES + ['src.artifact_ids', 'src.cli.runner', 'src.engine.reader'])

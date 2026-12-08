@@ -11,8 +11,8 @@ SOURCES = sorted((ROOT / 'src').rglob('*.py'))
 # Modules that may use the database object directly.
 PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py'}
 # Modules that run without widgets, and import without the application entry point.
-HEADLESS = ['agent/__init__.py', 'agent/context.py', 'agent/loop.py', 'agent/player.py', 'agent/presets.py', 'agent/questions.py', 'agent/recipe.py', 'agent/request.py', 'agent/saving.py', 'sent_files.py', 'agent/stuck.py', 'agent/summary.py', 'app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
-            'cli/__init__.py', 'cli/approver.py', 'cli/bridge.py', 'cli/chat.py', 'cli/collections.py', 'cli/complete.py', 'cli/decide.py', 'cli/files.py', 'cli/form.py', 'cli/history.py', 'cli/hosts.py', 'cli/image.py',
+HEADLESS = ['agent/__init__.py', 'agent/blocks.py', 'agent/context.py', 'agent/loop.py', 'agent/player.py', 'agent/presets.py', 'agent/questions.py', 'agent/recipe.py', 'agent/request.py', 'agent/saving.py', 'sent_files.py', 'agent/stuck.py', 'agent/summary.py', 'app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
+            'cli/__init__.py', 'cli/approver.py', 'cli/bridge.py', 'cli/chat.py', 'cli/collections.py', 'cli/complete.py', 'cli/decide.py', 'cli/files.py', 'cli/folders.py', 'cli/form.py', 'cli/history.py', 'cli/hosts.py', 'cli/image.py',
             'cli/main.py', 'cli/model_options.py', 'cli/models.py',
             'cli/names.py', 'cli/options.py', 'cli/output.py', 'cli/recipe.py', 'cli/rules.py', 'cli/runner.py', 'cli/search.py',
             'cli/service.py', 'cli/settings.py', 'cli/statuses.py',
@@ -22,14 +22,14 @@ HEADLESS = ['agent/__init__.py', 'agent/context.py', 'agent/loop.py', 'agent/pla
             'engine/__init__.py', 'engine/attach.py', 'engine/calls.py', 'engine/client.py', 'engine/connection.py', 'engine/engine.py', 'engine/errors.py',
             'engine/artifacts.py', 'engine/drafts.py', 'engine/events.py', 'engine/feed.py', 'engine/lock.py', 'engine/own.py',
             'engine/ordering.py', 'engine/peer.py', 'engine/sessions.py', 'engine/hosts.py', 'engine/models.py', 'engine/names.py',
-            'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'engine/rules.py', 'engine/recipes.py', 'engine/roles.py', 'engine/servers.py', 'engine/tools.py', 'engine/library.py', 'engine/imports.py',
+            'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'engine/rules.py', 'engine/recipes.py', 'engine/roles.py', 'engine/servers.py', 'engine/folders.py', 'engine/changes.py', 'engine/tools.py', 'engine/library.py', 'engine/imports.py',
             'engine/upkeep.py', 'mcp/__init__.py', 'mcp/client.py', 'mcp/client_http.py', 'mcp/http.py', 'mcp/http_token.py', 'mcp/jsonrpc.py', 'mcp/server.py', 'knowledge_service.py', 'lanes.py', 'settings_registry.py', 'rule_words.py', 'allowed_entries.py', 'window_context.py',
             'directory.py', 'keys.py', 'image_files.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
-            'tool_run.py', 'tools/__init__.py', 'tools/executor.py', 'tools/finding.py', 'tools/handles.py', 'tools/mcp.py', 'tools/policy.py', 'tools/questions.py', 'tools/registry.py', 'tools/starting.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py',
+            'tool_run.py', 'tools/__init__.py', 'tools/commands.py', 'tools/contain.py', 'tools/executor.py', 'tools/finding.py', 'tools/handles.py', 'tools/files.py', 'tools/git.py', 'tools/mcp.py', 'tools/os.py', 'tools/os_shell.py', 'tools/os_write.py', 'tools/paths.py', 'tools/policy.py', 'tools/host.py', 'tools/portal.py', 'tools/questions.py', 'tools/registry.py', 'tools/runner.py', 'tools/starting.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py', 'tools/workspace.py',
             'drafts.py', 'export.py', 'history.py', 'run_words.py', 'image_convert.py', 'knowledge.py', 'notifications.py', 'session_links.py', 'knowledge_store.py', 'library_repository.py',
-            'model_conversation.py', 'model_summary.py', 'records.py', 'recipe_store.py', 'mcp_servers.py', 'mcp_import.py', 'flatpak.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
+            'model_conversation.py', 'model_summary.py', 'records.py', 'recipe_store.py', 'mcp_servers.py', 'agent_folders.py', 'file_changes.py', 'mcp_import.py', 'flatpak.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
             'sending.py', 'services.py', 'settings_descriptors.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
             'vectors.py', 'web_import.py', 'web_store.py', 'window_state.py', 'writer.py',
             'providers/__init__.py', 'providers/base.py', 'providers/imaging.py', 'providers/inference_manager.py',
@@ -49,6 +49,9 @@ SPAWNING = re.compile(r'^\s*(import|from)\s+(subprocess|multiprocessing|pty|asyn
 # `end` (step 6, decision 4), to the PID of a child it started and still holds.
 SIGNALLING = {'kill', 'killpg', 'send_signal', 'terminate', 'pthread_kill', 'pidfd_send_signal', 'sigqueue', 'tgkill'}
 SIGNALLER = ('engine/reaper.py', '_signal_held', 'end')
+# The one other (WP-185, as the trial of 2026-12-06 settled): in the Flatpak, once the portal has said a command ended,
+# one SIGKILL to its sandbox's first process, what it left; the portal's own calls start and signal the command.
+PORTAL_SIGNALLER = ('tools/portal.py', '_end_left')
 # These open a dialog on request, importing GTK only inside that function.
 LAZY_VIEWS = {'export.py'}
 # These read an image with Gdk, which needs no display, only inside the function that does: the fallback for when
@@ -222,8 +225,8 @@ class ArchitectureTests(unittest.TestCase):
         from src.database import DatabaseManager
         self.assertEqual(DatabaseManager.__bases__, (object,))
         for name in ('database.py', 'host_store.py', 'knowledge_store.py', 'collections_store.py',
-                     'web_store.py', 'run_store.py', 'artifact_store.py', 'settings_store.py', 'rule_store.py', 'recipe_store.py', 'mcp_servers.py', 'legacy_tables.py',
-                     'history.py'):
+                     'web_store.py', 'run_store.py', 'artifact_store.py', 'settings_store.py', 'rule_store.py', 'recipe_store.py', 'mcp_servers.py', 'agent_folders.py', 'file_changes.py',
+                     'legacy_tables.py', 'history.py'):
             with self.subTest(module=name):
                 # Connections come from the shared provider, never from a repository.
                 self.assertNotIn('sqlite3.connect(', (ROOT / 'src' / name).read_text().replace(
@@ -251,7 +254,7 @@ class ArchitectureTests(unittest.TestCase):
                             isinstance(arg, ast.Constant) and arg.value in SIGNALLING for arg in node.args):
                         found.add((str(path.relative_to(ROOT / 'src')), within.get(node)))
         module, function, caller = SIGNALLER
-        self.assertEqual(found, {(module, function)})
+        self.assertEqual(found, {(module, function), PORTAL_SIGNALLER})
         # The function that signals is reached from the reaper's `end` alone.
         callers = {node.name for node in ast.walk(ast.parse((ROOT / 'src' / module).read_text()))
                    if isinstance(node, ast.FunctionDef) and any(
@@ -271,6 +274,67 @@ class ArchitectureTests(unittest.TestCase):
         uses = [path for path in SOURCES if re.search(rf'\b{function}\b', path.read_text())
                 and str(path.relative_to(ROOT / 'src')) != module]
         self.assertEqual(uses, [])
+
+    def test_the_portal_s_calls_and_its_one_kill_are_in_its_module_alone(self):
+        """WP-185: `Spawn` and `SpawnSignal` of the Flatpak portal are called from `tools/portal.py` alone, and its one
+        signal is SIGKILL to the sandbox's first process (`relpid`) with SIGKILL, at one call site, in the function
+        reached once the portal has said the command ended; sent by a pidfd, so that the process looked at is the one
+        signalled."""
+        named = re.compile(r"['\"](Spawn|SpawnSignal)['\"]")
+        self.assertEqual([str(path.relative_to(ROOT / 'src')) for path in SOURCES if named.search(path.read_text())],
+                         ['tools/portal.py'])
+        module, function = PORTAL_SIGNALLER
+        tree = ast.parse((ROOT / 'src' / module).read_text())
+        sends = [node for node in ast.walk(tree) if isinstance(node, ast.Call) and (
+            isinstance(node.func, ast.Attribute) and node.func.attr in SIGNALLING
+            or isinstance(node.func, ast.Name) and node.func.id in SIGNALLING)]
+        self.assertEqual([(ast.unparse(send.func), [ast.unparse(arg) for arg in send.args]) for send in sends],
+                         [('signal.pidfd_send_signal', ['handle', 'signal.SIGKILL'])])
+        callers = [node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and any(
+            isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and call.func.attr == function
+            for call in ast.walk(node))]
+        self.assertEqual(callers, ['_watch'])
+        watch = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == '_watch')
+        self.assertIn("if 'exited' in found:\n        self.code = _status(found['exited'])\n        self._end_left()",
+                      ast.unparse(watch))
+
+    def test_host_command_is_called_from_the_one_guarded_function(self):
+        """WP-187 (CF8): `HostCommand` and `HostCommandSignal` of the Flatpak's session helper are named in
+        `tools/host.py` alone, `HostCommand` in its function `start` alone, which builds bubblewrap's arguments itself
+        and checks them with the environment (`refusal`: `arguments`, `_variables_fault`) and takes no program or
+        command line; the one call with descriptors over the bus outside the
+        portal's `Spawn` is there; no module sends a signal to a process group or to -1 or 0."""
+        named = re.compile(r"['\"]HostCommand(Signal)?['\"]")
+        self.assertEqual([str(path.relative_to(ROOT / 'src')) for path in SOURCES if named.search(path.read_text())],
+                         ['tools/host.py'])
+        service = re.compile(r"org\.freedesktop\.Flatpak\.Development|/org/freedesktop/Flatpak/Development")
+        self.assertEqual([str(path.relative_to(ROOT / 'src')) for path in SOURCES if service.search(path.read_text())],
+                         ['tools/host.py'])
+        tree = ast.parse((ROOT / 'src' / 'tools' / 'host.py').read_text())
+        holders = [node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and any(
+            isinstance(found, ast.Constant) and found.value == 'HostCommand' for found in ast.walk(node))]
+        self.assertEqual(holders, ['start'])
+        start = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == 'start')
+        self.assertEqual([arg.arg for arg in start.args.args], ['bus', 'given', 'variables', 'fds'])
+        self.assertIn('args = refusal(given, variables)', ast.unparse(start))
+        refusal = ast.unparse(next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)
+                                   and node.name == 'refusal'))
+        self.assertIn('args = arguments(given)', refusal)
+        self.assertIn('_variables_fault(variables)', refusal)
+        sends = {str(path.relative_to(ROOT / 'src')): [node.func.attr for node in ast.walk(ast.parse(path.read_text()))
+                                                        if isinstance(node, ast.Call) and isinstance(node.func,
+                                                                                                      ast.Attribute)
+                                                        and node.func.attr == 'call_with_unix_fd_list_sync']
+                 for path in SOURCES}
+        self.assertEqual({name: len(found) for name, found in sends.items() if found},
+                         {'tools/host.py': 1, 'tools/portal.py': 1})
+        arguments = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)
+                         and node.name == 'arguments')
+        self.assertEqual([arg.arg for arg in arguments.args.args], ['given'])
+        group = re.compile(r'\bos\.killpg\b|\bos\.kill\(\s*(-1|0)\b|kill\s+-(KILL|9|TERM)?\s*-1\b')
+        for path in SOURCES:
+            with self.subTest(module=str(path.relative_to(ROOT))):
+                self.assertIsNone(group.search(path.read_text()))
 
     def test_no_module_imports_a_removed_store(self):
         named = re.compile(r'\b(' + '|'.join(REMOVED_STORES) + r')\b')

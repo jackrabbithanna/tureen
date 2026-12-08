@@ -59,6 +59,9 @@ COLLECTIONS_CHANGED = 'notifications/collections/list_changed'
 RECIPES_CHANGED = 'notifications/recipes/list_changed'
 # Told to every connection when an outside MCP server is added, changed or removed (`{serverIds}`).
 SERVERS_CHANGED = 'notifications/servers/list_changed'
+# Told to every connection when the granted folders change (`{}`, no path): one granted, changed, looked at again or
+# forgotten, and what a check after a command found kept with one; a client reads `folders/list` again.
+FOLDERS_CHANGED = 'notifications/folders/list_changed'
 # Told to every connection when the tools `tools/list` gives change: an outside server's tools registered again
 # differently (`{serverIds}`): a server added, accepted, switched, renamed or removed, or its list read again.
 TOOLS_CHANGED = 'notifications/tools/list_changed'
@@ -67,7 +70,7 @@ TOOLS_CHANGED = 'notifications/tools/list_changed'
 STORAGE_FAILED = 'notifications/storage/failed'
 # The notices `Engine.listen_changes` delivers, each as `{method, params}`.
 CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED,
-           RECIPES_CHANGED, SERVERS_CHANGED, TOOLS_CHANGED, STORAGE_FAILED)
+           RECIPES_CHANGED, SERVERS_CHANGED, TOOLS_CHANGED, STORAGE_FAILED, FOLDERS_CHANGED)
 
 # How long a client waits for `sessions/deleteAll`: each session's working runs are given the time one session's
 # delete gives them (the engine's STOP_SECONDS each); a session with none is deleted in a few milliseconds.

@@ -1,10 +1,11 @@
-"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, outside MCP servers, tools and knowledge: the
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, outside MCP servers, granted folders, tools and knowledge: the
 JSON Schema of each one's params and result and of each notice, the check the engine makes of what it is sent, and
 the records they share.
 
 Every record is plain JSON in lowerCamelCase: ids as text, times as RFC 3339 in UTC, a list's place as an opaque
 `cursor` (`nextCursor` absent at the end). Bytes cross as base64 in pieces (`artifacts/read`, `artifacts/write`),
-so that no line nears the socket's limits; no call takes or gives a file path.
+so that no line nears the socket's limits; no call takes or gives a file path but the granted folders' (`folders/*`)
+and the file changes' (`changes/*`), each a path as the daemon sees it.
 """
 import base64
 import binascii
@@ -25,9 +26,13 @@ from ..providers import Capabilities
 from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
-from .names import (CHANGES, COLLECTIONS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
+from .names import (CHANGES, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
                     RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED, SETTINGS_CHANGED, STORAGE_FAILED,
                     TOOLS_CHANGED)
+
+# Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
+# must not load a store; a test holds the two together).
+CHANGE_REASONS = ('reverted', 'lost', 'protected', 'moved', 'kept', 'failed')
 
 # The bytes a client reads or writes in one piece, and the most one piece may hold: base64 makes a piece of the most
 # 11 MiB of text, under the 16 MiB line the daemon reads.
@@ -255,6 +260,12 @@ DEFS.update({
     'settings/set#result': _object({'changed': FLAG}),
     'settings/clear#params': _object({'key': ID}, {'profile': TEXT}),
     'settings/clear#result': _object({'changed': FLAG}),
+    # A model's own settings (`model_settings`): its edit format (step 7, WP-181), `tool` unless set apart.
+    'modelSettings/get#params': _object({'hostId': ID, 'model': ID}),
+    'modelSettings/get#result': _object({'editFormat': {'enum': ['tool', 'block']},
+                                         'layer': {'type': ['string', 'null']}}),
+    'modelSettings/set#params': _object({'hostId': ID, 'model': ID, 'editFormat': {'enum': ['tool', 'block']}}),
+    'modelSettings/set#result': _object({'changed': FLAG}),
     # The notices.
     HOSTS_CHANGED: _object({'hostIds': {'type': 'array', 'items': ID}}),
     MODELS_CHANGED: _object({'hostId': ID}),
@@ -500,9 +511,15 @@ SERVER_TRANSPORTS = ('stdio', 'http')
 SERVER_TRUST = ('ask', 'ask_writes', 'never_ask')
 SERVER_SECONDS = {'type': ['number', 'null'], 'exclusiveMinimum': 0}
 SECRET_KEPT = _object({'secret': {'const': True}})
+# `contained`: whether a server over stdio runs in a sandbox (WP-188), `containedFolders` the further folders its
+# sandbox shows, each read-only unless `write`; `suggestedFolders` (a record's alone) those Tureen suggests for its
+# command and the user has not added.
+SERVER_FOLDERS = {'type': 'array', 'items': _object({'path': {'type': 'string', 'minLength': 1, 'pattern': '^/'},
+                                                     'write': FLAG})}
 SERVER_FIELDS = {'command': NULL_TEXT, 'arguments': {'type': 'array', 'items': TEXT}, 'workingFolder': NULL_TEXT,
                  'url': NULL_TEXT, 'isEnabled': FLAG, 'isRequired': FLAG, 'modelAnswers': FLAG,
-                 'trust': {'enum': list(SERVER_TRUST)}, 'startSeconds': SERVER_SECONDS, 'callSeconds': SERVER_SECONDS}
+                 'trust': {'enum': list(SERVER_TRUST)}, 'startSeconds': SERVER_SECONDS, 'callSeconds': SERVER_SECONDS,
+                 'contained': FLAG, 'containedFolders': SERVER_FOLDERS}
 SERVER_VALUES_IN = {'type': 'object', 'additionalProperties': {'oneOf': [
     TEXT, SECRET_KEPT, _object({'secret': {'type': 'string', 'minLength': 1}})]}}
 SERVER_VALUES = {'type': 'object', 'additionalProperties': {'oneOf': [TEXT, SECRET_KEPT]}}
@@ -513,7 +530,7 @@ SERVER = {'id': ID, 'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}
           'protocolProbedAt': {'oneOf': [{'type': 'null'}, TIME]}, 'addedBy': {'enum': list(ADDED_BY)},
           'addedRef': NULL_TEXT, 'addedAt': TIME, 'updatedAt': TIME,
           'state': _object({'state': {'enum': list(SERVER_STATES)}}, {'message': TEXT}),
-          'toolCounts': _object({'accepted': COUNT, 'marked': COUNT})}
+          'toolCounts': _object({'accepted': COUNT, 'marked': COUNT}), 'suggestedFolders': SERVER_FOLDERS}
 # What a window shows of a tool: its title and description, cleaned, and whether the server marks it read-only.
 SERVER_TOOL_WORDS = {'title': TEXT, 'description': TEXT, 'readOnly': FLAG}
 SERVER_GIVEN = {'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}, **SERVER_FIELDS,
@@ -530,7 +547,9 @@ DEFS.update({
                                                                             'annotations']}},
                            'acceptedDescription': TEXT}),
     'servers/list#params': _object({}),
-    'servers/list#result': _object({'servers': {'type': 'array', 'items': _ref('Server')}}),
+    # `sandbox`: whether servers over stdio can run in a sandbox here (WP-188), and why not, for a person.
+    'servers/list#result': _object({'servers': {'type': 'array', 'items': _ref('Server')}},
+                                   {'sandbox': _object({'available': FLAG}, {'why': TEXT})}),
     'servers/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
     'servers/get#result': {'oneOf': [{'type': 'null'}, _object(
         {**SERVER, 'tools': {'type': 'array', 'items': _ref('ServerTool')}})]},
@@ -563,6 +582,97 @@ DEFS.update({
     'servers/log#result': _object({'text': TEXT, 'cut': FLAG}),
     SERVERS_CHANGED: _object({'serverIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
     TOOLS_CHANGED: _object({'serverIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
+})
+
+# The folders granted to the agent (`engine.folders`): a folder as a call gives it and as a record shows it, its path
+# resolved. An environment value comes in as text, or as a server's secret one does (`{"secret": "<value>"}`, or
+# `{"secret": true}` to keep the one kept); a record shows a value kept in the keyring as `{"secret": true}`.
+FOLDER_TRUST = ('read_only', 'ask', 'trusted')
+FOLDER_PATH = {'type': 'string', 'minLength': 1, 'pattern': '^/'}
+FOLDER_BINDS = {'type': 'array', 'items': FOLDER_PATH, 'uniqueItems': True}
+FOLDER_GIVEN = {'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
+                'environment': SERVER_VALUES_IN, 'binds': FOLDER_BINDS, 'showSecrets': FLAG}
+# `showSecrets`: whether contained commands in the folder may read its files that may hold secrets, which are
+# otherwise covered (WP-191). `repositories`: the `.git` entries the folder held when it was last looked through, None
+# where none is recorded;
+# `gitHeld`: what a check after a command found in it (WP-178). `folders/update` with `repositories: "rescan"` has it
+# looked through again, which the git tool waits for. `suggestedBinds`: the bind-backs Tureen suggests for the folder
+# and the user has not confirmed; `holdsOwn`: whether it holds one of Tureen's own folders; `networkSentence`: what a
+# person is told of the folder's network when it is on (`tools.contain.local_services`) (WP-183), by the Landlock
+# rules a command there would have (WP-192). `remotes`: each
+# repository with remotes, its remotes as recorded at the last look (name and address with no user part), whether
+# they could not be read then, and as they are now where they differ (`tools.git.remotes_shown`, WP-179). In the
+# Flatpak alone (WP-186): `seen`, the path the folder is opened at where it is not its real one (`path`), a folder of
+# the file dialog; `place`, where it lies (`flatpak.place`); `placeSentence`, that place's words.
+FOLDER_REMOTE = _object({'name': TEXT, 'address': TEXT})
+FOLDER_REMOTES = {'type': 'array', 'items': _object({'repository': FOLDER_PATH,
+                                                     'remotes': {'type': 'array', 'items': FOLDER_REMOTE},
+                                                     'unread': FLAG},
+                                                    {'now': {'type': 'array', 'items': FOLDER_REMOTE}})}
+DEFS.update({
+    'Folder': _object({'id': ID, 'path': FOLDER_PATH, 'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
+                       'environment': SERVER_VALUES, 'binds': FOLDER_BINDS, 'showSecrets': FLAG,
+                       'addedBy': {'enum': list(ADDED_BY)},
+                       'addedRef': NULL_TEXT, 'addedAt': TIME,
+                       'repositories': {'type': ['array', 'null'], 'items': FOLDER_PATH},
+                       'gitHeld': {'type': 'array', 'items': TEXT}, 'suggestedBinds': FOLDER_BINDS,
+                       'holdsOwn': FLAG, 'networkSentence': TEXT, 'remotes': FOLDER_REMOTES},
+                      {'seen': FOLDER_PATH, 'place': {'enum': ['workspace', 'dialog', 'permission']},
+                       'placeSentence': TEXT}),
+    'folders/list#params': _object({}),
+    # `containment`: the mode commands are in, as the daemon's start-up check decided it (`tools.contain`), once known;
+    # `network`: the Landlock rules a contained command whose folder's network is on runs under (WP-192): abstract
+    # sockets `scoped`, the TCP `ports` it may connect to (None: no port rule), and `why` not more, for a person.
+    'Containment': _object({'mode': {'enum': ['contained', 'ask_by_rule', 'no_shell']}, 'cause': NULL_TEXT,
+                            'sentence': TEXT, 'landlock': COUNT,
+                            'network': _object({'scoped': FLAG,
+                                                'ports': {'type': ['array', 'null'],
+                                                          'items': {'type': 'integer', 'minimum': 1,
+                                                                    'maximum': 65535}},
+                                                'why': NULL_TEXT})},
+                           {'kind': {'enum': ['bubblewrap', 'flatpak', 'host']}}),
+    # `workspace`: in the Flatpak, its workspace (WP-185), granted on first use by `folders/add`.
+    'folders/list#result': _object({'folders': {'type': 'array', 'items': _ref('Folder')}},
+                                   {'containment': _ref('Containment'), 'workspace': FOLDER_PATH}),
+    # `homeConfirmed`: the user confirmed a second time that the home folder, or one that holds it, is granted.
+    # `shown`: the folder resolved as the person was shown it; refused (`moved`) where `path` resolves elsewhere now.
+    'folders/add#params': _object({'path': FOLDER_PATH}, {**FOLDER_GIVEN, 'homeConfirmed': FLAG,
+                                                          'shown': FOLDER_PATH}),
+    'folders/add#result': _ref('Folder'),
+    'folders/update#params': {**_object({'id': ID}, {**FOLDER_GIVEN, 'repositories': {'enum': ['rescan']}}),
+                              'minProperties': 2},
+    'folders/update#result': _ref('Folder'),
+    'folders/remove#params': _object({'id': ID}),
+    'folders/remove#result': _object({'removed': FLAG}),
+    # The Flatpak's workspace (WP-185): its files, bounded, and an export of them into a folder the person chose.
+    'workspace/files#params': _object({}),
+    'workspace/files#result': _object({'path': FOLDER_PATH, 'more': FLAG,
+                                       'files': {'type': 'array', 'items': _object({'path': TEXT, 'size': COUNT})}}),
+    'workspace/export#params': _object({'folder': FOLDER_PATH}, {'overwrite': FLAG}),
+    'workspace/export#result': _object({'copied': {'type': 'array', 'items': TEXT},
+                                        'leftOut': {'type': 'array', 'items': TEXT}, 'bytes': COUNT,
+                                        'cut': {'type': 'array', 'items': TEXT}, 'words': TEXT}),
+    FOLDERS_CHANGED: _object({}),
+})
+
+# What the file tools changed (`engine.changes`): a change as a record shows it, with what its file holds now, and
+# what putting back did. `id` names one change; `runId` all of a run's; `contextId` a session's.
+CHANGE_NAMED = _object({'id': ID, 'path': FOLDER_PATH})
+CHANGE_IDS = {'type': 'array', 'items': ID, 'maxItems': 10000}
+DEFS.update({
+    'FileChange': _object({'id': ID, 'runId': ID, 'toolCallId': NULL_TEXT, 'path': FOLDER_PATH, 'at': TIME,
+                           'created': FLAG, 'reverted': FLAG, 'canRevert': FLAG, 'changedSince': FLAG}),
+    'changes/list#params': {'oneOf': [_object({'runId': ID}), _object({'contextId': ID})]},
+    'changes/list#result': _object({'changes': {'type': 'array', 'items': _ref('FileChange')}}),
+    # `force`: put back over every file changed since; `forced`: over those of these changes alone, which a person was
+    # shown as changed since (any other found changed since is answered so again, and nothing put back).
+    'changes/revert#params': {'oneOf': [_object({'id': ID}, {'force': FLAG, 'forced': CHANGE_IDS}),
+                                        _object({'runId': ID}, {'force': FLAG, 'forced': CHANGE_IDS})]},
+    'changes/revert#result': _object({
+        'reverted': {'type': 'array', 'items': ID},
+        'changedSince': {'type': 'array', 'items': CHANGE_NAMED},
+        'refused': {'type': 'array', 'items': _object({'id': ID, 'path': FOLDER_PATH,
+                                                       'reason': {'enum': list(CHANGE_REASONS)}})}}),
 })
 
 # Tureen's tools (`engine.tools`), in MCP's shape: what a `tool` run may call. A tool's risk class is not here. With
@@ -640,6 +750,7 @@ CALLS = {
     'models/unload': 'unload_model', 'models/pull': 'pull_model', 'models/delete': 'delete_model',
     'jobs/list': 'list_jobs', 'jobs/get': 'get_job', 'jobs/cancel': 'cancel_job',
     'settings/get': 'get_settings', 'settings/set': 'set_setting', 'settings/clear': 'clear_setting',
+    'modelSettings/get': 'get_model_settings', 'modelSettings/set': 'set_model_settings',
     'collections/list': 'list_collections', 'collections/get': 'get_collection',
     'collections/create': 'create_collection', 'collections/update': 'update_collection',
     'collections/build': 'build_collection', 'collections/remove': 'remove_from_collection',
@@ -661,9 +772,13 @@ CALLS = {
     'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',
     'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
     'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
+    'folders/list': 'list_folders', 'folders/add': 'add_folder', 'folders/update': 'update_folder',
+    'folders/remove': 'remove_folder', 'workspace/files': 'workspace_files', 'workspace/export': 'export_workspace',
+    'changes/list': 'list_changes', 'changes/revert': 'revert_changes',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
 # The calls that carry a key or a secret value inwards: a refusal of their params never quotes what was sent.
-SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test'}
+SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test', 'folders/add',
+          'folders/update'}
 
 
 @lru_cache(maxsize=None)
@@ -835,6 +950,10 @@ class Part:
     rule_store: Any
     recipe_store: Any
     server_store: Any
+    folder_store: Any
+    containment: Any
+    server_containment: Any
+    change_store: Any
     artifact_store: Any
     host_store: Any
     connections: Any

@@ -5,9 +5,13 @@ shows them, and setting or clearing either value.
 Each change the store commits, made here or anywhere else, is told to every listener of `listen_changes`:
 `notifications/settings/changed` with its key, or for a rule (`rule_store`) with its id in `rules`, for a role's
 binding with its name in `roles`, for a profile's allowed models with the profile in `allowedModels`; for a host's
-short name or whether it is paid, `notifications/hosts/list_changed` with the host."""
+short name or whether it is paid, `notifications/hosts/list_changed` with the host.
+
+A model's own settings (`model_settings`) are read and written by host and model: its edit format (step 7, WP-181,
+`agent.blocks`), `tool` unless the model is set apart, which `block` does; setting it back to `tool` removes its row."""
 from typing import Any
 
+from ..agent import blocks
 from ..settings_descriptors import SettingRefused
 from . import own
 from .errors import SettingRefusedError
@@ -18,6 +22,8 @@ SHOWN_PROFILE = 'tab'
 
 class SettingCalls(own.Part):
     """The engine's calls on settings (`Engine` is made of this)."""
+
+    _host_row: Any
 
     def _init_settings(self):
         self._unsubscribe_settings = self.settings_store.subscribe(self._setting_changed)
@@ -65,6 +71,23 @@ class SettingCalls(own.Part):
         params = own.params('settings/clear', self._in(params))
         return self._out({'changed': self._setting_write(
             lambda: self.settings_store.clear(params['key'], params.get('profile', '')), params['key'])})
+
+    def get_model_settings(self, params: Any) -> dict:
+        """`modelSettings/get`: a model's edit format, and `layer` `model` where it is its own (else null)."""
+        params = own.params('modelSettings/get', self._in(params))
+        self._host_row(params['hostId'])
+        found = self.settings_store.model_setting(params['hostId'], params['model'], blocks.KEY)
+        return self._out({'editFormat': blocks.form_of(found), 'layer': 'model' if found in blocks.FORMS else None})
+
+    def set_model_settings(self, params: Any) -> dict:
+        """`modelSettings/set`: a model's edit format, its row removed for `tool`; whether it changed."""
+        params = own.params('modelSettings/set', self._in(params))
+        self._host_row(params['hostId'])
+        store, host_id, model, value = self.settings_store, params['hostId'], params['model'], params['editFormat']
+        if value == blocks.TOOL:
+            return self._out({'changed': bool(self.write(lambda: store.clear_model_setting(host_id, model, blocks.KEY)))})
+        return self._out({'changed': bool(self.write(lambda: store.set_model_setting(host_id, model, blocks.KEY,
+                                                                                    value)))})
 
     def _setting_write(self, job, key) -> bool:
         try:

@@ -92,6 +92,8 @@ SAID = 2000
 LINE_SAID = 300
 # The parts of a result described in a line each, at most; the rest are counted.
 LINES = 20
+# What of a server's progress notice reaches the run.
+PROGRESS_PARTS = ('progress', 'total', 'message')
 # Why a kept tool was left out of the registry (`mcp_servers.tool_list`'s `left_out`), as a code the window words:
 # its kept definition is not one Tureen can read (`DEFINITION`); the registry found it unfit, most often its input
 # schema (`registry.UNFIT`); or its name is another tool's (`registry.TAKEN`).
@@ -430,7 +432,7 @@ class OutsideTools:
                 if self.registry.get(tool.name) is not tool:
                     return ToolResult(error=self._gone(tool, self.store.get(tool.server_id)) or self._changed(tool))
                 result = connection.call(CALL, {'name': tool.real_name, 'arguments': args}, self._call_seconds(row),
-                                         progress=ctx.progress or (lambda _params: None), stop=stop, asked=asked)
+                                         progress=_progress(ctx), stop=stop, asked=asked)
         except client.RequestCancelled:
             return ToolResult(error=f'The call of {tool.name} was cancelled, and the server was told so.')
         except client.RemoteError as error:
@@ -552,6 +554,14 @@ def _linked(cancel, stop: threading.Event, also: Optional[Callable[[], None]] = 
                 return
     threading.Thread(target=watching, name='TureenMcpCancel', daemon=True).start()
     return done.set
+
+
+def _progress(ctx: ToolContext) -> Callable[[dict], None]:
+    """A server's progress as the run is told it: its `progress`, `total` and `message`, nothing else."""
+    def told(params: dict) -> None:
+        if ctx.progress is not None and isinstance(params, dict):
+            ctx.progress({name: params[name] for name in PROGRESS_PARTS if name in params})
+    return told
 
 
 def _said(text: str, most: int = SAID) -> str:

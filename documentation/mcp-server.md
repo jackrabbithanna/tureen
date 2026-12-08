@@ -34,7 +34,7 @@ A call's result is text the client's model can read, with a JSON object beside i
 ### What is not offered
 
 - **Prompts, logging, completions and resource subscriptions** are not served. `resources/list` answers with an empty list: the only resources are the links to a session's own images and files.
-- **No tool changes your files or runs a command.** A client that can start `tureen mcp` can run commands itself.
+- **No tool changes your files or runs a command.** The New Agent's tools that read and change files, run commands and use git (see [Files, commands and git](os-agent.md)) are never listed to an outside client, and a call of one is refused as a call to a tool that does not exist. They are the New Agent's, for its runs in the folders you granted it, with its sandbox and its questions in Tureen's window; a client that can start `tureen mcp` can read your files and run commands itself already.
 - **Tureen does not pass on the tools of other MCP servers** it uses (see [Outside MCP servers](mcp-client.md)), and does not offer its agent as a tool.
 - **Tools declare no output schema.** The tools that only look things up are marked read-only.
 

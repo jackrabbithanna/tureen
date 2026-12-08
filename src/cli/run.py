@@ -27,16 +27,23 @@ something (the run's result `text#1`). Each step and tool call on standard error
 reached, it was stuck, or its context was full still prints its answer so far, its note on standard error, and ends
 with the status for a limit; one whose question nobody answered ends with the status for a refusal.
 
+**`--folder PATH`** (decision 7 of step 7, WP-184) makes the run a New Agent's (preset `agent`), working there with
+the tools for files and commands; `--allow-folder PATH` adds further folders. A folder no grant holds is asked about on
+the terminal, for this run alone, and refused with none (`folders`). Without `--folder` the run is Conductor's, as
+before. While it runs, a file's change, a command and a git operation are said on one line each, as `tureen history`
+says them (`runner.Steps`), and a command's output as it comes with `--trace`.
+
 **`--no-log` is refused** (decision 11 of step 4): a run can always be looked at. `--save` keeps it in the history,
 where the window's Agents section lists it; without it, it is in the activity."""
 from gettext import gettext as _
 from typing import Optional
 
-from . import chat, model_options, options, statuses
+from . import chat, folders, model_options, options, statuses
 
-# The request's kind and preset (`agent.request.KIND`, `agent.presets.CONDUCTOR`), named here so that a command loads
-# nothing of the agent; the role a run with no model uses (`settings_store.ORCHESTRATOR`).
-KIND, PRESET, ORCHESTRATOR = 'agent', 'conductor', 'orchestrator'
+# The request's kind and presets (`agent.request.KIND`, `agent.presets.CONDUCTOR` and `AGENT`, the New Agent's),
+# named here so that a command loads nothing of the agent; the role a run with no model uses
+# (`settings_store.ORCHESTRATOR`).
+KIND, PRESET, NEW_AGENT, ORCHESTRATOR = 'agent', 'conductor', 'agent', 'orchestrator'
 # The result whose text is an agent's answer (`chat_run.HANDLE`, the first).
 ANSWER = 'text#1'
 # What `--tools` takes besides names.
@@ -67,6 +74,9 @@ def add(commands):
     run.add_argument('--max-turns', dest='max_turns', type=int, metavar=_('N'),
                      help=_('The most turns the model may take before it is asked whether to go on: no more than the '
                             'setting limits.max_turns'))
+    folders.add(run, _('Work in this folder, with the tools for files and commands: the run is a New Agent’s. A '
+                       'folder no grant holds is asked about on the terminal, for this run only'),
+                _('A further folder the run may use; may be given more than once. Needs --folder'))
     model_options.add(run)
     options.add(run)
     run.set_defaults(run=run_agent)
@@ -136,6 +146,9 @@ def run_agent(arguments, service) -> int:
     if arguments.max_turns is not None and arguments.max_turns < 1:
         output.say(_('--max-turns is a whole number, 1 or more.'))
         return statuses.USAGE
+    where = folders.read(arguments, output, service)
+    if where is None:
+        return statuses.USAGE
     model = model_options.read(arguments, service, default=False)
     if model is None:
         return statuses.USAGE
@@ -146,7 +159,8 @@ def run_agent(arguments, service) -> int:
     if not prompt:
         output.say(_('Give a prompt: as an argument, on standard input, or both.'))
         return statuses.USAGE
-    listed = service.call(lambda engine: engine.list_tools()).get('tools', [])
+    listing = {'preset': NEW_AGENT} if where.working is not None else None
+    listed = service.call(lambda engine: engine.list_tools(listing)).get('tools', [])
     titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in listed if tool.get('name')}
     ok, tools = tools_of(arguments.tools, list(titles), output)
     if not ok:
@@ -169,21 +183,35 @@ def run_agent(arguments, service) -> int:
             output.say(_('--max-turns can only lower the limit of turns, which is {0} for a command.').format(allowed))
             return statuses.USAGE
         layer = {MAX_TURNS: arguments.max_turns}
+    grants: list = []
+    if where.working is not None:
+        status, grants = folders.grant_for_run(service, where)
+        if status is not None:
+            return status
     return start(service, chosen, prompt, target=target, system=arguments.system, tools=tools, overrides=layer,
-                 titles=titles)
+                 titles=titles, where=where, grants=grants)
 
 
 def start(service, chosen, prompt: str, target: Optional[dict] = None, system: Optional[str] = None,
-          tools: Optional[list] = None, overrides: Optional[dict] = None, titles: Optional[dict] = None) -> int:
+          tools: Optional[list] = None, overrides: Optional[dict] = None, titles: Optional[dict] = None,
+          where: Optional[folders.Chosen] = None, grants: Optional[list] = None) -> int:
     """Run an agent on `prompt` and print it (`follow`); the exit status. `chosen` are the run options
     (`options.read`); `target` the orchestrator (`{hostId, model}`), or None for the role's; `system` the editable
     part of the system prompt, or None for the setting's; `tools` the names switched on, or None for the preset's;
-    `overrides` the request's own layer of settings, which may only tighten; `titles` the tools' titles by name."""
+    `overrides` the request's own layer of settings, which may only tighten; `titles` the tools' titles by name.
+    `where`, the folders of `--folder` and `--allow-folder`: with a working folder the run is a New Agent's, there,
+    `grants` the folders granted on the terminal for this run alone (the request's `runGrants`); a refusal of one as
+    the home folder asks the second question (`folders.confirm_home`) and sends the run again."""
     from ..engine import records as rec
+    from .service import Failed
+    working = where.working if where is not None else None
     try:
         record = rec.request_record(KIND, target=rec.target(target['hostId'], target['model']) if target else None,
-                                    system=system, tools=tools, preset=PRESET, overrides=overrides,
-                                    yes=list(chosen.yes) or None)
+                                    system=system, tools=tools, preset=NEW_AGENT if working else PRESET,
+                                    overrides=overrides, yes=list(chosen.yes) or None, folder=working,
+                                    allowed_folders=list(where.allowed) if where is not None and where.allowed
+                                    else None,
+                                    run_grants=grants or None)
     except rec.InvalidRecord as error:
         output = service.output
         output.say(_('The run cannot be asked: {0}').format(error))
@@ -193,7 +221,23 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
         service.output.say(_('The task is larger than {0}, the most one request can carry.').format(
             files.size_words(chat.send_limit())))
         return statuses.USAGE
-    return follow(service, record, [rec.text_part(prompt)], chosen, titles)
+    if not grants:
+        return follow(service, record, [rec.text_part(prompt)], chosen, titles)
+    while True:
+        asked = getattr(service, 'asks_about', None)
+        service.asks_about = lambda error: folders.home_refused(error, grants) is not None
+        try:
+            return follow(service, record, [rec.text_part(prompt)], chosen, titles)
+        except Failed as failed:
+            refusal = failed.__cause__
+            if folders.home_refused(refusal, grants) is None:
+                raise
+        finally:
+            service.asks_about = asked
+        status, grants = folders.confirm_home(service, refusal, grants)
+        if status is not None:
+            return status
+        record = {**record, 'runGrants': grants}
 
 
 def follow(service, record: dict, parts: list, chosen, titles: Optional[dict] = None, after=None) -> int:

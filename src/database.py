@@ -7,14 +7,18 @@ from pathlib import Path
 from typing import Callable, List, Optional, Union
 
 from . import legacy_tables
+from .agent_folders import (AgentFolderDatabase, migrate_folder_repositories, migrate_folder_secrets,
+                            migrate_folder_seen)
 from .artifact_store import ArtifactDatabase
 from .collections_store import MIGRATION as COLLECTIONS_MIGRATION
 from .connections import ConnectionProvider
+from .file_changes import FileChangeDatabase, migrate_file_changes
 from .host_store import HostDatabase
 from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION, MEDIA_MIGRATION
 from .legacy_tables import (DECISION_MIGRATION, IMAGE_MIGRATION, NoticeDatabase, drop_legacy, migrate_model_conversations,
                             migrate_workspace)
-from .mcp_servers import McpServerDatabase, migrate_accepted_definitions, migrate_mcp_servers, migrate_tool_names
+from .mcp_servers import (McpServerDatabase, migrate_accepted_definitions, migrate_mcp_servers, migrate_server_sandbox,
+                          migrate_tool_names)
 from .recipe_store import RecipeDatabase, migrate_recipes
 from .rule_store import RuleDatabase, migrate_rules
 from .run_store import RunDatabase, migrate_runs
@@ -83,6 +87,16 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_tool_names,
     # Version 25: the definition the user accepted of each outside tool, beside its fingerprint.
     migrate_accepted_definitions,
+    # Version 26: what the file tools changed, kept with the run so that it can be put back.
+    migrate_file_changes,
+    # Version 27: the repositories each granted folder held when it was looked at, for the git tool.
+    migrate_folder_repositories,
+    # Version 28: whether commands in each granted folder may read its files that may hold secrets.
+    migrate_folder_secrets,
+    # Version 29: whether each outside MCP server started over stdio runs in a sandbox, and its sandbox's folders.
+    migrate_server_sandbox,
+    # Version 30: the path a granted folder is opened at where it is not its real one (the Flatpak's file dialog).
+    migrate_folder_seen,
 ]
 
 
@@ -115,6 +129,8 @@ class DatabaseManager:
         self.runs = RunDatabase(self.connections, self.artifacts, self.settings)
         self.recipes = RecipeDatabase(self.connections)
         self.servers = McpServerDatabase(self.connections, self.settings)
+        self.folders = AgentFolderDatabase(self.connections, os.path.dirname(os.path.abspath(db_path)))
+        self.changes = FileChangeDatabase(self.connections, self.artifacts)
         try:
             self._prepare_upgrade()
             self._init_db()

@@ -24,7 +24,7 @@ function __tureen_at
         end
         switch $word
             case '--*=*'
-            case --args --budget --continue --count --file --format --host --image --kind --limit --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes
+            case --allow-folder --args --budget --continue --count --file --folder --format --host --image --kind --limit --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes
                 set skip 1
             case '-*'
             case '*'
@@ -222,6 +222,8 @@ complete -c tureen -n '__tureen_at "rules list"' -l json -d 'Print the result as
 complete -c tureen -n '__tureen_at "run"' -l tools -x -a '(__tureen_tool_set)' -d 'The tools the model may call, parted by commas'
 complete -c tureen -n '__tureen_at "run"' -l system -x -d 'What to tell the model besides Tureen’s rules'
 complete -c tureen -n '__tureen_at "run"' -l max-turns -x -d 'The most turns, no more than the setting'
+complete -c tureen -n '__tureen_at "run"' -l folder -x -a '(__fish_complete_directories)' -d 'Work in this folder, as a New Agent'
+complete -c tureen -n '__tureen_at "run"' -l allow-folder -x -a '(__fish_complete_directories)' -d 'A further folder the run may use'
 complete -c tureen -n '__tureen_at "run"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "run"' -l model -x -d 'The model'
 complete -c tureen -n '__tureen_at "run"' -l role -x -a 'writer orchestrator (__tureen_names chat-roles)' -d 'A role whose model to use'
@@ -246,4 +248,6 @@ complete -c tureen -n '__tureen_at "tools"' -a call -d 'Call a tool by its name'
 complete -c tureen -n '__tureen_at "tools list"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "tools call"' -l args -x -a '(__tureen_argument_files)' -d 'The arguments: JSON, @FILE or -'
 complete -c tureen -n '__tureen_at "tools call"' -s o -l output -r -F -d 'A file or a folder to write each file to'
+complete -c tureen -n '__tureen_at "tools call"' -l folder -x -a '(__fish_complete_directories)' -d 'The granted folder the call works in'
+complete -c tureen -n '__tureen_at "tools call"' -l allow-folder -x -a '(__fish_complete_directories)' -d 'A further granted folder the call may use'
 complete -c tureen -n '__tureen_at "tools call" 0' -a '(__tureen_names tools)'

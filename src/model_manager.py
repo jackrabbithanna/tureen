@@ -1,11 +1,15 @@
 """The model manager: a host's models, those loaded in its memory, and pulling, unloading and deleting one, all
-through the engine's calls (`models/...`, a pull as a job); and the details of one model."""
+through the engine's calls (`models/...`, a pull as a job); and the details of one model, with its own settings at
+their head: its edit format for a New Agent run (step 7, WP-181), a row of the two forms (`agent.blocks.FORMAT`) read
+and written with `modelSettings/get` and `modelSettings/set` in the host's lane."""
 from gettext import gettext as _
 from typing import Any, List, Dict, Optional
 from gi.repository import Adw, Gtk, GLib
+from .agent import blocks
 from .directory import REATTACHED, gone
 from .engine.errors import EngineError, ModelBusyError
 from .widgets.feedback import ViewRequests
+from .widgets.setting_rows import SettingRow
 import json
 from datetime import datetime
 
@@ -36,6 +40,7 @@ class ModelDetailsView(Adw.Dialog):
         super().__init__(**kwargs)
         self.requests = ViewRequests(self)
         self.set_title(f"{_('Model Details')}: {model_name}")
+        self.edit_format: Optional[SettingRow] = None  # the model's edit format row, once its manager adds it
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/model_manager.ui')
 class ModelManagerDialog(Adw.Dialog):
@@ -344,6 +349,7 @@ class ModelManagerDialog(Adw.Dialog):
             return
             
         view = ModelDetailsView(model['name'])
+        view.main_box.append(self._model_settings(view, host, model['name']))
         spinner = Gtk.Spinner()
         spinner.start()
         spinner.set_halign(Gtk.Align.CENTER)
@@ -368,6 +374,40 @@ class ModelManagerDialog(Adw.Dialog):
                 self.requests.deliver(self.show_error, _("Failed to fetch details"), str(e), cancellable=cancel)
                 
         self.directory.submit_for(host, thread_func)
+
+    def _model_settings(self, view: Any, host: Dict[str, Any], name: str) -> Adw.PreferencesGroup:
+        """The model's own settings in its details: its edit format, read once as the details open and written as it
+        is chosen, a refusal said on the row. Choosing the edit tool again, or its reset, removes the model's own
+        value."""
+        params = {'hostId': host['id'], 'model': name}
+        cancel = view.requests.new_cancel()
+        self.requests._cancellables.add(cancel)
+
+        def write(value):
+            def work():
+                try:
+                    self.engine.set_model_settings({**params, 'editFormat': value})
+                except Exception as exc:  # refused, or the connection lost: shown, never silent
+                    view.requests.deliver(row.refused, str(exc) or _('Error occurred.'), cancellable=cancel)
+                    return
+                view.requests.deliver(row.refresh, value, 'model' if value == blocks.BLOCK else None,
+                                      cancellable=cancel)
+            self.directory.submit_for(host, work)
+
+        def read():
+            try:
+                found = self.engine.get_model_settings(params)
+            except Exception as exc:
+                view.requests.deliver(row.failed, str(exc) or _('Error occurred.'), cancellable=cancel)
+                return
+            view.requests.deliver(row.refresh, found['editFormat'], found['layer'], cancellable=cancel)
+        row = SettingRow(self.engine, lambda work: None, blocks.FORMAT, write=write,
+                         clear=lambda: write(blocks.TOOL), layer='model')
+        view.edit_format = row
+        group = Adw.PreferencesGroup()
+        group.add(row.row)
+        self.directory.submit_for(host, read)
+        return group
 
     def show_error(self, title: str, msg: str) -> None:
         """Displays an error message dialog."""

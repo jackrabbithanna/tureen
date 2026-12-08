@@ -6,7 +6,7 @@
 # which asks a Tureen that is running and never starts one: with none running, nothing is offered. Each name is inserted quoted as one word (printf %q).
 
 # The options that take a value, in every command that has them; but --file of `recipe run` takes none.
-_tureen_valued='--args --budget --continue --count --criteria --file --format --host --image --kind --limit --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes'
+_tureen_valued='--allow-folder --args --budget --continue --count --criteria --file --folder --format --host --image --kind --limit --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes'
 # The commands that hold commands of their own.
 _tureen_groups='collections history hosts recipe rules settings tools'
 
@@ -55,14 +55,14 @@ _tureen_options()
         'recipe export') echo '-h --help -o --output' ;;
         'rules') echo '-h --help' ;;
         'rules list') echo '-h --help --json' ;;
-        'run') echo "-h --help --tools --system --max-turns --host --model --role $run" ;;
+        'run') echo "-h --help --tools --system --max-turns --folder --allow-folder --host --model --role $run" ;;
         'search') echo "-h --help --count --budget $run" ;;
         'settings') echo '-h --help' ;;
         'settings list') echo '-h --help --profile --json' ;;
         'settings get') echo '-h --help --profile --json' ;;
         'tools') echo '-h --help' ;;
         'tools list') echo '-h --help --json' ;;
-        'tools call') echo "-h --help --args -o --output $run" ;;
+        'tools call') echo "-h --help --args -o --output --folder --allow-folder $run" ;;
     esac
 }
 
@@ -80,6 +80,14 @@ _tureen_files()
     compopt -o filenames 2>/dev/null
     found=($(compgen -f -- "${cur#"$1"}"))
     COMPREPLY=("${found[@]/#/$1}")
+}
+
+# Folders for $cur.
+_tureen_folders()
+{
+    local IFS=$'\n'
+    compopt -o filenames 2>/dev/null
+    COMPREPLY=($(compgen -d -- "$cur"))
 }
 
 # --tools: all, none, or tool names parted by commas; the name after the last comma is the one completed.
@@ -122,6 +130,7 @@ _tureen_value()
         --continue) _tureen_names sessions ;;
         --var) [[ $1 == 'recipe run' ]] && _tureen_variables ;;
         --image|--file|--schema|-o|--output) _tureen_files '' ;;
+        --folder|--allow-folder) _tureen_folders ;;
         --args) [[ $cur == @* ]] && _tureen_files @ ;;
         --yes) _tureen_words 'paid read write network' ;;
         --profile) _tureen_words 'tab cli mcp agent' ;;
