@@ -21,7 +21,10 @@ NEW_TABS = {'new_tab': 'generate', 'new_chat_tab': 'chat', 'new_comparison': 'co
             'new_model_conversation': 'conversation', 'new_decision': 'decision', 'new_image': 'image',
             'new_conductor': 'agent', 'new_agent': 'agent'}
 # The desktop file's actions, by the names it gives them (`main.DESKTOP_ACTIONS`).
-DESKTOP = {'new-chat': 'chat', 'new-decision': 'decision', 'new-image': 'image', 'new-conductor': 'agent'}
+DESKTOP = {'new-chat': 'chat', 'new-decision': 'decision', 'new-image': 'image', 'new-conductor': 'agent',
+           'new-agent': 'agent'}
+# The agent tab's preset, by the action that opens it: New Conductor's, or New Agent's.
+PRESETS = {'new_conductor': 'conductor', 'new-conductor': 'conductor', 'new_agent': 'agent', 'new-agent': 'agent'}
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
@@ -116,6 +119,19 @@ class AppActionTests(unittest.TestCase):
                 present.assert_called_once()
                 self.assertEqual(len(window.tabs()), count + 1)
                 self.assertEqual(self.selected(window).mode, mode)
+                if name in PRESETS:
+                    self.assertEqual(self.selected(window).preset, PRESETS[name])
+
+    def test_the_desktop_s_new_agent_opens_the_agent_preset_and_starts_nothing(self):
+        window = self.make_window()
+        with patch.object(self.runtime.engine, 'send', wraps=self.runtime.engine.send) as send:
+            self.app.activate_action('new-agent', None)
+            pump_until(lambda: self.selected(window).mode == 'agent' and self.selected(window).preset == 'agent')
+            tab = self.selected(window)
+            pump_until(lambda: self.context.services.idle)
+            send.assert_not_called()
+        self.assertIsNone(tab.request)
+        self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 100})['tasks'], [])
 
     def test_open_session_opens_a_stored_session_of_any_kind_once(self):
         window = self.make_window()
@@ -215,6 +231,22 @@ class AppActionTests(unittest.TestCase):
             self.app.activate_action('new-chat', None)
             pump_until(lambda: self.app.main_window() is not None)
         self.assertEqual([tab.mode for tab in self.app.main_window().tabs()], ['chat'])
+        self.assertEqual(self.app._pending, [])
+
+    def test_the_desktop_s_new_agent_with_nothing_open_opens_the_agent_preset_and_starts_nothing(self):
+        opening, started = self.opening()
+        with opening, patch.object(self.runtime.engine, 'send', wraps=self.runtime.engine.send) as send:
+            self.app.activate_action('new-agent', None)
+            pump_until(lambda: self.app.main_window() is not None and self.selected(self.app.main_window()) is not None
+                       and self.selected(self.app.main_window()).mode == 'agent')
+            window = self.app.main_window()
+            tab = self.selected(window)
+            pump_until(lambda: self.context.services.idle)
+            send.assert_not_called()
+        self.assertEqual(tab.preset, 'agent')
+        self.assertEqual(sorted(t.mode for t in window.tabs()), ['agent', 'chat'])
+        self.assertIsNone(tab.request)
+        self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 100})['tasks'], [])
         self.assertEqual(self.app._pending, [])
 
     def test_a_failed_start_drops_the_waiting_actions(self):

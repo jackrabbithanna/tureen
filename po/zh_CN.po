@@ -2980,6 +2980,7 @@ msgid "New Conductor"
 msgstr "新建指挥"
 
 #: src/widgets/agent_view.py src/window.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
 msgstr "新建智能体"
 

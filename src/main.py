@@ -20,7 +20,7 @@ NEW_TAB_ACTIONS = ('new_tab', 'new_chat_tab', 'new_comparison', 'new_model_conve
 # the window's action that opens the tab. GLib takes no underscore in an action's name (`Gio.action_name_is_valid`),
 # so these are names of their own beside the older ones above, which shortcuts and menus keep.
 DESKTOP_ACTIONS = {'new-chat': 'new_chat_tab', 'new-decision': 'new_decision', 'new-image': 'new_image',
-                   'new-conductor': 'new_conductor'}
+                   'new-conductor': 'new_conductor', 'new-agent': 'new_agent'}
 # The actions that ask for a new chat, which a window that starts for them already shows.
 NEW_CHAT = ('new_chat_tab', 'new-chat')
 

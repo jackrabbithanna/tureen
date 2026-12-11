@@ -3065,6 +3065,7 @@ msgid "New Conductor"
 msgstr "قائد جديد"
 
 #: src/widgets/agent_view.py src/window.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
 msgstr "وكيل جديد"
 

@@ -2984,6 +2984,7 @@ msgid "New Conductor"
 msgstr "새 지휘자"
 
 #: src/widgets/agent_view.py src/window.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
 msgstr "새 에이전트"
 

@@ -88,7 +88,7 @@ class DesktopFileTests(unittest.TestCase):
     def test_each_desktop_action_is_a_valid_registered_action_that_opens_a_new_tab(self):
         main = self.entry['Desktop Entry']
         actions = [name for name in main['Actions'].split(';') if name]
-        self.assertEqual(actions, ['new-chat', 'new-decision', 'new-image', 'new-conductor'])
+        self.assertEqual(actions, ['new-chat', 'new-decision', 'new-image', 'new-conductor', 'new-agent'])
         self.assertEqual(sorted(actions), sorted(DESKTOP_ACTIONS))
         app = TureenApplication('0.0.0')
         app.set_application_id('io.github.jackrabbithanna.Tureen.Test' + uuid.uuid4().hex)
