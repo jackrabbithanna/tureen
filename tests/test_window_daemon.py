@@ -80,12 +80,15 @@ def tearDownModule():
             os.environ[name] = value
     for base in BASES:
         shutil.rmtree(base, True)
+    BASES.clear()  # the next module that takes these up (`test_rejoin`) has a base of its own
     if left:
         raise AssertionError(f'Processes were left: {left}')
 
 
-@unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
-class WindowDaemonTests(unittest.TestCase):
+class DaemonCase(unittest.TestCase):
+    """The application started on folders of the test's own, attaching to `daemon_child.py --app`, and what its
+    tests do with it; `test_rejoin` takes it up."""
+
     def setUp(self):
         self.base = tempfile.mkdtemp(dir=BASES[0])
         self.runtime, self.data = os.path.join(self.base, 'r'), os.path.join(self.base, 'd')
@@ -187,6 +190,9 @@ class WindowDaemonTests(unittest.TestCase):
         pump_until(lambda: window._allow_close, timeout=WAIT)
         return state
 
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
+class WindowDaemonTests(DaemonCase):
     def test_the_window_holds_no_engine_and_a_run_outlives_it(self):
         app = self.start()
         window = self.window(app)
