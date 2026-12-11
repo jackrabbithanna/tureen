@@ -35,8 +35,9 @@ def _words(text):
     return re.findall(r'\w+', ''.join(c for c in normalized if not unicodedata.combining(c)))
 
 
-def _expression(query):
-    """The FTS expression for a query: each word as a literal prefix. Empty for a query of no words."""
+def match_expression(query):
+    """The FTS expression for a query: each word as a literal prefix, all required. Empty for a query of no words.
+    The desktop search's reader (`search_reader`) matches with it too."""
     terms = re.findall(r'\w+', query, re.UNICODE)
     return ' AND '.join('"' + term.replace('"', '""') + '"*' for term in terms)
 
@@ -92,7 +93,7 @@ def search_sessions(connections, query, kinds=None, expanded=()):
     sized as `list_sessions`. A row's `match_uid` is the message found (None for its title) and `snippet` the
     text around it; a title match comes first. A query with no words finds nothing."""
     kinds = _listed(kinds)
-    expression = _expression(query)
+    expression = match_expression(query)
     if not expression:
         return {key: [] for key in ('pinned', *kinds)}
     select = '''WITH matches AS MATERIALIZED (
@@ -146,7 +147,7 @@ def title_completions(connections, query, kinds=None, modes=None):
     `is_pinned` and `updated_at`."""
     kinds = _listed(kinds)
     modes = tuple(mode for mode in (DRAFT_MODES if modes is None else modes) if mode in DRAFT_MODES)
-    expression = _expression(query)
+    expression = match_expression(query)
     if not expression:
         return []
     with connections.connection() as conn:
@@ -232,7 +233,7 @@ def search_hits(connections, query, session_id=None, after=None, limit=50, prese
     it, only that session's messages (find in session), whatever its origin. `after` is a hit's (phase, rowid): titles are phase 0, messages 1. Each
     hit is its `session_id`, `kind`, `title`, the message's `uid` and `run_id` (None for a title), `snippet`,
     `phase` and `rowid`. With `preset`, only in the agent sessions a run of which started from it."""
-    expression = _expression(query)
+    expression = match_expression(query)
     if not expression:
         return []
     phase, rowid = after if after is not None else (0, None)
