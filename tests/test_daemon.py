@@ -647,6 +647,24 @@ class NotificationTests(DaemonCase):
                          (f"finished-{task['id']}", 'A Run Finished in the Background', task['contextId']))
         self.assertNotIn('buttons', given)
 
+    def test_outside_a_flatpak_a_daemon_that_is_not_dumpable_tells_through_the_desktop_s_own_service(self):
+        # The portal cannot identify a process that is not dumpable (WP-204a); the Shell's service is asked first.
+        fake = self.notified(gtk=True, portal=True)
+        window = self.attach(extra=('--bus', self.bus.address), kind='window')  # the child is outside a Flatpak
+        found = self.state(window)
+        self.assertFalse(found['dumpable'])
+        task = window.call('SendMessage', started('gated', {'kind': 'agent'}), WAIT)['task']
+        until(lambda: window.call('events/read', {'taskId': task['id']}, WAIT), WAIT)
+        window.close()
+        Path(self.data, 'open').touch()
+        fake.wait_for(lambda calls: fake.named('gtk', 'AddNotification'), WAIT)
+        self.ends(found['pid'], WAIT)
+        (app_id, named, given), = fake.named('gtk', 'AddNotification')
+        self.assertEqual((app_id, named, given['title'], given['default-action'], given['default-action-target']),
+                         (notify_service.APP_ID, f"finished-{task['id']}", 'A Run Finished in the Background',
+                          'app.open-session', task['contextId']))
+        self.assertEqual(fake.named('portal', 'AddNotification'), [])
+
     def test_the_switch_keeps_a_run_that_finished_alone_untold(self):
         fake = self.notified(portal=True)
         window = self.attach(extra=('--bus', self.bus.address), kind='window')

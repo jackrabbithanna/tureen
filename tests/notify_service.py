@@ -5,8 +5,9 @@ folders, so nothing real starts on it), and ends it by its own process id. Given
 activates what that folder's service files name, and only that, each started in the environment given, whose bus
 address is always the private bus's. `FakeServices` serves, on a connection of
 its own to that bus and on a thread of its own, any of: the notification portal (`org.freedesktop.portal.Desktop`,
-`org.freedesktop.portal.Notification`), the classic service (`org.freedesktop.Notifications`), and the application
-(`org.freedesktop.Application` under the application's id), and records each call made to them.
+`org.freedesktop.portal.Notification`), the classic service (`org.freedesktop.Notifications`), GNOME Shell's own
+(`org.gtk.Notifications`), and the application (`org.freedesktop.Application` under the application's id), and
+records each call made to them.
 
 Nothing here reads `DBUS_SESSION_BUS_ADDRESS`: the address is the private bus's, and `PrivateBus` refuses to give the
 one the environment names.
@@ -53,6 +54,13 @@ CLASSIC_XML = """<node><interface name="org.freedesktop.Notifications">
   <signal name="ActionInvoked"><arg type="u"/><arg type="s"/></signal>
   <signal name="NotificationClosed"><arg type="u"/><arg type="u"/></signal>
 </interface></node>"""
+GTK_XML = """<node><interface name="org.gtk.Notifications">
+  <method name="AddNotification"><arg type="s" direction="in"/><arg type="s" direction="in"/>
+    <arg type="a{sv}" direction="in"/></method>
+  <method name="RemoveNotification"><arg type="s" direction="in"/><arg type="s" direction="in"/></method>
+</interface></node>"""
+# What GNOME Shell answers for an application it has no desktop file of.
+INVALID_APP = 'org.gtk.Notifications.InvalidApp'
 APPLICATION_XML = """<node><interface name="org.freedesktop.Application">
   <method name="Activate"><arg type="a{sv}" direction="in"/></method>
   <method name="Open"><arg type="as" direction="in"/><arg type="a{sv}" direction="in"/></method>
@@ -133,14 +141,18 @@ class PrivateBus:
 
 
 class FakeServices:
-    """What `portal`, `classic` and `application` ask for, served on the bus at `address` until `stop`. `calls` holds
-    each call as (service, method, arguments unpacked); `classic_capabilities` what the classic service says it can."""
+    """What `portal`, `classic`, `gtk` and `application` ask for, served on the bus at `address` until `stop`. `calls`
+    holds each call as (service, method, arguments unpacked); `classic_capabilities` what the classic service says it
+    can; `gtk_refuses`: the Shell's service answers `AddNotification` with `INVALID_APP`, as for an application it does
+    not know (the call is recorded still)."""
 
-    def __init__(self, address: str, portal=False, classic=False, application=False, app_id=APP_ID):
+    def __init__(self, address: str, portal=False, classic=False, application=False, app_id=APP_ID, gtk=False,
+                 gtk_refuses=False):
         self.address, self.app_id = address, app_id
-        self.wanted = {'portal': portal, 'classic': classic, 'application': application}
+        self.wanted = {'portal': portal, 'classic': classic, 'gtk': gtk, 'application': application}
         self.calls: list = []
         self.classic_capabilities = ['actions', 'body']
+        self.gtk_refuses = gtk_refuses
         self._cond = threading.Condition()
         self._numbers = 0
         self._loop = None
@@ -177,6 +189,7 @@ class FakeServices:
         self.connection = Gio.DBusConnection.new_for_address_sync(self.address, flags, None, None)
         served = [('portal', 'org.freedesktop.portal.Desktop', '/org/freedesktop/portal/desktop', PORTAL_XML),
                   ('classic', 'org.freedesktop.Notifications', '/org/freedesktop/Notifications', CLASSIC_XML),
+                  ('gtk', 'org.gtk.Notifications', '/org/gtk/Notifications', GTK_XML),
                   ('application', self.app_id, '/' + self.app_id.replace('.', '/'), APPLICATION_XML)]
         for service, name, path, xml in served:
             if not self.wanted[service]:
@@ -208,6 +221,9 @@ class FakeServices:
             with self._cond:
                 self.calls.append((service, name, arguments))
                 self._cond.notify_all()
+            if service == 'gtk' and name == 'AddNotification' and self.gtk_refuses:
+                invocation.return_dbus_error(INVALID_APP, f'The app by ID "{arguments[0]}" could not be found')
+                return
             invocation.return_value(reply)
         return method
 
