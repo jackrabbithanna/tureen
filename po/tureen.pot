@@ -7727,16 +7727,24 @@ msgstr ""
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr ""
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr ""
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr ""
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
+msgstr ""
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr ""
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
 msgstr ""
 
 #: src/preferences.py src/widgets/session_guards.py
@@ -8580,7 +8588,7 @@ msgstr ""
 msgid "Tool Run"
 msgstr ""
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr ""
 

@@ -7742,17 +7742,25 @@ msgstr "プロファイルの許可モデル一覧は消去できません。空
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "各ロールが使うモデル。独自に選ばないすべてのセッションで使われます。"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "チャット"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "判定"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "画像"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "比較"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "モデル間会話"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8593,7 +8601,7 @@ msgstr "アクティビティ"
 msgid "Tool Run"
 msgstr "ツールの実行"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "エージェントの実行"
 

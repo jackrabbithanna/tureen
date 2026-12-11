@@ -1,7 +1,9 @@
 """A private D-Bus session bus and fake notification services on it, for the notifications' tests (WP-109).
 
 `PrivateBus` starts a `dbus-daemon` of the test's own, with a configuration that activates nothing (no service
-folders, so nothing real starts on it), and ends it by its own process id. `FakeServices` serves, on a connection of
+folders, so nothing real starts on it), and ends it by its own process id. Given a folder of the test's own, it
+activates what that folder's service files name, and only that, each started in the environment given, whose bus
+address is always the private bus's. `FakeServices` serves, on a connection of
 its own to that bus and on a thread of its own, any of: the notification portal (`org.freedesktop.portal.Desktop`,
 `org.freedesktop.portal.Notification`), the classic service (`org.freedesktop.Notifications`), and the application
 (`org.freedesktop.Application` under the application's id), and records each call made to them.
@@ -24,15 +26,16 @@ CONFIG = """<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configurat
  "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
 <busconfig>
   <type>session</type>
-  <listen>unix:dir={folder}</listen>
+  <listen>{listen}</listen>
   <auth>EXTERNAL</auth>
   <policy context="default">
     <allow send_destination="*" eavesdrop="true"/>
     <allow eavesdrop="true"/>
     <allow own="*"/>
-  </policy>
+  </policy>{services}
 </busconfig>
 """
+SERVICES = '\n  <servicedir>{folder}</servicedir>'
 PORTAL_XML = """<node><interface name="org.freedesktop.portal.Notification">
   <method name="AddNotification"><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/></method>
   <method name="RemoveNotification"><arg type="s" direction="in"/></method>
@@ -62,21 +65,47 @@ def available() -> bool:
     return shutil.which('dbus-daemon') is not None
 
 
-class PrivateBus:
-    """A session bus of the test's own; `address` once started. `stop` ends exactly the process it started."""
+def refused(services, environment):
+    """ValueError unless what a bus would start runs with a home and a data folder given as absolute paths (else the
+    reader would find the user's real database), from a service folder under the temporary folder."""
+    if environment is None:
+        raise ValueError('A bus that starts services needs their environment')
+    for key in ('HOME', 'XDG_DATA_HOME'):
+        if not os.path.isabs(environment.get(key) or ''):
+            raise ValueError(f'The services\' {key} is not an absolute path')
+    temporary = os.path.realpath(tempfile.gettempdir())
+    if os.path.commonpath([os.path.realpath(services), temporary]) != temporary:
+        raise ValueError('The service folder is not under the temporary folder')
 
-    def __init__(self):
+
+class PrivateBus:
+    """A session bus of the test's own; `address` once started. `stop` ends exactly the process it started.
+
+    With `services`, a folder of the test's own, the bus activates the names its `.service` files give (and nothing
+    else), starting each in `environment` with `DBUS_SESSION_BUS_ADDRESS` set to this bus: it listens then on a socket
+    whose path is known before it starts. `environment` must set `HOME` and `XDG_DATA_HOME` to folders of the
+    test's own, and `services` lie under the temporary folder (`refused`). Without, it activates nothing."""
+
+    def __init__(self, services=None, environment=None):
+        if services is not None:
+            refused(services, environment)
         self.folder = tempfile.mkdtemp(prefix='tureen-bus-')
+        self.services, self.environment = services, environment
         self.process = None
         self.address = ''
 
     def start(self) -> 'PrivateBus':
         config = os.path.join(self.folder, 'bus.conf')
+        listen, environment, services = f'unix:dir={self.folder}', None, ''
+        if self.services is not None:
+            listen = 'unix:path=' + os.path.join(self.folder, 'bus')
+            environment = {**(self.environment or {}), 'DBUS_SESSION_BUS_ADDRESS': listen}
+            services = SERVICES.format(folder=self.services)
         with open(config, 'w', encoding='utf-8') as file:
-            file.write(CONFIG.format(folder=self.folder))
+            file.write(CONFIG.format(listen=listen, services=services))
         self.process = subprocess.Popen(['dbus-daemon', '--config-file', config, '--nofork', '--print-address=1'],
                                         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                        text=True)
+                                        text=True, env=environment)
         found: list = []
         reader = threading.Thread(target=lambda: found.append(self.process.stdout.readline().strip()), daemon=True)
         reader.start()

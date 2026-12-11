@@ -7936,17 +7936,25 @@ msgstr "Список дозволених моделей профілю не м�
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "Модель, яку використовує кожна роль, у кожному сеансі, що не вибирає власну."
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "Чат"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "Рішення"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "Зображення"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "Порівняння"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "Розмова між моделями"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8791,7 +8799,7 @@ msgstr "Активність"
 msgid "Tool Run"
 msgstr "Запуск інструмента"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "Запуск агента"
 

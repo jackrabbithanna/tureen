@@ -7941,17 +7941,25 @@ msgstr "A lista de modelos permitidos de um perfil não pode ser apagada; uma li
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "O modelo que cada função usa, em cada sessão que não escolhe o seu."
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "Chat"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "Decisão"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "Imagem"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "Comparação"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "Conversa entre modelos"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8794,7 +8802,7 @@ msgstr "Atividade"
 msgid "Tool Run"
 msgstr "Execução de ferramenta"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "Execução de agente"
 

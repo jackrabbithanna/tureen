@@ -7743,17 +7743,25 @@ msgstr "프로필의 허용 모델 목록은 지울 수 없습니다. 빈 목록
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "각 역할이 사용하는 모델로, 자체 모델을 고르지 않는 모든 세션에 적용됩니다."
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "채팅"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "결정"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "이미지"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "비교"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "모델 간 대화"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8594,7 +8602,7 @@ msgstr "활동"
 msgid "Tool Run"
 msgstr "도구 실행"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "에이전트 실행"
 

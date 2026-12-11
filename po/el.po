@@ -7975,17 +7975,25 @@ msgstr "Η λίστα επιτρεπόμενων μοντέλων ενός πρ�
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "Το μοντέλο που χρησιμοποιεί κάθε ρόλος, σε κάθε συνεδρία που δεν επιλέγει δικό της."
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "Συνομιλία"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "Απόφαση"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "Εικόνα"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "Σύγκριση"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "Συνομιλία μεταξύ μοντέλων"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8828,7 +8836,7 @@ msgstr "Δραστηριότητα"
 msgid "Tool Run"
 msgstr "Εκτέλεση εργαλείου"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "Εκτέλεση πράκτορα"
 

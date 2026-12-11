@@ -106,7 +106,10 @@ class BranchTests(unittest.TestCase):
                  # The hidden helper of the shells' completion is the command line's.
                  ('complete', 'hosts'): names.COMMAND,
                  # An MCP client's bridge has a branch of its own (`cli.bridge`).
-                 ('mcp',): names.BRIDGE}
+                 ('mcp',): names.BRIDGE,
+                 # So has the desktop search's provider, which the bus starts (`search_provider`); its hidden option.
+                 ('search-provider',): names.PROVIDER, ('search-provider', '--idle', '1'): names.PROVIDER,
+                 ('search-providers',): names.COMMAND, ('SEARCH-PROVIDER',): names.COMMAND}
         for arguments, branch in cases.items():
             with self.subTest(arguments=arguments):
                 self.assertEqual(names.branch(list(arguments)), branch)
@@ -116,6 +119,7 @@ class BranchTests(unittest.TestCase):
         main = text[text.index("if __name__ == '__main__':"):]
         self.assertLess(main.index('names.branch('), main.index('import gi'))
         self.assertLess(main.index('command.main('), main.index('import gi'))
+        self.assertLess(main.index('search_provider.main('), main.index('import gi'))
         self.assertIn("launcher=os.path.join('@bindir@', 'tureen')", main[main.index('command.main('):])
         # Given to the command, which starts its daemon with it, as the window's branch does.
         with patch.object(attaching, 'LAUNCHER', None):
@@ -130,6 +134,12 @@ class BranchTests(unittest.TestCase):
         made = cli.parser(VERSION)
         commands = next(action for action in made._actions if isinstance(action, argparse._SubParsersAction))
         self.assertEqual(tuple(commands.choices), names.COMMANDS)
+
+    def test_the_search_provider_is_no_listed_command(self):
+        self.assertNotIn(names.SEARCH_PROVIDER, names.COMMANDS)
+        status, out, err = run(['--help'])
+        self.assertEqual(status, statuses.OK)
+        self.assertNotIn(names.SEARCH_PROVIDER, out + err)
 
 
 class ParserTests(unittest.TestCase):

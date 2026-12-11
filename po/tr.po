@@ -7899,17 +7899,25 @@ msgstr "Bir profilin izin verilen modeller listesi temizlenemez; boş bir liste 
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "Her rolün kullandığı model; kendi modelini seçmeyen her oturumda geçerlidir."
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "Sohbet"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "Karar"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "Görüntü"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "Karşılaştırma"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "Modeller Arasında Konuşma"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8752,7 +8760,7 @@ msgstr "Etkinlik"
 msgid "Tool Run"
 msgstr "Araç Çalıştırması"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "Ajan Çalıştırması"
 

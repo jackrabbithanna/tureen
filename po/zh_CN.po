@@ -7728,17 +7728,25 @@ msgstr "配置文件的允许模型列表不能清除；空列表表示什么都
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "每个角色使用的模型，适用于所有未自行选择的会话。"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "聊天"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "决策"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "图像"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "比较"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "模型间对话"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8579,7 +8587,7 @@ msgstr "活动"
 msgid "Tool Run"
 msgstr "工具运行"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "智能体运行"
 

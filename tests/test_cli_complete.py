@@ -221,6 +221,12 @@ class KeptInStepTests(unittest.TestCase):
         self.assertIn('-o', self.tree['image']['options'])
         self.assertNotIn(names.COMPLETE, self.tree['']['actions'])
 
+    def test_the_search_provider_is_in_no_script_and_not_in_the_manual_page(self):
+        self.assertNotIn(names.SEARCH_PROVIDER, self.tree['']['actions'])
+        for path in (BASH, ZSH, FISH, MAN):
+            with self.subTest(path=path.name):
+                self.assertNotIn('search-provider', path.read_text().replace('\\-', '-'))
+
     def test_bash_has_each_command_and_option(self):
         options, actions = bash_table('_tureen_options'), bash_table('_tureen_actions')
         self.assertEqual(set(options), set(self.tree))

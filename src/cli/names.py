@@ -9,21 +9,23 @@ COMMANDS = ('chat', 'collections', 'decide', 'history', 'hosts', 'image', 'model
 COMPLETE = 'complete'
 # The bridge an MCP client starts (`cli.bridge`): a branch of its own, before the parser, which has no module for it.
 MCP = 'mcp'
+# The desktop search's provider, which the bus starts (`search_provider`): a branch of its own, in no help.
+SEARCH_PROVIDER = 'search-provider'
 # The command line's own options with no command, which the window (GApplication) no longer takes: `--help` is the
 # command line's, and GApplication's help stays at `--help-all` and `--help-gapplication`.
 OPTIONS = ('-h', '--help', '--version')
 
-DAEMON, COMMAND, WINDOW, BRIDGE = 'daemon', 'command', 'window', 'bridge'
+DAEMON, COMMAND, WINDOW, BRIDGE, PROVIDER = 'daemon', 'command', 'window', 'bridge', 'provider'
 # What a link the window opens begins with (`session_links`): the desktop hands one to `tureen %u`.
 LINK = 'tureen:'
 
 
 def branch(arguments) -> str:
     """Where the launcher sends `arguments` (those after the program's name): `DAEMON` for `tureen daemon`; `BRIDGE`
-    for `tureen mcp`; `WINDOW` with none, when the first is an option of GApplication's (any but `OPTIONS`), or a link
-    (`LINK`, in either case), which the window opens or refuses in words; else `COMMAND`. That is a known command,
-    `COMPLETE`, an option in `OPTIONS`, and every other first word, which the window never took: it opens no file.
-    The command line says what is wrong with such a word."""
+    for `tureen mcp`; `PROVIDER` for `tureen search-provider`; `WINDOW` with none, when the first is an option of
+    GApplication's (any but `OPTIONS`), or a link (`LINK`, in either case), which the window opens or refuses in
+    words; else `COMMAND`. That is a known command, `COMPLETE`, an option in `OPTIONS`, and every other first word,
+    which the window never took: it opens no file. The command line says what is wrong with such a word."""
     if not arguments:
         return WINDOW
     first = arguments[0]
@@ -31,6 +33,8 @@ def branch(arguments) -> str:
         return DAEMON
     if first == MCP:
         return BRIDGE
+    if first == SEARCH_PROVIDER:
+        return PROVIDER
     if first[:len(LINK)].lower() == LINK:
         return WINDOW
     if first in COMMANDS or first == COMPLETE or first in OPTIONS:

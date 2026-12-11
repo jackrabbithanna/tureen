@@ -7880,17 +7880,25 @@ msgstr "किसी प्रोफ़ाइल की अनुमत मॉ�
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "हर भूमिका जो मॉडल उपयोग करती है, हर उस सत्र में जो अपना मॉडल नहीं चुनता।"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "चैट"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "निर्णय"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "छवि"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "तुलना"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "मॉडलों के बीच बातचीत"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8733,7 +8741,7 @@ msgstr "गतिविधि"
 msgid "Tool Run"
 msgstr "टूल रन"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "एजेंट रन"
 

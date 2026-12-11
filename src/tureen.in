@@ -55,6 +55,11 @@ if __name__ == '__main__':
         from tureen.cli import bridge
         sys.exit(bridge.main(sys.argv[2:], VERSION, launcher=os.path.join('@bindir@', 'tureen')))
 
+    if branch == names.PROVIDER:
+        # The desktop search's provider, which the bus starts by name: Gio and the read-only reader, no toolkit.
+        from tureen import search_provider
+        sys.exit(search_provider.main(sys.argv[2:], VERSION))
+
     if branch == names.COMMAND:
         # A client of the daemon with no toolkit and no display: `tureen tools list`, `tureen --help`. The daemon
         # it starts is this launcher, where the build installed it (`attach.LAUNCHER`, set as the command attaches:

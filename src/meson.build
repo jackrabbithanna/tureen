@@ -78,6 +78,7 @@ tureen_sources = [
   'services.py',
   'history.py',
   'search_reader.py',
+  'search_provider.py',
   'run_words.py',
   'drafts.py',
   'context.py',

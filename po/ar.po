@@ -7870,17 +7870,25 @@ msgstr "لا يمكن مسح قائمة النماذج المسموح بها ل�
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "النموذج الذي يستخدمه كل دور، في كل جلسة لا تختار نموذجها الخاص."
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "محادثة"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "قرار"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "صورة"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "مقارنة"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "محادثة بين نموذجين"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8731,7 +8739,7 @@ msgstr "النشاط"
 msgid "Tool Run"
 msgstr "تشغيل أداة"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "تشغيل وكيل"
 
