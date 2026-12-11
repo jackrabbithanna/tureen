@@ -1115,6 +1115,38 @@ msgid "“{0}” is larger than {1}."
 msgstr "Το «{0}» είναι μεγαλύτερο από {1}."
 
 #: src/window.py
+msgid "Open “{0}”?"
+msgstr "Άνοιγμα του «{0}»;"
+
+#: src/window.py
+msgid "Open Documents?"
+msgstr "Άνοιγμα εγγράφων;"
+
+#: src/window.py
+msgid "{0} documents: {1}"
+msgstr "{0} έγγραφα: {1}"
+
+#: src/window.py
+msgid "Attach puts the text into a new chat without sending it. Import adds to a collection."
+msgstr "Η επισύναψη βάζει το κείμενο σε νέα συνομιλία χωρίς να το στείλει. Η εισαγωγή το προσθέτει σε συλλογή."
+
+#: src/window.py
+msgid "A PDF can only be imported into a collection."
+msgstr "Ένα PDF μπορεί μόνο να εισαχθεί σε συλλογή."
+
+#: src/window.py
+msgid "Attach to a New Chat"
+msgstr "Επισύναψη σε νέα συνομιλία"
+
+#: src/window.py
+msgid "Import into a Collection…"
+msgstr "Εισαγωγή σε συλλογή…"
+
+#: src/window.py
+msgid "“{0}” is a PDF, which can only be imported; it was not attached."
+msgstr "Το «{0}» είναι PDF, που μπορεί μόνο να εισαχθεί· δεν επισυνάφθηκε."
+
+#: src/window.py
 msgid "This session does not exist"
 msgstr "Αυτή η συνεδρία δεν υπάρχει"
 
@@ -9747,7 +9779,7 @@ msgstr "Αρχείο"
 msgid "Form"
 msgstr "Μορφή"
 
-#: src/widgets/recipe_dialogs.py
+#: src/widgets/recipe_dialogs.py src/widgets/knowledge_import.py
 msgid "Import"
 msgstr "Εισαγωγή"
 

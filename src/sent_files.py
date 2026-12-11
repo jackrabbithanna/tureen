@@ -1,5 +1,6 @@
 """A file sent to Tureen with a request, as the command and the window both send one: how large it may be, how large
-it may be to ride in the message itself, its media type, and its size in words. Headless."""
+it may be to ride in the message itself, its media type, its size in words, and a text file as a prompt holds it.
+Headless."""
 import mimetypes
 from gettext import gettext as _
 
@@ -30,4 +31,10 @@ def media_of(path: str, data: bytes) -> str:
     return guessed or 'application/octet-stream'
 
 
-__all__ = ['IMAGE_BYTES', 'MAGIC', 'MOST_BYTES', 'RAW_BYTES', 'media_of', 'size_words']
+def named_text(name: str, text: str) -> str:
+    """A text file as a prompt holds it, as `tureen chat --file` and the window's Open with put one there: a line
+    naming it, then its text."""
+    return f'{name}:\n{text}'
+
+
+__all__ = ['IMAGE_BYTES', 'MAGIC', 'MOST_BYTES', 'RAW_BYTES', 'media_of', 'named_text', 'size_words']

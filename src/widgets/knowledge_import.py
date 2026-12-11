@@ -83,7 +83,10 @@ class TextImportDialog(TextEditor):
 
 
 class FileImportDialog(WorkDialog):
-    def __init__(self, context, collection_id=None):
+    """Files read here, extracted and reviewed one at a time, and added to the collection chosen. With `files`
+    (`Gio.File`s, as Open with hands them over) they are in it already, named, and Import starts them once a
+    collection is chosen; with none, Choose Files… picks them."""
+    def __init__(self, context, collection_id=None, files=None):
         super().__init__(_('Add Files'), width=760, height=720)
         self.context = context
         self.engine, self.directory = context.engine, context.directory
@@ -93,10 +96,14 @@ class FileImportDialog(WorkDialog):
         self.destination = CollectionDestination(context, self, collection_id)
         self.box.append(self.destination)
         self.box.append(label(_('Import PDF or UTF-8 text files, including Markdown and source code, or images (PNG, JPEG, GIF, WebP) for a collection whose embedding model accepts images. Maximum size: 50 MiB per file. Review one file at a time before adding.')))
-        self.choose = button(_('Choose Files…'), self.choose_files)
+        self.given = list(files or ())
+        self.choose = button(_('Import'), lambda *args: self.start_files(self.given)) if self.given else \
+            button(_('Choose Files…'), self.choose_files)
         self.choose.add_css_class('suggested-action')
         self.header.pack_end(self.choose)
         self.rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        for file in self.given:
+            self.rows.append(label(file.get_basename()))
         self.box.append(Gtk.ScrolledWindow(child=self.rows, max_content_height=120,
                         propagate_natural_height=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
         self.preview = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, visible=False)
@@ -165,6 +172,8 @@ class FileImportDialog(WorkDialog):
         self.destination.create.set_visible(False)
         self.choose.set_visible(False)
         self.error.set_visible(False)
+        while self.rows.get_first_child() is not None:  # the files given, named before they were started
+            self.rows.remove(self.rows.get_first_child())
         for file in files:
             status = label()
             self.rows.append(status)

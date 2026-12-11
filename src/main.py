@@ -108,7 +108,7 @@ class TureenApplication(Adw.Application):
 
     def do_open(self, files, n_files, hint) -> None:
         """What the desktop or the launcher hands over: each link (`tureen://session/ID`) opened in turn, and the
-        other files together, once, in the window (`TureenWindow.open_files`), which attaches and never sends."""
+        other files together, once, in the window (`TureenWindow.open_files`), which attaches or asks and never sends."""
         others = []
         for file in files:
             if GLib.Uri.peek_scheme(file.get_uri()) == session_links.SCHEME:

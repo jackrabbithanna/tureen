@@ -109,8 +109,10 @@ class DesktopFileTests(unittest.TestCase):
 
     def test_the_entry_declares_the_scheme_and_takes_a_link(self):
         main = self.entry['Desktop Entry']
-        # And the four images Open With offers it for (test_open_files.py), none of them as their default.
-        self.assertEqual(main['MimeType'], 'x-scheme-handler/tureen;image/png;image/jpeg;image/webp;image/gif;')
+        # And the four images and the three documents Open With offers it for (test_open_files.py), none of them as
+        # their default.
+        self.assertEqual(main['MimeType'], 'x-scheme-handler/tureen;image/png;image/jpeg;image/webp;image/gif;'
+                         'application/pdf;text/plain;text/markdown;')
         # Several files reach one start.
         self.assertEqual(main['Exec'], 'tureen %U')
         self.assertNotIn('InitialPreference', main)

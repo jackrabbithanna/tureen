@@ -1028,6 +1028,38 @@ msgid "“{0}” is larger than {1}."
 msgstr "“{0}”이(가) {1}보다 큽니다."
 
 #: src/window.py
+msgid "Open “{0}”?"
+msgstr "“{0}”을(를) 열까요?"
+
+#: src/window.py
+msgid "Open Documents?"
+msgstr "문서를 열까요?"
+
+#: src/window.py
+msgid "{0} documents: {1}"
+msgstr "문서 {0}개: {1}"
+
+#: src/window.py
+msgid "Attach puts the text into a new chat without sending it. Import adds to a collection."
+msgstr "첨부는 텍스트를 보내지 않고 새 채팅에 넣습니다. 가져오기는 컬렉션에 추가합니다."
+
+#: src/window.py
+msgid "A PDF can only be imported into a collection."
+msgstr "PDF는 컬렉션으로 가져오기만 할 수 있습니다."
+
+#: src/window.py
+msgid "Attach to a New Chat"
+msgstr "새 채팅에 첨부"
+
+#: src/window.py
+msgid "Import into a Collection…"
+msgstr "컬렉션으로 가져오기…"
+
+#: src/window.py
+msgid "“{0}” is a PDF, which can only be imported; it was not attached."
+msgstr "“{0}”은(는) PDF이므로 가져오기만 할 수 있어 첨부되지 않았습니다."
+
+#: src/window.py
 msgid "This session does not exist"
 msgstr "이 세션은 존재하지 않습니다"
 
@@ -9511,7 +9543,7 @@ msgstr "파일"
 msgid "Form"
 msgstr "형식"
 
-#: src/widgets/recipe_dialogs.py
+#: src/widgets/recipe_dialogs.py src/widgets/knowledge_import.py
 msgid "Import"
 msgstr "가져오기"
 

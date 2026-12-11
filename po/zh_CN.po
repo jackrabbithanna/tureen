@@ -1027,6 +1027,38 @@ msgid "“{0}” is larger than {1}."
 msgstr "“{0}”大于 {1}。"
 
 #: src/window.py
+msgid "Open “{0}”?"
+msgstr "要打开“{0}”吗？"
+
+#: src/window.py
+msgid "Open Documents?"
+msgstr "要打开文档吗？"
+
+#: src/window.py
+msgid "{0} documents: {1}"
+msgstr "{0} 个文档：{1}"
+
+#: src/window.py
+msgid "Attach puts the text into a new chat without sending it. Import adds to a collection."
+msgstr "“附加”会把文本放入新聊天而不发送。“导入”会把它添加到集合。"
+
+#: src/window.py
+msgid "A PDF can only be imported into a collection."
+msgstr "PDF 只能导入到集合中。"
+
+#: src/window.py
+msgid "Attach to a New Chat"
+msgstr "附加到新聊天"
+
+#: src/window.py
+msgid "Import into a Collection…"
+msgstr "导入到集合…"
+
+#: src/window.py
+msgid "“{0}” is a PDF, which can only be imported; it was not attached."
+msgstr "“{0}”是 PDF，只能导入；未附加。"
+
+#: src/window.py
 msgid "This session does not exist"
 msgstr "此会话不存在"
 
@@ -9496,7 +9528,7 @@ msgstr "文件"
 msgid "Form"
 msgstr "形式"
 
-#: src/widgets/recipe_dialogs.py
+#: src/widgets/recipe_dialogs.py src/widgets/knowledge_import.py
 msgid "Import"
 msgstr "导入"
 

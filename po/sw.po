@@ -1105,6 +1105,38 @@ msgid "“{0}” is larger than {1}."
 msgstr "“{0}” ni kubwa kuliko {1}."
 
 #: src/window.py
+msgid "Open “{0}”?"
+msgstr "Fungua “{0}”?"
+
+#: src/window.py
+msgid "Open Documents?"
+msgstr "Fungua hati?"
+
+#: src/window.py
+msgid "{0} documents: {1}"
+msgstr "Hati {0}: {1}"
+
+#: src/window.py
+msgid "Attach puts the text into a new chat without sending it. Import adds to a collection."
+msgstr "Ambatisha huweka maandishi kwenye mazungumzo mapya bila kuyatuma. Leta huyaongeza kwenye mkusanyiko."
+
+#: src/window.py
+msgid "A PDF can only be imported into a collection."
+msgstr "PDF inaweza tu kuletwa kwenye mkusanyiko."
+
+#: src/window.py
+msgid "Attach to a New Chat"
+msgstr "Ambatisha kwenye mazungumzo mapya"
+
+#: src/window.py
+msgid "Import into a Collection…"
+msgstr "Leta kwenye mkusanyiko…"
+
+#: src/window.py
+msgid "“{0}” is a PDF, which can only be imported; it was not attached."
+msgstr "“{0}” ni PDF, ambayo inaweza tu kuletwa; haikuambatishwa."
+
+#: src/window.py
 msgid "This session does not exist"
 msgstr "Kipindi hiki hakipo"
 
@@ -9710,7 +9742,7 @@ msgstr "Faili"
 msgid "Form"
 msgstr "Muundo"
 
-#: src/widgets/recipe_dialogs.py
+#: src/widgets/recipe_dialogs.py src/widgets/knowledge_import.py
 msgid "Import"
 msgstr "Leta"
 

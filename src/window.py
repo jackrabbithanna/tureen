@@ -867,8 +867,9 @@ class TureenWindow(Adw.ApplicationWindow):
     def open_files(self, files, chat=None):
         """Files the desktop handed over (`Gio.File`, GApplication's `Open`), read and decided off the main loop
         (`open_files`): the images attach to one new chat, or to `chat`, the chat a window that started for them
-        shows, as attaching them there by hand does. What is not opened is said in one toast, each file by its name;
-        with no image, no tab is opened. Nothing is sent."""
+        shows, as attaching them there by hand does; the documents are asked about, all in one question
+        (`_ask_documents`). What is not opened is said in one toast, each file by its name; with no image, no tab is
+        opened until the question is answered. Nothing is sent."""
         from . import open_files
 
         def read():
@@ -879,15 +880,72 @@ class TureenWindow(Adw.ApplicationWindow):
             if self._shutting_down:
                 return False
             images = [entry.data for entry in opened if entry.kind == open_files.IMAGE]
+            target = chat
             if images:
-                tab = chat if chat is not None and chat in self.tabs() and not chat.closing else self.new_chat_tab()
-                self.select_tab(tab)
-                tab.chat_input.attach_pasted(images)
+                target = self._chat_for(chat)
+                target.chat_input.attach_pasted(images)
             refused = open_files.refusals(opened)
             if refused:
                 self.say(refused)
+            documents = [entry for entry in opened if entry.kind in open_files.DOCUMENTS]
+            if documents:
+                self._ask_documents(documents, target)
             return False
         self.context.services.control.submit(read)
+
+    def _chat_for(self, chat):
+        """`chat` if it is still open, else a new chat; selected."""
+        tab = chat if chat is not None and chat in self.tabs() and not chat.closing else self.new_chat_tab()
+        self.select_tab(tab)
+        return tab
+
+    def _ask_documents(self, documents, chat=None):
+        """Ask what to do with documents opened (`open_files.Opened`), all in one question: attach the text ones to
+        `chat` or a new chat (`_attach_texts`), import them all into a collection by the library's own Add Files,
+        which is opened with them in it, or nothing (Cancel)."""
+        from . import open_files
+        names = ', '.join(entry.name for entry in documents[:3]) + (', …' if len(documents) > 3 else '')
+        texts = [entry for entry in documents if entry.kind == open_files.TEXT]
+        pdfs = [entry for entry in documents if entry.kind == open_files.PDF]
+        heading = _('Open “{0}”?').format(documents[0].name) if len(documents) == 1 else _('Open Documents?')
+        words = [] if len(documents) == 1 else [_('{0} documents: {1}').format(len(documents), names)]
+        if texts:
+            words.append(_('Attach puts the text into a new chat without sending it. Import adds to a collection.'))
+        if pdfs:
+            words.append(_('A PDF can only be imported into a collection.'))
+        dialog = Adw.AlertDialog(heading=heading, body='\n\n'.join(words))
+        dialog.add_response('cancel', _('Cancel'))
+        if texts:
+            dialog.add_response('attach', _('Attach to a New Chat'))
+        dialog.add_response('import', _('Import into a Collection…'))
+        dialog.set_default_response('cancel')
+        dialog.set_close_response('cancel')
+
+        def response(dialog, choice):
+            if self._shutting_down:
+                return
+            if choice == 'attach':
+                self._attach_texts(texts, chat)
+                if pdfs:
+                    self.say('\n'.join(_('“{0}” is a PDF, which can only be imported; it was not attached.').format(
+                        entry.name) for entry in pdfs))
+            elif choice == 'import':
+                from .widgets.knowledge_import import FileImportDialog
+                FileImportDialog(self.context, files=[entry.file for entry in documents]).present(self)
+        dialog.connect('response', response)
+        dialog.present(self)
+
+    def _attach_texts(self, texts, chat=None):
+        """Text files' text into a chat's composer as `tureen chat --file` puts it into a prompt
+        (`sent_files.named_text`), a blank line between, after what it holds; the draft is saved as typing saves it.
+        Nothing is sent."""
+        from .sent_files import named_text
+        tab = self._chat_for(chat)
+        entry = tab.chat_input.entry
+        held = entry.read_draft()
+        pieces = [held] if held.strip() else []
+        pieces += [named_text(opened.name, opened.data.decode('utf-8')) for opened in texts]
+        entry.restore_draft('\n\n'.join(pieces))
 
     def on_tab_switched(self, section=None):
         """Select, in a section's sidebar, the session its selected tab shows."""

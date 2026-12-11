@@ -1088,6 +1088,38 @@ msgid "“{0}” is larger than {1}."
 msgstr "“{0}”, {1} değerinden büyük."
 
 #: src/window.py
+msgid "Open “{0}”?"
+msgstr "“{0}” açılsın mı?"
+
+#: src/window.py
+msgid "Open Documents?"
+msgstr "Belgeler açılsın mı?"
+
+#: src/window.py
+msgid "{0} documents: {1}"
+msgstr "{0} belge: {1}"
+
+#: src/window.py
+msgid "Attach puts the text into a new chat without sending it. Import adds to a collection."
+msgstr "Ekle, metni göndermeden yeni bir sohbete koyar. İçe aktar, onu bir koleksiyona ekler."
+
+#: src/window.py
+msgid "A PDF can only be imported into a collection."
+msgstr "Bir PDF yalnızca bir koleksiyona içe aktarılabilir."
+
+#: src/window.py
+msgid "Attach to a New Chat"
+msgstr "Yeni sohbete ekle"
+
+#: src/window.py
+msgid "Import into a Collection…"
+msgstr "Bir koleksiyona içe aktar…"
+
+#: src/window.py
+msgid "“{0}” is a PDF, which can only be imported; it was not attached."
+msgstr "“{0}” bir PDF; yalnızca içe aktarılabilir, eklenmedi."
+
+#: src/window.py
 msgid "This session does not exist"
 msgstr "Bu oturum mevcut değil"
 
@@ -9671,7 +9703,7 @@ msgstr "Dosya"
 msgid "Form"
 msgstr "Biçim"
 
-#: src/widgets/recipe_dialogs.py
+#: src/widgets/recipe_dialogs.py src/widgets/knowledge_import.py
 msgid "Import"
 msgstr "İçe Aktar"
 

@@ -1124,6 +1124,38 @@ msgid "“{0}” is larger than {1}."
 msgstr "« {0} » dépasse {1}."
 
 #: src/window.py
+msgid "Open “{0}”?"
+msgstr "Ouvrir « {0} » ?"
+
+#: src/window.py
+msgid "Open Documents?"
+msgstr "Ouvrir des documents ?"
+
+#: src/window.py
+msgid "{0} documents: {1}"
+msgstr "{0} documents : {1}"
+
+#: src/window.py
+msgid "Attach puts the text into a new chat without sending it. Import adds to a collection."
+msgstr "Joindre place le texte dans une nouvelle discussion sans l’envoyer. Importer l’ajoute à une collection."
+
+#: src/window.py
+msgid "A PDF can only be imported into a collection."
+msgstr "Un PDF ne peut qu’être importé dans une collection."
+
+#: src/window.py
+msgid "Attach to a New Chat"
+msgstr "Joindre à une nouvelle discussion"
+
+#: src/window.py
+msgid "Import into a Collection…"
+msgstr "Importer dans une collection…"
+
+#: src/window.py
+msgid "“{0}” is a PDF, which can only be imported; it was not attached."
+msgstr "« {0} » est un PDF, qui ne peut qu’être importé ; il n’a pas été joint."
+
+#: src/window.py
 msgid "This session does not exist"
 msgstr "Cette session n’existe pas"
 
@@ -9755,7 +9787,7 @@ msgstr "Fichier"
 msgid "Form"
 msgstr "Forme"
 
-#: src/widgets/recipe_dialogs.py
+#: src/widgets/recipe_dialogs.py src/widgets/knowledge_import.py
 msgid "Import"
 msgstr "Importer"
 

@@ -1078,6 +1078,38 @@ msgid "“{0}” is larger than {1}."
 msgstr "“{0}”, {1} से बड़ी है।"
 
 #: src/window.py
+msgid "Open “{0}”?"
+msgstr "“{0}” खोलें?"
+
+#: src/window.py
+msgid "Open Documents?"
+msgstr "दस्तावेज़ खोलें?"
+
+#: src/window.py
+msgid "{0} documents: {1}"
+msgstr "{0} दस्तावेज़: {1}"
+
+#: src/window.py
+msgid "Attach puts the text into a new chat without sending it. Import adds to a collection."
+msgstr "जोड़ें टेक्स्ट को बिना भेजे नई चैट में रखता है। आयात उसे किसी संग्रह में जोड़ता है।"
+
+#: src/window.py
+msgid "A PDF can only be imported into a collection."
+msgstr "PDF को केवल किसी संग्रह में आयात किया जा सकता है।"
+
+#: src/window.py
+msgid "Attach to a New Chat"
+msgstr "नई चैट में जोड़ें"
+
+#: src/window.py
+msgid "Import into a Collection…"
+msgstr "किसी संग्रह में आयात करें…"
+
+#: src/window.py
+msgid "“{0}” is a PDF, which can only be imported; it was not attached."
+msgstr "“{0}” एक PDF है, जिसे केवल आयात किया जा सकता है; इसे जोड़ा नहीं गया।"
+
+#: src/window.py
 msgid "This session does not exist"
 msgstr "यह सत्र मौजूद नहीं है"
 
@@ -9652,7 +9684,7 @@ msgstr "फ़ाइल"
 msgid "Form"
 msgstr "रूप"
 
-#: src/widgets/recipe_dialogs.py
+#: src/widgets/recipe_dialogs.py src/widgets/knowledge_import.py
 msgid "Import"
 msgstr "आयात करें"
 
