@@ -306,21 +306,22 @@ class PolicyTests(BlockCase):
 
     def test_a_secret_file_is_asked_about_every_time_and_no_line_is_shown(self):
         self.form(blocks.BLOCK)
-        self.write('.env', 'TOKEN=abc\n')
-        task = self.new_agent([piece(block('.env', 'TOKEN=abc\n', 'TOKEN=xyz\n')), done()],
+        # A value no identifier or temporary folder's name can hold: `abc` was once found in a task's.
+        self.write('.env', 'TOKEN=KEPT-OUT\n')
+        task = self.new_agent([piece(block('.env', 'TOKEN=KEPT-OUT\n', 'TOKEN=PUT-IN\n')), done()],
                               [piece('Done.'), done()])
         self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
         facts = self.ours(self.asked(task['id']))
         self.assertEqual((facts['tool'], facts.get('askEvery'), facts['change']['hidden'], facts['change']['diff']),
                          ('edit', True, 'secret', ''))
-        self.assertNotIn('abc', json.dumps(self.asked(task['id'])))
+        self.assertNotIn('KEPT-OUT', json.dumps(self.asked(task['id'])))
         task = self.respond(task['id'], 'allow_once')
         self.assertEqual(task['status']['state'], rec.COMPLETED)
-        self.assertEqual(self.text('.env'), b'TOKEN=xyz\n')
+        self.assertEqual(self.text('.env'), b'TOKEN=PUT-IN\n')
         result, = self.outcome(task['id'])
         self.assertEqual(result[:2], ('edit', 'ok'))
-        self.assertNotIn('abc', result[3])
-        self.assertNotIn('xyz', result[3])
+        self.assertNotIn('KEPT-OUT', result[3])
+        self.assertNotIn('PUT-IN', result[3])
 
     def test_revert_puts_back_a_change_a_block_made(self):
         self.form(blocks.BLOCK)

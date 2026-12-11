@@ -350,9 +350,19 @@ class RejoinTests(RejoinCase):
         tab.draft.changed()
         pump_until(lambda: tab.run_button.get_mapped() and tab.run_button.get_sensitive(), timeout=WAIT)
         tab.run_button.emit('clicked')
-        pump_until(lambda: tab._newest() is not None and tab._status(tab._newest()) == 'running'
-                   and 'Partial' in shown(tab), timeout=WAIT)
+        self.until(lambda: tab._newest() is not None and tab._status(tab._newest()) == 'running'
+                   and 'Partial' in shown(tab), lambda: self.agent_state(tab))
         return tab
+
+    def agent_state(self, tab):
+        """What an agent's tab and its daemon say of a run, for a failure's words."""
+        reader = tab._newest()
+        try:
+            logged = Path(self.data, 'daemon.log').read_text(errors='replace')[-3000:]
+        except OSError as error:
+            logged = str(error)
+        return {'status': reader and tab._status(reader), 'error': tab.error, 'sending': tab.sending is not None,
+                'folder': tab._folder, 'shown': shown(tab)[-1500:], 'log': logged}
 
     def start_conductor(self, window):
         return self.run_agent(self.opened(window.new_conductor_tab()), 'Do it.')
