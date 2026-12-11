@@ -23,6 +23,8 @@ DESKTOP_ACTIONS = {'new-chat': 'new_chat_tab', 'new-decision': 'new_decision', '
                    'new-conductor': 'new_conductor', 'new-agent': 'new_agent'}
 # The actions that ask for a new chat, which a window that starts for them already shows.
 NEW_CHAT = ('new_chat_tab', 'new-chat')
+# Files handed to `open` (no action: nothing on the bus but `Open` reaches it), which attach to a new chat.
+OPEN_FILES = 'open-files'
 
 class TureenApplication(Adw.Application):
     """The main application singleton class."""
@@ -105,9 +107,16 @@ class TureenApplication(Adw.Application):
         self.add_action(action)
 
     def do_open(self, files, n_files, hint) -> None:
-        """The links the desktop or the launcher hands over (`tureen://session/ID`), each opened in turn."""
+        """What the desktop or the launcher hands over: each link (`tureen://session/ID`) opened in turn, and the
+        other files together, once, in the window (`TureenWindow.open_files`), which attaches and never sends."""
+        others = []
         for file in files:
-            self.open_link(file.get_uri())
+            if GLib.Uri.peek_scheme(file.get_uri()) == session_links.SCHEME:
+                self.open_link(file.get_uri())
+            else:
+                others.append(file)
+        if others:
+            self._in_window(OPEN_FILES, others, lambda window, opened: window.open_files(opened))
 
     def open_link(self, text: str) -> None:
         """Show the session a link names, through `open-session` as a notification's Open does; a link that names
@@ -139,10 +148,13 @@ class TureenApplication(Adw.Application):
         win.present()
         pending = list(self._pending)
         self._pending.clear()
-        # A new window starts with an empty chat, which is the one the first waiting request for a chat asked for.
-        chat = next((entry for entry in pending if entry[0] in NEW_CHAT), None)
+        # A new window starts with an empty chat, which is the one the first waiting request for a chat asked for,
+        # or the one the first files opened attach to.
+        chat = next((entry for entry in pending if entry[0] in NEW_CHAT or entry[0] == OPEN_FILES), None)
         if chat is not None:
             pending.remove(chat)
+            if chat[0] == OPEN_FILES:
+                win.open_files(chat[1], chat=next(iter(win.tabs()), None))
         for name, param, forward in pending:
             self._in_window(name, param, forward)
         # An earlier daemon taken over as this window opened: the runs it had in progress were interrupted (PM7),

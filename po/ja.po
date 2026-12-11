@@ -1011,6 +1011,22 @@ msgstr "更新により中断された実行: {0}"
 msgid "This link does not name a session"
 msgstr "このリンクはセッションを指していません"
 
+#: src/open_files.py
+msgid "“{0}” is a folder."
+msgstr "「{0}」はフォルダーです。"
+
+#: src/open_files.py
+msgid "“{0}” could not be read."
+msgstr "「{0}」を読み取れませんでした。"
+
+#: src/open_files.py
+msgid "“{0}” is not a file Tureen opens."
+msgstr "「{0}」は Tureen で開けるファイルではありません。"
+
+#: src/open_files.py
+msgid "“{0}” is larger than {1}."
+msgstr "「{0}」は {1} を超えています。"
+
 #: src/window.py
 msgid "This session does not exist"
 msgstr "このセッションは存在しません"

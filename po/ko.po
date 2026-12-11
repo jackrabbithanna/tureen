@@ -1011,6 +1011,22 @@ msgstr "업데이트로 중단된 실행: {0}"
 msgid "This link does not name a session"
 msgstr "이 링크는 세션을 가리키지 않습니다"
 
+#: src/open_files.py
+msgid "“{0}” is a folder."
+msgstr "“{0}”은(는) 폴더입니다."
+
+#: src/open_files.py
+msgid "“{0}” could not be read."
+msgstr "“{0}”을(를) 읽을 수 없습니다."
+
+#: src/open_files.py
+msgid "“{0}” is not a file Tureen opens."
+msgstr "“{0}”은(는) Tureen이 여는 파일이 아닙니다."
+
+#: src/open_files.py
+msgid "“{0}” is larger than {1}."
+msgstr "“{0}”이(가) {1}보다 큽니다."
+
 #: src/window.py
 msgid "This session does not exist"
 msgstr "이 세션은 존재하지 않습니다"

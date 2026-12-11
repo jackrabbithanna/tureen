@@ -1104,6 +1104,22 @@ msgstr "Durch das Update unterbrochene Läufe: {0}"
 msgid "This link does not name a session"
 msgstr "Dieser Link verweist auf keine Sitzung"
 
+#: src/open_files.py
+msgid "“{0}” is a folder."
+msgstr "„{0}“ ist ein Ordner."
+
+#: src/open_files.py
+msgid "“{0}” could not be read."
+msgstr "„{0}“ konnte nicht gelesen werden."
+
+#: src/open_files.py
+msgid "“{0}” is not a file Tureen opens."
+msgstr "„{0}“ ist keine Datei, die Tureen öffnet."
+
+#: src/open_files.py
+msgid "“{0}” is larger than {1}."
+msgstr "„{0}“ ist größer als {1}."
+
 #: src/window.py
 msgid "This session does not exist"
 msgstr "Diese Sitzung existiert nicht"

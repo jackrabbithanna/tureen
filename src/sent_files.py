@@ -5,6 +5,8 @@ from gettext import gettext as _
 
 # The most a file sent to the daemon may hold: the daemon's limit on an upload (`engine.own.MOST_UPLOAD_BYTES`).
 MOST_BYTES = 64 * 1024 * 1024
+# The largest image the window attaches to a chat, by hand or opened from the desktop (`open_files`).
+IMAGE_BYTES = 50 * 1024 * 1024
 # Up to this, a file rides in the request as a `raw` part; above it, it is uploaded first (the protocol's "large").
 RAW_BYTES = 256 * 1024
 # A file's media type by its first bytes.
@@ -28,4 +30,4 @@ def media_of(path: str, data: bytes) -> str:
     return guessed or 'application/octet-stream'
 
 
-__all__ = ['MAGIC', 'MOST_BYTES', 'RAW_BYTES', 'media_of', 'size_words']
+__all__ = ['IMAGE_BYTES', 'MAGIC', 'MOST_BYTES', 'RAW_BYTES', 'media_of', 'size_words']

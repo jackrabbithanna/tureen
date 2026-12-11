@@ -864,6 +864,31 @@ class TureenWindow(Adw.ApplicationWindow):
         """A toast of plain words."""
         self.toast_overlay.add_toast(Adw.Toast(title=words, use_markup=False))
 
+    def open_files(self, files, chat=None):
+        """Files the desktop handed over (`Gio.File`, GApplication's `Open`), read and decided off the main loop
+        (`open_files`): the images attach to one new chat, or to `chat`, the chat a window that started for them
+        shows, as attaching them there by hand does. What is not opened is said in one toast, each file by its name;
+        with no image, no tab is opened. Nothing is sent."""
+        from . import open_files
+
+        def read():
+            opened = open_files.read_all(files, decode=lambda raw: Gdk.Texture.new_from_bytes(GLib.Bytes.new(raw)))
+            GLib.idle_add(deliver, opened)
+
+        def deliver(opened):
+            if self._shutting_down:
+                return False
+            images = [entry.data for entry in opened if entry.kind == open_files.IMAGE]
+            if images:
+                tab = chat if chat is not None and chat in self.tabs() and not chat.closing else self.new_chat_tab()
+                self.select_tab(tab)
+                tab.chat_input.attach_pasted(images)
+            refused = open_files.refusals(opened)
+            if refused:
+                self.say(refused)
+            return False
+        self.context.services.control.submit(read)
+
     def on_tab_switched(self, section=None):
         """Select, in a section's sidebar, the session its selected tab shows."""
         for section in [section] if section is not None else self.sections.values():

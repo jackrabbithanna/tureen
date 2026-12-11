@@ -1,12 +1,12 @@
 [Desktop Entry]
 Name=Tureen
-Exec=tureen %u
+Exec=tureen %U
 Icon=io.github.jackrabbithanna.Tureen
 Terminal=false
 Type=Application
 Categories=Network;Chat;
 Keywords=Ollama;LLM;AI;Chat;Assistant;
-MimeType=x-scheme-handler/tureen;
+MimeType=x-scheme-handler/tureen;image/png;image/jpeg;image/webp;image/gif;
 StartupNotify=true
 DBusActivatable=true
 Actions=new-chat;new-decision;new-image;new-conductor;new-agent;

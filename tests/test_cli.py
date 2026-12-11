@@ -97,12 +97,17 @@ class BranchTests(unittest.TestCase):
                  # GApplication's own options stay the window's.
                  ('--help-all',): names.WINDOW, ('--help-gapplication',): names.WINDOW,
                  ('--gapplication-service',): names.WINDOW, ('--unknown',): names.WINDOW,
-                 # The window opens no file and takes no word: these are the command line's to refuse.
+                 # The window takes no word and no bare path: these are the command line's to refuse.
                  ('why is the sky blue',): names.COMMAND, ('tols',): names.COMMAND, ('-',): names.COMMAND,
                  ('notes.txt',): names.COMMAND, ('tureen',): names.COMMAND, ('tureens://x',): names.COMMAND,
                  # A link is the window's, which opens it or says what is wrong with it (test_session_links.py).
                  ('tureen://session/3f0c9a2e-0000-4000-8000-000000000000',): names.WINDOW,
                  ('TUREEN://session/x',): names.WINDOW, ('tureen:',): names.WINDOW, ('tureen://history',): names.WINDOW,
+                 # A file as the desktop hands it over (`tureen %U`), with whatever follows it, is the window's,
+                 # which attaches it or says why not (test_open_files.py).
+                 ('file:///home/someone/a.png',): names.WINDOW, ('FILE:///a.png', 'file:///b.png'): names.WINDOW,
+                 ('file:///a.png', 'tureen://session/x'): names.WINDOW, ('a.png',): names.COMMAND,
+                 ('/home/someone/a.png',): names.COMMAND, ('files',): names.COMMAND, ('file',): names.COMMAND,
                  # The hidden helper of the shells' completion is the command line's.
                  ('complete', 'hosts'): names.COMMAND,
                  # An MCP client's bridge has a branch of its own (`cli.bridge`).

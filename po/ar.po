@@ -1061,6 +1061,22 @@ msgstr "عمليات انقطعت بسبب التحديث: {0}"
 msgid "This link does not name a session"
 msgstr "هذا الرابط لا يشير إلى أي جلسة"
 
+#: src/open_files.py
+msgid "“{0}” is a folder."
+msgstr "«{0}» مجلد."
+
+#: src/open_files.py
+msgid "“{0}” could not be read."
+msgstr "تعذّرت قراءة «{0}»."
+
+#: src/open_files.py
+msgid "“{0}” is not a file Tureen opens."
+msgstr "«{0}» ليس ملفًا يفتحه Tureen."
+
+#: src/open_files.py
+msgid "“{0}” is larger than {1}."
+msgstr "«{0}» أكبر من {1}."
+
 #: src/window.py
 msgid "This session does not exist"
 msgstr "هذه الجلسة غير موجودة"

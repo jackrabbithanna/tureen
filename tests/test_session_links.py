@@ -109,8 +109,11 @@ class DesktopFileTests(unittest.TestCase):
 
     def test_the_entry_declares_the_scheme_and_takes_a_link(self):
         main = self.entry['Desktop Entry']
-        self.assertEqual(main['MimeType'], 'x-scheme-handler/tureen;')
-        self.assertEqual(main['Exec'], 'tureen %u')
+        # And the four images Open With offers it for (test_open_files.py), none of them as their default.
+        self.assertEqual(main['MimeType'], 'x-scheme-handler/tureen;image/png;image/jpeg;image/webp;image/gif;')
+        # Several files reach one start.
+        self.assertEqual(main['Exec'], 'tureen %U')
+        self.assertNotIn('InitialPreference', main)
         self.assertEqual(main['DBusActivatable'], 'true')
         self.assertTrue(TureenApplication('0.0.0').get_flags() & Gio.ApplicationFlags.HANDLES_OPEN)
 

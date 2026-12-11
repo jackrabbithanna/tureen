@@ -71,6 +71,7 @@ src/mcp_import.py
 src/mcp_servers.py
 src/search_provider.py
 src/sent_files.py
+src/open_files.py
 src/generate_run.py
 src/history.py
 src/host_edit_dialog.ui

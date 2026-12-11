@@ -1098,6 +1098,22 @@ msgstr "Ejecuciones interrumpidas por la actualización: {0}"
 msgid "This link does not name a session"
 msgstr "Este enlace no corresponde a ninguna sesión"
 
+#: src/open_files.py
+msgid "“{0}” is a folder."
+msgstr "«{0}» es una carpeta."
+
+#: src/open_files.py
+msgid "“{0}” could not be read."
+msgstr "No se pudo leer «{0}»."
+
+#: src/open_files.py
+msgid "“{0}” is not a file Tureen opens."
+msgstr "«{0}» no es un archivo que Tureen abra."
+
+#: src/open_files.py
+msgid "“{0}” is larger than {1}."
+msgstr "«{0}» supera {1}."
+
 #: src/window.py
 msgid "This session does not exist"
 msgstr "Esta sesión no existe"
