@@ -1791,6 +1791,14 @@ msgstr "Ligne de commande"
 msgid "Notifications"
 msgstr "Notifications"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "Recherche du bureau"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Les titres des discussions du panneau latéral apparaissent dans la vue d’ensemble des activités pendant la saisie. Avec le texte des messages, des lignes de ce que vous et le modèle avez écrit apparaissent aussi. Les Paramètres de GNOME, sous Recherche, peuvent aussi désactiver Tureen."
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "Une exécution attend une réponse"
@@ -1814,6 +1822,22 @@ msgstr "Une réponse est terminée"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "Notifier lorsqu’une réponse de discussion, de décision ou d’image qui a pris un certain temps se termine pendant que Tureen est en arrière-plan."
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "Afficher les discussions dans la recherche du bureau"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Trouver les discussions par leur titre pendant la saisie dans la vue d’ensemble des activités, et en ouvrir une dans Tureen."
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "Inclure le texte des messages"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Trouver aussi les discussions par ce que vous et le modèle avez écrit, et afficher la ligne trouvée. Les résultats des outils et la réflexion ne sont jamais recherchés."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"

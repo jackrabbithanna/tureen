@@ -1735,6 +1735,14 @@ msgstr "कमांड लाइन"
 msgid "Notifications"
 msgstr "सूचनाएँ"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "डेस्कटॉप खोज"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "साइडबार की चैट के शीर्षक लिखते समय गतिविधियाँ अवलोकन में दिखते हैं। संदेश पाठ शामिल करने पर, आपने और मॉडल ने जो लिखा उसकी पंक्तियाँ भी दिखती हैं। GNOME की सेटिंग्स में, खोज के अंतर्गत, Tureen को बंद भी किया जा सकता है।"
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "कोई रन उत्तर की प्रतीक्षा में है"
@@ -1758,6 +1766,22 @@ msgstr "कोई उत्तर पूरा हुआ"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "जब किसी चैट, निर्णय या छवि का कुछ समय लेने वाला उत्तर Tureen के पृष्ठभूमि में रहते पूरा हो, तब सूचित करें।"
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "डेस्कटॉप खोज में चैट दिखाएँ"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "गतिविधियाँ अवलोकन में लिखते समय चैट को उनके शीर्षक से खोजें, और किसी एक को Tureen में खोलें।"
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "संदेश पाठ शामिल करें"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "आपने और मॉडल ने जो लिखा, उससे भी चैट खोजें, और मिली हुई पंक्ति दिखाएँ। टूल परिणाम और विचार कभी नहीं खोजे जाते।"
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"

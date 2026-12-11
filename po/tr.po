@@ -1747,6 +1747,14 @@ msgstr "Komut Satırı"
 msgid "Notifications"
 msgstr "Bildirimler"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "Masaüstü Araması"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Kenar çubuğundaki sohbetlerin başlıkları, siz yazarken Etkinlikler genel görünümünde görünür. İleti metni dahil edildiğinde, sizin ve modelin yazdıklarından satırlar da görünür. GNOME Ayarları, Arama altında, Tureen’i de kapatabilir."
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "Bir çalıştırma yanıt bekliyor"
@@ -1770,6 +1778,22 @@ msgstr "Bir yanıt bitti"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "Biraz süren bir sohbet, karar ya da görsel yanıtı Tureen arka plandayken bittiğinde bildir."
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "Sohbetleri masaüstü aramasında göster"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Etkinlikler genel görünümünde yazarken sohbetleri başlıklarına göre bul ve birini Tureen’de aç."
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "İleti metnini dahil et"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Sohbetleri sizin ve modelin yazdıklarına göre de bul ve bulunan satırı göster. Araç sonuçları ve akıl yürütme asla aranmaz."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"

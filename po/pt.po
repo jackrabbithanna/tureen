@@ -1777,6 +1777,14 @@ msgstr "Linha de comandos"
 msgid "Notifications"
 msgstr "Notificações"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "Pesquisa do ambiente de trabalho"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Os títulos das conversas da barra lateral aparecem na vista de atividades enquanto escreve. Com o texto das mensagens, aparecem também linhas do que escreveu e do que o modelo escreveu. As Definições do GNOME, em Pesquisa, também podem desligar o Tureen."
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "Uma execução aguarda uma resposta"
@@ -1800,6 +1808,22 @@ msgstr "Uma resposta terminou"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "Notificar quando uma resposta de chat, decisão ou imagem que demorou um pouco termina enquanto o Tureen está em segundo plano."
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "Mostrar as conversas na pesquisa do ambiente de trabalho"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Encontrar as conversas pelo título enquanto escreve na vista de atividades e abrir uma no Tureen."
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "Incluir o texto das mensagens"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Encontrar também as conversas pelo que escreveu e pelo que o modelo escreveu, e mostrar a linha encontrada. Os resultados das ferramentas e o raciocínio nunca são pesquisados."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"

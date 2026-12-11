@@ -2,9 +2,9 @@
 Read by the store, which checks each value against it, and by Preferences, which shows it."""
 from gettext import gettext as _
 
-from . import settings_policy
-from .settings_descriptors import (ACTIVITY, FOLDER_COMMANDS, FOLDER_FILES, LIMITS, NOTIFICATIONS, Descriptor,
-                                   Registry)
+from . import search_reader, settings_policy
+from .settings_descriptors import (ACTIVITY, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, LIMITS, NOTIFICATIONS,
+                                   Descriptor, Registry)
 
 DEFAULT_MODEL = Descriptor('default_model', 'text', None, nullable=True,
                            label=lambda: _('Default model'),
@@ -34,6 +34,11 @@ DEFAULT_MAX_OUTPUT = 4096
 NOTIFY_APPROVAL = 'notify.approval'
 NOTIFY_RUN_FINISHED = 'notify.run_finished'
 NOTIFY_REPLY_FINISHED = 'notify.reply_finished'
+# The desktop search (step 8, WP-203), read by the search provider's reader from the global row alone
+# (`search_reader`, whose names these are: it loads nothing of the settings): whether the Activities overview is
+# answered at all, and whether by what the user and the model wrote as well as by titles. Off, both, to start with.
+SEARCH_ENABLED = search_reader.ENABLED
+SEARCH_MESSAGE_TEXT = search_reader.MESSAGE_TEXT
 # The tools outside MCP clients may not list or call (step 5, WP-135), by name; none to start with, so every tool is
 # offered. Read at each request by the MCP server (`mcp.server`), and by the executor for a run of the `mcp` profile.
 # One list for every client and every profile's own work is untouched: Preferences' MCP clients page edits it.
@@ -115,6 +120,16 @@ DESCRIPTORS = (
                help=lambda: _('Notify when a chat, decision or image reply that took a while finishes while Tureen '
                               'is in the background.'),
                group=NOTIFICATIONS, shown=True),
+    Descriptor(SEARCH_ENABLED, 'switch', False,
+               label=lambda: _('Show chats in desktop search'),
+               help=lambda: _('Find chats by their titles as you type in the Activities overview, and open one in '
+                              'Tureen.'),
+               group=DESKTOP_SEARCH, shown=True),
+    Descriptor(SEARCH_MESSAGE_TEXT, 'switch', False,
+               label=lambda: _('Include message text'),
+               help=lambda: _('Find chats by what you and the model wrote too, and show the line found. Tool results '
+                              'and thinking are never searched.'),
+               group=DESKTOP_SEARCH, shown=True),
     Descriptor(RECORD_COMMANDS, 'switch', True,
                label=lambda: _('Record commands'),
                help=lambda: _('Keep what each command did in the activity, apart from the history. A command run '

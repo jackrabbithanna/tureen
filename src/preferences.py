@@ -9,7 +9,8 @@ outside clients, the models they may use and the rules made for them), except HT
 with how the listener is and its token (`McpHttp`). The MCP servers page lists the outside servers Tureen may use
 (`McpServers`, step 6) and the time limits for every server (`SERVER_KEYS`). The Folders page (step 7) says where the
 agent's commands run and why (`FolderMode`), with the settings of commands; lists the granted folders (`AgentFolders`),
-the command prefixes allowed (`CommandRulesList`) and the files that hold secrets. Everything is read and
+the command prefixes allowed (`CommandRulesList`) and the files that hold secrets. A switch's row that follows another
+(`FOLLOWS`: the desktop search's message text) cannot be changed while that one is off. Everything is read and
 written through the engine's calls (`settings/...`, `hosts/update`, `rules/...`) on a worker, and a change made
 anywhere comes back as its notice.
 """
@@ -26,10 +27,10 @@ from .drafts import Lane
 from .engine import own
 from .engine.errors import EngineError
 from .rule_words import rule_words
-from .settings_descriptors import (ACTIVITY, APPROVALS, FOLDER_COMMANDS, FOLDER_FILES, FOLDER_LIST, FOLDER_RULES,
-                                   GENERAL, LIMITS, NOTIFICATIONS, RULES, TOOLS, Group, Page)
+from .settings_descriptors import (ACTIVITY, APPROVALS, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, FOLDER_LIST,
+                                   FOLDER_RULES, GENERAL, LIMITS, NOTIFICATIONS, RULES, TOOLS, Group, Page)
 from .settings_registry import (MCP_CALL_SECONDS, MCP_HTTP as HTTP_ON, MCP_HTTP_PORT, MCP_IDLE_SECONDS,
-                                MCP_START_SECONDS, default_registry)
+                                MCP_START_SECONDS, SEARCH_ENABLED, SEARCH_MESSAGE_TEXT, default_registry)
 from .widgets.agent_folders import AgentFolders, FolderMode, setting_question
 from .widgets.mcp_clients import McpHttp, McpModels, McpTools
 from .widgets.mcp_servers import McpServers
@@ -470,9 +471,11 @@ COLUMN_ROWS = ((HOSTS, DefaultHostRow), (ROLES, RolesList), (RULES, RulesList), 
                (MCP_MODELS, McpModels), (MCP_RULES, McpRulesList), (MCP_HTTP, McpHttp), (SERVERS_LIST, McpServers),
                (FOLDER_COMMANDS, FolderMode), (FOLDER_LIST, AgentFolders), (FOLDER_RULES, CommandRulesList))
 # The groups in the order they stand; any other after them, in the order met.
-ORDER = (HOSTS.id, NOTIFICATIONS.id, ACTIVITY.id, ROLES.id, APPROVALS.id, LIMITS.id, RULES.id, MCP_TOOLS.id,
-         MCP_MODELS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id, SERVERS_LIST.id, SERVERS_LIMITS.id,
-         FOLDER_COMMANDS.id, FOLDER_LIST.id, FOLDER_RULES.id, FOLDER_FILES.id)
+ORDER = (HOSTS.id, NOTIFICATIONS.id, DESKTOP_SEARCH.id, ACTIVITY.id, ROLES.id, APPROVALS.id, LIMITS.id, RULES.id,
+         MCP_TOOLS.id, MCP_MODELS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id, SERVERS_LIST.id,
+         SERVERS_LIMITS.id, FOLDER_COMMANDS.id, FOLDER_LIST.id, FOLDER_RULES.id, FOLDER_FILES.id)
+# A switch's row that cannot be changed while another's switch is off, by key: the key it follows. Its value is kept.
+FOLLOWS = {SEARCH_MESSAGE_TEXT: SEARCH_ENABLED}
 
 
 class PreferencesDialog(Adw.PreferencesDialog):
@@ -516,11 +519,22 @@ class PreferencesDialog(Adw.PreferencesDialog):
                 row = SettingRow(self.engine, self.lane.submit, what, question=setting_question)
                 self.setting_rows[what.key] = row
             self._group(group).add(row.row)
+        for key, leader in FOLLOWS.items():
+            if key in self.setting_rows and leader in self.setting_rows:
+                self._follow(self.setting_rows[key], self.setting_rows[leader].row)
         self.closed = False
         self._unsubscribe = context.directory.connect('settings', self._changed)
         self.connect('closed', self._closed)
         self._load(list(self.setting_rows))
         self._load(list(self.profile_rows), MCP_PROFILE)
+
+    @staticmethod
+    def _follow(row, switch):
+        """`row` available while `switch` is on: as it is turned, and as a stored value is shown on it."""
+        def follow(*args):
+            row.set_available(switch.get_active())
+        switch.connect('notify::active', follow)
+        follow()
 
     def _group(self, group):
         if group.id not in self._groups:

@@ -14,7 +14,6 @@ from src import database, search_reader
 from src.database import DatabaseManager
 from src.engine import attach
 from src.search_reader import ENABLED, MESSAGE_TEXT, MOST, SNIPPET, Result, search, sessions
-from src.settings_store import _dump
 from test_run_derived import Run, user
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,15 +79,16 @@ class SearchReaderTests(unittest.TestCase):
         decision = self.session('decision', 'Garden plans', 'decision')
         self.exchange(decision, 'Should I plant aardvark lilies?', 'Yes.', 'decision')
 
-    def switch(self, key, value=True, folder_path=None):
-        # The settings store refuses a key it does not know, and the two are registered in WP-203: until then the
-        # row is written as `SettingsDatabase.set` writes it (JSON, the global layer). WP-203 writes it through the
-        # store, as Preferences does.
-        conn = sqlite3.connect(folder_path or self.path)
+    def switch(self, key, value=True):
+        """A switch set as Preferences sets it: through the settings store, for every profile."""
+        self.db.settings.set(key, value)
+
+    def stored(self, key, text):
+        """A global row whose value is `text`, which the store would refuse to write."""
+        conn = sqlite3.connect(self.path)
         with conn:
-            conn.execute('INSERT INTO settings(key,profile,value,set_by,set_ref,updated_at) VALUES (?,?,?,?,?,?) '
-                         'ON CONFLICT(key,profile) DO UPDATE SET value=excluded.value',
-                         (key, '', value if isinstance(value, str) else _dump(value), 'preferences', None, time.time()))
+            conn.execute("INSERT INTO settings(key,profile,value,set_by,updated_at) VALUES (?,'',?,'preferences',0) "
+                         'ON CONFLICT(key,profile) DO UPDATE SET value=excluded.value', (key, text))
         conn.close()
 
     def on(self, message_text=True):
@@ -134,11 +134,11 @@ class SearchReaderTests(unittest.TestCase):
     def test_only_a_stored_true_is_on(self):
         for value in ('True', '1', '"true"', 'yes', '{', 'null'):
             with self.subTest(value=value):
-                self.switch(ENABLED, value)
-                self.switch(MESSAGE_TEXT, value)
+                self.stored(ENABLED, value)
+                self.stored(MESSAGE_TEXT, value)
                 self.assertEqual(search('solar', self.path), [])
         self.switch(ENABLED)
-        self.switch(MESSAGE_TEXT, '1')
+        self.stored(MESSAGE_TEXT, '1')
         self.assertEqual(self.found('aardvark'), [])
         conn = sqlite3.connect(self.path)
         with conn:

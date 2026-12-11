@@ -1672,6 +1672,14 @@ msgstr "命令行"
 msgid "Notifications"
 msgstr "通知"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "桌面搜索"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "侧边栏中聊天的标题会在您输入时出现在活动概览中。包含消息文本后，您和模型所写内容中的行也会出现。在 GNOME 设置的“搜索”中也可以关闭 Tureen。"
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "运行在等待回答"
@@ -1695,6 +1703,22 @@ msgstr "回复已完成"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "当耗时较长的聊天、决策或图像回复在 Tureen 处于后台时完成，发出通知。"
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "在桌面搜索中显示聊天"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "在活动概览中输入时按标题查找聊天，并在 Tureen 中打开。"
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "包含消息文本"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "也按您和模型所写的内容查找聊天，并显示找到的那一行。工具结果和思考永远不会被搜索。"
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"

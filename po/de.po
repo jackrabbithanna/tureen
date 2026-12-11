@@ -1789,6 +1789,14 @@ msgstr "Befehlszeile"
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "Desktop-Suche"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Die Titel der Chats in der Seitenleiste erscheinen beim Tippen in der Aktivitäten-Übersicht. Mit Nachrichtentext erscheinen auch Zeilen dessen, was Sie und das Modell geschrieben haben. In den Einstellungen von GNOME kann Tureen unter Suche ebenfalls ausgeschaltet werden."
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "Ein Lauf wartet auf eine Antwort"
@@ -1812,6 +1820,22 @@ msgstr "Eine Antwort ist fertig"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "Benachrichtigen, wenn eine länger dauernde Antwort eines Chats, einer Entscheidung oder eines Bildes fertig wird, während Tureen im Hintergrund ist."
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "Chats in der Desktop-Suche anzeigen"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Chats beim Tippen in der Aktivitäten-Übersicht anhand ihrer Titel finden und einen davon in Tureen öffnen."
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "Nachrichtentext einbeziehen"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Chats auch anhand dessen finden, was Sie und das Modell geschrieben haben, und die gefundene Zeile anzeigen. Werkzeugergebnisse und Denken werden nie durchsucht."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"

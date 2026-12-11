@@ -1766,6 +1766,14 @@ msgstr "Mstari wa Amri"
 msgid "Notifications"
 msgstr "Arifa"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "Utafutaji wa Eneo-kazi"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Vichwa vya mazungumzo yaliyo kwenye utepe wa pembeni huonekana katika muhtasari wa Shughuli unapoandika. Maandishi ya ujumbe yakijumuishwa, mistari ya kile wewe na modeli mlichoandika huonekana pia. Mipangilio ya GNOME, chini ya Utafutaji, inaweza pia kuzima Tureen."
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "Uendeshaji unasubiri jibu"
@@ -1789,6 +1797,22 @@ msgstr "Jibu limekamilika"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "Arifu jibu la gumzo, uamuzi au picha lililochukua muda linapokamilika Tureen ikiwa chinichini."
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "Onyesha mazungumzo katika utafutaji wa eneo-kazi"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Pata mazungumzo kwa vichwa vyake unapoandika katika muhtasari wa Shughuli, na ufungue mojawapo katika Tureen."
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "Jumuisha maandishi ya ujumbe"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Pata mazungumzo pia kwa kile wewe na modeli mlichoandika, na uonyeshe mstari uliopatikana. Matokeo ya zana na ufikiri hayatafutwi kamwe."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"

@@ -28,9 +28,10 @@ from gi.repository import Gio, GLib
 from src import search_provider as provider
 from src import search_reader, session_links
 from src.cli import names
+from src.connections import ConnectionProvider
 from src.database import DatabaseManager
 from src.search_reader import ENABLED, MESSAGE_TEXT
-from src.settings_store import _dump
+from src.settings_store import SettingsDatabase
 from test_run_derived import Run, user
 
 import notify_service
@@ -138,13 +139,12 @@ class Made(unittest.TestCase):
         self.session('cli', 'Solar command', origin='cli', asked='Solar wombats from a command')
 
     def switch(self, key, value=True):
-        # As test_search_reader writes it, until WP-203 registers the two switches with the settings store.
-        conn = sqlite3.connect(self.path)
-        with conn:
-            conn.execute('INSERT INTO settings(key,profile,value,set_by,set_ref,updated_at) VALUES (?,?,?,?,?,?) '
-                         'ON CONFLICT(key,profile) DO UPDATE SET value=excluded.value',
-                         (key, '', _dump(value), 'preferences', None, time.time()))
-        conn.close()
+        """A switch set as Preferences sets it, through the settings store, on connections closed after it."""
+        connections = ConnectionProvider(self.path)
+        try:
+            SettingsDatabase(connections).set(key, value)
+        finally:
+            connections.close()
 
     def make_launcher(self):
         """`tureen.in` filled in as the build does, beside a `tureen` package that is the source (test_cli's way)."""

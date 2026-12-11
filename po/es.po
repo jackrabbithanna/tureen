@@ -1779,6 +1779,14 @@ msgstr "Línea de comandos"
 msgid "Notifications"
 msgstr "Notificaciones"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "Búsqueda del escritorio"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Los títulos de los chats de la barra lateral aparecen en la vista de actividades mientras usted escribe. Con el texto de los mensajes, también aparecen líneas de lo que usted y el modelo escribieron. La configuración de GNOME, en Búsqueda, también puede desactivar Tureen."
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "Una ejecución espera una respuesta"
@@ -1802,6 +1810,22 @@ msgstr "Una respuesta terminó"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "Notificar cuando una respuesta de chat, decisión o imagen que tardó un rato termina mientras Tureen está en segundo plano."
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "Mostrar los chats en la búsqueda del escritorio"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Encontrar los chats por su título mientras escribe en la vista de actividades, y abrir uno en Tureen."
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "Incluir el texto de los mensajes"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Encontrar también los chats por lo que usted y el modelo escribieron, y mostrar la línea encontrada. Los resultados de herramientas y el razonamiento nunca se buscan."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"

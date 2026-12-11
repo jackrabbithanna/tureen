@@ -1764,6 +1764,14 @@ msgstr "Командний рядок"
 msgid "Notifications"
 msgstr "Сповіщення"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "Пошук у стільниці"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Назви чатів з бічної панелі з’являються в огляді діяльності, поки ви вводите текст. З текстом повідомлень з’являються також рядки того, що написали ви та модель. Налаштування GNOME, у розділі Пошук, також можуть вимкнути Tureen."
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "Запуск чекає відповіді"
@@ -1787,6 +1795,22 @@ msgstr "Відповідь завершилася"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "Сповіщати, коли тривала відповідь чату, рішення чи зображення завершується, поки Tureen у фоні."
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "Показувати чати в пошуку стільниці"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Знаходити чати за назвами, поки ви вводите текст в огляді діяльності, і відкривати один із них у Tureen."
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "Включати текст повідомлень"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Знаходити чати також за тим, що написали ви та модель, і показувати знайдений рядок. Результати інструментів і міркування ніколи не шукаються."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"

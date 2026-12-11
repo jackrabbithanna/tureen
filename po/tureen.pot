@@ -1664,6 +1664,14 @@ msgstr ""
 msgid "Notifications"
 msgstr ""
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr ""
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr ""
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr ""
@@ -1686,6 +1694,22 @@ msgstr ""
 
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
 msgstr ""
 
 #: src/notifications.py

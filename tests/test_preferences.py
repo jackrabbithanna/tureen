@@ -30,7 +30,7 @@ from src.main import TureenApplication
 from src.preferences import McpRulesList, PreferencesDialog, RolesList, RulesList
 from src.settings_store import BUILTIN_ROLES
 from src.runtime import Runtime
-from src import settings_policy, settings_registry
+from src import search_reader, settings_policy, settings_registry
 from src.settings_descriptors import Descriptor, Group, Page, Registry
 from src.settings_registry import MCP_TOOLS
 from src.tools import RISKS
@@ -41,6 +41,7 @@ from src.widgets.session_guards import ASKING
 from src.widgets.setting_rows import SettingRow
 from src.window import TureenWindow
 from provider_fixture import provider_patch
+from test_run_derived import Run, user
 from test_ui import pump_until
 from tool_kit import kit_tools
 import window_modes
@@ -491,7 +492,8 @@ class PreferencesWindowTests(unittest.TestCase):
         asking = ['Paid hosts', 'Reading', 'Writing files', 'Running commands', 'Network access']
         # The MCP clients page: a switch for each tool, each host's every model, and the `mcp` profile's own rows.
         self.assertEqual(titles(dialog), ['Default Host', 'A run waits for an answer', 'A run finished',
-                                          'A reply finished', 'Record commands', 'Keep activity for (days)',
+                                          'A reply finished', 'Show chats in desktop search', 'Include message text',
+                                          'Record commands', 'Keep activity for (days)',
                                           *[name for name, _kind in BUILTIN_ROLES], *asking,
                                           'Approval wait (seconds)', 'Maximum tool calls',
                                           'Maximum turns', 'Tool calls at once', 'Cost budget',
@@ -627,7 +629,7 @@ class PreferencesWindowTests(unittest.TestCase):
 # What a remembered rule's row says of when it was made and used.
 WHEN = r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}'
 # The groups of the General and Tools pages, then the MCP clients page's.
-TOOLS_GROUPS = ['Hosts', 'Notifications', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules']
+TOOLS_GROUPS = ['Hosts', 'Notifications', 'Desktop Search', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules']
 MCP_GROUPS = ['Tools', 'Models', 'When to Ask', 'Limits', 'Rules', 'HTTP']
 # The MCP servers page's (WP-156; its own tests are `test_mcp_servers_page`).
 SERVERS_GROUPS = ['Servers', 'Time Limits']
@@ -712,7 +714,8 @@ class ToolsPageTests(PageCase):
         # The policy's order within each group, the groups in the pages' order: the activity's on the General page.
         self.assertEqual(list(self.dialog.setting_rows),
                          [settings_registry.NOTIFY_APPROVAL, settings_registry.NOTIFY_RUN_FINISHED,
-                          settings_registry.NOTIFY_REPLY_FINISHED, settings_registry.RECORD_COMMANDS,
+                          settings_registry.NOTIFY_REPLY_FINISHED, settings_registry.SEARCH_ENABLED,
+                          settings_registry.SEARCH_MESSAGE_TEXT, settings_registry.RECORD_COMMANDS,
                           settings_registry.KEEP_DAYS]
                          + [key for key in shown if key.startswith('approval.')]
                          + [key for key in shown if key.startswith('limits.')] + [settings_registry.MAX_OUTPUT]
@@ -859,6 +862,84 @@ class ToolsPageTests(PageCase):
                 self.settle()
                 self.assertEqual(self.stored(key), {'': not default})
                 self.assertIs(self.settings.resolve(key, 'tab').value, not default)
+
+    def search_rows(self):
+        return (self.row(settings_registry.SEARCH_ENABLED).row, self.row(settings_registry.SEARCH_MESSAGE_TEXT).row)
+
+    def turn(self, row, active):
+        """`row`'s switch turned to `active` as a click does, and its value stored. With animations a switch turns
+        only at its animation's end, which a display with no frames may never reach."""
+        settings = Gtk.Settings.get_default()
+        if settings.get_property('gtk-enable-animations'):
+            self.addCleanup(settings.set_property, 'gtk-enable-animations', True)
+            settings.set_property('gtk-enable-animations', False)
+        self.assertIsNot(row.get_active(), active)
+        self.assertTrue(row.get_sensitive())
+        row.activate()
+        key = next(key for key, setting in self.dialog.setting_rows.items() if setting.row is row)
+        pump_until(lambda: row.get_active() is active and self.stored(key) == {'': active})
+
+    def test_the_desktop_search_s_switches_are_off_and_the_second_waits_for_the_first(self):
+        enabled, text = self.search_rows()
+        for key, row in zip((settings_registry.SEARCH_ENABLED, settings_registry.SEARCH_MESSAGE_TEXT), (enabled, text)):
+            with self.subTest(key=key):
+                descriptor = self.settings.registry.get(key)
+                self.assertEqual((descriptor.group.id, descriptor.group.page.id), ('desktop_search', 'general'))
+                self.assertEqual((descriptor.per_profile, descriptor.session), (False, False))
+                self.assertIsInstance(row, Adw.SwitchRow)
+                self.assertEqual((row.get_title(), row.get_subtitle()), (descriptor.label(), descriptor.help()))
+                # Off in a new data folder, and nothing stored.
+                self.assertIs(row.get_active(), False)
+                self.assertEqual(self.stored(key), {})
+                self.assertIs(self.settings.resolve(key, 'tab').value, False)
+        self.assertEqual(groups(self.dialog)[:4], ['Hosts', 'Notifications', 'Desktop Search', 'Command Line'])
+        self.assertTrue(enabled.get_sensitive())
+        self.assertFalse(text.get_sensitive())
+        self.turn(enabled, True)
+        pump_until(text.get_sensitive)
+        self.turn(text, True)
+        # The first off: the second cannot be changed, and keeps its value.
+        self.turn(enabled, False)
+        pump_until(lambda: not text.get_sensitive())
+        self.assertIs(text.get_active(), True)
+        self.assertEqual(self.stored(settings_registry.SEARCH_MESSAGE_TEXT), {'': True})
+        # Turned on elsewhere: told, and followed.
+        self.context.engine.set_setting({'key': settings_registry.SEARCH_ENABLED, 'value': True})
+        pump_until(lambda: enabled.get_active() and text.get_sensitive())
+        self.context.engine.set_setting({'key': settings_registry.SEARCH_ENABLED, 'value': False})
+        pump_until(lambda: not enabled.get_active() and not text.get_sensitive())
+
+    def chat(self, title, asked):
+        """A chat of the window's with one exchange, written on the store's writer as a run writes it; its id."""
+        session = str(uuid.uuid4())
+        writer = SimpleNamespace(runs=self.storage.db.runs, tick=time.time, events=[], check=lambda *args: None)
+
+        def write():
+            writer.runs.create_session(session, 'chat', title, at=writer.tick())
+            run = Run(writer, session)
+            run.start(user(str(uuid.uuid4()), asked))
+            run.text(str(uuid.uuid4()), 'Fairly.', role='assistant')
+            run.finish()
+        self.storage.submit(write).result(5)
+        return session
+
+    def test_a_desktop_search_switch_turned_on_is_what_the_reader_reads(self):
+        path = self.storage.db.db_path
+        self.assertTrue(path.startswith(self.temp.name))
+        chat = self.chat('Kestrel notes', 'Where do ptarmigans nest?')
+
+        def found(query):
+            return [result.session_id for result in search_reader.search(query, path)]
+        self.assertEqual((found('kestrel'), found('ptarmigans')), ([], []))
+        enabled, text = self.search_rows()
+        self.turn(enabled, True)
+        pump_until(lambda: found('kestrel') == [chat])
+        self.assertEqual(found('ptarmigans'), [])
+        self.turn(text, True)
+        pump_until(lambda: found('ptarmigans') == [chat])
+        self.turn(enabled, False)
+        pump_until(lambda: found('kestrel') == [] and found('ptarmigans') == [])
+        self.assertEqual(self.stored(settings_registry.SEARCH_MESSAGE_TEXT), {'': True})
 
     def test_the_activity_s_rows_are_on_the_general_page_and_write_what_the_daemon_reads(self):
         for key in (settings_registry.RECORD_COMMANDS, settings_registry.KEEP_DAYS):

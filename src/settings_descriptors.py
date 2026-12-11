@@ -80,6 +80,11 @@ ACTIVITY = Group('activity', GENERAL, lambda: _('Command Line'),
                  lambda: _('What commands run from a terminal do is kept apart from the history.'))
 # What the desktop is told (`notify.*`, step 4, WP-109): a run that waits for an answer, and runs and replies that end.
 NOTIFICATIONS = Group('notifications', GENERAL, lambda: _('Notifications'))
+# What the Activities overview finds (`search.*`, step 8, WP-203): the sidebar's sessions, by title or by text.
+DESKTOP_SEARCH = Group('desktop_search', GENERAL, lambda: _('Desktop Search'),
+                       lambda: _('The titles of the chats in the sidebar appear in the Activities overview as you '
+                                 'type. With message text included, lines of what you and the model wrote appear too. '
+                                 'GNOME’s Settings, under Search, can also switch Tureen off.'))
 # The policy's page: when to ask (`approval.*`), the limits on a run, and the remembered answers (`preferences`).
 TOOLS = Page('tools', lambda: _('Tools'), 'applications-engineering-symbolic')
 APPROVALS = Group('approvals', TOOLS, lambda: _('When to Ask'))

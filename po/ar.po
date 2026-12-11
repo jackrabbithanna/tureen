@@ -1737,6 +1737,14 @@ msgstr "سطر الأوامر"
 msgid "Notifications"
 msgstr "إشعارات"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "بحث سطح المكتب"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "تظهر عناوين الدردشات في الشريط الجانبي في نظرة الأنشطة العامة أثناء الكتابة. ومع تضمين نص الرسائل، تظهر أيضًا أسطر مما كتبته أنت والنموذج. ويمكن لإعدادات GNOME، ضمن البحث، أن توقف Tureen أيضًا."
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "عملية تنتظر إجابة"
@@ -1760,6 +1768,22 @@ msgstr "انتهى رد"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "أرسل إشعارًا عندما ينتهي رد محادثة أو قرار أو صورة استغرق وقتًا بينما Tureen في الخلفية."
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "إظهار الدردشات في بحث سطح المكتب"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "ابحث عن الدردشات بعناوينها أثناء الكتابة في نظرة الأنشطة العامة، وافتح إحداها في Tureen."
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "تضمين نص الرسائل"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "ابحث عن الدردشات أيضًا بما كتبته أنت والنموذج، وأظهر السطر الذي وُجد. لا يُبحث أبدًا في نتائج الأدوات ولا في التفكير."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
