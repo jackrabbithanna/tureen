@@ -92,7 +92,7 @@ class Daemon:
                    GSETTINGS_BACKEND='memory', PYTHONDONTWRITEBYTECODE='1')
         self.log = open(os.path.join(base, 'daemon.out'), 'w+', encoding='utf-8')
         self.process = subprocess.Popen(
-            [sys.executable, str(ROOT / 'tests' / 'daemon_child.py'), '--app', '--kit', '--http-token', token,
+            [sys.executable, str(ROOT / 'tests' / 'daemon_child.py'), '--app', '--kit', f'--http-token={token}',
              '--life', str(LIFE_SECONDS), '--grace', '1', '--runtime', self.runtime, '--data', self.data],
             stdin=subprocess.DEVNULL, stdout=self.log, stderr=self.log, cwd=ROOT, env=env)
         self.client: Optional[Connection] = None

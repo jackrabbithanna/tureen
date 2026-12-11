@@ -22,16 +22,33 @@ import store_reads
 import window_modes
 
 
+# Where the loop is never idle, how long what is waited for must hold, the loop running, to be taken as holding; and
+# how long the loop runs between two looks at it.
+HELD, TURN = 1.0, 0.05
+
+
 def pump_until(predicate, timeout=4):
     deadline = time.monotonic() + timeout
     context = GLib.MainContext.default()
+    held = None
     while time.monotonic() < deadline:
-        while context.pending():
+        turn = time.monotonic()
+        while context.pending() and time.monotonic() - turn < TURN:
             context.iteration(False)
         # A worker hands its result to the main loop before it counts as done, so a predicate that sees the work
         # done may be read before the result is taken: it holds only once nothing is left for the loop to run.
-        if predicate() and not context.pending():
-            return
+        if predicate():
+            if not context.pending():
+                return
+            # A spinner asks for a frame after every frame, and a machine that draws them slowly never leaves the loop
+            # idle (the ARM build machine, 2026-12-11: a run shown as going, and the wait for just that timed out).
+            # What has held through `HELD` seconds of the loop running holds: a result handed over is long taken.
+            if held is None:
+                held = time.monotonic()
+            elif time.monotonic() - held >= HELD:
+                return
+        else:
+            held = None
         time.sleep(0.005)
     raise AssertionError('Timed out waiting for GTK/background work')
 
