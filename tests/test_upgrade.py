@@ -184,9 +184,9 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertGreater(size, 9 * 1024 * 1024)
         self.assertEqual(free, 0)
         db = self.open()
-        self.assertEqual(self.version(self.path), 30)
+        self.assertEqual(self.version(self.path), 31)
         # The backup holds the database as it was, old sessions and all.
-        self.assertIn('.pre-v30-', db.backup_path)
+        self.assertIn('.pre-v31-', db.backup_path)
         self.assertEqual(db.upgraded_from, 16)
         self.assertTrue(db.removed_old_sessions)
         # The warning is owed, naming the backup, until the user has read it.
@@ -256,7 +256,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         before = self.read(self.path, kept)
         with patch.object(DatabaseManager, '_vacuum', side_effect=sqlite3.OperationalError('database or disk is full')):
             db = self.open()
-        self.assertEqual(self.version(self.path), 30)
+        self.assertEqual(self.version(self.path), 31)
         self.assertTrue(db.removed_old_sessions)
         self.assertTrue((self.folder / 'artifacts').is_dir())
         with db._get_conn() as conn:
@@ -290,22 +290,22 @@ class ReleaseUpgradeTests(UpgradeCase):
             self.assertEqual({name: conn.execute(f'SELECT count(*) FROM {name}').fetchone()[0] for name in OLD_TABLES}, rows)
         self.assertEqual(rows['chats'], 6)
         db = self.open()
-        self.assertEqual(self.version(self.path), 30)
+        self.assertEqual(self.version(self.path), 31)
         self.assertTrue(db.removed_old_sessions)
         self.assertEqual(db.notices.owed(), {'backup_path': db.backup_path})
 
     def test_a_database_from_a_newer_version_is_refused_and_left_alone(self):
         version_0_21_0(self.path)
         with sqlite3.connect(self.path) as conn:
-            conn.execute('PRAGMA user_version=31')
+            conn.execute('PRAGMA user_version=32')
         with self.assertRaisesRegex(DatabaseUpgradeError, 'newer'):
             DatabaseManager(str(self.path))
-        self.assertEqual(self.version(self.path), 31)
+        self.assertEqual(self.version(self.path), 32)
         self.assertEqual(list(self.folder.glob('*.bak')), [])
 
     def test_a_new_database_has_none_of_the_old_tables(self):
         db = self.open()
-        self.assertEqual(self.version(self.path), 30)
+        self.assertEqual(self.version(self.path), 31)
         self.assertEqual((db.backup_path, db.upgraded_from, db.removed_old_sessions), (None, 0, False))
         self.assertIsNone(db.notices.owed())
         with db._get_conn() as conn:
@@ -334,8 +334,8 @@ class FileChangesUpgradeTests(UpgradeCase):
                 conn.commit()
         self.assertEqual(self.version(self.path), 25)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (30, 25))
-        self.assertIn('.pre-v30-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (31, 25))
+        self.assertIn('.pre-v31-', db.backup_path)
         self.assertEqual(db.changes.changes(run_id='r'), [])
         change = db.changes.add('r', 'c1', '/made/by/test', db.changes.keep_file(b'before'), 0o644, 'a' * 64)
         self.assertEqual(db.changes.before(db.changes.get(change)), b'before')
@@ -360,8 +360,8 @@ class FolderRepositoriesUpgradeTests(UpgradeCase):
                 self.assertNotIn('repositories', columns)
                 conn.commit()
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (30, 26))
-        self.assertIn('.pre-v30-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (31, 26))
+        self.assertIn('.pre-v31-', db.backup_path)
         row = db.folders.get(1)
         self.assertEqual((row['path'], row['repositories'], row['git_held']), (granted, None, []))
         row = db.folders.hold_git(1, ['found'])
@@ -387,8 +387,8 @@ class FolderSecretsUpgradeTests(UpgradeCase):
                 conn.commit()
         self.assertEqual(self.version(self.path), 27)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (30, 27))
-        self.assertIn('.pre-v30-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (31, 27))
+        self.assertIn('.pre-v31-', db.backup_path)
         row = db.folders.get(1)
         self.assertEqual((row['path'], row['trust'], row['network'], row['show_secrets']), (granted, 'trusted', True,
                                                                                                False))
@@ -411,8 +411,8 @@ class ServerSandboxUpgradeTests(UpgradeCase):
                 conn.commit()
         self.assertEqual(self.version(self.path), 28)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (30, 28))
-        self.assertIn('.pre-v30-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (31, 28))
+        self.assertIn('.pre-v31-', db.backup_path)
         row = db.servers.get('s1')
         self.assertEqual((row['name'], row['command'], row['contained'], row['contained_folders']),
                          ('kept', 'kept-server', False, []))
@@ -438,14 +438,125 @@ class FolderSeenUpgradeTests(UpgradeCase):
                 conn.commit()
         self.assertEqual(self.version(self.path), 29)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (30, 29))
-        self.assertIn('.pre-v30-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (31, 29))
+        self.assertIn('.pre-v31-', db.backup_path)
         row = db.folders.get(1)
         self.assertEqual((row['path'], row['trust']), (work, 'ask'))
         self.assertNotIn('seen', row)
         with db._get_conn() as conn:
             self.assertIsNone(conn.execute('SELECT seen FROM agent_folders').fetchone()[0])
         self.assertEqual(paths.views(), ())
+
+
+class QuickOriginUpgradeTests(UpgradeCase):
+    """Version 31 (WP-208): `sessions` made again with a fourth origin, `quick`, the quick ask's. A database of version
+    30 keeps every session of each origin and everything below them, row for row, with the table's index and the
+    keys that name it; the foreign keys are on again after, and a failure leaves version 30 as it was."""
+
+    def version_30(self):
+        """Sessions of the three origins, with runs, events, messages, an artifact, search entries and a draft."""
+        with patch.object(database, 'MIGRATIONS', database.MIGRATIONS[:29]):
+            kinds = {kind.name: kind for kind in kit.kinds()}
+            runtime = Runtime(str(self.folder), kinds=kinds.values()).start()
+        try:
+            storage = runtime.context.storage
+            self.assertEqual(self.version(self.path), 30)
+
+            def made(context):
+                file = context.write_artifact(PNG + b'buoy', 'image/png', 'image')
+                call = context.tool_call('make', {})
+                context.emit(ev.tool_call_result(context.new_id(), call, [
+                    ev.media_part('image', context.artifact_url(file), 'image/png')]), [file])
+            ids = []
+            for text in ('Chart the buoys', 'Name the reef', 'Count the gulls'):
+                context_id = str(uuid.uuid4())
+                kinds['tool'].script(context_id, [[made]])
+                message = rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part(text)], context_id=context_id)
+                task = runtime.engine.send(rec.send_params(message, TOOL))
+                until(lambda: runtime.engine.get_task({'id': task['id']})['status']['state'] == rec.COMPLETED)
+                ids.append(context_id)
+            store_reads.keep_draft(storage.db.runs, dict(id='reef-draft', mode='chat', text='More of the reef',
+                                                         settings={}, targets=[], revision=1, session_id=ids[1]))
+            storage.writer.flush().result(5)
+            with storage.db._get_conn() as conn:
+                conn.execute("UPDATE sessions SET origin='cli' WHERE id=?", (ids[1],))
+                conn.execute("UPDATE sessions SET origin='mcp' WHERE id=?", (ids[2],))
+                conn.commit()
+        finally:
+            runtime.stop()
+        return ids
+
+    def entries(self, conn):
+        """`sqlite_master` but the sessions table's own entry, which the upgrade writes again."""
+        return [entry for entry in master(conn) if entry[1] != 'sessions']
+
+    def test_a_version_30_database_keeps_every_session_and_takes_the_quick_origin(self):
+        ids = self.version_30()
+        before = self.read(self.path, kept)
+        counts = {name: len(rows) for name, (_c, rows) in before.items()}
+        self.assertEqual({name: counts[name] for name in ('sessions', 'runs', 'artifacts', 'title_search', 'drafts')},
+                         dict(sessions=3, runs=3, artifacts=3, title_search=3, drafts=1))
+        self.assertTrue(counts['run_events'] and counts['messages'] and counts['message_artifacts'])
+        with sqlite3.connect(self.path) as conn:
+            shape = self.entries(conn)
+            rowids = conn.execute('SELECT rowid, id FROM sessions ORDER BY rowid').fetchall()
+        db = self.open()
+        self.assertEqual((self.version(self.path), db.upgraded_from), (31, 30))
+        self.assertIn('.pre-v31-', db.backup_path)
+        with db._get_conn() as conn:
+            self.assertEqual(kept_after(conn, before), before)
+            self.assertEqual(self.entries(conn), shape)
+            self.assertEqual([tuple(row) for row in conn.execute('SELECT rowid, id FROM sessions ORDER BY rowid')],
+                             rowids)
+            self.assertIn("'quick'", conn.execute("SELECT sql FROM sqlite_master WHERE name='sessions'").fetchone()[0])
+            self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name LIKE 'sessions_v%'").fetchone())
+            self.assertEqual(conn.execute('PRAGMA foreign_keys').fetchone()[0], 1)
+            self.assertEqual(conn.execute('PRAGMA foreign_key_check').fetchall(), [])
+            self.assertEqual(conn.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+            self.assertEqual(sorted(row[0] for row in conn.execute('SELECT origin FROM sessions')), ['cli', 'mcp', 'window'])
+        self.assertEqual(db.runs.create_session('quick-one', 'chat', 'Asked quickly', origin='quick')['origin'], 'quick')
+        # The keys still name the table: deleting a session takes what is below it.
+        db.runs.delete_session(ids[1])
+        with db._get_conn() as conn:
+            self.assertEqual(conn.execute('SELECT count(*) FROM runs WHERE session_id=?', (ids[1],)).fetchone()[0], 0)
+            self.assertEqual(conn.execute('SELECT count(*) FROM drafts').fetchone()[0], 0)
+            self.assertEqual(conn.execute('SELECT count(*) FROM runs').fetchone()[0], 2)
+
+    def test_a_failure_in_it_leaves_version_30_and_every_row(self):
+        self.version_30()
+        before = self.read(self.path, kept)
+        with sqlite3.connect(self.path) as conn:
+            shape = master(conn)
+
+        def fail(conn, progress=None):
+            database.migrate_quick_origin(conn)
+            raise ValueError('injected failure')
+        with patch.object(database, 'MIGRATIONS', database.MIGRATIONS[:29] + [fail]), \
+                patch.object(database, 'REBUILDS', (fail,)):
+            with self.assertRaises(DatabaseUpgradeError):
+                DatabaseManager(str(self.path))
+        self.assertEqual(self.version(self.path), 30)
+        with sqlite3.connect(self.path) as conn:
+            self.assertEqual(master(conn), shape)
+        self.assertEqual(self.read(self.path, kept), before)
+        db = self.open()
+        self.assertEqual((self.version(self.path), db.upgraded_from), (31, 30))
+        with db._get_conn() as conn:
+            self.assertEqual(kept_after(conn, before), before)
+
+    def test_with_foreign_keys_left_on_it_is_refused_and_no_run_is_lost(self):
+        # Dropping the old table with the keys on would delete every run below it: the migration looks first.
+        self.version_30()
+        before = self.read(self.path, kept)
+        with patch.object(database, 'REBUILDS', ()):
+            with self.assertRaises(DatabaseUpgradeError):
+                DatabaseManager(str(self.path))
+        self.assertEqual(self.version(self.path), 30)
+        self.assertEqual(self.read(self.path, kept), before)
+        db = self.open()
+        self.assertEqual((self.version(self.path), db.upgraded_from), (31, 30))
+        with db._get_conn() as conn:
+            self.assertEqual(kept_after(conn, before), before)
 
 
 class DevelopmentUpgradeTests(UpgradeCase):
@@ -501,7 +612,7 @@ class DevelopmentUpgradeTests(UpgradeCase):
         files = sorted(str(path.relative_to(self.folder)) for path in (self.folder / 'artifacts').rglob('*') if path.is_file())
         self.assertEqual(len(files), 2)
         db = self.open()
-        self.assertIn('.pre-v30-', db.backup_path)
+        self.assertIn('.pre-v31-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 18)
         self.assertEqual((db.upgraded_from, db.removed_old_sessions), (18, True))
         self.assertEqual(db.notices.owed(), {'backup_path': db.backup_path})

@@ -17,6 +17,7 @@ from typing import Any, Optional
 
 from .engine import events, records
 from .engine.records import OPEN, TERMINAL, supersedes
+from .history import QUICK
 from .run_derived import DERIVING, READ, SEARCHED, derive_run
 from .store_common import Repository
 
@@ -129,6 +130,40 @@ def migrate_runs(conn, progress=None):
             conn.execute(statement)
 
 
+# A session's origin: the history's (`window`), a command's (`cli`), an outside client's (`mcp`), and, from version
+# 31, a quick ask's (`history.QUICK`), which no list shows. Version 17's `sessions` (`SCHEMA`) knew the first three.
+SESSIONS_V31 = '''CREATE TABLE sessions_v31(
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    is_pinned INTEGER NOT NULL DEFAULT 0,
+    origin TEXT NOT NULL DEFAULT 'window' CHECK(origin IN ('window', 'cli', 'mcp', 'quick')),
+    settings TEXT NOT NULL DEFAULT '{}',
+    created_at REAL NOT NULL,
+    updated_at REAL NOT NULL)'''
+SESSION_COLUMNS = 'id, kind, title, is_pinned, origin, settings, created_at, updated_at'
+# The tables whose foreign keys name `sessions`.
+SESSION_CHILDREN = ('runs', 'artifacts', 'messages', 'drafts')
+
+
+def migrate_quick_origin(conn, progress=None):
+    """Version 31: `sessions` made again with the origin `quick`, every row kept with its rowid, and its index. SQLite
+    cannot change a CHECK, and the run store's other tables name this one: the runner turns foreign keys off for it
+    (`database.REBUILDS`), so that dropping the old table deletes nothing that names it, and the new one is made
+    under another name and renamed, which leaves their keys naming `sessions` as they did. With the keys still on,
+    the drop would take every run with it: it is refused then, before anything is changed."""
+    if conn.execute('PRAGMA foreign_keys').fetchone()[0]:
+        raise ValueError('The sessions table is not made again with foreign keys on')
+    conn.execute(SESSIONS_V31)
+    conn.execute(f'INSERT INTO sessions_v31(rowid, {SESSION_COLUMNS}) SELECT rowid, {SESSION_COLUMNS} FROM sessions')
+    conn.execute('DROP TABLE sessions')
+    conn.execute('ALTER TABLE sessions_v31 RENAME TO sessions')
+    conn.execute('CREATE INDEX sessions_recent ON sessions(is_pinned DESC, updated_at DESC, id)')
+    for table in SESSION_CHILDREN:
+        if conn.execute(f'PRAGMA foreign_key_check({table})').fetchone():
+            raise ValueError(f'A row of {table} names a session that is not there')
+
+
 # What a restart closes; the two waiting states are left to be answered.
 UNFINISHED = (records.WORKING, records.SUBMITTED)
 # A start event's row keeps, joined, the pieces that followed it: the passing event they replay as, and its key.
@@ -167,6 +202,10 @@ class SessionGone(RunStoreError):
 
 class SessionTaken(RunStoreError):
     """A request that may only make its session found one of that id already there."""
+
+
+class QuickSession(RunStoreError):
+    """A draft names a quick ask's session (origin `quick`), which keeps none."""
 
 
 class DraftConflict(RunStoreError):
@@ -315,12 +354,12 @@ class RunDatabase(Repository):
             conn.commit()
         return True
 
-    def move_to_history(self, session_id):
-        """A command's session (origin `cli`) becomes one of the history's (`window`); any other is left. Returns
-        whether it moved."""
+    def move_to_history(self, session_id, origin='cli'):
+        """A command's session (origin `cli`), or with `origin` `quick` a quick ask's, becomes one of the history's
+        (`window`); any other is left. Returns whether it moved."""
         with self._get_conn() as conn:
-            changed = conn.execute("UPDATE sessions SET origin='window' WHERE id=? AND origin='cli'",
-                                   (session_id,)).rowcount
+            changed = conn.execute("UPDATE sessions SET origin='window' WHERE id=? AND origin=?",
+                                   (session_id, origin)).rowcount
             conn.commit()
         return bool(changed)
 
@@ -445,13 +484,17 @@ class RunDatabase(Repository):
         """Keep a draft whose attachments are artifacts stored already, named by id in order; returns its revision.
         A draft older than the one kept is refused (`DraftConflict`, with the kept revision), and so is one whose
         session is gone (`SessionGone`). An id that cannot be named raises KeyError: one there is none of, one another session holds or a run of another session took, and an untaken one another draft
-        holds (that draft's next send takes it)."""
+        holds (that draft's next send takes it). A draft of a quick ask's session is refused (`QuickSession`)."""
         session_id = draft.get('session_id')
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            if session_id and not conn.execute('SELECT 1 FROM sessions WHERE id=?', (session_id,)).fetchone():
+            found = conn.execute('SELECT origin FROM sessions WHERE id=?', (session_id,)).fetchone() if session_id else None
+            if session_id and found is None:
                 conn.rollback()
                 raise SessionGone(session_id)
+            if found is not None and found[0] == QUICK:
+                conn.rollback()
+                raise QuickSession(session_id)
             old = conn.execute('SELECT revision FROM drafts WHERE id=?', (draft['id'],)).fetchone()
             if old and old[0] > draft.get('revision', 0):
                 conn.rollback()

@@ -91,7 +91,8 @@ class Notice:
 class Question:
     """A run's open question that a person may be told of: one with an expiry (an approval, a limit, a role's
     model), not a pause. `closing` is the sequence of the event that asked it, which a later question of the run
-    does not share. `ask_client`: the outside client that started the run asks its own user (WP-137)."""
+    does not share. `ask_client`: the outside client that started the run asks its own user (WP-137). `quick`: a run
+    of a quick ask's session, which the quick ask's window shows and nothing else tells of."""
     task_id: str
     session_id: str
     closing: int
@@ -99,6 +100,7 @@ class Question:
     profile: str
     ask_window: bool
     ask_client: bool = False
+    quick: bool = False
 
 
 def question_id(task_id: str, closing: int) -> str:
@@ -124,14 +126,15 @@ def waiting_question(engine, task_id: str) -> Optional[Question]:
     request = row['request'] if isinstance(row['request'], dict) else {}
     words = next((item['message'] for item in asked if item.get('message')), '')
     return Question(task_id, row['session_id'], row['last_sequence'], words, rec.profile_of(request),
-                    request.get('askWindow') is True, rec.asks_client(request))
+                    request.get('askWindow') is True, rec.asks_client(request), rec.is_quick(request))
 
 
 def told_of(question: Question) -> bool:
     """Whether a person may be told of a question: a window's run, or a command's that waits for the window
-    (`askWindow`). Another command's run is answered on its terminal or not at all, and an outside client's that asks
-    its own user (`ask_client`) by that client alone."""
-    return not question.ask_client and (question.profile != 'cli' or question.ask_window)
+    (`askWindow`). Another command's run is answered on its terminal or not at all, an outside client's that asks
+    its own user (`ask_client`) by that client alone, and a quick ask's in its own window alone."""
+    return (not question.ask_client and not question.quick
+            and (question.profile != 'cli' or question.ask_window))
 
 
 def question_notice(question: Question) -> Notice:
@@ -140,9 +143,10 @@ def question_notice(question: Question) -> Notice:
 
 
 def window_run(row: dict) -> bool:
-    """Whether a run is one a window started (the profiles `tab` and `agent`), and not a tool's alone."""
+    """Whether a run is one a window started (the profiles `tab` and `agent`) whose end may be told: not a tool's
+    alone, nor a quick ask's, which its own window shows."""
     request = row.get('request') if isinstance(row.get('request'), dict) else {}
-    return rec.profile_of(request) in ('tab', 'agent') and row.get('kind') != 'tool'
+    return rec.profile_of(request) in ('tab', 'agent') and row.get('kind') != 'tool' and not rec.is_quick(request)
 
 
 def finished_setting(kind: str) -> str:

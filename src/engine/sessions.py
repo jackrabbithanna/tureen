@@ -33,6 +33,8 @@ SWEEP_FIRST_SECONDS = 2.0
 SWEEP_SECONDS = DAY
 SWEEP_MOST = 100
 SWEEP_AGAIN_SECONDS = 60.0
+# The moves of origin `sessions/update` makes: a command's session, and a quick ask's, to the history.
+MOVES = (('cli', history.HISTORY), (history.QUICK, history.HISTORY))
 
 
 def _when(text: str) -> float:
@@ -61,6 +63,14 @@ def settings_refusal(caller, session: dict) -> Optional[ClientNotPermittedError]
         return None
     return ClientNotPermittedError("Only the window may change this session's settings; a command changes those of a "
                                    'session a command made', {'reason': NOT_COMMANDS})
+
+
+def quick_refusal(caller) -> Optional[ClientNotPermittedError]:
+    """Why `caller` may not make a quick ask's session, send in one or move it to the history, or None when it may: a
+    window alone may (in process, with no caller, the window's own engine)."""
+    if caller is None or caller.kind == WINDOW:
+        return None
+    return ClientNotPermittedError("Only the window may make, continue or move a quick ask's session")
 
 
 class SessionCalls(own.Part):
@@ -99,8 +109,9 @@ class SessionCalls(own.Part):
     def list_sessions(self, params: Any = None) -> dict:
         """`sessions/list`: the listed sessions, newest made first, a page at a time. A session keeps its place
         however it changes, so pages read while others write see each session that stays exactly once. `origin` is
-        one origin or a list of them (the activity's two, `cli` and `mcp`, in one list). With `preset`, only the
-        agent sessions a run of which started from it (`agent.presets`)."""
+        one origin or a list of them (the activity's two, `cli` and `mcp`, in one list); without, every origin but a
+        quick ask's (`quick`), which no listing shows. With `preset`, only the agent sessions a run of which started
+        from it (`agent.presets`)."""
         params = own.params('sessions/list', self._in(params or {}))
         limit = params.get('limit', own.PAGE)
         rows = history.session_page(self.connections, params.get('kinds'), params.get('pinned'),
@@ -188,8 +199,10 @@ class SessionCalls(own.Part):
         """`sessions/update`: rename a session, pin or unpin a listed one, replace its settings, as the settings store
         allows them, or change some of their parts (`settingsChange`: each part named given its new value, null
         removing it, read and written in one transaction, so a write of another part made meanwhile is kept), or move a command's session to the history (`origin` `window`, from `cli` alone: any other
-        change of origin is refused, and nothing is changed). Returns the session. Its settings are changed only by
-        who may (`settings_refusal`, `caller` the server's); otherwise nothing is changed."""
+        change of origin is refused, and nothing is changed). A quick ask's session (`quick`) moves to the history too,
+        Continue, by a window alone (`quick_refusal`), and is then an ordinary chat, titled as it was made. Returns the
+        session. Its settings are changed only by who may (`settings_refusal`, `caller` the server's); otherwise
+        nothing is changed."""
         params = own.params('sessions/update', self._in(params))
         context_id = params['contextId']
         if 'settings' in params and 'settingsChange' in params:
@@ -218,10 +231,12 @@ class SessionCalls(own.Part):
                     return refusal
             if 'isPinned' in params and not history.is_listed(session):
                 return False
-            if 'origin' in params and (session['origin'], params['origin']) != ('cli', history.HISTORY):
+            if 'origin' in params and (session['origin'], params['origin']) not in MOVES:
                 return 'origin'
+            if 'origin' in params and session['origin'] == history.QUICK and quick_refusal(caller) is not None:
+                return quick_refusal(caller)
             if 'origin' in params:
-                runs.move_to_history(context_id)
+                runs.move_to_history(context_id, session['origin'])
             if 'title' in params:
                 runs.rename_session(context_id, params['title'])
             if 'isPinned' in params:
@@ -244,8 +259,8 @@ class SessionCalls(own.Part):
         if found is False:
             raise invalid('isPinned: only a session the history lists is pinned', ('isPinned',))
         if found == 'origin':
-            raise invalid("origin: only a command's session (cli) moves, and only to the history (window)",
-                          ('origin',))
+            raise invalid("origin: only a command's session (cli) or a quick ask's (quick) moves, and only to the "
+                          'history (window)', ('origin',))
         if 'origin' in params:
             self.kept(context_id)  # moved to the history: a session not kept is kept from now on
         self._sessions_changed([context_id])

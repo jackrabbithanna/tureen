@@ -179,6 +179,11 @@ class ChatStorage:
         from .history import sessions_of
         return sessions_of(self.db.connections, kind)
 
+    def quick_sessions(self):
+        """The ids of the quick ask's sessions (origin `quick`)."""
+        from .history import quick_sessions
+        return quick_sessions(self.db.connections)
+
     def _write_failed(self, error):
         # On the writer's thread: the engine tells its clients (`engine.upkeep`), and needs no main loop to.
         if self.on_error:

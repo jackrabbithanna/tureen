@@ -73,7 +73,7 @@ class SearchReaderTests(unittest.TestCase):
         run.text(str(uuid.uuid4()), 'Wombats are marsupials.', role='assistant')
         run.finish()
         for name, kind, origin in (('cli', 'chat', 'cli'), ('mcp', 'chat', 'mcp'), ('generate', 'generate', 'window'),
-                                   ('tool', 'tool', 'window')):
+                                   ('tool', 'tool', 'window'), ('quick', 'chat', 'quick')):
             session = self.session(name, f'Solar {name} aardvark', kind, origin)
             self.exchange(session, 'Unlisted aardvark question', 'Unlisted aardvark answer', kind)
         decision = self.session('decision', 'Garden plans', 'decision')
@@ -170,9 +170,9 @@ class SearchReaderTests(unittest.TestCase):
         self.assertEqual(self.found('quokkapart'), [])
         self.assertEqual(self.found('zebrafinch'), [])
 
-    def test_commands_outside_clients_single_responses_and_tools_are_never_found(self):
+    def test_commands_outside_clients_single_responses_tools_and_quick_asks_are_never_found(self):
         self.on()
-        unlisted = {self.ids[name] for name in ('cli', 'mcp', 'generate', 'tool')}
+        unlisted = {self.ids[name] for name in ('cli', 'mcp', 'generate', 'tool', 'quick')}
         for query in ('solar', 'aardvark', 'unlisted', 'solar aardvark'):
             with self.subTest(query=query):
                 self.assertFalse(unlisted & set(self.found(query)))
@@ -229,7 +229,7 @@ class SearchReaderTests(unittest.TestCase):
     # Sessions by id.
 
     def test_sessions_by_id_are_the_listed_window_sessions_only(self):
-        asked = [self.ids[name] for name in ('cli', 'chat', 'mcp', 'generate', 'tool', 'decision')]
+        asked = [self.ids[name] for name in ('cli', 'chat', 'mcp', 'generate', 'tool', 'decision', 'quick')]
         self.assertEqual(sessions(asked, self.path), [])
         self.switch(ENABLED)
         self.assertEqual(sessions([*asked, 'no-such-session', 7, self.ids['chat']], self.path),

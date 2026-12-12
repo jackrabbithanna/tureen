@@ -34,6 +34,7 @@ from typing import Any, Callable, NamedTuple, Optional
 import jsonschema
 
 from ..artifact_ids import URL_PREFIX, ArtifactError, parse_artifact_url
+from ..history import QUICK
 from ..run_store import RunChange, RunFinished, SessionBusy, SessionTaken, StaleGeneration
 from ..settings_registry import RECORD_COMMANDS
 from ..settings_descriptors import MalformedSettings, SettingRefused
@@ -60,7 +61,7 @@ from .rules import RuleCalls
 from .servers import ServerCalls
 from .run import Ask, Cancel, Fail, Finish, Paused, Pending, RunContext, RunKind, Stopped
 from .schema import SchemaViolation
-from .sessions import SessionCalls
+from .sessions import SessionCalls, quick_refusal
 from .settings import SettingCalls
 from .tools import ToolCalls
 from .upkeep import UpkeepCalls
@@ -105,6 +106,8 @@ CLIENT = 'client'
 # The kinds that run as an agent (`names.run_profile`).
 AGENT_KINDS = names.AGENT_KINDS
 TITLE_LENGTH = 80
+# What a quick ask's session holds is a plain chat: a request naming any of these, with a value, is refused.
+NOT_QUICK = ('preset', 'recipeId', 'recipeName', 'document', 'tools', 'toolNames', 'knowledge')
 
 
 class EngineFault(EngineError):
@@ -1718,8 +1721,12 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
 
         Where a command's session is kept (`keep`, `_keeping`): `none` only for a session the request makes, and
         then the session is deleted once the run has ended, however it ends, and `holder` has let go; `history`
-        makes the session the history's (origin `window`), or moves a command's session there."""
+        makes the session the history's (origin `window`), or moves a command's session there.
+
+        A quick ask's session (origin `quick`) is made by a window's request that says `quick` (`_check_quick`), and
+        every later run of it is written as one (`quick` in its record), however it is asked for."""
         record, message = sent.request, sent.message
+        caller = holder if holder is not None else Holder(names.IN_PROCESS_KINDS.get(profile, profile))
         profile = names.run_profile(profile, record['kind'])
         if profile != COMMAND_PROFILE:
             for key in rec.COMMAND_FIELDS:
@@ -1729,6 +1736,12 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             for key in rec.MCP_FIELDS:
                 if key in record:
                     raise invalid(f'{key}: only an outside client\'s run may carry {key}', ('metadata', rec.EXT, key))
+        context_id = message.get('contextId')
+        session = self.run_store.get_session(context_id) if context_id else None
+        quick = rec.is_quick(record) or (session is not None and session['origin'] == QUICK)
+        if quick:
+            self._check_quick(record, message, session, caller)
+            record = {**record, 'quick': True}
         kind = self.kind(record['kind'])
         if kind is None:
             raise invalid(f"kind: no run of kind {record['kind']!r} can be started here", ('metadata', rec.EXT, 'kind'))
@@ -1738,8 +1751,6 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             raise invalid(str(exc), exc.path) from None
         if message['role'] != rec.ROLE_USER:
             raise invalid("message/role: a message that starts a run is the user's", ('message', 'role'))
-        context_id = message.get('contextId')
-        session = self.run_store.get_session(context_id) if context_id else None
         if self.run_store.known_messages([message['messageId']]):
             raise invalid('message/messageId: the id is already used', ('message', 'messageId'))
         # The session as this run starts in it: the one stored, or the one the request makes, with the settings it
@@ -1828,7 +1839,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 following.append(_status(task_id, context_id, rec.REJECTED, _said(refusal, code)))
             new = None if session is not None else {
                 'kind': kind.session_kind or record['kind'], 'title': title,
-                'origin': 'window' if keep == rec.HISTORY else PROFILE_ORIGIN.get(profile, 'window'),
+                'origin': (QUICK if quick else 'window' if keep == rec.HISTORY
+                           else PROFILE_ORIGIN.get(profile, 'window')),
                 'settings': sent.session_settings}
             self.run_store.start_run(context_id, task_id, record['kind'], record, first, at, changes=following,
                                      artifacts=files, session=new, taken=taken, draft=sent.draft,
@@ -1888,6 +1900,28 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             if keep == rec.NOT_KEPT:
                 self.unkept_ended(context_id)  # rejected: the run has ended
         return task
+
+    @staticmethod
+    def _check_quick(record: dict, message: dict, session: Optional[dict], caller: Holder):
+        """Refuse a run of a quick ask's session that is not one: from anyone but a window, `quick` on a session there
+        already that is not a quick ask's, and anything but a plain chat (`NOT_QUICK`, and a part of the message that
+        is not text: an attachment)."""
+        refusal = quick_refusal(caller)
+        if refusal is not None:
+            raise refusal
+        if session is not None and session['origin'] != QUICK:
+            raise invalid("quick: only a request that makes its session makes a quick ask's",
+                          ('metadata', rec.EXT, 'quick'))
+        for key in NOT_QUICK:
+            if record.get(key):
+                raise invalid(f"{key}: a quick ask's session holds a plain chat, with no tools, knowledge, attachments, "
+                              'preset or recipe', ('metadata', rec.EXT, key))
+        if record['kind'] != 'chat':
+            raise invalid("kind: a quick ask's session holds a plain chat", ('metadata', rec.EXT, 'kind'))
+        for index, part in enumerate(message['parts']):
+            if 'text' not in part:
+                raise invalid(f"message/parts/{index}: a quick ask's session takes text alone, no attachment",
+                              ('message', 'parts', index))
 
     def _starting_session(self, session: Optional[dict], carried: Optional[dict], kind: str) -> Optional[dict]:
         """The session a run starts in, as its start reads it: `session`, the one stored; else, for the session the

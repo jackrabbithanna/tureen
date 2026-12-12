@@ -613,14 +613,15 @@ EDITOR_BYTES = 64 * 1024
 # risk classes `--yes` stops the asking for (`SKIPPABLE`), and `keep`, where the session is kept (`KEEPS`). And
 # `typed`, written by the daemon: the run's one call is the one the user typed (`with_settings`). And `askClient`, that
 # the outside client which started the run asks its own user the run's approvals (WP-137), which only the daemon's
-# own MCP server sends (`MCP_FIELDS`).
+# own MCP server sends (`MCP_FIELDS`). And `quick`, that the run is a quick ask's: sent by a window on the chat that
+# makes the session, and written by the daemon into every later run of that session (`engine`, `is_quick`).
 COMMON: dict = {
     'kind': _is_text, 'supersedes': _strings,
     'overrides': _object, 'allowedModels': lambda v: isinstance(v, list) and all(isinstance(i, dict) for i in v),
     'roles': _object, 'settings': _is_resolved, 'profile': lambda v: v in PROFILES,
     'canAnswer': lambda v: isinstance(v, bool), 'askWindow': lambda v: isinstance(v, bool), 'yes': _is_yes,
     'typed': lambda v: v is True,
-    'keep': lambda v: v in KEEPS, 'askClient': lambda v: v is True,
+    'keep': lambda v: v in KEEPS, 'askClient': lambda v: v is True, 'quick': lambda v: v is True,
 }
 # What the daemon writes into a request record, and a client may not send.
 DAEMON_FIELDS = ('settings', 'profile', 'typed')
@@ -769,6 +770,11 @@ def asks_client(record: Any) -> bool:
     """Whether a run's kept record says its outside client asks its own user the run's approvals (`askClient`, on a
     run of the `mcp` profile): no window or notification is asked, and only that client answers."""
     return isinstance(record, dict) and profile_of(record) == 'mcp' and record.get('askClient') is True
+
+
+def is_quick(record: Any) -> bool:
+    """Whether a run's kept record says it is a quick ask's (`quick`): no notice is sent for it."""
+    return isinstance(record, dict) and record.get('quick') is True
 
 
 def keep_of(record: Any) -> Optional[str]:
