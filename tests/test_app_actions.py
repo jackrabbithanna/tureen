@@ -105,8 +105,8 @@ class AppActionTests(unittest.TestCase):
     def test_only_actions_that_open_things_are_on_the_application(self):
         # Adw.Application adds 'shortcuts', for the shortcuts dialog in the app's resources.
         self.assertEqual(set(self.app.list_actions()),
-                         {'quit', 'about', 'shortcuts', 'open-session', *NEW_TABS, *DESKTOP})
-        for name in [*NEW_TABS, *DESKTOP]:
+                         {'quit', 'about', 'shortcuts', 'open-session', 'quick-ask', *NEW_TABS, *DESKTOP})
+        for name in [*NEW_TABS, *DESKTOP, 'quick-ask']:
             self.assertIsNone(self.app.lookup_action(name).get_parameter_type(), name)
         self.assertEqual(self.app.lookup_action('open-session').get_parameter_type().dup_string(), 's')
 

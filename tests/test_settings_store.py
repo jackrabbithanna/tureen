@@ -146,6 +146,7 @@ CREATE UNIQUE INDEX artifacts_handle ON artifacts(session_id, name) WHERE name I
 # The schema page's key table: (default, default for each profile, a value per profile, a session may override).
 KEYS = {
     'default_model': (None, {}, False, False),
+    'quick_ask.model': (None, {}, False, False),
     'limits.max_tool_calls': (20, {'mcp': 50}, True, True),
     'limits.max_turns': (12, {}, True, True),
     'limits.parallel_tool_calls': (2, {}, True, True),

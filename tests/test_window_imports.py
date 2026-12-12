@@ -35,6 +35,11 @@ LATE = {
 }
 # The modules the application's start imports, and the window's: its entry point, then the view side whole.
 STARTS = ['src.main', 'src.window_context', 'src.window_link', 'src.engine.client', 'src.startup']
+# What opening quick ask loads that the application's start has not: its own module and `chat_run`, whose request it
+# sends, with what that imports (the run's kinds, the tools' targets and questions, the command line's output for a
+# tool's words); no tab of the main window's and no view.
+QUICK_ASK_LOADS = ['src.chat_run', 'src.cli', 'src.cli.output', 'src.engine.run', 'src.quick_ask', 'src.run_derived',
+                   'src.tools.executor', 'src.tools.questions', 'src.tools.target', 'src.tools.tureen']
 
 SCRIPT = r'''
 import importlib, importlib.abc, json, sys, traceback
@@ -150,6 +155,20 @@ class WindowImportTests(unittest.TestCase):
                     late.append(f'{key[0]}: {module} {imported or ""}')
         self.assertEqual(late, [])
         self.assertEqual(dynamic, [], 'a module imported by name, which no reading of the imports finds')
+
+    def test_quick_ask_loads_none_of_the_main_window_s_tabs(self):
+        # Quick ask (WP-209) is a window of its own: opening it beside the application's start loads its module and the
+        # few it needs, and no tab of the main window's.
+        script = ('import json, sys\nimport gi\ngi.require_version("Gtk", "4.0")\ngi.require_version("Adw", "1")\n'
+                  'from gi.repository import Gio\nGio.Resource.load(sys.argv[1])._register()\n'
+                  'from src.main import TureenApplication\nTureenApplication("0.0-imports", open_context=lambda: None)\n'
+                  'before = set(sys.modules)\nimport src.quick_ask\n'
+                  'print(json.dumps(sorted(name for name in set(sys.modules) - before if name.startswith("src"))))')
+        result = subprocess.run([sys.executable, '-c', script, os.environ['TUREEN_TEST_RESOURCE']], cwd=ROOT,
+                                capture_output=True, text=True, timeout=120,
+                                env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout.splitlines()[-1]), QUICK_ASK_LOADS)
 
     def test_a_provider_class_asked_late_is_found(self):
         # The recording itself: asking the providers' package for a class, as a view's code could, is named.

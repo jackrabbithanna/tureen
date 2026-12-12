@@ -104,8 +104,9 @@ class DesktopFileTests(unittest.TestCase):
                 group = self.entry[f'Desktop Action {name}']
                 self.assertTrue(group['Name'])
                 self.assertEqual(group['Exec'], f'gapplication action {APP_ID} {name}')
-        # Only these, and Open's: no action on the bus answers, runs or changes anything (C38).
-        self.assertEqual({name for name in registered if '-' in name}, {*actions, 'open-session'})
+        # Only these, Open's and quick ask's, which opens a window (WP-209; its desktop action is WP-210's): no action on
+        # the bus answers, runs or changes anything (C38).
+        self.assertEqual({name for name in registered if '-' in name}, {*actions, 'open-session', 'quick-ask'})
 
     def test_the_entry_declares_the_scheme_and_takes_a_link(self):
         main = self.entry['Desktop Entry']

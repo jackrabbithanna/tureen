@@ -1698,6 +1698,54 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "O modelo que os comandos e a pergunta rápida usam no servidor predefinido."
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "Modelo da pergunta rápida"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "O modelo a quem a pergunta rápida pergunta. Se nenhum for escolhido, pergunta ao modelo predefinido."
+
+#: src/quick_ask.py src/quick_ask.ui
+msgid "Quick Ask"
+msgstr "Pergunta rápida"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "Faça uma pergunta"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "Resposta"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "Continuar no Tureen"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "Modelo predefinido ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "Abrir Preferências"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "Não está definido nenhum modelo para a pergunta rápida. Escolha um abaixo, ou preencha «Modelo da pergunta rápida» ou «Modelo predefinido» nas Preferências, em Geral."
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "Perdeu-se a ligação ao serviço em segundo plano do Tureen. A próxima pergunta volta a ligar-se."
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "O serviço em segundo plano do Tureen arrancou de novo, e as perguntas anteriores perderam-se com ele. Esta começa do zero."
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "A resposta parou para esperar uma resposta sua, que a pergunta rápida não consegue receber. Continue no Tureen para lhe responder."
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "Registar os comandos"
 

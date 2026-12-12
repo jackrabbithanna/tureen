@@ -27,7 +27,7 @@ from src.engine.client import EngineClient
 from src.engine.settings import SettingCalls
 from src.host_manager import HostEditDialog, HostManagerDialog
 from src.main import TureenApplication
-from src.preferences import McpRulesList, PreferencesDialog, RolesList, RulesList
+from src.preferences import McpRulesList, ModelRow, PreferencesDialog, RolesList, RulesList
 from src.settings_store import BUILTIN_ROLES
 from src.runtime import Runtime
 from src import search_reader, settings_policy, settings_registry
@@ -480,18 +480,20 @@ class PreferencesWindowTests(unittest.TestCase):
         self.window.lookup_action('preferences').activate(None)
         self.assertEqual(self.window.get_dialogs().get_n_items(), 1)
         self.assertIs(self.window.preferences, dialog)
-        # The dialog's, the MCP clients page's tool switches' and HTTP's, and the Folders page's mode and folder list
-        # (which reads the folders again when `agent.network_ports` changes, WP-192).
-        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 5)
-        # What the app reads: the General page with the default host, and the Tools page with the built-in roles'
-        # models and the policy.
+        # The dialog's, the two models' rows (WP-209), the MCP clients page's tool switches' and HTTP's, and the
+        # Folders page's mode and folder list (which reads the folders again when `agent.network_ports` changes,
+        # WP-192).
+        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 7)
+        # What the app reads: the General page with the default host and the models, and the Tools page with the
+        # built-in roles' models and the policy.
         roles = next(row for row in dialog.column_rows if isinstance(row, RolesList))
         offered = next(row for row in dialog.column_rows if isinstance(row, McpTools))
         models = next(row for row in dialog.column_rows if isinstance(row, McpModels))
         pump_until(lambda: roles.loaded and offered.loaded and models.loaded and dialog.loaded)
         asking = ['Paid hosts', 'Reading', 'Writing files', 'Running commands', 'Network access']
         # The MCP clients page: a switch for each tool, each host's every model, and the `mcp` profile's own rows.
-        self.assertEqual(titles(dialog), ['Default Host', 'A run waits for an answer', 'A run finished',
+        self.assertEqual(titles(dialog), ['Default Host', 'Default model', 'Quick ask model',
+                                          'A run waits for an answer', 'A run finished',
                                           'A reply finished', 'Show chats in desktop search', 'Include message text',
                                           'Record commands', 'Keep activity for (days)',
                                           *[name for name, _kind in BUILTIN_ROLES], *asking,
@@ -629,7 +631,7 @@ class PreferencesWindowTests(unittest.TestCase):
 # What a remembered rule's row says of when it was made and used.
 WHEN = r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}'
 # The groups of the General and Tools pages, then the MCP clients page's.
-TOOLS_GROUPS = ['Hosts', 'Notifications', 'Desktop Search', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules']
+TOOLS_GROUPS = ['Hosts', 'Models', 'Notifications', 'Desktop Search', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules']
 MCP_GROUPS = ['Tools', 'Models', 'When to Ask', 'Limits', 'Rules', 'HTTP']
 # The MCP servers page's (WP-156; its own tests are `test_mcp_servers_page`).
 SERVERS_GROUPS = ['Servers', 'Time Limits']
@@ -892,7 +894,8 @@ class ToolsPageTests(PageCase):
                 self.assertIs(row.get_active(), False)
                 self.assertEqual(self.stored(key), {})
                 self.assertIs(self.settings.resolve(key, 'tab').value, False)
-        self.assertEqual(groups(self.dialog)[:4], ['Hosts', 'Notifications', 'Desktop Search', 'Command Line'])
+        self.assertEqual(groups(self.dialog)[:5],
+                         ['Hosts', 'Models', 'Notifications', 'Desktop Search', 'Command Line'])
         self.assertTrue(enabled.get_sensitive())
         self.assertFalse(text.get_sensitive())
         self.turn(enabled, True)
@@ -908,6 +911,34 @@ class ToolsPageTests(PageCase):
         pump_until(lambda: enabled.get_active() and text.get_sensitive())
         self.context.engine.set_setting({'key': settings_registry.SEARCH_ENABLED, 'value': False})
         pump_until(lambda: not enabled.get_active() and not text.get_sensitive())
+
+    def test_the_models_rows_are_on_the_general_page_and_write_their_settings(self):
+        # The default model (a model of the default host) and quick ask's own (any host's), WP-209.
+        self.enterContext(provider_patch('list_models', return_value=['test', 'other']))
+        other = self.storage.add_host('Other', 'http://other:11434', False)
+        pump_until(lambda: self.context.directory.host(other['id']) is not None)
+        rows = {row.setting: row for row in self.dialog.column_rows if isinstance(row, ModelRow)}
+        self.assertEqual(list(rows), [settings_registry.DEFAULT_MODEL.key, settings_registry.QUICK_ASK_MODEL])
+        self.assertEqual(groups(self.dialog)[:2], ['Hosts', 'Models'])
+        for key, row in rows.items():
+            with self.subTest(key=key):
+                descriptor = self.settings.registry.get(key)
+                self.assertEqual((row.row.get_title(), row.row.get_subtitle()), (descriptor.label(), descriptor.help()))
+                self.assertEqual(self.stored(key), {})
+        pump_until(lambda: all(row.loaded for row in rows.values()))
+        default, quick = rows['default_model'], rows['quick_ask.model']
+        self.assertEqual(strings(default.picker.hosts), ['None', self.host['name']])
+        self.assertEqual(strings(quick.picker.hosts), ['Default model', self.host['name'], 'Other'])
+        pick(default.picker, self.host['name'], 'other')
+        pump_until(lambda: self.stored('default_model') == {'': 'other'})
+        pick(quick.picker, 'Other', 'test')
+        pump_until(lambda: self.stored('quick_ask.model') == {'': {'hostId': other['id'], 'model': 'test'}})
+        # The default again: no value of its own.
+        quick.picker.hosts.set_selected(0)
+        pump_until(lambda: self.stored('quick_ask.model') == {})
+        # Written elsewhere: shown here.
+        self.context.engine.set_setting({'key': 'default_model', 'value': 'test'})
+        pump_until(lambda: default.picker.selection() == (self.host['id'], 'test'))
 
     def chat(self, title, asked):
         """A chat of the window's with one exchange, written on the store's writer as a run writes it; its id."""

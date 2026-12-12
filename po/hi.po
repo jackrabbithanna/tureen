@@ -1656,6 +1656,54 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "डिफ़ॉल्ट सर्वर पर कमांड और त्वरित प्रश्न जिस मॉडल का उपयोग करते हैं।"
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "त्वरित प्रश्न मॉडल"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "वह मॉडल जिससे त्वरित प्रश्न पूछता है। कोई न चुना हो, तो यह डिफ़ॉल्ट मॉडल से पूछता है।"
+
+#: src/quick_ask.py src/quick_ask.ui
+msgid "Quick Ask"
+msgstr "त्वरित प्रश्न"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "प्रश्न पूछें"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "उत्तर"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "Tureen में जारी रखें"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "डिफ़ॉल्ट मॉडल ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "वरीयताएँ खोलें"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "त्वरित प्रश्न के लिए कोई मॉडल सेट नहीं है। नीचे से एक चुनें, या वरीयताएँ में, सामान्य के अंतर्गत, “त्वरित प्रश्न मॉडल” या “डिफ़ॉल्ट मॉडल” भरें।"
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "Tureen की पृष्ठभूमि सेवा से कनेक्शन टूट गया। अगला प्रश्न फिर से कनेक्ट करेगा।"
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Tureen की पृष्ठभूमि सेवा फिर से शुरू हुई, और पिछले प्रश्न उसके साथ खो गए। यह प्रश्न नए सिरे से शुरू होता है।"
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "उत्तर आपके एक जवाब की प्रतीक्षा में रुक गया, जिसे त्वरित प्रश्न नहीं ले सकता। उसका जवाब देने के लिए Tureen में जारी रखें।"
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "कमांड रिकॉर्ड करें"
 

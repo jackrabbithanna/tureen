@@ -1658,6 +1658,54 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "النموذج الذي تستخدمه الأوامر والسؤال السريع على الخادم الافتراضي."
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "نموذج السؤال السريع"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "النموذج الذي يسأله السؤال السريع. إن لم يُختر أي نموذج، يسأل النموذج الافتراضي."
+
+#: src/quick_ask.py src/quick_ask.ui
+msgid "Quick Ask"
+msgstr "السؤال السريع"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "اطرح سؤالًا"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "الإجابة"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "المتابعة في Tureen"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "النموذج الافتراضي ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "فتح التفضيلات"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "لم يُضبط أي نموذج للسؤال السريع. اختر واحدًا أدناه، أو املأ «نموذج السؤال السريع» أو «النموذج الافتراضي» في التفضيلات، ضمن عام."
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "انقطع الاتصال بخدمة Tureen الخلفية. سيتصل السؤال التالي من جديد."
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "بدأت خدمة Tureen الخلفية من جديد، وضاعت معها الأسئلة السابقة. يبدأ هذا السؤال من جديد."
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "توقفت الإجابة لانتظار ردّ منك لا يستطيع السؤال السريع تلقيه. تابع في Tureen للرد عليه."
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "تسجيل الأوامر"
 

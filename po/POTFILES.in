@@ -105,6 +105,8 @@ src/preferences.py
 src/rule_words.py
 src/run_words.py
 src/pull_model_dialog.ui
+src/quick_ask.py
+src/quick_ask.ui
 src/run_store.py
 src/sending.py
 src/services.py

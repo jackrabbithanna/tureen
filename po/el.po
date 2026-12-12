@@ -1701,6 +1701,54 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "Το μοντέλο που χρησιμοποιούν οι εντολές και η γρήγορη ερώτηση στον προεπιλεγμένο διακομιστή."
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "Μοντέλο γρήγορης ερώτησης"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "Το μοντέλο που ρωτά η γρήγορη ερώτηση. Αν δεν επιλεγεί κανένα, ρωτά το προεπιλεγμένο μοντέλο."
+
+#: src/quick_ask.py src/quick_ask.ui
+msgid "Quick Ask"
+msgstr "Γρήγορη ερώτηση"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "Κάντε μια ερώτηση"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "Απάντηση"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "Συνέχεια στο Tureen"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "Προεπιλεγμένο μοντέλο ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "Άνοιγμα προτιμήσεων"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "Δεν έχει οριστεί μοντέλο για τη γρήγορη ερώτηση. Επιλέξτε ένα παρακάτω ή συμπληρώστε το «Μοντέλο γρήγορης ερώτησης» ή το «Προεπιλεγμένο μοντέλο» στις Προτιμήσεις, στα Γενικά."
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου του Tureen χάθηκε. Η επόμενη ερώτηση θα συνδεθεί ξανά."
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen ξεκίνησε ξανά και οι προηγούμενες ερωτήσεις χάθηκαν μαζί της. Αυτή η ερώτηση ξεκινά από την αρχή."
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "Η απάντηση σταμάτησε για να περιμένει μια απάντησή σας, την οποία η γρήγορη ερώτηση δεν μπορεί να δεχτεί. Συνεχίστε στο Tureen για να απαντήσετε."
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "Καταγραφή εντολών"
 

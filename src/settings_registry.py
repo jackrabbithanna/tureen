@@ -9,6 +9,10 @@ from .settings_descriptors import (ACTIVITY, DESKTOP_SEARCH, FOLDER_COMMANDS, FO
 DEFAULT_MODEL = Descriptor('default_model', 'text', None, nullable=True,
                            label=lambda: _('Default model'),
                            help=lambda: _('The model commands and quick ask use on the default host.'))
+# The model quick ask asks (step 8, WP-209), `{hostId, model}`, as a role's binding names one; empty, it asks
+# `default_model` on the default host. Read by the quick ask window as each question is sent; its picker writes it,
+# and Preferences shows it beside the default model (`preferences.MODELS`).
+QUICK_ASK_MODEL = 'quick_ask.model'
 # The activity record (step 3, WP-88): whether a command's session is kept when it does not say (`--save`,
 # `--no-log`), read by the daemon as the run starts; and how long the activity's sessions are kept, read by the
 # daemon's sweep (`engine.sessions`), 0 for ever.
@@ -105,6 +109,9 @@ def _hide_home_help() -> str:
 
 DESCRIPTORS = (
     DEFAULT_MODEL,
+    Descriptor(QUICK_ASK_MODEL, 'model', None, nullable=True,
+               label=lambda: _('Quick ask model'),
+               help=lambda: _('The model quick ask asks. With none chosen, it asks the default model.')),
     Descriptor(NOTIFY_APPROVAL, 'switch', True,
                label=lambda: _('A run waits for an answer'),
                help=lambda: _('Notify when a run asks a question and its tab is not in view or Tureen is closed. '

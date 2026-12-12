@@ -1685,6 +1685,54 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "Модель, яку команди та швидке питання використовують на типовому сервері."
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "Модель швидкого питання"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "Модель, яку питає швидке питання. Якщо жодну не вибрано, воно питає типову модель."
+
+#: src/quick_ask.py src/quick_ask.ui
+msgid "Quick Ask"
+msgstr "Швидке питання"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "Поставте питання"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "Відповідь"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "Продовжити в Tureen"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "Типова модель ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "Відкрити параметри"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "Для швидкого питання не встановлено модель. Виберіть її нижче або заповніть «Модель швидкого питання» чи «Типова модель» у Параметрах, у розділі Загальне."
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "З’єднання з фоновою службою Tureen втрачено. Наступне питання з’єднається знову."
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Фонова служба Tureen запустилася знову, і попередні питання втрачено разом із нею. Це питання починається спочатку."
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "Відповідь зупинилася, щоб чекати вашої відповіді, яку швидке питання прийняти не може. Продовжте в Tureen, щоб відповісти."
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "Записувати команди"
 

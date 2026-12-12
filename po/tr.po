@@ -1668,6 +1668,54 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "Komutların ve hızlı sorunun varsayılan sunucuda kullandığı model."
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "Hızlı soru modeli"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "Hızlı sorunun sorduğu model. Hiçbiri seçilmezse varsayılan modele sorar."
+
+#: src/quick_ask.py src/quick_ask.ui
+msgid "Quick Ask"
+msgstr "Hızlı Soru"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "Bir soru sorun"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "Yanıt"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "Tureen’de sürdür"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "Varsayılan model ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "Tercihleri aç"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "Hızlı soru için model ayarlanmamış. Aşağıdan birini seçin ya da Tercihler’de, Genel altında “Hızlı soru modeli” veya “Varsayılan model” alanını doldurun."
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "Tureen arka plan hizmetiyle bağlantı koptu. Sonraki soru yeniden bağlanır."
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Tureen arka plan hizmeti yeniden başladı ve önceki sorular onunla birlikte kayboldu. Bu soru baştan başlar."
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "Yanıt, hızlı sorunun alamayacağı bir yanıtınızı beklemek için durdu. Yanıtlamak için Tureen’de sürdürün."
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "Komutları kaydet"
 

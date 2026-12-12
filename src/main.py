@@ -25,6 +25,8 @@ DESKTOP_ACTIONS = {'new-chat': 'new_chat_tab', 'new-decision': 'new_decision', '
 NEW_CHAT = ('new_chat_tab', 'new-chat')
 # Files handed to `open` (no action: nothing on the bus but `Open` reaches it), which attach to a new chat.
 OPEN_FILES = 'open-files'
+# The quick ask window's action (step 8, WP-209): it opens the window, and sends nothing.
+QUICK_ASK = 'quick-ask'
 
 class TureenApplication(Adw.Application):
     """The main application singleton class."""
@@ -42,6 +44,9 @@ class TureenApplication(Adw.Application):
         self.connect('startup', self._set_text_direction)
         self.create_action('quit', self.request_quit, ['<control>q'])
         self.create_action('about', self.on_about_action)
+        self.create_action(QUICK_ASK, self.quick_ask)
+        # The quick ask window while it is open; the application is held for it until it has gone.
+        self.quick: Any = None
         self.set_accels_for_action('win.new_chat_tab', ['<control>n'])
         self.set_accels_for_action('win.new_comparison', ['<control><shift>n'])
         self.set_accels_for_action('win.new_decision', ['<control><shift>e'])
@@ -68,26 +73,59 @@ class TureenApplication(Adw.Application):
         Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL if direction == 'rtl' else Gtk.TextDirection.LTR)
 
     def request_quit(self, *args):
-        for window in self.get_windows():
-            if isinstance(window, TureenWindow):
-                window.request_shutdown()
-                return
-            if isinstance(window, StartupWindow):
-                window.close()
-                return
-        self.quit()
+        main = self.main_window()
+        if main is not None:
+            main.request_shutdown()  # which closes quick ask first
+            return
+        starting = [window for window in self.get_windows() if isinstance(window, StartupWindow)]
+        for window in starting:
+            window.close()
+        if self.quick is not None:
+            self.quick.close()  # which deletes its session, then lets the application go
+        elif not starting:
+            self.quit()
 
     def do_activate(self) -> None:
         """Called when the application is activated.
 
         We raise the application's main window, creating it if
-        necessary.
+        necessary: on quick ask's context when it has one whose
+        connection holds. A lost one stays quick ask's, which attaches
+        it again itself; the main window then starts with its own.
         """
         win = self.props.active_window
+        if win is None or win is self.quick:
+            win = self.main_window() or next((window for window in self.get_windows()
+                                              if isinstance(window, StartupWindow)), None)
         if not win:
+            quick = self.quick
+            if quick is not None and quick.context is not None and quick.context.lost is None and not quick.finished:
+                self._context_ready(quick.context)
+                return
             win = StartupWindow(application=self, open_context=lambda: self.open_context(), on_ready=self._context_ready,
                                 on_failed=lambda: self._pending.clear(), data=self.data)
         win.present()
+
+    def quick_ask(self, *args) -> None:
+        """Present the quick ask window (`quick_ask.QuickAskWindow`), one at a time, and build no main window: with
+        none, the window makes its own context, as any start does. It sends nothing until asked."""
+        if self.quick is not None:
+            self.quick.present()
+            return
+        main = self.main_window()
+        if main is not None and main._shutting_down:
+            return
+        from .quick_ask import QuickAskWindow
+        self.hold()
+        self.quick = QuickAskWindow(application=self, context=main.context if main is not None else None,
+                                    open_context=lambda: self.open_context(), data=self.data,
+                                    closed=self._quick_closed)
+        self.quick.present()
+
+    def _quick_closed(self, window) -> None:
+        if self.quick is window:
+            self.quick = None
+            self.release()
 
     def _progress(self, message: str) -> None:
         """What the daemon opening says it does, shown by the start-up window; from the attaching thread."""

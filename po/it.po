@@ -1695,6 +1695,54 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "Il modello che i comandi e la domanda rapida usano sul server predefinito."
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "Modello della domanda rapida"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "Il modello a cui chiede la domanda rapida. Se non ne è scelto nessuno, chiede al modello predefinito."
+
+#: src/quick_ask.py src/quick_ask.ui
+msgid "Quick Ask"
+msgstr "Domanda rapida"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "Fai una domanda"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "Risposta"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "Continua in Tureen"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "Modello predefinito ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "Apri Preferenze"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "Nessun modello è impostato per la domanda rapida. Scegline uno qui sotto, oppure compila «Modello della domanda rapida» o «Modello predefinito» in Preferenze, sotto Generale."
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "La connessione al servizio in background di Tureen si è interrotta. La prossima domanda si riconnetterà."
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Il servizio in background di Tureen è ripartito e le domande precedenti sono andate perse con esso. Questa riparte da capo."
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "La risposta si è fermata per attendere una tua risposta, che la domanda rapida non può ricevere. Continua in Tureen per rispondere."
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "Registra i comandi"
 

@@ -1712,6 +1712,54 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "Le modèle qu’utilisent les commandes et la question rapide sur le serveur par défaut."
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "Modèle de la question rapide"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "Le modèle qu’interroge la question rapide. Si aucun n’est choisi, elle interroge le modèle par défaut."
+
+#: src/quick_ask.py src/quick_ask.ui
+msgid "Quick Ask"
+msgstr "Question rapide"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "Poser une question"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "Réponse"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "Continuer dans Tureen"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "Modèle par défaut ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "Ouvrir les Préférences"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "Aucun modèle n’est défini pour la question rapide. Choisissez-en un ci-dessous, ou remplissez « Modèle de la question rapide » ou « Modèle par défaut » dans les Préférences, sous Général."
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "La connexion au service d’arrière-plan de Tureen a été perdue. La prochaine question se reconnectera."
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Le service d’arrière-plan de Tureen a redémarré, et les questions précédentes ont été perdues avec lui. Celle-ci repart de zéro."
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "La réponse s’est arrêtée pour attendre une réponse de votre part, que la question rapide ne peut pas recevoir. Continuez dans Tureen pour y répondre."
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "Enregistrer les commandes"
 

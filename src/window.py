@@ -261,7 +261,15 @@ class TureenWindow(Adw.ApplicationWindow):
             self.preferences.force_close()
         if self.activity is not None:
             self.activity.close()
+        # Quick ask goes with the application: it deletes its session as it closes, which the quit waits for.
+        quick = self._quick()
+        if quick is not None:
+            quick.close()
         GLib.timeout_add(50, self._poll_shutdown)
+
+    def _quick(self):
+        """The application's quick ask window, while it is open."""
+        return getattr(self.get_application(), 'quick', None)
 
     def _calls_made(self):
         """Whether the calls asked of the engine are made, or the quit has waited for them as long as it waits:
@@ -273,7 +281,7 @@ class TureenWindow(Adw.ApplicationWindow):
     def _poll_shutdown(self):
         if not self._shutting_down:
             return False
-        if any(self._holds_quit(tab) for tab in self.tabs()):
+        if any(self._holds_quit(tab) for tab in self.tabs()) or self._quick() is not None:
             return True
         if self._save_error_dialog is not None or self.link.retrying or self._store_retrying:
             return True

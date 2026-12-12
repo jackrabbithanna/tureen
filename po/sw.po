@@ -1687,6 +1687,54 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "Modeli ambayo amri na swali la haraka hutumia kwenye seva chaguo-msingi."
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "Modeli ya swali la haraka"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "Modeli ambayo swali la haraka huuliza. Isipochaguliwa yoyote, huuliza modeli chaguo-msingi."
+
+#: src/quick_ask.py src/quick_ask.ui
+msgid "Quick Ask"
+msgstr "Swali la haraka"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "Uliza swali"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "Jibu"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "Endelea katika Tureen"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "Modeli chaguo-msingi ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "Fungua Mapendeleo"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "Hakuna modeli iliyowekwa kwa swali la haraka. Chagua moja hapa chini, au jaza “Modeli ya swali la haraka” au “Modeli chaguo-msingi” katika Mapendeleo, chini ya Jumla."
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "Muunganisho na huduma ya usuli ya Tureen umepotea. Swali linalofuata litaunganisha tena."
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Huduma ya usuli ya Tureen imeanza tena, na maswali ya awali yamepotea pamoja nayo. Hili linaanza upya."
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "Jibu lilisimama kusubiri jibu lako, ambalo swali la haraka haliwezi kupokea. Endelea katika Tureen ili ulijibu."
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "Rekodi amri"
 

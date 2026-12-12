@@ -1593,6 +1593,54 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "命令和快速提问在默认服务器上使用的模型。"
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "快速提问模型"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "快速提问所询问的模型。未选择时，询问默认模型。"
+
+#: src/quick_ask.py src/quick_ask.ui
+msgid "Quick Ask"
+msgstr "快速提问"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "提个问题"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "回答"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "在 Tureen 中继续"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "默认模型（{0}）"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "打开首选项"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "尚未为快速提问设置模型。请在下方选择一个，或在首选项的常规中填写“快速提问模型”或“默认模型”。"
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "与 Tureen 后台服务的连接已断开。下一个问题会重新连接。"
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Tureen 后台服务已重新启动，之前的问题随之丢失。这个问题将重新开始。"
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "回答已停下，等待你的答复，但快速提问无法接收答复。请在 Tureen 中继续以作答。"
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "记录命令"
 

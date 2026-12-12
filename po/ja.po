@@ -1598,6 +1598,54 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "コマンドとクイック質問が既定のサーバーで使うモデル。"
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "クイック質問のモデル"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "クイック質問が尋ねるモデル。選ばれていなければ、既定のモデルに尋ねます。"
+
+#: src/quick_ask.py src/quick_ask.ui
+msgid "Quick Ask"
+msgstr "クイック質問"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "質問する"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "回答"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "Tureen で続ける"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "既定のモデル ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "設定を開く"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "クイック質問のモデルが設定されていません。下で選ぶか、設定の全般にある「クイック質問のモデル」または「既定のモデル」を入力してください。"
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "Tureen のバックグラウンドサービスとの接続が切れました。次の質問で再接続します。"
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Tureen のバックグラウンドサービスが再起動し、それまでの質問は失われました。この質問は新しく始まります。"
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "回答はあなたの返答を待つために止まりましたが、クイック質問では受け付けられません。返答するには Tureen で続けてください。"
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "コマンドを記録"
 
