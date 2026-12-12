@@ -828,9 +828,9 @@ class ServerProfileTests(Tree):
         self.out = self.folder('out')
         self.facts = Facts(dirs=(self.data,), links={contain.RESOLV_CONF: '/run/resolve/stub-resolv.conf'})
 
-    def made(self, working, folders=(), program='/usr/bin/python3', own=None):
+    def made(self, working, folders=(), program='/usr/bin/python3', own=None, **given):
         return contain.server_arguments(working, list(folders), self.home, (self.data,) if own is None else own,
-                                        program, self.facts)
+                                        program, self.facts, **given)
 
     def test_the_profile_of_a_server_with_its_working_folder_and_further_folders(self):
         working = self.folder('home', 'project')
@@ -846,6 +846,25 @@ class ServerProfileTests(Tree):
         # The network stays on, and no launcher comes before the program: no Landlock for a server.
         self.assertNotIn('--unshare-net', found)
         self.assertNotIn('-I', found)
+
+    def test_with_its_network_switched_off_the_sandbox_has_no_network_and_nothing_else_differs(self):
+        """WP-224: the switch off adds `--unshare-net` and nothing else, where `/etc/resolv.conf` is no link into a
+        hidden folder; where it is one, its target is not bound back either, since nothing there can be reached."""
+        working = self.folder('home', 'project')
+        folders = [{'path': self.docs, 'write': False}, {'path': self.out, 'write': True}]
+        self.facts.links.pop(contain.RESOLV_CONF)
+        on, off = self.made(working, folders, network=True), self.made(working, folders, network=False)
+        self.assertEqual(self.made(working, folders), on)  # on unless said
+        self.assertNotIn('--unshare-net', on)
+        self.assertEqual(off.count('--unshare-net'), 1)
+        self.assertEqual([word for word in off if word != '--unshare-net'], on)
+        self.assertEqual(off[off.index('--unshare-net') - 1:off.index('--unshare-net') + 2],
+                         ['--unshare-pid', '--unshare-net', '--unshare-ipc'])
+        self.facts.links[contain.RESOLV_CONF] = '/run/resolve/stub-resolv.conf'
+        on, off = self.made(working, folders), self.made(working, folders, network=False)
+        self.assertIn('/run/resolve/stub-resolv.conf', on)
+        self.assertNotIn('/run/resolve/stub-resolv.conf', off)
+        self.assertIn('--unshare-net', off)
 
     def test_with_no_working_folder_it_starts_in_the_sandbox_s_own_empty_tmp(self):
         found = self.made(None)

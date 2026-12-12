@@ -8668,8 +8668,16 @@ msgid "Run in a Sandbox"
 msgstr "Endesha Ndani ya Sandbox"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "Folda yako ya nyumbani na data ya Tureen zimefichwa kutoka kwa seva, na inaweza kubadilisha folda yake ya kazi tu na folda zilizo hapa chini ambazo si za kusoma tu. Mtandao, na huduma za kompyuta hii, bado vinaweza kufikiwa."
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "Folda yako ya nyumbani na data ya Tureen zimefichwa kutoka kwa seva, na inaweza kubadilisha folda yake ya kazi tu na folda zilizo hapa chini ambazo si za kusoma tu."
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "Umewashwa: seva inaweza kufikia mtandao, na huduma za kompyuta hii."
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "Umezimwa: seva haiwezi kufikia mtandao, wala huduma za kompyuta hii."
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"

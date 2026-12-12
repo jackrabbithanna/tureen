@@ -21,9 +21,10 @@ change made anywhere, a server's start, failure or ending among them, comes back
   left out says why. A server that offers no tools says so.
 - **Its sandbox** (a saved stdio server's, natively; step 7, WP-188): "Run in a Sandbox", off to begin with, which
   says what the sandbox hides and what it does not; turning it on asks nothing, turning it off asks first, since the
-  server can then read and change every file the person can. Where servers cannot run in a sandbox here
-  (`servers/list`'s `sandbox`), it cannot be turned on, and says why. The further folders the sandbox shows, each
-  read-only or writable, added with the folder dialog (`agent_folders.select_folder`) and removed; the folders Tureen
+  server can then read and change every file the person can. While it is on, "Network" (step 9, WP-224, on to begin
+  with) says whether the sandbox has the network; turned either way, it asks nothing. Where servers cannot run in a
+  sandbox here (`servers/list`'s `sandbox`), it cannot be turned on, and says why. The further folders the sandbox
+  shows, each read-only or writable, added with the folder dialog (`agent_folders.select_folder`) and removed; the folders Tureen
   suggests for the server's command, each added only when the person says so. A contained server that failed says
   how beside the switch, with its log and "Run Without Sandbox", which asks as turning the switch off does. Each is
   a change to the saved server (`servers/update`), drawn as the record then says; the engine ends its connection, and
@@ -77,8 +78,14 @@ def access_words() -> list:
 
 def sandbox_words() -> str:
     return _('Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder '
-             'and the folders below that are not read-only. The network, and services on this computer, can still be '
-             'reached.')
+             'and the folders below that are not read-only.')
+
+
+def network_words(on: bool) -> str:
+    """What a contained server's network switch says, on and off (WP-224)."""
+    if on:
+        return _('On: the server can reach the network, and services on this computer.')
+    return _('Off: the server cannot reach the network, nor services on this computer.')
 
 
 def state_words(server: dict) -> str:
@@ -742,6 +749,8 @@ class ServerEditor:
         self.sandbox_group = Adw.PreferencesGroup(visible=False)
         self.sandbox = Adw.SwitchRow(title=_('Run in a Sandbox'), subtitle_lines=0)
         self._sandbox_handler = self.sandbox.connect('notify::active', lambda *_args: self._sandbox_switched())
+        self.network = Adw.SwitchRow(title=_('Network'), subtitle_lines=0, visible=False)
+        self._network_handler = self.network.connect('notify::active', lambda *_args: self._network_switched())
         self.sandbox_failed = Adw.ActionRow(use_markup=False, subtitle_lines=0, visible=False, css_classes=['error'])
         log = Gtk.Button(icon_name='text-x-generic-symbolic', tooltip_text=_('Show Log'), valign=Gtk.Align.CENTER,
                          css_classes=['flat'])
@@ -756,7 +765,7 @@ class ServerEditor:
         self.add_folder_row.connect('activated', lambda _row: select_folder(self.page, self.folder_chosen))
         self.folder_rows: dict = {}  # path -> (row, its access drop-down, its remove button)
         self.suggested_rows: dict = {}  # path -> (row, its Add button)
-        for widget in (self.sandbox, self.sandbox_failed):
+        for widget in (self.sandbox, self.network, self.sandbox_failed):
             self.sandbox_group.add(widget)
         self.sandbox_group.add(self.sandbox_folders)
         content.add(self.sandbox_group)
@@ -777,6 +786,12 @@ class ServerEditor:
         self.sandbox.set_sensitive(contained or available)
         why = self.owner.sandbox.get('why')
         self.sandbox.set_subtitle(plain(why) if why and not (contained and available) else sandbox_words())
+        network = bool(server.get('containedNetwork', True))
+        self.network.handler_block(self._network_handler)
+        self.network.set_active(network)
+        self.network.handler_unblock(self._network_handler)
+        self.network.set_subtitle(network_words(network))
+        self.network.set_visible(contained)
         state = server.get('state') or {}
         failed = contained and state.get('state') == 'failed'
         self.sandbox_failed.set_visible(failed)
@@ -836,6 +851,13 @@ class ServerEditor:
             self._sandbox_update({'contained': True})
         else:
             self._ask_unsandbox()
+
+    def _network_switched(self) -> None:
+        """The contained server's network turned on or off: saved, asking nothing (WP-224)."""
+        on = self.network.get_active()
+        if self.server is None or on == bool(self.server.get('containedNetwork', True)):
+            return
+        self._sandbox_update({'containedNetwork': on})
 
     def _ask_unsandbox(self) -> None:
         """Run the server without its sandbox, once the person confirms what that means."""

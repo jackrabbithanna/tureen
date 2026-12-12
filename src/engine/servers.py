@@ -26,9 +26,10 @@ sandbox may not show it (`tools.contain.server_folder_fault`). A record also sho
 Tureen suggests for the server's command and the user has not added (`tools.contain.server_suggestions`, made again
 at each read: a suggestion is no row); the window adds one as a further folder. `servers/list` says whether servers can
 run in a sandbox here (`sandbox`: `available`, and `why` not), by the start-up check the daemon made for servers
-(`Engine.server_containment`). Changing either is a change to how the server runs: its connection is ended, and its
-rules and accepted tools stay, since the program is the same (`mcp_servers.PROGRAM`). A test of a saved server that
-does not give them is run as the server is kept, contained or not.
+(`Engine.server_containment`). `containedNetwork` (step 9, WP-224, on to begin with) is whether that sandbox has the
+network; off, it has none. Changing any of the three is a change to how the server runs: its connection is ended,
+and its rules and accepted tools stay, since the program is the same (`mcp_servers.PROGRAM`). A test of a saved
+server that does not give them is run as the server is kept, contained or not.
 
 **In the Flatpak** (CF4, `flatpak.in_flatpak`) no server is started over stdio: a server over stdio is not added
 or changed so as to be on, nor tested, and one that is on all the same is `failed`, saying why.
@@ -71,13 +72,13 @@ FIELDS = {'name': 'name', 'transport': 'transport', 'command': 'command', 'argum
           'workingFolder': 'working_folder', 'environment': 'environment', 'url': 'url', 'headers': 'headers',
           'isEnabled': 'is_enabled', 'isRequired': 'is_required', 'modelAnswers': 'model_answers', 'trust': 'trust',
           'startSeconds': 'start_seconds', 'callSeconds': 'call_seconds', 'contained': 'contained',
-          'containedFolders': 'contained_folders'}
+          'containedFolders': 'contained_folders', 'containedNetwork': 'contained_network'}
 CALLED = {column: name for name, column in FIELDS.items()}
 # What a running connection was made with: a change of any ends it, and the next call starts it as the row then is.
 REACHED = ('transport', 'command', 'arguments', 'working_folder', 'environment', 'url', 'headers', 'contained',
-           'contained_folders')
+           'contained_folders', 'contained_network')
 # What a test of a saved server that does not give it takes from the server as it is kept.
-SANDBOX = ('contained', 'contained_folders')
+SANDBOX = ('contained', 'contained_folders', 'contained_network')
 # What makes a server the program a test tried, with what it is given (`_tried`), and the part of it that a
 # secret kept for a server is sent to in a test (S21's fields, and how it is reached).
 TRIED = ('transport', 'command', 'arguments', 'working_folder', 'url')

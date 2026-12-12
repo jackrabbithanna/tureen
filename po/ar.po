@@ -8608,8 +8608,16 @@ msgid "Run in a Sandbox"
 msgstr "التشغيل داخل صندوق عزل"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "يُخفى مجلد المنزل وبيانات Tureen عن الخادم، ولا يستطيع تغيير شيء إلا مجلد عمله والمجلدات أدناه التي ليست للقراءة فقط. لا يزال بإمكانه الوصول إلى الشبكة والخدمات على هذا الحاسوب."
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "يُخفى مجلد المنزل وبيانات Tureen عن الخادم، ولا يستطيع تغيير شيء إلا مجلد عمله والمجلدات أدناه التي ليست للقراءة فقط."
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "مشغّلة: يستطيع الخادم الوصول إلى الشبكة وإلى الخدمات على هذا الحاسوب."
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "مطفأة: لا يستطيع الخادم الوصول إلى الشبكة ولا إلى الخدمات على هذا الحاسوب."
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"

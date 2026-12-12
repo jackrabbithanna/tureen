@@ -8456,8 +8456,16 @@ msgid "Run in a Sandbox"
 msgstr "在沙盒中运行"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "你的主文件夹和 Tureen 的数据对服务器隐藏，它只能更改自己的工作文件夹以及下方非只读的文件夹。网络和这台电脑上的服务仍然可以访问。"
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "你的主文件夹和 Tureen 的数据对服务器隐藏，它只能更改自己的工作文件夹以及下方非只读的文件夹。"
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "开启：服务器可以访问网络以及这台电脑上的服务。"
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "关闭：服务器无法访问网络，也无法访问这台电脑上的服务。"
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"

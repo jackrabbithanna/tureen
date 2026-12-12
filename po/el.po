@@ -8705,8 +8705,16 @@ msgid "Run in a Sandbox"
 msgstr "Εκτέλεση σε sandbox"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "Ο προσωπικός σας φάκελος και τα δεδομένα του Tureen κρύβονται από τον διακομιστή, και μπορεί να αλλάζει μόνο τον φάκελο εργασίας του και τους παρακάτω φακέλους που δεν είναι μόνο για ανάγνωση. Το δίκτυο και οι υπηρεσίες σε αυτόν τον υπολογιστή παραμένουν προσβάσιμα."
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "Ο προσωπικός σας φάκελος και τα δεδομένα του Tureen κρύβονται από τον διακομιστή, και μπορεί να αλλάζει μόνο τον φάκελο εργασίας του και τους παρακάτω φακέλους που δεν είναι μόνο για ανάγνωση."
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "Ανοιχτό: ο διακομιστής έχει πρόσβαση στο δίκτυο και στις υπηρεσίες σε αυτόν τον υπολογιστή."
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "Κλειστό: ο διακομιστής δεν έχει πρόσβαση ούτε στο δίκτυο ούτε στις υπηρεσίες σε αυτόν τον υπολογιστή."
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"

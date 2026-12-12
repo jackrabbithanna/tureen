@@ -156,7 +156,7 @@ class CloudStorageTests(CloudStorageFixture, unittest.TestCase):
         self.assertEqual(upgraded.get_all_hosts(), [dict(id='old-host', name='Desk', hostname='http://localhost:11434',
                                                          provider='ollama', credential_id=None, default=True)])
         with upgraded.db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 31)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 32)
         self.assertIsNotNone(upgraded.db.backup_path)
 
 

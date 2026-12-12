@@ -513,14 +513,14 @@ SERVER_TRUST = ('ask', 'ask_writes', 'never_ask')
 SERVER_SECONDS = {'type': ['number', 'null'], 'exclusiveMinimum': 0}
 SECRET_KEPT = _object({'secret': {'const': True}})
 # `contained`: whether a server over stdio runs in a sandbox (WP-188), `containedFolders` the further folders its
-# sandbox shows, each read-only unless `write`; `suggestedFolders` (a record's alone) those Tureen suggests for its
-# command and the user has not added.
+# sandbox shows, each read-only unless `write`; `containedNetwork` whether that sandbox has the network (WP-224, on);
+# `suggestedFolders` (a record's alone) those Tureen suggests for its command and the user has not added.
 SERVER_FOLDERS = {'type': 'array', 'items': _object({'path': {'type': 'string', 'minLength': 1, 'pattern': '^/'},
                                                      'write': FLAG})}
 SERVER_FIELDS = {'command': NULL_TEXT, 'arguments': {'type': 'array', 'items': TEXT}, 'workingFolder': NULL_TEXT,
                  'url': NULL_TEXT, 'isEnabled': FLAG, 'isRequired': FLAG, 'modelAnswers': FLAG,
                  'trust': {'enum': list(SERVER_TRUST)}, 'startSeconds': SERVER_SECONDS, 'callSeconds': SERVER_SECONDS,
-                 'contained': FLAG, 'containedFolders': SERVER_FOLDERS}
+                 'contained': FLAG, 'containedFolders': SERVER_FOLDERS, 'containedNetwork': FLAG}
 SERVER_VALUES_IN = {'type': 'object', 'additionalProperties': {'oneOf': [
     TEXT, SECRET_KEPT, _object({'secret': {'type': 'string', 'minLength': 1}})]}}
 SERVER_VALUES = {'type': 'object', 'additionalProperties': {'oneOf': [TEXT, SECRET_KEPT]}}

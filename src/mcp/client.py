@@ -15,8 +15,9 @@ a value the row marks secret is read from the keyring, and a server whose secret
 
 **Contained** (step 7, WP-188): a server whose row has `contained` on runs in a sandbox of its own
 (`tools.contain.server_arguments`): bubblewrap's arguments, then its program and arguments after `--`, started the same
-way, its pipes passed through. It is started so only where the daemon's start-up check for servers found the sandbox
-works (`sandbox`, which gives that `tools.contain.Check`); elsewhere, and for a folder or a program the sandbox could not
+way, its pipes passed through; with the row's `contained_network` off (WP-224), its sandbox has no network. It is
+started so only where the daemon's start-up check for servers found the sandbox works (`sandbox`, which gives that
+`tools.contain.Check`); elsewhere, and for a folder or a program the sandbox could not
 show, it is not started at all and says why (it never starts uncontained). One that fails to start in the sandbox says
 it was started there, and its log has bubblewrap's or its own words. Its ending is the same one signal, to
 bubblewrap's PID, which takes the server and every child of its own with it (`--die-with-parent`, its PID namespace);
@@ -992,7 +993,8 @@ class Connection(BaseConnection):
                                                                                  executable)
             return contain.server_arguments(working, self.server.get('contained_folders') or [],
                                             paths.home_folder(self.environ),
-                                            paths.own_folders(self.environ, self.folder), program)
+                                            paths.own_folders(self.environ, self.folder), program,
+                                            network=bool(self.server.get('contained_network', True)))
         except contain.Refused as refused:
             raise StartFailed(_('The server {name} is set to run in a sandbox, so it was not started. {reason}')
                               .format(name=self.name, reason=refused.sentence)) from None

@@ -193,6 +193,20 @@ class ServerStoreTests(StoreCase):
         with self.assertRaises(ServerRefused):
             self.store.update(made['id'], {'contained': 'yes'})
 
+    def test_a_sandbox_s_network_is_on_to_begin_with_and_kept_as_switched(self):
+        """WP-224: `contained_network`, on for a new server, kept off and on again, a flag like the others; a server
+        over HTTP keeps it but is not refused for it, since nothing reads it there."""
+        made = self.store.add(STDIO)
+        self.assertIs(made['contained_network'], True)
+        changed, reset = self.store.update(made['id'], {'contained': True, 'contained_network': False})
+        self.assertEqual((changed['contained'], changed['contained_network'], reset), (True, False, False))
+        self.assertIs(self.store.get(made['id'])['contained_network'], False)
+        self.assertIs(self.store.update(made['id'], {'contained_network': True})[0]['contained_network'], True)
+        with self.assertRaises(ServerRefused) as refused:
+            self.store.update(made['id'], {'contained_network': 'off'})
+        self.assertEqual(refused.exception.field, 'contained_network')
+        self.assertIs(self.store.add(dict(HTTP, contained_network=False))['contained_network'], False)
+
     def test_a_row_the_table_s_own_check_refuses_is_refused_in_words(self):
         # Were the repository's check to let one through, the table's would still refuse it, in the same words.
         with patch.object(mcp_servers, 'check', lambda server: dict(mcp_servers.DEFAULTS, **server)):
@@ -321,7 +335,7 @@ class MigrationTests(StoreCase):
             return conn.execute('PRAGMA user_version').fetchone()[0]
 
     def test_a_new_database_has_the_columns_and_the_tool_list(self):
-        self.assertEqual(self.version(self.path), 31)
+        self.assertEqual(self.version(self.path), 32)
         with self.db._get_conn() as conn:
             table, = conn.execute("SELECT sql FROM sqlite_master WHERE name='mcp_server_tool_list'").fetchone()
             columns = {row['name']: (row['type'], row['notnull'], row['dflt_value'])
@@ -334,8 +348,8 @@ class MigrationTests(StoreCase):
                                  .fetchone())
         self.assertEqual((columns['is_required'], columns['model_answers']),
                          (('INTEGER', 1, '0'), ('INTEGER', 1, '0')))
-        self.assertEqual((columns['contained'], columns['contained_folders']),
-                         (('INTEGER', 1, '0'), ('TEXT', 1, "'[]'")))
+        self.assertEqual((columns['contained'], columns['contained_folders'], columns['contained_network']),
+                         (('INTEGER', 1, '0'), ('TEXT', 1, "'[]'"), ('INTEGER', 1, '1')))
 
     @staticmethod
     def kept_at(old) -> dict:
@@ -359,7 +373,7 @@ class MigrationTests(StoreCase):
             conn.commit()
         old.close()
         upgraded = self.open()
-        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (31, 23))
+        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (32, 23))
         self.assertEqual({row['tool']: (row['registered'], row['mark']) for row in upgraded.servers.tool_list(server['id'])},
                          {'read.file': ('read_file_2', None), 'read_file': ('read_file', None), 'write': ('write', None)})
         upgraded.close()
@@ -379,7 +393,7 @@ class MigrationTests(StoreCase):
             conn.commit()
         old.close()
         upgraded = self.open()
-        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (31, 24))
+        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (32, 24))
         self.assertEqual({row['tool']: (row['mark'], row['accepted_definition'])
                           for row in upgraded.servers.tool_list(server['id'])},
                          {'same': (None, {'name': 'same', 'description': 'Said.'}), 'changed': ('changed', None),
@@ -403,9 +417,9 @@ class MigrationTests(StoreCase):
         old.close()
         self.assertEqual(self.version(self.path), 22)
         upgraded = self.open()
-        self.assertIn('.pre-v31-', upgraded.backup_path)
+        self.assertIn('.pre-v32-', upgraded.backup_path)
         self.assertEqual((self.version(self.path), self.version(upgraded.backup_path), upgraded.upgraded_from),
-                         (31, 22, 22))
+                         (32, 22, 22))
         kept = upgraded.servers.get('s1')
         self.assertEqual((kept['name'], kept['command'], kept['environment'], kept['is_required'],
                           kept['model_answers'], kept['added_at']), ('kept', 'kept-server', {'A': 'b'}, False, False, 1.0))
@@ -565,6 +579,27 @@ class ServerCallTests(ServerCase):
         self.assertIn('Only a server started over stdio can run in a sandbox.', str(refused.exception))
         changed = self.call('update_server', {'id': made['id'], 'contained': False})
         self.assertEqual((changed['server']['contained'], changed['reset']), (False, False))
+
+    def test_a_sandbox_s_network_is_given_and_shown_on_to_begin_with(self):
+        """WP-224: `containedNetwork`, on unless given, through add, update, get and list; true or false only."""
+        made = self.call('add_server', {'name': 'notes', 'transport': 'stdio', 'command': 'notes-server',
+                                        'contained': True})
+        self.assertIs(made['containedNetwork'], True)
+        off = self.call('add_server', {'name': 'quiet', 'transport': 'stdio', 'command': 'quiet-server',
+                                       'contained': True, 'containedNetwork': False})
+        self.assertIs(off['containedNetwork'], False)
+        self.assertIs(self.db.servers.get(off['id'])['contained_network'], False)
+        listed = self.call('list_servers')['servers']
+        self.assertEqual({server['name']: server['containedNetwork'] for server in listed},
+                         {'notes': True, 'quiet': False})
+        changed = self.call('update_server', {'id': made['id'], 'containedNetwork': False})
+        self.assertEqual((changed['server']['containedNetwork'], changed['reset']), (False, False))
+        self.assertIs(self.call('get_server', {'id': made['id']})['containedNetwork'], False)
+        self.assertIs(self.call('update_server', {'id': off['id'], 'containedNetwork': True})['server'][
+            'containedNetwork'], True)
+        with self.assertRaises(InvalidParamsError):
+            self.engine.update_server({'id': made['id'], 'containedNetwork': 'off'})
+        self.assertIs(self.db.servers.get(made['id'])['contained_network'], False)
 
     def test_a_server_that_does_not_fit_is_refused_in_words_quoting_no_secret(self):
         logged = self.logged()

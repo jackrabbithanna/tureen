@@ -8629,8 +8629,16 @@ msgid "Run in a Sandbox"
 msgstr "Korumalı Alanda Çalıştır"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "Ev klasörünüz ve Tureen’in verileri sunucudan gizlenir; sunucu yalnızca çalışma klasörünü ve aşağıdaki salt okunur olmayan klasörleri değiştirebilir. Ağa ve bu bilgisayardaki hizmetlere yine de erişilebilir."
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "Ev klasörünüz ve Tureen’in verileri sunucudan gizlenir; sunucu yalnızca çalışma klasörünü ve aşağıdaki salt okunur olmayan klasörleri değiştirebilir."
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "Açık: sunucu ağa ve bu bilgisayardaki hizmetlere ulaşabilir."
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "Kapalı: sunucu ne ağa ne de bu bilgisayardaki hizmetlere ulaşabilir."
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"

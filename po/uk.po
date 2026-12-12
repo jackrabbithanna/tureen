@@ -8668,8 +8668,16 @@ msgid "Run in a Sandbox"
 msgstr "Запускати в пісочниці"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "Вашу домашню теку й дані Tureen приховано від сервера, і він може змінювати лише свою робочу теку та теки нижче, що не є лише для читання. Мережа та служби на цьому комп’ютері лишаються досяжними."
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "Вашу домашню теку й дані Tureen приховано від сервера, і він може змінювати лише свою робочу теку та теки нижче, що не є лише для читання."
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "Увімкнено: сервер має доступ до мережі та служб на цьому комп’ютері."
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "Вимкнено: сервер не має доступу ні до мережі, ні до служб на цьому комп’ютері."
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"

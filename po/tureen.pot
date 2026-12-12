@@ -8457,7 +8457,15 @@ msgid "Run in a Sandbox"
 msgstr ""
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
 msgstr ""
 
 #: src/widgets/mcp_servers.py
@@ -10657,7 +10665,7 @@ msgstr ""
 msgid "Trust Level"
 msgstr ""
 
-#: src/widgets/agent_folders.py
+#: src/widgets/mcp_servers.py src/widgets/agent_folders.py
 msgid "Network"
 msgstr ""
 
