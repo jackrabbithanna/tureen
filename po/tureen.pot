@@ -5159,6 +5159,10 @@ msgid "Remove the saved key"
 msgstr ""
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr ""
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr ""
 

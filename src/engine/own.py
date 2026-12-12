@@ -183,13 +183,12 @@ DEFS: dict = {
 HOST_FIELDS = {'name': {'type': 'string', 'minLength': 1}, 'url': {'type': 'string', 'minLength': 1}, 'provider': ID}
 HOST_OPTIONS = {'apiKey': TEXT, 'sessionOnly': FLAG, 'isDefault': FLAG, 'shortName': TEXT,
                 'paid': {'type': ['boolean', 'null']}}
+HOST_RECORD = {'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}, 'provider': ID, 'url': TEXT,
+               'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'hasKey': FLAG, 'keyForSessionOnly': FLAG}
 DEFS.update({
     # Records.
     'Capabilities': _capabilities_schema(),
-    'Host': _object({'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}, 'provider': ID, 'url': TEXT,
-                     'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'hasKey': FLAG,
-                     'keyForSessionOnly': FLAG},
-                    {'capabilities': _ref('Capabilities')}),
+    'Host': _object(HOST_RECORD, {'capabilities': _ref('Capabilities')}),
     'HostType': _object({'provider': ID, 'label': TEXT, 'defaultUrl': TEXT, 'defaultName': TEXT, 'keyUrl': TEXT,
                          'nameExample': TEXT, 'urlExample': TEXT, 'optionalSuffix': TEXT, 'emptyNotice': TEXT,
                          'openNotice': TEXT, 'fixedUrl': {'type': ['string', 'null']}, 'requiresKey': FLAG,
@@ -217,7 +216,8 @@ DEFS.update({
     'hosts/add#result': _ref('Host'),
     'hosts/update#params': {**_object({'id': ID}, {**HOST_FIELDS, **HOST_OPTIONS, 'clearKey': FLAG}),
                             'minProperties': 2},
-    'hosts/update#result': _ref('Host'),
+    # The host, and whether its key was removed because its address moved to another origin (step 9, WP-223).
+    'hosts/update#result': _object({**HOST_RECORD, 'keyRemoved': FLAG}, {'capabilities': _ref('Capabilities')}),
     'hosts/delete#params': _object({'id': ID}),
     'hosts/delete#result': _object({'deleted': FLAG}),
     # Models.

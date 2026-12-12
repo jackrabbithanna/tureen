@@ -199,7 +199,9 @@ class OptionalKeyStorageTests(OptionalKeyFixture, unittest.TestCase):
 
     def test_blank_keeps_the_key_and_only_removal_clears_it(self):
         host = self.optional('test-secret')
-        renamed = self.storage.save_host('Renamed', 'http://localhost:4321', host_id=host['id'], provider='optional_key')
+        # Along a path of the same server; another server's address keeps no key (test_host_calls).
+        renamed = self.storage.save_host('Renamed', 'http://LOCALHOST:1234/renamed', host_id=host['id'],
+                                         provider='optional_key')
         self.assertEqual(renamed['credential_id'], host['credential_id'])
         self.assertEqual(self.keys.saved[host['credential_id']], 'test-secret')
         self.optional('replacement', host_id=host['id'])
@@ -830,7 +832,7 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
             self.assertEqual(self.shown(dialog), dict(key=True, link=False, remove=False, editable=True, save=True, hint=keep))
         dialog.hostname_entry.set_text(self.URL + '/v1')
         self.assertFalse(dialog.get_response_enabled('save'))
-        # The saved type keeps its key at any address, as storage does.
+        # The saved type keeps its key along any path of the same server, as storage does.
         self.select(dialog, 'optional_key')
         self.assertEqual(self.shown(dialog), dict(key=True, link=False, remove=True, editable=True, save=True, hint=keep))
         # A fixed address elsewhere, and a type without a key.
@@ -896,6 +898,36 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
         self.assertEqual((self.storage.get_host(host['id'])['hostname'], self.storage.get_host(host['id'])['credential_id']),
                          (self.OTHER, None))
         self.assertEqual(self.keys.saved, {})
+        manager.force_close()
+
+    def test_an_address_moved_to_another_server_is_saved_without_its_key_and_the_window_says_why(self):
+        words = ('Its address now names another server, so its saved API key was removed and is not sent there. '
+                 'Edit this host to enter a key for the new address.')
+        host = self.optional('test-secret')
+        manager = HostManagerDialog(self.context)
+        manager.present(self.window)
+        # A path of the same server keeps the key, and nothing is said.
+        dialog = self.edit(manager, host)
+        dialog.hostname_entry.set_text(self.URL + '/proxy')
+        dialog.save_button.emit('clicked')
+        pump_until(lambda: self.storage.get_host(host['id'])['hostname'] == self.URL + '/proxy' and not dialog.busy
+                   and self.window.get_visible_dialog() is manager)
+        self.assertEqual(self.keys.saved, {host['credential_id']: 'test-secret'})
+        # Another server's address: saved, its key removed, and why is said.
+        dialog = self.edit(manager, self.storage.get_host(host['id']))
+        dialog.hostname_entry.set_text(self.OTHER)
+        self.assertTrue(dialog.get_response_enabled('save'))
+        dialog.save_button.emit('clicked')
+
+        def said():
+            shown = self.window.get_visible_dialog()
+            return isinstance(shown, Adw.AlertDialog) and shown.get_body() == words
+        pump_until(said)
+        alert = self.window.get_visible_dialog()
+        self.assertEqual(alert.get_heading(), 'Optional')
+        self.assertEqual((self.storage.get_host(host['id'])['hostname'], self.keys.saved), (self.OTHER, {}))
+        self.assertFalse(self.context.directory.host(host['id'])['has_key'])
+        alert.force_close()
         manager.force_close()
 
     def test_placeholders_follow_the_selected_type(self):

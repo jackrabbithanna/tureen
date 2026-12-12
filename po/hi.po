@@ -5286,6 +5286,10 @@ msgid "Remove the saved key"
 msgstr "सहेजी गई कुंजी हटाएँ"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "इसका पता अब किसी दूसरे सर्वर का है, इसलिए इसकी सहेजी गई API कुंजी हटा दी गई है और वहाँ नहीं भेजी जाती। नए पते के लिए कुंजी दर्ज करने के लिए इस सर्वर को संपादित करें।"
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "वैकल्पिक। आपके डेस्कटॉप कीरिंग में सुरक्षित रूप से संग्रहीत।"
 

@@ -5305,6 +5305,10 @@ msgid "Remove the saved key"
 msgstr "Kayıtlı anahtarı kaldır"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "Adresi artık başka bir sunucuyu gösteriyor; bu nedenle kayıtlı API anahtarı kaldırıldı ve oraya gönderilmiyor. Yeni adres için bir anahtar girmek üzere bu sunucuyu düzenleyin."
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "İsteğe bağlı. Masaüstü anahtarlığınızda güvenle saklanır."
 

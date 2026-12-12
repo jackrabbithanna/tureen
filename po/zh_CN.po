@@ -5161,6 +5161,10 @@ msgid "Remove the saved key"
 msgstr "移除已保存的密钥"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "其地址现在指向另一台服务器，因此已移除其保存的 API 密钥，也不会发送到那里。请编辑此服务器，为新地址输入密钥。"
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "可选。安全地保存在桌面密钥环中。"
 

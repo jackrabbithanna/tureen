@@ -5169,6 +5169,10 @@ msgid "Remove the saved key"
 msgstr "저장된 키 제거"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "주소가 이제 다른 서버를 가리키므로 저장된 API 키가 제거되었으며 그곳으로 전송되지 않습니다. 이 서버를 편집하여 새 주소용 키를 입력하세요."
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "선택 사항입니다. 데스크톱 키링에 안전하게 저장됩니다."
 

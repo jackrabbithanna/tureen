@@ -185,6 +185,26 @@ def same_address(first, second, suffix=''):
         return False
 
 
+def _origin(url):
+    parts = urlsplit(url.strip())
+    port = parts.port if parts.port is not None else {'http': 80, 'https': 443}[parts.scheme]
+    if not parts.hostname:
+        raise ValueError(url)
+    return parts.scheme, parts.hostname, port
+
+
+def same_origin(first, second):
+    """Whether two URLs certainly name one server: the same scheme, host name and port; any doubt means they differ.
+
+    The scheme and host name compare without case and a default port equals
+    none. The path, a user and a password do not count.
+    """
+    try:
+        return _origin(first) == _origin(second)
+    except (ValueError, KeyError, AttributeError, TypeError):
+        return False
+
+
 def canonical(name):
     """A model name with the tag Ollama assumes for one that has none."""
     return name if ':' in name.rsplit('/', 1)[-1] else name + ':latest'
@@ -258,7 +278,8 @@ def keeps_key(kind, host, url, suffixes):
         return False
     previous = host.get('provider') or 'ollama'
     if previous == kind.kind:
-        return True
+        # Along the paths of one server; never to another (decision 9 of step 9).
+        return same_origin(host.get('hostname'), url)
     # Only where the type left behind ignores the ending too; to any other it is part of the address.
     shared = kind.optional_suffix == suffixes.get(previous)
     return same_address(host.get('hostname'), url, kind.optional_suffix if shared else '')
@@ -301,7 +322,8 @@ class Provider:
         """Whether the key of the host record `host` stays when it is saved as this type at `url`.
 
         Storage and the host editor both ask here. A key follows a host to
-        another type only at the same address, so it reaches no other server.
+        another type only at the same address, and within its type only at the
+        same origin (`same_origin`), so it reaches no other server.
         """
         from .registry import PROVIDERS
         return keeps_key(cls, host, url, {name: kind.optional_suffix for name, kind in PROVIDERS.items()})

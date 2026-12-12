@@ -5357,6 +5357,10 @@ msgid "Remove the saved key"
 msgstr "Quitar la clave guardada"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "Su dirección apunta ahora a otro servidor, así que se ha quitado su clave de API guardada y no se envía allí. Edite este servidor para introducir una clave para la nueva dirección."
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "Opcional. Se guarda de forma segura en el depósito de claves de su escritorio."
 
