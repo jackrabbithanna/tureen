@@ -50,30 +50,19 @@ from .. import mcp_import
 from ..mcp_import import NAME_LENGTH
 from ..directory import REATTACHED
 from ..flatpak import in_flatpak, stdio_refused
+# The choices' words are the settings file's import's too (`import_words`).
+from ..import_words import (SERVER_TRUST as TRUST, TRANSPORTS, access_words, server_trust_words as trust_words,
+                            transport_words)
 from ..notifications import plain
 from .agent_folders import ask, select_folder
 from .timeline import visible_line
 from .tool_switches import ToolSwitches
 
-STDIO, HTTP = 'stdio', 'http'
-TRANSPORTS = (STDIO, HTTP)
-TRUST = ('ask', 'ask_writes', 'never_ask')
-
-
-def trust_words() -> list:
-    return [_('Ask Every Time'), _('Ask for Writes'), _('Allow Without Asking')]
-
-
-def transport_words() -> list:
-    return [_('A Program on This Computer (stdio)'), _('An Address (HTTP)')]
+STDIO, HTTP = TRANSPORTS
 
 
 def flatpak_words() -> str:
     return stdio_refused()
-
-
-def access_words() -> list:
-    return [_('Read Only'), _('Read and Write')]
 
 
 def sandbox_words() -> str:

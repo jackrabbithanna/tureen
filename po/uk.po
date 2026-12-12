@@ -7754,8 +7754,8 @@ msgid "Stopped before the session was written out."
 msgstr "Зупинено до того, як сеанс було записано."
 
 #: src/cli/settings.py
-msgid "List and read the settings"
-msgstr "Перелічити й прочитати налаштування"
+msgid "List, read, export and import the settings"
+msgstr "Перелічити, прочитати, експортувати й імпортувати налаштування"
 
 #: src/cli/settings.py
 msgid "Tureen’s settings. They are changed in Tureen’s window."
@@ -11889,3 +11889,256 @@ msgstr "Це змінилося в Tureen відтоді, як імпорт бу
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."
 msgstr "{field}: не відповідає тому, що тут містить файл налаштувань."
+
+#: src/cli/settings.py
+msgid "Write the settings out as a JSON file"
+msgstr "Записати налаштування у файл JSON"
+
+#: src/cli/settings.py
+msgid "Write what you set of Tureen out as a JSON file, to carry to another computer: the settings, rules, allowed models, roles, hosts, servers and folders, with no key or other secret. To standard output, or to a new file with -o."
+msgstr "Записує те, що ви налаштували в Tureen, у файл JSON, щоб перенести на інший комп’ютер: налаштування, правила, дозволені моделі, ролі, хости, сервери й теки, без жодного ключа чи іншого секрету. У стандартний вивід або з -o у новий файл."
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "A new file, or a folder to write it to as {0}"
+msgstr "Новий файл або тека, куди його записати як {0}"
+
+#: src/cli/settings.py
+msgid "Import settings from a file"
+msgstr "Імпортувати налаштування з файлу"
+
+#: src/cli/settings.py
+msgid "Import a settings file: what notifies you is set at once; every other change waits to be confirmed in Tureen’s window."
+msgstr "Імпортувати файл налаштувань: те, що надсилає вам сповіщення, встановлюється одразу; кожна інша зміна чекає на підтвердження у вікні Tureen."
+
+#: src/cli/settings.py
+msgid "The settings file"
+msgstr "Файл налаштувань"
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "The settings could not be written out: {0}"
+msgstr "Не вдалося записати налаштування: {0}"
+
+#: src/cli/settings.py
+msgid "Stopped before the settings were written out."
+msgstr "Зупинено до того, як налаштування було записано."
+
+#: src/cli/settings.py src/widgets/import_confirm.py
+msgid "Applied"
+msgstr "Застосовано"
+
+#: src/preferences.py
+msgid "Settings File"
+msgstr "Файл налаштувань"
+
+#: src/preferences.py
+msgid "Carries your settings, rules, allowed models, roles, hosts, servers and folders to another computer. Never a key or other secret."
+msgstr "Переносить ваші налаштування, правила, дозволені моделі, ролі, хости, сервери й теки на інший комп’ютер. Ніколи не ключ і не інший секрет."
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Export Settings"
+msgstr "Експортувати налаштування"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Import Settings"
+msgstr "Імпортувати налаштування"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Review…"
+msgstr "Переглянути…"
+
+#: src/import_words.py
+msgid "Settings"
+msgstr "Налаштування"
+
+#: src/import_words.py
+msgid "Allowed Models"
+msgstr "Дозволені моделі"
+
+#: src/import_words.py
+msgid "(kept secret)"
+msgstr "(зберігається в секреті)"
+
+#: src/import_words.py
+msgid "Any model on any host"
+msgstr "Будь-яка модель на будь-якому хості"
+
+#: src/import_words.py
+msgid "the window’s tabs"
+msgstr "вкладок вікна"
+
+#: src/import_words.py
+msgid "commands"
+msgstr "команд"
+
+#: src/import_words.py
+msgid "MCP clients"
+msgstr "клієнтів MCP"
+
+#: src/import_words.py
+msgid "agent runs"
+msgstr "запусків агентів"
+
+#: src/import_words.py
+msgid "Switched on"
+msgstr "Увімкнено"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{0}: {1} → {2}"
+msgstr "{0}: {1} → {2}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the host {name} ({provider})"
+msgstr "Додати хост {name} ({provider})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the host {name} ({provider})"
+msgstr "Змінити хост {name} ({provider})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the server {name}"
+msgstr "Додати сервер {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the server {name}"
+msgstr "Змінити сервер {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Grant the folder {path}"
+msgstr "Надати доступ до теки {path}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the folder {path}"
+msgstr "Змінити теку {path}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key}) for {profile}"
+msgstr "Встановити {label} ({key}) для {profile}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key})"
+msgstr "Встановити {label} ({key})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add a rule: {rule}"
+msgstr "Додати правило: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change a rule: {rule}"
+msgstr "Змінити правило: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Allow {count} more model for {profile}"
+msgid_plural "Allow {count} more models for {profile}"
+msgstr[0] "Дозволити ще {count} модель для {profile}"
+msgstr[1] "Дозволити ще {count} моделі для {profile}"
+msgstr[2] "Дозволити ще {count} моделей для {profile}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the role {name}"
+msgstr "Додати роль {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Bind the role {name}"
+msgstr "Призначити роль {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which this file adds: accept that too."
+msgstr "Він називає хост {name} ({provider}), який додає цей файл: прийміть і його."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the server {name}, which this file adds: accept that too."
+msgstr "Він називає сервер {name}, який додає цей файл: прийміть і його."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{count} change waits for confirmation in Tureen’s window"
+msgid_plural "{count} changes wait for confirmation in Tureen’s window"
+msgstr[0] "{count} зміна чекає на підтвердження у вікні Tureen"
+msgstr[1] "{count} зміни чекають на підтвердження у вікні Tureen"
+msgstr[2] "{count} змін чекають на підтвердження у вікні Tureen"
+
+#: src/import_words.py
+msgid "The file changes nothing here."
+msgstr "Файл тут нічого не змінює."
+
+#: src/import_words.py
+msgid "No key or other secret is in the file."
+msgstr "У файлі немає жодного ключа чи іншого секрету."
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} import waits for confirmation"
+msgid_plural "{count} imports wait for confirmation"
+msgstr[0] "{count} імпорт чекає на підтвердження"
+msgstr[1] "{count} імпорти чекають на підтвердження"
+msgstr[2] "{count} імпортів чекають на підтвердження"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} change waits for confirmation"
+msgid_plural "{filename}: {count} changes wait for confirmation"
+msgstr[0] "{filename}: {count} зміна чекає на підтвердження"
+msgstr[1] "{filename}: {count} зміни чекають на підтвердження"
+msgstr[2] "{filename}: {count} змін чекають на підтвердження"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} setting applied."
+msgid_plural "{filename}: {count} settings applied."
+msgstr[0] "{filename}: застосовано {count} налаштування."
+msgstr[1] "{filename}: застосовано {count} налаштування."
+msgstr[2] "{filename}: застосовано {count} налаштувань."
+
+#: src/widgets/import_confirm.py
+msgid "Settings File Not Imported"
+msgstr "Файл налаштувань не імпортовано"
+
+#: src/widgets/import_confirm.py
+msgid "Switch on each change to apply. Dismiss applies none of them."
+msgstr "Увімкніть кожну зміну, яку слід застосувати. Відхилити не застосовує жодної."
+
+#: src/widgets/import_confirm.py
+msgid "Dismiss"
+msgstr "Відхилити"
+
+#: src/widgets/import_confirm.py
+msgid "Apply Selected"
+msgstr "Застосувати вибрані"
+
+#: src/widgets/import_confirm.py
+msgid "Applying…"
+msgstr "Застосування…"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} change applied"
+msgid_plural "{count} changes applied"
+msgstr[0] "Застосовано {count} зміну"
+msgstr[1] "Застосовано {count} зміни"
+msgstr[2] "Застосовано {count} змін"
+
+#: src/widgets/import_confirm.py
+msgid "Not Applied"
+msgstr "Не застосовано"
+
+#: src/widgets/import_confirm.py
+msgid "Already So Here"
+msgstr "Тут уже так"

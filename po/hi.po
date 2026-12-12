@@ -7699,8 +7699,8 @@ msgid "Stopped before the session was written out."
 msgstr "सत्र लिखे जाने से पहले रोक दिया गया।"
 
 #: src/cli/settings.py
-msgid "List and read the settings"
-msgstr "सेटिंग्स सूचीबद्ध करें और पढ़ें"
+msgid "List, read, export and import the settings"
+msgstr "सेटिंग्स सूचीबद्ध करें, पढ़ें, निर्यात और आयात करें"
 
 #: src/cli/settings.py
 msgid "Tureen’s settings. They are changed in Tureen’s window."
@@ -11812,3 +11812,250 @@ msgstr "आयात सूचीबद्ध होने के बाद स�
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."
 msgstr "{field}: यह उससे मेल नहीं खाता जो सेटिंग्स फ़ाइल में यहाँ होता है।"
+
+#: src/cli/settings.py
+msgid "Write the settings out as a JSON file"
+msgstr "सेटिंग्स को JSON फ़ाइल के रूप में लिखें"
+
+#: src/cli/settings.py
+msgid "Write what you set of Tureen out as a JSON file, to carry to another computer: the settings, rules, allowed models, roles, hosts, servers and folders, with no key or other secret. To standard output, or to a new file with -o."
+msgstr "Tureen में आपने जो सेट किया है उसे दूसरे कंप्यूटर पर ले जाने के लिए JSON फ़ाइल के रूप में लिखता है: सेटिंग्स, नियम, अनुमत मॉडल, भूमिकाएँ, होस्ट, सर्वर और फ़ोल्डर, बिना किसी कुंजी या अन्य रहस्य के। मानक आउटपुट पर, या -o के साथ एक नई फ़ाइल में।"
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "A new file, or a folder to write it to as {0}"
+msgstr "एक नई फ़ाइल, या एक फ़ोल्डर जिसमें इसे {0} के रूप में लिखा जाए"
+
+#: src/cli/settings.py
+msgid "Import settings from a file"
+msgstr "किसी फ़ाइल से सेटिंग्स आयात करें"
+
+#: src/cli/settings.py
+msgid "Import a settings file: what notifies you is set at once; every other change waits to be confirmed in Tureen’s window."
+msgstr "एक सेटिंग्स फ़ाइल आयात करें: जो आपको सूचित करता है वह तुरंत सेट हो जाता है; हर दूसरा बदलाव Tureen की विंडो में पुष्टि की प्रतीक्षा करता है।"
+
+#: src/cli/settings.py
+msgid "The settings file"
+msgstr "सेटिंग्स फ़ाइल"
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "The settings could not be written out: {0}"
+msgstr "सेटिंग्स नहीं लिखी जा सकीं: {0}"
+
+#: src/cli/settings.py
+msgid "Stopped before the settings were written out."
+msgstr "सेटिंग्स लिखे जाने से पहले रोका गया।"
+
+#: src/cli/settings.py src/widgets/import_confirm.py
+msgid "Applied"
+msgstr "लागू किया गया"
+
+#: src/preferences.py
+msgid "Settings File"
+msgstr "सेटिंग्स फ़ाइल"
+
+#: src/preferences.py
+msgid "Carries your settings, rules, allowed models, roles, hosts, servers and folders to another computer. Never a key or other secret."
+msgstr "आपकी सेटिंग्स, नियम, अनुमत मॉडल, भूमिकाएँ, होस्ट, सर्वर और फ़ोल्डर दूसरे कंप्यूटर पर ले जाता है। कभी कोई कुंजी या अन्य रहस्य नहीं।"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Export Settings"
+msgstr "सेटिंग्स निर्यात करें"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Import Settings"
+msgstr "सेटिंग्स आयात करें"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Review…"
+msgstr "समीक्षा करें…"
+
+#: src/import_words.py
+msgid "Settings"
+msgstr "सेटिंग्स"
+
+#: src/import_words.py
+msgid "Allowed Models"
+msgstr "अनुमत मॉडल"
+
+#: src/import_words.py
+msgid "(kept secret)"
+msgstr "(गुप्त रखा गया)"
+
+#: src/import_words.py
+msgid "Any model on any host"
+msgstr "किसी भी होस्ट पर कोई भी मॉडल"
+
+#: src/import_words.py
+msgid "the window’s tabs"
+msgstr "विंडो के टैब"
+
+#: src/import_words.py
+msgid "commands"
+msgstr "कमांड"
+
+#: src/import_words.py
+msgid "MCP clients"
+msgstr "MCP क्लाइंट"
+
+#: src/import_words.py
+msgid "agent runs"
+msgstr "एजेंट रन"
+
+#: src/import_words.py
+msgid "Switched on"
+msgstr "चालू"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{0}: {1} → {2}"
+msgstr "{0}: {1} → {2}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the host {name} ({provider})"
+msgstr "होस्ट {name} ({provider}) जोड़ें"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the host {name} ({provider})"
+msgstr "होस्ट {name} ({provider}) बदलें"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the server {name}"
+msgstr "सर्वर {name} जोड़ें"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the server {name}"
+msgstr "सर्वर {name} बदलें"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Grant the folder {path}"
+msgstr "फ़ोल्डर {path} की अनुमति दें"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the folder {path}"
+msgstr "फ़ोल्डर {path} बदलें"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key}) for {profile}"
+msgstr "{profile} के लिए {label} ({key}) सेट करें"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key})"
+msgstr "{label} ({key}) सेट करें"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add a rule: {rule}"
+msgstr "एक नियम जोड़ें: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change a rule: {rule}"
+msgstr "एक नियम बदलें: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Allow {count} more model for {profile}"
+msgid_plural "Allow {count} more models for {profile}"
+msgstr[0] "{profile} के लिए {count} और मॉडल की अनुमति दें"
+msgstr[1] "{profile} के लिए {count} और मॉडलों की अनुमति दें"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the role {name}"
+msgstr "भूमिका {name} जोड़ें"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Bind the role {name}"
+msgstr "भूमिका {name} बाँधें"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which this file adds: accept that too."
+msgstr "यह होस्ट {name} ({provider}) का नाम लेता है, जिसे यह फ़ाइल जोड़ती है: उसे भी स्वीकार करें।"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the server {name}, which this file adds: accept that too."
+msgstr "यह सर्वर {name} का नाम लेता है, जिसे यह फ़ाइल जोड़ती है: उसे भी स्वीकार करें।"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{count} change waits for confirmation in Tureen’s window"
+msgid_plural "{count} changes wait for confirmation in Tureen’s window"
+msgstr[0] "{count} बदलाव Tureen की विंडो में पुष्टि की प्रतीक्षा कर रहा है"
+msgstr[1] "{count} बदलाव Tureen की विंडो में पुष्टि की प्रतीक्षा कर रहे हैं"
+
+#: src/import_words.py
+msgid "The file changes nothing here."
+msgstr "फ़ाइल यहाँ कुछ नहीं बदलती।"
+
+#: src/import_words.py
+msgid "No key or other secret is in the file."
+msgstr "फ़ाइल में कोई कुंजी या अन्य रहस्य नहीं है।"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} import waits for confirmation"
+msgid_plural "{count} imports wait for confirmation"
+msgstr[0] "{count} आयात पुष्टि की प्रतीक्षा कर रहा है"
+msgstr[1] "{count} आयात पुष्टि की प्रतीक्षा कर रहे हैं"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} change waits for confirmation"
+msgid_plural "{filename}: {count} changes wait for confirmation"
+msgstr[0] "{filename}: {count} बदलाव पुष्टि की प्रतीक्षा कर रहा है"
+msgstr[1] "{filename}: {count} बदलाव पुष्टि की प्रतीक्षा कर रहे हैं"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} setting applied."
+msgid_plural "{filename}: {count} settings applied."
+msgstr[0] "{filename}: {count} सेटिंग लागू की गई।"
+msgstr[1] "{filename}: {count} सेटिंग्स लागू की गईं।"
+
+#: src/widgets/import_confirm.py
+msgid "Settings File Not Imported"
+msgstr "सेटिंग्स फ़ाइल आयात नहीं हुई"
+
+#: src/widgets/import_confirm.py
+msgid "Switch on each change to apply. Dismiss applies none of them."
+msgstr "लागू करने के लिए हर बदलाव को चालू करें। ख़ारिज करें इनमें से कोई भी लागू नहीं करता।"
+
+#: src/widgets/import_confirm.py
+msgid "Dismiss"
+msgstr "ख़ारिज करें"
+
+#: src/widgets/import_confirm.py
+msgid "Apply Selected"
+msgstr "चुने हुए लागू करें"
+
+#: src/widgets/import_confirm.py
+msgid "Applying…"
+msgstr "लागू किया जा रहा है…"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} change applied"
+msgid_plural "{count} changes applied"
+msgstr[0] "{count} बदलाव लागू किया गया"
+msgstr[1] "{count} बदलाव लागू किए गए"
+
+#: src/widgets/import_confirm.py
+msgid "Not Applied"
+msgstr "लागू नहीं किया गया"
+
+#: src/widgets/import_confirm.py
+msgid "Already So Here"
+msgstr "यहाँ पहले से ऐसा है"

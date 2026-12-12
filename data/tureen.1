@@ -26,8 +26,8 @@ opens quick ask alone, a small window to ask a model a question.
 With a
 .IR COMMAND ,
 it does from a terminal or a script what the window does: it asks a model, makes a decision or an image, searches
-a collection, gives a model a task to work on with Tureen's tools, runs recipes, and lists hosts, models, tools,
-sessions, settings and rules.
+a collection, gives a model a task to work on with Tureen's tools, runs recipes, lists hosts, models, tools,
+sessions, settings and rules, and exports and imports the settings.
 .PP
 Every command is a client of Tureen's background service, the daemon that the window uses too.
 The command opens no database and reads no keyring: it asks the daemon.
@@ -518,6 +518,30 @@ The values a profile gets:
 .B mcp
 or
 .BR agent .
+.PP
+.BR \-\-json .
+.SS "tureen settings export"
+Write what you set of Tureen out as a JSON file, to carry to another computer: the settings, the rules, each
+profile's allowed models, the roles, the hosts, the outside MCP servers and the granted folders.
+No key, password or other secret is in the file: each is marked as kept secret.
+To standard output, or with
+.B \-o
+to a new file, or to a folder as
+.IR tureen\-settings.json ;
+where it wrote is said on standard error.
+A command Tureen's agent started may export too.
+.TP
+.BR \-o ", " \-\-output " \fIPATH\fR"
+A new file, or a folder.
+.SS "tureen settings import FILE"
+Import a settings file.
+The switches of the desktop's notifications are set at once; every other change waits to be confirmed in Tureen's
+window, which offers it.
+Each setting set is printed, then how many changes wait and each change, what it does and what differs, or that the
+file changes nothing here; the status is 0 either way.
+A file that is not a settings file this version reads, or one larger than 1 MiB, is said, naming the field, and
+nothing is changed, with status 2; so is any file while eight imports wait to be confirmed already.
+A command Tureen's agent started may not import.
 .PP
 .BR \-\-json .
 .SS "tureen tools list"

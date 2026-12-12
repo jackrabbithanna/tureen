@@ -7794,8 +7794,8 @@ msgid "Stopped before the session was written out."
 msgstr "Σταμάτησε πριν γραφτεί η συνεδρία."
 
 #: src/cli/settings.py
-msgid "List and read the settings"
-msgstr "Λίστα και ανάγνωση των ρυθμίσεων"
+msgid "List, read, export and import the settings"
+msgstr "Λίστα, ανάγνωση, εξαγωγή και εισαγωγή των ρυθμίσεων"
 
 #: src/cli/settings.py
 msgid "Tureen’s settings. They are changed in Tureen’s window."
@@ -11907,3 +11907,250 @@ msgstr "Αυτό άλλαξε στο Tureen από τότε που εμφανί�
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."
 msgstr "{field}: δεν ταιριάζει με ό,τι περιέχει εδώ ένα αρχείο ρυθμίσεων."
+
+#: src/cli/settings.py
+msgid "Write the settings out as a JSON file"
+msgstr "Εγγραφή των ρυθμίσεων σε αρχείο JSON"
+
+#: src/cli/settings.py
+msgid "Write what you set of Tureen out as a JSON file, to carry to another computer: the settings, rules, allowed models, roles, hosts, servers and folders, with no key or other secret. To standard output, or to a new file with -o."
+msgstr "Γράφει ό,τι ρυθμίσατε στο Tureen σε αρχείο JSON, για να το μεταφέρετε σε άλλον υπολογιστή: τις ρυθμίσεις, τους κανόνες, τα επιτρεπόμενα μοντέλα, τους ρόλους, τους κεντρικούς υπολογιστές, τους διακομιστές και τους φακέλους, χωρίς κανένα κλειδί ή άλλο μυστικό. Στην τυπική έξοδο ή σε νέο αρχείο με -o."
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "A new file, or a folder to write it to as {0}"
+msgstr "Ένα νέο αρχείο ή ένας φάκελος όπου θα γραφτεί ως {0}"
+
+#: src/cli/settings.py
+msgid "Import settings from a file"
+msgstr "Εισαγωγή ρυθμίσεων από αρχείο"
+
+#: src/cli/settings.py
+msgid "Import a settings file: what notifies you is set at once; every other change waits to be confirmed in Tureen’s window."
+msgstr "Εισαγωγή αρχείου ρυθμίσεων: ό,τι σας ειδοποιεί ορίζεται αμέσως· κάθε άλλη αλλαγή περιμένει επιβεβαίωση στο παράθυρο του Tureen."
+
+#: src/cli/settings.py
+msgid "The settings file"
+msgstr "Το αρχείο ρυθμίσεων"
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "The settings could not be written out: {0}"
+msgstr "Δεν ήταν δυνατή η εγγραφή των ρυθμίσεων: {0}"
+
+#: src/cli/settings.py
+msgid "Stopped before the settings were written out."
+msgstr "Διακόπηκε πριν γραφτούν οι ρυθμίσεις."
+
+#: src/cli/settings.py src/widgets/import_confirm.py
+msgid "Applied"
+msgstr "Εφαρμόστηκαν"
+
+#: src/preferences.py
+msgid "Settings File"
+msgstr "Αρχείο ρυθμίσεων"
+
+#: src/preferences.py
+msgid "Carries your settings, rules, allowed models, roles, hosts, servers and folders to another computer. Never a key or other secret."
+msgstr "Μεταφέρει τις ρυθμίσεις, τους κανόνες, τα επιτρεπόμενα μοντέλα, τους ρόλους, τους κεντρικούς υπολογιστές, τους διακομιστές και τους φακέλους σας σε άλλον υπολογιστή. Ποτέ κλειδί ή άλλο μυστικό."
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Export Settings"
+msgstr "Εξαγωγή ρυθμίσεων"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Import Settings"
+msgstr "Εισαγωγή ρυθμίσεων"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Review…"
+msgstr "Έλεγχος…"
+
+#: src/import_words.py
+msgid "Settings"
+msgstr "Ρυθμίσεις"
+
+#: src/import_words.py
+msgid "Allowed Models"
+msgstr "Επιτρεπόμενα μοντέλα"
+
+#: src/import_words.py
+msgid "(kept secret)"
+msgstr "(κρατιέται μυστικό)"
+
+#: src/import_words.py
+msgid "Any model on any host"
+msgstr "Οποιοδήποτε μοντέλο σε οποιονδήποτε κεντρικό υπολογιστή"
+
+#: src/import_words.py
+msgid "the window’s tabs"
+msgstr "τις καρτέλες του παραθύρου"
+
+#: src/import_words.py
+msgid "commands"
+msgstr "τις εντολές"
+
+#: src/import_words.py
+msgid "MCP clients"
+msgstr "τους πελάτες MCP"
+
+#: src/import_words.py
+msgid "agent runs"
+msgstr "τις εκτελέσεις πρακτόρων"
+
+#: src/import_words.py
+msgid "Switched on"
+msgstr "Ενεργό"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{0}: {1} → {2}"
+msgstr "{0}: {1} → {2}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the host {name} ({provider})"
+msgstr "Προσθήκη του κεντρικού υπολογιστή {name} ({provider})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the host {name} ({provider})"
+msgstr "Αλλαγή του κεντρικού υπολογιστή {name} ({provider})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the server {name}"
+msgstr "Προσθήκη του διακομιστή {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the server {name}"
+msgstr "Αλλαγή του διακομιστή {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Grant the folder {path}"
+msgstr "Παραχώρηση του φακέλου {path}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the folder {path}"
+msgstr "Αλλαγή του φακέλου {path}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key}) for {profile}"
+msgstr "Ορισμός {label} ({key}) για {profile}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key})"
+msgstr "Ορισμός {label} ({key})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add a rule: {rule}"
+msgstr "Προσθήκη κανόνα: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change a rule: {rule}"
+msgstr "Αλλαγή κανόνα: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Allow {count} more model for {profile}"
+msgid_plural "Allow {count} more models for {profile}"
+msgstr[0] "Να επιτρέπεται {count} ακόμη μοντέλο για {profile}"
+msgstr[1] "Να επιτρέπονται {count} ακόμη μοντέλα για {profile}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the role {name}"
+msgstr "Προσθήκη του ρόλου {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Bind the role {name}"
+msgstr "Ανάθεση του ρόλου {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which this file adds: accept that too."
+msgstr "Αναφέρει τον κεντρικό υπολογιστή {name} ({provider}), που προσθέτει αυτό το αρχείο: αποδεχτείτε και αυτόν."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the server {name}, which this file adds: accept that too."
+msgstr "Αναφέρει τον διακομιστή {name}, που προσθέτει αυτό το αρχείο: αποδεχτείτε και αυτόν."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{count} change waits for confirmation in Tureen’s window"
+msgid_plural "{count} changes wait for confirmation in Tureen’s window"
+msgstr[0] "{count} αλλαγή περιμένει επιβεβαίωση στο παράθυρο του Tureen"
+msgstr[1] "{count} αλλαγές περιμένουν επιβεβαίωση στο παράθυρο του Tureen"
+
+#: src/import_words.py
+msgid "The file changes nothing here."
+msgstr "Το αρχείο δεν αλλάζει τίποτα εδώ."
+
+#: src/import_words.py
+msgid "No key or other secret is in the file."
+msgstr "Το αρχείο δεν περιέχει κανένα κλειδί ή άλλο μυστικό."
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} import waits for confirmation"
+msgid_plural "{count} imports wait for confirmation"
+msgstr[0] "{count} εισαγωγή περιμένει επιβεβαίωση"
+msgstr[1] "{count} εισαγωγές περιμένουν επιβεβαίωση"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} change waits for confirmation"
+msgid_plural "{filename}: {count} changes wait for confirmation"
+msgstr[0] "{filename}: {count} αλλαγή περιμένει επιβεβαίωση"
+msgstr[1] "{filename}: {count} αλλαγές περιμένουν επιβεβαίωση"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} setting applied."
+msgid_plural "{filename}: {count} settings applied."
+msgstr[0] "{filename}: εφαρμόστηκε {count} ρύθμιση."
+msgstr[1] "{filename}: εφαρμόστηκαν {count} ρυθμίσεις."
+
+#: src/widgets/import_confirm.py
+msgid "Settings File Not Imported"
+msgstr "Το αρχείο ρυθμίσεων δεν εισήχθη"
+
+#: src/widgets/import_confirm.py
+msgid "Switch on each change to apply. Dismiss applies none of them."
+msgstr "Ενεργοποιήστε κάθε αλλαγή που θα εφαρμοστεί. Η Απόρριψη δεν εφαρμόζει καμία."
+
+#: src/widgets/import_confirm.py
+msgid "Dismiss"
+msgstr "Απόρριψη"
+
+#: src/widgets/import_confirm.py
+msgid "Apply Selected"
+msgstr "Εφαρμογή επιλεγμένων"
+
+#: src/widgets/import_confirm.py
+msgid "Applying…"
+msgstr "Εφαρμογή…"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} change applied"
+msgid_plural "{count} changes applied"
+msgstr[0] "Εφαρμόστηκε {count} αλλαγή"
+msgstr[1] "Εφαρμόστηκαν {count} αλλαγές"
+
+#: src/widgets/import_confirm.py
+msgid "Not Applied"
+msgstr "Δεν εφαρμόστηκαν"
+
+#: src/widgets/import_confirm.py
+msgid "Already So Here"
+msgstr "Ήδη έτσι εδώ"

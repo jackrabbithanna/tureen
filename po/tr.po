@@ -7718,8 +7718,8 @@ msgid "Stopped before the session was written out."
 msgstr "Oturum yazılmadan önce durduruldu."
 
 #: src/cli/settings.py
-msgid "List and read the settings"
-msgstr "Ayarları listele ve oku"
+msgid "List, read, export and import the settings"
+msgstr "Ayarları listele, oku, dışa ve içe aktar"
 
 #: src/cli/settings.py
 msgid "Tureen’s settings. They are changed in Tureen’s window."
@@ -11831,3 +11831,250 @@ msgstr "İçe aktarma listelendiğinden beri bu Tureen’de değişti: şimdi ne
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."
 msgstr "{field}: bir ayar dosyasının burada tuttuğu şeye uymuyor."
+
+#: src/cli/settings.py
+msgid "Write the settings out as a JSON file"
+msgstr "Ayarları bir JSON dosyası olarak yaz"
+
+#: src/cli/settings.py
+msgid "Write what you set of Tureen out as a JSON file, to carry to another computer: the settings, rules, allowed models, roles, hosts, servers and folders, with no key or other secret. To standard output, or to a new file with -o."
+msgstr "Tureen’de ayarladıklarınızı başka bir bilgisayara taşımak için bir JSON dosyası olarak yazar: ayarlar, kurallar, izin verilen modeller, roller, ana makineler, sunucular ve klasörler; hiçbir anahtar ya da başka bir gizli bilgi olmadan. Standart çıktıya ya da -o ile yeni bir dosyaya."
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "A new file, or a folder to write it to as {0}"
+msgstr "Yeni bir dosya ya da {0} olarak yazılacağı bir klasör"
+
+#: src/cli/settings.py
+msgid "Import settings from a file"
+msgstr "Bir dosyadan ayarları içe aktar"
+
+#: src/cli/settings.py
+msgid "Import a settings file: what notifies you is set at once; every other change waits to be confirmed in Tureen’s window."
+msgstr "Bir ayar dosyasını içe aktarın: size bildirim gönderenler hemen ayarlanır; diğer her değişiklik Tureen penceresinde onaylanmayı bekler."
+
+#: src/cli/settings.py
+msgid "The settings file"
+msgstr "Ayar dosyası"
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "The settings could not be written out: {0}"
+msgstr "Ayarlar yazılamadı: {0}"
+
+#: src/cli/settings.py
+msgid "Stopped before the settings were written out."
+msgstr "Ayarlar yazılmadan önce durduruldu."
+
+#: src/cli/settings.py src/widgets/import_confirm.py
+msgid "Applied"
+msgstr "Uygulandı"
+
+#: src/preferences.py
+msgid "Settings File"
+msgstr "Ayar dosyası"
+
+#: src/preferences.py
+msgid "Carries your settings, rules, allowed models, roles, hosts, servers and folders to another computer. Never a key or other secret."
+msgstr "Ayarlarınızı, kurallarınızı, izin verilen modelleri, rolleri, ana makineleri, sunucuları ve klasörleri başka bir bilgisayara taşır. Asla bir anahtar ya da başka bir gizli bilgi taşımaz."
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Export Settings"
+msgstr "Ayarları dışa aktar"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Import Settings"
+msgstr "Ayarları içe aktar"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Review…"
+msgstr "İncele…"
+
+#: src/import_words.py
+msgid "Settings"
+msgstr "Ayarlar"
+
+#: src/import_words.py
+msgid "Allowed Models"
+msgstr "İzin verilen modeller"
+
+#: src/import_words.py
+msgid "(kept secret)"
+msgstr "(gizli tutulur)"
+
+#: src/import_words.py
+msgid "Any model on any host"
+msgstr "Herhangi bir ana makinedeki herhangi bir model"
+
+#: src/import_words.py
+msgid "the window’s tabs"
+msgstr "pencerenin sekmeleri"
+
+#: src/import_words.py
+msgid "commands"
+msgstr "komutlar"
+
+#: src/import_words.py
+msgid "MCP clients"
+msgstr "MCP istemcileri"
+
+#: src/import_words.py
+msgid "agent runs"
+msgstr "ajan çalıştırmaları"
+
+#: src/import_words.py
+msgid "Switched on"
+msgstr "Açık"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{0}: {1} → {2}"
+msgstr "{0}: {1} → {2}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the host {name} ({provider})"
+msgstr "{name} ({provider}) ana makinesini ekle"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the host {name} ({provider})"
+msgstr "{name} ({provider}) ana makinesini değiştir"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the server {name}"
+msgstr "{name} sunucusunu ekle"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the server {name}"
+msgstr "{name} sunucusunu değiştir"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Grant the folder {path}"
+msgstr "{path} klasörüne izin ver"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the folder {path}"
+msgstr "{path} klasörünü değiştir"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key}) for {profile}"
+msgstr "{profile} için {label} ({key}) ayarla"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key})"
+msgstr "{label} ({key}) ayarla"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add a rule: {rule}"
+msgstr "Bir kural ekle: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change a rule: {rule}"
+msgstr "Bir kuralı değiştir: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Allow {count} more model for {profile}"
+msgid_plural "Allow {count} more models for {profile}"
+msgstr[0] "{profile} için {count} model daha izin ver"
+msgstr[1] "{profile} için {count} model daha izin ver"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the role {name}"
+msgstr "{name} rolünü ekle"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Bind the role {name}"
+msgstr "{name} rolünü ata"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which this file adds: accept that too."
+msgstr "Bu dosyanın eklediği {name} ({provider}) ana makinesini adlandırıyor: onu da kabul edin."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the server {name}, which this file adds: accept that too."
+msgstr "Bu dosyanın eklediği {name} sunucusunu adlandırıyor: onu da kabul edin."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{count} change waits for confirmation in Tureen’s window"
+msgid_plural "{count} changes wait for confirmation in Tureen’s window"
+msgstr[0] "{count} değişiklik Tureen penceresinde onay bekliyor"
+msgstr[1] "{count} değişiklik Tureen penceresinde onay bekliyor"
+
+#: src/import_words.py
+msgid "The file changes nothing here."
+msgstr "Dosya burada hiçbir şeyi değiştirmiyor."
+
+#: src/import_words.py
+msgid "No key or other secret is in the file."
+msgstr "Dosyada hiçbir anahtar ya da başka bir gizli bilgi yok."
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} import waits for confirmation"
+msgid_plural "{count} imports wait for confirmation"
+msgstr[0] "{count} içe aktarma onay bekliyor"
+msgstr[1] "{count} içe aktarma onay bekliyor"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} change waits for confirmation"
+msgid_plural "{filename}: {count} changes wait for confirmation"
+msgstr[0] "{filename}: {count} değişiklik onay bekliyor"
+msgstr[1] "{filename}: {count} değişiklik onay bekliyor"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} setting applied."
+msgid_plural "{filename}: {count} settings applied."
+msgstr[0] "{filename}: {count} ayar uygulandı."
+msgstr[1] "{filename}: {count} ayar uygulandı."
+
+#: src/widgets/import_confirm.py
+msgid "Settings File Not Imported"
+msgstr "Ayar dosyası içe aktarılmadı"
+
+#: src/widgets/import_confirm.py
+msgid "Switch on each change to apply. Dismiss applies none of them."
+msgstr "Uygulanacak her değişikliği açın. Yoksay hiçbirini uygulamaz."
+
+#: src/widgets/import_confirm.py
+msgid "Dismiss"
+msgstr "Yoksay"
+
+#: src/widgets/import_confirm.py
+msgid "Apply Selected"
+msgstr "Seçilenleri uygula"
+
+#: src/widgets/import_confirm.py
+msgid "Applying…"
+msgstr "Uygulanıyor…"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} change applied"
+msgid_plural "{count} changes applied"
+msgstr[0] "{count} değişiklik uygulandı"
+msgstr[1] "{count} değişiklik uygulandı"
+
+#: src/widgets/import_confirm.py
+msgid "Not Applied"
+msgstr "Uygulanmadı"
+
+#: src/widgets/import_confirm.py
+msgid "Already So Here"
+msgstr "Burada zaten böyle"

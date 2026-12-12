@@ -228,7 +228,7 @@ class Words:
     def tightens_lines(self, tightens: Optional[dict]) -> list:
         """What a recipe tightens for a command and what it only changes (`recipes/check`'s `tightens`); a setting
         the recipe sets to the value it replaces is neither."""
-        from .settings import value_words
+        from ..import_words import value_words, was_words
         from ..settings_registry import default_registry
         registry = default_registry()
         tightens = tightens or {}
@@ -239,7 +239,7 @@ class Words:
                 continue
             key = entry.get('key')
             descriptor = registry.get(key) if key in registry else None
-            line = INDENT + _('{0}: {1}').format(cell_text(key), _('{0}, was {1}').format(
+            line = INDENT + _('{0}: {1}').format(cell_text(key), was_words(
                 cell_text(value_words(descriptor, entry.get('value'))),
                 cell_text(value_words(descriptor, entry.get('was')))))
             (tightened if entry.get('tightens') else changed).append(line)
@@ -591,7 +591,7 @@ def explain(service, document: dict, kept: Optional[dict], values: dict, sent: l
     """`run --explain`: what a run would do, said and not run. The status: 0 when it could run, else bad arguments,
     as `run` would end before sending."""
     from ..agent import recipe as recipes
-    from .settings import value_words
+    from ..import_words import value_words
     from ..settings_registry import default_registry
     output = service.output
     filling = shown_values(document, values, sent)

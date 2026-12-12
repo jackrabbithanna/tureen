@@ -19,7 +19,7 @@ _tureen_actions()
         'hosts') echo 'list test' ;;
         'recipe') echo 'list show run import export' ;;
         'rules') echo 'list' ;;
-        'settings') echo 'list get' ;;
+        'settings') echo 'list get export import' ;;
         'tools') echo 'list call' ;;
     esac
 }
@@ -61,6 +61,8 @@ _tureen_options()
         'settings') echo '-h --help' ;;
         'settings list') echo '-h --help --profile --json' ;;
         'settings get') echo '-h --help --profile --json' ;;
+        'settings export') echo '-h --help -o --output' ;;
+        'settings import') echo '-h --help --json' ;;
         'tools') echo '-h --help' ;;
         'tools list') echo '-h --help --json' ;;
         'tools call') echo "-h --help --args -o --output --folder --allow-folder $run" ;;
@@ -162,7 +164,7 @@ _tureen_argument()
         'hosts test:0') _tureen_names hosts ;;
         'recipe run:0') if [[ -n $as_file ]]; then _tureen_files ''; else _tureen_names recipes; fi ;;
         'recipe show:0'|'recipe export:0') _tureen_names recipes ;;
-        'recipe import:0') _tureen_files '' ;;
+        'recipe import:0'|'settings import:0') _tureen_files '' ;;
     esac
 }
 

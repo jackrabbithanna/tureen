@@ -517,6 +517,9 @@ class PreferencesWindowTests(unittest.TestCase):
                                           'A run waits for an answer', 'A run finished',
                                           'A reply finished', 'Show chats in desktop search', 'Include message text',
                                           'Record commands', 'Keep activity for (days)',
+                                          # The settings file (WP-229): its export, its import, and the imports
+                                          # that wait, a row hidden while none does.
+                                          'Export Settings', 'Import Settings', '0 imports wait for confirmation',
                                           *[name for name, _kind in BUILTIN_ROLES], *asking,
                                           'Approval wait (seconds)', 'Maximum tool calls',
                                           'Maximum turns', 'Tool calls at once', 'Cost budget',
@@ -652,7 +655,8 @@ class PreferencesWindowTests(unittest.TestCase):
 # What a remembered rule's row says of when it was made and used.
 WHEN = r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}'
 # The groups of the General and Tools pages, then the MCP clients page's.
-TOOLS_GROUPS = ['Hosts', 'Models', 'Notifications', 'Desktop Search', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules']
+TOOLS_GROUPS = ['Hosts', 'Models', 'Notifications', 'Desktop Search', 'Command Line', 'Settings File',
+                'Roles', 'When to Ask', 'Limits', 'Rules']
 MCP_GROUPS = ['Tools', 'Models', 'When to Ask', 'Limits', 'Rules', 'HTTP']
 # The MCP servers page's (WP-156; its own tests are `test_mcp_servers_page`).
 SERVERS_GROUPS = ['Servers', 'Time Limits']

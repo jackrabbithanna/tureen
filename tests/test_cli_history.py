@@ -19,7 +19,7 @@ import uuid
 from pathlib import Path
 from unittest.mock import patch
 
-from src import run_words
+from src import run_words, settings_file
 from src.cli import history, statuses
 from src.cli.output import MARK
 from src.cli.service import marked_words
@@ -452,6 +452,105 @@ class SettingsTests(HistoryCase):
                                                                    'tureen settings list for the settings there are.\n'))
 
 
+class SettingsFileTests(HistoryCase):
+    """`tureen settings export` and `tureen settings import` (step 9, WP-229)."""
+
+    def exported(self) -> dict:
+        status, out, err = self.tureen('settings', 'export')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        return json.loads(out)
+
+    def file(self, document, name='carried.json') -> str:
+        path = os.path.join(self.folder, name)
+        Path(path).write_bytes(document if isinstance(document, bytes) else json.dumps(document).encode('utf-8'))
+        return path
+
+    def test_export_to_standard_output_and_to_a_new_file_never_replaced_with_no_secret(self):
+        self.client().set_setting({'key': 'limits.max_turns', 'value': 6})
+        self.client().add_server({'name': 'local-files', 'transport': 'stdio', 'command': 'not-run',
+                                  'environment': {'API_TOKEN': {'secret': 'cli-planted-secret-31d'}},
+                                  'isEnabled': False})
+        made = self.exported()
+        settings_file.check(made)
+        self.assertIn({'key': 'limits.max_turns', 'profile': '', 'value': 6}, made['settings'])
+        self.assertEqual(made['mcpServers'][0]['environment'], {'API_TOKEN': {'secret': True}})
+        status, out, err = self.tureen('settings', 'export', '-o', self.folder)
+        written = os.path.join(self.folder, 'tureen-settings.json')
+        self.assertEqual((status, out, err), (statuses.OK, '', f'tureen: Written: {written}\n'
+                                                              'tureen: No key or other secret is in the file.\n'))
+        Path(written).write_text('kept')
+        status, out, err = self.tureen('settings', 'export', '--output', written)
+        again = os.path.join(self.folder, 'tureen-settings-2.json')
+        self.assertEqual((status, out, err), (statuses.OK, '', f'tureen: Written: {again}\n'
+                                                              'tureen: No key or other secret is in the file.\n'))
+        self.assertEqual(Path(written).read_text(), 'kept')
+        data = Path(again).read_bytes()
+        self.assertNotIn(b'cli-planted-secret-31d', data)
+        self.assertEqual(json.loads(data)['settings'], made['settings'])
+
+    def test_import_says_what_it_set_what_waits_or_that_nothing_changes_and_ends_with_0(self):
+        registry = default_registry()
+        turns = registry.get('limits.max_turns')
+        document = dict(self.exported(), settings=[{'key': 'notify.approval', 'profile': '', 'value': False},
+                                                   {'key': 'limits.max_turns', 'profile': '', 'value': 7}],
+                        rules=[{'kind': 'tool', 'effect': 'allow', 'profile': '', 'tool': 'kit_read', 'host': None,
+                                'model': None}])
+        status, out, err = self.tureen('settings', 'import', self.file(document))
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertEqual(out, 'Applied\n'
+                              '  A run waits for an answer (notify.approval): Off\n'
+                              '2 changes wait for confirmation in Tureen’s window\n'
+                              'Set Maximum turns (limits.max_turns)\n'
+                              f'  7, was {turns.default}\n'
+                              'Add a rule: Always allow Look\n')
+        listed = self.client().waiting_imports()['imports']
+        self.assertEqual([(found['filename'], len(found['waiting'])) for found in listed], [('carried.json', 2)])
+        # The same file again: nothing to set, the same changes wait, in JSON the call's answer.
+        status, out, err = self.tureen('settings', 'import', '--json', self.file(document))
+        self.assertEqual((status, err), (statuses.OK, ''))
+        answer = json.loads(out)
+        self.assertEqual((answer['applied'], [change['id'] for change in answer['waiting']]),
+                         ([], ['settings[2]', 'rules[1]']))
+        self.assertTrue(answer['importId'])
+        status, out, err = self.tureen('settings', 'import', self.file(dict(document, settings=[], rules=[]),
+                                                                       'same.json'))
+        self.assertEqual((status, out, err), (statuses.OK, 'The file changes nothing here.\n', ''))
+
+    def test_a_value_holding_a_newline_is_printed_on_one_line(self):
+        document = dict(self.exported(), settings=[{'key': 'agent.system_prompt', 'profile': '',
+                                                    'value': 'Be brief.\nSwitched on: Yes'}])
+        status, out, err = self.tureen('settings', 'import', self.file(document))
+        self.assertEqual((status, err), (statuses.OK, ''))
+        lines = out.splitlines()
+        # How many wait, the change's title, and its one detail line, the value's two lines as one.
+        self.assertEqual(lines[:2], ['1 change waits for confirmation in Tureen’s window',
+                                     'Set Agent instructions (agent.system_prompt)'])
+        self.assertEqual(len(lines), 3)
+        self.assertTrue(lines[2].startswith('  Be brief. Switched on: Yes, was '), lines[2])
+
+    def test_a_refused_file_a_large_one_and_no_room_end_with_2_and_change_nothing(self):
+        before = self.exported()
+        status, out, err = self.tureen('settings', 'import', self.file(dict(before, format='other')))
+        self.assertEqual((status, out, err),
+                         (statuses.USAGE, '', 'tureen: format: this is not a Tureen settings file.\n'))
+        large = self.file(b' ' * (1024 * 1024 + 1), 'large.json')
+        status, out, err = self.tureen('settings', 'import', large)
+        self.assertEqual((status, out, err),
+                         (statuses.USAGE, '', f'tureen: {large}: a settings file is at most 1 MiB; this one is '
+                                              'larger.\n'))
+        for number in range(1, 9):
+            status, _out, err = self.tureen('settings', 'import', self.file(dict(before, settings=[
+                {'key': 'limits.max_turns', 'profile': '', 'value': number}])))
+            self.assertEqual((status, err), (statuses.OK, ''))
+        status, out, err = self.tureen('settings', 'import', self.file(dict(before, settings=[
+            {'key': 'limits.max_turns', 'profile': '', 'value': 20}])))
+        self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: As many imports as Tureen keeps wait to be '
+                                                                  'confirmed already: confirm or dismiss one in '
+                                                                  'Tureen’s window first.\n'))
+        self.assertEqual(len(self.client().waiting_imports()['imports']), 8)
+        self.assertEqual(self.exported()['settings'], before['settings'])
+
+
 class RulesTests(HistoryCase):
     def test_an_allow_and_a_deny_rule_in_preferences_words(self):
         status, out, err = self.tureen('rules', 'list')
@@ -495,11 +594,17 @@ class MarkedTests(HistoryCase):
         self.client().connection.call('test/collection', {'name': 'Notes'}, WAIT)
         added = os.path.join(self.base, 'added.md')
         Path(added).write_text('Alpha.\n')
-        reads = [('tools', 'list'), ('tools', 'list', '--json'), ('hosts', 'list'), ('hosts', 'list', '--json'),
+        status, carried, err = self.tureen('settings', 'export')
+        self.assertEqual(status, statuses.OK, err)
+        imported = os.path.join(self.base, 'carried.json')
+        Path(imported).write_text(json.dumps(dict(json.loads(carried), settings=[
+            {'key': 'notify.approval', 'profile': '', 'value': False}])))
+        reads =[('tools', 'list'), ('tools', 'list', '--json'), ('hosts', 'list'), ('hosts', 'list', '--json'),
                  ('hosts', 'test'), ('history', 'list'), ('history', 'list', '--activity', '--json'),
                  ('history', 'show', session), ('history', 'show', session, '--json'), ('settings', 'list'),
                  ('settings', 'get', KEEP_DAYS, '--json'), ('rules', 'list'), ('rules', 'list', '--json'),
                  ('collections', 'list'), ('collections', 'list', '--json'),
+                 ('settings', 'export'),  # a read: the file written to standard output
                  # Plain calls, which have the daemon ask each host that can embed, as hosts test does.
                  ('models', '--kind', 'embedding'), ('models', '--kind', 'embedding', '--json')]
         writes = [('tools', 'call', 'kit_read', '--args', READ_ARGS),
@@ -513,7 +618,8 @@ class MarkedTests(HistoryCase):
                   ('history', 'export', session), ('history', 'export', session, '-o', self.folder),
                   ('collections', 'create', 'New', '--host', 'Embedding host', '--model', 'embed:latest'),
                   ('collections', 'add', 'Notes', added), ('collections', 'build', 'Notes'),
-                  ('collections', 'delete', 'Notes', '--yes-delete')]
+                  ('collections', 'delete', 'Notes', '--yes-delete'),
+                  ('settings', 'import', imported)]
         for argv in reads:
             with self.subTest(argv=argv):
                 found = self.marked(argv)
@@ -529,6 +635,8 @@ class MarkedTests(HistoryCase):
         self.assertEqual([c['name'] for c in self.client().list_collections()['collections']], ['Notes'])
         self.assertEqual([d['title'] for d in self.client().list_documents()['documents']], ['Reference'])
         self.assertEqual(self.client().list_jobs()['jobs'], [])  # no job was begun
+        # Nothing of the settings file was imported: the setting it would have set at once is as it was.
+        self.assertEqual(self.client().get_settings({})['values']['notify.approval']['layer'], 'default')
 
 
 class OsStepTests(HistoryCase):

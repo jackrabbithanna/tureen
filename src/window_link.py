@@ -18,7 +18,8 @@ and started again, and nothing more is tried, so this window never starts a daem
 later one. Once attached, what
 could not be written while there was no connection (a draft, a closed tab's too, a call of the history) is written,
 the sidebars read again, a write the store holds is read (`notices/get`), and each open tab reads its session again
-and follows the runs that have not ended (`rejoin`). A connection lost before that is lost again, not attached."""
+and follows the runs that have not ended (`rejoin`), and the settings file's imports that wait are read and offered
+(`import_confirm.SettingsImports.attached`). A connection lost before that is lost again, not attached."""
 import logging
 import threading
 from gettext import gettext as _
@@ -249,6 +250,9 @@ class WindowLink:
                     tab.rejoin()
             if window.activity is not None:
                 window.activity.rejoin()
+            imports = getattr(window, 'imports', None)
+            if imports is not None:
+                imports.attached()  # an import a command made meanwhile, which no notice told this connection
         self._told(True)
         return False
 

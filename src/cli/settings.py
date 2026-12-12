@@ -6,19 +6,35 @@ profile and its own, as Preferences shows them; `--profile` names the profile, t
 part declares is bad arguments, said in words.
 
 No setting holds a secret: a host's key is kept in the keyring, never among the settings. With `--json`, the call's
-result as one JSON object, as the protocol gives it."""
-import json
+result as one JSON object, as the protocol gives it.
+
+**The settings file** (step 9, WP-229). `settings export` makes a Read call, `settings/export`, which a command
+Tureen's agent started may make too, reads the artifact it answers in pieces (`files.read_artifact`) and prints the
+document, or with `-o` writes it to a new file, never one that is there (`files.write`: a name taken is numbered), or
+to a folder as `FILE_NAME`; where it wrote is said on standard error, with the words that no key is in the file.
+`settings import FILE` reads the file (`files.read`, a regular file of at most `settings_changes.MOST_BYTES`: a larger
+one is refused in the engine's words before anything is sent), writes it as an artifact (`artifacts/write`) and makes
+the Write call `settings/import` with its name. It prints what was set at once, then how many changes wait for Tureen's
+window and each change's title, its detail lines indented under it (`import_words`), or that the file changes nothing
+here; its status is 0 either way. A file the engine refuses (`ImportRefusedError`: not a settings file this version
+reads, or as many imports wait already as are kept) is said in the engine's words with status 2, as bad arguments. A
+command the agent started is refused the import, in the words and with the status of every call it may not make."""
+import os
 from gettext import gettext as _
 
-from . import statuses
+from . import files, statuses
+from .output import INDENT
 
 # The profiles a value may be asked for (`settings_descriptors.PROFILES`), and the one asked without `--profile`.
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 PROFILE = 'cli'
+# The name an export written to a folder takes, the window's too.
+FILE_NAME = 'tureen-settings.json'
+MEDIA_TYPE = 'application/json'
 
 
 def add(commands):
-    settings = commands.add_parser('settings', help=_('List and read the settings'),
+    settings = commands.add_parser('settings', help=_('List, read, export and import the settings'),
                                    description=_('Tureen’s settings. They are changed in Tureen’s window.'))
     actions = settings.add_subparsers(title=_('Commands'), metavar=_('COMMAND'))
     settings.set_defaults(run=None, parser=settings)
@@ -33,6 +49,19 @@ def add(commands):
     get.add_argument('key', metavar=_('KEY'), help=_('The setting’s key, as tureen settings list gives it'))
     _common(get)
     get.set_defaults(run=list_settings)
+    exporting = actions.add_parser('export', help=_('Write the settings out as a JSON file'),
+                                   description=_('Write what you set of Tureen out as a JSON file, to carry to another '
+                                                 'computer: the settings, rules, allowed models, roles, hosts, servers '
+                                                 'and folders, with no key or other secret. To standard output, or to '
+                                                 'a new file with -o.'))
+    files.add_output(exporting, _('A new file, or a folder to write it to as {0}').format(FILE_NAME))
+    exporting.set_defaults(run=export_settings)
+    importing = actions.add_parser('import', help=_('Import settings from a file'),
+                                   description=_('Import a settings file: what notifies you is set at once; every '
+                                                 'other change waits to be confirmed in Tureen’s window.'))
+    importing.add_argument('file', metavar=_('FILE'), help=_('The settings file'))
+    importing.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
+    importing.set_defaults(run=import_settings)
 
 
 def _common(parser):
@@ -49,22 +78,10 @@ def layer_words(layer) -> str:
     return words if words is not None else str(layer or '')
 
 
-def value_words(descriptor, value) -> str:
-    """A value in words, as its descriptor shows it: a switch on or off, a choice by its label."""
-    if value is None:
-        return _('Not set')
-    if descriptor is not None and descriptor.kind == 'switch' and isinstance(value, bool):
-        return _('On') if value else _('Off')
-    if descriptor is not None and descriptor.choice_labels is not None and value in descriptor.choices:
-        return descriptor.choice_labels()[descriptor.choices.index(value)]
-    if isinstance(value, float) and value.is_integer():
-        return str(int(value))
-    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-
-
 def list_settings(arguments, service) -> int:
     from ..engine.connection import ConnectionClosed
     from ..engine.errors import SettingRefusedError
+    from ..import_words import value_words  # a setting's value in words, the settings file's import's too
     from ..settings_registry import default_registry
     output = service.output
     params: dict = {'profile': arguments.profile}
@@ -93,4 +110,95 @@ def list_settings(arguments, service) -> int:
         rows.append([key, value_words(descriptor, value.get('value')), layer_words(value.get('layer')),
                      descriptor.label() if descriptor is not None else ''])
     output.table([_('Setting'), _('Value'), _('From'), _('What it is')], rows)
+    return statuses.OK
+
+
+# The settings file.
+
+def export_settings(arguments, service) -> int:
+    from ..import_words import no_secret_words
+    output = service.output
+    target = None
+    if arguments.to is not None:
+        target = files.target(arguments.to, output)
+        if target is None:
+            return statuses.USAGE
+    made = service.call(lambda engine: engine.export_settings())
+    try:
+        with files.interruptible():
+            try:
+                data, _media_type = files.read_artifact(service, made['artifactId'])
+                if target is None:
+                    output.put(data.decode('utf-8', 'replace'), terminal=False)
+                    return statuses.OK
+                if target.name is None:
+                    target = files.Target(target.folder, FILE_NAME)
+                path, _number = files.write(target, data, MEDIA_TYPE, 'tureen-settings', '')
+            except (OSError, ValueError) as error:
+                output.say(_('The settings could not be written out: {0}').format(
+                    getattr(error, 'strerror', None) or error))
+                return statuses.FAILED
+    except files.Interrupted as stopped:
+        output.say(_('Stopped before the settings were written out.'))
+        return 128 + stopped.number
+    output.say(_('Written: {0}').format(path))
+    output.say(no_secret_words())
+    return statuses.OK
+
+
+def import_settings(arguments, service) -> int:
+    from ..artifact_ids import parse_artifact_url
+    from ..engine.errors import ImportRefusedError
+    from ..import_words import (MOST_BYTES, applied_words, details, nothing_words, title, too_large_words,
+                                waiting_words)
+    from ..settings_registry import default_registry
+    from .output import cell_text
+    output = service.output
+    made = files.read(arguments.file, output, MOST_BYTES, whole=False)
+    if made is None:
+        return statuses.USAGE
+    if len(made.data) > MOST_BYTES:  # in the engine's words, before anything is sent
+        output.say(too_large_words(arguments.file))
+        return statuses.USAGE
+    try:
+        with files.interruptible():
+            artifact_id = parse_artifact_url(files.upload(service, files.File(made.path, made.data, MEDIA_TYPE)))
+    except files.Interrupted as stopped:
+        output.say(_('Stopped before anything was sent.'))
+        return 128 + stopped.number
+    params = {'artifactId': artifact_id, 'filename': os.path.basename(arguments.file)}
+
+    def asked(engine):
+        try:
+            return engine.import_settings(params)
+        except ImportRefusedError as error:
+            return error  # a file this version does not read, or no room for another import that waits
+    found = service.call(asked)
+    if isinstance(found, ImportRefusedError):
+        output.say(str(found))
+        return statuses.USAGE
+    if arguments.json:
+        output.json(found)
+        return statuses.OK
+    registry = default_registry()
+    applied, waiting = found.get('applied') or [], found.get('waiting') or []
+    if applied:
+        output.answer(_('Applied'))
+        for entry in applied:
+            output.answer(INDENT + cell_text(applied_words(entry, registry)))
+    titles: dict = {}
+    if any(change.get('kind') == 'rule' for change in waiting):  # a rule's tool by its title, as rules list says it
+        titles = {tool.get('name'): tool.get('title') for tool in
+                  service.call(lambda engine: engine.list_tools()).get('tools') or []}
+
+    def tool_title(name):
+        return titles.get(name) or name
+    if waiting:
+        output.answer(waiting_words(len(waiting)))
+        for change in waiting:
+            output.answer(cell_text(title(change, registry, tool_title)))
+            for line in details(change, registry, tool_title):
+                output.answer(INDENT + cell_text(line))
+    if not applied and not waiting:
+        output.answer(nothing_words())
     return statuses.OK

@@ -7563,8 +7563,8 @@ msgid "Stopped before the session was written out."
 msgstr "세션을 내보내기 전에 중지했습니다."
 
 #: src/cli/settings.py
-msgid "List and read the settings"
-msgstr "설정 나열 및 읽기"
+msgid "List, read, export and import the settings"
+msgstr "설정 나열, 읽기, 내보내기 및 가져오기"
 
 #: src/cli/settings.py
 msgid "Tureen’s settings. They are changed in Tureen’s window."
@@ -11654,3 +11654,244 @@ msgstr "가져오기가 표시된 뒤 Tureen에서 이것이 바뀌었습니다.
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."
 msgstr "{field}: 설정 파일이 여기에 담는 내용과 맞지 않습니다."
+
+#: src/cli/settings.py
+msgid "Write the settings out as a JSON file"
+msgstr "설정을 JSON 파일로 내보내기"
+
+#: src/cli/settings.py
+msgid "Write what you set of Tureen out as a JSON file, to carry to another computer: the settings, rules, allowed models, roles, hosts, servers and folders, with no key or other secret. To standard output, or to a new file with -o."
+msgstr "Tureen에서 설정한 내용을 다른 컴퓨터로 옮길 수 있도록 JSON 파일로 씁니다: 설정, 규칙, 허용된 모델, 역할, 호스트, 서버, 폴더이며 키나 다른 비밀은 포함하지 않습니다. 표준 출력으로, 또는 -o로 새 파일에 씁니다."
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "A new file, or a folder to write it to as {0}"
+msgstr "새 파일, 또는 {0}(으)로 쓸 폴더"
+
+#: src/cli/settings.py
+msgid "Import settings from a file"
+msgstr "파일에서 설정 가져오기"
+
+#: src/cli/settings.py
+msgid "Import a settings file: what notifies you is set at once; every other change waits to be confirmed in Tureen’s window."
+msgstr "설정 파일을 가져옵니다: 알림에 관한 것은 바로 설정되고, 그 밖의 모든 변경은 Tureen 창에서 확인을 기다립니다."
+
+#: src/cli/settings.py
+msgid "The settings file"
+msgstr "설정 파일"
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "The settings could not be written out: {0}"
+msgstr "설정을 쓸 수 없습니다: {0}"
+
+#: src/cli/settings.py
+msgid "Stopped before the settings were written out."
+msgstr "설정을 쓰기 전에 중지되었습니다."
+
+#: src/cli/settings.py src/widgets/import_confirm.py
+msgid "Applied"
+msgstr "적용됨"
+
+#: src/preferences.py
+msgid "Settings File"
+msgstr "설정 파일"
+
+#: src/preferences.py
+msgid "Carries your settings, rules, allowed models, roles, hosts, servers and folders to another computer. Never a key or other secret."
+msgstr "설정, 규칙, 허용된 모델, 역할, 호스트, 서버, 폴더를 다른 컴퓨터로 옮깁니다. 키나 다른 비밀은 절대 옮기지 않습니다."
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Export Settings"
+msgstr "설정 내보내기"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Import Settings"
+msgstr "설정 가져오기"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Review…"
+msgstr "검토…"
+
+#: src/import_words.py
+msgid "Settings"
+msgstr "설정"
+
+#: src/import_words.py
+msgid "Allowed Models"
+msgstr "허용된 모델"
+
+#: src/import_words.py
+msgid "(kept secret)"
+msgstr "(비밀로 유지됨)"
+
+#: src/import_words.py
+msgid "Any model on any host"
+msgstr "모든 호스트의 모든 모델"
+
+#: src/import_words.py
+msgid "the window’s tabs"
+msgstr "창의 탭"
+
+#: src/import_words.py
+msgid "commands"
+msgstr "명령"
+
+#: src/import_words.py
+msgid "MCP clients"
+msgstr "MCP 클라이언트"
+
+#: src/import_words.py
+msgid "agent runs"
+msgstr "에이전트 실행"
+
+#: src/import_words.py
+msgid "Switched on"
+msgstr "켜짐"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{0}: {1} → {2}"
+msgstr "{0}: {1} → {2}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the host {name} ({provider})"
+msgstr "호스트 {name} ({provider}) 추가"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the host {name} ({provider})"
+msgstr "호스트 {name} ({provider}) 변경"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the server {name}"
+msgstr "서버 {name} 추가"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the server {name}"
+msgstr "서버 {name} 변경"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Grant the folder {path}"
+msgstr "폴더 {path} 허용"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the folder {path}"
+msgstr "폴더 {path} 변경"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key}) for {profile}"
+msgstr "{profile}의 {label} ({key}) 설정"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key})"
+msgstr "{label} ({key}) 설정"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add a rule: {rule}"
+msgstr "규칙 추가: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change a rule: {rule}"
+msgstr "규칙 변경: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Allow {count} more model for {profile}"
+msgid_plural "Allow {count} more models for {profile}"
+msgstr[0] "{profile}에 모델 {count}개 더 허용"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the role {name}"
+msgstr "역할 {name} 추가"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Bind the role {name}"
+msgstr "역할 {name} 지정"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which this file adds: accept that too."
+msgstr "이 파일이 추가하는 호스트 {name} ({provider})를 가리킵니다: 그것도 수락하세요."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the server {name}, which this file adds: accept that too."
+msgstr "이 파일이 추가하는 서버 {name}을(를) 가리킵니다: 그것도 수락하세요."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{count} change waits for confirmation in Tureen’s window"
+msgid_plural "{count} changes wait for confirmation in Tureen’s window"
+msgstr[0] "변경 {count}개가 Tureen 창에서 확인을 기다립니다"
+
+#: src/import_words.py
+msgid "The file changes nothing here."
+msgstr "이 파일은 여기서 아무것도 바꾸지 않습니다."
+
+#: src/import_words.py
+msgid "No key or other secret is in the file."
+msgstr "파일에 키나 다른 비밀이 없습니다."
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} import waits for confirmation"
+msgid_plural "{count} imports wait for confirmation"
+msgstr[0] "가져오기 {count}개가 확인을 기다립니다"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} change waits for confirmation"
+msgid_plural "{filename}: {count} changes wait for confirmation"
+msgstr[0] "{filename}: 변경 {count}개가 확인을 기다립니다"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} setting applied."
+msgid_plural "{filename}: {count} settings applied."
+msgstr[0] "{filename}: 설정 {count}개를 적용했습니다."
+
+#: src/widgets/import_confirm.py
+msgid "Settings File Not Imported"
+msgstr "설정 파일을 가져오지 않음"
+
+#: src/widgets/import_confirm.py
+msgid "Switch on each change to apply. Dismiss applies none of them."
+msgstr "적용할 변경을 각각 켜세요. 무시하면 아무것도 적용되지 않습니다."
+
+#: src/widgets/import_confirm.py
+msgid "Dismiss"
+msgstr "무시"
+
+#: src/widgets/import_confirm.py
+msgid "Apply Selected"
+msgstr "선택한 항목 적용"
+
+#: src/widgets/import_confirm.py
+msgid "Applying…"
+msgstr "적용하는 중…"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} change applied"
+msgid_plural "{count} changes applied"
+msgstr[0] "변경 {count}개 적용됨"
+
+#: src/widgets/import_confirm.py
+msgid "Not Applied"
+msgstr "적용되지 않음"
+
+#: src/widgets/import_confirm.py
+msgid "Already So Here"
+msgstr "여기서 이미 그렇게 되어 있음"

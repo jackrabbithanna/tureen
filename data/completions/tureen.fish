@@ -109,7 +109,7 @@ complete -c tureen -n '__tureen_at ""' -a recipe -d 'List, show, run, import and
 complete -c tureen -n '__tureen_at ""' -a rules -d 'List the remembered answers to approvals'
 complete -c tureen -n '__tureen_at ""' -a run -d 'Give a model a task to work on with Tureen’s tools'
 complete -c tureen -n '__tureen_at ""' -a search -d 'Search a collection for passages'
-complete -c tureen -n '__tureen_at ""' -a settings -d 'List and read the settings'
+complete -c tureen -n '__tureen_at ""' -a settings -d 'List, read, export and import the settings'
 complete -c tureen -n '__tureen_at ""' -a tools -d 'List and call tools'
 
 # What every command that starts a run takes.
@@ -123,7 +123,7 @@ for command in chat decide image models 'recipe run' run search 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -l no-log -d 'Keep nothing of this'
 end
 # What every command and every command of a group takes.
-for command in chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history export' hosts 'hosts list' 'hosts test' image models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' tools 'tools list' 'tools call'
+for command in chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history export' hosts 'hosts list' 'hosts test' image models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings export' 'settings import' tools 'tools list' 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -s h -l help -d 'Show the help and exit'
 end
 
@@ -237,11 +237,16 @@ complete -c tureen -n '__tureen_at "search" 0' -a '(__tureen_names collections)'
 # tureen settings
 complete -c tureen -n '__tureen_at "settings"' -a list -d 'List the settings with their values'
 complete -c tureen -n '__tureen_at "settings"' -a get -d 'Read one setting'
+complete -c tureen -n '__tureen_at "settings"' -a export -d 'Write the settings out as a JSON file'
+complete -c tureen -n '__tureen_at "settings"' -a import -d 'Import settings from a file'
 complete -c tureen -n '__tureen_at "settings list"' -l profile -x -a 'tab cli mcp agent' -d 'The values a profile gets'
 complete -c tureen -n '__tureen_at "settings list"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "settings get"' -l profile -x -a 'tab cli mcp agent' -d 'The values a profile gets'
 complete -c tureen -n '__tureen_at "settings get"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "settings get" 0' -a '(__tureen_names settings)'
+complete -c tureen -n '__tureen_at "settings export"' -s o -l output -r -F -d 'A new file, or a folder'
+complete -c tureen -n '__tureen_at "settings import"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "settings import" 0' -F
 
 # tureen tools
 complete -c tureen -n '__tureen_at "tools"' -a list -d 'List the tools'

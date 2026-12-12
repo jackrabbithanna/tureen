@@ -115,6 +115,7 @@ src/services.py
 src/settings_descriptors.py
 src/settings_file.py
 src/settings_changes.py
+src/import_words.py
 src/settings_policy.py
 src/settings_registry.py
 src/settings_store.py
@@ -182,6 +183,7 @@ src/widgets/reverting.py
 src/widgets/role_picker.py
 src/widgets/server_question.py
 src/widgets/earlier_versions.py
+src/widgets/import_confirm.py
 src/widgets/session_guards.py
 src/widgets/mcp_clients.py
 src/widgets/mcp_servers.py

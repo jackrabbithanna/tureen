@@ -452,6 +452,17 @@ class BashTests(unittest.TestCase):
         self.assertEqual(replies, [['driver.sh'], ['@driver.sh'], ['driver.sh']])
         self.assertEqual(asked, [])
 
+    def test_the_settings_file_s_commands_their_options_and_files(self):
+        replies, asked = self.complete(['tureen', 'settings', ''], ['tureen', 'settings', 'ex'],
+                                       ['tureen', 'settings', 'export', '-'],
+                                       ['tureen', 'settings', 'export', '-o', 'dri'],
+                                       ['tureen', 'settings', 'import', '-'], ['tureen', 'settings', 'import', 'dri'],
+                                       ['tureen', 'settings', 'import', 'driver.sh', ''])
+        self.assertEqual(replies[:2], [['list', 'get', 'export', 'import'], ['export']])
+        self.assertEqual(replies[2:], [['-h', '--help', '-o', '--output'], ['driver.sh'], ['-h', '--help', '--json'],
+                                       ['driver.sh'], []])
+        self.assertEqual(asked, [])  # nothing of the settings file asks Tureen
+
 
 class HelperTests(Case):
     """`tureen complete` against a daemon the test started: one name a line, each kind from its Read call."""

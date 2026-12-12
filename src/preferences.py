@@ -10,8 +10,9 @@ outside clients, the models they may use and the rules made for them), except HT
 with how the listener is and its token (`McpHttp`). The MCP servers page lists the outside servers Tureen may use
 (`McpServers`, step 6) and the time limits for every server (`SERVER_KEYS`). The Folders page (step 7) says where the
 agent's commands run and why (`FolderMode`), with the settings of commands; lists the granted folders (`AgentFolders`),
-the command prefixes allowed (`CommandRulesList`) and the files that hold secrets. A switch's row that follows another
-(`FOLLOWS`: the desktop search's message text) cannot be changed while that one is off. Everything is read and
+the command prefixes allowed (`CommandRulesList`) and the files that hold secrets. The General page ends with the
+settings file (`SettingsFileRows`, step 9): its export, its import and the imports that wait. A switch's row that
+follows another (`FOLLOWS`: the desktop search's message text) cannot be changed while that one is off. Everything is read and
 written through the engine's calls (`settings/...`, `hosts/update`, `rules/...`) on a worker, and a change made
 anywhere comes back as its notice.
 """
@@ -55,6 +56,10 @@ HOSTS = Group('hosts', GENERAL, lambda: _('Hosts'))
 MODELS = Group('models', GENERAL, lambda: _('Models'))
 ROLES = Group('roles', TOOLS, lambda: _('Roles'),
               lambda: _('The model each role uses, in every session that does not choose its own.'))
+# The settings file (step 9, WP-229), last on the General page.
+SETTINGS_FILE = Group('settings_file', GENERAL, lambda: _('Settings File'),
+                      lambda: _('Carries your settings, rules, allowed models, roles, hosts, servers and folders to '
+                                'another computer. Never a key or other secret.'))
 
 
 class DefaultHostRow:
@@ -409,6 +414,65 @@ class QuickAskShortcutRow:
         self.closed = True
         for disconnect in self._disconnect:
             disconnect()
+
+
+class SettingsFileRows:
+    """The settings file (`SETTINGS_FILE`): Export… and Import… (`widgets.import_confirm`), each saying under it what
+    it did, and, while imports wait for confirmation, how many, with Review…, which opens the oldest. Made with the
+    window's imports (`settings_file`): what waits is read as the dialog opens and each time it is read again."""
+    settings_file = True
+
+    def __init__(self, context, imports) -> None:
+        self.imports = imports
+        self.closed = False
+        self.export_row = Adw.ActionRow(title=_('Export Settings'), use_markup=False, subtitle_lines=0)
+        self.export_button = Gtk.Button(label=_('Export…'), valign=Gtk.Align.CENTER)
+        self.export_button.connect('clicked', lambda *_args: imports.export(self.export_row, self._exported))
+        self.export_row.add_suffix(self.export_button)
+        self.import_row = Adw.ActionRow(title=_('Import Settings'), use_markup=False, subtitle_lines=0)
+        self.import_button = Gtk.Button(label=_('Import…'), valign=Gtk.Align.CENTER)
+        self.import_button.connect('clicked', lambda *_args: imports.choose_import(self.import_row, self._imported))
+        self.import_row.add_suffix(self.import_button)
+        self.waiting_row = Adw.ActionRow(use_markup=False, visible=False)
+        self.review_button = Gtk.Button(label=_('Review…'), valign=Gtk.Align.CENTER)
+        self.review_button.connect('clicked', lambda *_args: imports.review(self.waiting_row))
+        self.waiting_row.add_suffix(self.review_button)
+        self.group_rows = [self.export_row, self.import_row, self.waiting_row]
+        self._disconnect = imports.connect(self._waiting)
+        self._waiting(imports.waiting)
+        imports.read()
+
+    def _said(self, row, words, failed) -> None:
+        if self.closed:
+            return
+        row.set_subtitle(plain(words))
+        if failed:
+            row.add_css_class('error')
+        else:
+            row.remove_css_class('error')
+        dialog = row.get_ancestor(Adw.PreferencesDialog)
+        if dialog is not None and not failed:
+            dialog.add_toast(Adw.Toast(title=plain(words.split('\n')[0]), use_markup=False))
+
+    def _exported(self, words, failed) -> None:
+        self._said(self.export_row, words, failed)
+
+    def _imported(self, words, failed) -> None:
+        self._said(self.import_row, words, failed)
+
+    def _waiting(self, waiting) -> None:
+        if self.closed:
+            return
+        from .widgets.import_confirm import imports_words
+        self.waiting_row.set_title(imports_words(len(waiting)))
+        self.waiting_row.set_visible(bool(waiting))
+
+    def refresh(self) -> None:
+        pass
+
+    def close(self) -> None:
+        self.closed = True
+        self._disconnect()
 
 
 def _when(stamp) -> str:
@@ -778,10 +842,11 @@ SERVER_KEYS = (MCP_START_SECONDS, MCP_CALL_SECONDS, MCP_IDLE_SECONDS)
 COLUMN_ROWS = ((HOSTS, DefaultHostRow), (MODELS, DefaultModelRow), (MODELS, QuickAskModelRow), (MODELS, QuickAskKeyRow),
                (MODELS, QuickAskShortcutRow),
                (ROLES, RolesList), (RULES, RulesList), (MCP_TOOLS, McpTools), (MCP_MODELS, McpModels), (MCP_RULES, McpRulesList),
-               (MCP_HTTP, McpHttp), (SERVERS_LIST, McpServers), (FOLDER_COMMANDS, FolderMode), (FOLDER_LIST, AgentFolders), (FOLDER_RULES, CommandRulesList))
+               (MCP_HTTP, McpHttp), (SERVERS_LIST, McpServers), (FOLDER_COMMANDS, FolderMode), (FOLDER_LIST, AgentFolders), (FOLDER_RULES, CommandRulesList),
+               (SETTINGS_FILE, SettingsFileRows))
 # The groups in the order they stand; any other after them, in the order met.
-ORDER = (HOSTS.id, MODELS.id, NOTIFICATIONS.id, DESKTOP_SEARCH.id, ACTIVITY.id, ROLES.id, APPROVALS.id, LIMITS.id,
-         RULES.id, MCP_TOOLS.id, MCP_MODELS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id,
+ORDER = (HOSTS.id, MODELS.id, NOTIFICATIONS.id, DESKTOP_SEARCH.id, ACTIVITY.id, SETTINGS_FILE.id, ROLES.id,
+         APPROVALS.id, LIMITS.id, RULES.id, MCP_TOOLS.id, MCP_MODELS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id,
          SERVERS_LIST.id, SERVERS_LIMITS.id, FOLDER_COMMANDS.id, FOLDER_LIST.id, FOLDER_RULES.id, FOLDER_FILES.id)
 # A switch's row that cannot be changed while another's switch is off, by key: the key it follows. Its value is kept.
 FOLLOWS = {SEARCH_MESSAGE_TEXT: SEARCH_ENABLED}
@@ -789,13 +854,20 @@ FOLLOWS = {SEARCH_MESSAGE_TEXT: SEARCH_ENABLED}
 
 class PreferencesDialog(Adw.PreferencesDialog):
     """The settings the window's engine keeps, by the descriptors of `registry` (the application's without).
-    `shortcut` gives the application's client of the desktop's portal for quick ask's key, or None."""
+    `shortcut` gives the application's client of the desktop's portal for quick ask's key, or None. `imports` is
+    the window's imports of the settings file (`widgets.import_confirm.SettingsImports`); without, the dialog has its
+    own, closed with it, which offers nothing but by its row."""
     __gtype_name__ = 'TureenPreferencesDialog'
 
-    def __init__(self, context, registry=None, shortcut=None, **kwargs):
+    def __init__(self, context, registry=None, shortcut=None, imports=None, **kwargs):
         super().__init__(title=_('Preferences'), **kwargs)
         self.context = context
         self.engine = context.engine
+        self._own_imports = imports is None
+        if imports is None:
+            from .widgets.import_confirm import SettingsImports
+            imports = SettingsImports(context)
+        self.imports = imports
         # The settings' reads and writes, one after another in the order asked, as the store's writer kept them.
         self.lane = Lane('TureenSettings')
         self._pages = {}
@@ -814,7 +886,8 @@ class PreferencesDialog(Adw.PreferencesDialog):
         placed.sort(key=lambda item: ORDER.index(item[0].id) if item[0].id in ORDER else len(ORDER))
         for group, what in placed:
             if isinstance(what, type):
-                row = what(context, shortcut) if getattr(what, 'portal', False) else what(context)
+                row = (what(context, shortcut) if getattr(what, 'portal', False)
+                       else what(context, self.imports) if getattr(what, 'settings_file', False) else what(context))
                 self.column_rows.append(row)
                 if hasattr(row, 'group_rows'):  # rows of their own in the group, not one widget
                     for widget in row.group_rows:
@@ -911,3 +984,5 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self._unsubscribe()
         for row in [*self.setting_rows.values(), *self.profile_rows.values(), *self.column_rows]:
             row.close()
+        if self._own_imports:
+            self.imports.close()

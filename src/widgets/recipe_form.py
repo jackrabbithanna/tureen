@@ -30,6 +30,8 @@ from ..agent import recipe as recipes
 from ..agent.recipe import form_words, roles_used, run_tools, type_words
 from ..agent.saving import read_number
 from ..allowed_entries import merged
+# What a setting becomes, beside what it was, as the settings file's confirmation says it too.
+from ..import_words import was_words
 from ..settings_registry import default_registry
 from .role_picker import RolePicker
 from .session_guards import kind_words
@@ -117,7 +119,7 @@ def tightens_rows(tightens: Optional[dict], directory, session_tools: Optional[l
             label = registry.get(entry['key']).label()
         except Exception:
             label = entry.get('key')
-        row = plain_row(label, _('{0}, was {1}').format(value_words(entry.get('value')), value_words(entry.get('was'))))
+        row = plain_row(label, was_words(value_words(entry.get('value')), value_words(entry.get('was'))))
         (tightened if entry.get('tightens') else changed).append(row)
     if tightens.get('allowedModels') is not None:
         tightened.append(plain_row(_('Models'), models_words(tightens['allowedModels'], directory)))

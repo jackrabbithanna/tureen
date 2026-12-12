@@ -7757,8 +7757,8 @@ msgid "Stopped before the session was written out."
 msgstr "Ilisimamishwa kabla kipindi hakijaandikwa."
 
 #: src/cli/settings.py
-msgid "List and read the settings"
-msgstr "Orodhesha na soma mipangilio"
+msgid "List, read, export and import the settings"
+msgstr "Orodhesha, soma, hamisha na leta mipangilio"
 
 #: src/cli/settings.py
 msgid "Tureen’s settings. They are changed in Tureen’s window."
@@ -11870,3 +11870,250 @@ msgstr "Hili limebadilika katika Tureen tangu uingizaji ulipoorodheshwa: ingiza 
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."
 msgstr "{field}: hakilingani na kile faili la mipangilio hushikilia hapa."
+
+#: src/cli/settings.py
+msgid "Write the settings out as a JSON file"
+msgstr "Andika mipangilio kama faili la JSON"
+
+#: src/cli/settings.py
+msgid "Write what you set of Tureen out as a JSON file, to carry to another computer: the settings, rules, allowed models, roles, hosts, servers and folders, with no key or other secret. To standard output, or to a new file with -o."
+msgstr "Huandika ulichoweka katika Tureen kama faili la JSON, ili kukipeleka kwenye kompyuta nyingine: mipangilio, kanuni, miundo inayoruhusiwa, majukumu, wapangishi, seva na folda, bila ufunguo wala siri nyingine. Kwenye towe la kawaida, au kwenye faili jipya kwa -o."
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "A new file, or a folder to write it to as {0}"
+msgstr "Faili jipya, au folda ya kuliandikia kama {0}"
+
+#: src/cli/settings.py
+msgid "Import settings from a file"
+msgstr "Leta mipangilio kutoka kwenye faili"
+
+#: src/cli/settings.py
+msgid "Import a settings file: what notifies you is set at once; every other change waits to be confirmed in Tureen’s window."
+msgstr "Leta faili la mipangilio: kinachokuarifu huwekwa mara moja; kila badiliko jingine husubiri kuthibitishwa katika dirisha la Tureen."
+
+#: src/cli/settings.py
+msgid "The settings file"
+msgstr "Faili la mipangilio"
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "The settings could not be written out: {0}"
+msgstr "Mipangilio haikuweza kuandikwa: {0}"
+
+#: src/cli/settings.py
+msgid "Stopped before the settings were written out."
+msgstr "Imesimamishwa kabla mipangilio haijaandikwa."
+
+#: src/cli/settings.py src/widgets/import_confirm.py
+msgid "Applied"
+msgstr "Imetumika"
+
+#: src/preferences.py
+msgid "Settings File"
+msgstr "Faili la mipangilio"
+
+#: src/preferences.py
+msgid "Carries your settings, rules, allowed models, roles, hosts, servers and folders to another computer. Never a key or other secret."
+msgstr "Hupeleka mipangilio, kanuni, miundo inayoruhusiwa, majukumu, wapangishi, seva na folda zako kwenye kompyuta nyingine. Kamwe si ufunguo wala siri nyingine."
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Export Settings"
+msgstr "Hamisha mipangilio"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Import Settings"
+msgstr "Leta mipangilio"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Review…"
+msgstr "Kagua…"
+
+#: src/import_words.py
+msgid "Settings"
+msgstr "Mipangilio"
+
+#: src/import_words.py
+msgid "Allowed Models"
+msgstr "Miundo inayoruhusiwa"
+
+#: src/import_words.py
+msgid "(kept secret)"
+msgstr "(imewekwa siri)"
+
+#: src/import_words.py
+msgid "Any model on any host"
+msgstr "Muundo wowote kwenye mpangishi yeyote"
+
+#: src/import_words.py
+msgid "the window’s tabs"
+msgstr "vichupo vya dirisha"
+
+#: src/import_words.py
+msgid "commands"
+msgstr "amri"
+
+#: src/import_words.py
+msgid "MCP clients"
+msgstr "wateja wa MCP"
+
+#: src/import_words.py
+msgid "agent runs"
+msgstr "uendeshaji wa mawakala"
+
+#: src/import_words.py
+msgid "Switched on"
+msgstr "Imewashwa"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{0}: {1} → {2}"
+msgstr "{0}: {1} → {2}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the host {name} ({provider})"
+msgstr "Ongeza mpangishi {name} ({provider})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the host {name} ({provider})"
+msgstr "Badilisha mpangishi {name} ({provider})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the server {name}"
+msgstr "Ongeza seva {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the server {name}"
+msgstr "Badilisha seva {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Grant the folder {path}"
+msgstr "Ruhusu folda {path}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the folder {path}"
+msgstr "Badilisha folda {path}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key}) for {profile}"
+msgstr "Weka {label} ({key}) kwa {profile}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key})"
+msgstr "Weka {label} ({key})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add a rule: {rule}"
+msgstr "Ongeza kanuni: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change a rule: {rule}"
+msgstr "Badilisha kanuni: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Allow {count} more model for {profile}"
+msgid_plural "Allow {count} more models for {profile}"
+msgstr[0] "Ruhusu muundo {count} zaidi kwa {profile}"
+msgstr[1] "Ruhusu miundo {count} zaidi kwa {profile}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the role {name}"
+msgstr "Ongeza jukumu {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Bind the role {name}"
+msgstr "Funga jukumu {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which this file adds: accept that too."
+msgstr "Inamtaja mpangishi {name} ({provider}), ambaye faili hili linamwongeza: kubali hilo pia."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the server {name}, which this file adds: accept that too."
+msgstr "Inaitaja seva {name}, ambayo faili hili linaiongeza: kubali hilo pia."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{count} change waits for confirmation in Tureen’s window"
+msgid_plural "{count} changes wait for confirmation in Tureen’s window"
+msgstr[0] "Badiliko {count} linasubiri uthibitisho katika dirisha la Tureen"
+msgstr[1] "Mabadiliko {count} yanasubiri uthibitisho katika dirisha la Tureen"
+
+#: src/import_words.py
+msgid "The file changes nothing here."
+msgstr "Faili halibadilishi chochote hapa."
+
+#: src/import_words.py
+msgid "No key or other secret is in the file."
+msgstr "Hakuna ufunguo wala siri nyingine katika faili."
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} import waits for confirmation"
+msgid_plural "{count} imports wait for confirmation"
+msgstr[0] "Uletaji {count} unasubiri uthibitisho"
+msgstr[1] "Uletaji {count} unasubiri uthibitisho"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} change waits for confirmation"
+msgid_plural "{filename}: {count} changes wait for confirmation"
+msgstr[0] "{filename}: badiliko {count} linasubiri uthibitisho"
+msgstr[1] "{filename}: mabadiliko {count} yanasubiri uthibitisho"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} setting applied."
+msgid_plural "{filename}: {count} settings applied."
+msgstr[0] "{filename}: mpangilio {count} umetumika."
+msgstr[1] "{filename}: mipangilio {count} imetumika."
+
+#: src/widgets/import_confirm.py
+msgid "Settings File Not Imported"
+msgstr "Faili la mipangilio halikuletwa"
+
+#: src/widgets/import_confirm.py
+msgid "Switch on each change to apply. Dismiss applies none of them."
+msgstr "Washa kila badiliko la kutumia. Puuza haitumii lolote kati yake."
+
+#: src/widgets/import_confirm.py
+msgid "Dismiss"
+msgstr "Puuza"
+
+#: src/widgets/import_confirm.py
+msgid "Apply Selected"
+msgstr "Tumia yaliyochaguliwa"
+
+#: src/widgets/import_confirm.py
+msgid "Applying…"
+msgstr "Inatumia…"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} change applied"
+msgid_plural "{count} changes applied"
+msgstr[0] "Badiliko {count} limetumika"
+msgstr[1] "Mabadiliko {count} yametumika"
+
+#: src/widgets/import_confirm.py
+msgid "Not Applied"
+msgstr "Hayakutumika"
+
+#: src/widgets/import_confirm.py
+msgid "Already So Here"
+msgstr "Tayari iko hivyo hapa"

@@ -7760,8 +7760,8 @@ msgid "Stopped before the session was written out."
 msgstr "Parado antes de a sessão ser escrita."
 
 #: src/cli/settings.py
-msgid "List and read the settings"
-msgstr "Listar e ler as definições"
+msgid "List, read, export and import the settings"
+msgstr "Listar, ler, exportar e importar as definições"
 
 #: src/cli/settings.py
 msgid "Tureen’s settings. They are changed in Tureen’s window."
@@ -11873,3 +11873,250 @@ msgstr "Isto mudou no Tureen desde que a importação foi listada: importe o arq
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."
 msgstr "{field}: não corresponde ao que um ficheiro de definições contém aqui."
+
+#: src/cli/settings.py
+msgid "Write the settings out as a JSON file"
+msgstr "Escrever as definições num ficheiro JSON"
+
+#: src/cli/settings.py
+msgid "Write what you set of Tureen out as a JSON file, to carry to another computer: the settings, rules, allowed models, roles, hosts, servers and folders, with no key or other secret. To standard output, or to a new file with -o."
+msgstr "Escreve o que definiu no Tureen num ficheiro JSON, para levar para outro computador: as definições, regras, modelos permitidos, papéis, anfitriões, servidores e pastas, sem nenhuma chave nem outro segredo. Para a saída padrão, ou para um ficheiro novo com -o."
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "A new file, or a folder to write it to as {0}"
+msgstr "Um ficheiro novo, ou uma pasta onde o escrever como {0}"
+
+#: src/cli/settings.py
+msgid "Import settings from a file"
+msgstr "Importar definições de um ficheiro"
+
+#: src/cli/settings.py
+msgid "Import a settings file: what notifies you is set at once; every other change waits to be confirmed in Tureen’s window."
+msgstr "Importar um ficheiro de definições: o que o notifica é definido de imediato; qualquer outra alteração aguarda confirmação na janela do Tureen."
+
+#: src/cli/settings.py
+msgid "The settings file"
+msgstr "O ficheiro de definições"
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "The settings could not be written out: {0}"
+msgstr "Não foi possível escrever as definições: {0}"
+
+#: src/cli/settings.py
+msgid "Stopped before the settings were written out."
+msgstr "Parado antes de as definições serem escritas."
+
+#: src/cli/settings.py src/widgets/import_confirm.py
+msgid "Applied"
+msgstr "Aplicado"
+
+#: src/preferences.py
+msgid "Settings File"
+msgstr "Ficheiro de definições"
+
+#: src/preferences.py
+msgid "Carries your settings, rules, allowed models, roles, hosts, servers and folders to another computer. Never a key or other secret."
+msgstr "Leva as suas definições, regras, modelos permitidos, papéis, anfitriões, servidores e pastas para outro computador. Nunca uma chave nem outro segredo."
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Export Settings"
+msgstr "Exportar definições"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Import Settings"
+msgstr "Importar definições"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Review…"
+msgstr "Rever…"
+
+#: src/import_words.py
+msgid "Settings"
+msgstr "Definições"
+
+#: src/import_words.py
+msgid "Allowed Models"
+msgstr "Modelos permitidos"
+
+#: src/import_words.py
+msgid "(kept secret)"
+msgstr "(mantido em segredo)"
+
+#: src/import_words.py
+msgid "Any model on any host"
+msgstr "Qualquer modelo em qualquer anfitrião"
+
+#: src/import_words.py
+msgid "the window’s tabs"
+msgstr "os separadores da janela"
+
+#: src/import_words.py
+msgid "commands"
+msgstr "os comandos"
+
+#: src/import_words.py
+msgid "MCP clients"
+msgstr "os clientes MCP"
+
+#: src/import_words.py
+msgid "agent runs"
+msgstr "as execuções de agentes"
+
+#: src/import_words.py
+msgid "Switched on"
+msgstr "Ligado"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{0}: {1} → {2}"
+msgstr "{0}: {1} → {2}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the host {name} ({provider})"
+msgstr "Adicionar o anfitrião {name} ({provider})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the host {name} ({provider})"
+msgstr "Alterar o anfitrião {name} ({provider})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the server {name}"
+msgstr "Adicionar o servidor {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the server {name}"
+msgstr "Alterar o servidor {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Grant the folder {path}"
+msgstr "Conceder a pasta {path}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the folder {path}"
+msgstr "Alterar a pasta {path}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key}) for {profile}"
+msgstr "Definir {label} ({key}) para {profile}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key})"
+msgstr "Definir {label} ({key})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add a rule: {rule}"
+msgstr "Adicionar uma regra: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change a rule: {rule}"
+msgstr "Alterar uma regra: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Allow {count} more model for {profile}"
+msgid_plural "Allow {count} more models for {profile}"
+msgstr[0] "Permitir mais {count} modelo para {profile}"
+msgstr[1] "Permitir mais {count} modelos para {profile}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the role {name}"
+msgstr "Adicionar o papel {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Bind the role {name}"
+msgstr "Atribuir o papel {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which this file adds: accept that too."
+msgstr "Refere o anfitrião {name} ({provider}), que este ficheiro adiciona: aceite-o também."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the server {name}, which this file adds: accept that too."
+msgstr "Refere o servidor {name}, que este ficheiro adiciona: aceite-o também."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{count} change waits for confirmation in Tureen’s window"
+msgid_plural "{count} changes wait for confirmation in Tureen’s window"
+msgstr[0] "{count} alteração aguarda confirmação na janela do Tureen"
+msgstr[1] "{count} alterações aguardam confirmação na janela do Tureen"
+
+#: src/import_words.py
+msgid "The file changes nothing here."
+msgstr "O ficheiro não altera nada aqui."
+
+#: src/import_words.py
+msgid "No key or other secret is in the file."
+msgstr "O ficheiro não contém nenhuma chave nem outro segredo."
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} import waits for confirmation"
+msgid_plural "{count} imports wait for confirmation"
+msgstr[0] "{count} importação aguarda confirmação"
+msgstr[1] "{count} importações aguardam confirmação"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} change waits for confirmation"
+msgid_plural "{filename}: {count} changes wait for confirmation"
+msgstr[0] "{filename}: {count} alteração aguarda confirmação"
+msgstr[1] "{filename}: {count} alterações aguardam confirmação"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} setting applied."
+msgid_plural "{filename}: {count} settings applied."
+msgstr[0] "{filename}: {count} definição aplicada."
+msgstr[1] "{filename}: {count} definições aplicadas."
+
+#: src/widgets/import_confirm.py
+msgid "Settings File Not Imported"
+msgstr "Ficheiro de definições não importado"
+
+#: src/widgets/import_confirm.py
+msgid "Switch on each change to apply. Dismiss applies none of them."
+msgstr "Ligue cada alteração a aplicar. Descartar não aplica nenhuma."
+
+#: src/widgets/import_confirm.py
+msgid "Dismiss"
+msgstr "Descartar"
+
+#: src/widgets/import_confirm.py
+msgid "Apply Selected"
+msgstr "Aplicar as selecionadas"
+
+#: src/widgets/import_confirm.py
+msgid "Applying…"
+msgstr "A aplicar…"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} change applied"
+msgid_plural "{count} changes applied"
+msgstr[0] "{count} alteração aplicada"
+msgstr[1] "{count} alterações aplicadas"
+
+#: src/widgets/import_confirm.py
+msgid "Not Applied"
+msgstr "Não aplicado"
+
+#: src/widgets/import_confirm.py
+msgid "Already So Here"
+msgstr "Já está assim aqui"

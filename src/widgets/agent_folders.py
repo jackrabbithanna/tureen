@@ -59,13 +59,14 @@ from gi.repository import Adw, GLib, GObject, Gtk
 
 from .. import flatpak
 from ..engine.errors import EngineError
+# A trust level's words are the settings file's import's too (`import_words`).
+from ..import_words import FOLDER_TRUST as TRUST, folder_trust_titles as trust_titles
 from ..settings_descriptors import reach_words
 from ..settings_registry import CONTAIN, HIDE_HOME, NETWORK_PORTS
 from .timeline import visible, visible_line
 
 log = logging.getLogger(__name__)
 
-TRUST = ('read_only', 'ask', 'trusted')
 CONTAINED, ASK_BY_RULE, NO_SHELL = 'contained', 'ask_by_rule', 'no_shell'
 SECRET = {'secret': True}
 # After `agent.contain` changes, how often and how long the page reads the mode again: the daemon decides it anew,
@@ -73,11 +74,6 @@ SECRET = {'secret': True}
 MODE_FOLLOW_MS, MODE_FOLLOW_TIMES = 1000, 12
 
 Chooser = Callable[[Gtk.Widget, Callable[[Optional[str]], None]], None]
-
-
-def trust_titles() -> list:
-    """`TRUST` in words, in its order."""
-    return [_('Read Only'), _('Ask Before Writing'), _('Write Without Asking')]
 
 
 def trust_meaning(trust: str) -> str:

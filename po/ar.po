@@ -7685,8 +7685,8 @@ msgid "Stopped before the session was written out."
 msgstr "توقف قبل كتابة الجلسة."
 
 #: src/cli/settings.py
-msgid "List and read the settings"
-msgstr "اعرض الإعدادات واقرأها"
+msgid "List, read, export and import the settings"
+msgstr "اعرض الإعدادات واقرأها وصدّرها واستوردها"
 
 #: src/cli/settings.py
 msgid "Tureen’s settings. They are changed in Tureen’s window."
@@ -11886,3 +11886,274 @@ msgstr "تغيّر هذا في Tureen منذ عرض الاستيراد: استو
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."
 msgstr "{field}: لا يناسب ما يحمله ملف الإعدادات هنا."
+
+#: src/cli/settings.py
+msgid "Write the settings out as a JSON file"
+msgstr "اكتب الإعدادات في ملف JSON"
+
+#: src/cli/settings.py
+msgid "Write what you set of Tureen out as a JSON file, to carry to another computer: the settings, rules, allowed models, roles, hosts, servers and folders, with no key or other secret. To standard output, or to a new file with -o."
+msgstr "يكتب ما ضبطته في Tureen في ملف JSON لتنقله إلى حاسوب آخر: الإعدادات والقواعد والنماذج المسموح بها والأدوار والمضيفين والخوادم والمجلدات، دون أي مفتاح أو سر آخر. إلى المخرج القياسي، أو إلى ملف جديد باستخدام ‎-o."
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "A new file, or a folder to write it to as {0}"
+msgstr "ملف جديد، أو مجلد يُكتب فيه باسم {0}"
+
+#: src/cli/settings.py
+msgid "Import settings from a file"
+msgstr "استورد الإعدادات من ملف"
+
+#: src/cli/settings.py
+msgid "Import a settings file: what notifies you is set at once; every other change waits to be confirmed in Tureen’s window."
+msgstr "استورد ملف إعدادات: ما يرسل إليك الإشعارات يُضبط فورًا؛ وكل تغيير آخر ينتظر التأكيد في نافذة Tureen."
+
+#: src/cli/settings.py
+msgid "The settings file"
+msgstr "ملف الإعدادات"
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "The settings could not be written out: {0}"
+msgstr "تعذّرت كتابة الإعدادات: {0}"
+
+#: src/cli/settings.py
+msgid "Stopped before the settings were written out."
+msgstr "توقّف قبل كتابة الإعدادات."
+
+#: src/cli/settings.py src/widgets/import_confirm.py
+msgid "Applied"
+msgstr "طُبِّق"
+
+#: src/preferences.py
+msgid "Settings File"
+msgstr "ملف الإعدادات"
+
+#: src/preferences.py
+msgid "Carries your settings, rules, allowed models, roles, hosts, servers and folders to another computer. Never a key or other secret."
+msgstr "ينقل إعداداتك وقواعدك والنماذج المسموح بها والأدوار والمضيفين والخوادم والمجلدات إلى حاسوب آخر. لا ينقل أبدًا مفتاحًا أو سرًّا آخر."
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Export Settings"
+msgstr "صدّر الإعدادات"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Import Settings"
+msgstr "استورد الإعدادات"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Review…"
+msgstr "راجِع…"
+
+#: src/import_words.py
+msgid "Settings"
+msgstr "الإعدادات"
+
+#: src/import_words.py
+msgid "Allowed Models"
+msgstr "النماذج المسموح بها"
+
+#: src/import_words.py
+msgid "(kept secret)"
+msgstr "(محفوظ سرًّا)"
+
+#: src/import_words.py
+msgid "Any model on any host"
+msgstr "أي نموذج على أي مضيف"
+
+#: src/import_words.py
+msgid "the window’s tabs"
+msgstr "ألسنة النافذة"
+
+#: src/import_words.py
+msgid "commands"
+msgstr "الأوامر"
+
+#: src/import_words.py
+msgid "MCP clients"
+msgstr "عملاء MCP"
+
+#: src/import_words.py
+msgid "agent runs"
+msgstr "تشغيلات الوكلاء"
+
+#: src/import_words.py
+msgid "Switched on"
+msgstr "مُشغَّل"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{0}: {1} → {2}"
+msgstr "{0}: {1} ← {2}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the host {name} ({provider})"
+msgstr "أضف المضيف {name} ({provider})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the host {name} ({provider})"
+msgstr "غيّر المضيف {name} ({provider})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the server {name}"
+msgstr "أضف الخادم {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the server {name}"
+msgstr "غيّر الخادم {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Grant the folder {path}"
+msgstr "امنح المجلد {path}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the folder {path}"
+msgstr "غيّر المجلد {path}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key}) for {profile}"
+msgstr "اضبط {label} ({key}) لـ{profile}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key})"
+msgstr "اضبط {label} ({key})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add a rule: {rule}"
+msgstr "أضف قاعدة: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change a rule: {rule}"
+msgstr "غيّر قاعدة: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Allow {count} more model for {profile}"
+msgid_plural "Allow {count} more models for {profile}"
+msgstr[0] "اسمح بـ{count} نماذج إضافية لـ{profile}"
+msgstr[1] "اسمح بنموذج إضافي واحد ({count}) لـ{profile}"
+msgstr[2] "اسمح بنموذجين إضافيين ({count}) لـ{profile}"
+msgstr[3] "اسمح بـ{count} نماذج إضافية لـ{profile}"
+msgstr[4] "اسمح بـ{count} نموذجًا إضافيًا لـ{profile}"
+msgstr[5] "اسمح بـ{count} نموذج إضافي لـ{profile}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the role {name}"
+msgstr "أضف الدور {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Bind the role {name}"
+msgstr "اربط الدور {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which this file adds: accept that too."
+msgstr "يسمّي المضيف {name} ({provider})، الذي يضيفه هذا الملف: اقبل ذلك أيضًا."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the server {name}, which this file adds: accept that too."
+msgstr "يسمّي الخادم {name}، الذي يضيفه هذا الملف: اقبل ذلك أيضًا."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{count} change waits for confirmation in Tureen’s window"
+msgid_plural "{count} changes wait for confirmation in Tureen’s window"
+msgstr[0] "لا تغييرات ({count}) تنتظر التأكيد في نافذة Tureen"
+msgstr[1] "تغيير واحد ({count}) ينتظر التأكيد في نافذة Tureen"
+msgstr[2] "تغييران ({count}) ينتظران التأكيد في نافذة Tureen"
+msgstr[3] "{count} تغييرات تنتظر التأكيد في نافذة Tureen"
+msgstr[4] "{count} تغييرًا ينتظر التأكيد في نافذة Tureen"
+msgstr[5] "{count} تغيير ينتظر التأكيد في نافذة Tureen"
+
+#: src/import_words.py
+msgid "The file changes nothing here."
+msgstr "لا يغيّر الملف شيئًا هنا."
+
+#: src/import_words.py
+msgid "No key or other secret is in the file."
+msgstr "لا يحتوي الملف على أي مفتاح أو سر آخر."
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} import waits for confirmation"
+msgid_plural "{count} imports wait for confirmation"
+msgstr[0] "لا عمليات استيراد ({count}) تنتظر التأكيد"
+msgstr[1] "عملية استيراد واحدة ({count}) تنتظر التأكيد"
+msgstr[2] "عمليتا استيراد ({count}) تنتظران التأكيد"
+msgstr[3] "{count} عمليات استيراد تنتظر التأكيد"
+msgstr[4] "{count} عملية استيراد تنتظر التأكيد"
+msgstr[5] "{count} عملية استيراد تنتظر التأكيد"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} change waits for confirmation"
+msgid_plural "{filename}: {count} changes wait for confirmation"
+msgstr[0] "{filename}: لا تغييرات ({count}) تنتظر التأكيد"
+msgstr[1] "{filename}: تغيير واحد ({count}) ينتظر التأكيد"
+msgstr[2] "{filename}: تغييران ({count}) ينتظران التأكيد"
+msgstr[3] "{filename}: {count} تغييرات تنتظر التأكيد"
+msgstr[4] "{filename}: {count} تغييرًا ينتظر التأكيد"
+msgstr[5] "{filename}: {count} تغيير ينتظر التأكيد"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} setting applied."
+msgid_plural "{filename}: {count} settings applied."
+msgstr[0] "{filename}: لم يُطبَّق أي إعداد ({count})."
+msgstr[1] "{filename}: طُبِّق إعداد واحد ({count})."
+msgstr[2] "{filename}: طُبِّق إعدادان ({count})."
+msgstr[3] "{filename}: طُبِّقت {count} إعدادات."
+msgstr[4] "{filename}: طُبِّق {count} إعدادًا."
+msgstr[5] "{filename}: طُبِّق {count} إعداد."
+
+#: src/widgets/import_confirm.py
+msgid "Settings File Not Imported"
+msgstr "لم يُستورد ملف الإعدادات"
+
+#: src/widgets/import_confirm.py
+msgid "Switch on each change to apply. Dismiss applies none of them."
+msgstr "شغّل كل تغيير تريد تطبيقه. التجاهل لا يطبّق أيًّا منها."
+
+#: src/widgets/import_confirm.py
+msgid "Dismiss"
+msgstr "تجاهل"
+
+#: src/widgets/import_confirm.py
+msgid "Apply Selected"
+msgstr "طبّق المحدد"
+
+#: src/widgets/import_confirm.py
+msgid "Applying…"
+msgstr "يجري التطبيق…"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} change applied"
+msgid_plural "{count} changes applied"
+msgstr[0] "لم يُطبَّق أي تغيير ({count})"
+msgstr[1] "طُبِّق تغيير واحد ({count})"
+msgstr[2] "طُبِّق تغييران ({count})"
+msgstr[3] "طُبِّقت {count} تغييرات"
+msgstr[4] "طُبِّق {count} تغييرًا"
+msgstr[5] "طُبِّق {count} تغيير"
+
+#: src/widgets/import_confirm.py
+msgid "Not Applied"
+msgstr "لم يُطبَّق"
+
+#: src/widgets/import_confirm.py
+msgid "Already So Here"
+msgstr "هكذا هنا بالفعل"

@@ -175,6 +175,20 @@ class ParserTests(unittest.TestCase):
         self.assertEqual((status, err), (statuses.OK, ''))
         self.assertIn('--json', out)
 
+    def test_the_settings_file_s_commands_are_in_the_help(self):
+        status, out, err = run(['settings', '--help'])
+        self.assertEqual((status, err), (statuses.OK, ''))
+        for line in ('export', 'Write the settings out as a JSON file', 'import', 'Import settings from a file'):
+            self.assertIn(line, out)
+        status, out, err = run(['settings', 'export', '--help'])
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertIn('no key or other secret', ' '.join(out.split()))
+        self.assertIn('-o, --output PATH', out)
+        status, out, err = run(['settings', 'import', '--help'])
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertIn('waits to be confirmed in Tureen’s window', ' '.join(out.split()))
+        self.assertIn('--json', out)
+
     def test_an_unknown_command_is_a_usage_error_naming_help(self):
         for argv in (['tols'], ['ask', 'why is the sky blue'], ['tols', 'list']):
             with self.subTest(argv=argv):

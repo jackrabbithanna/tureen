@@ -7562,8 +7562,8 @@ msgid "Stopped before the session was written out."
 msgstr "セッションを書き出す前に停止しました。"
 
 #: src/cli/settings.py
-msgid "List and read the settings"
-msgstr "設定の一覧と読み取り"
+msgid "List, read, export and import the settings"
+msgstr "設定の一覧、読み取り、エクスポート、インポート"
 
 #: src/cli/settings.py
 msgid "Tureen’s settings. They are changed in Tureen’s window."
@@ -11653,3 +11653,244 @@ msgstr "インポートが一覧表示されてから Tureen でこれが変わ�
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."
 msgstr "{field}: 設定ファイルがここに持つ内容に合いません。"
+
+#: src/cli/settings.py
+msgid "Write the settings out as a JSON file"
+msgstr "設定を JSON ファイルとして書き出す"
+
+#: src/cli/settings.py
+msgid "Write what you set of Tureen out as a JSON file, to carry to another computer: the settings, rules, allowed models, roles, hosts, servers and folders, with no key or other secret. To standard output, or to a new file with -o."
+msgstr "Tureen で設定した内容を、別のコンピューターに持ち運べるよう JSON ファイルとして書き出します: 設定、ルール、許可されたモデル、ロール、ホスト、サーバー、フォルダー。キーやその他の秘密は含みません。標準出力へ、または -o で新しいファイルへ。"
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "A new file, or a folder to write it to as {0}"
+msgstr "新しいファイル、または {0} として書き込むフォルダー"
+
+#: src/cli/settings.py
+msgid "Import settings from a file"
+msgstr "ファイルから設定をインポートする"
+
+#: src/cli/settings.py
+msgid "Import a settings file: what notifies you is set at once; every other change waits to be confirmed in Tureen’s window."
+msgstr "設定ファイルをインポートします: 通知に関するものはすぐに設定され、それ以外の変更はすべて Tureen のウィンドウでの確認を待ちます。"
+
+#: src/cli/settings.py
+msgid "The settings file"
+msgstr "設定ファイル"
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "The settings could not be written out: {0}"
+msgstr "設定を書き出せませんでした: {0}"
+
+#: src/cli/settings.py
+msgid "Stopped before the settings were written out."
+msgstr "設定を書き出す前に停止しました。"
+
+#: src/cli/settings.py src/widgets/import_confirm.py
+msgid "Applied"
+msgstr "適用済み"
+
+#: src/preferences.py
+msgid "Settings File"
+msgstr "設定ファイル"
+
+#: src/preferences.py
+msgid "Carries your settings, rules, allowed models, roles, hosts, servers and folders to another computer. Never a key or other secret."
+msgstr "設定、ルール、許可されたモデル、ロール、ホスト、サーバー、フォルダーを別のコンピューターに持ち運びます。キーやその他の秘密は決して含みません。"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Export Settings"
+msgstr "設定をエクスポート"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Import Settings"
+msgstr "設定をインポート"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Review…"
+msgstr "確認…"
+
+#: src/import_words.py
+msgid "Settings"
+msgstr "設定"
+
+#: src/import_words.py
+msgid "Allowed Models"
+msgstr "許可されたモデル"
+
+#: src/import_words.py
+msgid "(kept secret)"
+msgstr "(秘密として保持)"
+
+#: src/import_words.py
+msgid "Any model on any host"
+msgstr "任意のホストの任意のモデル"
+
+#: src/import_words.py
+msgid "the window’s tabs"
+msgstr "ウィンドウのタブ"
+
+#: src/import_words.py
+msgid "commands"
+msgstr "コマンド"
+
+#: src/import_words.py
+msgid "MCP clients"
+msgstr "MCP クライアント"
+
+#: src/import_words.py
+msgid "agent runs"
+msgstr "エージェントの実行"
+
+#: src/import_words.py
+msgid "Switched on"
+msgstr "オン"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{0}: {1} → {2}"
+msgstr "{0}: {1} → {2}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the host {name} ({provider})"
+msgstr "ホスト {name} ({provider}) を追加"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the host {name} ({provider})"
+msgstr "ホスト {name} ({provider}) を変更"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the server {name}"
+msgstr "サーバー {name} を追加"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the server {name}"
+msgstr "サーバー {name} を変更"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Grant the folder {path}"
+msgstr "フォルダー {path} を許可"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the folder {path}"
+msgstr "フォルダー {path} を変更"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key}) for {profile}"
+msgstr "{profile} の {label} ({key}) を設定"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key})"
+msgstr "{label} ({key}) を設定"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add a rule: {rule}"
+msgstr "ルールを追加: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change a rule: {rule}"
+msgstr "ルールを変更: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Allow {count} more model for {profile}"
+msgid_plural "Allow {count} more models for {profile}"
+msgstr[0] "{profile} にモデルをさらに {count} 個許可"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the role {name}"
+msgstr "ロール {name} を追加"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Bind the role {name}"
+msgstr "ロール {name} を割り当て"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which this file adds: accept that too."
+msgstr "このファイルが追加するホスト {name} ({provider}) を指定しています: そちらも受け入れてください。"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the server {name}, which this file adds: accept that too."
+msgstr "このファイルが追加するサーバー {name} を指定しています: そちらも受け入れてください。"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{count} change waits for confirmation in Tureen’s window"
+msgid_plural "{count} changes wait for confirmation in Tureen’s window"
+msgstr[0] "{count} 件の変更が Tureen のウィンドウでの確認を待っています"
+
+#: src/import_words.py
+msgid "The file changes nothing here."
+msgstr "このファイルはここで何も変更しません。"
+
+#: src/import_words.py
+msgid "No key or other secret is in the file."
+msgstr "ファイルにはキーやその他の秘密は含まれていません。"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} import waits for confirmation"
+msgid_plural "{count} imports wait for confirmation"
+msgstr[0] "{count} 件のインポートが確認を待っています"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} change waits for confirmation"
+msgid_plural "{filename}: {count} changes wait for confirmation"
+msgstr[0] "{filename}: {count} 件の変更が確認を待っています"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} setting applied."
+msgid_plural "{filename}: {count} settings applied."
+msgstr[0] "{filename}: {count} 件の設定を適用しました。"
+
+#: src/widgets/import_confirm.py
+msgid "Settings File Not Imported"
+msgstr "設定ファイルはインポートされませんでした"
+
+#: src/widgets/import_confirm.py
+msgid "Switch on each change to apply. Dismiss applies none of them."
+msgstr "適用する変更をそれぞれオンにしてください。破棄するとどれも適用されません。"
+
+#: src/widgets/import_confirm.py
+msgid "Dismiss"
+msgstr "破棄"
+
+#: src/widgets/import_confirm.py
+msgid "Apply Selected"
+msgstr "選択したものを適用"
+
+#: src/widgets/import_confirm.py
+msgid "Applying…"
+msgstr "適用しています…"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} change applied"
+msgid_plural "{count} changes applied"
+msgstr[0] "{count} 件の変更を適用しました"
+
+#: src/widgets/import_confirm.py
+msgid "Not Applied"
+msgstr "適用されなかったもの"
+
+#: src/widgets/import_confirm.py
+msgid "Already So Here"
+msgstr "ここではすでにそのとおり"
