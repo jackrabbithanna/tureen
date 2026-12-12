@@ -1604,7 +1604,12 @@ msgstr "빠른 질문 모델"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "빠른 질문이 묻는 모델입니다. 아무것도 선택하지 않으면 기본 모델에 묻습니다."
 
+#: src/preferences.py
+msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
+msgstr "키로 빠른 질문을 열려면 GNOME 설정의 키보드 → 바로 가기 보기 및 사용자 지정 → 사용자 지정 바로 가기에서 다음 명령으로 사용자 지정 바로 가기를 추가하세요:"
+
 #: src/quick_ask.py src/quick_ask.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "Quick Ask"
 msgstr "빠른 질문"
 
@@ -5952,6 +5957,10 @@ msgid "Tureen from a terminal or a script. With no arguments, tureen opens its w
 msgstr "터미널이나 스크립트에서 쓰는 Tureen. 인수 없이 실행하면 tureen이 창을 엽니다."
 
 #: src/cli/main.py
+msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a question."
+msgstr "tureen quick-ask는 빠른 질문만 엽니다. 모델에게 질문하는 작은 창입니다."
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "명령이 받는 것을 보려면 tureen 명령 --help를 실행하세요."
 
@@ -5982,6 +5991,10 @@ msgstr "Tureen 백그라운드 서비스와의 연결이 끊어졌습니다."
 #: src/cli/bridge.py
 msgid "tureen mcp takes no arguments."
 msgstr "tureen mcp는 인수를 받지 않습니다."
+
+#: src/cli/main.py
+msgid "tureen quick-ask takes no arguments."
+msgstr "tureen quick-ask는 인수를 받지 않습니다."
 
 #: src/cli/bridge.py
 msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."

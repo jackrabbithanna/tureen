@@ -114,7 +114,12 @@ class BranchTests(unittest.TestCase):
                  ('mcp',): names.BRIDGE,
                  # So has the desktop search's provider, which the bus starts (`search_provider`); its hidden option.
                  ('search-provider',): names.PROVIDER, ('search-provider', '--idle', '1'): names.PROVIDER,
-                 ('search-providers',): names.COMMAND, ('SEARCH-PROVIDER',): names.COMMAND}
+                 ('search-providers',): names.COMMAND, ('SEARCH-PROVIDER',): names.COMMAND,
+                 # The one word the window takes (WP-210), alone; with anything after it, the command line's to refuse.
+                 ('quick-ask',): names.WINDOW, ('quick-ask', 'something'): names.COMMAND,
+                 ('quick-ask', '--help'): names.COMMAND, ('quick-ask', 'tureen://session/x'): names.COMMAND,
+                 ('quick-ask', ''): names.COMMAND, ('QUICK-ASK',): names.COMMAND, ('quick-asks',): names.COMMAND,
+                 ('quick',): names.COMMAND}
         for arguments, branch in cases.items():
             with self.subTest(arguments=arguments):
                 self.assertEqual(names.branch(list(arguments)), branch)
@@ -139,6 +144,13 @@ class BranchTests(unittest.TestCase):
         made = cli.parser(VERSION)
         commands = next(action for action in made._actions if isinstance(action, argparse._SubParsersAction))
         self.assertEqual(tuple(commands.choices), names.COMMANDS)
+
+    def test_quick_ask_is_no_command_of_the_parser_and_is_in_the_help(self):
+        self.assertNotIn(names.QUICK_ASK, names.COMMANDS)
+        status, out, err = run(['--help'])
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertIn('tureen quick-ask opens quick ask alone: a small window to ask a model a question.',
+                      ' '.join(out.split()))
 
     def test_the_search_provider_is_no_listed_command(self):
         self.assertNotIn(names.SEARCH_PROVIDER, names.COMMANDS)
@@ -177,6 +189,13 @@ class ParserTests(unittest.TestCase):
                 status, out, err = run(argv)
                 self.assertEqual((status, out), (statuses.USAGE, ''))
                 self.assertIn('tureen chat', err)
+
+    def test_quick_ask_with_anything_after_it_is_refused_in_words(self):
+        for argv in (['quick-ask', 'something'], ['quick-ask', '--help'], ['quick-ask', '-h'], ['quick-ask', ''],
+                     ['quick-ask', 'tureen://session/x'], ['quick-ask', 'a', 'b']):
+            with self.subTest(argv=argv):
+                status, out, err = run(argv)
+                self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: tureen quick-ask takes no arguments.\n'))
 
     def test_bad_arguments_to_a_command_are_usage_errors_on_standard_error(self):
         for argv in (['tools'], ['tools', 'frob'], ['tools', 'list', 'extra'], ['tools', 'list', '--frob'], []):
@@ -409,6 +428,19 @@ class LauncherTests(Launcher):
                     self.assertNotIn(name, imported)
                 self.assertEqual('gi' in imported, argv != ('--version',))
                 self.assertEqual('tureen.engine.attach' in imported, argv != ('--version',))
+
+    def test_quick_ask_with_an_argument_is_refused_before_gi_is_loaded(self):
+        # Sent nowhere: a bus that is not there, which the window's branch would have failed to reach.
+        self.env['DBUS_SESSION_BUS_ADDRESS'] = 'unix:path=' + os.path.join(self.base, 'no-bus')
+        for argv in (('quick-ask', 'something'), ('quick-ask', '--help')):
+            with self.subTest(argv=argv):
+                found = self.launch(*argv, python=('-X', 'importtime'))
+                self.assertEqual((found.returncode, found.stdout), (statuses.USAGE, ''))
+                imported = {line.rsplit('|', 1)[1].strip() for line in found.stderr.splitlines() if '|' in line}
+                said = [line for line in found.stderr.splitlines() if not line.startswith('import time:')]
+                self.assertEqual(said, ['tureen: tureen quick-ask takes no arguments.'])
+                self.assertNotIn('gi', imported)
+                self.assertIn('tureen.cli.main', imported)
 
     def test_the_version_help_and_a_bare_question_through_the_launcher(self):
         version = self.launch('--version')

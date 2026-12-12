@@ -11,6 +11,7 @@ from .window import TureenWindow
 from .startup import StartupWindow
 from .window_context import attached
 from .notifications import ACTION as OPEN_SESSION
+from .cli import names
 from . import session_links
 
 # The window's actions that open a new tab, offered to the desktop as application actions.
@@ -25,7 +26,8 @@ DESKTOP_ACTIONS = {'new-chat': 'new_chat_tab', 'new-decision': 'new_decision', '
 NEW_CHAT = ('new_chat_tab', 'new-chat')
 # Files handed to `open` (no action: nothing on the bus but `Open` reaches it), which attach to a new chat.
 OPEN_FILES = 'open-files'
-# The quick ask window's action (step 8, WP-209): it opens the window, and sends nothing.
+# The quick ask window's action (step 8, WP-209): it opens the window, and sends nothing. It is a desktop action too
+# (WP-210), of the same name, beside `DESKTOP_ACTIONS`, and what `tureen quick-ask` activates (`main`).
 QUICK_ASK = 'quick-ask'
 
 class TureenApplication(Adw.Application):
@@ -121,6 +123,18 @@ class TureenApplication(Adw.Application):
                                     open_context=lambda: self.open_context(), data=self.data,
                                     closed=self._quick_closed)
         self.quick.present()
+
+    def quick_ask_from_command(self, *args) -> int:
+        """`tureen quick-ask`, before the application runs: quick ask on the application already running, which this
+        process asks over D-Bus and then ends, having built nothing; with none, quick ask here, alone, holding the
+        application as long as it is open. Never the main window. The exit status of the command line's part."""
+        try:
+            self.register(None)
+        except GLib.Error as error:
+            print(error.message, file=sys.stderr)  # as GApplication says it of any start it cannot register
+            return 1
+        self.activate_action(QUICK_ASK, None)
+        return 0
 
     def _quick_closed(self, window) -> None:
         if self.quick is window:
@@ -278,6 +292,10 @@ def removed_sessions_dialog(backup_path: Optional[str], read: Callable[[], Any])
     return dialog
 
 def main(version: str) -> int:
-    """The application's entry point."""
+    """The application's entry point. `tureen quick-ask` (`cli.names.QUICK_ASK`, alone: the launcher sends nothing
+    else here) opens quick ask in place of the window."""
     app = TureenApplication(version)
+    if sys.argv[1:] == [names.QUICK_ASK]:
+        app.connect('handle-local-options', app.quick_ask_from_command)
+        return app.run(sys.argv[:1])
     return app.run(sys.argv)

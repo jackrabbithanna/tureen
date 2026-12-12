@@ -15,10 +15,14 @@ tureen \- use Tureen's models, tools and library from a terminal or a script
 .BR \-\-help " | " \-\-version
 .br
 .B tureen mcp
+.br
+.B tureen quick\-ask
 .SH DESCRIPTION
 With no arguments,
 .B tureen
-opens Tureen's window.
+opens Tureen's window;
+.B "tureen quick\-ask"
+opens quick ask alone, a small window to ask a model a question.
 With a
 .IR COMMAND ,
 it does from a terminal or a script what the window does: it asks a model, makes a decision or an image, searches
@@ -286,6 +290,25 @@ MCP over HTTP, at
 .BI http://127.0.0.1: PORT /mcp
 with a bearer token, is switched on in Preferences and served by the daemon while Tureen is in use; it needs no
 command.
+.SS "tureen quick\-ask"
+Open quick ask: a small window of Tureen's, with no main window, to ask a model a question and read its answer, and
+ask more in the same exchange.
+With Tureen already running, the running Tureen opens it, beside its main window if it has one, and the command
+ends at once; with none, the command is Tureen, running for as long as quick ask is open.
+It prints nothing, takes no arguments and starts no run.
+The model is the setting
+.BR quick_ask.model ,
+else
+.B default_model
+on the default host.
+.PP
+To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard, View and Customize
+Shortcuts, Custom Shortcuts, with the command
+.BR "tureen quick\-ask" ,
+or, for the Flatpak,
+.BR "flatpak run io.github.jackrabbithanna.Tureen quick\-ask" .
+.PP
+It ends with status 0, and 2 when given an argument.
 .SS "tureen recipe list"
 List the recipes kept: each one's name, its form (fixed steps, or a prompt), how many variables it has, and its
 description.

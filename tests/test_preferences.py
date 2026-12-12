@@ -1,5 +1,6 @@
 """Preferences: rows built from descriptors, the default host row, the Tools page with the remembered answers to
 approvals, the MCP clients page with HTTP's rows and its token, and how the dialog is opened."""
+import os
 import tempfile
 import threading
 import time
@@ -27,7 +28,8 @@ from src.engine.client import EngineClient
 from src.engine.settings import SettingCalls
 from src.host_manager import HostEditDialog, HostManagerDialog
 from src.main import TureenApplication
-from src.preferences import McpRulesList, ModelRow, PreferencesDialog, RolesList, RulesList
+from src import flatpak
+from src.preferences import McpRulesList, ModelRow, PreferencesDialog, QuickAskKeyRow, RolesList, RulesList
 from src.settings_store import BUILTIN_ROLES
 from src.runtime import Runtime
 from src import search_reader, settings_policy, settings_registry
@@ -493,6 +495,9 @@ class PreferencesWindowTests(unittest.TestCase):
         asking = ['Paid hosts', 'Reading', 'Writing files', 'Running commands', 'Network access']
         # The MCP clients page: a switch for each tool, each host's every model, and the `mcp` profile's own rows.
         self.assertEqual(titles(dialog), ['Default Host', 'Default model', 'Quick ask model',
+                                          'To open quick ask with a key, add a custom shortcut in GNOME Settings, '
+                                          'under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with '
+                                          'this command:',
                                           'A run waits for an answer', 'A run finished',
                                           'A reply finished', 'Show chats in desktop search', 'Include message text',
                                           'Record commands', 'Keep activity for (days)',
@@ -939,6 +944,34 @@ class ToolsPageTests(PageCase):
         # Written elsewhere: shown here.
         self.context.engine.set_setting({'key': 'default_model', 'value': 'test'})
         pump_until(lambda: default.picker.selection() == (self.host['id'], 'test'))
+
+    def test_beside_quick_ask_s_model_the_words_to_bind_a_key_and_the_command_natively_and_in_the_flatpak(self):
+        # WP-210: Tureen binds no key; it says where GNOME makes one, and what the key is to run.
+        words = ('To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and '
+                 'Customize Shortcuts → Custom Shortcuts, with this command:')
+
+        def shown():
+            found = [row for row in self.dialog.column_rows if isinstance(row, QuickAskKeyRow)]
+            self.assertEqual(len(found), 1)
+            row = found[0].row
+            pump_until(lambda: row.get_mapped())
+            self.assertEqual(row.get_title(), words)
+            self.assertTrue(row.get_subtitle_selectable())
+            group = row.get_ancestor(Adw.PreferencesGroup)
+            self.assertEqual(group.get_title(), 'Models')
+            listed = titles(group)
+            quick = self.settings.registry.get(settings_registry.QUICK_ASK_MODEL).label()
+            self.assertEqual(listed.index(words), listed.index(quick) + 1)
+            return row.get_subtitle()
+        with patch.dict(os.environ):
+            os.environ.pop('FLATPAK_ID', None)
+            self.assertEqual(shown(), 'tureen quick-ask')
+            info = os.path.join(self.temp.name, 'flatpak-info')
+            Path(info).write_text('[Application]\nname=io.github.jackrabbithanna.Tureen\n')
+            with patch.object(flatpak, 'FLATPAK_INFO', info):
+                self.dialog.force_close()
+                self.open()
+                self.assertEqual(shown(), 'flatpak run io.github.jackrabbithanna.Tureen quick-ask')
 
     def chat(self, title, asked):
         """A chat of the window's with one exchange, written on the store's writer as a run writes it; its id."""

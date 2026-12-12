@@ -1592,7 +1592,12 @@ msgstr ""
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr ""
 
+#: src/preferences.py
+msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
+msgstr ""
+
 #: src/quick_ask.py src/quick_ask.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "Quick Ask"
 msgstr ""
 
@@ -5943,6 +5948,10 @@ msgid "Tureen from a terminal or a script. With no arguments, tureen opens its w
 msgstr ""
 
 #: src/cli/main.py
+msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a question."
+msgstr ""
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr ""
 
@@ -5972,6 +5981,10 @@ msgstr ""
 
 #: src/cli/bridge.py
 msgid "tureen mcp takes no arguments."
+msgstr ""
+
+#: src/cli/main.py
+msgid "tureen quick-ask takes no arguments."
 msgstr ""
 
 #: src/cli/bridge.py

@@ -1694,7 +1694,12 @@ msgstr "Modeli ya swali la haraka"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "Modeli ambayo swali la haraka huuliza. Isipochaguliwa yoyote, huuliza modeli chaguo-msingi."
 
+#: src/preferences.py
+msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
+msgstr "Ili kufungua swali la haraka kwa kitufe, ongeza njia ya mkato maalum katika Mipangilio ya GNOME, chini ya Kibodi → Tazama na Ubinafsishe Njia za Mkato → Njia za Mkato Maalum, kwa amri hii:"
+
 #: src/quick_ask.py src/quick_ask.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "Quick Ask"
 msgstr "Swali la haraka"
 
@@ -6122,6 +6127,10 @@ msgid "Tureen from a terminal or a script. With no arguments, tureen opens its w
 msgstr "Tureen kutoka kwenye terminali au hati. Bila hoja, tureen hufungua dirisha lake."
 
 #: src/cli/main.py
+msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a question."
+msgstr "tureen quick-ask hufungua swali la haraka pekee: dirisha dogo la kuuliza modeli swali."
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "Endesha tureen AMRI --help kuona amri inapokea nini."
 
@@ -6152,6 +6161,10 @@ msgstr "Muunganisho na huduma ya usuli ya Tureen ulipotea."
 #: src/cli/bridge.py
 msgid "tureen mcp takes no arguments."
 msgstr "tureen mcp haipokei hoja zozote."
+
+#: src/cli/main.py
+msgid "tureen quick-ask takes no arguments."
+msgstr "tureen quick-ask haipokei hoja zozote."
 
 #: src/cli/bridge.py
 msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."

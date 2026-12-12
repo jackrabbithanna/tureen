@@ -1663,7 +1663,12 @@ msgstr "त्वरित प्रश्न मॉडल"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "वह मॉडल जिससे त्वरित प्रश्न पूछता है। कोई न चुना हो, तो यह डिफ़ॉल्ट मॉडल से पूछता है।"
 
+#: src/preferences.py
+msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
+msgstr "किसी कुंजी से त्वरित प्रश्न खोलने के लिए, GNOME सेटिंग्स में कीबोर्ड → शॉर्टकट देखें और अनुकूलित करें → कस्टम शॉर्टकट के अंतर्गत, इस कमांड के साथ एक कस्टम शॉर्टकट जोड़ें:"
+
 #: src/quick_ask.py src/quick_ask.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "Quick Ask"
 msgstr "त्वरित प्रश्न"
 
@@ -6069,6 +6074,10 @@ msgid "Tureen from a terminal or a script. With no arguments, tureen opens its w
 msgstr "टर्मिनल या स्क्रिप्ट से Tureen। बिना तर्कों के, tureen अपनी विंडो खोलता है।"
 
 #: src/cli/main.py
+msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a question."
+msgstr "tureen quick-ask केवल त्वरित प्रश्न खोलता है: किसी मॉडल से प्रश्न पूछने के लिए एक छोटी विंडो।"
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "कोई कमांड क्या लेता है, यह देखने के लिए tureen कमांड --help चलाएँ।"
 
@@ -6099,6 +6108,10 @@ msgstr "Tureen की पृष्ठभूमि सेवा से कने�
 #: src/cli/bridge.py
 msgid "tureen mcp takes no arguments."
 msgstr "tureen mcp कोई आर्ग्युमेंट नहीं लेता।"
+
+#: src/cli/main.py
+msgid "tureen quick-ask takes no arguments."
+msgstr "tureen quick-ask कोई आर्ग्युमेंट नहीं लेता।"
 
 #: src/cli/bridge.py
 msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."

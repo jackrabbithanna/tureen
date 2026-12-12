@@ -9,7 +9,7 @@ Keywords=Ollama;LLM;AI;Chat;Assistant;
 MimeType=x-scheme-handler/tureen;image/png;image/jpeg;image/webp;image/gif;application/pdf;text/plain;text/markdown;
 StartupNotify=true
 DBusActivatable=true
-Actions=new-chat;new-decision;new-image;new-conductor;new-agent;
+Actions=new-chat;new-decision;new-image;new-conductor;new-agent;quick-ask;
 
 [Desktop Action new-chat]
 Name=New Chat
@@ -30,3 +30,7 @@ Exec=gapplication action io.github.jackrabbithanna.Tureen new-conductor
 [Desktop Action new-agent]
 Name=New Agent
 Exec=gapplication action io.github.jackrabbithanna.Tureen new-agent
+
+[Desktop Action quick-ask]
+Name=Quick Ask
+Exec=tureen quick-ask

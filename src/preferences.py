@@ -3,9 +3,9 @@
 Descriptor-built rows are placed by their descriptors' groups, and only where a descriptor says it is shown.
 Values kept as a column of another table have their own row classes, listed in `COLUMN_ROWS`, with the same
 apply-at-once behaviour, as the remembered answers to approvals have (`RulesList`); so do the settings that name a
-model (`ModelRow`: the default model and quick ask's, on the General page). Groups stand in the order of
-`ORDER`; the built-in roles' models are a list of pickers (`RolesList`). Every row writes the value for every
-profile, but on the MCP clients page, whose rows are the `mcp` profile's own (`MCP_ROWS`, with the tools offered to
+model (`ModelRow`: the default model and quick ask's, on the General page, then how to bind a key to quick ask,
+`QuickAskKeyRow`). Groups stand in the order of `ORDER`; the built-in roles' models are a list of pickers
+(`RolesList`). Every row writes the value for every profile, but on the MCP clients page, whose rows are the `mcp` profile's own (`MCP_ROWS`, with the tools offered to
 outside clients, the models they may use and the rules made for them), except HTTP's, which are global (`HTTP_KEYS`),
 with how the listener is and its token (`McpHttp`). The MCP servers page lists the outside servers Tureen may use
 (`McpServers`, step 6) and the time limits for every server (`SERVER_KEYS`). The Folders page (step 7) says where the
@@ -24,6 +24,8 @@ from typing import Optional
 
 from gi.repository import Adw, GLib, Gtk
 
+from . import flatpak
+from .cli import names
 from .drafts import Lane
 from .engine import own
 from .engine.errors import EngineError
@@ -239,6 +241,30 @@ class QuickAskModelRow(ModelRow):
 
     def none(self) -> str:
         return _('Default model')
+
+
+def quick_ask_command() -> str:
+    """What a key bound to quick ask runs (`tureen quick-ask`, WP-210): in the Flatpak, the Flatpak's own start of it."""
+    if flatpak.in_flatpak():
+        return f'flatpak run {flatpak.app_id()} {names.QUICK_ASK}'
+    return f'tureen {names.QUICK_ASK}'
+
+
+class QuickAskKeyRow:
+    """How to open quick ask with a key: a custom shortcut of the desktop's, made in GNOME Settings, and the command
+    to give it, which can be selected and copied. Tureen binds no key itself."""
+
+    def __init__(self, context) -> None:
+        self.row = Adw.ActionRow(title=_('To open quick ask with a key, add a custom shortcut in GNOME Settings, under '
+                                         'Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this '
+                                         'command:'),
+                                 subtitle=quick_ask_command(), use_markup=False, subtitle_selectable=True)
+
+    def refresh(self) -> None:
+        pass
+
+    def close(self) -> None:
+        pass
 
 
 def _when(stamp) -> str:
@@ -605,8 +631,8 @@ SERVER_KEYS = (MCP_START_SECONDS, MCP_CALL_SECONDS, MCP_IDLE_SECONDS)
 
 # The rows for values that are columns of other tables, by the group they are shown in. A row that reads a setting
 # (`setting`) is placed only where the registry declares it.
-COLUMN_ROWS = ((HOSTS, DefaultHostRow), (MODELS, DefaultModelRow), (MODELS, QuickAskModelRow), (ROLES, RolesList),
-               (RULES, RulesList), (MCP_TOOLS, McpTools), (MCP_MODELS, McpModels), (MCP_RULES, McpRulesList),
+COLUMN_ROWS = ((HOSTS, DefaultHostRow), (MODELS, DefaultModelRow), (MODELS, QuickAskModelRow), (MODELS, QuickAskKeyRow),
+               (ROLES, RolesList), (RULES, RulesList), (MCP_TOOLS, McpTools), (MCP_MODELS, McpModels), (MCP_RULES, McpRulesList),
                (MCP_HTTP, McpHttp), (SERVERS_LIST, McpServers), (FOLDER_COMMANDS, FolderMode), (FOLDER_LIST, AgentFolders), (FOLDER_RULES, CommandRulesList))
 # The groups in the order they stand; any other after them, in the order met.
 ORDER = (HOSTS.id, MODELS.id, NOTIFICATIONS.id, DESKTOP_SEARCH.id, ACTIVITY.id, ROLES.id, APPROVALS.id, LIMITS.id,

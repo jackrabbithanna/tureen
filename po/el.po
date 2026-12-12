@@ -1708,7 +1708,12 @@ msgstr "Μοντέλο γρήγορης ερώτησης"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "Το μοντέλο που ρωτά η γρήγορη ερώτηση. Αν δεν επιλεγεί κανένα, ρωτά το προεπιλεγμένο μοντέλο."
 
+#: src/preferences.py
+msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
+msgstr "Για να ανοίγετε τη γρήγορη ερώτηση με ένα πλήκτρο, προσθέστε μια προσαρμοσμένη συντόμευση στις Ρυθμίσεις του GNOME, στο Πληκτρολόγιο → Προβολή και προσαρμογή συντομεύσεων → Προσαρμοσμένες συντομεύσεις, με αυτή την εντολή:"
+
 #: src/quick_ask.py src/quick_ask.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "Quick Ask"
 msgstr "Γρήγορη ερώτηση"
 
@@ -6149,6 +6154,10 @@ msgid "Tureen from a terminal or a script. With no arguments, tureen opens its w
 msgstr "Το Tureen από ένα τερματικό ή ένα σενάριο. Χωρίς ορίσματα, το tureen ανοίγει το παράθυρό του."
 
 #: src/cli/main.py
+msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a question."
+msgstr "Η εντολή tureen quick-ask ανοίγει μόνο τη γρήγορη ερώτηση: ένα μικρό παράθυρο για να κάνετε μια ερώτηση σε ένα μοντέλο."
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "Εκτελέστε tureen ΕΝΤΟΛΗ --help για να δείτε τι δέχεται μια εντολή."
 
@@ -6179,6 +6188,10 @@ msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου τ
 #: src/cli/bridge.py
 msgid "tureen mcp takes no arguments."
 msgstr "Η εντολή tureen mcp δεν δέχεται ορίσματα."
+
+#: src/cli/main.py
+msgid "tureen quick-ask takes no arguments."
+msgstr "Η εντολή tureen quick-ask δεν δέχεται ορίσματα."
 
 #: src/cli/bridge.py
 msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."

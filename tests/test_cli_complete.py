@@ -124,10 +124,11 @@ def tree() -> dict:
 def with_bridge(found: dict) -> dict:
     """The tree as the scripts and the manual page have it: with `tureen mcp`, which the launcher sends to the bridge
     before the parser is loaded (`names.BRIDGE`), so no help names it: a command with no options and none of its
-    own (WP-142)."""
+    own (WP-142); and with `tureen quick-ask`, which it sends to the window (`names.QUICK_ASK`, WP-210), likewise."""
     made = dict(found)
-    made[''] = {**found[''], 'actions': sorted([*found['']['actions'], names.MCP])}
-    made[names.MCP] = {'options': set(), 'actions': [], 'choices': {}}
+    made[''] = {**found[''], 'actions': sorted([*found['']['actions'], names.MCP, names.QUICK_ASK])}
+    for word in (names.MCP, names.QUICK_ASK):
+        made[word] = {'options': set(), 'actions': [], 'choices': {}}
     return made
 
 
@@ -146,7 +147,7 @@ def bash_table(name: str) -> dict:
     body = function_body(text, name)
     run_words = re.search(r"local run='([^']*)'", body)
     table = {}
-    for path, words in re.findall(r"^\s+'([a-z ]*)'\) echo [\"']([^\"']*)[\"'] ;;$", body, re.M):
+    for path, words in re.findall(r"^\s+'([a-z -]*)'\) echo [\"']([^\"']*)[\"'] ;;$", body, re.M):
         table[path] = set(words.replace('$run', run_words.group(1) if run_words else '').split())
     return table
 
@@ -169,7 +170,7 @@ def zsh_table() -> dict:
         if group:  # a group's own options are those `_tureen_group` gives it
             body += function_body(text, '_tureen_group')
         options = set(re.findall(r"'(?:\([^)]*\))?\*?(--?[a-z][a-z-]*)", body))
-        actions = group.group(1).split() if group else re.findall(r"^\s+'([a-z]+):", body, re.M)
+        actions = group.group(1).split() if group else re.findall(r"^\s+'([a-z-]+):", body, re.M)
         table[path] = {'options': options, 'actions': set(actions)}
     return table
 
@@ -215,7 +216,7 @@ class KeptInStepTests(unittest.TestCase):
 
     def test_the_tree_is_read_from_the_help(self):
         self.assertEqual(tree()['']['actions'], list(names.COMMANDS))
-        self.assertEqual(self.tree['']['actions'], sorted([*names.COMMANDS, names.MCP]))
+        self.assertEqual(self.tree['']['actions'], sorted([*names.COMMANDS, names.MCP, names.QUICK_ASK]))
         self.assertEqual(self.tree['chat']['options'] >= {'-h', '--help', '--host', '--continue', '--ask-window', '--no-log'},
                          True)
         self.assertIn('-o', self.tree['image']['options'])
@@ -385,8 +386,9 @@ class BashTests(unittest.TestCase):
                                        ['tureen', 'collections', 'create', '--'], ['tureen', 'chat', '--yes', 'p'],
                                        ['tureen', 'models', '--kind', ''], ['tureen', 'image', '--role', ''],
                                        ['tureen', 'chat', '--system', ''], ['tureen', 'chat', '--model', ''],
-                                       ['tureen', 'mcp', ''], ['tureen', 'mcp', '-'])
-        self.assertEqual(replies[0], sorted([*names.COMMANDS, names.MCP]))
+                                       ['tureen', 'mcp', ''], ['tureen', 'mcp', '-'], ['tureen', 'qu'],
+                                       ['tureen', 'quick-ask', ''], ['tureen', 'quick-ask', '-'])
+        self.assertEqual(replies[0], sorted([*names.COMMANDS, names.MCP, names.QUICK_ASK]))
         self.assertEqual(replies[1], ['collections'])
         self.assertEqual(replies[2], ['list', 'create', 'add', 'build', 'delete'])
         self.assertEqual(replies[3], ['--help', '--host', '--model', '--json'])
@@ -394,7 +396,9 @@ class BashTests(unittest.TestCase):
         self.assertEqual(replies[5], ['chat', 'decision', 'image', 'embedding'])
         self.assertEqual(replies[6], ['illustrator'])  # and the image roles the user added, of which the stub has none
         # Free text, a model, which is not completed, and after `mcp`, which takes nothing.
-        self.assertEqual(replies[7:], [[], [], [], []])
+        self.assertEqual(replies[7:11], [[], [], [], []])
+        # The word the window takes (WP-210), which takes nothing after it either.
+        self.assertEqual(replies[11:], [['quick-ask'], [], []])
         self.assertEqual(asked, ['complete image-roles '])  # nothing else asks Tureen
 
     def test_names_come_from_the_helper_each_quoted_as_one_word(self):

@@ -1675,7 +1675,12 @@ msgstr "Hızlı soru modeli"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "Hızlı sorunun sorduğu model. Hiçbiri seçilmezse varsayılan modele sorar."
 
+#: src/preferences.py
+msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
+msgstr "Hızlı soruyu bir tuşla açmak için GNOME Ayarlar’da Klavye → Kısayolları Görüntüle ve Özelleştir → Özel Kısayollar altında bu komutla özel bir kısayol ekleyin:"
+
 #: src/quick_ask.py src/quick_ask.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "Quick Ask"
 msgstr "Hızlı Soru"
 
@@ -6088,6 +6093,10 @@ msgid "Tureen from a terminal or a script. With no arguments, tureen opens its w
 msgstr "Bir uçbirimden ya da betikten Tureen. Bağımsız değişken olmadan tureen penceresini açar."
 
 #: src/cli/main.py
+msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a question."
+msgstr "tureen quick-ask yalnızca hızlı soruyu açar: bir modele soru sormak için küçük bir pencere."
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "Bir komutun neler aldığını görmek için tureen KOMUT --help çalıştırın."
 
@@ -6118,6 +6127,10 @@ msgstr "Tureen arka plan hizmetiyle bağlantı kesildi."
 #: src/cli/bridge.py
 msgid "tureen mcp takes no arguments."
 msgstr "tureen mcp hiçbir bağımsız değişken almaz."
+
+#: src/cli/main.py
+msgid "tureen quick-ask takes no arguments."
+msgstr "tureen quick-ask hiçbir bağımsız değişken almaz."
 
 #: src/cli/bridge.py
 msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
