@@ -11654,3 +11654,38 @@ msgstr "Matoleo ya Awali"
 #, python-brace-format
 msgid "Asked at {0}"
 msgstr "Liliulizwa {0}"
+
+#: src/chat_run.py
+msgid "A turn can be replaced only together with every turn after it: this request names messages that are not all those of the chat’s turns from one turn to the last."
+msgstr "Zamu inaweza kubadilishwa pamoja na kila zamu inayoifuata tu: ombi hili linataja ujumbe ambao si wote wa zamu za gumzo kutoka zamu moja hadi ya mwisho."
+
+#: src/widgets/chat_view.py
+msgid "Edit"
+msgstr "Hariri"
+
+#: src/widgets/chat_view.py
+msgid "Editing a message. Send replaces its turn and every turn after it."
+msgstr "Unahariri ujumbe. Kutuma kunabadilisha zamu yake na kila zamu inayoifuata."
+
+#: src/widgets/chat_view.py
+msgid "Replace Turns?"
+msgstr "Badilisha zamu?"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgid_plural "This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgstr[0] "Hii inabadilisha zamu {0}: hii na kila zamu inayoifuata. Zamu zilizobadilishwa bado zinaweza kusomwa kama matoleo ya awali."
+msgstr[1] "Hii inabadilisha zamu {0}: hii na kila zamu inayoifuata. Zamu zilizobadilishwa bado zinaweza kusomwa kama matoleo ya awali."
+
+#: src/widgets/chat_view.py
+msgid "The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. Cancel returns to the draft."
+msgstr "Ujumbe unaohaririwa si mojawapo tena ya zamu za sasa za gumzo, kwa hivyo uhariri hauwezi kutumwa. Ghairi inarudisha rasimu."
+
+#: src/widgets/chat_view.py
+msgid "This turn has images: select a vision model to run it again."
+msgstr "Zamu hii ina picha: chagua modeli inayochakata picha ili kuiendesha tena."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Press Run Again once more."
+msgstr "Hakikupokelewa. Bonyeza Endesha Tena mara moja zaidi."

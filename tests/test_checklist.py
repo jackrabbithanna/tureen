@@ -98,7 +98,7 @@ VIEWS = {
 }
 # What the run store reads of a run: its row, its log and the rows derived from it.
 RUN_READS = frozenset({'get_run', 'read_events', 'read_session', 'read_changes', 'context_details', 'context_messages',
-                       'runs_in_state', 'list_runs', 'used_ids', 'known_messages'})
+                       'runs_in_state', 'list_runs', 'used_ids', 'known_messages', 'current_turns'})
 
 
 def excepted(test, kind, point, problems):

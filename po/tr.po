@@ -11615,3 +11615,38 @@ msgstr "Önceki Sürümler"
 #, python-brace-format
 msgid "Asked at {0}"
 msgstr "Sorulma zamanı: {0}"
+
+#: src/chat_run.py
+msgid "A turn can be replaced only together with every turn after it: this request names messages that are not all those of the chat’s turns from one turn to the last."
+msgstr "Bir sıra yalnızca kendisinden sonraki her sırayla birlikte değiştirilebilir: bu istek, sohbetin bir sırasından sonuncusuna kadarki sıraların iletilerinin tümü olmayan iletileri adlandırıyor."
+
+#: src/widgets/chat_view.py
+msgid "Edit"
+msgstr "Düzenle"
+
+#: src/widgets/chat_view.py
+msgid "Editing a message. Send replaces its turn and every turn after it."
+msgstr "Bir ileti düzenleniyor. Gönder, iletinin sırasını ve ondan sonraki her sırayı değiştirir."
+
+#: src/widgets/chat_view.py
+msgid "Replace Turns?"
+msgstr "Sıralar Değiştirilsin mi?"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgid_plural "This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgstr[0] "Bu, {0} sırayı değiştirir: bunu ve ondan sonraki her sırayı. Değiştirilen sıralar önceki sürümler olarak okunmaya devam edebilir."
+msgstr[1] "Bu, {0} sırayı değiştirir: bunu ve ondan sonraki her sırayı. Değiştirilen sıralar önceki sürümler olarak okunmaya devam edebilir."
+
+#: src/widgets/chat_view.py
+msgid "The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. Cancel returns to the draft."
+msgstr "Düzenlenen ileti artık sohbetin geçerli sıralarından biri değil, bu yüzden düzenleme gönderilemez. İptal taslağa döner."
+
+#: src/widgets/chat_view.py
+msgid "This turn has images: select a vision model to run it again."
+msgstr "Bu sırada görüntüler var: yeniden çalıştırmak için görsel destekli bir model seçin."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Press Run Again once more."
+msgstr "Alınmadı. Yeniden Çalıştır'a bir kez daha basın."

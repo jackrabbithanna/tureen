@@ -134,6 +134,9 @@ class WindowLink:
             return False
         self.lost = reason or 'lost'
         log.warning('The connection to the engine was lost: %s', self.lost)
+        for tab in self.window.tabs():
+            if hasattr(tab, 'lost_connection'):
+                tab.lost_connection()  # what can no longer be pressed is drawn so until the tab rejoins
         exiting = getattr(self.context.engine, 'exiting', None)
         if exiting and exiting.get('reason') == attach.UPDATE:
             self._updated(str(exiting.get('version')))

@@ -295,7 +295,7 @@ def search_answer_params(task_id, interrupt_id, choice, generation=None, message
 
 def turn_of(tree):
     """What one run's tree says of its turn: (prompt, attachments as (id, media type), the uids of every message
-    it added to the session). Not used by any view yet: for a regenerate or an edit."""
+    it added to the session): what Run Again, Edit and quick ask's Retry replace and ask again."""
     asked = (rd.find(tree, rd.MESSAGE, role='user') or {}).get('fields', {})
     sources = [part.get('source') for part in asked.get('parts') or [] if isinstance(part, dict)]
     attachments = [(source['value'][len(URL_PREFIX):], source.get('mimeType')) for source in sources
@@ -314,20 +314,36 @@ def turn_of(tree):
 
 def regenerate_params(settings, turns, context_id, tool_names=None):
     """A new run asking the first of `turns` (the trees of the current runs from that one on, every one of
-    them) again: it repeats the prompt and its attachments and replaces their messages. Not used by any view
-    yet: today's chat has no regenerate. Tureen's tools are those `tool_names` names, else the first turn's."""
+    them) again: it repeats the prompt and its attachments and replaces their messages (a chat's Run Again).
+    Tureen's tools are those `tool_names` names, else the first turn's."""
     prompt, attachments, _uids = turn_of(turns[0])
     return edit_params(settings, turns, prompt, attachments, context_id, tool_names)
 
 
 def edit_params(settings, turns, prompt, attachments, context_id, tool_names=None):
-    """A new run asking `prompt` with `attachments` in place of the first of `turns` and all after it. Not used by
-    any view yet: today's chat has no edit. Tureen's tools switched on are those `tool_names` names, else those the
-    first of `turns` had."""
+    """A new run asking `prompt` with `attachments` in place of the first of `turns` and all after it (a chat's
+    Edit). Tureen's tools switched on are those `tool_names` names, else those the first of `turns` had."""
     supersedes = [uid for tree in turns for uid in turn_of(tree)[2]]
     if tool_names is None:
         tool_names = tool_names_of(turns[0]['fields'].get('request') or {})
     return send_params(settings, prompt, attachments, context_id, supersedes=supersedes, tool_names=tool_names)
+
+
+def whole_tail(named, turns):
+    """Whether the message ids a request names in `supersedes` (`named`) replace a whole tail of a session's current
+    turns: `turns` as `RunStore.current_turns` gives them, (a run's id, the ids of its current messages) in order.
+    An id that names no current message (another session's, one unknown, one replaced already) is left out, as the
+    store skips it; what is left must be every current message of the runs from the first it touches to the last,
+    or nothing."""
+    named = set(named)
+    tail = set()
+    found = False
+    for _run_id, uids in turns:
+        found = found or bool(uids & named)
+        if found:
+            tail |= uids
+    held = set().union(*(uids for _run_id, uids in turns)) & named
+    return held == tail
 
 
 def tool_names_in(trees):
@@ -1274,6 +1290,14 @@ class ChatKind(RunKind):
 
     def check(self, record):
         self.check_record(record)
+
+    def check_replaced(self, record, turns):
+        """A chat replaces a turn with every turn after it, as Run Again, Edit and quick ask's Retry send it
+        (`whole_tail`): what names any other part of the session's current turns is refused, and nothing stored."""
+        if not whole_tail(rec.supersedes(record), turns):
+            raise rec.InvalidRequest(_('A turn can be replaced only together with every turn after it: this request '
+                                       'names messages that are not all those of the chat’s turns from one turn to '
+                                       'the last.'), ('metadata', rec.EXT, 'supersedes'))
 
     def refuse(self, record, settings):
         # A schema the reply is to fit is checked as a schema before any host is asked, as the window checks it

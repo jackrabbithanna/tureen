@@ -11424,3 +11424,37 @@ msgstr "早期版本"
 #, python-brace-format
 msgid "Asked at {0}"
 msgstr "提问于 {0}"
+
+#: src/chat_run.py
+msgid "A turn can be replaced only together with every turn after it: this request names messages that are not all those of the chat’s turns from one turn to the last."
+msgstr "回合只能与其后的每个回合一起被替换：此请求指定的消息并非聊天从某一回合到最后一个回合的全部消息。"
+
+#: src/widgets/chat_view.py
+msgid "Edit"
+msgstr "编辑"
+
+#: src/widgets/chat_view.py
+msgid "Editing a message. Send replaces its turn and every turn after it."
+msgstr "正在编辑一条消息。发送会替换它所在的回合及其后的每个回合。"
+
+#: src/widgets/chat_view.py
+msgid "Replace Turns?"
+msgstr "替换回合？"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgid_plural "This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgstr[0] "这将替换 {0} 个回合：此回合及其后的每个回合。被替换的回合仍可作为早期版本阅读。"
+
+#: src/widgets/chat_view.py
+msgid "The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. Cancel returns to the draft."
+msgstr "正在编辑的消息已不再是聊天的当前回合之一，因此无法发送此编辑。“取消”会回到草稿。"
+
+#: src/widgets/chat_view.py
+msgid "This turn has images: select a vision model to run it again."
+msgstr "此回合包含图片：请选择视觉模型以再次运行。"
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Press Run Again once more."
+msgstr "未收到。请再按一次“再次运行”。"

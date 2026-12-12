@@ -5,13 +5,15 @@ Needs a display."""
 from gettext import gettext as _
 import base64
 import copy
+import dataclasses
 import json
+import os
 import sqlite3
 import tempfile
 import threading
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 
 from gi.repository import Gdk, GLib, Gtk
 
@@ -37,6 +39,7 @@ from test_ui import pump_until
 import store_reads
 import window_modes
 from src.engine.feed import LOST
+from src.engine.connection import ConnectionClosed
 from test_timeline import Log, shown
 from tool_kit import KitTool, Roled, kit_tools
 from src.tools import NETWORK, Risk
@@ -3475,6 +3478,685 @@ class ToolCardTests(window_modes.NoDatabase, ToolCase):
         self.click(tab.chat_input.send_button)
         self.settled(tab)
         self.assertEqual(self.stored(tab.session_id)[-1]['fields']['request']['toolNames'], ['kit_read'])
+
+
+def replaces(count):
+    """The question asked before `count` turns are replaced, in the chat's words."""
+    return (f'This replaces {count} turns: this one and every turn after it. The turns replaced can still be read as '
+            'earlier versions.')
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class ReplaceTurnTests(ToolCase):
+    """Run Again and Edit in a chat (WP-226), each pressed on screen, mapped and sensitive: either replaces its turn
+    and every turn after it, asked first on any turn but the last, and WP-225's line counts what it replaced."""
+
+    def turns(self, tab, *prompts):
+        """Send each of `prompts` in turn, each answered "Answer to <prompt>"."""
+        for prompt in prompts:
+            self.chat.side_effect = answer(f'Answer to {prompt}')
+            self.send(tab, prompt)
+            self.settled(tab)
+            self.reply(tab, f'Answer to {prompt}')
+
+    def row(self, tab, kind, index):
+        """The widget of the `index`th row of `kind` shown, scrolled into view as the person would."""
+        row_id = self.shown(tab, kind)[index]
+        tab.timeline.show_row(row_id)
+        pump_until(lambda: tab.timeline.row_widget(row_id) is not None
+                   and tab.timeline.row_widget(row_id).get_mapped(), timeout=WAIT)
+        return tab.timeline.row_widget(row_id)
+
+    def run_again(self, tab, index):
+        return self.row(tab, tl.ASSISTANT, index).bubble.run_again_button
+
+    def edit(self, tab, index):
+        return self.row(tab, tl.USER, index).edit_button
+
+    def buttons(self, tab):
+        """Every Run Again and Edit of the rows shown that are bound now."""
+        users = [tab.timeline.row_widget(row_id) for row_id in self.shown(tab, tl.USER)]
+        replies = [tab.timeline.row_widget(row_id) for row_id in self.shown(tab, tl.ASSISTANT)]
+        return ([row.edit_button for row in users if row is not None]
+                + [row.bubble.run_again_button for row in replies if row is not None and row.bubble is not None])
+
+    def offered(self, tab, sensitive):
+        """Every Run Again and Edit of the rows bound is shown, and each may be pressed (`sensitive`) or none may:
+        read again at each turn of the loop, as the rows' widgets are bound. (Whether one is on screen depends on
+        the window's size and where the view is scrolled; each pressed is found mapped by `click`.)"""
+        def met():
+            buttons = self.buttons(tab)
+            return bool(buttons) and all(button.get_visible() and button.get_sensitive() == sensitive
+                                         for button in buttons)
+        pump_until(met, timeout=WAIT)
+
+    def question(self, tab):
+        pump_until(lambda: tab.replace_question is not None and tab.replace_question.get_mapped(), timeout=WAIT)
+        return tab.replace_question
+
+    def respond(self, tab, dialog, label):
+        """Press the question's response `label`, as the person does."""
+        pump_until(lambda: any(button.get_label() == label and button.get_mapped()
+                               for button in find(dialog, Gtk.Button)), timeout=WAIT)
+        self.click(next(button for button in find(dialog, Gtk.Button) if button.get_label() == label))
+        pump_until(lambda: tab.replace_question is None and not dialog.get_mapped(), timeout=WAIT)
+
+    def standing(self, tab):
+        """What the tab draws: the questions shown and the replies' texts; None until each row is drawn."""
+        users = [tab.timeline.row_widget(row_id) for row_id in self.shown(tab, tl.USER)]
+        replies = [tab.timeline.row_widget(row_id) for row_id in self.shown(tab, tl.ASSISTANT)]
+        if None in users + replies:
+            return None
+        return [row.label.get_text() for row in users], [row.bubble.full_text for row in replies]
+
+    def stands(self, tab, users, replies):
+        pump_until(lambda: tab.timeline.complete and self.standing(tab) == (users, replies), timeout=WAIT)
+
+    def line(self, tab, words, kind=tl.ASSISTANT):
+        """The line under the last row of `kind` shown (a reply; a question, where its turn has none) says `words`:
+        the row's widget read again at each turn of the loop, as rows are bound."""
+        def said():
+            rows = self.shown(tab, kind)
+            widget = tab.timeline.row_widget(rows[-1]) if rows else None
+            button = getattr(widget, 'earlier_button', None)
+            return button is not None and button.get_visible() and button.get_label() == words
+        pump_until(said, timeout=WAIT)
+        return tab.timeline.row_widget(self.shown(tab, kind)[-1]).earlier_button
+
+    def stub(self, tab):
+        """The last turn's ending, drawn as a reply that ended before it said anything, with its Run Again: the
+        row's widget, scrolled into view."""
+        pump_until(lambda: bool(self.shown(tab, tl.ENDING)), timeout=WAIT)
+        row = self.row(tab, tl.ENDING, -1)
+        pump_until(lambda: row.bubble is not None and row.bubble.run_again_button.get_visible(), timeout=WAIT)
+        return row
+
+    def stopped_in_search(self, tab, press):
+        """`press()` sends a turn whose sources are searched; Stop is pressed during the search."""
+        entered, searching = self.blocked_search()
+        with searching:
+            press()
+            self.assertTrue(entered.wait(WAIT))
+            pump_until(lambda: tab._searching, timeout=WAIT)
+            self.click(tab.chat_input.send_button)  # Stop, before the host is asked
+            self.settled(tab)
+
+    def elsewhere(self, session, tree, prompt, side_effect, replace=True, knowledge=False):
+        """A turn of the session sent to the engine as another client would, with the settings `tree`'s turn was
+        asked with, in its place (`replace`) or after the last; its sources searched (`knowledge`): its task."""
+        settings = chat_run.settings_from_record(tree['fields']['request'])
+        if knowledge:
+            settings = dataclasses.replace(settings, view=dataclasses.replace(settings.view,
+                                                                              knowledge=copy.deepcopy(KNOWLEDGE)))
+        self.chat.side_effect = side_effect
+        return self.runtime.engine.send(chat_run.send_params(
+            settings, prompt, (), session, supersedes=chat_run.turn_of(tree)[2] if replace else None))
+
+    def held(self, tab, text, images):
+        """The draft the composer holds is saved: `text` and `images`. Its saved form."""
+        tab.draft.changed()
+        tab.draft.flush()
+        pump_until(lambda: store_reads.settled(self.storage)
+                   and (store_reads.get_draft(self.storage, tab.session_id) or {}).get('text') == text, timeout=WAIT)
+        saved = store_reads.get_draft(self.storage, tab.session_id)
+        self.assertEqual(saved['images'], images)
+        return saved
+
+    def saved(self, session):
+        pump_until(lambda: store_reads.settled(self.storage), timeout=WAIT)
+        found = store_reads.get_draft(self.storage, session)
+        return {key: found[key] for key in ('text', 'images', 'settings')}
+
+    def test_run_again_on_the_last_reply_asks_its_question_again_and_one_turn_stands(self):
+        window, tab = self.window()
+        self.turns(tab, 'First', 'Second')
+        session = tab.session_id
+        self.type(tab, 'Unsent words')
+        tab.chat_input.restore_images([OTHER])
+        second = self.stored(session)[1]
+        asked = self.chat.call_count
+        self.chat.side_effect = answer('Second again')
+        button = self.run_again(tab, 1)
+        self.assertEqual(button.get_tooltip_text(), _('Run Again'))
+        self.click(button)
+        self.assertIsNone(tab.replace_question)  # the last turn: nothing is asked
+        self.settled(tab)
+        self.stands(tab, ['First', 'Second'], ['Answer to First', 'Second again'])
+        self.line(tab, '1 earlier version')
+        self.assertEqual(self.chat.call_count, asked + 1)
+        self.assertEqual([(m['role'], m['content']) for m in self.given()],
+                         [('user', 'First'), ('assistant', 'Answer to First'), ('user', 'Second')])
+        runs = self.stored(session)
+        self.assertEqual(len(runs), 3)
+        self.assertEqual(rec.supersedes(runs[2]['fields']['request']), chat_run.turn_of(second)[2])
+        # The composer as it was: Run Again sends nothing of it.
+        self.assertEqual((tab.chat_input.entry.read_draft(), tab.chat_input.get_images()), ('Unsent words', [OTHER]))
+        self.offered(tab, True)
+
+    def test_run_again_on_an_earlier_reply_asks_first_and_replaces_it_and_every_turn_after_it(self):
+        window, tab = self.window()
+        self.turns(tab, 'First', 'Second', 'Third')
+        session = tab.session_id
+        asked, runs = self.chat.call_count, len(self.stored(session))
+        self.click(self.run_again(tab, 0))
+        dialog = self.question(tab)
+        self.assertEqual((dialog.get_heading(), dialog.get_body()), (_('Replace Turns?'), replaces(3)))
+        self.assertEqual(dialog.get_default_response(), 'cancel')
+        self.assertEqual(dialog.get_close_response(), 'cancel')
+        self.offered(tab, False)  # nothing else is pressed while it asks
+        self.respond(tab, dialog, _('Cancel'))
+        self.settled(tab)
+        self.assertEqual((self.chat.call_count, len(self.stored(session))), (asked, runs))
+        self.stands(tab, ['First', 'Second', 'Third'], ['Answer to First', 'Answer to Second', 'Answer to Third'])
+        self.offered(tab, True)
+        self.chat.side_effect = answer('First again')
+        self.click(self.run_again(tab, 0))
+        self.respond(tab, self.question(tab), _('Run Again'))
+        self.settled(tab)
+        self.stands(tab, ['First'], ['First again'])
+        self.line(tab, '3 earlier versions')
+        self.assertEqual(self.chat.call_count, asked + 1)
+        self.assertEqual(self.given(), [{'role': 'user', 'content': 'First'}])
+
+    def test_edit_fills_the_composer_and_send_replaces_its_turn_and_those_after_and_the_draft_comes_back(self):
+        window, tab = self.window()
+        self.turns(tab, 'First')
+        tab.chat_input.restore_images([GIF])
+        self.turns(tab, 'Second', 'Third', 'Fourth')
+        session = tab.session_id
+        self.type(tab, 'My draft')
+        tab.chat_input.restore_images([OTHER])
+        saved = self.held(tab, 'My draft', [OTHER])
+        edit = self.edit(tab, 1)
+        self.assertEqual(edit.get_tooltip_text(), _('Edit'))
+        self.click(edit)
+        # The message and its attachment in the composer, which says it is editing.
+        self.given_back(tab, 'Second', [GIF])
+        pump_until(lambda: tab.editing_bar.get_mapped() and tab.cancel_edit_button.get_sensitive(), timeout=WAIT)
+        self.assertEqual(tab.editing_label.get_text(),
+                         _('Editing a message. Send replaces its turn and every turn after it.'))
+        self.assertFalse(tab.discard_button.get_sensitive())
+        self.offered(tab, False)  # one edit at a time, and no Run Again meanwhile
+        # What is typed into the edit is never the draft.
+        self.type(tab, 'Second, edited')
+        tab.draft.flush()
+        self.assertEqual(self.saved(session), {key: saved[key] for key in ('text', 'images', 'settings')})
+        asked = self.chat.call_count
+        self.chat.side_effect = answer('Edited answer')
+        self.click(tab.chat_input.send_button)
+        dialog = self.question(tab)
+        self.assertEqual(dialog.get_body(), replaces(3))
+        self.respond(tab, dialog, _('Send Message'))  # it sends: the composer's own button's word
+        self.settled(tab)
+        self.stands(tab, ['First', 'Second, edited'], ['Answer to First', 'Edited answer'])
+        self.line(tab, '3 earlier versions')
+        self.assertEqual(self.chat.call_count, asked + 1)
+        self.assertEqual(self.given(), [{'role': 'user', 'content': 'First'},
+                                        {'role': 'assistant', 'content': 'Answer to First'},
+                                        {'role': 'user', 'content': 'Second, edited', 'images': [GIF]}])
+        # The draft held aside is back in the composer, as it is saved.
+        self.given_back(tab, 'My draft', [OTHER])
+        self.assertFalse(tab.editing_bar.get_visible())
+        self.assertEqual(self.saved(session)['text'], 'My draft')
+        self.offered(tab, True)
+        # Closed and opened again: the same turns, the same line, the same draft.
+        self.close_tab(tab)
+        again = self.reopen(window, session)
+        self.settled(again)
+        self.stands(again, ['First', 'Second, edited'], ['Answer to First', 'Edited answer'])
+        self.line(again, '3 earlier versions')
+        self.given_back(again, 'My draft', [OTHER])
+
+    def test_edit_cancelled_leaves_the_composer_and_the_draft_as_they_were_and_a_close_keeps_the_draft(self):
+        window, tab = self.window()
+        self.turns(tab, 'First', 'Second')
+        session = tab.session_id
+        self.type(tab, 'Kept words')
+        tab.chat_input.restore_images([OTHER])
+        saved = self.held(tab, 'Kept words', [OTHER])
+        before = {key: saved[key] for key in ('text', 'images', 'settings')}
+        asked, runs = self.chat.call_count, len(self.stored(session))
+        self.click(self.edit(tab, 0))
+        self.given_back(tab, 'First', [])
+        self.type(tab, 'First, changed')
+        self.click(tab.cancel_edit_button)
+        self.given_back(tab, 'Kept words', [OTHER])
+        self.assertFalse(tab.editing_bar.get_visible())
+        tab.draft.flush()
+        self.assertEqual(self.saved(session), before)
+        self.assertEqual((self.chat.call_count, len(self.stored(session))), (asked, runs))
+        self.offered(tab, True)
+        # Closed while editing: the draft saved is the one held aside, not the edit.
+        self.click(self.edit(tab, 1))
+        self.given_back(tab, 'Second', [])
+        self.type(tab, 'Second, changed')
+        self.close_tab(tab)
+        self.assertEqual(self.saved(session), before)
+        again = self.reopen(window, session)
+        self.given_back(again, 'Kept words', [OTHER])
+        self.assertIsNone(again._edit)
+        self.assertEqual((self.chat.call_count, len(self.stored(session))), (asked, runs))
+
+    def test_neither_may_be_pressed_while_a_run_works_or_waits(self):
+        window, tab = self.window()
+        self.turns(tab, 'First')
+        self.offered(tab, True)
+        entered = threading.Event()
+        self.chat.side_effect = stalled(entered, 'Half')
+        self.send(tab, 'Working')
+        self.assertTrue(entered.wait(WAIT))
+        pump_until(lambda: tab.state == rd.WORKING, timeout=WAIT)
+        self.offered(tab, False)
+        first = self.stored(tab.session_id)[0]['fields']['taskId']
+        asked = self.chat.call_count
+        tab.run_again(first)  # as a press would, were it pressable: refused, as a send is
+        tab.edit_message(first)
+        self.assertIsNone(tab._edit)
+        self.click(tab.chat_input.send_button)  # Stop
+        self.settled(tab)
+        self.assertEqual(self.chat.call_count, asked)
+        self.offered(tab, True)
+        # Waiting for an approval: neither, until it is answered.
+        self.turn(tab, 'Fetch it', calls(fetch()), answer('Fetched.'))
+        self.waiting(tab)
+        self.offered(tab, False)
+        self.click(self.button(self.card(tab, 'kit_network'), _('No')))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.offered(tab, True)
+
+    def recorder(self, *replies):
+        """A host that answers with `replies` in turn (`script`), and what it was sent each time: the messages and
+        the tools, as JSON."""
+        seen = []
+        host = script(*replies)
+
+        def chat(**kwargs):
+            seen.append(json.loads(json.dumps({'messages': kwargs.get('messages'), 'tools': kwargs.get('tools')})))
+            return host(**kwargs)
+        return seen, chat
+
+    def test_run_again_of_a_turn_with_an_image_and_a_tool_gives_the_host_what_a_new_chat_would(self):
+        window, tab = self.window()
+        self.turns(tab, 'Hello')
+        tab.chat_input.restore_images([GIF])
+        self.switch(tab, 'kit_read')
+        _first, self.chat.side_effect = self.recorder(calls(look()), answer('Seen.'))
+        self.send(tab, 'Look')
+        self.settled(tab)
+        self.reply(tab, 'Seen.')
+        # The composer's tools changed since: Run Again offers the turn's own, with its image.
+        tab.options_panel._tool_switches['kit_read'].set_active(False)
+        again, self.chat.side_effect = self.recorder(calls(look()), answer('Seen again.'))
+        self.click(self.run_again(tab, -1))
+        self.settled(tab)
+        self.stands(tab, ['Hello', 'Look'], ['Answer to Hello', 'Seen again.'])
+        self.line(tab, '1 earlier version')
+        self.assertEqual(len(again), 2)  # asked, then asked again with its call's result
+        self.assertEqual(again[0]['messages'][-1], {'role': 'user', 'content': 'Look', 'images': [GIF]})
+        self.assertEqual([tool['function']['name'] for tool in again[0]['tools']], ['kit_read'])
+        # A new chat with the same turns, the tool switched on: given the same, and nothing of the turn replaced.
+        other = window.new_chat_tab()
+        self.tabs.append(other)
+        test_ui.wait_for_model(other)
+        self.turns(other, 'Hello')
+        other.chat_input.restore_images([GIF])
+        self.switch(other, 'kit_read')
+        fresh, self.chat.side_effect = self.recorder(calls(look()), answer('Seen again.'))
+        self.send(other, 'Look')
+        self.settled(other)
+        self.reply(other, 'Seen again.')
+        self.assertEqual(again, fresh)
+        self.assertEqual(sum(message['content'] == 'Look' for message in again[1]['messages']), 1)
+        self.assertNotIn('Seen.', json.dumps(again))
+
+    # A turn that replaced others and ended before its host was asked, and what else may stand in the way.
+
+    def untouched(self, tab, session, text, images):
+        """The composer and the saved draft as they were: nothing given back to either."""
+        self.given_back(tab, text, images)
+        saved = self.saved(session)
+        self.assertEqual((saved['text'], saved['images']), (text, images))
+        self.assertIsNone(saved['settings'].get('given_back'))
+        self.assertIsNone(tab._given_back)
+
+    def test_a_run_again_ended_before_its_host_was_asked_stands_with_its_line_and_nothing_is_given_back(self):
+        window, tab = self.window()
+        self.turns(tab, 'First', 'Second', 'Third', 'Fourth')
+        session = tab.session_id
+        self.type(tab, 'My draft')
+        self.held(tab, 'My draft', [])
+        asked = self.chat.call_count
+        self.knowledge(tab)  # the composer's sources, which the turn asked again searches
+
+        def press():
+            self.click(self.run_again(tab, 1))
+            self.respond(tab, self.question(tab), _('Run Again'))
+        self.stopped_in_search(tab, press)
+        self.assertEqual(self.chat.call_count, asked)
+        # Drawn: its question, how it ended, the line under its question, and Run Again and Edit on it.
+        self.stands(tab, ['First', 'Second'], ['Answer to First'])
+        self.assertIn(_('Stopped'), texts(self.stub(tab).bubble))
+        self.line(tab, '3 earlier versions', tl.USER)
+        line = self.row(tab, tl.USER, -1).earlier_button
+        pump_until(line.get_mapped, timeout=WAIT)
+        self.offered(tab, True)
+        self.untouched(tab, session, 'My draft', [])
+        self.click(line)
+        pump_until(lambda: tab.earlier_dialog is not None and tab.earlier_dialog.dialog.get_mapped(), timeout=WAIT)
+        self.assertEqual(len(tab.earlier_dialog.versions), 3)
+        self.click(tab.earlier_dialog.close_button)
+        pump_until(lambda: tab.earlier_dialog is None, timeout=WAIT)
+        # Opened again: the same, and still nothing given back.
+        self.close_tab(tab)
+        again = self.reopen(window, session)
+        pump_until(lambda: again._draft_read, timeout=WAIT)
+        self.settled(again)
+        self.stands(again, ['First', 'Second'], ['Answer to First'])
+        self.line(again, '3 earlier versions', tl.USER)
+        self.untouched(again, session, 'My draft', [])
+        # Run Again on it asks it, in its place: the line counts it too.
+        again.knowledge_control.load({})
+        self.chat.side_effect = answer('Second again')
+        self.click(self.stub(again).bubble.run_again_button)
+        self.assertIsNone(again.replace_question)  # the last turn
+        self.settled(again)
+        self.stands(again, ['First', 'Second'], ['Answer to First', 'Second again'])
+        self.line(again, '4 earlier versions')
+        self.assertEqual(self.chat.call_count, asked + 1)
+        self.untouched(again, session, 'My draft', [])
+
+    def test_an_edit_ended_before_its_host_was_asked_stands_with_its_text_and_the_draft_comes_back(self):
+        window, tab = self.window()
+        self.turns(tab, 'First', 'Second', 'Third', 'Fourth')
+        session = tab.session_id
+        self.type(tab, 'My draft')
+        tab.chat_input.restore_images([OTHER])
+        self.held(tab, 'My draft', [OTHER])
+        self.click(self.edit(tab, 1))
+        self.given_back(tab, 'Second', [])
+        self.type(tab, 'Second, edited')
+        self.knowledge(tab)
+
+        def press():
+            self.click(tab.chat_input.send_button)
+            self.respond(tab, self.question(tab), _('Send Message'))
+        self.stopped_in_search(tab, press)
+        self.stands(tab, ['First', 'Second, edited'], ['Answer to First'])
+        self.stub(tab)
+        self.line(tab, '3 earlier versions', tl.USER)
+        # The edit was taken: the draft held aside is back, and nothing more.
+        self.assertIsNone(tab._edit)
+        self.untouched(tab, session, 'My draft', [OTHER])
+        # Its Edit fetches the edited text; Cancel, the draft again.
+        self.click(self.edit(tab, -1))
+        self.given_back(tab, 'Second, edited', [])
+        self.click(tab.cancel_edit_button)
+        self.given_back(tab, 'My draft', [OTHER])
+        self.close_tab(tab)
+        again = self.reopen(window, session)
+        pump_until(lambda: again._draft_read, timeout=WAIT)
+        self.settled(again)
+        self.stands(again, ['First', 'Second, edited'], ['Answer to First'])
+        self.line(again, '3 earlier versions', tl.USER)
+        self.untouched(again, session, 'My draft', [OTHER])
+
+    def test_a_run_again_or_an_edit_the_engine_refuses_replaces_nothing_and_says_why(self):
+        window, tab = self.window()
+        self.turns(tab, 'First', 'Second')
+        session = tab.session_id
+        self.type(tab, 'My draft')
+        self.held(tab, 'My draft', [])
+        asked = self.chat.call_count
+        with patch.object(chat_run.ChatKind, 'refuse', return_value='Not this.'):
+            self.click(self.run_again(tab, 1))
+            pump_until(lambda: tab.sending is None and tab.notice.get_text() == 'Not this.', timeout=WAIT)
+            self.settled(tab)
+            self.assertEqual(self.task(tab)['status']['state'], rec.REJECTED)
+            self.assertEqual(tab.timeline.session.replaced(), {})
+            self.stands(tab, ['First', 'Second'], ['Answer to First', 'Answer to Second'])
+            self.offered(tab, True)
+            self.untouched(tab, session, 'My draft', [])
+            # An edit refused stays in the composer, to be changed or cancelled.
+            self.click(self.edit(tab, 1))
+            self.given_back(tab, 'Second', [])
+            self.type(tab, 'Second, edited')
+            tab.error = ''
+            self.click(tab.chat_input.send_button)
+            pump_until(lambda: tab.sending is None and tab.notice.get_text() == 'Not this.', timeout=WAIT)
+            self.settled(tab)
+        self.assertIsNotNone(tab._edit)
+        self.assertEqual(tab.chat_input.entry.read_draft(), 'Second, edited')
+        self.assertEqual(tab.timeline.session.replaced(), {})
+        self.stands(tab, ['First', 'Second'], ['Answer to First', 'Answer to Second'])
+        self.assertEqual(self.saved(session)['text'], 'My draft')
+        self.click(tab.cancel_edit_button)
+        self.given_back(tab, 'My draft', [])
+        self.assertEqual(self.chat.call_count, asked)
+
+    def test_neither_may_be_pressed_while_an_image_is_read_into_the_composer(self):
+        window, tab = self.window()
+        self.turns(tab, 'First')
+        self.offered(tab, True)
+        # An image whose file is read only once it is written: a pipe, written whatever the test finds, so that
+        # the worker reading it is never left waiting.
+        path = os.path.join(self.temp.name, 'image-pipe')
+        os.mkfifo(path)
+        written = []
+
+        def write(data):
+            if written:
+                return
+            written.append(True)
+            deadline = time.monotonic() + WAIT
+            while True:
+                try:
+                    fd = os.open(path, os.O_WRONLY | os.O_NONBLOCK)  # once the reader has it open
+                    break
+                except OSError:
+                    if time.monotonic() > deadline:
+                        return
+                    self.pump(0.05)
+            with os.fdopen(fd, 'wb') as pipe:
+                pipe.write(data)
+        self.addCleanup(write, b'')
+        tab.chat_input.import_images([path])
+        self.assertTrue(tab.chat_input.pending_imports)
+        self.offered(tab, False)
+        write(base64.b64decode(GIF))
+        pump_until(lambda: not tab.chat_input.pending_imports, timeout=WAIT)
+        self.assertEqual(tab.chat_input.get_images(), [GIF])
+        self.offered(tab, True)
+
+    def test_edit_puts_its_text_in_at_once_and_a_read_that_fails_for_the_connection_ends_it(self):
+        window, tab = self.window()
+        self.turns(tab, 'First')
+        tab.chat_input.restore_images([GIF])
+        self.turns(tab, 'Second')
+        self.type(tab, 'My draft')
+        self.held(tab, 'My draft', [])
+        self.click(self.edit(tab, 1))
+        # At the press: the message's text, before its attachment is read; what is typed then is kept.
+        self.assertEqual(tab.chat_input.entry.read_draft(), 'Second')
+        self.assertFalse(tab._edit.ready)
+        self.type(tab, 'Typed at once')
+        pump_until(lambda: tab._edit is not None and tab._edit.ready, timeout=WAIT)
+        self.given_back(tab, 'Typed at once', [GIF])
+        self.click(tab.cancel_edit_button)
+        self.given_back(tab, 'My draft', [])
+        # Its attachment not read for want of the connection: the edit ends, the draft back, and why is said.
+        with patch.object(chat_view, 'read_image', side_effect=ConnectionClosed('The daemon went.')):
+            self.click(self.edit(tab, 1))
+            pump_until(lambda: tab._edit is None and tab.notice.get_text() == 'The daemon went.', timeout=WAIT)
+        self.given_back(tab, 'My draft', [])
+        self.offered(tab, True)
+
+    def test_an_edit_of_a_turn_replaced_meanwhile_is_not_sent_and_stays_in_the_composer(self):
+        window, tab = self.window()
+        self.turns(tab, 'First', 'Second')
+        session = tab.session_id
+        self.type(tab, 'My draft')
+        self.held(tab, 'My draft', [])
+        self.click(self.edit(tab, 1))
+        self.given_back(tab, 'Second', [])
+        self.type(tab, 'Second, edited')
+        # Another client replaces the turn edited; the tab follows the run, as it would one it was told of.
+        task = self.elsewhere(session, self.stored(session)[1], 'Second elsewhere', answer('From elsewhere'))
+        tab.timeline.follow(task['id'])
+        self.settled(tab)
+        self.stands(tab, ['First', 'Second elsewhere'], ['Answer to First', 'From elsewhere'])
+        runs, asked = len(self.stored(session)), self.chat.call_count
+        self.click(tab.chat_input.send_button)
+        pump_until(lambda: tab.notice.get_text() == _(
+            'The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. '
+            'Cancel returns to the draft.'), timeout=WAIT)
+        self.assertIsNone(tab.replace_question)
+        self.settled(tab)
+        self.assertEqual((len(self.stored(session)), self.chat.call_count), (runs, asked))
+        self.assertIsNotNone(tab._edit)
+        self.assertEqual(tab.chat_input.entry.read_draft(), 'Second, edited')
+        self.click(tab.cancel_edit_button)
+        self.given_back(tab, 'My draft', [])
+
+    def test_a_run_again_whose_answer_was_lost_and_not_received_says_to_press_it_again(self):
+        window, tab = self.window()
+        self.turns(tab, 'First')
+        self.type(tab, 'My draft')
+        with patch.object(self.runtime.engine, 'send', side_effect=ConnectionClosed('The daemon went.')):
+            self.click(self.run_again(tab, 0))
+            pump_until(lambda: tab.notice.get_text() == _('It was not received. Press Run Again once more.'),
+                       timeout=WAIT)
+        self.assertEqual(tab.chat_input.entry.read_draft(), 'My draft')
+        self.offered(tab, True)
+
+    def test_a_lost_connection_turns_both_off_until_the_tab_rejoins(self):
+        window, tab = self.window()
+        self.turns(tab, 'First')
+        self.offered(tab, True)
+        with patch.object(type(self.runtime.engine), 'stopped', new_callable=PropertyMock, return_value=True), \
+                patch.object(window.link, '_attach'):
+            window.link._lost('lost')  # as the client says of a socket gone; attaching again is held
+            self.offered(tab, False)
+        window.link.lost = None
+        tab.rejoin()  # attached again
+        self.offered(tab, True)
+
+    def test_discard_draft_from_the_sidebar_during_an_edit_empties_the_draft_held_aside(self):
+        window, tab = self.window()
+        self.turns(tab, 'First')
+        session = tab.session_id
+        self.type(tab, 'My draft')
+        tab.chat_input.restore_images([OTHER])
+        self.held(tab, 'My draft', [OTHER])
+        self.click(self.edit(tab, 0))
+        self.given_back(tab, 'First', [])
+        window.discard_draft(tab.draft.id)
+
+        def gone():
+            pump_until(lambda: store_reads.settled(self.storage) and not self.storage.pending_callbacks, timeout=WAIT)
+            found = store_reads.get_draft(self.storage, session) or {}
+            self.assertEqual((found.get('text', ''), found.get('images', [])), ('', []))
+        gone()
+        # The edit stays; a save after it, and Cancel, bring nothing back.
+        self.assertIsNotNone(tab._edit)
+        self.assertEqual(tab.chat_input.entry.read_draft(), 'First')
+        tab.draft.changed()
+        tab.draft.flush()
+        gone()
+        self.click(tab.cancel_edit_button)
+        self.given_back(tab, '', [])
+        tab.draft.flush()
+        gone()
+
+    def test_a_turn_given_back_during_an_edit_goes_into_the_draft_held_aside(self):
+        window, tab = self.window()
+        self.turns(tab, 'First')
+        session = tab.session_id
+        self.type(tab, 'My draft')
+        self.held(tab, 'My draft', [])
+        self.click(self.edit(tab, 0))
+        self.given_back(tab, 'First', [])
+        self.type(tab, 'First, edited')
+        # A turn of the session from elsewhere, followed here, stopped while its sources are searched: its host
+        # never asked, it comes back to the draft.
+        entered, searching = self.blocked_search()
+        with searching:
+            task = self.elsewhere(session, self.stored(session)[0], 'Elsewhere', answer(), replace=False,
+                                  knowledge=True)
+            tab.timeline.follow(task['id'])
+            self.assertTrue(entered.wait(WAIT))
+            pump_until(lambda: task['id'] in tab._live, timeout=WAIT)
+            self.runtime.engine.cancel_task({'id': task['id']})
+            self.settled(tab)
+        pump_until(lambda: tab._given_back == task['id'], timeout=WAIT)
+        self.assertEqual(tab.chat_input.entry.read_draft(), 'First, edited')  # the edit as it was
+        self.assertEqual(self.saved(session)['text'], 'Elsewhere\n\nMy draft')
+        self.click(tab.cancel_edit_button)
+        self.given_back(tab, 'Elsewhere\n\nMy draft', [])
+
+    def test_run_again_searches_with_the_turns_own_query_not_one_typed_for_the_draft(self):
+        window, tab = self.window()
+        self.knowledge(tab)
+        queries = []
+
+        def retrieve(options, query, cancel):
+            queries.append(query)
+            return copy.deepcopy(FOUND)
+        with patch.object(self.context.knowledge, 'retrieve', side_effect=retrieve), \
+                patch.object(self.context.knowledge, 'hit_images', return_value=[]):
+            self.turns(tab, 'Weather today?')
+            tab.knowledge_control.query.set_text('Typed for the draft')
+            self.chat.side_effect = answer('Again')
+            self.click(self.run_again(tab, 0))
+            self.settled(tab)
+            self.reply(tab, 'Again')
+        self.assertEqual(queries, ['Weather today?', 'Weather today?'])
+        self.assertNotIn('query', self.stored(tab.session_id)[-1]['fields']['request']['knowledge'])
+        self.assertEqual(tab.knowledge_control.query.get_text(), 'Typed for the draft')
+
+    def test_run_again_of_a_turn_with_images_and_a_model_without_vision_says_the_turn_has_them(self):
+        window, tab = self.window()
+        self.turns(tab, 'First')
+        tab.chat_input.restore_images([GIF])
+        self.turns(tab, 'Look')
+        runs = len(self.stored(tab.session_id))
+        tab.chat_input.set_model_details({'capabilities': ['completion', 'tools']})
+        try:
+            self.click(self.run_again(tab, -1))
+            pump_until(lambda: tab.notice.get_text() ==
+                       _('This turn has images: select a vision model to run it again.'), timeout=WAIT)
+        finally:
+            tab.chat_input.set_model_details({'capabilities': ['completion', 'thinking', 'tools', 'vision']})
+        self.settled(tab)
+        self.assertEqual(len(self.stored(tab.session_id)), runs)
+
+    def test_neither_is_offered_outside_a_chat_s_own_timeline(self):
+        window, tab = self.window()
+        self.turns(tab, 'First')
+        self.chat.side_effect = answer('Again')
+        self.click(self.run_again(tab, 0))
+        self.settled(tab)
+        # The dialog of earlier versions: its replies' bubbles have no Run Again.
+        self.click(self.line(tab, '1 earlier version'))
+        pump_until(lambda: tab.earlier_dialog is not None and tab.earlier_dialog.dialog.get_mapped(), timeout=WAIT)
+        bubbles = find(tab.earlier_dialog.dialog.get_child(), AiBubble)
+        self.assertTrue(bubbles)
+        self.assertFalse(any(bubble.run_again_button.get_visible() for bubble in bubbles))
+        self.click(tab.earlier_dialog.close_button)
+        # A tab of single responses: neither, on its question or its reply.
+        self.stack.enter_context(provider_patch('generate', side_effect=lambda **kwargs: iter([
+            {'response': 'Re: ' + kwargs['prompt'], 'thinking': '', 'done': False},
+            {'response': '', 'done': True, 'done_reason': 'stop', 'eval_count': 1}])))
+        single = window.new_tab()
+        self.tabs.append(single)
+        test_ui.wait_for_model(single)
+        self.send(single, 'Once')
+        self.settled(single)
+        self.reply(single, 'Re: Once')
+        users, replies = self.drawn(single, tl.USER), self.drawn(single, tl.ASSISTANT)
+        self.assertTrue(users and replies)
+        self.assertFalse(any(row.edit_button.get_visible() for row in users))
+        self.assertFalse(any(row.bubble.run_again_button.get_visible() for row in replies))
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')

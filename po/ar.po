@@ -11666,3 +11666,42 @@ msgstr "النسخ السابقة"
 #, python-brace-format
 msgid "Asked at {0}"
 msgstr "سُئل في {0}"
+
+#: src/chat_run.py
+msgid "A turn can be replaced only together with every turn after it: this request names messages that are not all those of the chat’s turns from one turn to the last."
+msgstr "لا يمكن استبدال دور إلا مع كل دور بعده: يسمّي هذا الطلب رسائل ليست كل رسائل أدوار المحادثة من دور ما حتى الأخير."
+
+#: src/widgets/chat_view.py
+msgid "Edit"
+msgstr "تحرير"
+
+#: src/widgets/chat_view.py
+msgid "Editing a message. Send replaces its turn and every turn after it."
+msgstr "تُحرَّر رسالة. الإرسال يستبدل دورها وكل دور بعده."
+
+#: src/widgets/chat_view.py
+msgid "Replace Turns?"
+msgstr "استبدال الأدوار؟"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgid_plural "This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgstr[0] "لا يستبدل هذا أي دور ({0}): هذا الدور وكل دور بعده. تبقى الأدوار المستبدلة مقروءة بوصفها نسخًا سابقة."
+msgstr[1] "يستبدل هذا دورًا واحدًا ({0}): هذا الدور وكل دور بعده. تبقى الأدوار المستبدلة مقروءة بوصفها نسخًا سابقة."
+msgstr[2] "يستبدل هذا دورين ({0}): هذا الدور وكل دور بعده. تبقى الأدوار المستبدلة مقروءة بوصفها نسخًا سابقة."
+msgstr[3] "يستبدل هذا {0} أدوار: هذا الدور وكل دور بعده. تبقى الأدوار المستبدلة مقروءة بوصفها نسخًا سابقة."
+msgstr[4] "يستبدل هذا {0} دورًا: هذا الدور وكل دور بعده. تبقى الأدوار المستبدلة مقروءة بوصفها نسخًا سابقة."
+msgstr[5] "يستبدل هذا {0} دور: هذا الدور وكل دور بعده. تبقى الأدوار المستبدلة مقروءة بوصفها نسخًا سابقة."
+
+#: src/widgets/chat_view.py
+msgid "The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. Cancel returns to the draft."
+msgstr "لم تعد الرسالة التي تُحرَّر من الأدوار الحالية للمحادثة، لذا لا يمكن إرسال التحرير. يعيد «إلغاء» المسودة."
+
+#: src/widgets/chat_view.py
+msgid "This turn has images: select a vision model to run it again."
+msgstr "لهذا الدور صور: اختر نموذجًا يدعم الرؤية لتشغيله مجددًا."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Press Run Again once more."
+msgstr "لم تُستلم. اضغط «تشغيل مجددًا» مرة أخرى."

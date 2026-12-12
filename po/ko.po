@@ -11439,3 +11439,37 @@ msgstr "이전 버전"
 #, python-brace-format
 msgid "Asked at {0}"
 msgstr "{0}에 질문함"
+
+#: src/chat_run.py
+msgid "A turn can be replaced only together with every turn after it: this request names messages that are not all those of the chat’s turns from one turn to the last."
+msgstr "턴은 그 뒤의 모든 턴과 함께만 바꿀 수 있습니다: 이 요청이 지정한 메시지는 채팅의 한 턴부터 마지막 턴까지의 메시지 전부가 아닙니다."
+
+#: src/widgets/chat_view.py
+msgid "Edit"
+msgstr "편집"
+
+#: src/widgets/chat_view.py
+msgid "Editing a message. Send replaces its turn and every turn after it."
+msgstr "메시지를 편집하는 중입니다. 보내면 그 턴과 그 뒤의 모든 턴이 바뀝니다."
+
+#: src/widgets/chat_view.py
+msgid "Replace Turns?"
+msgstr "턴을 바꿀까요?"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgid_plural "This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgstr[0] "턴 {0}개를 바꿉니다: 이 턴과 그 뒤의 모든 턴입니다. 바뀐 턴은 이전 버전으로 계속 읽을 수 있습니다."
+
+#: src/widgets/chat_view.py
+msgid "The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. Cancel returns to the draft."
+msgstr "편집 중인 메시지가 더 이상 채팅의 현재 턴이 아니므로 편집을 보낼 수 없습니다. 취소하면 초안으로 돌아갑니다."
+
+#: src/widgets/chat_view.py
+msgid "This turn has images: select a vision model to run it again."
+msgstr "이 턴에는 이미지가 있습니다: 다시 실행하려면 이미지 지원 모델을 선택하세요."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Press Run Again once more."
+msgstr "수신되지 않았습니다. 다시 실행을 한 번 더 누르세요."

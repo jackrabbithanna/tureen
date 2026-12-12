@@ -11662,3 +11662,38 @@ msgstr "Versioni precedenti"
 #, python-brace-format
 msgid "Asked at {0}"
 msgstr "Chiesto il {0}"
+
+#: src/chat_run.py
+msgid "A turn can be replaced only together with every turn after it: this request names messages that are not all those of the chat’s turns from one turn to the last."
+msgstr "Un turno può essere sostituito solo insieme a ogni turno successivo: questa richiesta nomina messaggi che non sono tutti quelli dei turni della chat da un turno all’ultimo."
+
+#: src/widgets/chat_view.py
+msgid "Edit"
+msgstr "Modifica"
+
+#: src/widgets/chat_view.py
+msgid "Editing a message. Send replaces its turn and every turn after it."
+msgstr "Modifica di un messaggio. Invia sostituisce il suo turno e ogni turno successivo."
+
+#: src/widgets/chat_view.py
+msgid "Replace Turns?"
+msgstr "Sostituire i turni?"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgid_plural "This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgstr[0] "Questo sostituisce {0} turno: questo e ogni turno successivo. I turni sostituiti si possono ancora leggere come versioni precedenti."
+msgstr[1] "Questo sostituisce {0} turni: questo e ogni turno successivo. I turni sostituiti si possono ancora leggere come versioni precedenti."
+
+#: src/widgets/chat_view.py
+msgid "The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. Cancel returns to the draft."
+msgstr "Il messaggio in modifica non è più uno dei turni attuali della chat, quindi la modifica non può essere inviata. Annulla riporta alla bozza."
+
+#: src/widgets/chat_view.py
+msgid "This turn has images: select a vision model to run it again."
+msgstr "Questo turno contiene immagini: seleziona un modello di visione per eseguirlo di nuovo."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Press Run Again once more."
+msgstr "Non è stato ricevuto. Premi di nuovo «Esegui di nuovo»."

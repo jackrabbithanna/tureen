@@ -11699,3 +11699,38 @@ msgstr "Frühere Fassungen"
 #, python-brace-format
 msgid "Asked at {0}"
 msgstr "Gefragt am {0}"
+
+#: src/chat_run.py
+msgid "A turn can be replaced only together with every turn after it: this request names messages that are not all those of the chat’s turns from one turn to the last."
+msgstr "Ein Durchgang kann nur zusammen mit jedem Durchgang danach ersetzt werden: Diese Anfrage nennt Nachrichten, die nicht alle Nachrichten der Durchgänge des Chats von einem Durchgang bis zum letzten sind."
+
+#: src/widgets/chat_view.py
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: src/widgets/chat_view.py
+msgid "Editing a message. Send replaces its turn and every turn after it."
+msgstr "Eine Nachricht wird bearbeitet. Senden ersetzt ihren Durchgang und jeden Durchgang danach."
+
+#: src/widgets/chat_view.py
+msgid "Replace Turns?"
+msgstr "Durchgänge ersetzen?"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgid_plural "This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgstr[0] "Dies ersetzt {0} Durchgang: diesen und jeden Durchgang danach. Die ersetzten Durchgänge bleiben als frühere Fassungen lesbar."
+msgstr[1] "Dies ersetzt {0} Durchgänge: diesen und jeden Durchgang danach. Die ersetzten Durchgänge bleiben als frühere Fassungen lesbar."
+
+#: src/widgets/chat_view.py
+msgid "The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. Cancel returns to the draft."
+msgstr "Die bearbeitete Nachricht gehört nicht mehr zu den aktuellen Durchgängen des Chats, daher kann die Bearbeitung nicht gesendet werden. Abbrechen stellt den Entwurf wieder her."
+
+#: src/widgets/chat_view.py
+msgid "This turn has images: select a vision model to run it again."
+msgstr "Dieser Durchgang enthält Bilder: Wählen Sie ein Bildmodell, um ihn erneut auszuführen."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Press Run Again once more."
+msgstr "Sie ist nicht angekommen. Klicken Sie noch einmal auf „Erneut ausführen“."

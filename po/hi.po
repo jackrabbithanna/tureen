@@ -11596,3 +11596,38 @@ msgstr "पिछले संस्करण"
 #, python-brace-format
 msgid "Asked at {0}"
 msgstr "{0} को पूछा गया"
+
+#: src/chat_run.py
+msgid "A turn can be replaced only together with every turn after it: this request names messages that are not all those of the chat’s turns from one turn to the last."
+msgstr "किसी बारी को उसके बाद की हर बारी के साथ ही बदला जा सकता है: यह अनुरोध ऐसे संदेशों का नाम लेता है जो चैट की किसी एक बारी से अंतिम बारी तक के सभी संदेश नहीं हैं।"
+
+#: src/widgets/chat_view.py
+msgid "Edit"
+msgstr "संपादित करें"
+
+#: src/widgets/chat_view.py
+msgid "Editing a message. Send replaces its turn and every turn after it."
+msgstr "एक संदेश संपादित हो रहा है। भेजने से उसकी बारी और उसके बाद की हर बारी बदल जाती है।"
+
+#: src/widgets/chat_view.py
+msgid "Replace Turns?"
+msgstr "बारियाँ बदलें?"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgid_plural "This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgstr[0] "यह {0} बारी बदलता है: यह बारी और इसके बाद की हर बारी। बदली गई बारियाँ पिछले संस्करणों के रूप में अब भी पढ़ी जा सकती हैं।"
+msgstr[1] "यह {0} बारियाँ बदलता है: यह बारी और इसके बाद की हर बारी। बदली गई बारियाँ पिछले संस्करणों के रूप में अब भी पढ़ी जा सकती हैं।"
+
+#: src/widgets/chat_view.py
+msgid "The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. Cancel returns to the draft."
+msgstr "संपादित किया जा रहा संदेश अब चैट की मौजूदा बारियों में से नहीं है, इसलिए संपादन भेजा नहीं जा सकता। रद्द करें ड्राफ़्ट पर लौटाता है।"
+
+#: src/widgets/chat_view.py
+msgid "This turn has images: select a vision model to run it again."
+msgstr "इस बारी में चित्र हैं: इसे फिर चलाने के लिए दृष्टि मॉडल चुनें।"
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Press Run Again once more."
+msgstr "यह प्राप्त नहीं हुआ। फिर चलाएँ एक बार और दबाएँ।"

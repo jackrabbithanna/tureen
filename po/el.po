@@ -11691,3 +11691,38 @@ msgstr "Προηγούμενες εκδοχές"
 #, python-brace-format
 msgid "Asked at {0}"
 msgstr "Ερωτήθηκε στις {0}"
+
+#: src/chat_run.py
+msgid "A turn can be replaced only together with every turn after it: this request names messages that are not all those of the chat’s turns from one turn to the last."
+msgstr "Μια σειρά μπορεί να αντικατασταθεί μόνο μαζί με κάθε σειρά μετά από αυτήν: αυτό το αίτημα κατονομάζει μηνύματα που δεν είναι όλα τα μηνύματα των σειρών της συνομιλίας από μία σειρά έως την τελευταία."
+
+#: src/widgets/chat_view.py
+msgid "Edit"
+msgstr "Επεξεργασία"
+
+#: src/widgets/chat_view.py
+msgid "Editing a message. Send replaces its turn and every turn after it."
+msgstr "Επεξεργάζεστε ένα μήνυμα. Η αποστολή αντικαθιστά τη σειρά του και κάθε σειρά μετά από αυτήν."
+
+#: src/widgets/chat_view.py
+msgid "Replace Turns?"
+msgstr "Αντικατάσταση σειρών;"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgid_plural "This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgstr[0] "Αυτό αντικαθιστά {0} σειρά: αυτήν και κάθε σειρά μετά από αυτήν. Οι σειρές που αντικαθίστανται μπορούν ακόμη να διαβαστούν ως προηγούμενες εκδοχές."
+msgstr[1] "Αυτό αντικαθιστά {0} σειρές: αυτήν και κάθε σειρά μετά από αυτήν. Οι σειρές που αντικαθίστανται μπορούν ακόμη να διαβαστούν ως προηγούμενες εκδοχές."
+
+#: src/widgets/chat_view.py
+msgid "The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. Cancel returns to the draft."
+msgstr "Το μήνυμα που επεξεργάζεστε δεν είναι πλέον μία από τις τρέχουσες σειρές της συνομιλίας, οπότε η επεξεργασία δεν μπορεί να σταλεί. Η Ακύρωση επαναφέρει το πρόχειρο."
+
+#: src/widgets/chat_view.py
+msgid "This turn has images: select a vision model to run it again."
+msgstr "Αυτή η σειρά έχει εικόνες: επιλέξτε μοντέλο όρασης για να την εκτελέσετε ξανά."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Press Run Again once more."
+msgstr "Δεν παραλήφθηκε. Πατήστε ξανά «Εκτέλεση ξανά»."

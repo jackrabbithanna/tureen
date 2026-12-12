@@ -637,6 +637,56 @@ class SessionTests(ChatCase):
                          [('user', 'Q1 edited'), ('assistant', 'A1 edited')])
         self.assertEqual(prompt, 'Q1')
 
+    def test_what_supersedes_names_of_the_session_must_be_a_whole_tail_of_its_current_turns(self):
+        # Three turns, the second with a call of the playground's answered: a turn of several messages.
+        self.script += [answering(piece('A1'), done()), answering(piece(calls=[call()]), done()),
+                        answering(piece('A2'), done()), answering(piece('A3'), done())]
+        first = self.made('Q1')
+        session = first['contextId']
+        second = self.made('Q2', session, self.settings(tools=[WEATHER]))
+        self.results(second, 'Rain')
+        self.reach(second['id'], rec.COMPLETED)
+        third = self.made('Q3', session)
+        u1, u2, u3 = (turn_of(self.tree(task['id']))[2] for task in (first, second, third))
+        self.assertEqual(len(u2), 4)  # the question, the reply that called, the result, the answer
+        # The view's ids of a turn (`turn_of`) are the store's current messages of its run (`current_turns`).
+        stored = dict(self.db.runs.current_turns(session))
+        self.assertEqual(set(u2), stored[second['id']])
+        self.assertEqual(len(stored), 3)
+        current = [(m['role'], m['content']) for m in self.db.runs.context_messages(session)]
+        other = self.made('Elsewhere')  # another session's messages: no message of this one
+        u_other = turn_of(self.tree(other['id']))[2]
+        runs = len(self.db.runs.list_runs(session_id=session)[0])
+        for named in (u2,                 # the middle turn alone
+                      u3[:1],             # part of the last turn: its question
+                      u2[1:] + u3,        # part of a turn, then the rest
+                      u1 + u2,            # the last turn skipped
+                      u1 + u3,            # one between left out
+                      u3 + u_other[:1] + u1 + ['missing']):
+            with self.subTest(named=named):
+                with self.assertRaises(InvalidParamsError) as refused:
+                    self.send('Again', session, supersedes=named)
+                self.assertIn('A turn can be replaced only together with every turn after it', str(refused.exception))
+                self.assertEqual(refused.exception.data, {'path': ['metadata', rec.EXT, 'supersedes']})
+                # Nothing stored: no run, and the turns as they were.
+                self.assertEqual(len(self.db.runs.list_runs(session_id=session)[0]), runs)
+                self.assertEqual([(m['role'], m['content']) for m in self.db.runs.context_messages(session)],
+                                 current)
+        # Ids of no message of the session's current turns are skipped, as before: another session's, one unknown.
+        task = self.made('Q4', session, supersedes=u_other + ['missing'])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        u4 = turn_of(self.tree(task['id']))[2]
+        # A whole tail passes, ids of nothing among it: the second turn and every one after it.
+        task = self.made('Q2 again', session, supersedes=['missing'] + u2 + u3 + u_other + u4)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual([(m['role'], m['content']) for m in self.db.runs.context_messages(session)],
+                         [('user', 'Q1'), ('assistant', 'A1'), ('user', 'Q2 again'),
+                          ('assistant', f'answer {len(self.calls)}')])
+        # Ids already replaced are no message of the current turns either: named with the last turn, it passes.
+        last = turn_of(self.tree(task['id']))[2]
+        task = self.made('Q2 once more', session, supersedes=u3 + last)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+
     def test_the_derived_rows_and_search_hold_each_turn(self):
         self.script += [answering(piece('A cornflower, also called bachelor button.'), done(9, 3)),
                         answering(piece(calls=[call()]), done())]
@@ -1090,25 +1140,29 @@ class FixTests(ChatCase):
             self.engine.send({'message': test_engine.user('Hi'), 'configuration': {'returnImmediately': True},
                               'metadata': {rec.EXT: record}})
 
-    def test_a_turn_that_replaces_one_before_a_later_turn_is_asked_with_what_came_before_it(self):
-        self.script += [answering(piece('A1'), done()), answering(piece('A2'), done()),
+    def test_a_turn_that_replaces_the_last_ones_is_asked_with_what_came_before_it(self):
+        # A chat replaces a turn with every turn after it (WP-226): the middle turn alone is refused, in
+        # `SessionTests`. Here the second of three, with the third.
+        self.script += [answering(piece('A0'), done()), answering(piece('A1'), done()), answering(piece('A2'), done()),
                         answering(piece('Again.', calls=[call()]), done()), answering(piece('Rain.'), done())]
-        first = self.made('Q1')
-        session = first['contextId']
-        self.made('Q2', session)
-        _prompt, _attachments, uids = turn_of(self.tree(first['id']))
+        zeroth = self.made('Q0')
+        session = zeroth['contextId']
+        first = self.made('Q1', session)
+        second = self.made('Q2', session)
+        uids = [uid for task in (first, second) for uid in turn_of(self.tree(task['id']))[2]]
         task = self.made('Q1 again', session, self.settings(tools=[WEATHER]), supersedes=uids)
-        self.assertEqual(self.given(), [{'role': 'user', 'content': 'Q1 again'}])
+        self.assertEqual(self.given(), [{'role': 'user', 'content': 'Q0'}, {'role': 'assistant', 'content': 'A0'},
+                                        {'role': 'user', 'content': 'Q1 again'}])
         self.results(task, 'Wet')
         self.reach(task['id'], rec.COMPLETED)
-        self.assertEqual(self.given(), [{'role': 'user', 'content': 'Q1 again'},
-                                        {'role': 'assistant', 'content': 'Again.', 'tool_calls': [call()]},
-                                        {'role': 'tool', 'content': 'Wet', 'tool_name': 'get_weather'}])
-        # A later turn reads each run's messages together where the run stands: the replacement whole, then Q2.
+        self.assertEqual(self.given()[2:], [{'role': 'user', 'content': 'Q1 again'},
+                                            {'role': 'assistant', 'content': 'Again.', 'tool_calls': [call()]},
+                                            {'role': 'tool', 'content': 'Wet', 'tool_name': 'get_weather'}])
+        # A later turn reads each run's messages together where the run stands: Q0, then the replacement whole.
         self.made('Q3', session)
         self.assertEqual([(m['role'], m['content']) for m in self.given()], [
-            ('user', 'Q1 again'), ('assistant', 'Again.'), ('tool', 'Wet'), ('assistant', 'Rain.'), ('user', 'Q2'),
-            ('assistant', 'A2'), ('user', 'Q3')])
+            ('user', 'Q0'), ('assistant', 'A0'), ('user', 'Q1 again'), ('assistant', 'Again.'), ('tool', 'Wet'),
+            ('assistant', 'Rain.'), ('user', 'Q3')])
 
 
     def test_the_host_s_name_and_address_as_sent_go_with_the_record(self):

@@ -1747,6 +1747,11 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             raise invalid(f"kind: no run of kind {record['kind']!r} can be started here", ('metadata', rec.EXT, 'kind'))
         try:
             kind.check(record)
+            if session is not None and rec.supersedes(record):
+                # What a request replaces is checked against the session's current turns as they are when it is
+                # read; the store's own rule (`RunStore._replaced`) still decides what is replaced when the run is
+                # stored.
+                kind.check_replaced(record, self.run_store.current_turns(context_id))
         except rec.InvalidRecord as exc:
             raise invalid(str(exc), exc.path) from None
         if message['role'] != rec.ROLE_USER:

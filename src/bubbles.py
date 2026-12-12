@@ -37,10 +37,18 @@ class AiBubble(Gtk.ListBoxRow):
         
         self.full_text: str = ""
         self.thinking_text: str = ""
-        self.copy_button = Gtk.Button(label=_('Copy Answer'), halign=Gtk.Align.END)
+        self.copy_button = Gtk.Button(label=_('Copy Answer'))
         from .widgets.feedback import copy_text
         self.copy_button.connect('clicked', lambda button: copy_text(button, self.full_text))
-        self.bubble_box.append(self.copy_button)
+        # Beside Copy Answer, Run Again: hidden until a chat's own timeline offers it (`ChatReplyRow`), which
+        # connects it; every other view that draws this bubble leaves it hidden.
+        self.run_again_button = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text=_('Run Again'),
+                                           css_classes=['flat'], visible=False)
+        self.run_again_button.update_property([Gtk.AccessibleProperty.LABEL], [_('Run Again')])
+        self.actions = Gtk.Box(spacing=6, halign=Gtk.Align.END)
+        self.actions.append(self.run_again_button)
+        self.actions.append(self.copy_button)
+        self.bubble_box.append(self.actions)
 
     def set_api_details(self, details_dict: Dict[str, Any]) -> None:
         """Displays the raw API request details in an expander."""

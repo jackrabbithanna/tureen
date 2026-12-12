@@ -11657,3 +11657,38 @@ msgstr "Versões anteriores"
 #, python-brace-format
 msgid "Asked at {0}"
 msgstr "Perguntado em {0}"
+
+#: src/chat_run.py
+msgid "A turn can be replaced only together with every turn after it: this request names messages that are not all those of the chat’s turns from one turn to the last."
+msgstr "Um turno só pode ser substituído juntamente com todos os turnos seguintes: este pedido indica mensagens que não são todas as dos turnos do chat desde um turno até ao último."
+
+#: src/widgets/chat_view.py
+msgid "Edit"
+msgstr "Editar"
+
+#: src/widgets/chat_view.py
+msgid "Editing a message. Send replaces its turn and every turn after it."
+msgstr "A editar uma mensagem. Enviar substitui o seu turno e todos os turnos seguintes."
+
+#: src/widgets/chat_view.py
+msgid "Replace Turns?"
+msgstr "Substituir turnos?"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgid_plural "This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgstr[0] "Isto substitui {0} turno: este e todos os turnos seguintes. Os turnos substituídos ainda podem ser lidos como versões anteriores."
+msgstr[1] "Isto substitui {0} turnos: este e todos os turnos seguintes. Os turnos substituídos ainda podem ser lidos como versões anteriores."
+
+#: src/widgets/chat_view.py
+msgid "The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. Cancel returns to the draft."
+msgstr "A mensagem em edição já não é um dos turnos atuais do chat, por isso a edição não pode ser enviada. Cancelar volta ao rascunho."
+
+#: src/widgets/chat_view.py
+msgid "This turn has images: select a vision model to run it again."
+msgstr "Este turno tem imagens: selecione um modelo de visão para executá-lo novamente."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Press Run Again once more."
+msgstr "Não foi recebido. Pressione Executar novamente mais uma vez."

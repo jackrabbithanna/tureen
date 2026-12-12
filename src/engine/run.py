@@ -103,6 +103,12 @@ class RunKind:
     def check(self, record: dict) -> None:
         """Refuse what the record's table of fields does not catch, with `records.InvalidRequest`."""
 
+    def check_replaced(self, record: dict, turns: list) -> None:
+        """Refuse, with `records.InvalidRequest`, a request whose `supersedes` names what this kind does not let a
+        run replace; `turns` are the session's runs that hold a current message, in order, each as (its id, the ids
+        of those messages). Asked only of a request that names some in a session there is. By default anything:
+        the store skips an id that names no current message."""
+
     def fill(self, record: dict, session: Optional[dict]) -> dict:
         """The record a new run keeps, given the session it starts in (its run store row, None for a new one): what
         the request leaves out a kind may take from the session's settings, so that the run's own record says what it

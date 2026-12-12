@@ -11699,3 +11699,38 @@ msgstr "Versions précédentes"
 #, python-brace-format
 msgid "Asked at {0}"
 msgstr "Demandé le {0}"
+
+#: src/chat_run.py
+msgid "A turn can be replaced only together with every turn after it: this request names messages that are not all those of the chat’s turns from one turn to the last."
+msgstr "Un tour ne peut être remplacé qu’avec tous les tours qui le suivent : cette requête nomme des messages qui ne sont pas tous ceux des tours de la discussion d’un tour jusqu’au dernier."
+
+#: src/widgets/chat_view.py
+msgid "Edit"
+msgstr "Modifier"
+
+#: src/widgets/chat_view.py
+msgid "Editing a message. Send replaces its turn and every turn after it."
+msgstr "Modification d’un message. Envoyer remplace son tour et tous les tours qui le suivent."
+
+#: src/widgets/chat_view.py
+msgid "Replace Turns?"
+msgstr "Remplacer des tours ?"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgid_plural "This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgstr[0] "Ceci remplace {0} tour : celui-ci et tous les tours qui le suivent. Les tours remplacés restent lisibles comme versions précédentes."
+msgstr[1] "Ceci remplace {0} tours : celui-ci et tous les tours qui le suivent. Les tours remplacés restent lisibles comme versions précédentes."
+
+#: src/widgets/chat_view.py
+msgid "The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. Cancel returns to the draft."
+msgstr "Le message en cours de modification ne fait plus partie des tours actuels de la discussion : la modification ne peut donc pas être envoyée. Annuler revient au brouillon."
+
+#: src/widgets/chat_view.py
+msgid "This turn has images: select a vision model to run it again."
+msgstr "Ce tour contient des images : sélectionnez un modèle de vision pour le relancer."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Press Run Again once more."
+msgstr "Il n’a pas été reçu. Appuyez à nouveau sur « Relancer »."

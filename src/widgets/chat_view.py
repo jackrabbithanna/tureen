@@ -13,12 +13,19 @@ named its messages in `supersedes`, as quick ask's Retry sends: `SessionReader.r
 model is no longer sent it; under the turn that replaced it a line says how many earlier versions there are and
 opens them, read only (`earlier_versions`).
 
+In a chat, each reply of a current turn has Run Again beside Copy Answer, and each question Edit: Run Again asks
+the turn again (`chat_run.regenerate_params`), Edit puts the message in the composer, whose Send sends it
+(`chat_run.edit_params`). Either replaces that turn and every turn after it, asked first on any turn but the last,
+with the model and options the composer has, and either may be pressed only when a send could be made. While a
+message is edited the draft the composer held is held aside: it is what is saved, and it comes back by Cancel or once
+the edit is taken.
+
 A chat's draft is the session's: the composer and the panel, and the results typed into a tool round, each saved
 as it is typed. A tab of single responses (`mode='generate'`) keeps no session: it is deleted when the tab
 closes, and one a crash left behind is deleted when the application starts next; its draft is its own, kept
 under the tab's draft id as every draft is.
 """
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 import base64
 import dataclasses
 import json
@@ -149,8 +156,25 @@ def earlier_line(row_widget, said):
     button.set_visible(bool(earlier))
 
 
+def offer(button, action):
+    """A row's Run Again or Edit as the chat's tab offers it (`said['run_again']`, `said['edit']`: whether it may be
+    pressed now, and what it does): shown and sensitive or not; hidden where nothing is offered, as in every view
+    but a chat's own timeline."""
+    button.set_visible(action is not None)
+    button.set_sensitive(bool(action) and bool(action[0]))
+
+
+def pressed(row_widget, name):
+    """A row's Run Again or Edit pressed: what the tab offers for the row now, as the widget may have been bound to
+    another row since it was drawn."""
+    action = row_widget.said().get(name) if row_widget.row is not None else None
+    if action and action[0]:
+        action[1]()
+
+
 class ChatUserRow(tl.RowWidget):
-    """What was asked: its text, and its images as the chat showed them, read from their artifacts."""
+    """What was asked: its text, and its images as the chat showed them, read from their artifacts. In a chat's
+    own timeline, Edit under it (`said['edit']`)."""
     KIND = tl.USER
 
     def __init__(self, timeline):
@@ -163,12 +187,18 @@ class ChatUserRow(tl.RowWidget):
         self.bubble.append(self.images)
         self.bubble.append(self.label)
         self.append(self.bubble)
+        self.edit_button = Gtk.Button(icon_name='document-edit-symbolic', tooltip_text=_('Edit'),
+                                      css_classes=['flat'], halign=Gtk.Align.END, visible=False)
+        self.edit_button.update_property([Gtk.AccessibleProperty.LABEL], [_('Edit')])
+        self.edit_button.connect('clicked', lambda _button: pressed(self, 'edit'))
+        self.append(self.edit_button)
         self._shown = None
 
     def draw(self, fields):
         self.label.set_text(fields.get('text') or '')
         self.label.set_visible(bool(fields.get('text')))
         said = self.said()
+        offer(self.edit_button, said.get('edit'))
         earlier_line(self, said)
         artifacts = (self.row.id, tuple(fields.get('artifacts') or ()))
         if artifacts == self._shown:
@@ -209,6 +239,7 @@ class ChatReplyRow(tl.RowWidget):
                                host_name=said.get('host'))
         if said.get('details') is not None:
             self.bubble.set_api_details(said['details'])
+        self.bubble.run_again_button.connect('clicked', lambda _button: pressed(self, 'run_again'))
         self.append(self.bubble)
         self.round_view, self._calls, self._actions = None, 0, {}
         self._drawn, self._probabilities, self._ended, self._sources = 0, 0, False, False
@@ -275,6 +306,7 @@ class ChatReplyRow(tl.RowWidget):
         if self.round_view is not None and shown:
             self.round_view.update(shown['state'], shown.get('results') or [None] * len(shown['calls']),
                                    bool(shown.get('editable')), answerer=said.get('model'))
+        offer(bubble.run_again_button, said.get('run_again'))
         keep_expanders(self, self.bubble)
         earlier_line(self, said)
 
@@ -342,7 +374,9 @@ class ChatEndingRow(tl.EndingRow):
             if said.get('details') is not None:
                 self.bubble.set_api_details(said['details'])
             self.bubble.show_response_metadata(reply, said.get('show_stats', True))
+            self.bubble.run_again_button.connect('clicked', lambda _button: pressed(self, 'run_again'))
             self.append(self.bubble)
+        offer(self.bubble.run_again_button, said.get('run_again'))
         keep_expanders(self, self.bubble)
 
 
@@ -537,6 +571,12 @@ class ChatTab(Gtk.Box):
         self._replaced: dict = {}
         self._replacing: dict = {}
         self.earlier_dialog = None
+        # Run Again and Edit (`run_again`, `edit_message`): the edit in the composer, with the draft held aside
+        # while it is there (`_edit`); the question asked before turns are replaced; whether a turn may be replaced
+        # now, as the rows were last drawn.
+        self._edit = None
+        self.replace_question = None
+        self._replace_drawn = None
 
         renderers = tool_renderers(lambda artifact_id: read_image(self.engine, artifact_id), self._submit,
                                    lambda host_id: (self.context.directory.host(host_id) or {}).get('name'))
@@ -566,12 +606,21 @@ class ChatTab(Gtk.Box):
             description=_('Choose a model and enter a message. Select knowledge collections to ask questions about your documents.'))
         self.notice = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True,
                                 margin_start=12, margin_end=12, visible=False, css_classes=['error'])
+        # While a message is edited in the composer it says so, above it, with Cancel, which puts back the draft.
+        self.editing_bar = Gtk.Box(spacing=6, margin_start=12, margin_end=12, margin_top=6, visible=False)
+        self.editing_label = Gtk.Label(
+            label=_('Editing a message. Send replaces its turn and every turn after it.'), wrap=True,
+            wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, hexpand=True)
+        self.cancel_edit_button = Gtk.Button(label=_('Cancel'), valign=Gtk.Align.CENTER)
+        self.cancel_edit_button.connect('clicked', lambda *args: self.cancel_edit())
+        self.editing_bar.append(self.editing_label)
+        self.editing_bar.append(self.cancel_edit_button)
         self.editor = ChatEditor(context, mode, discover_models=discover_models)
         self.chat_input, self.options_panel = self.editor.chat_input, self.editor.options_panel
         self.knowledge_control = self.editor.knowledge_control
         self.advanced, self.discard_button = self.editor.advanced, self.editor.discard_button
         self.context_expander = self.editor.context_expander
-        for child in (self.empty, self.timeline, self.notice, self.editor):
+        for child in (self.empty, self.timeline, self.notice, self.editing_bar, self.editor):
             self.append(child)
         self.draft = DraftController(engine, mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=self.strategy.chat_id)
@@ -579,6 +628,7 @@ class ChatTab(Gtk.Box):
         self.editor.estimate = self._estimate
         self.chat_input.entry.connect('changed', self._typed)
         self.chat_input.connect('attachments-ready', lambda *args: self._changed())
+        self.chat_input.connect('attachments-pending', lambda *args: self._changed())  # Run Again and Edit off
         self.chat_input.connect('capabilities-changed', self._model_changed)
         self.chat_input.model_dropdown.connect('notify::selected', self._model_changed)
         self.chat_input.send_button.connect('clicked', self.send_or_stop)
@@ -631,6 +681,9 @@ class ChatTab(Gtk.Box):
 
     def read_draft(self):
         value = self.editor.read_draft()
+        if self._edit is not None:
+            # A message being edited is never the draft: the draft held aside is what is kept, as it was.
+            value['text'], value['images'] = self._edit.text, list(self._edit.images)
         if self.tool_results and self.results_task:
             value['settings']['tool_results'] = {'task': self.results_task, 'results': dict(self.tool_results)}
         if self._given_back:
@@ -638,7 +691,7 @@ class ChatTab(Gtk.Box):
         return value
 
     def restore_draft(self, draft):
-        if self.sending:
+        if self.sending or self._edit is not None:
             return
         self.draft.restoring = True
         try:
@@ -663,8 +716,14 @@ class ChatTab(Gtk.Box):
 
     def discard_draft(self, *args):
         """Empty the composer: its text and images. The sources' query stays, and the results typed into a
-        waiting round (the draft keeps those, and that a turn was given back, without its text)."""
+        waiting round (the draft keeps those, and that a turn was given back, without its text). While a message is
+        edited (the sidebar's Discard Draft: the composer's own is off then), the draft held aside is emptied and the
+        edit left in the composer, so that neither the next save nor Cancel brings the draft back."""
         if self.sending:
+            return
+        if self._edit is not None:
+            self._edit.text, self._edit.images = '', []
+            self._changed()
             return
         self.draft.consumed()
         self.draft.restoring = True
@@ -689,10 +748,19 @@ class ChatTab(Gtk.Box):
         else:
             self.send()
 
-    def send(self, *args):
-        if (self.closing or self.loading or self.sending is not None or self.request is not None or self.waiting
+    def _send_blocked(self):
+        """Whether Send is refused now: a turn being sent, working or waiting, the tab loading or closing, a send
+        whose answer was lost, images still read, the model's abilities still asked, a question about replacing
+        turns open, or a message to edit not yet in the composer."""
+        return (self.closing or self.loading or self.sending is not None or self.request is not None or self.waiting
                 or self._unanswered is not None or self.chat_input.pending_imports
-                or self.chat_input.capabilities_loading):
+                or self.chat_input.capabilities_loading or self.replace_question is not None
+                or (self._edit is not None and not self._edit.ready))
+
+    def send(self, *args):
+        """Send what the composer holds: a new turn, or, while a message is edited, that message in place of its
+        turn and every turn after it (`edit_message`), asked first on any turn but the last."""
+        if self._send_blocked():
             return
         prompt = self.chat_input.entry.read_draft()
         if not prompt.strip():
@@ -703,31 +771,71 @@ class ChatTab(Gtk.Box):
             self.context.directory.reload_tools()
             self._changed()
             return
+        checked = self._checked(prompt)
+        if checked is None:
+            return
+        settings, composer = checked
+        images = list(composer.images)
+        edit = self._edit
+        if edit is None:
+            self._dispatch(prompt, settings, images)
+            return
+        found = self._turns_from(edit.task_id)
+        if found is None:
+            # The turn edited was replaced meanwhile (a run of the session from elsewhere): nothing is sent, and
+            # the edit stays in the composer, its text kept; Cancel returns to the draft.
+            self.error = _('The message being edited is no longer one of the chat’s current turns, so the edit '
+                           'cannot be sent. Cancel returns to the draft.')
+            self._changed()
+            return
+        readers, count = found
+        replacing = SimpleNamespace(kind='edit', edit=edit, trees=[reader.tree() for reader in readers])
+
+        def go():
+            if not self._send_blocked() and self._edit is edit:
+                self._dispatch(prompt, settings, images, replacing)
+        self._ask_replace(count, _('Send Message'), go)  # the composer's own button's word: it sends
+
+    def _checked(self, prompt, attachments=None):
+        """What the composer sends `prompt` with: (the RequestSettings, the ComposerInput), from the checks a send
+        makes, in the order the chat made them (the target first, then the panel as it is read, then the rest); None
+        where one refuses, which is shown. `attachments`, a turn's asked again, stand in for the composer's images,
+        as what the model must take."""
         try:
-            # In the order the chat made them: the target first, then the panel as it is read, then the rest.
             check_target(self.context, self.options_panel.get_selected_host(), self.chat_input.get_selected_model())
             self.editor.show_limits()
             composer = self.editor.read_input(prompt)
+            if attachments is not None:
+                composer = dataclasses.replace(composer, images=tuple(attachments))
             settings = check_send(self.context, self.editor.limits, composer, self.mode,
                                   self._history_images and self.mode == 'chat')
         except InvalidTools as exc:
             self.options_panel.edit_tools(error=str(exc))
-            return
+            return None
         except InvalidSchema as exc:
             self.options_panel.edit_schema(error=str(exc))
-            return
+            return None
         except (ValueError, OSError, RecursionError, GLib.Error, ProviderError) as exc:
-            self.error = str(exc) or _('Error occurred.')
+            words = str(exc) or _('Error occurred.')
+            if attachments and words == _('Remove draft images or select a vision model to send.'):
+                # A turn asked again holds images of its own, not the draft's.
+                words = _('This turn has images: select a vision model to run it again.')
+            self.error = words
             self._changed()
-            return
-        images = list(composer.images)
+            return None
+        return settings, composer
+
+    def _dispatch(self, prompt, settings, images, replacing=None):
+        """Send a turn the checks passed, on a worker. `replacing` says what it takes the place of: Run Again's
+        (`kind` 'again': the trees of the turns it replaces, its attachments and Tureen's tools), or an edit's
+        (`kind` 'edit'); such a turn consumes no draft, and its images are the session's, written for it."""
         self._panel_set = True  # the panel holds what is sent: a turn read back does not set it again
         self.draft.flush()
         session, draft_id, revision = self.session_id, self.draft.id, self.draft.revision
         # A new session's id is chosen here, so that a send whose answer is lost can be looked for in it.
         context = session or str(uuid.uuid4())
         chat = self.mode == 'chat'
-        sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable())
+        sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable(), replacing=replacing)
         self.error = ''
         if self._estimate_source:
             GLib.source_remove(self._estimate_source)
@@ -743,10 +851,17 @@ class ChatTab(Gtk.Box):
                     raise ValueError(_('Conversation no longer exists.'))
                 # The draft's writes asked before this send are stored first, so the run consumes what was saved.
                 self.draft.settle()
-                attached = attach(self.engine, images, session, draft_id if chat else None) if images else []
+                owner = draft_id if chat and replacing is None else None
+                attached = attach(self.engine, images, session, owner) if images else []
                 if sending.cancel.is_cancelled():
                     return
-                if chat:
+                if replacing is not None and replacing.kind == 'again':
+                    params = chat_run.regenerate_params(settings, replacing.trees, context,
+                                                        tool_names=replacing.tool_names)
+                elif replacing is not None:
+                    params = chat_run.edit_params(settings, replacing.trees, prompt, attached, context,
+                                                  tool_names=tool_names)
+                elif chat:
                     # The run consumes the draft it was written in, in the transaction that stores it.
                     params = chat_run.send_params(settings, prompt, attached, context, draft=(draft_id, revision),
                                                   tool_names=tool_names or None)
@@ -781,7 +896,7 @@ class ChatTab(Gtk.Box):
             self._stopping = False
             if sent.unanswered is not None:
                 self._unanswered = SimpleNamespace(params=sent.unanswered, prompt=sent.prompt, draft_id=draft_id,
-                                                   revision=revision)
+                                                   revision=revision, replacing=sending.replacing)
                 self.error = _('The connection was lost as this was sent. Once Tureen has reconnected, this tab '
                                'shows whether it was received.')
                 if not self.engine.stopped:
@@ -791,7 +906,13 @@ class ChatTab(Gtk.Box):
             self._changed()
             return False
         refused = task['status']['state'] == rec.REJECTED
-        if not refused and self.draft.revision == revision:
+        replacing = sending.replacing
+        if replacing is not None:
+            # Run Again consumed no draft and left the composer as it was. An edit taken: the draft held aside comes
+            # back to the composer, as it is still saved; refused, the edit stays there to be changed or cancelled.
+            if replacing.kind == 'edit' and not refused and self._edit is replacing.edit:
+                self._end_edit()
+        elif not refused and self.draft.revision == revision:
             self.draft.consumed()  # the run consumed it; the composer is emptied as a sent turn leaves it
             self.draft.restoring = True
             try:
@@ -893,6 +1014,192 @@ class ChatTab(Gtk.Box):
     def _refresh(self):
         """`answers` changed what may be pressed: the cards and the controls drawn again."""
         self.timeline.relabel()
+        self._changed()
+
+    # Run Again and Edit.
+
+    def _may_replace(self):
+        """Whether a turn may be asked again or edited now: in a chat, when a send could be made (no turn of the
+        session sent, working or waiting, the tab neither loading nor closing, its connection there, no send whose
+        answer was lost, no image still read into the composer), with no message already being edited and no
+        question about replacing turns open."""
+        return (self.mode == 'chat' and self.timeline.session is not None
+                and not (self.closing or self.loading or self._shutting_down or self._disposed)
+                and self.sending is None and self.request is None and not self.waiting
+                and self._unanswered is None and not self.chat_input.pending_imports
+                and self._edit is None and self.replace_question is None
+                and not self.answers.answering and not self.engine.stopped)
+
+    def _offered(self, row, action):
+        """What a row of a current turn offers to replace it (`said['run_again']`, `said['edit']`): (whether it may
+        be pressed now, `action(task_id)`); None in a tab of single responses."""
+        if self.mode != 'chat' or row.task_id in self._replaced:
+            return None
+        task_id = row.task_id
+        return self._may_replace(), lambda: action(task_id)
+
+    def _turns_from(self, task_id):
+        """The session's current turns from the run `task_id` on: (their readers, in order, how many of them are
+        drawn); None when that run is not one of them. A turn that never reached its host is drawn in none, but its
+        question is the session's still, and is replaced with the rest."""
+        session = self.timeline.session
+        if session is None:
+            return None
+        readers = session.ordered()
+        replaced = session.replaced()
+        ids = [reader.task_id for reader in readers]
+        if task_id not in ids or task_id in replaced:
+            return None
+        turns = [reader for reader in readers[ids.index(task_id):] if reader.task_id not in replaced]
+        return turns, sum(1 for reader in turns if not self._left_out(reader))
+
+    def _ask_replace(self, count, verb, then):
+        """On any turn but the last, ask first whether `count` turns (the one and those after it) are to be
+        replaced, every time; `then()` once the person goes on (`verb`, the action's own name), nothing on Cancel.
+        On the last, `then()` at once."""
+        if count <= 1:
+            then()
+            return
+        dialog = self.replace_question = Adw.AlertDialog(heading=_('Replace Turns?'), body=ngettext(
+            'This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as '
+            'earlier versions.',
+            'This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as '
+            'earlier versions.', count).format(count))
+        dialog.add_response('cancel', _('Cancel'))
+        dialog.add_response('replace', verb)
+        dialog.set_default_response('cancel')
+        dialog.set_close_response('cancel')
+
+        def response(_dialog, choice):
+            if self.replace_question is dialog:
+                self.replace_question = None
+            if choice == 'replace' and not self._disposed:
+                then()
+            self._changed()
+
+        def closed(*_args):
+            if self.replace_question is dialog:  # closed with no response: nothing is replaced
+                self.replace_question = None
+                self._changed()
+        dialog.connect('response', response)
+        dialog.connect('closed', closed)
+        dialog.present(self)
+        self._changed()
+
+    def run_again(self, task_id):
+        """Ask a turn again in place of it and every turn after it: its prompt, its attachments and Tureen's tools it
+        had (`chat_run.regenerate_params`), with the model and options the composer has now, checked as a send is;
+        asked first on any turn but the last. The composer and the draft are left as they are."""
+        if not self._may_replace():
+            return
+        found = self._turns_from(task_id)
+        if found is None:
+            return
+        readers, count = found
+        trees = [reader.tree() for reader in readers]
+        prompt, attachments, _uids = chat_run.turn_of(trees[0])
+        checked = self._checked(prompt, attachments)
+        if checked is None:
+            return
+        record = trees[0]['fields'].get('request') or {}
+        # The sources are searched with what that turn searched with (its own query, else its prompt), never a query
+        # typed in the composer for the draft.
+        settings = dataclasses.replace(checked[0], view=dataclasses.replace(
+            checked[0].view, query_override=(record.get('knowledge') or {}).get('query') or ''))
+        # Tureen's tools that turn had; none where the composer's model cannot call tools, as for a send.
+        names = chat_run.tool_names_of(record) if self.options_panel.capabilities.tools else []
+        replacing = SimpleNamespace(kind='again', trees=trees, tool_names=names)
+
+        def go():
+            if self._may_replace():
+                self._dispatch(prompt, settings, [], replacing)
+        self._ask_replace(count, _('Run Again'), go)
+
+    def edit_message(self, task_id):
+        """Put a turn's message, its text and attachments, in the composer to be edited, which says so and offers
+        Cancel; Send then sends it in place of that turn and every turn after it (`send`). The draft the composer
+        held is saved first, held aside while the edit is there (it is what the draft keeps, however the tab
+        closes), and put back by Cancel or once the edit is taken."""
+        if not self._may_replace():
+            return
+        found = self._turns_from(task_id)
+        if found is None:
+            return
+        prompt, attachments, _uids = chat_run.turn_of(found[0][0].tree())
+        try:
+            images = self.chat_input.get_images()
+        except (ValueError, OSError) as exc:
+            self.error = str(exc) or _('Error occurred.')
+            self._changed()
+            return
+        self.draft.flush()  # what was typed is saved as the draft before the composer holds anything else
+        edit = self._edit = SimpleNamespace(task_id=task_id, text=self.chat_input.entry.read_draft(), images=images,
+                                            ready=not attachments)
+        # The message's text at once, so that nothing typed after the press is written over; its attachments as
+        # they are read, Send refused until they are in.
+        self.draft.restoring = True
+        try:
+            self.chat_input.entry.restore_draft(prompt)
+            self.chat_input.restore_images([])
+        finally:
+            self.draft.restoring = False
+        self.chat_input.entry.grab_focus()
+        self._changed()
+        if not attachments:
+            return
+        ids = [artifact_id for artifact_id, _media in attachments]
+
+        def read():
+            found_images, failed = [], None
+            try:
+                for artifact_id in ids:
+                    try:
+                        found_images.append(base64.b64encode(read_image(self.engine, artifact_id)).decode('ascii'))
+                    except (KeyError, OSError):
+                        pass  # one whose file is gone is left out, as a turn given back leaves it
+            except Exception as exc:
+                failed = exc  # not read (the connection lost): the edit is not made without them
+            finally:
+                GLib.idle_add(given, found_images, failed)  # whatever happened: the edit is never left waiting
+
+        def given(found_images, failed):
+            if self._edit is not edit or self._disposed or self.closing:
+                return False
+            if failed is not None:
+                self._end_edit()
+                self.error = str(failed) or _('Error occurred.')
+                self._changed()
+                return False
+            try:
+                typed = self.chat_input.get_images()
+            except (ValueError, OSError):
+                typed = []
+            self.draft.restoring = True
+            try:
+                self.chat_input.restore_images(found_images + [image for image in typed if image not in found_images])
+            finally:
+                self.draft.restoring = False
+            edit.ready = True
+            self._changed()
+            return False
+        if not self._submit(read):
+            self._end_edit()
+
+    def cancel_edit(self):
+        """The edit's Cancel: the composer as it was before Edit, its draft back."""
+        if self._edit is None or self.sending is not None:
+            return
+        self._end_edit()
+
+    def _end_edit(self):
+        edit, self._edit = self._edit, None
+        if edit is not None and not self._disposed:
+            self.draft.restoring = True
+            try:
+                self.chat_input.entry.restore_draft(edit.text)
+                self.chat_input.restore_images(edit.images)
+            finally:
+                self.draft.restoring = False
         self._changed()
 
     # The tool round.
@@ -1017,15 +1324,22 @@ class ChatTab(Gtk.Box):
         self._replaced, self._replacing = {}, {}
         self.timeline.open(self.engine, session_id)
 
+    def _left_out(self, reader):
+        """Whether a turn is left out of the chat as never asked (`not_asked`), drawn nowhere and given back to the
+        composer: not one that took the place of others (`_replacing`, read in `_run_changed` before a run's end is
+        judged), which is drawn with how it ended, the line under it opening the turns it replaced, and is never
+        given back."""
+        return not_asked(reader) and reader.task_id not in self._replacing
+
     def _hidden(self, row):
-        """A turn that never reached its host is no part of the conversation, nor one another turn took the place
-        of (shown from the line under that turn, `show_earlier`); a call is drawn in its reply (or, for the search,
-        as its sources), and a stretch's ending by its reply, which says how it ended."""
+        """A turn that never reached its host is no part of the conversation (`_left_out`), nor one another took the
+        place of (shown from the line under that turn, `show_earlier`); a call is drawn in its reply (or, for the
+        search, as its sources), and a stretch's ending by its reply, which says how it ended."""
         session = self.timeline.session
         reader = session.runs.get(row.task_id) if session is not None else None
         if reader is None:
             return False
-        if row.task_id in self._replaced or not_asked(reader):
+        if row.task_id in self._replaced or self._left_out(reader):
             return True
         if row.kind == tl.TOOL:
             # A call of Tureen's tools is a card of its own; the playground's are drawn in their reply.
@@ -1269,7 +1583,7 @@ class ChatTab(Gtk.Box):
     def _labels(self, row):
         if row.kind == tl.USER:
             return {'read': lambda artifact_id: read_image(self.engine, artifact_id), 'submit': self._submit,
-                    'earlier': self._earlier_of(row)}
+                    'earlier': self._earlier_of(row), 'edit': self._offered(row, self.edit_message)}
         if row.kind == tl.TOOL:
             return self._tool_labels(row)
         if row.kind == tl.INTERRUPT:
@@ -1304,8 +1618,9 @@ class ChatTab(Gtk.Box):
                 'format': settings.wire.format if settings else None,
                 'show_stats': settings.view.show_stats if settings else True,
                 'details': self._request_details(row.task_id, settings, host)}
+        said['run_again'] = self._offered(row, self.run_again)
         if row.kind == tl.ENDING:
-            said['reply'] = self._ending(reader, row)
+            said['reply'] = self._ending(reader, row, row.task_id in self._replacing)
             return said
         uid = row.id.rpartition(rd.MESSAGE + ':')[2]
         stretch = next((s for s, item in _items(reader) if item.id == row.id), None)
@@ -1328,19 +1643,22 @@ class ChatTab(Gtk.Box):
         return said
 
     @classmethod
-    def _ending(cls, reader, row):
+    def _ending(cls, reader, row, replacing=False):
         """A stretch that ended, stopped or failed, after its host was asked and before it said anything, as the
-        chat drew it: a reply saying how it ended and how long it took (`legacy_metadata`'s names); else None."""
+        chat drew it: a reply saying how it ended and how long it took (`legacy_metadata`'s names); else None. A
+        turn that took the place of others (`replacing`) is drawn so though its host was never asked, with why
+        if its run said."""
         stretch = cls._stretch_of(reader, row)
         reason = row.fields.get('reason')
         if stretch is None or reason not in ('cancelled', 'failed'):
             return None
         figures = stretch.fields.get('figures') or {}
-        if not figures.get('asked') or any(item.kind == rd.MESSAGE and item.fields.get('role') != 'user'
-                                           for item in stretch.children):
+        if (not figures.get('asked') and not replacing) or any(
+                item.kind == rd.MESSAGE and item.fields.get('role') != 'user' for item in stretch.children):
             return None
+        error = row.fields.get('error') or (None if figures.get('asked') else reader.root.fields.get('error'))
         made = {'status': 'stopped' if reason == 'cancelled' else 'failed',
-                'error': None if reason == 'cancelled' else row.fields.get('error'),
+                'error': None if reason == 'cancelled' else error,
                 'elapsed_seconds': figures.get('elapsedSeconds'),
                 'history_images_omitted': figures.get('historyImagesOmitted')}
         return {key: value for key, value in made.items() if value is not None}
@@ -1429,7 +1747,8 @@ class ChatTab(Gtk.Box):
             state = None
         if state not in (rd.FINISHED_STATE, rd.FAILED, rd.CANCELLED, rd.REJECTED):
             self._live.add(task_id)
-        hidden = not_asked(reader)
+        # Judged after `_replacing` was read above: a turn that replaced others is drawn, and never given back.
+        hidden = self._left_out(reader)
         if self._open_cards and any(item.id in self._open_cards and (item.fields.get('state') != rd.OPEN or state not in (
                 rd.NEW, rd.WORKING, rd.WAITING, rd.PENDING)) for _s, item in _items(reader)):
             self._open_cards.clear()
@@ -1514,8 +1833,10 @@ class ChatTab(Gtk.Box):
         reader = session.runs.get(task_id)
         if (reader is None or task_id in self._given or task_id == self._given_back
                 or reader.root.fields.get('state') not in (rd.FINISHED_STATE, rd.FAILED, rd.CANCELLED)
-                or not not_asked(reader)):
-            return  # a refused run consumed no draft: what was written is the draft still
+                or not self._left_out(reader)):
+            # A refused run consumed no draft: what was written is the draft still. One that replaced others is
+            # drawn, its question on it.
+            return
         self._given.add(task_id)
         self._give_back(reader, quiet=True)
 
@@ -1541,13 +1862,22 @@ class ChatTab(Gtk.Box):
         def given(images):
             if self._disposed or self.closing:
                 return False
-            typed = self.chat_input.entry.read_draft()
+            edit = self._edit
+            typed = self.chat_input.entry.read_draft() if edit is None else edit.text
             # What the composer holds already (a draft saved with the turn given back, before what was typed) is
             # not given twice.
+            text = typed
             if typed != prompt and not typed.startswith(prompt + '\n\n'):
-                self.chat_input.entry.restore_draft(prompt + ('\n\n' + typed if typed.strip() else ''))
-            held = self.chat_input.get_images()
-            self.chat_input.restore_images([image for image in images if image not in held] + held)
+                text = prompt + ('\n\n' + typed if typed.strip() else '')
+            held = self.chat_input.get_images() if edit is None else list(edit.images)
+            images = [image for image in images if image not in held] + held
+            if edit is not None:
+                # A message is edited in the composer: the turn comes back into the draft held aside, not the edit.
+                edit.text, edit.images = text, images
+            else:
+                if text != typed:
+                    self.chat_input.entry.restore_draft(text)
+                self.chat_input.restore_images(images)
             self._given_back = task_id
             self.draft.changed()
             self.draft.flush()
@@ -1659,8 +1989,15 @@ class ChatTab(Gtk.Box):
                 self.knowledge_control.refresh_notice()
         if self._searching:
             self.knowledge_control.notice.set_text(_('Retrieving sources…'))
-        for widget in (self.editor.advanced, self.discard_button):
-            widget.set_sensitive(editing)
+        self.editor.advanced.set_sensitive(editing)
+        self.discard_button.set_sensitive(editing and self._edit is None)  # the draft is held aside while editing
+        self.editing_bar.set_visible(self._edit is not None)
+        self.cancel_edit_button.set_sensitive(not sending and not self.closing)
+        replace = self._may_replace()
+        if replace != self._replace_drawn:
+            # Run Again and Edit may be pressed now, or no longer: the rows say so.
+            self._replace_drawn = replace
+            self.timeline.relabel()
         self.emit('request-changed')
         self._finish_close()
 
@@ -1685,6 +2022,8 @@ class ChatTab(Gtk.Box):
             self._result_editor.close_editor()  # one whose widget the list has let go of
         if self.earlier_dialog is not None:
             self.earlier_dialog.close()
+        if self.replace_question is not None:
+            self.replace_question.close()  # its Cancel: nothing is replaced
 
     def _editing(self, view):
         """A round's result editor opened: the tab's to close, wherever its row's widget is then."""
@@ -1715,6 +2054,14 @@ class ChatTab(Gtk.Box):
             if self.waiting:
                 self.answers.read_generation(self.task_id)  # it may have moved on while the connection was lost
             self.timeline.relabel()  # a card's buttons may be pressed again
+        self._changed()  # and Run Again and Edit
+
+    def lost_connection(self):
+        """The window's connection to the engine was lost (`WindowLink`): what can no longer be pressed is drawn so,
+        Run Again and Edit among it, until `rejoin`."""
+        if not self._disposed and not self.closing:
+            self.timeline.relabel()
+            self._changed()
 
     def _find_unanswered(self):
         """Whether the engine stored the send whose answer was lost, by its message's id, which no other message
@@ -1747,13 +2094,16 @@ class ChatTab(Gtk.Box):
         self._unanswered = None
         self.error = ''
         if sent.task is None:
-            self.error = _('It was not received. Send it again.')
+            # Run Again sent nothing of the composer, which holds the draft: it is pressed again, not Send.
+            again = lost.replacing is not None and lost.replacing.kind == 'again'
+            self.error = (_('It was not received. Press Run Again once more.') if again
+                          else _('It was not received. Send it again.'))
             self._changed()
             return False
         # What attaching again read (the hosts, the panel) may have touched the draft: the composer is emptied
         # as a sent turn leaves it while it still holds what was sent.
         unchanged = self.chat_input.entry.read_draft() == lost.prompt
-        return self._sent(SimpleNamespace(cancel=Gio.Cancellable()), sent, lost.draft_id,
+        return self._sent(SimpleNamespace(cancel=Gio.Cancellable(), replacing=lost.replacing), sent, lost.draft_id,
                           self.draft.revision if unchanged else lost.revision)
 
     def prepare_shutdown(self, keep_runs=False):

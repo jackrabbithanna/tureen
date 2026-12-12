@@ -11672,3 +11672,39 @@ msgstr "Попередні версії"
 #, python-brace-format
 msgid "Asked at {0}"
 msgstr "Запитано {0}"
+
+#: src/chat_run.py
+msgid "A turn can be replaced only together with every turn after it: this request names messages that are not all those of the chat’s turns from one turn to the last."
+msgstr "Хід можна замінити лише разом з кожним ходом після нього: цей запит називає повідомлення, які не є всіма повідомленнями ходів чату від одного ходу до останнього."
+
+#: src/widgets/chat_view.py
+msgid "Edit"
+msgstr "Редагувати"
+
+#: src/widgets/chat_view.py
+msgid "Editing a message. Send replaces its turn and every turn after it."
+msgstr "Редагується повідомлення. Надсилання замінює його хід і кожен хід після нього."
+
+#: src/widgets/chat_view.py
+msgid "Replace Turns?"
+msgstr "Замінити ходи?"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgid_plural "This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgstr[0] "Це замінює {0} хід: цей і кожен хід після нього. Замінені ходи й далі можна прочитати як попередні версії."
+msgstr[1] "Це замінює {0} ходи: цей і кожен хід після нього. Замінені ходи й далі можна прочитати як попередні версії."
+msgstr[2] "Це замінює {0} ходів: цей і кожен хід після нього. Замінені ходи й далі можна прочитати як попередні версії."
+
+#: src/widgets/chat_view.py
+msgid "The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. Cancel returns to the draft."
+msgstr "Повідомлення, яке редагується, більше не є одним із поточних ходів чату, тому редагування не можна надіслати. «Скасувати» повертає до чернетки."
+
+#: src/widgets/chat_view.py
+msgid "This turn has images: select a vision model to run it again."
+msgstr "Цей хід містить зображення: оберіть модель із підтримкою зору, щоб запустити його знову."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Press Run Again once more."
+msgstr "Його не отримано. Натисніть «Запустити знову» ще раз."

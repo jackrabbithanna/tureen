@@ -12,7 +12,9 @@ from .composer import Composer  # noqa: F401 - registers the type chat_input.ui 
 class ChatInput(Gtk.Box):
     __gtype_name__ = 'ChatInput'
     __gsignals__ = {'capabilities-changed': (GObject.SignalFlags.RUN_FIRST, None, ()),
-                    'attachments-ready': (GObject.SignalFlags.RUN_FIRST, None, ())}
+                    'attachments-ready': (GObject.SignalFlags.RUN_FIRST, None, ()),
+                    # Images began to be read (`pending_imports` raised); `attachments-ready` once they are in.
+                    'attachments-pending': (GObject.SignalFlags.RUN_FIRST, None, ())}
 
     connection_box = Gtk.Template.Child()
     model_dropdown: Gtk.DropDown = Gtk.Template.Child()
@@ -478,6 +480,7 @@ class ChatInput(Gtk.Box):
         limit = sent_files.IMAGE_BYTES
         self.pending_imports += 1
         self.set_running(self._running)
+        self.emit('attachments-pending')
         generation = self._image_generation
         def read():
             images, errors = [], []
