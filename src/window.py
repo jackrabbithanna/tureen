@@ -887,9 +887,10 @@ class TureenWindow(Adw.ApplicationWindow):
         (`_ask_documents`). What is not opened is said in one toast, each file by its name; with no image, no tab is
         opened until the question is answered. Nothing is sent."""
         from . import open_files
+        from .image_files import texture
 
         def read():
-            opened = open_files.read_all(files, decode=lambda raw: Gdk.Texture.new_from_bytes(GLib.Bytes.new(raw)))
+            opened = open_files.read_all(files, decode=texture)
             GLib.idle_add(deliver, opened)
 
         def deliver(opened):

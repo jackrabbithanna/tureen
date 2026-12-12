@@ -2,10 +2,11 @@
 the engine as an artifact, which extracts it as a job (`documents/extract`) and holds it for review; adding is the
 engine's job too (`documents/import`)."""
 from gettext import gettext as _
-from gi.repository import Gdk, Gtk, Gio, GLib
+from gi.repository import Gtk, Gio, GLib
 
 from ..directory import read_text, text_params, view_media, view_member
 from ..engine.artifacts import write_whole
+from ..image_files import texture
 from ..knowledge import MAX_FILE, check_caption, make_document
 from .json_view import TextEditor, code_view, editor_frame
 from .collection_views import CollectionDestination
@@ -335,7 +336,7 @@ class FileImportDialog(WorkDialog):
 
     def show_image(self, media):
         """Show an image document's picture with its editable description, or a text document's content."""
-        self.picture.set_paintable(Gdk.Texture.new_from_bytes(GLib.Bytes.new(media['data'])) if media else None)
+        self.picture.set_paintable(texture(media['data']) if media else None)
         self.picture.set_visible(media is not None)
         self.editor.set_editable(media is not None)
         self.content_label.set_text(_('Description (optional). It is shown with the image in answers and is not embedded.')

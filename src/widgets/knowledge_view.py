@@ -5,9 +5,10 @@ import copy
 import json
 import time
 from gettext import gettext as _, ngettext
-from gi.repository import Adw, Gdk, Gtk, Gio, GLib
+from gi.repository import Adw, Gtk, Gio, GLib
 
 from ..directory import ENDED, read_document, view_collection, view_index, view_member
+from ..image_files import texture
 from ..knowledge import DEFAULT_RAG, LIMITS, check_caption
 from .json_view import TextEditor
 
@@ -617,7 +618,7 @@ class KnowledgeView(Gtk.Box):
         picture = Gtk.Picture(can_shrink=True, height_request=280, halign=Gtk.Align.START,
                               alternative_text=document['title'])
         try:
-            picture.set_paintable(Gdk.Texture.new_from_bytes(GLib.Bytes.new(media['data'])))
+            picture.set_paintable(texture(media['data']))
         except GLib.Error:
             picture.set_visible(False)
         self.detail.append(picture)

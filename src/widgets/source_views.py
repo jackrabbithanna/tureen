@@ -4,9 +4,10 @@ import copy
 import json
 import time
 from gettext import gettext as _
-from gi.repository import Gdk, GLib, Gtk
+from gi.repository import GLib, Gtk
 
 from ..directory import view_media
+from ..image_files import texture as decoded
 from ..knowledge import (DEFAULT_RAG, validate_rag)
 from ..vectors import SEARCH_METRICS
 from .json_view import TextEditor
@@ -35,7 +36,7 @@ def hit_picture(context, hit):
             texture = None
             if media:
                 try:
-                    texture = Gdk.Texture.new_from_bytes(GLib.Bytes.new(media['data']))
+                    texture = decoded(media['data'])
                 except GLib.Error:
                     texture = None
             picture.set_paintable(texture)

@@ -17,9 +17,10 @@ from unittest.mock import patch
 
 from gi.repository import Adw, Gdk, Gio, GLib
 
+import image_kit
 import store_reads
 from provider_fixture import provider_patch
-from src import knowledge, open_files, sent_files, session_links
+from src import image_files, knowledge, open_files, sent_files, session_links
 from src.engine import wire
 from src.main import TureenApplication
 from src.runtime import Runtime
@@ -191,6 +192,16 @@ class ReadTests(unittest.TestCase):
             raise GLib.Error('damaged')
         opened = open_files.read(self.files('torn.png', png()), decode=refuse)
         self.assertEqual((opened.kind, opened.refused), (None, _('“{0}” could not be read.').format('torn.png')))
+
+    def test_an_image_over_the_bound_could_not_be_read_and_is_never_decoded(self):
+        # The window's decoding (`image_files.texture`), as Open With hands it in.
+        with image_kit.watched_decoding() as seen:
+            opened = open_files.read(self.files('huge.png', image_kit.HUGE), decode=image_files.texture)
+            small = open_files.read(self.files('small.png', png()), decode=image_files.texture)
+        self.assertEqual((opened.kind, opened.refused), (None, _('“{0}” could not be read.').format('huge.png')))
+        self.assertEqual((small.kind, small.refused), (open_files.IMAGE, ''))
+        self.assertFalse(image_kit.reached(seen))
+        self.assertIn(bytes(png()), seen)
 
     def test_the_refusals_are_one_line_a_file(self):
         found = open_files.read_all([self.files('a.png', png()), self.files('b.txt', BINARY), self.files('c', None)])
@@ -392,6 +403,16 @@ class OpenTests(unittest.TestCase):
                                                 _('“{0}” could not be read.').format('gone.png'),
                                                 _('“{0}” could not be read.').format('torn.png')])])
         self.assertEqual(window.tabs(), before)
+
+    def test_an_image_over_the_bound_opens_nothing_and_could_not_be_read(self):
+        window = self.make_window()
+        before = window.tabs()
+        with image_kit.watched_decoding() as seen:
+            self.open(self.files('huge.png', image_kit.HUGE))
+            pump_until(lambda: bool(self.said), timeout=WAIT)
+        self.assertEqual(self.said, [_('“{0}” could not be read.').format('huge.png')])
+        self.assertEqual(window.tabs(), before)
+        self.assertFalse(image_kit.reached(seen))
 
     def test_a_link_and_a_file_together_open_the_session_and_a_new_chat(self):
         from src.chat_run import send_params

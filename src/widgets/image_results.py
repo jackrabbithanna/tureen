@@ -3,6 +3,7 @@ from gettext import gettext as _
 import base64
 from decimal import Decimal
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
+from ..image_files import texture as decoded
 from ..image_generation import LABELS, OPTIONS, extension
 from ..model_summary import amount
 from .decision_answers import line
@@ -156,7 +157,7 @@ class ImageCard(Gtk.Box):
         def full():
             data = self._read_or_none()
             try:
-                return None if data is None else Gdk.Texture.new_from_bytes(GLib.Bytes.new(data))
+                return None if data is None else decoded(data)
             except (ValueError, GLib.Error):
                 return None
 

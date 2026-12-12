@@ -30,6 +30,7 @@ from src.window import TureenWindow
 from provider_fixture import LIMITED, limited_host, provider_patch
 from test_image_run import crashed
 from test_ui import pump_until
+import image_kit
 import store_reads
 from src.widgets import image_view as image_view_module
 import window_modes
@@ -383,6 +384,29 @@ class ImageTests(unittest.TestCase):
         pump_until(lambda: len(errors) == 2)
         self.assertEqual(errors[1], 'This image could not be read.')
         self.assertFalse(os.path.exists(path + '.again'))
+
+    def test_an_image_over_the_bound_cannot_be_shown_or_copied_and_is_never_decoded(self):
+        from src.widgets import decision_images
+        decision_images._seen.clear()
+        with image_kit.watched_decoding() as seen:
+            card = ImageCard(dict(id='huge', media_type='image/png'), 0, '', read=lambda artifact_id: image_kit.HUGE)
+            # Shown as an image that cannot be shown here, still to be saved; not copied at full size either.
+            self.assertTrue(card.placeholder.get_visible())
+            self.assertFalse(card.picture.get_visible())
+            self.assertEqual(card.unshown.get_text(),
+                             'This image cannot be shown here. Use Save Image… to open it in another app.')
+            self.assertTrue(card.save_button.get_sensitive())
+            self.assertFalse(card.copy_button.get_sensitive())
+            copied = []
+            with patch.object(card, 'get_clipboard') as clipboard:
+                card.copy(lambda: copied.append(True))
+            self.assertEqual(copied, [True])
+            clipboard.assert_not_called()
+            small = ImageCard(dict(id='small', media_type='image/png'), 1, '',
+                              read=lambda artifact_id: base64.b64decode(PNG))
+            self.assertTrue(small.picture.get_visible())
+        self.assertFalse(image_kit.reached(seen))
+        self.assertIn(base64.b64decode(PNG), seen)
 
     def test_an_image_is_used_as_a_reference_where_the_model_takes_references(self):
         tab = self.make_tab()

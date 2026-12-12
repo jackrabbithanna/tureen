@@ -13,10 +13,12 @@ import tempfile
 import threading
 import time
 import unittest
+from pathlib import Path
 from unittest.mock import PropertyMock, patch
 
 from gi.repository import Gdk, GLib, Gtk
 
+import image_kit
 import test_ui
 from engine_kind import until
 from provider_fixture import LIMITED, limited_host, provider_patch
@@ -407,6 +409,37 @@ class ChatViewTests(ViewCase):
         self.reply(tab, 'Twenty miles')
         self.assertEqual([m['content'] for m in self.given()], ['Be brief.', 'How bright?', 'Bright enough', 'How far?'])
         self.assertEqual(len(self.drawn(tab, tl.USER)), 2)
+
+    def test_an_image_over_the_bound_is_refused_where_one_that_cannot_be_read_is_and_never_decoded(self):
+        _window, tab = self.window()
+        composer = tab.chat_input
+        huge, small = os.path.join(self.temp.name, 'huge.png'), os.path.join(self.temp.name, 'small.png')
+        Path(huge).write_bytes(image_kit.HUGE)
+        Path(small).write_bytes(base64.b64decode(GIF))
+        said = []
+        with patch.object(composer, '_toast', side_effect=said.append), image_kit.watched_decoding() as seen:
+            # Attached by hand, pasted or opened: the toast of the decoder's error, and the small one attached.
+            composer.import_images([huge, small])
+            pump_until(lambda: not composer.pending_imports and said, timeout=WAIT)
+            self.assertEqual(composer.restored_images, [GIF])
+            self.assertEqual(len(said), 1)
+            self.assertIn('too large', said[0])
+            # Restored from a draft: the notice of an image that cannot be restored.
+            composer.restore_images([base64.b64encode(image_kit.HUGE).decode('ascii')])
+            self.assertTrue(composer.capability_notice.get_visible())
+            self.assertEqual(composer.capability_notice.get_text(),
+                             _('Could not restore an image. Remove it before sending.'))
+            # A file chosen and held by its path: no preview, and the send's read raises the decoder's error.
+            composer.restore_images([])
+            composer.selected_image_paths = [huge]
+            composer.update_image_preview()
+            self.assertIsNone(composer.image_preview_box.get_first_child())
+            with self.assertRaises(GLib.Error):
+                composer.get_images()
+            composer.selected_image_paths = []
+            composer.update_image_preview()
+        self.assertFalse(image_kit.reached(seen))
+        self.assertIn(base64.b64decode(GIF), seen)
 
     def test_an_image_goes_as_an_artifact_and_is_drawn_from_it(self):
         _window, tab = self.window()

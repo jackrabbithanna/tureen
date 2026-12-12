@@ -27,7 +27,7 @@ HEADLESS = ['agent/__init__.py', 'agent/blocks.py', 'agent/context.py', 'agent/l
             'engine/ordering.py', 'engine/peer.py', 'engine/sessions.py', 'engine/hosts.py', 'engine/models.py', 'engine/names.py',
             'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'engine/settings_import.py', 'engine/rules.py', 'engine/recipes.py', 'engine/roles.py', 'engine/servers.py', 'engine/folders.py', 'engine/changes.py', 'engine/tools.py', 'engine/library.py', 'engine/imports.py',
             'engine/upkeep.py', 'mcp/__init__.py', 'mcp/client.py', 'mcp/client_http.py', 'mcp/http.py', 'mcp/http_token.py', 'mcp/jsonrpc.py', 'mcp/server.py', 'knowledge_service.py', 'lanes.py', 'settings_registry.py', 'rule_words.py', 'allowed_entries.py', 'window_context.py',
-            'directory.py', 'keys.py', 'image_files.py',
+            'directory.py', 'keys.py', 'image_bounds.py', 'image_files.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
             'tool_run.py', 'tools/__init__.py', 'tools/commands.py', 'tools/contain.py', 'tools/executor.py', 'tools/finding.py', 'tools/handles.py', 'tools/files.py', 'tools/git.py', 'tools/mcp.py', 'tools/os.py', 'tools/os_shell.py', 'tools/os_write.py', 'tools/paths.py', 'tools/policy.py', 'tools/host.py', 'tools/portal.py', 'tools/questions.py', 'tools/registry.py', 'tools/runner.py', 'tools/starting.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py', 'tools/workspace.py',
@@ -55,6 +55,15 @@ SIGNALLER = ('engine/reaper.py', '_signal_held', 'end')
 # The one other (WP-185, as the trial of 2026-12-06 settled): in the Flatpak, once the portal has said a command ended,
 # one SIGKILL to its sandbox's first process, what it left; the portal's own calls start and signal the command.
 PORTAL_SIGNALLER = ('tools/portal.py', '_end_left')
+# What decodes an image's bytes or file whole: Gdk's and GdkPixbuf's loaders, and a picture or image made from a file,
+# which loads it. A resource of Tureen's own (an icon, the style sheet) is no file's content and is not named here.
+DECODING = re.compile(r'\b(Texture\.new_from_(?:bytes|file|filename|stream)|PixbufLoader|Pixbuf\.new_from_\w+'
+                      r'|Picture\.new_for_(?:file|filename)|Image\.new_from_file|set_from_file|set_filename)\b')
+# The only places that do: the one decoding of a file's image, behind the bound on its pixels (`image_files.texture`),
+# GdkPixbuf's conversion to PNG for a host, behind the same bound (`image_files.bounded`), and the drawing of a
+# formula, which decodes Tureen's own SVG.
+DECODERS = {'image_files.py': {'Texture.new_from_bytes'}, 'image_convert.py': {'PixbufLoader'},
+            'math_render.py': {'Texture.new_from_bytes'}}
 # These open a dialog on request, importing GTK only inside that function.
 LAZY_VIEWS = {'export.py'}
 # These read an image with Gdk, which needs no display, only inside the function that does: the fallback for when
@@ -267,6 +276,13 @@ class ArchitectureTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.splitlines(), [
             str(['src', 'src.history', 'src.search_provider', 'src.search_reader', 'src.session_links']), '[]'])
+
+    def test_only_the_one_decoding_decodes_an_image(self):
+        found = {}
+        for path in SOURCES:
+            for name in DECODING.findall(path.read_text()):
+                found.setdefault(str(path.relative_to(ROOT / 'src')), set()).add(name)
+        self.assertEqual(found, DECODERS)
 
     def test_only_the_reapers_spawn_and_the_daemons_start_make_processes(self):
         found = {str(path.relative_to(ROOT / 'src')) for path in SOURCES if SPAWNING.search(path.read_text())}

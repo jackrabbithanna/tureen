@@ -100,6 +100,7 @@ tureen_sources = [
   'decision_run.py',
   'tool_run.py',
   'image_run.py',
+  'image_bounds.py',
   'image_convert.py',
   'image_files.py',
   'image_generation.py',

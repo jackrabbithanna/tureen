@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from gi.repository import GLib
 
+import image_kit
 from src import image_convert
 from src.image_convert import in_formats, pixbuf_png, texture_png, to_png
 
@@ -70,6 +71,20 @@ class ImageConvertTests(unittest.TestCase):
                 raise error
             with self.subTest(error=type(error).__name__), patch.object(image_convert, 'pixbuf_png', unusable):
                 self.assertEqual(png_size(to_png(JPEG)), (5, 3))
+
+    def test_an_image_over_the_bound_is_returned_as_it_is_and_never_decoded(self):
+        # Refused as an image that cannot be read is: neither way decodes it, and the host is sent it as it came.
+        huge = base64.b64encode(image_kit.HUGE).decode('ascii')
+        with image_kit.watched_decoding() as seen:
+            self.assertIs(to_png(huge), huge)
+            self.assertEqual(in_formats([huge, JPEG], ('png',))[0], huge)
+            for convert in (pixbuf_png, texture_png):
+                with self.subTest(convert=convert.__name__), self.assertRaises(GLib.Error):
+                    convert(image_kit.HUGE)
+            # A small image still converts.
+            self.assertEqual(png_size(to_png(JPEG)), (5, 3))
+        self.assertFalse(image_kit.reached(seen))
+        self.assertIn(base64.b64decode(JPEG), seen)
 
     def test_converts_on_a_worker_thread(self):
         made = []

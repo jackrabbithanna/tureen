@@ -1,7 +1,7 @@
 from typing import Any, Dict, List, Optional
 from gettext import gettext as _, ngettext
 from gi.repository import Gtk, GObject, Gio, GLib, Gdk, Pango
-from .. import sent_files
+from .. import image_files, sent_files
 from ..model_summary import prices, summary_parts
 from ..providers import RequestCancelled, generates, supports, thinking_values
 from ..providers.base import THINKING
@@ -496,7 +496,7 @@ class ChatInput(Gtk.Box):
                     if len(raw) > limit:
                         raise ValueError(_('Files must be no larger than 50 MiB.'))
                     if not isinstance(source, Gdk.Texture):
-                        Gdk.Texture.new_from_bytes(GLib.Bytes.new(raw))
+                        image_files.texture(raw)
                     images.append(base64.b64encode(raw).decode('ascii'))
                 except (OSError, ValueError, GLib.Error) as exc:
                     errors.append(str(exc))
@@ -521,7 +521,7 @@ class ChatInput(Gtk.Box):
                 raw = stream.read(sent_files.IMAGE_BYTES + 1)
             if len(raw) > sent_files.IMAGE_BYTES:
                 raise ValueError(_('Files must be no larger than 50 MiB.'))
-            Gdk.Texture.new_from_bytes(GLib.Bytes.new(raw))
+            image_files.texture(raw)
             images.append(base64.b64encode(raw).decode('ascii'))
         return images
 
@@ -564,7 +564,7 @@ class ChatInput(Gtk.Box):
             try:
                 with open(path, "rb") as f:
                     data = f.read()
-                texture = Gdk.Texture.new_from_bytes(GLib.Bytes.new(data))
+                texture = image_files.texture(data)
                 img_widget = Gtk.Picture.new_for_paintable(texture)
                 img_widget.set_size_request(80, 80)
                 img_widget.set_content_fit(Gtk.ContentFit.SCALE_DOWN)
@@ -587,7 +587,7 @@ class ChatInput(Gtk.Box):
         import base64
         for index, encoded in enumerate(self.restored_images):
             try:
-                texture = Gdk.Texture.new_from_bytes(GLib.Bytes.new(base64.b64decode(encoded)))
+                texture = image_files.texture(base64.b64decode(encoded))
                 picture = Gtk.Picture.new_for_paintable(texture)
                 picture.set_size_request(80, 80)
                 picture.set_content_fit(Gtk.ContentFit.SCALE_DOWN)
