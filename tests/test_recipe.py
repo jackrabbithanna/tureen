@@ -331,6 +331,92 @@ class CheckTests(Fixture):
         self.assertEqual(recipe.check('a recipe'), [{'field': 'recipe', 'message': 'recipe: must be a JSON object.'}])
 
 
+class OsRead(KitTool):
+    """Stands for an OS tool: registered under the source `os`, which only the New Agent's preset names."""
+    name, title = 'read', 'Read File'
+    description = 'Read a file.'
+    input_schema = _object({'path': {'type': 'string'}}, ['path'])
+
+
+def steps_with(tool):
+    """A steps recipe whose one step calls `tool` with a path."""
+    return {'format': 1, 'name': 'Replay', 'steps': [{'tool': tool, 'args': {'path': 'notes.txt'}}]}
+
+
+class PresetTests(Fixture):
+    """A recipe for the New Agent (step 9, WP-230): `preset` in format 1, Conductor's by default; a prompt alone; no
+    field that names a folder; the OS tools named by it alone; and what it would change says so."""
+
+    def setUp(self):
+        super().setUp()
+        self.tools.register('os', [OsRead()])
+
+    def agent(self, **parts):
+        return changed(PROMPT, preset='agent', **parts)
+
+    def test_conductor_by_default_and_the_new_agent_s_for_a_prompt(self):
+        self.assertEqual(recipe.FORMAT, 1)
+        self.assertEqual((recipe.preset_of(PROMPT), recipe.preset_of(STEPS)), ('conductor', 'conductor'))
+        self.assertEqual((recipe.preset_of(None), recipe.preset_of('agent')), ('conductor', 'conductor'))
+        self.assertEqual(self.found(changed(PROMPT, preset='conductor')), [])
+        self.assertEqual(self.found(changed(STEPS, preset='conductor')), [])
+        self.assertEqual(self.found(self.agent()), [])
+        self.assertEqual(recipe.preset_of(self.agent()), 'agent')
+        self.assertTrue(recipe.works_in_folder(self.agent()))
+        self.assertFalse(recipe.works_in_folder(changed(PROMPT, preset='conductor')))
+        from src.agent import presets
+        self.assertEqual(recipe.RECIPE_PRESETS, (presets.CONDUCTOR, presets.AGENT))
+
+    def test_another_preset_is_refused_by_its_field(self):
+        for given in ('Agent', 'new_agent', '', None, 1, ['agent']):
+            with self.subTest(preset=given):
+                self.refused(changed(PROMPT, preset=given) if given is not None else dict(PROMPT, preset=None),
+                             'preset', 'must be conductor or agent')
+
+    def test_steps_for_the_new_agent_are_refused_by_their_field(self):
+        found = self.refused(changed(STEPS, preset='agent'), 'steps',
+                             'a recipe for the New Agent has a prompt, not steps', alone=False)
+        self.assertIn('write no file and run no command', found[[item['field'] for item in found].index('steps')]
+                      ['message'])
+        self.assertEqual(self.found(changed(STEPS, preset='conductor')), [])
+
+    def test_a_field_that_would_name_or_grant_a_folder_is_refused(self):
+        for name in ('folder', 'folders', 'workingFolder', 'allowedFolders', 'runGrants', 'path', 'cwd'):
+            for value in ('/home/someone/project', ['/tmp'], [{'path': '/tmp'}]):
+                with self.subTest(field=name, value=value):
+                    self.refused(self.agent(**{name: value}), name, 'a recipe has no such field')
+
+    def test_the_os_tools_are_named_by_a_recipe_for_the_new_agent_alone(self):
+        self.assertEqual(self.found(self.agent(tools=['kit_read', 'read'])), [])
+        words = 'read is one of the New Agent’s tools, which only a recipe whose preset is agent may name.'
+        self.refused(changed(PROMPT, tools=['kit_read', 'read']), 'tools[2]', words)
+        self.refused(changed(PROMPT, preset='conductor', tools=['read']), 'tools[1]', words)
+        # A step's tool says so too; a tool that is no one's is said to be none.
+        self.refused(steps_with('read'), 'steps[1].tool', words, alone=False)
+        self.refused(changed(PROMPT, tools=['nothing']), 'tools[1]', 'there is no tool named nothing.')
+
+    def test_what_it_would_change_says_it_works_in_a_folder(self):
+        made = recipe.tightening(self.agent(), self.settings, 'agent')
+        self.assertIs(made['worksInFolder'], True)
+        self.assertNotIn('worksInFolder', recipe.tightening(PROMPT, self.settings, 'agent'))
+        self.assertNotIn('worksInFolder', recipe.tightening(changed(PROMPT, preset='conductor'), self.settings,
+                                                            'agent'))
+        self.assertEqual(recipe.folder_words(), 'Works in a folder you choose, with the agent’s file and command '
+                                                'tools')
+
+    def test_it_may_not_loosen_what_the_new_agent_alone_would_ask_about(self):
+        """Its settings tighten only: running commands or writing files unasked is refused, and so is a setting of
+        the agent's own (containment, the home folder hidden), which only Preferences sets."""
+        for key, value in (('approval.execute', 'never'), ('approval.write', 'never'),
+                           ('approval.network', 'never'), ('approval.execute', 'once_per_run'),
+                           ('agent.contain', False), ('agent.hide_home', False)):
+            with self.subTest(key=key, value=value):
+                found = self.found(self.agent(settings={key: value}))
+                self.assertEqual([item['field'] for item in found], [f'settings.{key}'], found)
+        self.assertEqual(self.found(self.agent(settings={'approval.execute': 'always',
+                                                         'approval.write': 'always'})), [])
+
+
 class FillTests(unittest.TestCase):
     VALUES = {'topic': 'owls {{age}}', 'age': 6, 'half': 2.5, 'pictures': True, 'tone': 'calm'}
 

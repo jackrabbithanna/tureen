@@ -4,6 +4,8 @@ Tureen's own tools, and the New Agent (step 7, WP-180), with the OS tools beside
 run of a preset whose sources name them, and nowhere else (`tools.registry.NAMED_ONLY`): such a run needs a working
 folder, and is offered `shell` only where the daemon decided that commands can run (`has_shell`), and `git` only
 outside the Flatpak, and there only with host access and this computer's git (`has_git`, WP-187; the tool refuses).
+A recipe's run has one of these presets too: Conductor's, or the New Agent's for a recipe for it (`agent.recipe`'s
+`preset`, step 9, WP-230).
 
 What a session records for its next run is in its settings' `request`, in the request record's fields for kind
 `agent`: `preset`, `tools` (the names switched on), `system`, `thinking`, and its folders: `folder`, the working

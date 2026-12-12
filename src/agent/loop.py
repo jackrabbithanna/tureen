@@ -16,11 +16,13 @@ Over `mcp_client.max_tools` outside tools, their definitions are held back and t
 each tool it finds is offered from the next request on, in every later stretch too (`tools.finding`).
 
 The tools a run may name are those listed for its preset (`presets.listed`): only the New Agent's names the OS tools
-(step 7, WP-180), so a Conductor's, a recipe's and a chat's never have them, and a call of one there is an unknown
-tool's. A New Agent's run does not start without a working folder that a granted folder holds (`refuse`); `shell` is
-not offered at all where the daemon decided no command can run, and the system prompt holds the folder's rules
-(`folder_rules`) between the roles and the editable part. A tool that asks a model (`generate_text`, `decide`,
-`generate_image`) asks it with no tools, so nothing it asks reaches the OS tools or the folders.
+(step 7, WP-180), so a Conductor's, a Conductor's recipe's and a chat's never have them, and a call of one there is an
+unknown tool's; a recipe for the New Agent (step 9, WP-230) is run by this loop with the New Agent's preset, and has
+them as a New Agent's run does. A New Agent's run does not start without a working folder that a granted folder
+holds (`refuse`); `shell` is not offered at all where the daemon decided no command can run, and the system prompt
+holds the folder's rules (`folder_rules`) between the roles and the editable part. A tool that asks a model
+(`generate_text`, `decide`, `generate_image`) asks it with no tools, so nothing it asks reaches the OS tools or the
+folders.
 
 The edit format (step 7, WP-181, C8): each stretch reads its model's `edit_format` (`model_settings`, `edit_form`). In
 the block form, `edit` is held back (callable, not offered), the folder's rules describe search/replace blocks

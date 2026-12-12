@@ -12,6 +12,16 @@ fit, and, as its settings are resolved with the recipe as their recipe layer (`r
 the layers below it give, a session's own lower limits among them. Its roles and allowed models are that layer too,
 for every call the run makes (`executor.recipe_layer`). Its session is an agent's.
 
+**A recipe for the New Agent** (its `preset` `agent`, step 9, WP-230) is a prompt whose run has the New Agent's
+preset, written into the record as the run starts (`preset`): its tools are the New Agent's (a New Agent session's
+own, else the preset's default), the OS tools among them, narrowed by the recipe's as any; the system prompt holds the
+folder's rules, then the recipe's `system` in place of the editable part; containment, the folders' trust levels,
+the approvals and the command rules are the New Agent's, untouched. Its folders are the request's alone, given when
+it is run and never by the recipe: `folder`, `allowedFolders` and, from a command, `runGrants`, checked as an agent's
+are (`engine.folders.FolderCalls._run_grants`), and the run is refused in the New Agent's own words without a
+working folder a granted folder holds (`loop.AgentKind.refuse`). A Conductor's recipe is given no folder: a request
+that names one is refused.
+
 A file variable's value is `attachment#k`: the k-th file sent with the request, counted from 1 in the message's
 order. In the steps form it is put in as that file's handle, `{"ref": "attachment#k"}`, which the executor reads
 (`executor.attachments_named`); in text, as that ref's JSON. In the prompt form the files go with the task, as a
@@ -73,7 +83,9 @@ KIND = RECIPE
 # The name of a step's step: `step N: <title>`.
 STEP = 'step'
 # What only the daemon writes into a recipe's record.
-FILLED = ('recipe', 'tools', 'thinking', 'system', 'recipeLayer', 'namesAttachments')
+FILLED = ('recipe', 'tools', 'thinking', 'system', 'recipeLayer', 'namesAttachments', 'preset')
+# The folders a request gives a recipe for the New Agent's run (an agent's own, `agent.request.request_record`).
+FOLDERS = ('folder', 'allowedFolders', 'runGrants')
 # The most the variables' values may hold, as JSON: the record is written again with every stretch.
 MOST_VALUES = 64 * 1024
 # The `RUN_ERROR.code` of an answer that does not fit the recipe's `result`.
@@ -238,7 +250,8 @@ class RecipeKind(RunKind):
 
     def fill(self, record, session):
         """A stored recipe's document and what names it, read as the run starts; and the tools of the session it
-        starts in (an agent's session's own, else its preset's), which `begin` narrows to the recipe's."""
+        starts in (an agent's session of the recipe's preset: its own, else the preset's), which `begin` narrows to
+        the recipe's."""
         store = self.app.engine.recipe_store
         found = (store.get(record['recipeId']) if 'recipeId' in record
                  else store.named(record['recipeName']) if 'recipeName' in record else None)
@@ -247,11 +260,12 @@ class RecipeKind(RunKind):
             filled['document'] = found['document']
             filled['recipe'] = {'id': found['id'], 'name': found['name'], 'format': found['format'],
                                 'updatedAt': rec.timestamp(found['updated_at'])}
+        name = recipes.preset_of(filled.get('document'))
         given = presets.requested(session['settings']) if session is not None and session['kind'] == AGENT else {}
-        if given.get('preset', presets.CONDUCTOR) != presets.CONDUCTOR:
+        if given.get('preset', presets.CONDUCTOR) != name:
             given = {}  # as the loop's: another preset's session gives its own tools to its own runs
         filled['tools'] = given['tools'] if 'tools' in given else presets.default_tools(
-            presets.preset(presets.CONDUCTOR), self.app.tools)
+            presets.preset(name), self.app.tools, containment=self.loop._mode())
         return filled
 
     def begin(self, record, message, profile):
@@ -262,6 +276,9 @@ class RecipeKind(RunKind):
         found = recipes.check(document, self.app.tools, self.app.engine.settings_store, profile)
         if found:
             return Begun(record, message, refusal=_('This recipe cannot run: {0}').format(found[0]['message']))
+        if not recipes.works_in_folder(document) and any(key in record for key in FOLDERS):
+            return Begun(record, message, refusal=_('This recipe is a Conductor’s and works in no folder, so its run '
+                                                    'is given none. Only a recipe for the New Agent works in one.'))
         try:
             values = recipes.values(document, record.get('values') or {})
         except recipes.RecipeError as exc:
@@ -278,6 +295,8 @@ class RecipeKind(RunKind):
                                                         'attachment#1 for the first.').format(field=field))
         made = {**record, 'values': values, 'thinking': False,
                 'recipe': record.get('recipe') or {'name': document['name'], 'format': document['format']}}
+        if recipes.works_in_folder(document):
+            made['preset'] = presets.AGENT  # the New Agent's tools, prompt and folders (`loop.AgentKind`)
         if 'tools' in document:
             made['tools'] = [name for name in record.get('tools') or () if name in document['tools']]
         layer = recipes.layer(document)
@@ -300,6 +319,14 @@ class RecipeKind(RunKind):
         """A file variable as a prompt reads it: its file's name, else its handle."""
         name = files[int(value.split('#')[1]) - 1].get('filename')
         return name if isinstance(name, str) and name.strip() else value
+
+    def refuse(self, record, settings):
+        """A recipe for the New Agent's run, refused as a New Agent's is (`loop.AgentKind.refuse`, in its words): with
+        no working folder, or one no granted folder holds and none granted for the run alone. None for a
+        Conductor's."""
+        if record.get('preset') == presets.AGENT:
+            return self.loop.refuse(record, settings)
+        return None
 
     def steers(self, record):
         document = record.get('document')

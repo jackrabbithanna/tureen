@@ -12159,6 +12159,69 @@ msgstr[1] "{count} modifications appliquées"
 msgid "Not Applied"
 msgstr "Non appliqué"
 
+#: src/agent/recipe.py
+msgid "Works in a folder you choose, with the agent’s file and command tools"
+msgstr "Travaille dans un dossier de votre choix, avec les outils de fichiers et de commandes de l’agent"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be conductor or agent."
+msgstr "{field} : doit être conductor ou agent."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field} : une recette pour Nouvel agent a une invite, pas des étapes : les étapes fixes d’une recette n’écrivent aucun fichier et n’exécutent aucune commande."
+
+#: src/agent/player.py
+msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
+msgstr "Cette recette est celle d’un chef d’orchestre et ne travaille dans aucun dossier : son exécution n’en reçoit donc aucun. Seule une recette pour Nouvel agent travaille dans un dossier."
+
+#: src/cli/recipe.py
+msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Pour une recette pour Nouvel agent : le dossier où elle travaille, avec les outils pour les fichiers et les commandes. Un dossier qu’aucune autorisation ne couvre est demandé dans le terminal, pour cette exécution seulement"
+
+#: src/cli/recipe.py
+msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
+msgstr "Un dossier supplémentaire qu’une recette pour Nouvel agent peut utiliser ; peut être donné plusieurs fois. Nécessite --folder"
+
+#: src/cli/recipe.py
+msgid "All of the New Agent’s tools"
+msgstr "Tous les outils de Nouvel agent"
+
+#: src/cli/recipe.py
+msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
+msgstr "Cette recette est pour Nouvel agent et travaille dans un dossier, mais aucun n’a été donné. Donnez-en un avec --folder."
+
+#: src/cli/recipe.py
+msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
+msgstr "Cette recette est celle d’un chef d’orchestre et ne travaille dans aucun dossier : --folder et --allow-folder sont pour une recette pour Nouvel agent."
+
+#: src/cli/recipe.py
+msgid "Working folder"
+msgstr "Dossier de travail"
+
+#: src/cli/recipe.py
+msgid "Further folder"
+msgstr "Dossier supplémentaire"
+
+#: src/widgets/agent_view.py
+msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
+msgstr "L’exécution d’un Nouvel agent n’est pas enregistrée comme étapes : les étapes fixes d’une recette n’écrivent aucun fichier et n’exécutent aucune commande. Enregistrer la tâche comme recette enregistre sa tâche comme recette pour Nouvel agent."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
+msgstr "{field} : {tool} est l’un des outils de Nouvel agent, que seule une recette dont le preset est agent peut nommer."
+
+#: src/cli/recipe.py
+msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
+msgstr "Dossier non accordé : une exécution demande dans un terminal s’il faut l’accorder pour cette exécution seulement, et sans terminal elle ne démarre pas."
+
+#: src/cli/recipe.py
+msgid "It can run on a terminal, once each folder no grant holds is granted there for this run."
+msgstr "Elle peut s’exécuter dans un terminal, une fois que chaque dossier qu’aucune autorisation ne couvre y est accordé pour cette exécution."
+
 #: src/widgets/import_confirm.py
 msgid "Already So Here"
 msgstr "Déjà ainsi ici"

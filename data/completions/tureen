@@ -51,7 +51,7 @@ _tureen_options()
         'recipe') echo '-h --help' ;;
         'recipe list') echo '-h --help --json' ;;
         'recipe show') echo '-h --help --json' ;;
-        'recipe run') echo "-h --help --file --name --var --explain $run" ;;
+        'recipe run') echo "-h --help --file --name --var --explain --folder --allow-folder $run" ;;
         'recipe import') echo '-h --help --dry-run --json' ;;
         'recipe export') echo '-h --help -o --output' ;;
         'rules') echo '-h --help' ;;

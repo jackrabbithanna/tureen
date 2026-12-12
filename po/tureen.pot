@@ -11906,3 +11906,88 @@ msgstr ""
 #: src/widgets/import_confirm.py
 msgid "Already So Here"
 msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid ""
+"{field}: {tool} is one of the New Agent’s tools, which only a recipe whose "
+"preset is agent may name."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid ""
+"Not a granted folder: a run asks on a terminal whether to grant it for this "
+"run only, and with no terminal it is not started."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid ""
+"It can run on a terminal, once each folder no grant holds is granted there "
+"for this run."
+msgstr ""
+
+#: src/agent/recipe.py
+msgid "Works in a folder you choose, with the agent’s file and command tools"
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be conductor or agent."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid ""
+"{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed "
+"steps write no file and run no command."
+msgstr ""
+
+#: src/agent/player.py
+msgid ""
+"This recipe is a Conductor’s and works in no folder, so its run is given "
+"none. Only a recipe for the New Agent works in one."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid ""
+"For a recipe for the New Agent: the folder it works in, with the tools for "
+"files and commands. A folder no grant holds is asked about on the terminal, "
+"for this run only"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid ""
+"A further folder a recipe for the New Agent may use; may be given more than "
+"once. Needs --folder"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "All of the New Agent’s tools"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid ""
+"This recipe is for the New Agent and works in a folder, and none was given. "
+"Give one with --folder."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid ""
+"This recipe is a Conductor’s and works in no folder: --folder and --allow-"
+"folder are for a recipe for the New Agent."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Working folder"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Further folder"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid ""
+"A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file "
+"and run no command. Save Task as Recipe saves its task as a recipe for the "
+"New Agent."
+msgstr ""

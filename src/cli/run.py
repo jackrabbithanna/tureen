@@ -203,7 +203,6 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
     `grants` the folders granted on the terminal for this run alone (the request's `runGrants`); a refusal of one as
     the home folder asks the second question (`folders.confirm_home`) and sends the run again."""
     from ..engine import records as rec
-    from .service import Failed
     working = where.working if where is not None else None
     try:
         record = rec.request_record(KIND, target=rec.target(target['hostId'], target['model']) if target else None,
@@ -221,13 +220,23 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
         service.output.say(_('The task is larger than {0}, the most one request can carry.').format(
             files.size_words(chat.send_limit())))
         return statuses.USAGE
+    return follow_granted(service, record, [rec.text_part(prompt)], chosen, titles, grants or [])
+
+
+def follow_granted(service, record: dict, parts: list, chosen, titles: Optional[dict], grants: list,
+                   after=None) -> int:
+    """`follow` a run whose request grants `grants`, its folders granted on the terminal for this run alone (the
+    request's `runGrants`, `folders.grant_for_run`): a refusal of one as the home folder asks the second question
+    (`folders.confirm_home`) and sends the run again, confirmed. `tureen recipe run` sends a recipe for the New Agent
+    with it too."""
+    from .service import Failed
     if not grants:
-        return follow(service, record, [rec.text_part(prompt)], chosen, titles)
+        return follow(service, record, parts, chosen, titles, after=after)
     while True:
         asked = getattr(service, 'asks_about', None)
         service.asks_about = lambda error: folders.home_refused(error, grants) is not None
         try:
-            return follow(service, record, [rec.text_part(prompt)], chosen, titles)
+            return follow(service, record, parts, chosen, titles, after=after)
         except Failed as failed:
             refusal = failed.__cause__
             if folders.home_refused(refusal, grants) is None:

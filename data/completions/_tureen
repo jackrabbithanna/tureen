@@ -288,6 +288,8 @@ _tureen__recipe_run() {
     '(--file)--name[the argument is a recipe'\''s name]' \
     '*--var=[a variable'\''s value, NAME=VALUE or NAME=@PATH]:variable:_tureen_variables' \
     '--explain[print what would run, and run nothing]' \
+    '--folder=[for a recipe for the New Agent, the folder it works in]:folder:_files -/' \
+    '*--allow-folder=[a further folder the recipe may use]:folder:_files -/' \
     $_tureen_run \
     '1:recipe:{ if (( $+opt_args[--file] )); then _files; else _tureen_names recipes; fi }'
 }

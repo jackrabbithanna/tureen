@@ -12117,6 +12117,69 @@ msgstr[1] "{count} alterações aplicadas"
 msgid "Not Applied"
 msgstr "Não aplicado"
 
+#: src/agent/recipe.py
+msgid "Works in a folder you choose, with the agent’s file and command tools"
+msgstr "Trabalha numa pasta que escolhe, com as ferramentas de ficheiros e comandos do agente"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be conductor or agent."
+msgstr "{field}: tem de ser conductor ou agent."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: uma receita para Novo agente tem um pedido, não passos: os passos fixos de uma receita não escrevem nenhum ficheiro nem executam nenhum comando."
+
+#: src/agent/player.py
+msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
+msgstr "Esta receita é de um maestro e não trabalha em nenhuma pasta, por isso a sua execução não recebe nenhuma. Só uma receita para Novo agente trabalha numa pasta."
+
+#: src/cli/recipe.py
+msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Para uma receita para Novo agente: a pasta onde trabalha, com as ferramentas para ficheiros e comandos. Uma pasta que nenhuma concessão abrange é perguntada no terminal, só para esta execução"
+
+#: src/cli/recipe.py
+msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
+msgstr "Outra pasta que uma receita para Novo agente pode usar; pode ser dada mais de uma vez. Precisa de --folder"
+
+#: src/cli/recipe.py
+msgid "All of the New Agent’s tools"
+msgstr "Todas as ferramentas do Novo agente"
+
+#: src/cli/recipe.py
+msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
+msgstr "Esta receita é para Novo agente e trabalha numa pasta, e não foi dada nenhuma. Indique uma com --folder."
+
+#: src/cli/recipe.py
+msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
+msgstr "Esta receita é de um maestro e não trabalha em nenhuma pasta: --folder e --allow-folder são para uma receita para Novo agente."
+
+#: src/cli/recipe.py
+msgid "Working folder"
+msgstr "Pasta de trabalho"
+
+#: src/cli/recipe.py
+msgid "Further folder"
+msgstr "Outra pasta"
+
+#: src/widgets/agent_view.py
+msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
+msgstr "Uma execução de Novo agente não é guardada como passos: os passos fixos de uma receita não escrevem nenhum ficheiro nem executam nenhum comando. Guardar tarefa como receita guarda a sua tarefa como uma receita para Novo agente."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
+msgstr "{field}: {tool} é uma das ferramentas do Novo agente, que só uma receita cujo preset é agent pode nomear."
+
+#: src/cli/recipe.py
+msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
+msgstr "Não é uma pasta concedida: uma execução pergunta num terminal se a concede só para esta execução, e sem terminal não é iniciada."
+
+#: src/cli/recipe.py
+msgid "It can run on a terminal, once each folder no grant holds is granted there for this run."
+msgstr "Pode ser executada num terminal, depois de cada pasta que nenhuma concessão abrange ser aí concedida para esta execução."
+
 #: src/widgets/import_confirm.py
 msgid "Already So Here"
 msgstr "Já está assim aqui"

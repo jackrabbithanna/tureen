@@ -10,8 +10,9 @@ be changed here. What the checks find is shown by field before anything is store
 
 **Importing** (`recipes/import`): what the file holds is checked first with `dryRun`. What the checks find is shown by
 field; a clean recipe is shown in short (its name, description, form, steps or prompt, variables, tools, roles, and
-what it would tighten or change) with Import to store it. A file that cannot be a recipe (not JSON, too large) is
-refused in words by its reader. Everything from the file is plain text, cleaned (`timeline.plain`)."""
+what it would tighten or change, a recipe for the New Agent saying under Changes that it works in a folder chosen when
+it runs, with the agent's file and command tools) with Import to store it. A file that cannot be a recipe (not JSON,
+too large) is refused in words by its reader. Everything from the file is plain text, cleaned (`timeline.plain`)."""
 import json
 from gettext import gettext as _
 from typing import Callable, Optional
@@ -20,11 +21,11 @@ from gi.repository import Adw, Gtk, Pango
 
 from ..agent import recipe as recipes
 from ..agent import saving
-from ..agent.presets import CONDUCTOR
+from ..agent.presets import AGENT
 from ..engine.errors import EngineError
 from ..settings_registry import default_registry
-from .recipe_form import (Listed, PROFILE, boxed, checked_rows, form_words, plain_row, tightens_rows, tools_words,
-                          type_words, value_words)
+from .recipe_form import (Listed, PROFILE, PresetTitles, boxed, checked_rows, form_words, plain_row, tightens_rows,
+                          tools_words, type_words, value_words)
 from .session_guards import ASKING
 from .setting_rows import SettingRow
 from .timeline import plain
@@ -114,7 +115,8 @@ class RecipeDialog(Adw.Dialog):
 
 class SaveDialog(RecipeDialog):
     """See the module. Made with `steps` (`saving.Call`s) or with `prompt` (`{prompt, system, tools, settings,
-    allowed, roles}`); `saved(recipe)` once one is stored."""
+    allowed, roles, preset?}`, `preset` the tab's: a New Agent's saves a recipe for the New Agent, which says so under
+    Changes); `saved(recipe)` once one is stored."""
 
     def __init__(self, engine, directory, call: Callable, saved: Callable, name: str = '',
                  steps: Optional[list] = None, prompt: Optional[dict] = None) -> None:
@@ -202,10 +204,15 @@ class SaveDialog(RecipeDialog):
         self.body.append(_framed(_('System prompt'), self.system_view))
         self.variable_rows = Listed(_('Variables'))
         self.body.append(self.variable_rows)
-        tools = Listed(_('Tools'))
+        self.tools = Listed(_('Tools'))
         if prompt.get('tools') is not None:
-            tools.set_rows([plain_row(tools_words(prompt['tools'], self.directory))])
-        self.body.append(tools)
+            self.tools.set_rows([plain_row(tools_words(prompt['tools'], self.directory))])
+        self.body.append(self.tools)
+        # A New Agent's task: what the recipe would do, said before it is saved, as an import says it.
+        self.changes = Listed(_('Changes'))
+        if prompt.get('preset') == AGENT:
+            self.changes.set_rows([plain_row(recipes.folder_words())])
+        self.body.append(self.changes)
         registry = default_registry()
         group = Listed(_('Asking and limits'))
         made = []
@@ -325,7 +332,8 @@ class SaveDialog(RecipeDialog):
             return None
         return saving.prompt_document(name, description, _text_of(self.prompt_view),
                                       _text_of(self.system_view).strip() or None, prompt.get('tools'),
-                                      self.settings, prompt.get('allowed'), prompt.get('roles') or (), variables)
+                                      self.settings, prompt.get('allowed'), prompt.get('roles') or (), variables,
+                                      prompt.get('preset'))
 
     def update(self) -> None:
         if not hasattr(self, 'name_row'):
@@ -368,10 +376,13 @@ class ImportDialog(RecipeDialog):
     def __init__(self, engine, directory, call: Callable, imported: Callable, document=None,
                  refusal: Optional[str] = None, session_tools: Optional[list] = None) -> None:
         super().__init__(_('Import Recipe'), _('Import'), call)
-        self.engine, self.directory, self.imported = engine, directory, imported
-        # What a new Agents session has on (the Conductor's default, read with the dry run), which the recipe's tools
-        # are said to narrow.
+        self.engine, self.imported = engine, imported
+        # What a new Agents session of the recipe's preset has on (its default, read with the dry run), which the
+        # recipe's tools are said to narrow; its tools as `tools/list` gives them, whose titles name the tools only
+        # that preset lists (the New Agent's OS tools).
         self.session_tools = session_tools
+        self.preset_tools: Optional[list] = None
+        self.directory = PresetTitles(directory, lambda: self.preset_tools)
         self.document = document
         self.summary = Listed(_('Recipe'))
         self.steps = Listed(_('Steps'))
@@ -393,9 +404,9 @@ class ImportDialog(RecipeDialog):
 
         def work():
             found = engine.import_recipe({'document': document, 'dryRun': True})
-            have = known if known is not None else [tool['name'] for tool in engine.list_tools(
-                {'preset': CONDUCTOR})['tools']]
-            return found, have
+            listed = engine.list_tools({'preset': recipes.preset_of(document)})['tools']
+            have = known if known is not None else [tool['name'] for tool in listed]
+            return found, have, listed
 
         def checked(result, error):
             if self.closed:
@@ -404,7 +415,7 @@ class ImportDialog(RecipeDialog):
                 self.refused(error)
                 self.action_button.set_visible(False)
                 return
-            self.session_tools = result[1]
+            self.session_tools, self.preset_tools = result[1], result[2]
             self.show(result[0])
         self._call(work, checked)
 

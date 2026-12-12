@@ -12154,6 +12154,69 @@ msgstr[5] "طُبِّق {count} تغيير"
 msgid "Not Applied"
 msgstr "لم يُطبَّق"
 
+#: src/agent/recipe.py
+msgid "Works in a folder you choose, with the agent’s file and command tools"
+msgstr "يعمل في مجلد تختاره، بأدوات الوكيل للملفات والأوامر"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be conductor or agent."
+msgstr "{field}: يجب أن يكون conductor أو agent."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: لوصفة الوكيل الجديد موجّه، لا خطوات: الخطوات الثابتة للوصفة لا تكتب أي ملف ولا تشغّل أي أمر."
+
+#: src/agent/player.py
+msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
+msgstr "هذه الوصفة للقائد ولا تعمل في أي مجلد، لذا لا يُعطى تشغيلها أي مجلد. وصفة الوكيل الجديد وحدها تعمل في مجلد."
+
+#: src/cli/recipe.py
+msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "لوصفة الوكيل الجديد: المجلد الذي تعمل فيه، مع أدوات الملفات والأوامر. يُسأل في الطرفية عن مجلد لا تشمله أي منحة، لهذا التشغيل فقط"
+
+#: src/cli/recipe.py
+msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
+msgstr "مجلد إضافي قد تستخدمه وصفة الوكيل الجديد؛ يمكن إعطاؤه أكثر من مرة. يحتاج إلى --folder"
+
+#: src/cli/recipe.py
+msgid "All of the New Agent’s tools"
+msgstr "كل أدوات الوكيل الجديد"
+
+#: src/cli/recipe.py
+msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
+msgstr "هذه الوصفة للوكيل الجديد وتعمل في مجلد، ولم يُعطَ أي مجلد. أعطِ واحدًا باستخدام --folder."
+
+#: src/cli/recipe.py
+msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
+msgstr "هذه الوصفة للقائد ولا تعمل في أي مجلد: الخياران --folder و--allow-folder لوصفة الوكيل الجديد."
+
+#: src/cli/recipe.py
+msgid "Working folder"
+msgstr "مجلد العمل"
+
+#: src/cli/recipe.py
+msgid "Further folder"
+msgstr "مجلد إضافي"
+
+#: src/widgets/agent_view.py
+msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
+msgstr "لا يُحفظ تشغيل الوكيل الجديد كخطوات: الخطوات الثابتة للوصفة لا تكتب أي ملف ولا تشغّل أي أمر. «حفظ المهمة كوصفة» يحفظ مهمته كوصفة للوكيل الجديد."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
+msgstr "{field}: {tool} من أدوات الوكيل الجديد، ولا تسمّيها إلا وصفة قيمة preset فيها agent."
+
+#: src/cli/recipe.py
+msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
+msgstr "ليس مجلدًا ممنوحًا: يسأل التشغيل في الطرفية هل يمنحه لهذا التشغيل فقط، ومن دون طرفية لا يبدأ."
+
+#: src/cli/recipe.py
+msgid "It can run on a terminal, once each folder no grant holds is granted there for this run."
+msgstr "يمكن تشغيلها في طرفية، بعد أن يُمنح هناك كل مجلد لا تشمله أي منحة لهذا التشغيل."
+
 #: src/widgets/import_confirm.py
 msgid "Already So Here"
 msgstr "هكذا هنا بالفعل"

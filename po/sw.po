@@ -12114,6 +12114,69 @@ msgstr[1] "Mabadiliko {count} yametumika"
 msgid "Not Applied"
 msgstr "Hayakutumika"
 
+#: src/agent/recipe.py
+msgid "Works in a folder you choose, with the agent’s file and command tools"
+msgstr "Hufanya kazi katika folda unayochagua, kwa zana za wakala za faili na amri"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be conductor or agent."
+msgstr "{field}: lazima iwe conductor au agent."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: mapishi ya Wakala Mpya yana maelekezo, si hatua: hatua zisizobadilika za mapishi haziandiki faili yoyote wala haziendeshi amri yoyote."
+
+#: src/agent/player.py
+msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
+msgstr "Mapishi haya ni ya Kiongozi na hayafanyi kazi katika folda yoyote, kwa hivyo uendeshaji wake haupewi folda. Mapishi ya Wakala Mpya pekee ndiyo hufanya kazi katika folda."
+
+#: src/cli/recipe.py
+msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Kwa mapishi ya Wakala Mpya: folda yanayofanyia kazi, pamoja na zana za faili na amri. Folda isiyo chini ya ruhusa yoyote huulizwa kwenye terminal, kwa uendeshaji huu pekee"
+
+#: src/cli/recipe.py
+msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
+msgstr "Folda nyingine ambayo mapishi ya Wakala Mpya yanaweza kutumia; inaweza kutolewa zaidi ya mara moja. Inahitaji --folder"
+
+#: src/cli/recipe.py
+msgid "All of the New Agent’s tools"
+msgstr "Zana zote za Wakala Mpya"
+
+#: src/cli/recipe.py
+msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
+msgstr "Mapishi haya ni ya Wakala Mpya na hufanya kazi katika folda, lakini hakuna iliyotolewa. Toa moja kwa --folder."
+
+#: src/cli/recipe.py
+msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
+msgstr "Mapishi haya ni ya Kiongozi na hayafanyi kazi katika folda yoyote: --folder na --allow-folder ni kwa mapishi ya Wakala Mpya."
+
+#: src/cli/recipe.py
+msgid "Working folder"
+msgstr "Folda ya kazi"
+
+#: src/cli/recipe.py
+msgid "Further folder"
+msgstr "Folda nyingine"
+
+#: src/widgets/agent_view.py
+msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
+msgstr "Uendeshaji wa Wakala Mpya hauhifadhiwi kama hatua: hatua zisizobadilika za mapishi haziandiki faili yoyote wala haziendeshi amri yoyote. Hifadhi kazi kama mapishi huhifadhi kazi yake kama mapishi ya Wakala Mpya."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
+msgstr "{field}: {tool} ni mojawapo ya zana za Wakala Mpya, ambazo mapishi yenye preset agent pekee yanaweza kuzitaja."
+
+#: src/cli/recipe.py
+msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
+msgstr "Si folda iliyotolewa: uendeshaji huuliza kwenye terminal kama itolewe kwa uendeshaji huu pekee, na bila terminal haianzishwi."
+
+#: src/cli/recipe.py
+msgid "It can run on a terminal, once each folder no grant holds is granted there for this run."
+msgstr "Yanaweza kuendeshwa kwenye terminal, baada ya kila folda isiyo chini ya ruhusa yoyote kutolewa hapo kwa uendeshaji huu."
+
 #: src/widgets/import_confirm.py
 msgid "Already So Here"
 msgstr "Tayari iko hivyo hapa"

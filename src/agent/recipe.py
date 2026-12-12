@@ -12,7 +12,12 @@ A document is a JSON object:
 - `settings`, limits and approval values, which may only tighten (`settings_store.check_recipe`);
 - `allowedModels` and `tools`, which may only narrow;
 - `steps`, each `{tool, args}`, replayed with no model; or `prompt` and an optional `system`, an agent's run. Not both;
-- `result`, a JSON Schema the final answer must fit; `whenUnattended`, `refuse` (the default) or `fail`.
+- `result`, a JSON Schema the final answer must fit; `whenUnattended`, `refuse` (the default) or `fail`;
+- `preset` (step 9, WP-230), whose session's preset the run has (`agent.presets`): `conductor`, the default, which a
+  document need not write, or `agent`, a recipe for the New Agent, whose run has the OS tools in a folder given when it
+  is run. Such a recipe is a prompt: a file's fixed steps write no file and run no command. No field names a folder:
+  a path means nothing on another computer, and a file must not grant itself one, so a field that would is unknown
+  and refused like any other.
 
 A check names the field it refuses, numbering a list's items from 1 (`steps[2].args`) and a variable by its name
 (`variables.topic.default`). A name the document gave that a finding repeats (an unknown field, a setting's key, a
@@ -35,6 +40,7 @@ from ..settings_descriptors import SettingRefused, finite_number
 from ..structured import schema_validator
 from ..tools import handles
 from ..tools.registry import check_arguments
+from .presets import AGENT, CONDUCTOR, PRESETS
 
 FORMAT = 1
 # What a recipe may hold: its whole JSON, and how many steps, variables and choices of one variable.
@@ -64,8 +70,10 @@ ORCHESTRATOR = 'orchestrator'
 TYPES = ('text', 'number', 'yes_no', 'choice', 'file')
 UNATTENDED = ('refuse', 'fail')
 REFUSE = 'refuse'
-FIELDS = ('format', 'name', 'description', 'variables', 'roles', 'settings', 'allowedModels', 'tools', 'steps', 'prompt',
-          'system', 'result', 'whenUnattended')
+FIELDS = ('format', 'name', 'description', 'preset', 'variables', 'roles', 'settings', 'allowedModels', 'tools',
+          'steps', 'prompt', 'system', 'result', 'whenUnattended')
+# The presets a recipe's run may have (`agent.presets`): Conductor's, the default, and the New Agent's.
+RECIPE_PRESETS = (CONDUCTOR, AGENT)
 VARIABLE_FIELDS = ('name', 'type', 'label', 'default', 'choices')
 STEP_FIELDS = ('tool', 'args')
 VARIABLE = re.compile(r'[A-Za-z_][A-Za-z0-9_]{0,63}')
@@ -174,6 +182,22 @@ def form(document: dict) -> str:
 def when_unattended(document: dict) -> str:
     """What a checked recipe's run does when a call would be asked about and nobody can answer: refuse or fail."""
     return document.get('whenUnattended', REFUSE)
+
+
+def preset_of(document: Any) -> str:
+    """The preset a recipe's run has: `agent` for a recipe for the New Agent, else Conductor's (a document that names
+    none, or is not one that may be read)."""
+    return AGENT if isinstance(document, dict) and document.get('preset') == AGENT else CONDUCTOR
+
+
+def works_in_folder(document: Any) -> bool:
+    """Whether a recipe's run is a New Agent's, with the OS tools in a folder given when it is run."""
+    return preset_of(document) == AGENT
+
+
+def folder_words() -> str:
+    """What a recipe for the New Agent changes, as every place that shows what a file would do says it."""
+    return _('Works in a folder you choose, with the agent’s file and command tools')
 
 
 def steps_of(document: dict) -> list:
@@ -361,7 +385,9 @@ def tightening(document: dict, settings, profile: str) -> dict:
     """What a checked recipe would change for a run of `profile`, for a person to see before it is stored: each of
     its settings with the value it gives, the value the layers below it give (`was`) and whether it tightens (a
     setting with a direction, made stricter; a setting with none is only replaced), the models it lets that run use
-    (`allowedModels`, null when it narrows none) and the tools it switches on (`tools`, null)."""
+    (`allowedModels`, null when it narrows none) and the tools it switches on (`tools`, null); and, for a recipe for
+    the New Agent alone, `worksInFolder` true: its run works in a folder chosen when it runs, with the OS tools
+    (`folder_words`)."""
     recipe = layer(document)
     changed = []
     for key, value in (document.get('settings') or {}).items():
@@ -375,6 +401,8 @@ def tightening(document: dict, settings, profile: str) -> dict:
                                  for host_id, model in settings.allowed(profile, recipe=recipe)]
     if 'tools' in document:
         made['tools'] = list(document['tools'])
+    if works_in_folder(document):
+        made['worksInFolder'] = True
     return made
 
 
@@ -477,6 +505,8 @@ class _Check:
                 self.add(shown(name), _('{field}: a recipe has no such field.'))
         self._name()
         self._text('description', document.get('description'), lines=True, needed=False)
+        if 'preset' in document and document['preset'] not in RECIPE_PRESETS:
+            self.add('preset', _('{field}: must be conductor or agent.'))
         declared = self._variables()
         entries = self._allowed_models()
         self._roles(entries)
@@ -745,10 +775,13 @@ class _Check:
                 self.add(field, _('{field}: binds the role to a model this recipe may not use.'))
 
     def _tools(self) -> Optional[list]:
-        """The tools the recipe names, when it names them; None when it does not (every tool of its run)."""
+        """The tools the recipe names, when it names them; None when it does not (every tool of its run). Each is
+        one its run's preset lists (`ToolRegistry.listed` with the preset's sources): the OS tools only for a recipe
+        for the New Agent."""
         tools = self._list('tools', MOST_ITEMS)
         if tools is None:
             return None
+        listed = self.tools.listed(PRESETS[preset_of(self.document)].sources) if self.tools is not None else ()
         seen: list = []
         for number, name in enumerate(tools, 1):
             field = f'tools[{number}]'
@@ -758,16 +791,22 @@ class _Check:
                 self.add(field, _('{field}: this is named twice.'))
             else:
                 seen.append(name)
-                if self.tools is not None and name not in self.tools.listed():
+                if self.tools is not None and name not in listed:
                     self._no_tool(field, name)
         return seen
 
     def _no_tool(self, field: str, name: str) -> None:
         """A tool the recipe names that is not registered: why, where its source can say (an outside server's tool
-        switched off, not accepted or gone: `ToolRegistry.explain`), else that there is none."""
+        switched off, not accepted or gone: `ToolRegistry.explain`); one of the New Agent's OS tools named by a
+        Conductor's recipe, that only a recipe for the New Agent may name it; else that there is none."""
         explain = getattr(self.tools, 'explain', None)
         why = explain(name) if explain is not None else None
-        if why is not None:
+        source = getattr(self.tools, 'source', None)
+        if why is None and source is not None and source(name) in PRESETS[AGENT].sources \
+                and source(name) not in PRESETS[preset_of(self.document)].sources:
+            self.add(field, _('{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is '
+                              'agent may name.'), tool=shown(name))
+        elif why is not None:
             self.add(field, '{field}: {why}', why=why)
         else:
             self.add(field, _('{field}: there is no tool named {tool}.'), tool=shown(name))
@@ -782,6 +821,10 @@ class _Check:
             return
         if not has_steps and not has_prompt:
             self.add('steps', _('{field}: a recipe needs steps or a prompt.'))
+            return
+        if has_steps and document.get('preset') == AGENT:
+            self.add('steps', _('{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps '
+                                'write no file and run no command.'))
             return
         if has_prompt:
             self._text('prompt', document['prompt'], lines=True, needed=True)
@@ -907,8 +950,9 @@ def _placed(args: Any) -> bool:
 def check(document: Any, tools=None, settings=None, profile: str = 'agent') -> list:
     """What is wrong with a recipe, as findings `{field, message}`, in the order the fields are checked, at most
     `MOST_FINDINGS` and one more that says there are more; none when it may be stored and run. `tools` is the tool
-    registry (`ToolRegistry`), whose listed tools alone a recipe may name (`listed`: never the OS tools): without it no
-    tool, no step's arguments and no handle's kind is checked. `settings` is
+    registry (`ToolRegistry`), whose tools listed for the recipe's preset alone it may name (`listed`: the OS tools for
+    a recipe for the New Agent alone): without it no tool, no step's arguments and no handle's kind is checked.
+    `settings` is
     the settings store (`SettingsDatabase`): without it no setting, role, host or allowed model is checked against
     what is stored. `profile` is the profile the recipe's run will have."""
     return _Check(document, tools, settings, profile).run()

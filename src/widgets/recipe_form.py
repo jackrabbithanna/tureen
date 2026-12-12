@@ -98,6 +98,27 @@ def models_words(entries, directory) -> str:
     return ', '.join(said) or _('None')
 
 
+class PresetTitles:
+    """The directory, whose `tool` also finds the tools only a preset lists (the New Agent's OS tools, which Tureen's
+    own list leaves out), in the records `tools/list` gives for that preset: the ones an Agents tab reads for its
+    switches (`AgentTab._default_tools`), or an import's dry run reads. `listed()` gives them, None until read; all
+    else is the directory's."""
+
+    def __init__(self, directory, listed: Callable[[], Optional[list]]) -> None:
+        self._directory, self._listed = directory, listed
+
+    def tool(self, name) -> Optional[dict]:
+        from ..directory import view_tool
+        found = self._directory.tool(name)
+        if found is not None:
+            return found
+        record = next((tool for tool in self._listed() or () if tool.get('name') == name), None)
+        return view_tool(record) if record is not None else None
+
+    def __getattr__(self, name):
+        return getattr(self._directory, name)
+
+
 def tools_words(names, directory) -> str:
     """Tools' names as their titles, in words."""
     return ', '.join(plain((directory.tool(name) or {}).get('title') or name) for name in names or ()) or _('None')
@@ -107,10 +128,13 @@ def tightens_rows(tightens: Optional[dict], directory, session_tools: Optional[l
     """(the rows of what a recipe tightens, the rows of what it only changes), from `recipes/check`'s `tightens`:
     each setting it sets with the value it gives and the value it replaces, but not one it sets to the value it
     replaces; the models it narrows to; and the tools it narrows to, when they leave out one of `session_tools` (the
-    session's; with none given, Tureen's tools)."""
+    session's; with none given, Tureen's tools). A recipe for the New Agent (`worksInFolder`) changes the run's place
+    and tools: said first among what it changes (`recipe.folder_words`)."""
     tightened: list = []
     changed: list = []
     tightens = tightens or {}
+    if tightens.get('worksInFolder'):
+        changed.append(plain_row(recipes.folder_words()))
     registry = default_registry()
     for entry in tightens.get('settings') or ():
         if entry.get('value') == entry.get('was'):
@@ -250,9 +274,7 @@ class RecipeForm(Gtk.Box):
                                  css_classes=['warning'])
         self.append(self.unbound)
         self.tools = Listed(_('Tools'))
-        named = run_tools(self.document)
-        if named is not None:
-            self.tools.set_rows([plain_row(tools_words(named, directory))])
+        self._tools_row()
         self.append(self.tools)
         # The session's tools, once the tab has read them (`set_session_tools`); the ones the recipe needs that it
         # does not have on.
@@ -270,6 +292,12 @@ class RecipeForm(Gtk.Box):
                                 selectable=True, css_classes=['error'])
         self.append(self.notice)
         self._load_roles()
+
+    def _tools_row(self) -> None:
+        """The tools the recipe names, by their titles: drawn again once the session's are read, when the tab's
+        directory knows the titles of the tools only its preset lists (`PresetTitles`)."""
+        named = run_tools(self.document)
+        self.tools.set_rows([plain_row(tools_words(named, self.directory))] if named is not None else [])
 
     def _tightens(self) -> None:
         tightened, changed_rows = tightens_rows((self.checked or {}).get('tightens'), self.directory,
@@ -294,6 +322,7 @@ class RecipeForm(Gtk.Box):
                 if gone else '']
         self.switched_off.set_text('\n'.join(line for line in said if line))
         self.switched_off.set_visible(bool(self.missing))
+        self._tools_row()
         self._tightens()
         self._told()
 
@@ -436,5 +465,6 @@ class RecipeForm(Gtk.Box):
             row.mark(found is not None and row.name == found.group(1))
 
 
-__all__ = ['Listed', 'PROFILE', 'RecipeForm', 'VariableRow', 'boxed', 'checked_rows', 'form_words', 'models_words',
-           'plain_row', 'roles_used', 'run_tools', 'tightens_rows', 'tools_words', 'type_words', 'value_words']
+__all__ = ['Listed', 'PROFILE', 'PresetTitles', 'RecipeForm', 'VariableRow', 'boxed', 'checked_rows', 'form_words',
+           'models_words', 'plain_row', 'roles_used', 'run_tools', 'tightens_rows', 'tools_words', 'type_words',
+           'value_words']

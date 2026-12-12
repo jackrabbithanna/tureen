@@ -674,11 +674,13 @@ class RecordTests(unittest.TestCase):
         # `KEEPS`.
         self.assertEqual(rec.COMMAND_FIELDS, ('canAnswer', 'askWindow', 'yes', 'keep', 'runGrants'))
         self.assertEqual(rec.KEEPS, ('none', 'activity', 'history'))
-        # `runGrants` (WP-184), an agent's alone: one or more folders, each a path and whether it was confirmed as
-        # holding the home folder.
+        # `runGrants` (WP-184), an agent's run's and a recipe's (for the New Agent, WP-230): one or more folders, each
+        # a path and whether it was confirmed as holding the home folder.
         grants = [{'path': '/w'}, {'path': '/home/me', 'homeConfirmed': True}]
         agent = rec.request_record('agent', folder='/w', run_grants=grants)
         self.assertEqual(agent['runGrants'], grants)
+        recipe = rec.request_record('recipe', document={'format': 1}, folder='/w', run_grants=grants)
+        self.assertEqual(recipe['runGrants'], grants)
         for value in ([], [{}], [{'path': 1}], [{'path': '/w', 'homeConfirmed': 'yes'}], [{'path': '/w', 'trust': 'ask'}],
                       {'path': '/w'}, ['/w']):
             with self.subTest(runGrants=value), self.assertRaises(rec.InvalidRequest):

@@ -12139,6 +12139,69 @@ msgstr[2] "Застосовано {count} змін"
 msgid "Not Applied"
 msgstr "Не застосовано"
 
+#: src/agent/recipe.py
+msgid "Works in a folder you choose, with the agent’s file and command tools"
+msgstr "Працює у вибраній вами теці, з інструментами агента для файлів і команд"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be conductor or agent."
+msgstr "{field}: має бути conductor або agent."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: рецепт для Нового агента має запит, а не кроки: фіксовані кроки рецепта не записують жодного файлу й не виконують жодної команди."
+
+#: src/agent/player.py
+msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
+msgstr "Цей рецепт належить диригентові й не працює в жодній теці, тож його запуск не отримує жодної. Лише рецепт для Нового агента працює в теці."
+
+#: src/cli/recipe.py
+msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Для рецепта для Нового агента: тека, у якій він працює, з інструментами для файлів і команд. Про теку, яку не охоплює жоден дозвіл, питають у терміналі, лише для цього запуску"
+
+#: src/cli/recipe.py
+msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
+msgstr "Додаткова тека, яку може використовувати рецепт для Нового агента; можна вказати кілька разів. Потребує --folder"
+
+#: src/cli/recipe.py
+msgid "All of the New Agent’s tools"
+msgstr "Усі інструменти Нового агента"
+
+#: src/cli/recipe.py
+msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
+msgstr "Цей рецепт для Нового агента й працює в теці, але жодної не вказано. Вкажіть її за допомогою --folder."
+
+#: src/cli/recipe.py
+msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
+msgstr "Цей рецепт належить диригентові й не працює в жодній теці: --folder і --allow-folder призначені для рецепта для Нового агента."
+
+#: src/cli/recipe.py
+msgid "Working folder"
+msgstr "Робоча тека"
+
+#: src/cli/recipe.py
+msgid "Further folder"
+msgstr "Додаткова тека"
+
+#: src/widgets/agent_view.py
+msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
+msgstr "Запуск Нового агента не зберігається як кроки: фіксовані кроки рецепта не записують жодного файлу й не виконують жодної команди. «Зберегти завдання як рецепт» зберігає його завдання як рецепт для Нового агента."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
+msgstr "{field}: {tool} — один з інструментів Нового агента, які може називати лише рецепт із preset agent."
+
+#: src/cli/recipe.py
+msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
+msgstr "Не надана тека: запуск питає в терміналі, чи надати її лише для цього запуску, а без термінала не починається."
+
+#: src/cli/recipe.py
+msgid "It can run on a terminal, once each folder no grant holds is granted there for this run."
+msgstr "Може запуститися в терміналі, щойно кожну теку, яку не охоплює жоден дозвіл, там буде надано для цього запуску."
+
 #: src/widgets/import_confirm.py
 msgid "Already So Here"
 msgstr "Тут уже так"

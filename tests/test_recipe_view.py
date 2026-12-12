@@ -10,11 +10,13 @@ from gettext import gettext as _
 import base64
 import json
 import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
+from src.agent import presets
 from src.agent import recipe as recipes
 from src.engine import records as rec
 from src.export import NAME_BYTES, READ_TIMES, recipe_file_name
@@ -711,6 +713,181 @@ class RecipeViewTests(AgentCase):
         self.assertTrue(any('<b>odd</b>' in row.get_title() + (row.get_subtitle() or '')
                             for row in dialog.findings.rows))
         dialog.close()
+
+    # A recipe for the New Agent (step 9, WP-230): its folder chosen on its form, never kept in it.
+
+    def folders(self):
+        """A home folder and a working folder made under a temporary folder, the store's home the test's own; the
+        working folder holds notes.txt."""
+        temp = tempfile.TemporaryDirectory(prefix='tureen-recipe-view-')
+        self.addCleanup(temp.cleanup)
+        root = os.path.realpath(temp.name)
+        home, work = os.path.join(root, 'home'), os.path.join(root, 'work')
+        for folder in (home, work):
+            os.makedirs(folder)
+        self.storage.db.folders.environ = {'HOME': home}
+        with open(os.path.join(work, 'notes.txt'), 'w', encoding='utf-8') as stream:
+            stream.write('one\ntwo\nthree\n')
+        return work
+
+    def test_a_recipe_for_the_new_agent_runs_only_in_a_folder_chosen_on_its_form(self):
+        work = self.folders()
+        self.storage.db.folders.add(work, trust='trusted')
+        window, _first = self.window()
+        self.put({'format': 1, 'name': 'Tidy', 'preset': 'agent', 'prompt': 'Tidy notes.txt.',
+                  'roles': {'orchestrator': {'hostId': self.host['id'], 'model': 'test'}}})
+        tab = self.run_recipe(window, 'Tidy')
+        self.assertEqual(tab.preset, presets.AGENT)
+        # The New Agent's picker, on the form, and no folder chosen: Run does not start.
+        picker = tab.folders
+        pump_until(lambda: picker.loaded and picker.get_mapped() and self.context.services.idle, timeout=WAIT)
+        self.assertIs(picker.get_parent(), tab.form_scroller.get_parent())
+        choose = _('Choose a working folder: a New Agent run works in one of the granted folders.')
+        pump_until(lambda: picker.note.get_mapped() and picker.note.get_text() == choose, timeout=WAIT)
+        self.assertFalse(tab.run_button.get_sensitive())
+        tab.start()
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        self.assertEqual((self.runtime.engine.list_tasks({})['tasks'], self.chat.call_count), ([], 0))
+        # A folder chosen through the stood-in dialog, granted already: used as it is, and Run runs there.
+        picker.granting.chooser = lambda widget, chosen: chosen(work)
+        picker.granting.choose()
+        pump_until(lambda: tab._folder == work and tab.run_button.get_sensitive(), timeout=WAIT)
+        self.chat.side_effect = script(calls(made('edit', path='notes.txt', old_text='two', new_text='TWO')),
+                                       answer('Tidied.'))
+        self.go(tab)
+        task = self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        with open(os.path.join(work, 'notes.txt'), encoding='utf-8') as stream:
+            self.assertEqual(stream.read(), 'one\nTWO\nthree\n')
+        record = self.storage.db.runs.get_run(task['id'])['request']
+        self.assertEqual((record['preset'], record['folder']), (presets.AGENT, work))
+        self.assertIn('edit', self.offered())
+        # The folder is the run's: the recipe is as it was.
+        self.assertNotIn('folder', json.dumps(self.document(self.stored()[0]['id'])))
+
+    def test_a_conductor_s_recipe_form_has_no_folder_picker(self):
+        window, _first = self.window()
+        self.put(steps(('kit_read', {'key': 'a'}), name='Plain'))
+        tab = self.run_recipe(window, 'Plain')
+        self.have(tab, 'kit_read')
+        pump_until(lambda: tab.run_button.get_sensitive(), timeout=WAIT)
+        self.assertEqual(tab.preset, 'conductor')
+        self.assertFalse(tab.folders.get_visible())
+        self.assertIs(tab.folders.get_parent(), tab.form_scroller.get_parent())
+
+    def test_the_form_of_a_recipe_for_the_new_agent_names_its_tools_by_their_titles(self):
+        window, _first = self.window()
+        self.put({'format': 1, 'name': 'Tidy', 'preset': 'agent', 'prompt': 'Tidy the notes.',
+                  'tools': ['read', 'edit']})
+        tab = self.run_recipe(window, 'Tidy')
+        pump_until(lambda: [title for title, _sub in self.titles(tab.form.tools)] == ['Read File, Edit File'],
+                   timeout=WAIT)
+        # And a tool it names that the session has switched off, by its title too.
+        switch = tab.switches.switches['edit']
+        pump_until(lambda: switch.get_sensitive() and tab.tools_list.get_sensitive(), timeout=WAIT)
+        switch.set_active(False)
+        words = _('This recipe needs tools that are switched off: {0}').format('Edit File')
+        pump_until(lambda: tab.form.switched_off.get_text() == words, timeout=WAIT)
+
+    def test_a_recipe_changed_to_the_new_agent_s_and_back_under_an_open_tab(self):
+        work = self.folders()
+        self.storage.db.folders.add(work, trust='trusted')
+        window, _first = self.window()
+        conductor = {'format': 1, 'name': 'Switch', 'prompt': 'Say hi.',
+                     'roles': {'orchestrator': {'hostId': self.host['id'], 'model': 'test'}}}
+        stored = self.put(conductor)
+        tab = self.run_recipe(window, 'Switch')
+        pump_until(lambda: tab.run_button.get_sensitive(), timeout=WAIT)
+        self.assertFalse(tab.folders.get_visible())
+        # Made a recipe for the New Agent: shown again with the picker, which Run needs.
+        self.put(dict(conductor, preset='agent'), stored['id'])
+        self.go(tab)
+        pump_until(lambda: tab.preset == presets.AGENT and tab.sending is None and tab.folders.get_visible()
+                   and tab.folders.loaded and self.context.services.idle, timeout=WAIT)
+        self.assertFalse(tab.run_button.get_sensitive())
+        self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 10})['tasks'], [])
+        tab.folders.granting.chooser = lambda widget, chosen: chosen(work)
+        tab.folders.granting.choose()
+        pump_until(lambda: tab._folder == work and tab.run_button.get_sensitive(), timeout=WAIT)
+        # A Conductor's again: no picker, and the folder chosen before is not sent.
+        self.put(conductor, stored['id'])
+        self.go(tab)
+        pump_until(lambda: tab.preset == presets.CONDUCTOR and tab.sending is None and not tab.folders.get_visible()
+                   and tab.run_button.get_sensitive(), timeout=WAIT)
+        self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 10})['tasks'], [])
+        self.chat.side_effect = script(answer('Hi.'))
+        self.go(tab)
+        task = self.reach(tab, rec.COMPLETED)
+        record = self.storage.db.runs.get_run(task['id'])['request']
+        self.assertNotIn('folder', record)
+        self.assertNotIn('preset', record)
+        self.assertFalse({'read', 'edit'} & set(self.offered()))
+
+    def test_an_import_says_it_works_in_a_folder_and_a_conductor_s_does_not(self):
+        window, _first = self.window()
+        document = {'format': 1, 'name': 'Tidy', 'preset': 'agent', 'prompt': 'Tidy the notes.',
+                    'tools': ['read', 'edit']}
+        dialog = self.import_file(window, self.write('tidy.json', json.dumps(document)))
+        pump_until(lambda: dialog.clean and dialog.changes.get_visible(), timeout=WAIT)
+        self.assertEqual(self.titles(dialog.changes)[0][0], recipes.folder_words())
+        # Its tools by their titles, the OS tools' too, which Tureen's own list leaves out.
+        self.assertIn((_('Tools'), 'Read File, Edit File'), self.titles(dialog.summary))
+        self.assertEqual(recipes.folder_words(), _('Works in a folder you choose, with the agent’s file and command '
+                                                   'tools'))
+        dialog.close()
+        dialog = self.import_file(window, self.write('ask.json', json.dumps(dict(document, preset='conductor',
+                                                                                 tools=['kit_read']))))
+        pump_until(lambda: dialog.clean, timeout=WAIT)
+        self.assertNotIn(recipes.folder_words(), [title for title, _sub in self.titles(dialog.changes)])
+        dialog.close()
+
+    def test_a_new_agent_s_task_saved_is_a_recipe_for_it_with_no_folder_and_its_run_is_not_saved_as_steps(self):
+        work = self.folders()
+        self.storage.db.folders.add(work, trust='trusted')
+        window, _first = self.window()
+        tab = window.new_agent_tab()
+        self.agents.append(tab)
+        pump_until(lambda: not tab.loading and not tab.tools_unread() and tab.folders.loaded
+                   and self.context.services.idle, timeout=WAIT)
+        tab.folders.working_choice.set_selected(1)
+        pump_until(lambda: tab._folder == work, timeout=WAIT)
+        self.assertFalse(tab.save_run_button.get_sensitive())
+        self.assertEqual(tab.save_run_button.get_tooltip_text(), _(
+            'A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save '
+            'Task as Recipe saves its task as a recipe for the New Agent.'))
+        tab.chat_input.entry.restore_draft('Tidy the notes.')
+        tab.draft.changed()
+        dialog = self.save_dialog(tab, tab.save_task_button)
+        dialog.name_row.set_text('Tidy')
+        pump_until(lambda: dialog.action_button.get_sensitive() and dialog.changes.get_visible(), timeout=WAIT)
+        self.assertEqual(self.titles(dialog.changes)[0][0], recipes.folder_words())
+        # Every tool by its title, the OS tools' as Tureen's.
+        titles = {tool['name']: tool['title'] for tool in self.runtime.engine.list_tools({'preset': 'agent'})['tools']}
+        (shown, _none), = self.titles(dialog.tools)
+        self.assertEqual(shown, ', '.join(titles[name] for name in tab._offered()))
+        self.assertIn('Read File', shown)
+        self.click(dialog.action_button)
+        pump_until(lambda: dialog.closed, timeout=WAIT)
+        stored, = self.stored()
+        document = self.document(stored['id'])
+        self.assertEqual((document['preset'], document['prompt']), ('agent', 'Tidy the notes.'))
+        self.assertIn('read', document['tools'])
+        self.assertNotIn(work, json.dumps(document))
+        # Exported and imported, it is the same recipe.
+        path = os.path.join(self.temp.name, 'tidy.json')
+        saving, finishing = saved_to(path)
+        with saving, finishing:
+            window.activate_action('win.recipe_export', GLib.Variant('s', stored['id']))
+            pump_until(lambda: os.path.exists(path) and os.path.getsize(path) > 0 and self.context.services.idle,
+                       timeout=WAIT)
+        self.runtime.engine.delete_recipe({'id': stored['id']})
+        pump_until(lambda: not window.recipes.items, timeout=WAIT)
+        dialog = self.import_file(window, path)
+        pump_until(lambda: dialog.clean and dialog.action_button.get_visible(), timeout=WAIT)
+        self.click(dialog.action_button)
+        pump_until(lambda: dialog.closed and window.recipes.dialog is None, timeout=WAIT)
+        imported, = self.stored()
+        self.assertEqual(self.document(imported['id']), document)
 
 
 if __name__ == '__main__':

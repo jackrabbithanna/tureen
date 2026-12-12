@@ -12056,6 +12056,69 @@ msgstr[1] "{count} बदलाव लागू किए गए"
 msgid "Not Applied"
 msgstr "लागू नहीं किया गया"
 
+#: src/agent/recipe.py
+msgid "Works in a folder you choose, with the agent’s file and command tools"
+msgstr "आपके चुने फ़ोल्डर में काम करता है, एजेंट के फ़ाइल और कमांड टूल के साथ"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be conductor or agent."
+msgstr "{field}: conductor या agent होना चाहिए।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: नए एजेंट की रेसिपी में प्रॉम्प्ट होता है, चरण नहीं: रेसिपी के तय चरण न कोई फ़ाइल लिखते हैं, न कोई कमांड चलाते हैं।"
+
+#: src/agent/player.py
+msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
+msgstr "यह रेसिपी संचालक की है और किसी फ़ोल्डर में काम नहीं करती, इसलिए इसके रन को कोई फ़ोल्डर नहीं दिया जाता। केवल नए एजेंट की रेसिपी किसी फ़ोल्डर में काम करती है।"
+
+#: src/cli/recipe.py
+msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "नए एजेंट की रेसिपी के लिए: वह फ़ोल्डर जिसमें वह काम करती है, फ़ाइलों और कमांड के टूल के साथ। जिस फ़ोल्डर पर कोई अनुमति लागू नहीं, उसके बारे में टर्मिनल पर पूछा जाता है, केवल इस रन के लिए"
+
+#: src/cli/recipe.py
+msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
+msgstr "एक और फ़ोल्डर जिसे नए एजेंट की रेसिपी उपयोग कर सकती है; एक से अधिक बार दिया जा सकता है। --folder आवश्यक है"
+
+#: src/cli/recipe.py
+msgid "All of the New Agent’s tools"
+msgstr "नए एजेंट के सभी टूल"
+
+#: src/cli/recipe.py
+msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
+msgstr "यह रेसिपी नए एजेंट के लिए है और एक फ़ोल्डर में काम करती है, पर कोई फ़ोल्डर नहीं दिया गया। --folder से एक दें।"
+
+#: src/cli/recipe.py
+msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
+msgstr "यह रेसिपी संचालक की है और किसी फ़ोल्डर में काम नहीं करती: --folder और --allow-folder नए एजेंट की रेसिपी के लिए हैं।"
+
+#: src/cli/recipe.py
+msgid "Working folder"
+msgstr "कार्य फ़ोल्डर"
+
+#: src/cli/recipe.py
+msgid "Further folder"
+msgstr "अतिरिक्त फ़ोल्डर"
+
+#: src/widgets/agent_view.py
+msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
+msgstr "नए एजेंट का रन चरणों के रूप में नहीं सहेजा जाता: रेसिपी के तय चरण न कोई फ़ाइल लिखते हैं, न कोई कमांड चलाते हैं। कार्य को रेसिपी के रूप में सहेजें उसके कार्य को नए एजेंट की रेसिपी के रूप में सहेजता है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
+msgstr "{field}: {tool} नए एजेंट के टूल में से एक है, जिसे केवल वही रेसिपी नाम दे सकती है जिसका preset agent है।"
+
+#: src/cli/recipe.py
+msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
+msgstr "दिया गया फ़ोल्डर नहीं: रन टर्मिनल पर पूछता है कि क्या इसे केवल इस रन के लिए दिया जाए, और टर्मिनल के बिना वह शुरू नहीं होता।"
+
+#: src/cli/recipe.py
+msgid "It can run on a terminal, once each folder no grant holds is granted there for this run."
+msgstr "यह टर्मिनल पर चल सकती है, जब वहाँ हर वह फ़ोल्डर जिस पर कोई अनुमति लागू नहीं, इस रन के लिए दे दिया जाए।"
+
 #: src/widgets/import_confirm.py
 msgid "Already So Here"
 msgstr "यहाँ पहले से ऐसा है"

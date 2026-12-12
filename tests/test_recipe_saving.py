@@ -152,6 +152,15 @@ class PiecesTests(unittest.TestCase):
                                                  {'name': 'tone', 'type': 'text'}])
         self.assertEqual((document['roles'], document['tools'], document['system']),
                          ({'writer': None}, ['kit_wait'], 'Be {{tone}}.'))
+        self.assertNotIn('preset', document)
+
+    def test_a_new_agent_s_task_is_a_recipe_for_the_new_agent_and_its_folder_is_not_saved(self):
+        """WP-230: the preset written, `agent`; Conductor's, the default, is not; no field holds a folder."""
+        document = prompt_document('Tidy', '', 'Tidy the notes.', tools=['read', 'edit'], preset='agent')
+        self.assertEqual(document, {'format': 1, 'name': 'Tidy', 'preset': 'agent', 'tools': ['read', 'edit'],
+                                    'prompt': 'Tidy the notes.'})
+        self.assertNotIn('preset', prompt_document('Tidy', '', 'Tidy the notes.', preset='conductor'))
+        self.assertEqual(recipes.check(document), [])
 
 
 if __name__ == '__main__':

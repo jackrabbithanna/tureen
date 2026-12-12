@@ -439,8 +439,9 @@ class BashTests(unittest.TestCase):
         self.assertEqual(replies[2:4], [['topic=', 'tone='], ['topic=', 'tone=']])
         self.assertEqual(replies[4:8], [['driver.sh'], [], ['driver.sh'], ['driver.sh']])
         self.assertEqual(replies[8], ['Weekly\\ report'])
-        self.assertEqual(replies[9], ['--help', '--file', '--name', '--var', '--explain', '--json', '--trace',
-                                      '--no-stream', '--yes', '--ask-window', '--save', '--no-log'])
+        self.assertEqual(replies[9], ['--help', '--file', '--name', '--var', '--explain', '--folder',
+                                      '--allow-folder', '--json', '--trace', '--no-stream', '--yes', '--ask-window',
+                                      '--save', '--no-log'])
         self.assertEqual(asked, ['complete recipes ', 'complete variables Weekly report ',
                                  'complete variables Weekly report t', 'complete variables driver.sh ',
                                  'complete recipes W'])

@@ -356,6 +356,21 @@ Only reads: it starts no run and asks nothing.
 Its status is 0 when the recipe could run, and 2 when it could not.
 .B \-\-json
 prints it as one JSON object.
+.TP
+.BI \-\-folder " PATH"
+For a recipe for the New Agent: the folder it works in, with the tools that list, search, read, write and edit files
+and run commands there.
+It is taken as
+.B run
+takes its
+.BR \-\-folder ,
+and a folder no grant holds is asked about on the terminal for this run only; with no terminal, or answered no,
+the run is not started and the status is 3.
+Such a recipe without it, and a Conductor's recipe with it, are bad arguments, with status 2.
+.TP
+.BI \-\-allow\-folder " PATH"
+A further folder a recipe for the New Agent may use; it may be given more than once, and only with
+.BR \-\-folder .
 .PP
 It also takes the run options.
 As with
