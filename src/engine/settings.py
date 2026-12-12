@@ -8,13 +8,25 @@ binding with its name in `roles`, for a profile's allowed models with the profil
 short name or whether it is paid, `notifications/hosts/list_changed` with the host.
 
 A model's own settings (`model_settings`) are read and written by host and model: its edit format (step 7, WP-181,
-`agent.blocks`), `tool` unless the model is set apart, which `block` does; setting it back to `tool` removes its row."""
-from typing import Any
+`agent.blocks`), `tool` unless the model is set apart, which `block` does; setting it back to `tool` removes its row.
 
+`settings/export` (step 9, WP-227) writes the settings file (`settings_file`) of what the stores hold now, checks it
+against the file's own schema, and stores it as an artifact no run takes, kept as a chat's export is
+(`sessions/export`): removed once read to its end, after `sessions.EXPORT_SECONDS`, or when the engine stops. A Read
+call: anyone may make it, a command the agent started included, since the file holds nothing the Read calls on hosts,
+servers, folders, rules, roles and settings do not give, and less: no secret, no user or password in an address."""
+import logging
+import time
+from typing import Any, Optional
+
+from .. import settings_file
 from ..agent import blocks
 from ..settings_descriptors import SettingRefused
 from . import own
-from .errors import SettingRefusedError
+from .errors import EngineError, SettingRefusedError
+from .sessions import EXPORT_SECONDS
+
+log = logging.getLogger(__name__)
 
 # The profile Preferences shows: the one a tab of the window has.
 SHOWN_PROFILE = 'tab'
@@ -24,6 +36,8 @@ class SettingCalls(own.Part):
     """The engine's calls on settings (`Engine` is made of this)."""
 
     _host_row: Any
+    _host_record: Any
+    version: Optional[str]
 
     def _init_settings(self):
         self._unsubscribe_settings = self.settings_store.subscribe(self._setting_changed)
@@ -71,6 +85,33 @@ class SettingCalls(own.Part):
         params = own.params('settings/clear', self._in(params))
         return self._out({'changed': self._setting_write(
             lambda: self.settings_store.clear(params['key'], params.get('profile', '')), params['key'])})
+
+    def export_settings(self, params: Any = None) -> dict:
+        """`settings/export`: the settings file of what the stores hold now (`settings_file`), stored as an artifact
+        no run takes; its `artifactId`, `mediaType` and `size`, as `sessions/export` answers. A file that does not
+        hold to its own schema is the engine's fault: it is not stored, and the call fails."""
+        own.params('settings/export', self._in(params or {}))
+        store = self.settings_store
+        made = settings_file.document(settings_file.members(
+            store.registry, store.rows(), self.rule_store.rules(),
+            {profile: store.allowed_models(profile) for profile in settings_file.PROFILES}, store.roles(),
+            [self._host_record(row) for row in self.storage.get_all_hosts()], self.server_store.servers(),
+            self.folder_store.folders()), self.version, time.time())
+        try:
+            settings_file.check(made)
+        except settings_file.FileRefused as exc:
+            log.error('The settings file made here does not hold to its schema at %s', exc.field)
+            raise EngineError(f'The settings file made here does not hold to its schema at {exc.field}') from None
+        file = self.artifact_store.write(settings_file.dumps(made).encode('utf-8'), settings_file.MEDIA_TYPE)
+        try:
+            row = self.write(lambda: self.artifact_store.add(file))
+        except BaseException:
+            self.artifact_store.remove_files([file.id])
+            raise
+        with self._lock:
+            self._exports.add(row['id'])
+        self.later(EXPORT_SECONDS, lambda: self._drop_export(row['id']))
+        return self._out({'artifactId': row['id'], 'mediaType': settings_file.MEDIA_TYPE, 'size': row['size']})
 
     def get_model_settings(self, params: Any) -> dict:
         """`modelSettings/get`: a model's edit format, and `layer` `model` where it is its own (else null)."""

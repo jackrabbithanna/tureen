@@ -11708,3 +11708,28 @@ msgstr "Цей хід містить зображення: оберіть мод
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "Його не отримано. Натисніть «Запустити знову» ще раз."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this is not a Tureen settings file."
+msgstr "{field}: це не файл налаштувань Tureen."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
+msgstr "{field}: цей файл створено новішою версією Tureen (версія {version}). Оновіть Tureen, щоб його імпортувати."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be true or false."
+msgstr "{field}: має бути істиною або хибою."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be a number."
+msgstr "{field}: має бути числом."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: does not fit what a settings file holds here."
+msgstr "{field}: не відповідає тому, що тут містить файл налаштувань."

@@ -11703,3 +11703,28 @@ msgstr "Este turno tiene imágenes: seleccione un modelo de visión para ejecuta
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "No se recibió. Pulse «Ejecutar de nuevo» otra vez."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this is not a Tureen settings file."
+msgstr "{field}: este no es un archivo de configuración de Tureen."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
+msgstr "{field}: este archivo se hizo con una versión más reciente de Tureen (versión {version}). Actualice Tureen para importarlo."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be true or false."
+msgstr "{field}: debe ser verdadero o falso."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be a number."
+msgstr "{field}: debe ser un número."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: does not fit what a settings file holds here."
+msgstr "{field}: no se ajusta a lo que un archivo de configuración contiene aquí."

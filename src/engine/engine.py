@@ -1118,6 +1118,9 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         # daemon's: a notification service there, and `notify.approval` on), before anything is asked
         # (`window_reachable`). None for an engine with no daemon around it.
         self.teller: Optional[Callable[[], bool]] = None
+        # The version of Tureen the daemon around it is, written in the settings file it exports (`settings/export`).
+        # None for an engine with no daemon around it.
+        self.version: Optional[str] = None
         # The mode commands are in (step 7, WP-176): the daemon's start-up check (`tools.contain.decide`, a `Check`),
         # set as it starts and again when `agent.contain` changes; `folders/list` gives it. None for an engine with no
         # daemon around it, where nothing decided it.

@@ -11631,3 +11631,28 @@ msgstr "इस बारी में चित्र हैं: इसे फ�
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "यह प्राप्त नहीं हुआ। फिर चलाएँ एक बार और दबाएँ।"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this is not a Tureen settings file."
+msgstr "{field}: यह Tureen की सेटिंग्स फ़ाइल नहीं है।"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
+msgstr "{field}: यह फ़ाइल Tureen के नए संस्करण से बनी थी (संस्करण {version})। इसे आयात करने के लिए Tureen अपडेट करें।"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be true or false."
+msgstr "{field}: सही या गलत होना चाहिए।"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be a number."
+msgstr "{field}: संख्या होनी चाहिए।"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: does not fit what a settings file holds here."
+msgstr "{field}: यह उससे मेल नहीं खाता जो सेटिंग्स फ़ाइल में यहाँ होता है।"

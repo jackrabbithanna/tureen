@@ -261,6 +261,9 @@ DEFS.update({
     'settings/set#result': _object({'changed': FLAG}),
     'settings/clear#params': _object({'key': ID}, {'profile': TEXT}),
     'settings/clear#result': _object({'changed': FLAG}),
+    # The settings file (step 9, WP-227, `settings_file`), stored as an artifact as `sessions/export`'s text is.
+    'settings/export#params': _object({}),
+    'settings/export#result': _object({'artifactId': ID, 'mediaType': ID, 'size': {'type': 'integer', 'minimum': 0}}),
     # A model's own settings (`model_settings`): its edit format (step 7, WP-181), `tool` unless set apart.
     'modelSettings/get#params': _object({'hostId': ID, 'model': ID}),
     'modelSettings/get#result': _object({'editFormat': {'enum': ['tool', 'block']},
@@ -753,6 +756,7 @@ CALLS = {
     'models/unload': 'unload_model', 'models/pull': 'pull_model', 'models/delete': 'delete_model',
     'jobs/list': 'list_jobs', 'jobs/get': 'get_job', 'jobs/cancel': 'cancel_job',
     'settings/get': 'get_settings', 'settings/set': 'set_setting', 'settings/clear': 'clear_setting',
+    'settings/export': 'export_settings',
     'modelSettings/get': 'get_model_settings', 'modelSettings/set': 'set_model_settings',
     'collections/list': 'list_collections', 'collections/get': 'get_collection',
     'collections/create': 'create_collection', 'collections/update': 'update_collection',

@@ -11689,3 +11689,28 @@ msgstr "Zamu hii ina picha: chagua modeli inayochakata picha ili kuiendesha tena
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "Hakikupokelewa. Bonyeza Endesha Tena mara moja zaidi."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this is not a Tureen settings file."
+msgstr "{field}: hili si faili la mipangilio la Tureen."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
+msgstr "{field}: faili hili lilitengenezwa na toleo jipya zaidi la Tureen (toleo {version}). Sasisha Tureen ili kuliingiza."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be true or false."
+msgstr "{field}: lazima kiwe kweli au si kweli."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be a number."
+msgstr "{field}: lazima kiwe nambari."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: does not fit what a settings file holds here."
+msgstr "{field}: hakilingani na kile faili la mipangilio hushikilia hapa."

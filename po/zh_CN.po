@@ -11458,3 +11458,28 @@ msgstr "此回合包含图片：请选择视觉模型以再次运行。"
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "未收到。请再按一次“再次运行”。"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this is not a Tureen settings file."
+msgstr "{field}：这不是 Tureen 的设置文件。"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
+msgstr "{field}：此文件由更新版本的 Tureen 制作（版本 {version}）。请更新 Tureen 以导入它。"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be true or false."
+msgstr "{field}：必须是真或假。"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be a number."
+msgstr "{field}：必须是数字。"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: does not fit what a settings file holds here."
+msgstr "{field}：与设置文件在此处应包含的内容不符。"

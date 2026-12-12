@@ -94,7 +94,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On hosts, models, jobs and settings, and their notices.
             'list_hosts', 'get_host', 'host_address', 'test_host', 'add_host', 'update_host', 'delete_host', 'list_models',
             'get_model', 'resolve_model', 'running_models', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
-            'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'listen_changes',
+            'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'export_settings', 'listen_changes',
             # On a model's own settings.
             'get_model_settings', 'set_model_settings',
             # On the remembered answers to approvals.
@@ -155,6 +155,7 @@ NOT_MIRRORED = {
     'reachable': "The engine's own, as a question is asked and a connection closes: whether somebody can be told.",
     'notifier': "The daemon's: who tells a person that a run waits, with nobody attached.",
     'teller': "The daemon's: whether a person could be told by a notification now, before anything is asked.",
+    'version': "The daemon's version, written in the settings file it exports; a client is told it by `initialize`.",
     'containment': "The daemon's start-up check of the commands' mode; a client reads it in `folders/list`.",
     'server_containment': "The daemon's start-up check of whether stdio MCP servers can run in a sandbox; a client "
                           "reads it in `servers/list`.",
@@ -380,6 +381,9 @@ class EngineClient:
 
     def clear_setting(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('settings/clear', params, timeout)
+
+    def export_settings(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('settings/export', params or {}, timeout)
 
     def get_model_settings(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('modelSettings/get', params, timeout)

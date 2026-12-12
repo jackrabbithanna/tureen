@@ -112,6 +112,7 @@ src/run_store.py
 src/sending.py
 src/services.py
 src/settings_descriptors.py
+src/settings_file.py
 src/settings_policy.py
 src/settings_registry.py
 src/settings_store.py

@@ -11472,3 +11472,28 @@ msgstr "このターンには画像があります。もう一度実行するに
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "受信されませんでした。「もう一度実行」をもう一度押してください。"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this is not a Tureen settings file."
+msgstr "{field}: これは Tureen の設定ファイルではありません。"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
+msgstr "{field}: このファイルは新しいバージョンの Tureen で作られました (バージョン {version})。インポートするには Tureen を更新してください。"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be true or false."
+msgstr "{field}: true か false である必要があります。"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be a number."
+msgstr "{field}: 数値である必要があります。"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: does not fit what a settings file holds here."
+msgstr "{field}: 設定ファイルがここに持つ内容に合いません。"
