@@ -5366,6 +5366,10 @@ msgid "Remove the saved key"
 msgstr "Αφαίρεση του αποθηκευμένου κλειδιού"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "Η διεύθυνσή του δείχνει πλέον άλλον διακομιστή, οπότε το αποθηκευμένο κλειδί API του αφαιρέθηκε και δεν αποστέλλεται εκεί. Επεξεργαστείτε αυτόν τον διακομιστή για να εισαγάγετε κλειδί για τη νέα διεύθυνση."
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "Προαιρετικό. Αποθηκεύεται με ασφάλεια στην κλειδοθήκη της επιφάνειας εργασίας σας."
 
@@ -8701,8 +8705,16 @@ msgid "Run in a Sandbox"
 msgstr "Εκτέλεση σε sandbox"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "Ο προσωπικός σας φάκελος και τα δεδομένα του Tureen κρύβονται από τον διακομιστή, και μπορεί να αλλάζει μόνο τον φάκελο εργασίας του και τους παρακάτω φακέλους που δεν είναι μόνο για ανάγνωση. Το δίκτυο και οι υπηρεσίες σε αυτόν τον υπολογιστή παραμένουν προσβάσιμα."
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "Ο προσωπικός σας φάκελος και τα δεδομένα του Tureen κρύβονται από τον διακομιστή, και μπορεί να αλλάζει μόνο τον φάκελο εργασίας του και τους παρακάτω φακέλους που δεν είναι μόνο για ανάγνωση."
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "Ανοιχτό: ο διακομιστής έχει πρόσβαση στο δίκτυο και στις υπηρεσίες σε αυτόν τον υπολογιστή."
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "Κλειστό: ο διακομιστής δεν έχει πρόσβαση ούτε στο δίκτυο ούτε στις υπηρεσίες σε αυτόν τον υπολογιστή."
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"
@@ -11663,3 +11675,19 @@ msgstr "Οι εντολές και το εργαλείο git δεν μπορού
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "Συνδέονται πίσω για αυτόν τον φάκελο, αλλά το Tureen δεν τους βλέπει από το Flatpak, οπότε οι εντολές σε αυτόν τον υπολογιστή δεν τους παίρνουν: {folders}."
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "{0} προηγούμενη εκδοχή"
+msgstr[1] "{0} προηγούμενες εκδοχές"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "Προηγούμενες εκδοχές"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "Ερωτήθηκε στις {0}"

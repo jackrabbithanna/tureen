@@ -91,8 +91,8 @@ class WindowLink:
 
     def _reload(self):
         self._reload_source = 0
-        if self.closed or self.window._shutting_down:
-            return False
+        if self.closed or self.window._shutting_down or getattr(self.context.services.control, 'closed', False):
+            return False  # nor at the window's teardown, its workers already shut down
         self.window.load_history_sidebar()
         recipes = getattr(self.window, 'recipes', None)
         if recipes is not None:

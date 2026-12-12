@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import tempfile
+import threading
 import unittest
 import uuid
 import xml.etree.ElementTree as ET
@@ -36,7 +37,8 @@ from src.widgets import agent_view, timeline as tl
 from src.widgets.approval_card import ApprovalCard
 from src.window import TureenWindow
 from test_agent_view import AgentCase, made
-from test_chat_view import ViewCase, answer, calls, script
+from engine_kind import until
+from test_chat_view import ToolCase, ViewCase, answer, calls, fetch, script, silent
 from test_ui import pump_until
 from mcp_client import McpClient
 
@@ -440,6 +442,42 @@ class ActivityTests(AgentCase):
         pump_until(lambda: any('Fetched.' in text for text in self.texts(page.timeline)), timeout=WAIT)
         pump_until(lambda: _('completed') in page.facts.get_text(), timeout=WAIT)
         self.assertTrue(store_reads.settled(self.storage))
+
+    def test_a_question_a_chat_s_tab_answered_first_is_refused_from_the_page_and_said(self):
+        # A chat's tab and the page of its session answer through the same code (WP-222). After the answer the
+        # model holds the turn working, so the run has not ended when the page answers: only its generation differs.
+        window, tab = self.window()
+        entered = threading.Event()
+        self.turn(tab, 'Fetch it', calls(fetch()), silent(entered))
+        task = ViewCase.reach(self, tab, rec.AUTH_REQUIRED)
+        pump_until(lambda: tab.answers.may_answer(task['id']) and task['id'] in tab.answers.generations,
+                   timeout=WAIT)
+        activity = self.activity(window)
+        activity.open_session(tab.session_id)
+        page = activity.page
+        pump_until(lambda: page.timeline.complete and page.answers.may_answer(task['id'])
+                   and task['id'] in page.answers.generations, timeout=WAIT)
+        read = page.answers.generations[task['id']]
+        large = self.question(page).large
+        pump_until(lambda: large.buttons and all(button.get_sensitive() for button in large.buttons), timeout=WAIT)
+        pump_until(lambda: any(widget.row.fields.get('name') == 'kit_network'
+                               for widget in ViewCase.drawn(self, tab, tl.TOOL)), timeout=WAIT)
+        card = next(widget for widget in ViewCase.drawn(self, tab, tl.TOOL)
+                    if widget.row.fields.get('name') == 'kit_network')
+        self.click(ToolCase.button(self, card, _('Allow Once')))
+        # The tab's answer is taken; the page, whose loop has not run since, still draws the run waiting.
+        until(lambda: self.runtime.engine.get_task({'id': task['id']})['generation'] != read, timeout=WAIT)
+        allow = next(button for button in large.buttons if button.get_label() == _('Allow Once'))
+        self.assertTrue(allow.get_sensitive())
+        allow.emit('clicked')
+        pump_until(lambda: page.notice.get_visible()
+                   and page.notice.get_text() == _('This question has already been answered.'), timeout=WAIT)
+        pump_until(entered.is_set, timeout=WAIT)
+        self.assertEqual(len(self.kit['kit_network'].calls), 1)
+        self.assertEqual(tab.error, '')
+        self.assertEqual(len(ToolCase.answers(self, tab)), 1, 'one answer taken, the tab\'s')
+        tab.stop()
+        ViewCase.reach(self, tab, rec.CANCELED)
 
     # An outside client's call that waits for the window (WP-136).
 

@@ -5379,6 +5379,10 @@ msgid "Remove the saved key"
 msgstr "Gespeicherten Schlüssel entfernen"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "Seine Adresse verweist jetzt auf einen anderen Server, daher wurde sein gespeicherter API-Schlüssel entfernt und wird nicht dorthin gesendet. Bearbeiten Sie diesen Host, um einen Schlüssel für die neue Adresse einzugeben."
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "Optional. Wird sicher im Schlüsselbund Ihres Desktops gespeichert."
 
@@ -8709,8 +8713,16 @@ msgid "Run in a Sandbox"
 msgstr "In einer Sandbox ausführen"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "Ihr persönlicher Ordner und Tureens Daten sind vor dem Server verborgen, und er kann nur seinen Arbeitsordner und die Ordner unten ändern, die nicht schreibgeschützt sind. Das Netzwerk und Dienste auf diesem Computer bleiben erreichbar."
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "Ihr persönlicher Ordner und Tureens Daten sind vor dem Server verborgen, und er kann nur seinen Arbeitsordner und die Ordner unten ändern, die nicht schreibgeschützt sind."
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "An: Der Server erreicht das Netzwerk und Dienste auf diesem Computer."
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "Aus: Der Server erreicht weder das Netzwerk noch Dienste auf diesem Computer."
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"
@@ -11671,3 +11683,19 @@ msgstr "Befehle und das git-Werkzeug können in diesem Ordner nicht laufen: Er w
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "Für diesen Ordner zurückgebunden, aber von Tureen aus dem Flatpak nicht gesehen, daher erhalten Befehle auf diesem Computer sie nicht: {folders}."
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "{0} frühere Fassung"
+msgstr[1] "{0} frühere Fassungen"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "Frühere Fassungen"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "Gefragt am {0}"

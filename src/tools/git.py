@@ -269,6 +269,12 @@ REMOTE_REFUSED = (('extensions', False, ('worktreeconfig', 'refstorage')), ('cor
 # The most repositories of a folder whose remotes are recorded (`remotes`), and how long that may take in all.
 REMOTES_MOST = 200
 REMOTES_SECONDS = 30.0
+# The most repositories whose changed configuration one listing of the folders reads again (`looked_again`), all at
+# once, and how long each may take; the others are said not looked at (`notLooked`).
+LOOK_MOST = 8
+LOOK_SECONDS = 5.0
+# How long past `LOOK_SECONDS` the listing waits for the runner to have ended one that did not answer.
+LOOK_GRACE_SECONDS = 5.0
 SUPPORTED = ('The git tool reaches only remotes over SSH, with the user\'s SSH agent, a public repository over https '
              'for fetch and pull, and repositories in the folders of this run.')
 LOOK_AGAIN_REMOTES = ('If the user made this change, they can choose Look Again for the folder in Preferences, '
@@ -468,18 +474,22 @@ def patterns(extra: Iterable[str] = ()) -> list:
 
 def excludes(extra: Iterable[str] = (), named: Iterable[str] = (), listed: Iterable[str] = ()) -> tuple:
     """The exclude pathspecs that leave out every file whose name matches a pattern of files that hold secrets but
-    those named exactly (`named`, relative paths): a glob for each pattern no named file matches, and for those that
-    one does, each file of `listed` (relative paths git gave) that matches it and is not named."""
+    those named exactly (`named`, relative paths) and those of `listed` that are free: named as Tureen's patterns leave
+    uncovered (`tools.os.SECRET_EXCEPTIONS`, `.env.example`) and covered by no other (`tools.os.secret`). A glob for
+    each pattern no named or free file matches, and for those that one does, each file of `listed` (relative paths
+    git gave) that matches it and is neither named nor free."""
     named, listed = list(named), list(listed)
+    free = [name for name in listed if name.rsplit('/', 1)[-1].casefold() in reading.SECRET_EXCEPTIONS
+            and not reading.secret(name, extra)]
     made = []
     held = []
     for pattern in patterns(extra):
-        if any(_hits(name, pattern) for name in named):
+        if any(_hits(name, pattern) for name in (*named, *free)):
             held.append(pattern)
         else:
             made.append(f':(exclude,glob,icase){_glob(pattern)}')
     for name in listed:
-        if name not in named and any(_hits(name, pattern) for pattern in held):
+        if name not in named and name not in free and any(_hits(name, pattern) for pattern in held):
             made.append(f':(exclude,literal){name}')
     return tuple(made)
 
@@ -970,15 +980,64 @@ def remotes(found: Iterable[str], unsafe: Iterable[str], seconds: float = 10.0,
     return made
 
 
-def remotes_shown(row: dict, unsafe: Iterable[str]) -> list:
+def changed_configs(rows: Iterable[dict]) -> list:
+    """The repositories of the folders' `rows` whose config file changed since their remotes were recorded, in the
+    order the records list them; none in the Flatpak, where none is read again."""
+    if flatpak.in_flatpak():
+        return []
+    changed = []
+    for row in rows:
+        kept = row.get('remotes')
+        if not isinstance(kept, dict):
+            continue
+        for dot in sorted(kept):
+            if isinstance(kept[dot], dict) and kept[dot].get('config') != _hashed(os.path.join(dot, 'config')):
+                changed.append(dot)
+    return changed
+
+
+def looked_again(dots: Iterable[str], unsafe: Iterable[str], most: int = LOOK_MOST,
+                 seconds: float = LOOK_SECONDS) -> dict:
+    """The remotes of the first `most` repositories of `dots` as they are now (`_remote_record`), each by one git start,
+    all at once, each bounded by `seconds` (the runner ends one that does not answer, by its own process id): dot ->
+    its record, None where git could not be run, failed or did not answer in time. The rest are not looked at, and
+    not in what is given back."""
+    dots = list(dict.fromkeys(dots))[:most]
+    if not dots:
+        return {}
+    unsafe = list(unsafe)
+    try:
+        git = program(runner.environment(None, None)[0].get('PATH', ''), unsafe)
+    except ToolError:
+        return dict.fromkeys(dots)
+    found: dict = {}
+
+    def look(dot: str) -> None:
+        try:
+            found[dot] = _remote_record(git, dot, unsafe, seconds)
+        except (OSError, ToolError, ValueError):
+            found[dot] = None
+    threads = [threading.Thread(target=look, args=(dot,), name='TureenRemotes', daemon=True) for dot in dots]
+    for thread in threads:
+        thread.start()
+    deadline = time.monotonic() + seconds + LOOK_GRACE_SECONDS
+    for thread in threads:
+        thread.join(max(0.0, deadline - time.monotonic()))
+    return {dot: found.get(dot) for dot in dots}
+
+
+def remotes_shown(row: dict, unsafe: Iterable[str], looked: Optional[dict] = None) -> list:
     """For a folder's record (the engine's `remotes` field, WP-179): each repository with remotes, its remotes as
     recorded ([name, address shown]), whether they could not be read then (`unread`), and, where they differ now,
-    as they are now (`now`; read again with one git start only where the config file's hash changed)."""
+    as they are now (`now`; read again only where the config file's hash changed, `looked`, as `looked_again` gave it
+    for this listing, else for this folder alone). One whose config changed and that was not read again (past the
+    bound, or no answer in time) has `notLooked`."""
     kept = row.get('remotes')
     if not isinstance(kept, dict):
         return []
+    if looked is None:
+        looked = looked_again(changed_configs([row]), unsafe)
     made = []
-    git: Optional[str] = None
     for dot in sorted(kept):
         entry = kept[dot]
         shown = entry.get('shown') if isinstance(entry, dict) else None
@@ -986,14 +1045,12 @@ def remotes_shown(row: dict, unsafe: Iterable[str]) -> list:
                   'unread': recorded_keys(entry) is None}
         if isinstance(entry, dict) and entry.get('config') != _hashed(os.path.join(dot, 'config')) \
                 and not flatpak.in_flatpak():
-            try:
-                git = git or program(runner.environment(None, None)[0].get('PATH', ''), list(unsafe))
-                now = _remote_record(git, dot, list(unsafe), 5.0)
-            except (OSError, ToolError, ValueError):
-                now = None
-            if now is not None and now['keys'] != entry.get('keys'):
+            now = looked.get(dot)
+            if now is None:
+                record['notLooked'] = True
+            elif now['keys'] != entry.get('keys'):
                 record['now'] = [{'name': name, 'address': address} for name, address in now['shown']]
-        if record['remotes'] or record['unread'] or record.get('now'):
+        if record['remotes'] or record['unread'] or record.get('now') or record.get('notLooked'):
             made.append(record)
     return made
 
@@ -2247,13 +2304,13 @@ def git_tools(folders: Any = None, submit: Optional[Callable] = None, hosts: Any
 
 __all__ = ['ADDED_ENVIRONMENT', 'ADDED_OPTIONS', 'CHANGING', 'D15_ENVIRONMENT', 'D15_OPTIONS', 'FIELDS', 'FILTERED',
            'FLOOR', 'FORCED_FIELDS', 'FORCE_WORDS', 'FORM', 'GIT_OWN', 'Git', 'HTTPS', 'HTTPS_PLAIN', 'LOCAL',
-           'LOG_COUNT', 'LOG_MOST', 'Look', 'MERGE', 'OPERATIONS', 'PACK_OPTIONS', 'PATCH', 'PENDING',
-           'REACHING', 'REACHING_ENVIRONMENT', 'REACHING_FORM', 'REACHING_OPTIONS', 'REACHING_REFUSED',
-           'REACHING_WHERE', 'READING', 'REFUSED_KEYS', 'REMOTES_MOST', 'REMOTES_SECONDS', 'REMOTE_REFUSED',
-           'REQUIRED', 'Reach', 'SOURCE', 'SSH', 'SSH_OPTIONS', 'STASH_ACTIONS', 'TAGS_WORDS', 'TAG_FIELDS',
-           'UNCOMMITTED_SECONDS', 'WATCHED', 'WHERE', 'Watch', 'agent_socket', 'arguments', 'asked',
-           'attributes_filter', 'changes', 'checked', 'digest', 'entries', 'environment', 'excludes', 'front',
-           'git_tools', 'known_hosts', 'listing', 'locating', 'look', 'merge_arguments', 'network_arguments',
-           'network_environment', 'network_front', 'pack', 'patterns', 'program', 'reaching_refused', 'recorded_keys',
-           'refused_key', 'remote_part', 'remotes', 'remotes_shown', 'safe_path', 'shown_address',
-           'ssh_command', 'ssh_options', 'transport', 'values', 'version_of']
+           'LOG_COUNT', 'LOG_MOST', 'LOOK_GRACE_SECONDS', 'LOOK_MOST', 'LOOK_SECONDS', 'Look', 'MERGE', 'OPERATIONS',
+           'PACK_OPTIONS', 'PATCH', 'PENDING', 'REACHING', 'REACHING_ENVIRONMENT', 'REACHING_FORM', 'REACHING_OPTIONS',
+           'REACHING_REFUSED', 'REACHING_WHERE', 'READING', 'REFUSED_KEYS', 'REMOTES_MOST', 'REMOTES_SECONDS',
+           'REMOTE_REFUSED', 'REQUIRED', 'Reach', 'SOURCE', 'SSH', 'SSH_OPTIONS', 'STASH_ACTIONS', 'TAGS_WORDS',
+           'TAG_FIELDS', 'UNCOMMITTED_SECONDS', 'WATCHED', 'WHERE', 'Watch', 'agent_socket', 'arguments', 'asked',
+           'attributes_filter', 'changed_configs', 'changes', 'checked', 'digest', 'entries', 'environment', 'excludes',
+           'front', 'git_tools', 'known_hosts', 'listing', 'locating', 'look', 'looked_again', 'merge_arguments',
+           'network_arguments', 'network_environment', 'network_front', 'pack', 'patterns', 'program',
+           'reaching_refused', 'recorded_keys', 'refused_key', 'remote_part', 'remotes', 'remotes_shown', 'safe_path',
+           'shown_address', 'ssh_command', 'ssh_options', 'transport', 'values', 'version_of']

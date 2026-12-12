@@ -210,10 +210,13 @@ class HostCalls(own.Part):
 
     def update_host(self, params: Any) -> dict:
         """`hosts/update`: change what is given of a host; a blank or absent `apiKey` keeps its key where its type
-        allows, `clearKey` removes it. The host."""
+        allows, `clearKey` removes it. An address of another origin (scheme, host, port) keeps no key: the saved one
+        is removed and a session one forgotten, unless a new key is given. The host, with `keyRemoved` true where
+        its key was removed so and it has none now (false otherwise)."""
         params = own.params('hosts/update', self._in(params))
         row = self._host_row(params['id'])
         self._check_short_name(params.get('shortName'), row['id'])
+        had_key = bool(row['credential_id']) or self.storage.credentials.has_session(row['id'])
         changing = [name for name in RECORD if name in params]
         if changing == ['isDefault'] and params['isDefault']:
             self.write(lambda: self.storage.set_default_host(row['id']))
@@ -221,7 +224,18 @@ class HostCalls(own.Part):
             row = self._save(row['id'], params.get('name', row['name']), params.get('url', row['hostname']),
                              params.get('provider', row['provider'] or 'ollama'),
                              dict(params, isDefault=params.get('isDefault', bool(row['default']))))
-        return self._out(self._host_record(self._extras(row['id'], params), True))
+        made = self._host_record(self._extras(row['id'], params), True)
+        made['keyRemoved'] = (had_key and not made['hasKey'] and not params.get('clearKey')
+                              and not params.get('apiKey') and self._takes_key(row['provider']))
+        return self._out(made)
+
+    @staticmethod
+    def _takes_key(provider) -> bool:
+        try:
+            kind = provider_class(provider or 'ollama')
+        except ValueError:
+            return False
+        return bool(kind.requires_key or kind.key_optional)
 
     def delete_host(self, params: Any) -> dict:
         """`hosts/delete`: remove a host and its key. A key the keyring will not remove keeps the host."""

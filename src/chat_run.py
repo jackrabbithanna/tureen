@@ -754,7 +754,12 @@ _LEGACY = {'status': 'status', 'error': 'error', 'metrics': 'metrics', 'elapsedS
 
 def exported_runs(runs):
     """The trees of the runs export writes, as `read_session` gives them: each whose host was asked."""
-    for reader in rd.SessionReader.fold(runs):
+    return _asked_trees(rd.SessionReader.fold(runs))
+
+
+def _asked_trees(readers):
+    """The trees of those of `readers` whose host was asked, in order."""
+    for reader in readers:
         tree = reader.tree()
         if asked(tree['fields'], lambda: any(item['fields'].get('role') != 'user'
                                              for item in rd.find_all(tree, rd.MESSAGE))
@@ -833,10 +838,14 @@ def transcript(tree, encoded, reply, custom=lambda fields: None) -> list:
 def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
     """What export writes of a chat session: its title, its system prompt and options as its last turn sent
     them, and each turn whose host was asked as the messages the chat kept, its images as base64. `runs` are
-    the session's runs as `read_session` gives them."""
+    the session's runs as `read_session` gives them. A turn another took the place of (`reader.replaced_runs`) is
+    written too, each of its messages marked `replacedBy` with the id of the run that replaced it; the Markdown file
+    leaves such messages out (`export.export_markdown`)."""
     encoded = encoder(read_artifact)
     messages, record = [], {}
-    for tree in exported_runs(runs):
+    readers = rd.SessionReader.fold(runs)
+    replaced = rd.replaced_runs(readers)
+    for tree in _asked_trees(readers):
         record = tree['fields'].get('request') or {}
         settings = settings_from_record(record)
         target = settings.target or ModelTarget()
@@ -844,9 +853,14 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
         details = RequestSettings(ModelTarget(target.host_id, target.url, target.model,
                                               target.host_name if target.host_name is not None
                                               else host_name(target.host_id)), settings.wire).api_details()
-        messages += transcript(tree, encoded, lambda text, thinking, metadata, model=target.model, details=details: dict(
+        made = transcript(tree, encoded, lambda text, thinking, metadata, model=target.model, details=details: dict(
             role='assistant', model=model, content=text, thinking_content=thinking, api_details=details,
             response_metadata=metadata))
+        by = replaced.get(tree['fields'].get('taskId'))
+        if by is not None:
+            for message in made:
+                message['replacedBy'] = by
+        messages += made
     settings = settings_from_record(record)
     return dict(id=session['id'], title=session['title'], kind='chat', created_at=session['created_at'],
                 updated_at=session['updated_at'], system=settings.wire.system,

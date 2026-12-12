@@ -1,6 +1,8 @@
-"""Answering what a waiting run asks, from a view of its session: the Agents tab, and the Activity window's page of a
-command's session. Each draws the executor's questions as the large card (`approval_card.ApprovalRow`) in a
-`Timeline`, and answers through one `Answering`.
+"""Answering what a waiting run asks, from a view of its session: the Agents tab, the Activity window's page of a
+command's session, and a chat's tab. Each draws the executor's questions in a `Timeline` (the Agents tab and the
+Activity window as the large card, `approval_card.ApprovalRow`; a chat on its calls' cards), and answers through one
+`Answering`. A chat also answers questions of its own through it (a failed search, an outside server's start, its
+tool round), with `answer`.
 
 Only the session's newest run is answered, while it waits. The generation it had when the view read it waiting is
 read each time it starts to wait, and every answer is sent with it (`ifGenerationMatch`), so an answer to a run that
@@ -84,7 +86,7 @@ class Answering:
         self.choices: dict = {}
         self.answering = False
         # An answer given before the run's generation was read: (task id, the params' maker, the stale words,
-        # the ids of the questions it answers).
+        # the ids of the questions it answers, what is done once it is taken).
         self.held: Optional[tuple] = None
         # A role question's picker, kept while its question waits.
         self.pickers = Pickers(self._picker)
@@ -120,7 +122,7 @@ class Answering:
             if held is not None:
                 self.held = None
                 if read and not self.closing() and self._asked_now() == held[3]:
-                    self._send(task_id, held[1], held[2], self.generations[task_id])
+                    self._send(task_id, held[1], held[2], self.generations[task_id], held[4])
                     return
                 self.answering = False  # it moved on, or could not be read: nothing is sent
                 if not self.gone() and not self.closing():
@@ -196,29 +198,29 @@ class Answering:
             stale=_('This question has already been answered.'))
         self.timeline.relabel()
 
-    def answer(self, task_id, make, stale=''):
+    def answer(self, task_id, make, stale='', done=None):
         """Answer a waiting run with `make(generation)`'s params, sent with the generation it had when the view
-        drew it, so an answer to a run that has moved on since is refused. Given before the generation was read, it
-        is held until it is (`read_generation`)."""
+        drew it, so an answer to a run that has moved on since is refused (`stale` says so). Given before the
+        generation was read, it is held until it is (`read_generation`). `done()` once it was taken."""
         if self.answering or self.closing():
             return
         self.answering = True
         generation = self.generations.get(task_id)
         if generation is None:
-            self.held = (task_id, make, stale, self._asked_now())
+            self.held = (task_id, make, stale, self._asked_now(), done)
             if task_id not in self.reading:
                 self.read_generation(task_id)
             self.refresh()
             return
         self.refresh()
-        self._send(task_id, make, stale, generation)
+        self._send(task_id, make, stale, generation, done)
 
     def _asked_now(self) -> frozenset:
         """The ids of the questions the newest run asks now: what a held answer answers."""
         reader = self.newest()
         return frozenset(item.fields.get('interruptId') for item in (open_questions(reader) if reader else ()))
 
-    def _send(self, task_id, make, stale, generation):
+    def _send(self, task_id, make, stale, generation, done=None):
         def answered(_task, error):
             self.answering = False
             if error is None:
@@ -229,6 +231,8 @@ class Answering:
                     self.cancel(task_id)
             if self.gone():
                 return
+            if error is None and done is not None:
+                done()
             if isinstance(error, TaskGenerationMismatchError):
                 self.said(stale or str(error))
                 self.read_generation(task_id)

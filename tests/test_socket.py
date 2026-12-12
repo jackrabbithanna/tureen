@@ -35,6 +35,7 @@ from src.engine.engine import Engine
 from src.engine.errors import ERRORS, EngineError, ParseError
 from src.engine.feed import ENDS, PIECES, key_of
 from src.engine.feed import SLOW as FEED_SLOW
+from src.engine.run import Finish
 from src.engine.schema import validate_event
 from src.engine.server import ACCESS, OPENED, READ, Caller, Method, Methods, Server
 from src.runtime import Runtime
@@ -812,6 +813,59 @@ class ShutdownTests(ServerCase):
         with self.assertRaises(OSError):
             Raw(self.path)
 
+    def test_a_stream_ended_before_the_stop_has_its_end_written_before_its_connection_closes(self):
+        """The daemon's order: the engine ends every stream, then the server stops. A last answer still queued when
+        the server stops is written first. Here the writer is held with the answer queued, as a writer not yet given
+        the processor is (seen once in CI: the stream was cut, with no reason), until the stop has closed."""
+        held, release, armed = threading.Event(), threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+
+        class Held(server._Outgoing):
+            def take(self):
+                with self._cond:
+                    while not self._lines and not self.closed and not self.finishing:
+                        self._cond.wait()
+                if armed.is_set() and self._lines:
+                    held.set()
+                    release.wait(WAIT)
+                return super().take()
+        opened: list = []
+        self.service.methods.add(Method('test/opens', READ, lambda _caller, _params, stream: opened.append(stream),
+                                        stream=True))
+        with mock.patch.object(server, '_Outgoing', Held):
+            client = self.client()
+        stream = client.stream('test/opens', {})
+        self.assertTrue(stream.wait_opened(WAIT))
+        (connection,) = self.server._connections
+        armed.set()
+        opened[0].end({'reason': 'finished'})
+        self.assertTrue(held.wait(WAIT))
+        left: list = []
+        stopping = threading.Thread(target=lambda: left.append(self.server.stop()))
+        stopping.start()
+        until(lambda: connection.closed.is_set(), message='The stop did not close the connection')
+        until(lambda: connection.outgoing.closed or connection.outgoing.finishing)
+        release.set()
+        stopping.join(WAIT)
+        self.assertEqual(left, [[]])
+        until(lambda: stream.closed, message='The stream did not close')
+        self.assertEqual((stream.reason, stream.truncated), ('finished', False))
+
+    def test_a_client_that_reads_nothing_holds_the_stop_no_longer_than_the_drain(self):
+        task = self.engine.send(started('floods'))
+        until(lambda: self.engine.get_task({'id': task['id']})['status']['state'] == rec.COMPLETED, WAIT * 3)
+        slow = self.raw()
+        slow.initialize()
+        (connection,) = self.server._connections
+        # Two large answers, never read: the writer is stuck on the first while the second waits in the queue.
+        for number in (1, 2):
+            slow.send(wire.request(f'big{number}', 'events/read', {'taskId': task['id']}))
+        until(lambda: connection.outgoing._lines, WAIT, 'The second answer was not queued')
+        began = time.monotonic()
+        self.assertEqual(self.server.stop(), [])
+        self.assertLess(time.monotonic() - began, server.DRAIN_SECONDS + 1.5)
+        self.assertFalse(connection.writer.is_alive())
+
 
 class Daemon:
     """`socket_daemon` in a process of its own, over its own folder; stopped by closing its input."""
@@ -984,8 +1038,45 @@ class DaemonTests(unittest.TestCase):
 
 class SameBehaviourTests(unittest.TestCase):
     """One script of calls, against the in-process engine and over the socket, gives the same results and events
-    once ids, times and the request ids of stream items are set aside, and `SendMessage`'s task is taken out of
-    `{task}`; a stream's end is its closing record in process and its response over the socket."""
+    once ids, times and the request ids of stream items are set aside, `SendMessage`'s task is taken out of `{task}`
+    and each run of passing pieces is joined (`_joined`); a stream's end is its closing record in process and its
+    response over the socket."""
+
+    def test_a_reader_that_joins_in_the_middle_of_a_message_holds_what_one_that_joined_first_holds(self):
+        """Why pieces are joined: the two differ in pieces, by when they joined, and not in what they hold."""
+        folder = tempfile.mkdtemp(prefix='tp')
+        self.addCleanup(shutil.rmtree, folder, True)
+        begin, middle = threading.Event(), threading.Event()
+        self.addCleanup(begin.set)
+        self.addCleanup(middle.set)
+
+        def gated(context):
+            begin.wait(WAIT)
+            with context.text() as message:
+                message.write('The ')
+                message.write('sky ')
+                middle.wait(WAIT)
+                message.write('is blue.')
+            return Finish()
+        with mock.patch.dict(socket_daemon.SCRIPTS, {'gated': gated}):
+            runtime = Runtime(folder, kinds=socket_daemon.kinds()).start()
+            self.addCleanup(runtime.stop)
+            task = runtime.engine.send(started('gated'))
+            readers = []
+            for _reader in range(2):
+                items: list = []
+                ended = threading.Event()
+                runtime.engine.subscribe_events({'taskId': task['id']}, items.append, lambda _record, e=ended: e.set())
+                readers.append((items, ended))
+                if not begin.is_set():  # the first joined before the message began; the second after two pieces
+                    begin.set()
+                    until(lambda: [item['event']['type'] for item in items].count(ev.TEXT_MESSAGE_CONTENT) == 2)
+            middle.set()
+            self.assertTrue(all(ended.wait(WAIT) for _items, ended in readers))
+        first, second = ([_without_request(item) for item in items] for items, _ended in readers)
+        self.assertNotEqual(normal(first), normal(second))
+        self.assertEqual(normal(_joined(first)), normal(_joined(second)))
+        self.assertEqual(len(_joined(first)), len(first) - 2)  # 'The ', 'sky ', 'is blue.' as one
 
     def test_the_in_process_engine_and_the_socket_behave_the_same(self):
         folder = tempfile.mkdtemp(prefix='tp')
@@ -1055,7 +1146,7 @@ class InProcess:
         subscribe(params, items.append, lambda record: (ends.append(record['reason']), closed.set()))
         if not closed.wait(WAIT):
             raise AssertionError('The stream did not end')
-        return [_without_request(item) for item in items], ends[0]
+        return _joined([_without_request(item) for item in items]), ends[0]
 
     def refusal(self, name, params):
         try:
@@ -1081,7 +1172,7 @@ class OverSocket:
     def follow(self, which, params):
         stream = self.connection.stream('events/subscribe' if which == 'events' else 'SubscribeToTask', params)
         items = stream.wait(WAIT)
-        return [_without_request(item) for item in items], stream.result['reason']
+        return _joined([_without_request(item) for item in items]), stream.result['reason']
 
     def refusal(self, name, params):
         try:
@@ -1093,6 +1184,22 @@ class OverSocket:
 
 def _without_request(item):
     return {key: value for key, value in item.items() if key != 'requestId'}
+
+
+def _joined(items):
+    """Each run of passing pieces of one thing as one piece. The protocol promises the same text between the same two
+    numbered events, not the same pieces: a reader that joins while a message is open, or after it closed, is sent its
+    text so far as one piece, so how many pieces a side holds depends on when it subscribed."""
+    joined: list = []
+    for item in items:
+        event, last = item.get('event'), joined[-1] if joined else None
+        if (event is not None and 'sequence' not in item and event['type'] in PIECES and last is not None
+                and 'sequence' not in last and last['event']['type'] == event['type']
+                and key_of(last['event']) == key_of(event)):
+            joined[-1] = {**last, 'event': {**last['event'], 'delta': last['event']['delta'] + event['delta']}}
+        else:
+            joined.append(item)
+    return joined
 
 
 class StreamRaceTests(ServerCase):

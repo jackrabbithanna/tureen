@@ -365,6 +365,22 @@ class ImportEngineTests(ServerCase):
                              (False, 'import', 'mcp-servers.json'))
         self.assertEqual(self.keys.server_secrets, {})
 
+    def test_an_imported_server_has_its_sandbox_s_network_on_and_the_export_keeps_claude_desktop_s_form(self):
+        """WP-224: a file of another program says nothing of a sandbox, so an imported server takes the default, its
+        sandbox's network on. The export is Claude Desktop's form, which holds no sandbox: a contained server with its
+        network off is written as any other, as `contained` and its folders are not written either."""
+        quiet = self.call('add_server', {'name': 'quiet', 'transport': 'stdio', 'command': 'quiet-server',
+                                         'contained': True, 'containedNetwork': False})
+        text = export(self.call('list_servers')['servers'])
+        self.assertEqual(json.loads(text), {'mcpServers': {'quiet': {'command': 'quiet-server', 'args': []}}})
+        self.assertEqual(self.call('remove_server', {'id': quiet['id']}), {'removed': True})
+        entries, unread = read(text.encode('utf-8'), taken=[])
+        self.assertEqual((unread, [entry.notes for entry in entries]), ([], [[]]))
+        self.assertNotIn('containedNetwork', entries[0].fields)
+        made = self.call('add_server', params(entries[0], entries[0].name, entries[0].secrets, 'mcp-servers.json'))
+        self.assertEqual((made['contained'], made['containedNetwork'], made['isEnabled']), (False, True, False))
+        self.assertIs(self.db.servers.get(made['id'])['contained_network'], True)
+
 
 if __name__ == '__main__':
     unittest.main()

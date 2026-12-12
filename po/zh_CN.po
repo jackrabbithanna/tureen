@@ -5161,6 +5161,10 @@ msgid "Remove the saved key"
 msgstr "移除已保存的密钥"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "其地址现在指向另一台服务器，因此已移除其保存的 API 密钥，也不会发送到那里。请编辑此服务器，为新地址输入密钥。"
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "可选。安全地保存在桌面密钥环中。"
 
@@ -8452,8 +8456,16 @@ msgid "Run in a Sandbox"
 msgstr "在沙盒中运行"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "你的主文件夹和 Tureen 的数据对服务器隐藏，它只能更改自己的工作文件夹以及下方非只读的文件夹。网络和这台电脑上的服务仍然可以访问。"
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "你的主文件夹和 Tureen 的数据对服务器隐藏，它只能更改自己的工作文件夹以及下方非只读的文件夹。"
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "开启：服务器可以访问网络以及这台电脑上的服务。"
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "关闭：服务器无法访问网络，也无法访问这台电脑上的服务。"
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"
@@ -11397,3 +11409,18 @@ msgstr "命令和 git 工具无法在此文件夹中运行：它是在文件对�
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "为此文件夹绑定回来，但 Tureen 在 Flatpak 中看不到，因此这台计算机上的命令得不到它们：{folders}。"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "{0} 个早期版本"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "早期版本"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "提问于 {0}"

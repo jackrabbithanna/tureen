@@ -668,15 +668,16 @@ class GenerateText(_AsksAModel):
         if images:
             user['images'] = images
         messages = ([{'role': 'system', 'content': wire.system}] if wire.system else []) + [user]
-        text, done = '', None
+        text, thought, done = '', False, None
         try:
             if cancel is not None and cancel.is_cancelled():
                 raise RequestCancelled()
             with self.app.services.models.using(connection, model):
                 for chunk in connection.chat(model=model, messages=messages, cancellable=cancel, tools=None,
                                              **wire.provider_args()):
-                    content, _thinking, _logprobs, _calls = chat_run._piece(chunk)
+                    content, thinking, _logprobs, _calls = chat_run._piece(chunk)
                     text += content
+                    thought = thought or bool(thinking)
                     if chunk.get('done'):
                         done = chunk
                         break
@@ -693,6 +694,10 @@ class GenerateText(_AsksAModel):
         usage = chat_run._usage(connection.kind, model, {key: done[key] for key in METRIC_KEYS if key in done})
         figures: dict = dict(host=host_id, model=model, usage=usage, cost=chat_run.reply_cost(details, usage, done),
                              elapsed_seconds=time.monotonic() - began)
+        if not text.strip() and done.get('done_reason') == 'length':
+            spent = ', having spent them on reasoning' if thought else ''
+            return ToolResult(error=f'The reply of {model} on {named} was cut: it reached its token limit before it '
+                                    f'gave any text{spent}. A larger max_tokens leaves it room to answer.', **figures)
         if not text.strip():
             return ToolResult(error=f'{model} on {named} gave an empty reply.', **figures)
         try:

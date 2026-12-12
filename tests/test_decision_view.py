@@ -1347,7 +1347,8 @@ class DecisionWindowTests(unittest.TestCase):
         self.assertTrue(page.get_loading())
         self.assertTrue(self.context.services.models.busy(self.host, 'blind'))
         release.set()
-        self.run_tab(tab)
+        # The run goes on to its end; a second click here was a Stop while it worked and a second run once it had ended.
+        pump_until(lambda: tab.request is None and store_reads.settled(self.storage) and not self.storage.pending_callbacks)
         self.assertFalse(page.get_loading())
         self.assertFalse(self.context.services.models.busy(self.host, 'blind'))
         session = tab.strategy.chat_id

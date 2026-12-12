@@ -5280,6 +5280,10 @@ msgid "Remove the saved key"
 msgstr "إزالة المفتاح المحفوظ"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "عنوانه يشير الآن إلى خادم آخر، لذا أُزيل مفتاح API المحفوظ له ولا يُرسَل إلى هناك. عدّل هذا الخادم لإدخال مفتاح للعنوان الجديد."
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "اختياري. يُحفظ بأمان في حلقة مفاتيح سطح المكتب."
 
@@ -8604,8 +8608,16 @@ msgid "Run in a Sandbox"
 msgstr "التشغيل داخل صندوق عزل"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "يُخفى مجلد المنزل وبيانات Tureen عن الخادم، ولا يستطيع تغيير شيء إلا مجلد عمله والمجلدات أدناه التي ليست للقراءة فقط. لا يزال بإمكانه الوصول إلى الشبكة والخدمات على هذا الحاسوب."
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "يُخفى مجلد المنزل وبيانات Tureen عن الخادم، ولا يستطيع تغيير شيء إلا مجلد عمله والمجلدات أدناه التي ليست للقراءة فقط."
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "مشغّلة: يستطيع الخادم الوصول إلى الشبكة وإلى الخدمات على هذا الحاسوب."
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "مطفأة: لا يستطيع الخادم الوصول إلى الشبكة ولا إلى الخدمات على هذا الحاسوب."
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"
@@ -11634,3 +11646,23 @@ msgstr "لا يمكن تشغيل الأوامر وأداة git في هذا ال�
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "مربوطة لهذا المجلد، لكن Tureen لا يراها من Flatpak، لذا لا تحصل عليها الأوامر على هذا الحاسوب: {folders}."
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "لا نسخ سابقة ({0})"
+msgstr[1] "نسخة سابقة واحدة ({0})"
+msgstr[2] "نسختان سابقتان ({0})"
+msgstr[3] "{0} نسخ سابقة"
+msgstr[4] "{0} نسخةً سابقة"
+msgstr[5] "{0} نسخة سابقة"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "النسخ السابقة"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "سُئل في {0}"

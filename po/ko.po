@@ -5169,6 +5169,10 @@ msgid "Remove the saved key"
 msgstr "저장된 키 제거"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "주소가 이제 다른 서버를 가리키므로 저장된 API 키가 제거되었으며 그곳으로 전송되지 않습니다. 이 서버를 편집하여 새 주소용 키를 입력하세요."
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "선택 사항입니다. 데스크톱 키링에 안전하게 저장됩니다."
 
@@ -8467,8 +8471,16 @@ msgid "Run in a Sandbox"
 msgstr "샌드박스에서 실행"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "홈 폴더와 Tureen의 데이터는 서버에서 숨겨지며, 서버는 작업 폴더와 아래에서 읽기 전용이 아닌 폴더만 바꿀 수 있습니다. 네트워크와 이 컴퓨터의 서비스에는 여전히 접근할 수 있습니다."
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "홈 폴더와 Tureen의 데이터는 서버에서 숨겨지며, 서버는 작업 폴더와 아래에서 읽기 전용이 아닌 폴더만 바꿀 수 있습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "켜짐: 서버는 네트워크와 이 컴퓨터의 서비스에 연결할 수 있습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "꺼짐: 서버는 네트워크에도, 이 컴퓨터의 서비스에도 연결할 수 없습니다."
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"
@@ -11412,3 +11424,18 @@ msgstr "이 폴더에서는 명령과 git 도구를 실행할 수 없습니다: 
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "이 폴더를 위해 다시 연결되었지만 Tureen이 Flatpak에서 볼 수 없어서 이 컴퓨터의 명령에 전달되지 않습니다: {folders}."
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "이전 버전 {0}개"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "이전 버전"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "{0}에 질문함"

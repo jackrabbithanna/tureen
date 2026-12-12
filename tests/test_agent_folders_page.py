@@ -35,6 +35,7 @@ from src.settings_descriptors import reach_words
 from src.settings_registry import (COMMAND_SECONDS, COMMAND_SECONDS_MAX, CONTAIN, HIDE_HOME, NETWORK_PORTS,
                                    SECRET_PATTERNS)
 from src.tools import contain
+from src.tools import git as git_tool
 from src.widgets import agent_folders
 from src.widgets.agent_folders import AgentFolders, FolderEditor, FolderMode
 from test_ui import pump_until
@@ -628,6 +629,39 @@ class EditorTests(FoldersPageCase):
                          'pull and push may use.')
         editor.question.emit('response', 'cancel')
         pump_until(lambda: editor.question is None and not editor.busy, timeout=WAIT)
+
+    def test_a_repository_only_not_looked_at_again_is_not_asked_about_and_one_with_remotes_is(self):
+        folder = self.granted(self.work)
+        dot = os.path.join(self.work, '.git')
+        os.makedirs(dot)
+        with open(os.path.join(dot, 'config'), 'w', encoding='utf-8') as stream:
+            stream.write('[core]\n')
+        # Its configuration changed since the last look, and git gives no answer: `notLooked`, nothing to list.
+        self.written(self.store.set_repositories, int(folder['id']), [dot],
+                     {dot: {'keys': [], 'shown': [], 'config': 'as it was'}})
+        with patch.object(git_tool, '_remote_record', return_value=None):
+            self.page.refresh()
+            editor = self.editor(folder)
+            alone = [{'repository': dot, 'remotes': [], 'unread': False, 'notLooked': True}]
+            pump_until(lambda: editor.folder.get('remotes') == alone, timeout=WAIT)
+            editor.look_again.emit('clicked')
+            self.assertIsNone(editor.question)
+            pump_until(lambda: not editor.busy, timeout=WAIT)
+            # With recorded remotes it is asked about, and they are listed as recorded.
+            shown = [['origin', 'https://example.invalid/x.git']]
+            self.written(self.store.set_repositories, int(folder['id']), [dot],
+                         {dot: {'keys': [['remote.origin.url', 'h']], 'shown': shown, 'config': 'as it was'}})
+            self.page.refresh()
+            editor = self.page.editor
+            pump_until(lambda: editor.folder.get('remotes') == [
+                {'repository': dot, 'remotes': [{'name': 'origin', 'address': 'https://example.invalid/x.git'}],
+                 'unread': False, 'notLooked': True}], timeout=WAIT)
+            editor.look_again.emit('clicked')
+            pump_until(lambda: editor.question is not None, timeout=WAIT)
+            self.assertTrue(editor.question.get_body().startswith(
+                f'The remotes of {dot}:\n  origin  https://example.invalid/x.git\n\n'), editor.question.get_body())
+            editor.question.emit('response', 'cancel')
+            pump_until(lambda: editor.question is None and not editor.busy, timeout=WAIT)
 
     def test_a_folder_that_holds_tureen_s_own_says_no_command_runs_there_while_writable(self):
         share = self.place('home', '.local', 'share')

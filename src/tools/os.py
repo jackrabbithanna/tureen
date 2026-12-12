@@ -34,7 +34,8 @@ with a NUL byte in its first `SNIFF` bytes, is described by its size and kind an
 (`agent.guarded_files`), is a secret file: a `read` of one is always asked about (`Risk.ask_every`), the question
 naming the model it would go to and its host (`executor`); `grep` skips its content and names it; `find` lists it as
 any. A pattern is a glob matched against the end of the path, part for part, without regard to case; one ending in
-`/*` covers everything under that folder at any depth.
+`/*` covers everything under that folder at any depth. The names of `SECRET_EXCEPTIONS` (`.env.example`,
+`cacert.pem`, ...) are not covered by Tureen's patterns, only by one the user added.
 
 **A result** is words alone, with no structured value, which the executor would put after them where it could be
 taken for a file's text; an image's has its handle, size and media type. **Text** a model or a window sees, a file's and a name's alike, is decoded as UTF-8 with replacement and cleaned as
@@ -102,6 +103,9 @@ SECRET_PATTERNS = (
     '.aws/credentials', '.aws/config', '.docker/config.json', '.kube/config',
     '.ssh/*', '.gnupg/*',
 )
+# Names that Tureen's own patterns do not cover though one matches (decision 9 of step 9): an example or a template
+# of an environment file, and the certificates a virtual environment carries. A pattern the user added still does.
+SECRET_EXCEPTIONS = ('.env.example', '.env.sample', '.env.template', 'cacert.pem')
 _TEXT_MEDIA = ('text/', 'application/json')
 _SURROGATE = re.compile('[\ud800-\udfff]')
 
@@ -141,21 +145,26 @@ class Guarded:
     """The patterns of files that hold secrets (`SECRET_PATTERNS` and the user's `extra`), made ready to match many
     paths, as a walk does (`tools.contain`); `secret` is `path`. A pattern of parts matches where its parts match the
     path's, case aside, ending at the path's end; one whose last part is `*` matches anywhere above the end, so that
-    everything under a folder its other parts name is covered (`folder`)."""
+    everything under a folder its other parts name is covered (`folder`). A name of `SECRET_EXCEPTIONS` is not
+    matched by Tureen's patterns of one part, only by the user's."""
 
     def __init__(self, extra: tuple = ()):
-        ends, tails, under = [], [], []
-        for pattern in (*SECRET_PATTERNS, *extra):
+        ends: list = []
+        own: list = []
+        tails: list = []
+        under: list = []
+        for number, pattern in enumerate((*SECRET_PATTERNS, *extra)):
             wanted = [part.casefold() for part in str(pattern).split('/') if part]
             if not wanted:
                 continue
             if wanted[-1] == '*':
                 under.append([re.compile(fnmatch.translate(part)) for part in wanted[:-1]])
             elif len(wanted) == 1:
-                ends.append(fnmatch.translate(wanted[0]))
+                (ends if number < len(SECRET_PATTERNS) else own).append(fnmatch.translate(wanted[0]))
             else:
                 tails.append([re.compile(fnmatch.translate(part)) for part in wanted])
         self._name = re.compile('|'.join(ends)) if ends else None
+        self._own = re.compile('|'.join(own)) if own else None
         self._last = re.compile('|'.join(tail[-1].pattern for tail in tails)) if tails else None
         self._tails, self._under = tails, under
 
@@ -163,7 +172,9 @@ class Guarded:
         """Whether `path`, a file's, matches by its own end: its name, or its last parts for a pattern of several
         (`.aws/credentials`); not counting a folder above it that `folder` covers."""
         name = path.rstrip('/').rsplit('/', 1)[-1].casefold()
-        if self._name is not None and self._name.fullmatch(name):
+        if self._name is not None and self._name.fullmatch(name) and name not in SECRET_EXCEPTIONS:
+            return True
+        if self._own is not None and self._own.fullmatch(name):
             return True
         if self._last is None or not self._last.fullmatch(name):
             return False
@@ -992,5 +1003,5 @@ def os_tools() -> list:
 
 
 __all__ = ['Find', 'GREP_LINES', 'Grep', 'IMAGE_BYTES', 'KEPT_LINES', 'KINDS', 'LINE_BYTES', 'LINE_CHARS',
-           'LIST_ENTRIES', 'List', 'MAX_DEPTH', 'READ_BYTES', 'READ_LINES', 'Read', 'SECRET_PATTERNS', 'SHOWN_BYTES',
-           'SNIFF', 'SOURCE', 'WALK_ENTRIES', 'os_tools', 'secret']
+           'LIST_ENTRIES', 'List', 'MAX_DEPTH', 'READ_BYTES', 'READ_LINES', 'Read', 'SECRET_EXCEPTIONS',
+           'SECRET_PATTERNS', 'SHOWN_BYTES', 'SNIFF', 'SOURCE', 'WALK_ENTRIES', 'os_tools', 'secret']

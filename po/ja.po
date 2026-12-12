@@ -5168,6 +5168,10 @@ msgid "Remove the saved key"
 msgstr "保存済みのキーを削除"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "アドレスが別のサーバーを指すようになったため、保存済みの API キーは削除され、そこへは送信されません。このサーバーを編集して、新しいアドレス用のキーを入力してください。"
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "任意。デスクトップのキーリングに安全に保存されます。"
 
@@ -8466,8 +8470,16 @@ msgid "Run in a Sandbox"
 msgstr "サンドボックスで実行"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "ホームフォルダーと Tureen のデータはサーバーから隠され、サーバーが変更できるのは作業フォルダーと、下に挙げた読み取り専用でないフォルダーだけです。ネットワークとこのコンピューターのサービスには引き続きアクセスできます。"
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "ホームフォルダーと Tureen のデータはサーバーから隠され、サーバーが変更できるのは作業フォルダーと、下に挙げた読み取り専用でないフォルダーだけです。"
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "オン: サーバーはネットワークと、このコンピューターのサービスに接続できます。"
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "オフ: サーバーはネットワークにも、このコンピューターのサービスにも接続できません。"
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"
@@ -11411,3 +11423,18 @@ msgstr "このフォルダーではコマンドも git ツールも実行でき�
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "このフォルダー用に戻してバインドされていますが、Tureen は Flatpak から見られないため、このコンピューターのコマンドには渡されません: {folders}。"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "以前のバージョン {0} 件"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "以前のバージョン"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "{0} に質問"

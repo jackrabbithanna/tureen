@@ -239,7 +239,7 @@ class KnowledgeTests(unittest.TestCase):
         self.addCleanup(migrated.close)
         self.assertEqual(migrated.knowledge.knowledge_documents(), [])
         with migrated._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 31)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 32)
         with sqlite3.connect(migrated.backup_path) as backup:
             self.assertEqual(backup.execute('SELECT content FROM messages').fetchall(), [('saved',)])
 
@@ -311,7 +311,7 @@ class KnowledgeUITests(unittest.TestCase):
             return iter([{'message': {'tool_calls': calls}, 'done': True}])
 
         def settled(view):
-            pump_until(lambda: view.sending is None and view.request is None and not view._answering
+            pump_until(lambda: view.sending is None and view.request is None and not view.answers.answering
                        and self.runtime.engine.idle and self.storage.writer.idle)
         with provider_patch('list_models', return_value=[TAG]), provider_patch(
                 'embed', return_value={'embeddings': [[1, 0]]}) as embed, provider_patch('chat', side_effect=chat):

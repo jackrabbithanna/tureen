@@ -226,6 +226,33 @@ class FieldTests(unittest.TestCase):
         self.assertIn(':(exclude,literal)sub/.env', made)
         self.assertNotIn(':(exclude,literal).env', made)
         self.assertIn(':(exclude,glob,icase)**/*.pem', made)
+        # A name Tureen's patterns leave uncovered, listed, frees its pattern's glob: that pattern goes by name, the
+        # others keep their globs. With none listed, every glob is as it was.
+        made = git_tool.excludes((), (), ['x.pem', '.env.local', 'a.txt'])
+        self.assertIn(':(exclude,glob,icase)**/.env.*', made)
+        self.assertIn(':(exclude,glob,icase)**/*.pem', made)
+        self.assertFalse([spec for spec in made if 'literal' in spec])
+        made = git_tool.excludes((), (), ['x.pem', '.env.local', '.env.example'])
+        self.assertNotIn(':(exclude,glob,icase)**/.env.*', made)
+        self.assertIn(':(exclude,literal).env.local', made)
+        self.assertNotIn(':(exclude,literal).env.example', made)
+        self.assertIn(':(exclude,glob,icase)**/*.pem', made)
+        bundle = 'venv/certifi/cacert.pem'
+        made = git_tool.excludes((), (), ['x.pem', bundle, 'b/.ENV.Sample'])
+        self.assertNotIn(':(exclude,glob,icase)**/*.pem', made)
+        self.assertEqual(sorted(spec for spec in made if 'literal' in spec), [':(exclude,literal)x.pem'])
+        # A pattern the user added that covers the bundle: it is not free, and is left out.
+        for added in (['cacert.pem'], ['*.pem']):
+            with self.subTest(added=added):
+                made = git_tool.excludes(added, (), ['x.pem', bundle])
+                self.assertIn(':(exclude,glob,icase)**/*.pem', made)
+                self.assertIn(f':(exclude,glob,icase)**/{added[0]}', made)
+                self.assertFalse([spec for spec in made if 'literal' in spec])
+        # One under `.ssh` is covered whole by the folder's glob, and frees nothing.
+        made = git_tool.excludes((), (), ['x.pem', '.ssh/cacert.pem'])
+        self.assertIn(':(exclude,glob,icase)**/.ssh/**', made)
+        self.assertIn(':(exclude,glob,icase)**/*.pem', made)
+        self.assertFalse([spec for spec in made if 'literal' in spec])
 
     def test_the_program_is_the_first_git_on_the_path_and_never_one_in_a_folder_a_run_may_change(self):
         with self.assertRaises(ToolError) as raised:
@@ -1553,6 +1580,69 @@ class RemoteTests(RemoteCase):
             self.ok('fetch')
         self.assertEqual(held, [sorted({self.work, self.bare})])
         self.assertEqual(runner._turns.locks, {})
+
+
+class LookAgainTests(unittest.TestCase):
+    """`folders/list`'s look at repositories whose configuration changed (WP-221): at most `LOOK_MOST` git starts in
+    all, at once, each bounded; past the bound, or with no answer in time, the record says `notLooked`. The git is a
+    script of the test's own, which prints one remote and, in a folder named `slow`, first sleeps a little."""
+
+    def setUp(self):
+        self.root = os.path.realpath(tempfile.mkdtemp(prefix='tureen-look-again-'))
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.log = os.path.join(self.root, 'started')
+        self.git = os.path.join(self.root, 'bin', 'git')
+        os.makedirs(os.path.dirname(self.git))
+        with open(self.git, 'w', encoding='utf-8') as stream:
+            stream.write('#!/bin/sh\n'
+                         f'echo "$$ $(pwd)" >> {shlex.quote(self.log)}\n'
+                         'case "$(pwd)" in */slow) exec sleep 4 ;; esac\n'
+                         "printf 'remote.origin.url\\nhttps://example.invalid/now.git\\000'\n")
+        os.chmod(self.git, 0o755)
+
+    def row(self, *names):
+        """A folder's row whose repositories `names` were recorded with no remotes and a config file since changed."""
+        kept = {}
+        for name in names:
+            dot = os.path.join(self.root, name, '.git')
+            os.makedirs(dot)
+            with open(os.path.join(dot, 'config'), 'w', encoding='utf-8') as stream:
+                stream.write('[core]\n')
+            kept[dot] = {'keys': [], 'shown': [], 'config': 'as it was'}
+        return {'remotes': kept}
+
+    def started(self):
+        with open(self.log, encoding='utf-8') as stream:
+            return [line.split(' ', 1) for line in stream.read().splitlines()]
+
+    def test_at_most_eight_at_once_each_bounded_and_the_rest_said_not_looked_at(self):
+        rows = [self.row('r0', 'slow', 'r2', 'r3', 'r4'), self.row('r5', 'r6', 'r7', 'r8', 'r9')]
+        changed = git_tool.changed_configs(rows)
+        self.assertEqual(len(changed), 10)
+        began = time.monotonic()
+        with patch.object(git_tool, 'program', return_value=self.git):
+            looked = git_tool.looked_again(changed, [], seconds=1.0)
+        took = time.monotonic() - began
+        self.assertEqual(list(looked), changed[:git_tool.LOOK_MOST])
+        self.assertEqual(git_tool.LOOK_MOST, 8)
+        started = self.started()
+        self.assertEqual(sorted(folder for _pid, folder in started),
+                         sorted(os.path.dirname(dot) for dot in changed[:8]))
+        self.assertLess(took, 3.5, 'the eight were not looked at together, or the slow one was waited for')
+        # The slow one did not answer in time: it was ended, by its own process id, and is gone.
+        slow, = [int(pid) for pid, folder in started if folder.endswith('/slow')]
+        until(lambda: not os.path.exists(f'/proc/{slow}'), 5, 'The git that did not answer was left running')
+        shown = [found for row in rows for found in git_tool.remotes_shown(row, [], looked)]
+        now = [{'name': 'origin', 'address': 'https://example.invalid/now.git'}]
+        by_name = {os.path.basename(os.path.dirname(found['repository'])): found for found in shown}
+        self.assertEqual(sorted(by_name), ['r0', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9', 'slow'])
+        for name in ('r0', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7'):
+            self.assertEqual(by_name[name].get('now'), now, name)
+            self.assertNotIn('notLooked', by_name[name])
+        for name in ('slow', 'r8', 'r9'):
+            self.assertIs(by_name[name].get('notLooked'), True, name)
+            self.assertNotIn('now', by_name[name])
+        self.assertEqual(len(self.started()), 8)  # making the records started no git
 
 
 class TurnTests(unittest.TestCase):

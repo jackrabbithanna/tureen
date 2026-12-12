@@ -120,7 +120,8 @@ class ChatStorage:
         """Save from a worker; a keyring failure leaves the host unchanged.
 
         A blank `api_key` keeps the key the host has, where `Provider.keeps_key`
-        allows. `clear_key` removes it from a host whose type works without one.
+        allows: not at an address of another origin. `clear_key` removes it from
+        a host whose type works without one.
         """
         new_id = None if host_id else str(uuid.uuid4())
         try:
@@ -143,7 +144,8 @@ class ChatStorage:
             kind.check_url(hostname)
             keyed = kind.requires_key or kind.key_optional
             api_key = self.credentials.validate(api_key) if keyed and api_key else ''
-            # A key follows a host to another type only at the same address.
+            # A key follows a host to another type only at the same address, and within its type only at the same
+            # origin: at another, the saved key is removed and a session key forgotten.
             drop = (not keyed or (clear_key and kind.key_optional) or
                     previous is not None and not kind.keeps_key(previous, hostname))
             if kind.requires_key and not api_key and (

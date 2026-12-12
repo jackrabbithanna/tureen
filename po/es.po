@@ -5357,6 +5357,10 @@ msgid "Remove the saved key"
 msgstr "Quitar la clave guardada"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "Su dirección apunta ahora a otro servidor, así que se ha quitado su clave de API guardada y no se envía allí. Edite este servidor para introducir una clave para la nueva dirección."
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "Opcional. Se guarda de forma segura en el depósito de claves de su escritorio."
 
@@ -8678,8 +8682,16 @@ msgid "Run in a Sandbox"
 msgstr "Ejecutar en un entorno aislado"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "Tu carpeta personal y los datos de Tureen quedan ocultos al servidor, y solo puede cambiar su carpeta de trabajo y las carpetas de abajo que no son de solo lectura. La red y los servicios de este equipo siguen a su alcance."
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "Tu carpeta personal y los datos de Tureen quedan ocultos al servidor, y solo puede cambiar su carpeta de trabajo y las carpetas de abajo que no son de solo lectura."
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "Activada: el servidor puede acceder a la red y a los servicios de este equipo."
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "Desactivada: el servidor no puede acceder a la red ni a los servicios de este equipo."
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"
@@ -11640,3 +11652,19 @@ msgstr "Los comandos y la herramienta git no pueden ejecutarse en esta carpeta: 
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "Vinculadas para esta carpeta, pero Tureen no las ve desde el Flatpak, así que los comandos en este equipo no las reciben: {folders}."
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "{0} versión anterior"
+msgstr[1] "{0} versiones anteriores"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "Versiones anteriores"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "Preguntado el {0}"

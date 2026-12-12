@@ -5286,6 +5286,10 @@ msgid "Remove the saved key"
 msgstr "सहेजी गई कुंजी हटाएँ"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "इसका पता अब किसी दूसरे सर्वर का है, इसलिए इसकी सहेजी गई API कुंजी हटा दी गई है और वहाँ नहीं भेजी जाती। नए पते के लिए कुंजी दर्ज करने के लिए इस सर्वर को संपादित करें।"
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "वैकल्पिक। आपके डेस्कटॉप कीरिंग में सुरक्षित रूप से संग्रहीत।"
 
@@ -8606,8 +8610,16 @@ msgid "Run in a Sandbox"
 msgstr "सैंडबॉक्स में चलाएँ"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "आपका होम फ़ोल्डर और Tureen का डेटा सर्वर से छिपा रहता है, और यह केवल अपने कार्य फ़ोल्डर और नीचे के उन फ़ोल्डरों को बदल सकता है जो केवल पढ़ने के लिए नहीं हैं। नेटवर्क और इस कंप्यूटर की सेवाएँ अब भी पहुँच में रहती हैं।"
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "आपका होम फ़ोल्डर और Tureen का डेटा सर्वर से छिपा रहता है, और यह केवल अपने कार्य फ़ोल्डर और नीचे के उन फ़ोल्डरों को बदल सकता है जो केवल पढ़ने के लिए नहीं हैं।"
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "चालू: सर्वर नेटवर्क और इस कंप्यूटर की सेवाओं तक पहुँच सकता है।"
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "बंद: सर्वर न नेटवर्क तक पहुँच सकता है, न इस कंप्यूटर की सेवाओं तक।"
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"
@@ -11568,3 +11580,19 @@ msgstr "इस फ़ोल्डर में आदेश और git टूल
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "इस फ़ोल्डर के लिए वापस जोड़े गए, पर Tureen इन्हें Flatpak से नहीं देख सकता, इसलिए इस कंप्यूटर पर आदेशों को ये नहीं मिलते: {folders}।"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "{0} पिछला संस्करण"
+msgstr[1] "{0} पिछले संस्करण"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "पिछले संस्करण"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "{0} को पूछा गया"

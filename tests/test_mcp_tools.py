@@ -744,7 +744,7 @@ class ServerCallsTests(OutsideCase):
         self.assertEqual(state(), {'state': 'off'})
 
     def test_changing_the_sandbox_ends_the_connection_and_keeps_what_the_server_earned(self):
-        """WP-188: the folders and the switch change how the server runs, not what it is: the running connection is
+        """WP-188: the folders and the switches change how the server runs, not what it is: the running connection is
         ended, and its accepted tools, rules and tool list stay (`reset` false)."""
         server_id, _record = self.add(accept=['echo'])
         store = self.db.servers
@@ -757,16 +757,26 @@ class ServerCallsTests(OutsideCase):
         def rules() -> int:
             with self.db._get_conn() as conn:
                 return conn.execute('SELECT count(*) FROM approval_rules WHERE server_id=?', (server_id,)).fetchone()[0]
-        for change in ({'containedFolders': [{'path': shown, 'write': False}]}, {'contained': True},
-                       {'contained': False, 'containedFolders': []}):
+        # Whether the engine asked for the connection to end, at each change (a connection may end otherwise too).
+        ends: list = []
+        told = self.outside.changed
+        patched = patch.object(self.outside, 'changed', lambda changed_id, end=False: (ends.append(end),
+                                                                                       told(changed_id, end))[1])
+        patched.start()
+        self.addCleanup(patched.stop)
+        # WP-224: the sandbox's network switch is such a change too.
+        for change in ({'containedNetwork': False}, {'containedFolders': [{'path': shown, 'write': False}]},
+                       {'contained': True}, {'contained': False, 'containedFolders': []}):
             with self.subTest(change=change):
                 running = None
                 if not store.get(server_id)['contained']:
                     self.outside.tools(store.get(server_id), WAIT)
                     running = self.holder.started(server_id)
                     self.assertIsNotNone(running)
+                ends.clear()
                 changed = self.engine.update_server(dict(change, id=server_id))
                 self.assertFalse(changed['reset'])
+                self.assertEqual(ends, [True])
                 if running is not None:
                     until(lambda running=running: gone(running.pid), WAIT, 'The connection was not ended')
                 self.assertIsNone(self.holder.started(server_id))

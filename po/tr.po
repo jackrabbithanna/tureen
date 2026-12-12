@@ -5305,6 +5305,10 @@ msgid "Remove the saved key"
 msgstr "Kayıtlı anahtarı kaldır"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "Adresi artık başka bir sunucuyu gösteriyor; bu nedenle kayıtlı API anahtarı kaldırıldı ve oraya gönderilmiyor. Yeni adres için bir anahtar girmek üzere bu sunucuyu düzenleyin."
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "İsteğe bağlı. Masaüstü anahtarlığınızda güvenle saklanır."
 
@@ -8625,8 +8629,16 @@ msgid "Run in a Sandbox"
 msgstr "Korumalı Alanda Çalıştır"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "Ev klasörünüz ve Tureen’in verileri sunucudan gizlenir; sunucu yalnızca çalışma klasörünü ve aşağıdaki salt okunur olmayan klasörleri değiştirebilir. Ağa ve bu bilgisayardaki hizmetlere yine de erişilebilir."
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "Ev klasörünüz ve Tureen’in verileri sunucudan gizlenir; sunucu yalnızca çalışma klasörünü ve aşağıdaki salt okunur olmayan klasörleri değiştirebilir."
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "Açık: sunucu ağa ve bu bilgisayardaki hizmetlere ulaşabilir."
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "Kapalı: sunucu ne ağa ne de bu bilgisayardaki hizmetlere ulaşabilir."
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"
@@ -11587,3 +11599,19 @@ msgstr "Komutlar ve git aracı bu klasörde çalışamaz: klasör dosya penceres
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "Bu klasör için geri bağlandı, ancak Tureen bunları Flatpak’tan göremiyor, bu yüzden bu bilgisayardaki komutlar bunları almaz: {folders}."
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "{0} önceki sürüm"
+msgstr[1] "{0} önceki sürüm"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "Önceki Sürümler"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "Sorulma zamanı: {0}"

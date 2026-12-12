@@ -310,11 +310,13 @@ class EnvironmentTests(RunnerCase):
         self.assertNotIn('SHELL', found)
         self.assertNotIn('LD_PRELOAD', found)
         self.assertEqual(set(found) - self.SHELL_MADE,
-                         {'PATH', 'HOME', 'USER', 'LOGNAME', 'LANG', 'TERM', 'PAGER', 'NO_COLOR', 'GIT_EDITOR', 'MODE'})
+                         {'PATH', 'HOME', 'USER', 'LOGNAME', 'LANG', 'TERM', 'PAGER', 'NO_COLOR', 'GIT_EDITOR',
+                          'PYTHONDONTWRITEBYTECODE', 'MODE'})
         self.assertEqual({name: found[name] for name in ('PATH', 'HOME', 'USER', 'LOGNAME')},
                          {name: self.environ[name] for name in ('PATH', 'HOME', 'USER', 'LOGNAME')})
-        self.assertEqual((found['TERM'], found['PAGER'], found['NO_COLOR'], found['GIT_EDITOR'], found['MODE'],
-                          found['LANG']), ('dumb', 'cat', '1', 'true', 'fast', 'en_GB.UTF-8'))
+        self.assertEqual((found['TERM'], found['PAGER'], found['NO_COLOR'], found['GIT_EDITOR'],
+                          found['PYTHONDONTWRITEBYTECODE'], found['MODE'], found['LANG']),
+                         ('dumb', 'cat', '1', 'true', '1', 'fast', 'en_GB.UTF-8'))
         # With no folder, the fixed list alone.
         found = self.given(runner.environment(None, None, self.environ)[0])
         self.assertEqual(found['LANG'], 'C.UTF-8')

@@ -292,6 +292,14 @@ class HostManagerDialog(Adw.Dialog):
             return
         self._edit(host)
 
+    def _key_removed(self, saved):
+        """Say why a host saved at another server's address has no key now (`hosts/update`'s `keyRemoved`)."""
+        alert = Adw.AlertDialog(heading=saved['name'],
+                                body=_('Its address now names another server, so its saved API key was removed and '
+                                       'is not sent there. Edit this host to enter a key for the new address.'))
+        alert.add_response('close', _('Close'))
+        alert.present(self)
+
     def _show_error(self, message):
         alert = Adw.AlertDialog(heading=_('Error occurred.'), body=message)
         alert.add_response('close', _('Close'))
@@ -314,7 +322,7 @@ class HostManagerDialog(Adw.Dialog):
                 values.update(id=host['id'], clearKey=dialog.clear_key)
             dialog.set_busy(True)
 
-            def completed(error, listing):
+            def completed(error, listing, saved):
                 dialog.set_busy(False)
                 if error:
                     dialog.validation_error.set_text(str(error))
@@ -328,18 +336,20 @@ class HostManagerDialog(Adw.Dialog):
                     if listing is not None:
                         self.directory.apply(listing)
                     self.load_hosts()
+                    if saved and saved.get('keyRemoved') and not self.requests.closed:
+                        self._key_removed(saved)
                 return False
 
             def save():
-                error = listing = None
+                error = listing = saved = None
                 try:
-                    (self.engine.update_host if host else self.engine.add_host)(values)
+                    saved = (self.engine.update_host if host else self.engine.add_host)(values)
                     listing = self.directory.fetch()
                 except Exception as exc:
                     error = exc
                 finally:
                     values.pop('apiKey', None)
-                GLib.idle_add(completed, error, listing)
+                GLib.idle_add(completed, error, listing, saved)
             self.context.services.control.submit(save)
             
         dialog.connect("response", on_response)

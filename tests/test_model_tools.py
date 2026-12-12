@@ -239,6 +239,16 @@ class GenerateTextTests(ModelCase):
         self.assertEqual(message, 'one on Local gave an empty reply.')
         # What it used is the run's though it failed.
         self.assertEqual(self.last(task['id'])['usage'], [ev.token_usage('ollama', 'one', 3, 9)])
+        # One that ended at its token limit with no text was cut, not empty: while reasoning, and without.
+        for thinking, spent in (('hmm', ', having spent them on reasoning'), ('', '')):
+            with self.subTest(thinking=thinking):
+                self.script.append(lambda kwargs, thinking=thinking: iter([
+                    {'message': {'content': ' ', 'thinking': thinking}, 'done': False},
+                    dict(done(3, 60), done_reason='length')]))
+                task = self.in_session('generate_text', {'prompt': 'Hi', 'max_tokens': 60}, state=rec.FAILED)
+                self.assertEqual(self.failed(task['id'])[0],
+                                 'The reply of one on Local was cut: it reached its token limit before it gave any '
+                                 f'text{spent}. A larger max_tokens leaves it room to answer.')
 
         def broken(kwargs):
             yield piece('Half')

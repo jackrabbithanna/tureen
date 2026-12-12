@@ -183,13 +183,12 @@ DEFS: dict = {
 HOST_FIELDS = {'name': {'type': 'string', 'minLength': 1}, 'url': {'type': 'string', 'minLength': 1}, 'provider': ID}
 HOST_OPTIONS = {'apiKey': TEXT, 'sessionOnly': FLAG, 'isDefault': FLAG, 'shortName': TEXT,
                 'paid': {'type': ['boolean', 'null']}}
+HOST_RECORD = {'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}, 'provider': ID, 'url': TEXT,
+               'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'hasKey': FLAG, 'keyForSessionOnly': FLAG}
 DEFS.update({
     # Records.
     'Capabilities': _capabilities_schema(),
-    'Host': _object({'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}, 'provider': ID, 'url': TEXT,
-                     'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'hasKey': FLAG,
-                     'keyForSessionOnly': FLAG},
-                    {'capabilities': _ref('Capabilities')}),
+    'Host': _object(HOST_RECORD, {'capabilities': _ref('Capabilities')}),
     'HostType': _object({'provider': ID, 'label': TEXT, 'defaultUrl': TEXT, 'defaultName': TEXT, 'keyUrl': TEXT,
                          'nameExample': TEXT, 'urlExample': TEXT, 'optionalSuffix': TEXT, 'emptyNotice': TEXT,
                          'openNotice': TEXT, 'fixedUrl': {'type': ['string', 'null']}, 'requiresKey': FLAG,
@@ -217,7 +216,8 @@ DEFS.update({
     'hosts/add#result': _ref('Host'),
     'hosts/update#params': {**_object({'id': ID}, {**HOST_FIELDS, **HOST_OPTIONS, 'clearKey': FLAG}),
                             'minProperties': 2},
-    'hosts/update#result': _ref('Host'),
+    # The host, and whether its key was removed because its address moved to another origin (step 9, WP-223).
+    'hosts/update#result': _object({**HOST_RECORD, 'keyRemoved': FLAG}, {'capabilities': _ref('Capabilities')}),
     'hosts/delete#params': _object({'id': ID}),
     'hosts/delete#result': _object({'deleted': FLAG}),
     # Models.
@@ -513,14 +513,14 @@ SERVER_TRUST = ('ask', 'ask_writes', 'never_ask')
 SERVER_SECONDS = {'type': ['number', 'null'], 'exclusiveMinimum': 0}
 SECRET_KEPT = _object({'secret': {'const': True}})
 # `contained`: whether a server over stdio runs in a sandbox (WP-188), `containedFolders` the further folders its
-# sandbox shows, each read-only unless `write`; `suggestedFolders` (a record's alone) those Tureen suggests for its
-# command and the user has not added.
+# sandbox shows, each read-only unless `write`; `containedNetwork` whether that sandbox has the network (WP-224, on);
+# `suggestedFolders` (a record's alone) those Tureen suggests for its command and the user has not added.
 SERVER_FOLDERS = {'type': 'array', 'items': _object({'path': {'type': 'string', 'minLength': 1, 'pattern': '^/'},
                                                      'write': FLAG})}
 SERVER_FIELDS = {'command': NULL_TEXT, 'arguments': {'type': 'array', 'items': TEXT}, 'workingFolder': NULL_TEXT,
                  'url': NULL_TEXT, 'isEnabled': FLAG, 'isRequired': FLAG, 'modelAnswers': FLAG,
                  'trust': {'enum': list(SERVER_TRUST)}, 'startSeconds': SERVER_SECONDS, 'callSeconds': SERVER_SECONDS,
-                 'contained': FLAG, 'containedFolders': SERVER_FOLDERS}
+                 'contained': FLAG, 'containedFolders': SERVER_FOLDERS, 'containedNetwork': FLAG}
 SERVER_VALUES_IN = {'type': 'object', 'additionalProperties': {'oneOf': [
     TEXT, SECRET_KEPT, _object({'secret': {'type': 'string', 'minLength': 1}})]}}
 SERVER_VALUES = {'type': 'object', 'additionalProperties': {'oneOf': [TEXT, SECRET_KEPT]}}
@@ -602,14 +602,16 @@ FOLDER_GIVEN = {'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
 # person is told of the folder's network when it is on (`tools.contain.local_services`) (WP-183), by the Landlock
 # rules a command there would have (WP-192). `remotes`: each
 # repository with remotes, its remotes as recorded at the last look (name and address with no user part), whether
-# they could not be read then, and as they are now where they differ (`tools.git.remotes_shown`, WP-179). In the
+# they could not be read then, and as they are now where they differ (`tools.git.remotes_shown`, WP-179), or
+# `notLooked` where its configuration changed and it was not read again (past `folders/list`'s bound, WP-221). In the
 # Flatpak alone (WP-186): `seen`, the path the folder is opened at where it is not its real one (`path`), a folder of
 # the file dialog; `place`, where it lies (`flatpak.place`); `placeSentence`, that place's words.
 FOLDER_REMOTE = _object({'name': TEXT, 'address': TEXT})
 FOLDER_REMOTES = {'type': 'array', 'items': _object({'repository': FOLDER_PATH,
                                                      'remotes': {'type': 'array', 'items': FOLDER_REMOTE},
                                                      'unread': FLAG},
-                                                    {'now': {'type': 'array', 'items': FOLDER_REMOTE}})}
+                                                    {'now': {'type': 'array', 'items': FOLDER_REMOTE},
+                                                     'notLooked': FLAG})}
 DEFS.update({
     'Folder': _object({'id': ID, 'path': FOLDER_PATH, 'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
                        'environment': SERVER_VALUES, 'binds': FOLDER_BINDS, 'showSecrets': FLAG,

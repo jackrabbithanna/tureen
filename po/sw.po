@@ -5339,6 +5339,10 @@ msgid "Remove the saved key"
 msgstr "Ondoa ufunguo uliohifadhiwa"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "Anwani yake sasa inaelekeza kwenye seva nyingine, kwa hiyo ufunguo wake wa API uliohifadhiwa umeondolewa na hautumwi huko. Hariri seva hii ili uweke ufunguo wa anwani mpya."
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "Si lazima. Huhifadhiwa kwa usalama kwenye hifadhi ya funguo ya eneo-kazi lako."
 
@@ -8664,8 +8668,16 @@ msgid "Run in a Sandbox"
 msgstr "Endesha Ndani ya Sandbox"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "Folda yako ya nyumbani na data ya Tureen zimefichwa kutoka kwa seva, na inaweza kubadilisha folda yake ya kazi tu na folda zilizo hapa chini ambazo si za kusoma tu. Mtandao, na huduma za kompyuta hii, bado vinaweza kufikiwa."
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "Folda yako ya nyumbani na data ya Tureen zimefichwa kutoka kwa seva, na inaweza kubadilisha folda yake ya kazi tu na folda zilizo hapa chini ambazo si za kusoma tu."
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "Umewashwa: seva inaweza kufikia mtandao, na huduma za kompyuta hii."
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "Umezimwa: seva haiwezi kufikia mtandao, wala huduma za kompyuta hii."
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"
@@ -11626,3 +11638,19 @@ msgstr "Amri na zana ya git haziwezi kuendeshwa katika folda hii: ilichaguliwa k
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "Zimeunganishwa tena kwa folda hii, lakini Tureen haizioni kutoka Flatpak, kwa hiyo amri kwenye kompyuta hii hazizipati: {folders}."
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "Toleo {0} la awali"
+msgstr[1] "Matoleo {0} ya awali"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "Matoleo ya Awali"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "Liliulizwa {0}"
