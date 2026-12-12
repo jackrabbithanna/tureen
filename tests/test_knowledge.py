@@ -311,7 +311,7 @@ class KnowledgeUITests(unittest.TestCase):
             return iter([{'message': {'tool_calls': calls}, 'done': True}])
 
         def settled(view):
-            pump_until(lambda: view.sending is None and view.request is None and not view._answering
+            pump_until(lambda: view.sending is None and view.request is None and not view.answers.answering
                        and self.runtime.engine.idle and self.storage.writer.idle)
         with provider_patch('list_models', return_value=[TAG]), provider_patch(
                 'embed', return_value={'embeddings': [[1, 0]]}) as embed, provider_patch('chat', side_effect=chat):

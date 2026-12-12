@@ -3,7 +3,8 @@
 Everything shown of a turn comes from its run's events: the timeline reads the session's log, follows a run that
 works or waits, and draws each reply as a chat always drew it (`ChatReplyRow`: its host and model, the request,
 the answer, its statistics, its sources and its tool round). A turn is sent with `engine.send`, stopped with
-`engine.cancel_task`, and a tool round or a failed search is answered with `engine.send` naming the generation it
+`engine.cancel_task`, and what a waiting run asks (a question of the executor's, a failed search, an outside server's
+start, a tool round) is answered through `answering.Answering`, as the Agents tab answers, naming the generation it
 was read at; each call is made on a worker. The checks that need no host are made here first, in the words and
 order the chat always used; one that refuses leaves the draft as it is and stores nothing. A turn that never
 reached its host (a check of the run's that failed, Keep Draft, a stop during the search) is left out of the
@@ -30,7 +31,7 @@ from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.connection import ConnectionClosed
-from ..engine.errors import SessionNotFoundError, TaskGenerationMismatchError
+from ..engine.errors import SessionNotFoundError
 from ..history import display_chat_title
 from ..providers import ProviderError
 from ..records import RequestSettings, ModelTarget
@@ -39,11 +40,10 @@ from ..structured import InvalidSchema
 from ..tab import ChatEditor
 from ..tool_calling import InvalidTools
 from . import timeline as tl
-from .approval_card import (ApprovalCard, CompactToolRow, answer_payload, chosen, executors, owners_picker,
-                            role_chosen, role_question)
+from .answering import Answering
+from .approval_card import ApprovalCard, CompactToolRow, chosen, executors, owners_picker, role_chosen, role_question
 from .decision_images import load
-from .role_picker import Pickers, session_picker
-from .server_question import ServerQuestionCard, is_answer, server_chosen, server_question
+from .server_question import ServerQuestionCard, server_chosen, server_question
 from .source_views import SourcesView
 from .tool_view import ToolCallsView, tool_renderers
 
@@ -469,8 +469,8 @@ class ChatTab(Gtk.Box):
         # A send whose answer the lost connection took: found once attached again (`rejoin`), and no other sent
         # meanwhile, which could make a second turn of it.
         self._unanswered = None
-        # A stop asked, and an answer (a round's results, a search's choice) in flight from the tab or a card.
-        self._stopping = self._answering = False
+        # A stop asked.
+        self._stopping = False
         self._deleting = None
         # Runs seen working or waiting here, whose turn comes back to the composer if their host was never asked.
         self._live = set()
@@ -498,11 +498,6 @@ class ChatTab(Gtk.Box):
         self._open_cards = set()
         self._found = None
         self._estimated = None
-        # The generation each waiting run had when it began to wait: what an answer to it is sent with.
-        self._generations = {}
-        # The options chosen on the cards of a waiting run, by run and interrupt id, until every question of its
-        # stretch has one: they are sent together, as one answer.
-        self._choices = {}
         self._hidden_replies = set()
 
         renderers = tool_renderers(lambda artifact_id: read_image(self.engine, artifact_id), self._submit,
@@ -514,15 +509,20 @@ class ChatTab(Gtk.Box):
                                                  tl.ENDING: ChatEndingRow})
         self.timeline.connect('run-changed', lambda _timeline, task_id: self._run_changed(task_id))
         self.timeline.connect('loaded', lambda *args: self._loaded())
+        # What the newest run asks, answered from its cards and the tool round (`answering`); one answer at a time,
+        # none once the tab closes or the application quits, nor while the run is not followed (its connection lost).
+        self.answers = Answering(
+            engine, context.directory, self.timeline, self._call, session=lambda: self.strategy.chat_id, profile='tab',
+            closing=lambda: self.closing,
+            blocked=lambda: self.closing or self._shutting_down or not self.timeline.followed(self.task_id),
+            gone=lambda: self._disposed, said=self._said, refresh=self._refresh,
+            cancel=lambda task_id: self._call(lambda: self.engine.cancel_task({'id': task_id})))
         self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
                               self._card_answered(task_id, interrupt_id, payload))
         self.timeline.connect('stop', lambda *args: self.stop())
         # An outside server's start for a turn, cancelled alone (`runs/stopSubagent`).
         self.timeline.connect('stop-subagent', lambda _timeline, task_id, subagent: self._call(
             lambda: self.engine.stop_subagent({'taskId': task_id, 'subagentRunId': subagent})))
-        # A role question's picker, kept while its question waits.
-        self.role_pickers = Pickers(self._role_picker)
-        self.timeline.pickers = self.role_pickers.get
         self.empty = Adw.StatusPage(
             title=_('Start a Conversation'), icon_name='tureen-chats-symbolic', css_classes=['compact'], vexpand=True,
             description=_('Choose a model and enter a message. Select knowledge collections to ask questions about your documents.'))
@@ -808,10 +808,6 @@ class ChatTab(Gtk.Box):
         except RuntimeError:
             return False
 
-    def _role_picker(self, kind, role):
-        return session_picker(self.context.directory, self.engine, self._call, kind, role, self.strategy.chat_id,
-                              'tab')
-
     def _call(self, call, then=None):
         """An engine call on a worker; `then` on the main loop after it, with what it returned and what it raised
         (None if nothing). Whatever it raises is handed back, so no control is left waiting."""
@@ -852,47 +848,14 @@ class ChatTab(Gtk.Box):
                 self._changed()
         self._call(lambda: self.engine.cancel_task({'id': task_id}), stopped)
 
-    def _answer(self, task_id, make, done=None, stale=''):
-        """Answer a waiting run: `make(generation)` gives the params, sent with the generation the run had when
-        the view last drew it, so an answer to a run that has moved on since is refused (`stale` says so; the
-        controls are left to be used again). One answer at a time, from the tab or a card."""
-        generation = self._generations.get(task_id)
-        if self._answering or self.closing or generation is None:
-            return
-        self._answering = True
+    def _said(self, words):
+        """An answer's failure, from `answers` ('' when there is none)."""
+        self.error = words
+
+    def _refresh(self):
+        """`answers` changed what may be pressed: the cards and the controls drawn again."""
+        self.timeline.relabel()
         self._changed()
-
-        def answered(_task, error):
-            self._answering = False
-            if error is None and self.closing:
-                # Closed while it was answered: the run it set working is stopped, as a closed tab's turn is.
-                self._call(lambda: self.engine.cancel_task({'id': task_id}))
-            if self._disposed:
-                return
-            if error is None and done is not None:
-                done()
-            if isinstance(error, TaskGenerationMismatchError):
-                self.error = stale or str(error)
-                self._read_generation(task_id)  # the controls are drawn again as the run is now
-            else:
-                self.error = str(error) if error is not None else ''
-            self.timeline.relabel()  # a card pressed is drawn again: answered, or to be answered again
-            self._changed()
-        self._call(lambda: self.engine.send(make(generation)), answered)
-
-    def _read_generation(self, task_id):
-        """The generation a waiting run has as the view draws it, read once each time it starts to wait."""
-        self._generations.pop(task_id, None)
-
-        def read():
-            return int(self.engine.get_task({'id': task_id})['generation'])
-
-        def found(generation, error):
-            if error is None and not self._disposed and self.task_id == task_id and self.waiting:
-                self._generations[task_id] = generation
-                self.timeline.relabel()
-                self._changed()
-        self._call(read, found)
 
     # The tool round.
 
@@ -926,7 +889,8 @@ class ChatTab(Gtk.Box):
             results = [call.fields.get('result') if call.fields.get('state') == rd.CALL_ANSWERED
                        else saved.get(call_id) for call, call_id in zip(calls, ids)]
         waiting = state == 'pending' and task_id == self.task_id and self.waiting
-        editable = waiting and not self._answering and not self.closing and task_id in self._generations
+        editable = (waiting and not self.answers.answering and not self.closing
+                    and task_id in self.answers.generations)
         return dict(calls=made, validation=validation, state=state, results=results, editable=editable, ids=ids)
 
     def save_result(self, task_id, call_id, text):
@@ -963,93 +927,37 @@ class ChatTab(Gtk.Box):
         if any(call_id not in self.tool_results for call_id in ids) or self.results_task != task_id:
             return
         results = [(call_id, self.tool_results[call_id]) for call_id in ids]
-        self._answer(task_id, lambda generation: chat_run.tool_results_params(task_id, results, generation),
-                     self._results_sent, _('This tool round has already been submitted.'))
+        self.answers.answer(task_id, lambda generation: chat_run.tool_results_params(task_id, results, generation),
+                            _('This tool round has already been submitted.'), self._results_sent)
 
     def cancel_round(self, task_id, ids):
         saved = self.tool_results if self.results_task == task_id else {}
         results = [(call_id, saved[call_id]) for call_id in ids if call_id in saved]
         rest = [call_id for call_id in ids if call_id not in saved]
-        self._answer(task_id, lambda generation: chat_run.tool_results_params(task_id, results, generation,
-                                                                              cancel_rest=rest),
-                     self._results_sent, _('This tool round has already been submitted.'))
+        self.answers.answer(task_id, lambda generation: chat_run.tool_results_params(task_id, results, generation,
+                                                                                     cancel_rest=rest),
+                            _('This tool round has already been submitted.'), self._results_sent)
 
     # A failed search, an approval and a limit.
 
     def _card_answered(self, task_id, interrupt_id, payload):
-        """A card's button: an approval or a limit of the executor's is collected (`_choose`), an outside server's
-        start out of time answered with the option chosen, a failed search answered as it always was."""
+        """A card's button: a question of the executor's is the shared code's (`answers.answered`: the stretch's
+        questions sent as one answer); an outside server's start out of time and a failed search are the chat's
+        own, each answered alone."""
         session = self.timeline.session
         reader = session.runs.get(task_id) if session is not None else None
         asked = next((item for _s, item in _items(reader) if item.kind == rd.INTERRUPT
                       and item.fields.get('interruptId') == interrupt_id), None) if reader is not None else None
         if asked is not None and _executors(asked):
-            self._choose(reader, interrupt_id, payload)
+            self.answers.answered(task_id, interrupt_id, payload)
         elif asked is not None and tl.server_start(asked.fields) is not None:
             # An outside server's start ran out of time: try again with longer, or go on without its tools.
             choice = (payload or {}).get('optionId') if isinstance(payload, dict) else None
             if isinstance(choice, str):
-                self._answer(task_id, lambda generation: chat_run.search_answer_params(
-                    task_id, interrupt_id, choice, generation), stale=_('Not answered'))
+                self.answers.answer(task_id, lambda generation: chat_run.search_answer_params(
+                    task_id, interrupt_id, choice, generation), _('Not answered'))
         else:
             self._search_answered(task_id, interrupt_id, payload)
-
-    def _open_questions(self, reader):
-        """The interrupts a waiting run asks now, in order: those of its last stretch still open, which one answer
-        must cover (the engine refuses one that leaves any out)."""
-        stretch = reader.root.children[-1] if reader.root.children else None
-        return [item for item in (stretch.children if stretch is not None else ())
-                if item.kind == rd.INTERRUPT and item.fields.get('state') == rd.OPEN and not item.fields.get('ended')]
-
-    def _ready(self, task_id):
-        """Whether a waiting run's questions may be answered from here now: it is the tab's newest, still
-        followed (not cut off with its connection), its generation read, and no answer in flight."""
-        return (task_id in self._generations and task_id == self.task_id and self.waiting and not self._answering
-                and not self.closing and not self._shutting_down and self.timeline.followed(task_id))
-
-    def _choose(self, reader, interrupt_id, payload):
-        """Keep the option chosen for one of a waiting run's questions; once every question of its stretch has
-        one, send them all as one answer. Until then a choice may be changed. Sent, the choices are let go: the
-        run's events show what follows; an answer refused (the run moved on, another client answered) leaves the
-        cards as the run now stands, and one that failed otherwise leaves the buttons to be pressed again."""
-        task_id = reader.task_id
-        asked_item = next((item for _s, item in _items(reader) if item.kind == rd.INTERRUPT
-                           and item.fields.get('interruptId') == interrupt_id), None)
-        if asked_item is not None and role_question(asked_item.fields):
-            # A role's model: the payload as the card made it.
-            option = dict(payload) if isinstance(payload, dict) and payload.get('hostId') and payload.get(
-                'model') else None
-        elif asked_item is not None and server_question(asked_item.fields):
-            # A server's question: the action, and the form as filled in.
-            option = dict(payload) if is_answer(payload) else None
-        else:
-            option = payload.get('optionId') if isinstance(payload, dict) else None
-        if not isinstance(option, (str, dict)) or not self._ready(task_id):
-            self.timeline.relabel()
-            return
-        asked = self._open_questions(reader)
-        if interrupt_id not in [item.fields.get('interruptId') for item in asked]:
-            self.timeline.relabel()
-            return
-        choices = self._choices.setdefault(task_id, {})
-        choices[interrupt_id] = option
-        if any(item.fields.get('interruptId') not in choices for item in asked):
-            self.timeline.relabel()
-            return
-        entries = [ev.resume_entry(item.fields['interruptId'], payload=answer_payload(
-            choices[item.fields['interruptId']])) for item in asked]
-        self._choices.pop(task_id, None)
-        sent = self._generations.get(task_id)
-
-        def answered():
-            # Spent: read again when the run next waits; one read meanwhile (a question asked at once) is kept.
-            if self._generations.get(task_id) == sent:
-                self._generations.pop(task_id, None)
-
-        self._answer(task_id, lambda generation: rec.send_params(
-            rec.resume_message(str(uuid.uuid4()), task_id, entries), if_generation_match=int(generation)),
-            answered, _('This question has already been answered.'))
-        self.timeline.relabel()
 
     def _search_answered(self, task_id, interrupt_id, payload):
         choice = (payload or {}).get('optionId') if isinstance(payload, dict) else None
@@ -1058,8 +966,8 @@ class ChatTab(Gtk.Box):
             choice = chat_run.KEEP
         if choice not in (chat_run.RETRY, chat_run.WITHOUT, chat_run.KEEP):
             return
-        self._answer(task_id, lambda generation: chat_run.search_answer_params(task_id, interrupt_id, choice,
-                                                                               generation), stale=_('Not answered'))
+        self.answers.answer(task_id, lambda generation: chat_run.search_answer_params(task_id, interrupt_id, choice,
+                                                                                      generation), _('Not answered'))
         if adjust:
             self.knowledge_control.open_picker()
 
@@ -1197,8 +1105,8 @@ class ChatTab(Gtk.Box):
             interrupt_id = asked.fields.get('interruptId')
             options = asked.fields.get('options') or []
             said.update(question=asked.fields.get('message'), interruptId=interrupt_id,
-                        ready=self._ready(row.task_id),
-                        **chosen(self._choices.get(row.task_id), interrupt_id, options))
+                        ready=self.answers.may_answer(row.task_id),
+                        **chosen(self.answers.choices.get(row.task_id), interrupt_id, options))
             if state == rd.WAITING and row.task_id == self.task_id:
                 said['options'] = options
         return said
@@ -1229,10 +1137,13 @@ class ChatTab(Gtk.Box):
             return self._tool_labels(row)
         if row.kind == tl.INTERRUPT:
             if not executors(row.fields):
-                return {'ready': row.task_id in self._generations and not self.closing}
-            said = {'ready': self._ready(row.task_id), 'offered': row.task_id == self.task_id,
+                # The chat's own questions (a failed search, a server's start) are offered once the run's
+                # generation is read.
+                return {'ready': row.task_id in self.answers.generations and not self.closing}
+            said = {'ready': self.answers.may_answer(row.task_id), 'offered': row.task_id == self.task_id,
                     'note': self._note_of(row)}
-            choice = (self._choices.get(row.task_id) or {}).get(row.fields.get('interruptId'))
+            choices = self.answers.choices.get(row.task_id)
+            choice = (choices or {}).get(row.fields.get('interruptId'))
             if server_question(row.fields):
                 return {**said, **(server_chosen(choice) if isinstance(choice, dict) else {})}
             if role_question(row.fields):
@@ -1242,8 +1153,7 @@ class ChatTab(Gtk.Box):
                 if isinstance(choice, dict):
                     said.update(role_chosen(choice, hosts))
                 return said
-            return {**said, **chosen(self._choices.get(row.task_id), row.fields.get('interruptId'),
-                                     row.fields.get('options'))}
+            return {**said, **chosen(choices, row.fields.get('interruptId'), row.fields.get('options'))}
         if row.kind not in (tl.ASSISTANT, tl.ENDING):
             return None
         record, reader = self._record(row.task_id)
@@ -1360,11 +1270,9 @@ class ChatTab(Gtk.Box):
         session = self.timeline.session
         if session is None:
             return
-        self.role_pickers.keep({item.fields.get('interruptId') for reader in session.runs.values()
-                                for _stretch, item in _items(reader) if item.kind == rd.INTERRUPT
-                                and item.fields.get('state') == rd.OPEN and not item.fields.get('ended')})
         reader = session.runs.get(task_id)
         if reader is None:
+            self.answers.moved(None, False)  # a question no longer waiting loses its picker
             return
         record = reader.root.fields.get('request') or {}
         self._read_hosts(record)
@@ -1385,6 +1293,7 @@ class ChatTab(Gtk.Box):
             # A page put in: its runs are drawn as they are; the newest is read once every page is in.
             if chat and not hidden and self._asked_images(reader):
                 self._history_images = self.chat_input.has_history_images = True
+            self.answers.moved(None, False)
             return
         if hidden:
             self.timeline.refilter()
@@ -1394,13 +1303,13 @@ class ChatTab(Gtk.Box):
                 self._give_back(reader)
         elif chat and self._asked_images(reader):
             self._history_images = self.chat_input.has_history_images = True
+        changed = False
         if task_id == newest:
             before = (self.task_id, self.state)
             self.task_id, self.state = task_id, state
-            if before != (self.task_id, self.state):
+            changed = before != (self.task_id, self.state)
+            if changed:
                 self._stopping = False
-                if state in (rd.WAITING, rd.PENDING):
-                    self._read_generation(task_id)
             self._round_waits = state in (rd.WAITING, rd.PENDING) and any(
                 item.kind == rd.TOOL_CALL and item.fields.get('origin') != ev.ENGINE and not _tureens(reader, item)
                 and item.fields.get('state') != rd.CALL_ANSWERED for _s, item in _items(reader))
@@ -1435,8 +1344,8 @@ class ChatTab(Gtk.Box):
             # An empty reply of reasoning alone asked again, or one of calls each drawn as a card, once it ends.
             self._hidden_replies |= quiet
             self.timeline.refilter()
-        if task_id in self._choices and (state != rd.WAITING or task_id != self.task_id):
-            del self._choices[task_id]  # no longer waits here: what was chosen is not sent
+        # The newest run come to wait has its generation read; one that no longer waits, its choices dropped.
+        self.answers.moved(reader if task_id == newest else None, changed)
         self._drop_ended_results()
         self.timeline.relabel()
         self._changed()
@@ -1592,7 +1501,7 @@ class ChatTab(Gtk.Box):
             self.chat_input.update_capability_controls()
         self.chat_input.set_running(active)
         self.chat_input.send_button.set_sensitive(
-            (active and not self._stopping and not self._answering and not self.closing)
+            (active and not self._stopping and not self.answers.answering and not self.closing)
             or (not active and editing and self.chat_input.send_button.get_sensitive()))
         self.editor.set_sensitive(not self.loading and not self.closing)
         # While the sources are searched, the search says so where the sources are chosen; after, the notice is
@@ -1656,7 +1565,7 @@ class ChatTab(Gtk.Box):
         elif self.timeline.session is not None:
             self.timeline.rejoin()
             if self.waiting:
-                self._read_generation(self.task_id)  # it may have moved on while the connection was lost
+                self.answers.read_generation(self.task_id)  # it may have moved on while the connection was lost
             self.timeline.relabel()  # a card's buttons may be pressed again
 
     def _find_unanswered(self):
@@ -1781,7 +1690,7 @@ class ChatTab(Gtk.Box):
             self._call(stop_working)
         self.closing, self._discard_on_close = True, delete
         self._close_callback = on_done
-        self.role_pickers.close()
+        self.answers.close()
         self.editor.close()
         self._close_dialogs()
         if self.sending is not None:
@@ -1790,7 +1699,7 @@ class ChatTab(Gtk.Box):
         self._changed()
 
     def _finish_close(self):
-        if (self.closing and self.sending is None and not self._answering and self._close_callback
+        if (self.closing and self.sending is None and not self.answers.answering and self._close_callback
                 and not self._close_saving and not self.chat_input.pending_imports):
             self._close_saving = True
             if self._estimate_source:

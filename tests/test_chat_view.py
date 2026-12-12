@@ -219,7 +219,7 @@ class ViewCase(unittest.TestCase):
         """The tab idle, its last run ended or waiting, and every write made."""
         # The engine is idle before the run's last events have reached the tab, which come by a thread of their
         # own: the tab has them once it no longer reads its newest run as working.
-        pump_until(lambda: tab.sending is None and tab.request is None and not tab._answering
+        pump_until(lambda: tab.sending is None and tab.request is None and not tab.answers.answering
                    and self.runtime.engine.idle and (tab.closing or tab.state not in (rd.NEW, rd.WORKING))
                    and store_reads.settled(self.storage)
                    and not self.storage.pending_callbacks and self.context.services.idle, timeout=WAIT)
@@ -1320,7 +1320,7 @@ class ChatViewTests(ViewCase):
         view = self.round_view(tab)
         pump_until(lambda: view.continue_button.get_sensitive(), timeout=WAIT)
         # The run moves on since the view drew it (another client answered a step of it, say).
-        tab._generations[tab.task_id] -= 1
+        tab.answers.generations[tab.task_id] -= 1
         self.click(view.continue_button)
         pump_until(lambda: tab.notice.get_text() == 'This tool round has already been submitted.', timeout=WAIT)
         self.settled(tab)
@@ -2114,7 +2114,7 @@ class ChatViewTests(ViewCase):
         self.chat.side_effect = silent(asked)
         release = self.hold_writes()
         self.click(self.round_view(tab).continue_button)
-        pump_until(lambda: tab._answering, timeout=WAIT)
+        pump_until(lambda: tab.answers.answering, timeout=WAIT)
         window.close_tab(tab)
         self.pump(0.5)
         self.assertIsNotNone(window.section_of(tab), 'the results being sent hold the close')
@@ -2536,7 +2536,8 @@ class ToolCase(ViewCase):
     def waiting(self, tab):
         """The run waits for approval and its cards may be answered."""
         task = self.reach(tab, rec.AUTH_REQUIRED, rec.INPUT_REQUIRED)
-        pump_until(lambda: tab._ready(tab.task_id), timeout=WAIT)
+        pump_until(lambda: tab.answers.may_answer(tab.task_id) and tab.task_id in tab.answers.generations,
+                   timeout=WAIT)
         return task
 
     def state(self, card, word):
@@ -2850,6 +2851,28 @@ class ToolCardTests(window_modes.NoDatabase, ToolCase):
         # The reply that only made the call has no bubble of its own: the card is it.
         self.assertEqual(len(self.shown(tab, tl.ASSISTANT)), 1)
 
+    def test_the_card_may_be_answered_before_the_generation_is_read_and_the_answer_is_held(self):
+        # The chat answers through the shared code (WP-222), as the Agents tab and the Activity window do: its card
+        # may be pressed once the run waits, and an answer given before the run's generation is read is sent then.
+        window, tab = self.window()
+        call = tab.answers.call
+
+        def slow(work, then=None):  # the run's generation comes back a while after it is asked for
+            call(work, None if then is None else lambda result, error: GLib.timeout_add(
+                1000, lambda *_: then(result, error) and False))
+        tab.answers.call = slow
+        self.turn(tab, 'Fetch it', calls(fetch()), answer('Fetched.'))
+        self.reach(tab, rec.AUTH_REQUIRED)
+        card = self.card(tab, 'kit_network')
+        pump_until(lambda: card.buttons and all(button.get_sensitive() for button in card.buttons), timeout=WAIT)
+        self.assertNotIn(tab.task_id, tab.answers.generations)  # still being read
+        self.click(self.button(card, _('Allow Once')))
+        self.reach(tab, rec.COMPLETED)
+        self.reply(tab, 'Fetched.')
+        self.state(card, _('Done'))
+        self.assertEqual(len(self.kit['kit_network'].calls), 1)
+        self.assertEqual(tab.error, '')
+
     def test_allow_for_this_run_lets_its_next_call_run_unasked(self):
         window, tab = self.window()
         self.turn(tab, 'Fetch twice', calls(fetch()), calls(fetch('https://example.org/2')), answer('Both.'))
@@ -3055,11 +3078,11 @@ class ToolCardTests(window_modes.NoDatabase, ToolCase):
         task = self.waiting(tab)
         card = self.card(tab, 'kit_network')
         # The run moved on since the tab read it: the answer is refused, read again, and can be given.
-        stale = tab._generations[task['id']]
-        tab._generations[task['id']] = int(stale) - 1
+        stale = tab.answers.generations[task['id']]
+        tab.answers.generations[task['id']] = int(stale) - 1
         self.click(self.button(card, _('No')))
         pump_until(lambda: tab.error == _('This question has already been answered.'), timeout=WAIT)
-        pump_until(lambda: tab._generations.get(task['id']) == int(stale), timeout=WAIT)
+        pump_until(lambda: tab.answers.generations.get(task['id']) == int(stale), timeout=WAIT)
         self.assertEqual(self.task(tab)['status']['state'], rec.AUTH_REQUIRED)
         pump_until(lambda: all(button.get_sensitive() for button in card.buttons), timeout=WAIT)
         # Another client answers first: the card shows what follows, with no buttons.
@@ -3094,10 +3117,10 @@ class ToolCardTests(window_modes.NoDatabase, ToolCase):
         self.gone(card)
         self.assertEqual(card.state.get_text(), _('Waiting for approval'))
         # Meanwhile the run may have moved on: attached again, its generation is read again before a press.
-        tab._generations[task['id']] = int(task['generation']) - 1
+        tab.answers.generations[task['id']] = int(task['generation']) - 1
         tab.rejoin()
         pump_until(lambda: tab.timeline.followed(task['id'])
-                   and tab._generations.get(task['id']) == int(task['generation']), timeout=WAIT)
+                   and tab.answers.generations.get(task['id']) == int(task['generation']), timeout=WAIT)
         self.click(self.button(card, _('Allow Once')))
         self.reach(tab, rec.COMPLETED)
         self.state(card, _('Done'))
