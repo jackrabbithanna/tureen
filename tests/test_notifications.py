@@ -1,4 +1,5 @@
-"""The daemon's notifications (WP-109): the words of each notice, the sender's two services and its deadlines, and
+"""The daemon's notifications (WP-109, WP-204a): the words of each notice, the sender's three services and its
+deadlines, and
 which question and which finished run the daemon tells of, against fake services on a private bus of the test's own
 (`notify_service`). Needs no display; a bus is started only where `dbus-daemon` is installed, else those tests skip.
 The daemon itself is tested in test_daemon.py, the window's notices in test_window_notices.py."""
@@ -9,6 +10,7 @@ import threading
 import time
 import unittest
 import os
+from unittest import mock
 
 from src import notifications as notes
 from src.engine import events as ev
@@ -151,6 +153,121 @@ class NoBusTests(unittest.TestCase):
         sender = notes.Sender('').start()
         sender.close()
         self.assertIsNone(sender.run(sender.add, notice()))
+
+
+GIVEN = {'title': 'A Run Waits for an Answer', 'body': 'Allow Note to run?', 'default-action': 'app.open-session',
+         'default-action-target': 's1', 'buttons': [{'label': 'Open', 'action': 'app.open-session', 'target': 's1'}]}
+
+
+class DesktopCase(BusCase):
+    """The desktop's own service (`org.gtk.Notifications`), outside a Flatpak unless a test says otherwise: by patching,
+    never by where the suite runs. `asked` holds the service of every call the sender makes."""
+
+    def setUp(self):
+        super().setUp()
+        self.flatpak = False
+        patcher = mock.patch.object(notes.flatpak, 'in_flatpak', side_effect=lambda: self.flatpak)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.asked: list = []
+        call = self.sender._call
+
+        def recorded(target, method, *args, **options):
+            self.asked.append((target[0], method))
+            return call(target, method, *args, **options)
+        self.sender._call = recorded
+
+    def gtk_asked(self):
+        return [each for each in self.asked if each[0] == notes.GTK[0]]
+
+
+class DesktopServiceTests(DesktopCase):
+    def test_outside_a_flatpak_the_desktops_own_service_is_used_first(self):
+        fake = self.services(gtk=True, portal=True, classic=True)
+        self.assertTrue(self.add(notice()))
+        self.assertEqual(fake.named('gtk', 'AddNotification'), [(notes.APP_ID, 'question-t-3', GIVEN)])
+        self.assertEqual(fake.named('portal', 'AddNotification'), [])
+        self.assertEqual(fake.named('classic', 'Notify'), [])
+        # A finished run's notice, which may not offer Open on the classic service, still opens the session here:
+        # the Shell activates the application's action, after this process has gone.
+        self.assertTrue(self.add(notice(id='finished-t', button=False), opens=False))
+        (app_id, identifier, given) = fake.named('gtk', 'AddNotification')[-1]
+        self.assertEqual((app_id, identifier, given['default-action'], given['default-action-target']),
+                         (notes.APP_ID, 'finished-t', 'app.open-session', 's1'))
+        self.assertNotIn('buttons', given)
+
+    def test_its_refusal_falls_to_the_portal_with_one_line_that_says_no_words_of_the_notice(self):
+        fake = self.services(gtk=True, gtk_refuses=True, portal=True, classic=True)
+        with self.assertLogs(notes.log, 'INFO') as said:
+            self.assertTrue(self.add(notice()))
+        self.assertEqual(len(fake.named('gtk', 'AddNotification')), 1)
+        self.assertEqual(fake.named('portal', 'AddNotification'), [('question-t-3', GIVEN)])
+        self.assertEqual(fake.named('classic', 'Notify'), [])
+        line, = said.output
+        self.assertIn('desktop\'s own notification service did not take a notice', line)
+        self.assertIn('InvalidApp', line)
+        self.assertNotIn('A Run Waits', line)
+        self.assertNotIn('Allow Note', line)
+        # Withdrawn from where it went.
+        self.sender.run(self.sender.remove, 'question-t-3')
+        self.assertEqual(fake.named('portal', 'RemoveNotification'), [('question-t-3',)])
+        self.assertEqual(fake.named('gtk', 'RemoveNotification'), [])
+
+    def test_its_refusal_with_no_portal_falls_to_the_classic_service(self):
+        fake = self.services(gtk=True, gtk_refuses=True, classic=True)
+        with self.assertLogs(notes.log, 'INFO') as said:
+            self.assertTrue(self.add(notice()))
+        self.assertEqual(len(fake.named('gtk', 'AddNotification')), 1)
+        self.assertEqual(len(fake.named('classic', 'Notify')), 1)
+        desktop = [line for line in said.output if 'desktop\'s own' in line]
+        self.assertEqual(len(desktop), 1)
+        for line in said.output:
+            self.assertNotIn('Allow Note', line)
+
+    def test_with_no_owner_of_its_name_nothing_is_asked_of_it(self):
+        fake = self.services(portal=True)
+        self.assertTrue(self.add(notice()))
+        self.assertEqual(fake.named('portal', 'AddNotification'), [('question-t-3', GIVEN)])
+        self.assertEqual(self.gtk_asked(), [])
+        self.assertIn(('org.freedesktop.DBus', 'NameHasOwner'), self.asked)
+
+    def test_inside_a_flatpak_it_is_never_asked_even_when_it_is_there(self):
+        self.flatpak = True
+        fake = self.services(gtk=True, portal=True)
+        self.assertTrue(self.add(notice()))
+        self.sender.run(self.sender.remove, 'question-t-3')
+        self.assertEqual(len(fake.named('portal', 'AddNotification')), 1)
+        self.assertEqual([call for call in fake.calls if call[0] == 'gtk'], [])
+        self.assertNotIn(('org.freedesktop.DBus', 'NameHasOwner'), self.asked)
+        self.assertEqual(self.gtk_asked(), [])
+
+    def test_it_withdraws_by_the_application_and_the_notice_and_replaces_by_the_id(self):
+        fake = self.services(gtk=True)
+        self.assertTrue(self.add(notice()))
+        self.assertTrue(self.add(notice(body='Again?')))
+        self.assertEqual([each[:2] for each in fake.named('gtk', 'AddNotification')],
+                         [(notes.APP_ID, 'question-t-3')] * 2)
+        self.sender.run(self.sender.remove, 'question-t-3')
+        self.assertEqual(fake.named('gtk', 'RemoveNotification'), [(notes.APP_ID, 'question-t-3')])
+        self.sender.run(self.sender.remove, 'question-t-3')
+        self.assertEqual(len(fake.named('gtk', 'RemoveNotification')), 1)
+
+    def test_a_classic_notice_of_the_same_id_is_closed_when_it_is_sent_again_this_way(self):
+        classic = self.services(classic=True)
+        self.assertTrue(self.add(notice()))
+        (sent,) = classic.named('classic', 'Notify')
+        number = sent[1] or 1
+        desktop = self.services(gtk=True)
+        self.assertTrue(self.add(notice(body='Again?')))
+        self.assertEqual(len(desktop.named('gtk', 'AddNotification')), 1)
+        self.assertEqual(classic.named('classic', 'CloseNotification'), [(number,)])
+        self.assertEqual(len(classic.named('classic', 'Notify')), 1)
+
+    def test_it_counts_as_a_service_outside_a_flatpak_only(self):
+        self.services(gtk=True)
+        self.assertTrue(self.sender.run(self.sender.has_service))
+        self.flatpak = True
+        self.assertFalse(self.sender.run(self.sender.has_service))
 
 
 class WordsTests(unittest.TestCase):
@@ -330,6 +447,47 @@ class NoticesTests(BusCase):
         for asker in askers:
             asker.join(WAIT)
         self.assertEqual(told, [True] * 4)
+
+
+class DesktopNoticesTests(DesktopCase):
+    """`Notices` through the desktop's own service, outside a Flatpak."""
+
+    def setUp(self):
+        super().setUp()
+        self.engine = FakeEngine()
+        self.notices = notes.Notices(self.engine, self.sender, lambda: True)
+        self.notices.start()
+        self.addCleanup(self.notices.close)
+
+    def drained(self):
+        self.sender.run(lambda: None)
+
+    def test_a_run_that_finishes_with_nobody_attached_is_told_through_it(self):
+        fake = self.services(gtk=True, portal=True)
+        self.engine.runs['t'] = {'id': 't', 'session_id': 's-t', 'kind': 'agent', 'state': rec.SUBMITTED,
+                                 'last_sequence': 1, 'request': {'profile': 'agent'}}
+        for state in (rec.WORKING, rec.COMPLETED):
+            self.engine.move('t', state)
+            self.drained()
+        self.notices.finished_alone()
+        self.drained()
+        (app_id, identifier, given), = fake.named('gtk', 'AddNotification')
+        self.assertEqual((app_id, identifier, given['title'], given['body'], given['default-action'],
+                          given['default-action-target']),
+                         (notes.APP_ID, 'finished-t', 'A Run Finished in the Background', 'The session',
+                          'app.open-session', 's-t'))
+        self.assertEqual(fake.named('portal', 'AddNotification'), [])
+
+    def test_a_question_is_told_and_withdrawn_through_it(self):
+        fake = self.services(gtk=True, portal=True)
+        self.engine.ask('t', 5)
+        self.assertTrue(self.notices.waiting('t'))
+        (app_id, identifier, given), = fake.named('gtk', 'AddNotification')
+        self.assertEqual((app_id, identifier, given['default-action-target'], given['buttons'][0]['label']),
+                         (notes.APP_ID, 'question-t-5', 's-t', 'Open'))
+        self.engine.move('t', rec.WORKING)
+        fake.wait_for(lambda calls: ('gtk', 'RemoveNotification', (notes.APP_ID, 'question-t-5')) in calls)
+        self.assertEqual(fake.named('portal', 'AddNotification'), [])
 
 
 if __name__ == '__main__':

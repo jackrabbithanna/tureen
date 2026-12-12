@@ -10,6 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCES = sorted((ROOT / 'src').rglob('*.py'))
 # Modules that may use the database object directly.
 PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py'}
+# The modules that open a connection to a database: the stores' shared provider, the upgrade's read and backup,
+# and the desktop search's reader, the one reader beside the stores, read-only (EP2, PM3).
+CONNECTORS = {'connections.py', 'database.py', 'search_reader.py'}
 # Modules that run without widgets, and import without the application entry point.
 HEADLESS = ['agent/__init__.py', 'agent/blocks.py', 'agent/context.py', 'agent/loop.py', 'agent/player.py', 'agent/presets.py', 'agent/questions.py', 'agent/recipe.py', 'agent/request.py', 'agent/saving.py', 'sent_files.py', 'agent/stuck.py', 'agent/summary.py', 'app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
             'cli/__init__.py', 'cli/approver.py', 'cli/bridge.py', 'cli/chat.py', 'cli/collections.py', 'cli/complete.py', 'cli/decide.py', 'cli/files.py', 'cli/folders.py', 'cli/form.py', 'cli/history.py', 'cli/hosts.py', 'cli/image.py',
@@ -28,7 +31,7 @@ HEADLESS = ['agent/__init__.py', 'agent/blocks.py', 'agent/context.py', 'agent/l
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
             'tool_run.py', 'tools/__init__.py', 'tools/commands.py', 'tools/contain.py', 'tools/executor.py', 'tools/finding.py', 'tools/handles.py', 'tools/files.py', 'tools/git.py', 'tools/mcp.py', 'tools/os.py', 'tools/os_shell.py', 'tools/os_write.py', 'tools/paths.py', 'tools/policy.py', 'tools/host.py', 'tools/portal.py', 'tools/questions.py', 'tools/registry.py', 'tools/runner.py', 'tools/starting.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py', 'tools/workspace.py',
-            'drafts.py', 'export.py', 'history.py', 'run_words.py', 'image_convert.py', 'knowledge.py', 'notifications.py', 'session_links.py', 'knowledge_store.py', 'library_repository.py',
+            'drafts.py', 'export.py', 'history.py', 'search_provider.py', 'search_reader.py', 'run_words.py', 'image_convert.py', 'knowledge.py', 'notifications.py', 'global_shortcut.py', 'session_links.py', 'open_files.py', 'knowledge_store.py', 'library_repository.py',
             'model_conversation.py', 'model_summary.py', 'records.py', 'recipe_store.py', 'mcp_servers.py', 'agent_folders.py', 'file_changes.py', 'mcp_import.py', 'flatpak.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
             'sending.py', 'services.py', 'settings_descriptors.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
             'vectors.py', 'web_import.py', 'web_store.py', 'window_state.py', 'writer.py',
@@ -232,6 +235,38 @@ class ArchitectureTests(unittest.TestCase):
                 self.assertNotIn('sqlite3.connect(', (ROOT / 'src' / name).read_text().replace(
                     "sqlite3.connect(Path(self.db_path)", '').replace('sqlite3.connect(backup)', ''))
         self.assertTrue(callable(ConnectionProvider.close))
+
+    def test_only_the_connectors_open_a_database_and_the_reader_only_to_read(self):
+        found = {str(path.relative_to(ROOT / 'src')) for path in SOURCES if 'sqlite3.connect(' in path.read_text()}
+        self.assertEqual(found, CONNECTORS)
+        text = (ROOT / 'src' / 'search_reader.py').read_text()
+        calls = re.findall(r'sqlite3\.connect\((.*?)\)\n', text, re.S)
+        self.assertEqual(len(calls), 1)
+        self.assertIn("'?mode=ro', uri=True", calls[0])
+        for written in ('immutable', 'journal_mode', 'PRAGMA user_version=', 'PRAGMA user_version =', 'INSERT',
+                        'UPDATE', 'DELETE', 'CREATE', 'DROP', 'IMMEDIATE', 'EXCLUSIVE', 'VACUUM', 'checkpoint'):
+            with self.subTest(written=written):
+                self.assertNotIn(written, text)
+
+    def test_the_search_reader_loads_nothing_but_history_of_tureen_and_no_gi(self):
+        code = ("import sys\n"
+                "import src.search_reader\n"
+                "print(sorted(m for m in sys.modules if m == 'gi' or m.startswith('gi.') or m == 'src' "
+                "or m.startswith('src.')))\n")
+        result = subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), str(['src', 'src.history', 'src.search_reader']))
+
+    def test_the_search_provider_loads_the_reader_session_links_and_history_of_tureen_and_no_toolkit(self):
+        code = ("import sys\n"
+                "import src.search_provider\n"
+                "print(sorted(m for m in sys.modules if m == 'src' or m.startswith('src.')))\n"
+                "print(sorted(m for m in ('gi.repository.Gtk', 'gi.repository.Gdk', 'gi.repository.Adw') "
+                "if m in sys.modules))\n")
+        result = subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [
+            str(['src', 'src.history', 'src.search_provider', 'src.search_reader', 'src.session_links']), '[]'])
 
     def test_only_the_reapers_spawn_and_the_daemons_start_make_processes(self):
         found = {str(path.relative_to(ROOT / 'src')) for path in SOURCES if SPAWNING.search(path.read_text())}

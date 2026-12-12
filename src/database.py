@@ -21,7 +21,7 @@ from .mcp_servers import (McpServerDatabase, migrate_accepted_definitions, migra
                           migrate_tool_names)
 from .recipe_store import RecipeDatabase, migrate_recipes
 from .rule_store import RuleDatabase, migrate_rules
-from .run_store import RunDatabase, migrate_runs
+from .run_store import RunDatabase, migrate_quick_origin, migrate_runs
 from .settings_store import SettingsDatabase, migrate_roles, migrate_settings
 from .vectors import load_extension, migrate_vectors, preflight_legacy_vectors
 from .web_store import MIGRATION as WEB_MIGRATION
@@ -97,7 +97,12 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_server_sandbox,
     # Version 30: the path a granted folder is opened at where it is not its real one (the Flatpak's file dialog).
     migrate_folder_seen,
+    # Version 31: a session's fourth origin, `quick`, a quick ask's, which no list shows.
+    migrate_quick_origin,
 ]
+# The migrations that make again a table other tables' foreign keys name: run with foreign keys off, so that dropping
+# the old table deletes nothing that names it. Each checks the keys that name it before it commits.
+REBUILDS = (migrate_quick_origin,)
 
 
 class DatabaseUpgradeError(RuntimeError):
@@ -304,9 +309,12 @@ class DatabaseManager:
                 # A new database had no sessions to remove.
                 removing = ver + 1 == legacy_tables.DROPPED_AT and bool(self.upgraded_from)
 
+                rebuilding = migration_sql in REBUILDS
                 try:
                     print(f"Applying database migration to Version {ver + 1}...")
                     self.progress(_('Upgrading the database to version {0}…').format(ver + 1))
+                    if rebuilding:
+                        conn.execute('PRAGMA foreign_keys = OFF;')  # outside a transaction, or it does nothing
                     conn.execute("BEGIN IMMEDIATE;")
 
                     if isinstance(migration_sql, str):
@@ -332,3 +340,6 @@ class DatabaseManager:
                     conn.rollback()
                     print(f"CRITICAL: Migration to Version {ver + 1} failed: {e}")
                     raise e
+                finally:
+                    if rebuilding:
+                        conn.execute('PRAGMA foreign_keys = ON;')

@@ -1088,6 +1088,54 @@ msgstr "Uendeshaji uliokatizwa na sasisho: {0}"
 msgid "This link does not name a session"
 msgstr "Kiungo hiki hakielekezi kipindi chochote"
 
+#: src/open_files.py
+msgid "“{0}” is a folder."
+msgstr "“{0}” ni folda."
+
+#: src/open_files.py
+msgid "“{0}” could not be read."
+msgstr "“{0}” haikuweza kusomwa."
+
+#: src/open_files.py
+msgid "“{0}” is not a file Tureen opens."
+msgstr "“{0}” si faili ambalo Tureen hufungua."
+
+#: src/open_files.py
+msgid "“{0}” is larger than {1}."
+msgstr "“{0}” ni kubwa kuliko {1}."
+
+#: src/window.py
+msgid "Open “{0}”?"
+msgstr "Fungua “{0}”?"
+
+#: src/window.py
+msgid "Open Documents?"
+msgstr "Fungua hati?"
+
+#: src/window.py
+msgid "{0} documents: {1}"
+msgstr "Hati {0}: {1}"
+
+#: src/window.py
+msgid "Attach puts the text into a new chat without sending it. Import adds to a collection."
+msgstr "Ambatisha huweka maandishi kwenye mazungumzo mapya bila kuyatuma. Leta huyaongeza kwenye mkusanyiko."
+
+#: src/window.py
+msgid "A PDF can only be imported into a collection."
+msgstr "PDF inaweza tu kuletwa kwenye mkusanyiko."
+
+#: src/window.py
+msgid "Attach to a New Chat"
+msgstr "Ambatisha kwenye mazungumzo mapya"
+
+#: src/window.py
+msgid "Import into a Collection…"
+msgstr "Leta kwenye mkusanyiko…"
+
+#: src/window.py
+msgid "“{0}” is a PDF, which can only be imported; it was not attached."
+msgstr "“{0}” ni PDF, ambayo inaweza tu kuletwa; haikuambatishwa."
+
 #: src/window.py
 msgid "This session does not exist"
 msgstr "Kipindi hiki hakipo"
@@ -1639,6 +1687,99 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "Modeli ambayo amri na swali la haraka hutumia kwenye seva chaguo-msingi."
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "Modeli ya swali la haraka"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "Modeli ambayo swali la haraka huuliza. Isipochaguliwa yoyote, huuliza modeli chaguo-msingi."
+
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "Njia ya mkato ya swali la haraka"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "Kitufe ambacho eneo-kazi hukiunganisha na swali la haraka. Kinafanya kazi wakati Tureen inaendeshwa; amri iliyo hapo juu pia huanzisha Tureen. Kitufe hubadilishwa au kuondolewa katika mipangilio ya eneo-kazi."
+
+#: src/preferences.py
+msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
+msgstr "Ili kufungua swali la haraka kwa kitufe, ongeza njia ya mkato maalum katika Mipangilio ya GNOME, chini ya Kibodi → Tazama na Ubinafsishe Njia za Mkato → Njia za Mkato Maalum, kwa amri hii:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "Weka njia ya mkato…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "Zima"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "Inasubiri eneo-kazi…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "Eneo-kazi halikujibu."
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "Eneo-kazi halikuweka njia ya mkato: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "Fungua swali la haraka"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "Eneo-kazi halitoi njia za mkato za jumla."
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "Eneo-kazi limekomesha ombi."
+
+#: src/quick_ask.py src/quick_ask.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
+msgid "Quick Ask"
+msgstr "Swali la haraka"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "Uliza swali"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "Jibu"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "Endelea katika Tureen"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "Modeli chaguo-msingi ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "Fungua Mapendeleo"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "Hakuna modeli iliyowekwa kwa swali la haraka. Chagua moja hapa chini, au jaza “Modeli ya swali la haraka” au “Modeli chaguo-msingi” katika Mapendeleo, chini ya Jumla."
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "Muunganisho na huduma ya usuli ya Tureen umepotea. Swali linalofuata litaunganisha tena."
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Huduma ya usuli ya Tureen imeanza tena, na maswali ya awali yamepotea pamoja nayo. Hili linaanza upya."
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "Jibu lilisimama kusubiri jibu lako, ambalo swali la haraka haliwezi kupokea. Endelea katika Tureen ili ulijibu."
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "Rekodi amri"
 
@@ -1766,6 +1907,14 @@ msgstr "Mstari wa Amri"
 msgid "Notifications"
 msgstr "Arifa"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "Utafutaji wa Eneo-kazi"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Vichwa vya mazungumzo yaliyo kwenye utepe wa pembeni huonekana katika muhtasari wa Shughuli unapoandika. Maandishi ya ujumbe yakijumuishwa, mistari ya kile wewe na modeli mlichoandika huonekana pia. Mipangilio ya GNOME, chini ya Utafutaji, inaweza pia kuzima Tureen."
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "Uendeshaji unasubiri jibu"
@@ -1789,6 +1938,22 @@ msgstr "Jibu limekamilika"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "Arifu jibu la gumzo, uamuzi au picha lililochukua muda linapokamilika Tureen ikiwa chinichini."
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "Onyesha mazungumzo katika utafutaji wa eneo-kazi"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Pata mazungumzo kwa vichwa vyake unapoandika katika muhtasari wa Shughuli, na ufungue mojawapo katika Tureen."
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "Jumuisha maandishi ya ujumbe"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Pata mazungumzo pia kwa kile wewe na modeli mlichoandika, na uonyeshe mstari uliopatikana. Matokeo ya zana na ufikiri hayatafutwi kamwe."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -3076,6 +3241,7 @@ msgid "New Conductor"
 msgstr "Kiongozi Mpya"
 
 #: src/widgets/agent_view.py src/window.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
 msgstr "Wakala Mpya"
 
@@ -6001,6 +6167,10 @@ msgid "Tureen from a terminal or a script. With no arguments, tureen opens its w
 msgstr "Tureen kutoka kwenye terminali au hati. Bila hoja, tureen hufungua dirisha lake."
 
 #: src/cli/main.py
+msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a question."
+msgstr "tureen quick-ask hufungua swali la haraka pekee: dirisha dogo la kuuliza modeli swali."
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "Endesha tureen AMRI --help kuona amri inapokea nini."
 
@@ -6031,6 +6201,10 @@ msgstr "Muunganisho na huduma ya usuli ya Tureen ulipotea."
 #: src/cli/bridge.py
 msgid "tureen mcp takes no arguments."
 msgstr "tureen mcp haipokei hoja zozote."
+
+#: src/cli/main.py
+msgid "tureen quick-ask takes no arguments."
+msgstr "tureen quick-ask haipokei hoja zozote."
 
 #: src/cli/bridge.py
 msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
@@ -7938,17 +8112,25 @@ msgstr "Orodha ya modeli zinazoruhusiwa za wasifu haiwezi kufutwa; orodha tupu h
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "Modeli ambayo kila jukumu linatumia, katika kila kipindi kisichochagua yake."
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "Gumzo"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "Uamuzi"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "Picha"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "Ulinganisho"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "Mazungumzo kati ya modeli"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8791,7 +8973,7 @@ msgstr "Shughuli"
 msgid "Tool Run"
 msgstr "Uendeshaji wa Zana"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "Uendeshaji wa Wakala"
 
@@ -9661,7 +9843,7 @@ msgstr "Faili"
 msgid "Form"
 msgstr "Muundo"
 
-#: src/widgets/recipe_dialogs.py
+#: src/widgets/recipe_dialogs.py src/widgets/knowledge_import.py
 msgid "Import"
 msgstr "Leta"
 

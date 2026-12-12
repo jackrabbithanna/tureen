@@ -2,14 +2,16 @@
 
 Descriptor-built rows are placed by their descriptors' groups, and only where a descriptor says it is shown.
 Values kept as a column of another table have their own row classes, listed in `COLUMN_ROWS`, with the same
-apply-at-once behaviour, as the remembered answers to approvals have (`RulesList`). Groups stand in the order of
-`ORDER`; the built-in roles' models are a list of pickers (`RolesList`). Every row writes the value for every
-profile, but on the MCP clients page, whose rows are the `mcp` profile's own (`MCP_ROWS`, with the tools offered to
+apply-at-once behaviour, as the remembered answers to approvals have (`RulesList`); so do the settings that name a
+model (`ModelRow`: the default model and quick ask's, on the General page, then how to bind a key to quick ask,
+`QuickAskKeyRow`, and the key the desktop's portal binds, `QuickAskShortcutRow`). Groups stand in the order of `ORDER`; the built-in roles' models are a list of pickers
+(`RolesList`). Every row writes the value for every profile, but on the MCP clients page, whose rows are the `mcp` profile's own (`MCP_ROWS`, with the tools offered to
 outside clients, the models they may use and the rules made for them), except HTTP's, which are global (`HTTP_KEYS`),
 with how the listener is and its token (`McpHttp`). The MCP servers page lists the outside servers Tureen may use
 (`McpServers`, step 6) and the time limits for every server (`SERVER_KEYS`). The Folders page (step 7) says where the
 agent's commands run and why (`FolderMode`), with the settings of commands; lists the granted folders (`AgentFolders`),
-the command prefixes allowed (`CommandRulesList`) and the files that hold secrets. Everything is read and
+the command prefixes allowed (`CommandRulesList`) and the files that hold secrets. A switch's row that follows another
+(`FOLLOWS`: the desktop search's message text) cannot be changed while that one is off. Everything is read and
 written through the engine's calls (`settings/...`, `hosts/update`, `rules/...`) on a worker, and a change made
 anywhere comes back as its notice.
 """
@@ -22,14 +24,18 @@ from typing import Optional
 
 from gi.repository import Adw, GLib, Gtk
 
+from . import flatpak
+from .cli import names
 from .drafts import Lane
 from .engine import own
 from .engine.errors import EngineError
 from .rule_words import rule_words
-from .settings_descriptors import (ACTIVITY, APPROVALS, FOLDER_COMMANDS, FOLDER_FILES, FOLDER_LIST, FOLDER_RULES,
-                                   GENERAL, LIMITS, NOTIFICATIONS, RULES, TOOLS, Group, Page)
-from .settings_registry import (MCP_CALL_SECONDS, MCP_HTTP as HTTP_ON, MCP_HTTP_PORT, MCP_IDLE_SECONDS,
-                                MCP_START_SECONDS, default_registry)
+from .settings_descriptors import (ACTIVITY, APPROVALS, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, FOLDER_LIST,
+                                   FOLDER_RULES, GENERAL, LIMITS, NOTIFICATIONS, RULES, TOOLS, Group, Page)
+from .allowed_entries import merged
+from .settings_registry import (DEFAULT_MODEL, MCP_CALL_SECONDS, MCP_HTTP as HTTP_ON, MCP_HTTP_PORT, MCP_IDLE_SECONDS,
+                                MCP_START_SECONDS, QUICK_ASK_MODEL, QUICK_ASK_SHORTCUT, SEARCH_ENABLED,
+                                SEARCH_MESSAGE_TEXT, default_registry)
 from .widgets.agent_folders import AgentFolders, FolderMode, setting_question
 from .widgets.mcp_clients import McpHttp, McpModels, McpTools
 from .widgets.mcp_servers import McpServers
@@ -40,7 +46,13 @@ from .widgets.timeline import plain, visible_line
 
 log = logging.getLogger(__name__)
 
+# How a bind of quick ask's key ended, as `global_shortcut` names it; spelt here so that opening Preferences loads
+# nothing of that module before the application's client is asked for (held equal by `test_preferences`).
+SHORTCUT_BOUND, SHORTCUT_CANCELLED, SHORTCUT_NO_ANSWER = 'bound', 'cancelled', 'no-answer'
+
 HOSTS = Group('hosts', GENERAL, lambda: _('Hosts'))
+# The models asked when nothing else says which (step 8, WP-209): commands' and quick ask's, and quick ask's own.
+MODELS = Group('models', GENERAL, lambda: _('Models'))
 ROLES = Group('roles', TOOLS, lambda: _('Roles'),
               lambda: _('The model each role uses, in every session that does not choose its own.'))
 
@@ -100,6 +112,303 @@ class DefaultHostRow:
 
     def close(self):
         self.closed = True
+
+
+class ModelRow:
+    """A setting that names a model (`setting`), with a role's picker (`RolePicker`) offering the models a tab may use
+    (`allowedModels/list`'s `applies`) and, first, `none` for no value of its own. Read as it is made, and again on a
+    notice of the setting, of the allowed models or of the hosts; a choice is written at once
+    (`settings/set`, `settings/clear`); a write refused is said under the row."""
+    setting = ''
+
+    def __init__(self, context) -> None:
+        self.context = context
+        self.engine, self.directory = context.engine, context.directory
+        self.closed = False
+        self.loaded = False
+        descriptor = default_registry().get(self.setting)
+        self.row = Adw.ActionRow(title=descriptor.label(), subtitle=descriptor.help())
+        self.help = descriptor.help()
+        self.picker = RolePicker(self.directory, 'chat', descriptor.label(), self.none())
+        self.picker.connect('changed', lambda picker: self._write(picker.selection()))
+        self.row.add_suffix(self.picker)
+        self._disconnect = [self.directory.connect('settings', self._noticed),
+                            self.directory.connect('roles', lambda *args: self.refresh()),
+                            self.directory.connect('hosts', lambda *args: self.refresh())]
+        self.refresh()
+
+    def none(self) -> str:
+        return _('None')
+
+    def allowed(self, entries):
+        return entries
+
+    def binding(self, value):
+        """The (host id, model) a stored value names, or None."""
+        return (value['hostId'], value['model']) if isinstance(value, dict) else None
+
+    def value(self, binding):
+        return {'hostId': binding[0], 'model': binding[1]}
+
+    def _noticed(self, keys):
+        if self.setting in keys:
+            self.refresh()
+
+    def refresh(self):
+        if self.closed:
+            return
+        engine, key = self.engine, self.setting
+
+        def work():
+            found = error = None
+            try:
+                found = (engine.get_settings({'keys': [key]})['values'][key]['value'],
+                         engine.list_allowed_models({'profile': 'tab'})['applies'])
+            except Exception as exc:
+                log.exception('The model of %s could not be read', key)
+                error = str(exc) or _('Error occurred.')
+            GLib.idle_add(self._read, found, error)
+        self.context.services.control.submit(work)
+
+    def _read(self, found, error):
+        if self.closed:
+            return False
+        if found is None:
+            self._say(error)
+            return False
+        value, allowed = found
+        self.loaded = True
+        self.picker.set_allowed(self.allowed(entries_of(allowed)))
+        self.picker.select(self.binding(value))
+        return False
+
+    def _say(self, words):
+        self.row.set_subtitle(words or self.help)
+        if words:
+            self.row.add_css_class('error')
+        else:
+            self.row.remove_css_class('error')
+
+    def _write(self, binding):
+        engine, key = self.engine, self.setting
+
+        def work():
+            error = None
+            try:
+                if binding is None:
+                    engine.clear_setting({'key': key})
+                else:
+                    engine.set_setting({'key': key, 'value': self.value(binding)})
+            except EngineError as exc:
+                error = str(exc)
+            except Exception as exc:
+                log.exception('%s could not be set', key)
+                error = str(exc) or _('Error occurred.')
+            GLib.idle_add(self._written, error)
+        self._say('')
+        self.context.services.control.submit(work)
+
+    def _written(self, error):
+        if not self.closed:
+            self._say(error)
+            if error:
+                self.refresh()  # shows what is stored, the choice refused undone
+        return False
+
+    def close(self):
+        self.closed = True
+        for disconnect in self._disconnect:
+            disconnect()
+        self.picker.dispose_picker()
+
+
+class DefaultModelRow(ModelRow):
+    """`default_model`: a model of the default host (the first with none marked, as `DefaultHostRow` shows it), which
+    commands and quick ask use; its picker offers that host alone."""
+    setting = DEFAULT_MODEL.key
+
+    def allowed(self, entries):
+        host = self.directory.default()
+        return merged(entries or [(None, None)], [(host['id'] if host else '', None)])
+
+    def binding(self, value):
+        host = self.directory.default()
+        return (host['id'], value) if isinstance(value, str) and value and host is not None else None
+
+    def value(self, binding):
+        return binding[1]
+
+
+class QuickAskModelRow(ModelRow):
+    """`quick_ask.model`: the model quick ask asks, on any host; none, and it asks the default model."""
+    setting = QUICK_ASK_MODEL
+
+    def none(self) -> str:
+        return _('Default model')
+
+
+def quick_ask_command() -> str:
+    """What a key bound to quick ask runs (`tureen quick-ask`, WP-210): in the Flatpak, the Flatpak's own start of it."""
+    if flatpak.in_flatpak():
+        return f'flatpak run {flatpak.app_id()} {names.QUICK_ASK}'
+    return f'tureen {names.QUICK_ASK}'
+
+
+class QuickAskKeyRow:
+    """How to open quick ask with a key: a custom shortcut of the desktop's, made in GNOME Settings, and the command
+    to give it, which can be selected and copied. Tureen binds no key itself."""
+
+    def __init__(self, context) -> None:
+        self.row = Adw.ActionRow(title=_('To open quick ask with a key, add a custom shortcut in GNOME Settings, under '
+                                         'Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this '
+                                         'command:'),
+                                 subtitle=quick_ask_command(), use_markup=False, subtitle_selectable=True)
+
+    def refresh(self) -> None:
+        pass
+
+    def close(self) -> None:
+        pass
+
+
+class QuickAskShortcutRow:
+    """`quick_ask.shortcut`: a key for quick ask that the desktop binds through its Global Shortcuts portal (step 8,
+    WP-211), by the application's one client (`shortcut()` gives it; one session a process), and shown only once the
+    portal is known to offer it. Off, Set Shortcut… asks the desktop, which shows its dialog: bound, the setting is
+    written true and the key shown as the desktop words it; cancelled, nothing changes; refused or unanswered, said.
+    On, the key is shown (bound again silently if the client is not bound yet) and Turn Off writes the setting false
+    and closes the session. Only the button waits for the desktop."""
+    setting = QUICK_ASK_SHORTCUT
+    portal = True
+
+    def __init__(self, context, shortcut=None) -> None:
+        self.context, self.engine = context, context.engine
+        self.closed = False
+        self.on: Optional[bool] = None  # the setting, once read
+        self.waiting = False
+        self.failure: Optional[str] = None
+        descriptor = default_registry().get(self.setting)
+        self.help = descriptor.help()
+        self.row = Adw.ActionRow(title=descriptor.label(), subtitle=self.help, visible=False, use_markup=False)
+        self.button = Gtk.Button(label=_('Set Shortcut…'), valign=Gtk.Align.CENTER, sensitive=False)
+        self.button.connect('clicked', lambda *args: self._clicked())
+        self.row.add_suffix(self.button)
+        self.client = shortcut() if shortcut is not None else None
+        self._disconnect = [context.directory.connect('settings', self._noticed)]
+        if self.client is not None:
+            self.client.available(self._available)
+
+    def _available(self, offered):
+        if offered and not self.closed:
+            self.row.set_visible(True)
+            self.refresh()
+
+    def _noticed(self, keys):
+        if self.setting in keys:
+            self.refresh()
+
+    def refresh(self) -> None:
+        if self.closed or not self.row.get_visible():
+            return
+        engine, key = self.engine, self.setting
+
+        def work():
+            try:
+                found = engine.get_settings({'keys': [key]})['values'][key]['value'] is True
+            except Exception as exc:
+                log.exception('%s could not be read', key)
+                found = str(exc) or _('Error occurred.')
+            GLib.idle_add(self._read, found)
+        self.context.services.control.submit(work)
+
+    def _read(self, found):
+        if self.closed:
+            return False
+        if isinstance(found, str):
+            self.failure = found
+        else:
+            self.on = found
+            if found and self.client.trigger is None and not self.waiting:
+                self._bind()
+        self._show()
+        return False
+
+    def _show(self):
+        if self.waiting:
+            subtitle = _('Waiting for the desktop…')
+        elif self.failure:
+            subtitle = self.failure
+        elif self.on and self.client.trigger:
+            subtitle = f'{self.client.trigger}\n{self.help}'
+        else:
+            subtitle = self.help
+        self.row.set_subtitle(subtitle)
+        if self.failure and not self.waiting:
+            self.row.add_css_class('error')
+        else:
+            self.row.remove_css_class('error')
+        self.button.set_label(_('Turn Off') if self.on else _('Set Shortcut…'))
+        self.button.set_sensitive(self.on is not None and not self.waiting)
+
+    def _clicked(self):
+        if self.on is None or self.waiting:
+            return
+        self.failure = None
+        if self.on:
+            self.on = False
+            self.client.unbind()
+            self._write(False)
+        else:
+            self._bind()
+        self._show()
+
+    def _bind(self):
+        self.waiting = True
+        self.client.bind(self._bound)
+
+    def _bound(self, state, words):
+        """What the desktop answered: bound (the setting written true where it was not), cancelled (written false
+        where it was on, as the application does), refused, failed or unanswered (said)."""
+        if self.closed:
+            return
+        self.waiting = False
+        if state == SHORTCUT_BOUND:
+            if not self.on:
+                self.on = True
+                self._write(True)
+        elif state == SHORTCUT_CANCELLED:
+            if self.on:
+                self.on = False
+                self._write(False)
+        elif state == SHORTCUT_NO_ANSWER:
+            self.failure = _('The desktop did not answer.')
+        else:
+            self.failure = _('The desktop did not set the shortcut: {0}').format(words or _('Error occurred.'))
+        self._show()
+
+    def _write(self, value):
+        engine, key = self.engine, self.setting
+
+        def work():
+            error = None
+            try:
+                engine.set_setting({'key': key, 'value': value})
+            except Exception as exc:
+                log.exception('%s could not be set', key)
+                error = str(exc) or _('Error occurred.')
+            GLib.idle_add(self._written, error)
+        self.context.services.control.submit(work)
+
+    def _written(self, error):
+        if not self.closed and error:
+            self.failure = error
+            self._show()
+        return False
+
+    def close(self) -> None:
+        self.closed = True
+        for disconnect in self._disconnect:
+            disconnect()
 
 
 def _when(stamp) -> str:
@@ -466,20 +775,24 @@ SERVER_KEYS = (MCP_START_SECONDS, MCP_CALL_SECONDS, MCP_IDLE_SECONDS)
 
 # The rows for values that are columns of other tables, by the group they are shown in. A row that reads a setting
 # (`setting`) is placed only where the registry declares it.
-COLUMN_ROWS = ((HOSTS, DefaultHostRow), (ROLES, RolesList), (RULES, RulesList), (MCP_TOOLS, McpTools),
-               (MCP_MODELS, McpModels), (MCP_RULES, McpRulesList), (MCP_HTTP, McpHttp), (SERVERS_LIST, McpServers),
-               (FOLDER_COMMANDS, FolderMode), (FOLDER_LIST, AgentFolders), (FOLDER_RULES, CommandRulesList))
+COLUMN_ROWS = ((HOSTS, DefaultHostRow), (MODELS, DefaultModelRow), (MODELS, QuickAskModelRow), (MODELS, QuickAskKeyRow),
+               (MODELS, QuickAskShortcutRow),
+               (ROLES, RolesList), (RULES, RulesList), (MCP_TOOLS, McpTools), (MCP_MODELS, McpModels), (MCP_RULES, McpRulesList),
+               (MCP_HTTP, McpHttp), (SERVERS_LIST, McpServers), (FOLDER_COMMANDS, FolderMode), (FOLDER_LIST, AgentFolders), (FOLDER_RULES, CommandRulesList))
 # The groups in the order they stand; any other after them, in the order met.
-ORDER = (HOSTS.id, NOTIFICATIONS.id, ACTIVITY.id, ROLES.id, APPROVALS.id, LIMITS.id, RULES.id, MCP_TOOLS.id,
-         MCP_MODELS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id, SERVERS_LIST.id, SERVERS_LIMITS.id,
-         FOLDER_COMMANDS.id, FOLDER_LIST.id, FOLDER_RULES.id, FOLDER_FILES.id)
+ORDER = (HOSTS.id, MODELS.id, NOTIFICATIONS.id, DESKTOP_SEARCH.id, ACTIVITY.id, ROLES.id, APPROVALS.id, LIMITS.id,
+         RULES.id, MCP_TOOLS.id, MCP_MODELS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id,
+         SERVERS_LIST.id, SERVERS_LIMITS.id, FOLDER_COMMANDS.id, FOLDER_LIST.id, FOLDER_RULES.id, FOLDER_FILES.id)
+# A switch's row that cannot be changed while another's switch is off, by key: the key it follows. Its value is kept.
+FOLLOWS = {SEARCH_MESSAGE_TEXT: SEARCH_ENABLED}
 
 
 class PreferencesDialog(Adw.PreferencesDialog):
-    """The settings the window's engine keeps, by the descriptors of `registry` (the application's without)."""
+    """The settings the window's engine keeps, by the descriptors of `registry` (the application's without).
+    `shortcut` gives the application's client of the desktop's portal for quick ask's key, or None."""
     __gtype_name__ = 'TureenPreferencesDialog'
 
-    def __init__(self, context, registry=None, **kwargs):
+    def __init__(self, context, registry=None, shortcut=None, **kwargs):
         super().__init__(title=_('Preferences'), **kwargs)
         self.context = context
         self.engine = context.engine
@@ -501,7 +814,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
         placed.sort(key=lambda item: ORDER.index(item[0].id) if item[0].id in ORDER else len(ORDER))
         for group, what in placed:
             if isinstance(what, type):
-                row = what(context)
+                row = what(context, shortcut) if getattr(what, 'portal', False) else what(context)
                 self.column_rows.append(row)
                 if hasattr(row, 'group_rows'):  # rows of their own in the group, not one widget
                     for widget in row.group_rows:
@@ -516,11 +829,22 @@ class PreferencesDialog(Adw.PreferencesDialog):
                 row = SettingRow(self.engine, self.lane.submit, what, question=setting_question)
                 self.setting_rows[what.key] = row
             self._group(group).add(row.row)
+        for key, leader in FOLLOWS.items():
+            if key in self.setting_rows and leader in self.setting_rows:
+                self._follow(self.setting_rows[key], self.setting_rows[leader].row)
         self.closed = False
         self._unsubscribe = context.directory.connect('settings', self._changed)
         self.connect('closed', self._closed)
         self._load(list(self.setting_rows))
         self._load(list(self.profile_rows), MCP_PROFILE)
+
+    @staticmethod
+    def _follow(row, switch):
+        """`row` available while `switch` is on: as it is turned, and as a stored value is shown on it."""
+        def follow(*args):
+            row.set_available(switch.get_active())
+        switch.connect('notify::active', follow)
+        follow()
 
     def _group(self, group):
         if group.id not in self._groups:

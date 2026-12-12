@@ -9,21 +9,30 @@ COMMANDS = ('chat', 'collections', 'decide', 'history', 'hosts', 'image', 'model
 COMPLETE = 'complete'
 # The bridge an MCP client starts (`cli.bridge`): a branch of its own, before the parser, which has no module for it.
 MCP = 'mcp'
+# The desktop search's provider, which the bus starts (`search_provider`): a branch of its own, in no help.
+SEARCH_PROVIDER = 'search-provider'
+# The one word the window takes (step 8, WP-210): `tureen quick-ask` alone opens quick ask, on the application running
+# or in a start with no main window (`main.main`); with anything after it, the command line refuses it in words.
+QUICK_ASK = 'quick-ask'
 # The command line's own options with no command, which the window (GApplication) no longer takes: `--help` is the
 # command line's, and GApplication's help stays at `--help-all` and `--help-gapplication`.
 OPTIONS = ('-h', '--help', '--version')
 
-DAEMON, COMMAND, WINDOW, BRIDGE = 'daemon', 'command', 'window', 'bridge'
-# What a link the window opens begins with (`session_links`): the desktop hands one to `tureen %u`.
+DAEMON, COMMAND, WINDOW, BRIDGE, PROVIDER = 'daemon', 'command', 'window', 'bridge', 'provider'
+# What a link the window opens begins with (`session_links`): the desktop hands one to `tureen %U`.
 LINK = 'tureen:'
+# What a file the desktop hands over begins with (`tureen %U`, Open With): the window attaches it (`open_files`).
+FILE = 'file:'
 
 
 def branch(arguments) -> str:
     """Where the launcher sends `arguments` (those after the program's name): `DAEMON` for `tureen daemon`; `BRIDGE`
-    for `tureen mcp`; `WINDOW` with none, when the first is an option of GApplication's (any but `OPTIONS`), or a link
-    (`LINK`, in either case), which the window opens or refuses in words; else `COMMAND`. That is a known command,
-    `COMPLETE`, an option in `OPTIONS`, and every other first word, which the window never took: it opens no file.
-    The command line says what is wrong with such a word."""
+    for `tureen mcp`; `PROVIDER` for `tureen search-provider`; `WINDOW` for `QUICK_ASK` alone, and with none, when
+    the first is an option of GApplication's (any but `OPTIONS`), a link (`LINK`) or a file's URI (`FILE`), each in
+    either case, which the window opens or refuses in words, with every argument after it; else `COMMAND`. That is a
+    known command, `COMPLETE`, an option in `OPTIONS`, `QUICK_ASK` with anything after it, and every other first
+    word, a bare path too: the window takes a file only as the desktop hands it over, as a URI. The command line says
+    what is wrong with such a word."""
     if not arguments:
         return WINDOW
     first = arguments[0]
@@ -31,7 +40,11 @@ def branch(arguments) -> str:
         return DAEMON
     if first == MCP:
         return BRIDGE
-    if first[:len(LINK)].lower() == LINK:
+    if first == SEARCH_PROVIDER:
+        return PROVIDER
+    if first == QUICK_ASK:
+        return WINDOW if len(arguments) == 1 else COMMAND
+    if first[:len(LINK)].lower() == LINK or first[:len(FILE)].lower() == FILE:
         return WINDOW
     if first in COMMANDS or first == COMPLETE or first in OPTIONS:
         return COMMAND

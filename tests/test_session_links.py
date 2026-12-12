@@ -24,7 +24,7 @@ from provider_fixture import provider_patch
 from src import session_links
 from src.cli import names
 from src.engine import records as rec
-from src.main import DESKTOP_ACTIONS, TureenApplication
+from src.main import DESKTOP_ACTIONS, QUICK_ASK, TureenApplication
 from src.providers import OllamaProvider
 from src.runtime import Runtime
 from src.window import TureenWindow
@@ -85,11 +85,11 @@ class DesktopFileTests(unittest.TestCase):
         self.entry.optionxform = str
         self.entry.read(DESKTOP, encoding='utf-8')
 
-    def test_each_desktop_action_is_a_valid_registered_action_that_opens_a_new_tab(self):
+    def test_each_desktop_action_is_a_valid_registered_action_that_opens_a_new_tab_or_quick_ask(self):
         main = self.entry['Desktop Entry']
         actions = [name for name in main['Actions'].split(';') if name]
-        self.assertEqual(actions, ['new-chat', 'new-decision', 'new-image', 'new-conductor'])
-        self.assertEqual(sorted(actions), sorted(DESKTOP_ACTIONS))
+        self.assertEqual(actions, ['new-chat', 'new-decision', 'new-image', 'new-conductor', 'new-agent', 'quick-ask'])
+        self.assertEqual(sorted(actions), sorted([*DESKTOP_ACTIONS, QUICK_ASK]))
         app = TureenApplication('0.0.0')
         app.set_application_id('io.github.jackrabbithanna.Tureen.Test' + uuid.uuid4().hex)
         app.set_flags(app.get_flags() | Gio.ApplicationFlags.NON_UNIQUE)
@@ -103,14 +103,24 @@ class DesktopFileTests(unittest.TestCase):
                 self.assertIsNone(app.lookup_action(name).get_parameter_type())
                 group = self.entry[f'Desktop Action {name}']
                 self.assertTrue(group['Name'])
-                self.assertEqual(group['Exec'], f'gapplication action {APP_ID} {name}')
-        # Only these, and Open's: no action on the bus answers, runs or changes anything (C38).
+                # Quick ask's runs the word the launcher sends to the window (WP-210), as a key bound to it does.
+                self.assertEqual(group['Exec'], f'tureen {names.QUICK_ASK}' if name == QUICK_ASK
+                                 else f'gapplication action {APP_ID} {name}')
+        self.assertEqual(self.entry[f'Desktop Action {QUICK_ASK}']['Name'], 'Quick Ask')
+        self.assertEqual(names.branch(self.entry[f'Desktop Action {QUICK_ASK}']['Exec'].split()[1:]), names.WINDOW)
+        # Only these and Open's: no action on the bus answers, runs or changes anything (C38); quick ask's opens a
+        # window and sends nothing (WP-209).
         self.assertEqual({name for name in registered if '-' in name}, {*actions, 'open-session'})
 
     def test_the_entry_declares_the_scheme_and_takes_a_link(self):
         main = self.entry['Desktop Entry']
-        self.assertEqual(main['MimeType'], 'x-scheme-handler/tureen;')
-        self.assertEqual(main['Exec'], 'tureen %u')
+        # And the four images and the three documents Open With offers it for (test_open_files.py), none of them as
+        # their default.
+        self.assertEqual(main['MimeType'], 'x-scheme-handler/tureen;image/png;image/jpeg;image/webp;image/gif;'
+                         'application/pdf;text/plain;text/markdown;')
+        # Several files reach one start.
+        self.assertEqual(main['Exec'], 'tureen %U')
+        self.assertNotIn('InitialPreference', main)
         self.assertEqual(main['DBusActivatable'], 'true')
         self.assertTrue(TureenApplication('0.0.0').get_flags() & Gio.ApplicationFlags.HANDLES_OPEN)
 

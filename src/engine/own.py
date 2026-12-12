@@ -20,7 +20,7 @@ from jsonschema.exceptions import best_match
 
 from ..agent import recipe as recipe_forms
 from ..agent.presets import PRESETS as AGENT_PRESETS
-from ..history import ACTIVITY_KINDS, CATEGORIES, DRAFT_MODES, LISTED
+from ..history import ACTIVITY_KINDS, CATEGORIES, DRAFT_MODES, LISTABLE, LISTED, QUICK
 from ..knowledge import PRESETS
 from ..providers import Capabilities
 from . import records as rec
@@ -55,7 +55,8 @@ KINDS = {'type': 'array', 'items': {'enum': list(LISTED)}, 'uniqueItems': True}
 LIST_KINDS = {'type': 'array', 'items': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'uniqueItems': True}
 # The parts of a session's settings (`settings_store.PARTS['session']`), which `sessions/update`'s `settingsChange` names.
 SESSION_PARTS = ('request', 'overrides', 'allowedModels', 'roles')
-ORIGINS = ['window', 'cli', 'mcp']
+# The origins a listing names (`history.LISTABLE`); a session's record may also say a quick ask's, which none lists.
+ORIGINS = list(LISTABLE)
 # An agent session's preset, by which a listing or a search may be narrowed (`agent.presets`).
 PRESET = {'enum': list(AGENT_PRESETS)}
 MODES = {'type': 'array', 'items': {'enum': list(DRAFT_MODES)}, 'uniqueItems': True}
@@ -92,7 +93,7 @@ def _list(name: str, item: str) -> dict:
 DEFS: dict = {
     # Records.
     'Session': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'isPinned': {'type': 'boolean'},
-                        'origin': {'enum': ORIGINS}, 'settings': {'type': 'object'},
+                        'origin': {'enum': [*ORIGINS, QUICK]}, 'settings': {'type': 'object'},
                         'createdAt': TIME, 'updatedAt': TIME}),
     'SessionRow': _object({'contextId': ID, 'kind': {'enum': list(LISTED)}, 'title': {'type': 'string'},
                            'isPinned': {'type': 'boolean'}, 'updatedAt': TIME},

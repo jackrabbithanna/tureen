@@ -1104,6 +1104,54 @@ msgstr "Durch das Update unterbrochene Läufe: {0}"
 msgid "This link does not name a session"
 msgstr "Dieser Link verweist auf keine Sitzung"
 
+#: src/open_files.py
+msgid "“{0}” is a folder."
+msgstr "„{0}“ ist ein Ordner."
+
+#: src/open_files.py
+msgid "“{0}” could not be read."
+msgstr "„{0}“ konnte nicht gelesen werden."
+
+#: src/open_files.py
+msgid "“{0}” is not a file Tureen opens."
+msgstr "„{0}“ ist keine Datei, die Tureen öffnet."
+
+#: src/open_files.py
+msgid "“{0}” is larger than {1}."
+msgstr "„{0}“ ist größer als {1}."
+
+#: src/window.py
+msgid "Open “{0}”?"
+msgstr "„{0}“ öffnen?"
+
+#: src/window.py
+msgid "Open Documents?"
+msgstr "Dokumente öffnen?"
+
+#: src/window.py
+msgid "{0} documents: {1}"
+msgstr "{0} Dokumente: {1}"
+
+#: src/window.py
+msgid "Attach puts the text into a new chat without sending it. Import adds to a collection."
+msgstr "Anhängen fügt den Text in einen neuen Chat ein, ohne ihn zu senden. Importieren fügt ihn einer Sammlung hinzu."
+
+#: src/window.py
+msgid "A PDF can only be imported into a collection."
+msgstr "Ein PDF kann nur in eine Sammlung importiert werden."
+
+#: src/window.py
+msgid "Attach to a New Chat"
+msgstr "An neuen Chat anhängen"
+
+#: src/window.py
+msgid "Import into a Collection…"
+msgstr "In eine Sammlung importieren…"
+
+#: src/window.py
+msgid "“{0}” is a PDF, which can only be imported; it was not attached."
+msgstr "„{0}“ ist ein PDF, das nur importiert werden kann; es wurde nicht angehängt."
+
 #: src/window.py
 msgid "This session does not exist"
 msgstr "Diese Sitzung existiert nicht"
@@ -1662,6 +1710,99 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "Das Modell, das Befehle und die Schnellfrage auf dem Standard-Host verwenden."
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "Modell der Schnellfrage"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "Das Modell, das die Schnellfrage fragt. Ist keines gewählt, fragt sie das Standardmodell."
+
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "Tastenkürzel der Schnellfrage"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "Eine Taste, die der Desktop der Schnellfrage zuweist. Sie funktioniert, solange Tureen läuft; der Befehl oben startet Tureen auch. Die Taste wird in den Einstellungen des Desktops geändert oder entfernt."
+
+#: src/preferences.py
+msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
+msgstr "Um die Schnellfrage mit einer Taste zu öffnen, fügen Sie in den GNOME-Einstellungen unter Tastatur → Tastenkürzel anzeigen und anpassen → Eigene Tastenkürzel ein eigenes Tastenkürzel mit diesem Befehl hinzu:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "Tastenkürzel festlegen…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "Ausschalten"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "Warten auf den Desktop…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "Der Desktop hat nicht geantwortet."
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "Der Desktop hat das Tastenkürzel nicht festgelegt: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "Schnellfrage öffnen"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "Der Desktop bietet keine globalen Tastenkürzel an."
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "Der Desktop hat die Anfrage beendet."
+
+#: src/quick_ask.py src/quick_ask.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
+msgid "Quick Ask"
+msgstr "Schnellfrage"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "Eine Frage stellen"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "Antwort"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "In Tureen fortsetzen"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "Standardmodell ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "Einstellungen öffnen"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "Für die Schnellfrage ist kein Modell festgelegt. Wählen Sie unten eines oder füllen Sie „Modell der Schnellfrage“ oder „Standardmodell“ in den Einstellungen unter Allgemein aus."
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "Die Verbindung zum Tureen-Hintergrunddienst wurde getrennt. Die nächste Frage verbindet erneut."
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Der Tureen-Hintergrunddienst wurde neu gestartet, und die bisherigen Fragen sind dabei verloren gegangen. Diese Frage beginnt neu."
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "Die Antwort hält an und wartet auf eine Antwort von Ihnen, die die Schnellfrage nicht entgegennehmen kann. Setzen Sie in Tureen fort, um sie zu beantworten."
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "Befehle aufzeichnen"
 
@@ -1789,6 +1930,14 @@ msgstr "Befehlszeile"
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "Desktop-Suche"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Die Titel der Chats in der Seitenleiste erscheinen beim Tippen in der Aktivitäten-Übersicht. Mit Nachrichtentext erscheinen auch Zeilen dessen, was Sie und das Modell geschrieben haben. In den Einstellungen von GNOME kann Tureen unter Suche ebenfalls ausgeschaltet werden."
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "Ein Lauf wartet auf eine Antwort"
@@ -1812,6 +1961,22 @@ msgstr "Eine Antwort ist fertig"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "Benachrichtigen, wenn eine länger dauernde Antwort eines Chats, einer Entscheidung oder eines Bildes fertig wird, während Tureen im Hintergrund ist."
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "Chats in der Desktop-Suche anzeigen"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Chats beim Tippen in der Aktivitäten-Übersicht anhand ihrer Titel finden und einen davon in Tureen öffnen."
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "Nachrichtentext einbeziehen"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Chats auch anhand dessen finden, was Sie und das Modell geschrieben haben, und die gefundene Zeile anzeigen. Werkzeugergebnisse und Denken werden nie durchsucht."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -3109,6 +3274,7 @@ msgid "New Conductor"
 msgstr "Neuer Dirigent"
 
 #: src/widgets/agent_view.py src/window.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
 msgstr "Neuer Agent"
 
@@ -6041,6 +6207,10 @@ msgid "Tureen from a terminal or a script. With no arguments, tureen opens its w
 msgstr "Tureen aus einem Terminal oder einem Skript. Ohne Argumente öffnet tureen sein Fenster."
 
 #: src/cli/main.py
+msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a question."
+msgstr "tureen quick-ask öffnet nur die Schnellfrage: ein kleines Fenster, um einem Modell eine Frage zu stellen."
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "Führen Sie tureen BEFEHL --help aus, um zu sehen, was ein Befehl annimmt."
 
@@ -6071,6 +6241,10 @@ msgstr "Die Verbindung zum Tureen-Hintergrunddienst wurde unterbrochen."
 #: src/cli/bridge.py
 msgid "tureen mcp takes no arguments."
 msgstr "tureen mcp nimmt keine Argumente an."
+
+#: src/cli/main.py
+msgid "tureen quick-ask takes no arguments."
+msgstr "tureen quick-ask nimmt keine Argumente an."
 
 #: src/cli/bridge.py
 msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
@@ -7983,17 +8157,25 @@ msgstr "Die Liste der erlaubten Modelle eines Profils kann nicht gelöscht werde
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "Das Modell, das jede Rolle verwendet, in jeder Sitzung, die kein eigenes wählt."
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "Chat"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "Entscheidung"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "Bild"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "Vergleich"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "Gespräch zwischen Modellen"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8836,7 +9018,7 @@ msgstr "Aktivität"
 msgid "Tool Run"
 msgstr "Werkzeuglauf"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "Agentenlauf"
 
@@ -9706,7 +9888,7 @@ msgstr "Datei"
 msgid "Form"
 msgstr "Form"
 
-#: src/widgets/recipe_dialogs.py
+#: src/widgets/recipe_dialogs.py src/widgets/knowledge_import.py
 msgid "Import"
 msgstr "Importieren"
 

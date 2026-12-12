@@ -1,6 +1,7 @@
 from typing import Any, Dict, List, Optional
 from gettext import gettext as _, ngettext
 from gi.repository import Gtk, GObject, Gio, GLib, Gdk, Pango
+from .. import sent_files
 from ..model_summary import prices, summary_parts
 from ..providers import RequestCancelled, generates, supports, thinking_values
 from ..providers.base import THINKING
@@ -471,9 +472,10 @@ class ChatInput(Gtk.Box):
         toast(self, message)
 
     def import_images(self, sources):
-        """Adds draft images from file paths or Gdk.Texture objects."""
+        """Adds draft images from file paths, Gdk.Texture objects, or the bytes of a file already read (an image
+        opened from the desktop, `TureenWindow.open_files`)."""
         import base64
-        limit = 50 * 1024 * 1024
+        limit = sent_files.IMAGE_BYTES
         self.pending_imports += 1
         self.set_running(self._running)
         generation = self._image_generation
@@ -483,6 +485,8 @@ class ChatInput(Gtk.Box):
                 try:
                     if isinstance(source, Gdk.Texture):
                         raw = source.save_to_png_bytes().get_data()
+                    elif isinstance(source, bytes):
+                        raw = source
                     else:
                         with open(source, 'rb') as stream:
                             raw = stream.read(limit + 1)
@@ -511,8 +515,8 @@ class ChatInput(Gtk.Box):
         images = list(self.restored_images)
         for path in self.selected_image_paths:
             with open(path, 'rb') as stream:
-                raw = stream.read(50 * 1024 * 1024 + 1)
-            if len(raw) > 50 * 1024 * 1024:
+                raw = stream.read(sent_files.IMAGE_BYTES + 1)
+            if len(raw) > sent_files.IMAGE_BYTES:
                 raise ValueError(_('Files must be no larger than 50 MiB.'))
             Gdk.Texture.new_from_bytes(GLib.Bytes.new(raw))
             images.append(base64.b64encode(raw).decode('ascii'))

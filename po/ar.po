@@ -1061,6 +1061,54 @@ msgstr "عمليات انقطعت بسبب التحديث: {0}"
 msgid "This link does not name a session"
 msgstr "هذا الرابط لا يشير إلى أي جلسة"
 
+#: src/open_files.py
+msgid "“{0}” is a folder."
+msgstr "«{0}» مجلد."
+
+#: src/open_files.py
+msgid "“{0}” could not be read."
+msgstr "تعذّرت قراءة «{0}»."
+
+#: src/open_files.py
+msgid "“{0}” is not a file Tureen opens."
+msgstr "«{0}» ليس ملفًا يفتحه Tureen."
+
+#: src/open_files.py
+msgid "“{0}” is larger than {1}."
+msgstr "«{0}» أكبر من {1}."
+
+#: src/window.py
+msgid "Open “{0}”?"
+msgstr "هل تريد فتح «{0}»؟"
+
+#: src/window.py
+msgid "Open Documents?"
+msgstr "هل تريد فتح المستندات؟"
+
+#: src/window.py
+msgid "{0} documents: {1}"
+msgstr "المستندات ({0}): {1}"
+
+#: src/window.py
+msgid "Attach puts the text into a new chat without sending it. Import adds to a collection."
+msgstr "«إرفاق» يضع النص في دردشة جديدة دون إرساله. «استيراد» يضيفه إلى مجموعة."
+
+#: src/window.py
+msgid "A PDF can only be imported into a collection."
+msgstr "لا يمكن إلا استيراد ملف PDF إلى مجموعة."
+
+#: src/window.py
+msgid "Attach to a New Chat"
+msgstr "إرفاق بدردشة جديدة"
+
+#: src/window.py
+msgid "Import into a Collection…"
+msgstr "استيراد إلى مجموعة…"
+
+#: src/window.py
+msgid "“{0}” is a PDF, which can only be imported; it was not attached."
+msgstr "«{0}» ملف PDF، ولا يمكن إلا استيراده؛ لم يُرفَق."
+
 #: src/window.py
 msgid "This session does not exist"
 msgstr "هذه الجلسة غير موجودة"
@@ -1610,6 +1658,99 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "النموذج الذي تستخدمه الأوامر والسؤال السريع على الخادم الافتراضي."
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "نموذج السؤال السريع"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "النموذج الذي يسأله السؤال السريع. إن لم يُختر أي نموذج، يسأل النموذج الافتراضي."
+
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "اختصار السؤال السريع"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "مفتاح يربطه سطح المكتب بالسؤال السريع. يعمل ما دام Tureen قيد التشغيل؛ أما الأمر أعلاه فيشغّل Tureen أيضًا. يُغيَّر المفتاح أو يُزال من إعدادات سطح المكتب."
+
+#: src/preferences.py
+msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
+msgstr "لفتح السؤال السريع بمفتاح، أضف اختصارًا مخصصًا في إعدادات GNOME، ضمن لوحة المفاتيح ← عرض الاختصارات وتخصيصها ← اختصارات مخصصة، بهذا الأمر:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "تعيين اختصار…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "إيقاف"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "في انتظار سطح المكتب…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "لم يُجب سطح المكتب."
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "لم يعيّن سطح المكتب الاختصار: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "فتح السؤال السريع"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "لا يوفّر سطح المكتب اختصارات عامة."
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "أنهى سطح المكتب الطلب."
+
+#: src/quick_ask.py src/quick_ask.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
+msgid "Quick Ask"
+msgstr "السؤال السريع"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "اطرح سؤالًا"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "الإجابة"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "المتابعة في Tureen"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "النموذج الافتراضي ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "فتح التفضيلات"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "لم يُضبط أي نموذج للسؤال السريع. اختر واحدًا أدناه، أو املأ «نموذج السؤال السريع» أو «النموذج الافتراضي» في التفضيلات، ضمن عام."
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "انقطع الاتصال بخدمة Tureen الخلفية. سيتصل السؤال التالي من جديد."
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "بدأت خدمة Tureen الخلفية من جديد، وضاعت معها الأسئلة السابقة. يبدأ هذا السؤال من جديد."
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "توقفت الإجابة لانتظار ردّ منك لا يستطيع السؤال السريع تلقيه. تابع في Tureen للرد عليه."
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "تسجيل الأوامر"
 
@@ -1737,6 +1878,14 @@ msgstr "سطر الأوامر"
 msgid "Notifications"
 msgstr "إشعارات"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "بحث سطح المكتب"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "تظهر عناوين الدردشات في الشريط الجانبي في نظرة الأنشطة العامة أثناء الكتابة. ومع تضمين نص الرسائل، تظهر أيضًا أسطر مما كتبته أنت والنموذج. ويمكن لإعدادات GNOME، ضمن البحث، أن توقف Tureen أيضًا."
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "عملية تنتظر إجابة"
@@ -1760,6 +1909,22 @@ msgstr "انتهى رد"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "أرسل إشعارًا عندما ينتهي رد محادثة أو قرار أو صورة استغرق وقتًا بينما Tureen في الخلفية."
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "إظهار الدردشات في بحث سطح المكتب"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "ابحث عن الدردشات بعناوينها أثناء الكتابة في نظرة الأنشطة العامة، وافتح إحداها في Tureen."
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "تضمين نص الرسائل"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "ابحث عن الدردشات أيضًا بما كتبته أنت والنموذج، وأظهر السطر الذي وُجد. لا يُبحث أبدًا في نتائج الأدوات ولا في التفكير."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -3041,6 +3206,7 @@ msgid "New Conductor"
 msgstr "قائد جديد"
 
 #: src/widgets/agent_view.py src/window.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
 msgstr "وكيل جديد"
 
@@ -5942,6 +6108,10 @@ msgid "Tureen from a terminal or a script. With no arguments, tureen opens its w
 msgstr "Tureen من طرفية أو سكربت. دون وسائط، يفتح tureen نافذته."
 
 #: src/cli/main.py
+msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a question."
+msgstr "يفتح tureen quick-ask السؤال السريع وحده: نافذة صغيرة لطرح سؤال على نموذج."
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "شغّل tureen الأمر --help لترى ما يقبله الأمر."
 
@@ -5972,6 +6142,10 @@ msgstr "انقطع الاتصال بخدمة Tureen الخلفية."
 #: src/cli/bridge.py
 msgid "tureen mcp takes no arguments."
 msgstr "لا يقبل الأمر tureen mcp أي وسائط."
+
+#: src/cli/main.py
+msgid "tureen quick-ask takes no arguments."
+msgstr "لا يقبل الأمر tureen quick-ask أي وسائط."
 
 #: src/cli/bridge.py
 msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
@@ -7870,17 +8044,25 @@ msgstr "لا يمكن مسح قائمة النماذج المسموح بها ل�
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "النموذج الذي يستخدمه كل دور، في كل جلسة لا تختار نموذجها الخاص."
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "محادثة"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "قرار"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "صورة"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "مقارنة"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "محادثة بين نموذجين"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8731,7 +8913,7 @@ msgstr "النشاط"
 msgid "Tool Run"
 msgstr "تشغيل أداة"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "تشغيل وكيل"
 
@@ -9609,7 +9791,7 @@ msgstr "ملف"
 msgid "Form"
 msgstr "الشكل"
 
-#: src/widgets/recipe_dialogs.py
+#: src/widgets/recipe_dialogs.py src/widgets/knowledge_import.py
 msgid "Import"
 msgstr "استيراد"
 

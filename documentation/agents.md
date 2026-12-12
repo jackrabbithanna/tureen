@@ -173,7 +173,7 @@ The foot says how long the activity is kept, from the setting **Keep activity fo
 
 A link `tureen://session/ID` opens that session in Tureen, starting it if it is not running; a command's session opens in the Activity window. A link only shows a session: it never sends, runs, answers or changes anything. A notification's **Open** works the same way.
 
-Right-clicking Tureen's icon offers **New Chat**, **New Decision**, **New Image** and **New Conductor**. Both are described with the command line, in [Session links and desktop actions](command-line.md#session-links-and-desktop-actions).
+Right-clicking Tureen's icon offers **New Chat**, **New Decision**, **New Image**, **New Conductor**, **New Agent** and **Quick Ask** (see [Quick ask](desktop.md#quick-ask)). Both are described with the command line, in [Session links and desktop actions](command-line.md#session-links-and-desktop-actions).
 
 ## Not built yet
 

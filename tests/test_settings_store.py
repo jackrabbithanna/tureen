@@ -146,6 +146,8 @@ CREATE UNIQUE INDEX artifacts_handle ON artifacts(session_id, name) WHERE name I
 # The schema page's key table: (default, default for each profile, a value per profile, a session may override).
 KEYS = {
     'default_model': (None, {}, False, False),
+    'quick_ask.model': (None, {}, False, False),
+    'quick_ask.shortcut': (False, {}, False, False),
     'limits.max_tool_calls': (20, {'mcp': 50}, True, True),
     'limits.max_turns': (12, {}, True, True),
     'limits.parallel_tool_calls': (2, {}, True, True),
@@ -160,6 +162,8 @@ KEYS = {
     'notify.approval': (True, {}, False, False),
     'notify.run_finished': (True, {}, False, False),
     'notify.reply_finished': (False, {}, False, False),
+    'search.enabled': (False, {}, False, False),
+    'search.message_text': (False, {}, False, False),
     'activity.record_commands': (True, {}, False, False),
     'activity.keep_days': (30, {}, False, False),
     'agent.max_output_tokens': (4096, {}, True, True),
@@ -239,7 +243,7 @@ class MigrationTests(Fixture):
         self.assertEqual(self.version(self.path), 17)
 
     def test_a_new_database_has_the_tables_and_indexes_as_the_page_writes_them(self):
-        self.assertEqual(self.version(self.path), 30)
+        self.assertEqual(self.version(self.path), 31)
         with self.db._get_conn() as conn:
             stored = schema(conn)
             for statement in statements(PAGE_SQL) + statements(ARTIFACT_INDEXES):
@@ -273,9 +277,9 @@ class MigrationTests(Fixture):
     def test_an_upgrade_from_version_17_names_every_host_and_writes_the_defaults(self):
         self.version_17(['Local Ollama', 'local  ollama', 'LM Studio (10.0.0.136)', '本地', '', 'Local-Ollama'])
         db = self.open()
-        self.assertIn('.pre-v30-', db.backup_path)
+        self.assertIn('.pre-v31-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 17)
-        self.assertEqual(self.version(self.path), 30)
+        self.assertEqual(self.version(self.path), 31)
         names = [db.settings.short_name(f'h{index}') for index in range(6)]
         self.assertEqual(names, ['local-ollama', 'local-ollama-2', 'lm-studio-10-0-0-136', 'host', 'host-2', 'local-ollama-3'])
         for name in names:
@@ -306,8 +310,8 @@ class MigrationTests(Fixture):
     def test_version_21_adds_the_orchestrator_once_whatever_path_the_database_took(self):
         self.version_20()
         upgraded = self.open()
-        self.assertIn('.pre-v30-', upgraded.backup_path)
-        self.assertEqual(self.version(self.path), 30)
+        self.assertIn('.pre-v31-', upgraded.backup_path)
+        self.assertEqual(self.version(self.path), 31)
         roles = self.roles_of(upgraded)
         self.assertEqual([role for role in roles if role[0] == 'orchestrator'], [('orchestrator', 'chat', None, None, 1)])
         fresh = DatabaseManager(str(Path(self.temp.name) / 'fresh.db'))
@@ -484,14 +488,15 @@ class DescriptorTests(unittest.TestCase):
 
     def test_no_declared_setting_is_shown_in_preferences_until_something_reads_it(self):
         # What the policy reads is shown (WP-72), the turns and the budget among it (WP-105), and the agent's output
-        # cap beside the limits (WP-106), the notifications' switches (WP-109), the agent's commands and folders (WP-183);
-        # default_model has no reader yet. A declared setting is not shown by default.
+        # cap beside the limits (WP-106), the notifications' switches (WP-109), the agent's commands and folders (WP-183),
+        # the desktop search's switches (WP-203); default_model has no reader yet. A declared setting is not shown by default.
         self.assertEqual([d.key for d in default_registry() if d.shown],
                          ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
                           'limits.cost_budget', 'limits.chat_tool_rounds',
                           'approval.paid', 'approval.read', 'approval.write', 'approval.execute', 'approval.network',
                           'approval.wait_seconds', 'notify.approval', 'notify.run_finished',
-                          'notify.reply_finished', 'activity.record_commands', 'activity.keep_days',
+                          'notify.reply_finished', 'search.enabled', 'search.message_text',
+                          'activity.record_commands', 'activity.keep_days',
                           'agent.max_output_tokens', 'agent.contain', 'agent.hide_home', 'agent.network_ports',
                           'agent.guarded_files',
                           'agent.command_seconds', 'agent.command_seconds_max'])

@@ -41,7 +41,8 @@ nothing, as a daemon that hangs would.
 
 With `--app` it serves the application's own kinds (`runtime.APP_KINDS`), as `tureen daemon` does, for a window
 of the application to attach to: every Ollama host lists one model, `test`, whose chat says `Partial`, then waits
-for the file `open` in the data folder (`GATE_SECONDS` at most) before it says ` answer` and ends; while the data
+for the file `open` in the data folder (`GATE_SECONDS` at most) before it says ` answer` and ends (while it holds
+`halfway`, it waits for `go-on` first and says ` meanwhile`, `gated_chat`); while the data
 folder holds `chat.json`, its chat gives the replies scripted there instead, and it calls tools. A host is told
 apart by its address (`listed_models`): one holding `down` fails every request, one holding `hostile` lists a model
 whose name holds an escape sequence and a line break, and `EMBED_HOST` lists the embedding model of the collection
@@ -58,8 +59,9 @@ use), and `test/rule` adds a rule to its store as the window's answers would (`R
 arguments, as `{args, named}`). With `--models` every host also makes decisions and images (`models_patched`):
 `decide` answers with `decided.json` in the data folder when there is one, else the fixture's answer, and writes
 what it was sent to `decide-call.json` there; `generate_image` answers with two images when the prompt holds `two`,
-else one, and writes what it was sent to `image-call.json`. It is not in the Flatpak (CF4), though the tests run in its
-build folder, unless `--flatpak` says it is: then no server is started over stdio.
+else one, and writes what it was sent to `image-call.json`; while the data folder holds `models-gate`, either first
+waits at the gate `open`. It is not in the Flatpak (CF4), though the tests run in its build folder, unless
+`--flatpak` says it is: then no server is started over stdio.
 """
 import argparse
 import ctypes
@@ -123,6 +125,11 @@ data = ''
 GATE_SECONDS = 30.0
 # The replies of the model `test`, while the data folder holds this file; the model then calls tools too.
 SCRIPT = 'chat.json'
+# While the data folder holds this file, a decision and an image wait at the gate too (`at_the_gate`).
+MODELS_GATE = 'models-gate'
+# While the data folder holds the first, the chat that waits says more once the second is made, and then makes the
+# third (`gated_chat`).
+HALFWAY, GO_ON, SAID_MEANWHILE = 'halfway', 'go-on', 'said-meanwhile'
 # The embedding host and model of `test/collection`'s collection (`test_tureen_tools.add_collection`).
 EMBED_HOST = 'http://embed:11434'
 EMBED_TAG = {'name': 'embed:latest', 'digest': 'digest-one'}
@@ -140,8 +147,9 @@ HOSTILE_MODEL = 'evil\x1b[2J\nforged\tmodel'
 
 def gated_chat(*args, cancellable=None, **named):
     """A chat answer that waits at the gate (`open` in the data folder), or for its cancel; or, while the data folder
-    holds `chat.json` (a list of replies, each a list of the host's chunks), its first reply, taken from the file."""
-    from src.providers import RequestCancelled
+    holds `chat.json` (a list of replies, each a list of the host's chunks), its first reply, taken from the file.
+    While the data folder holds `HALFWAY`, it waits after `Partial` for `GO_ON` too, says ` meanwhile`, and makes
+    `SAID_MEANWHILE` once that was taken."""
     scripted = os.path.join(data, SCRIPT)
     if os.path.exists(scripted):
         with open(scripted, encoding='utf-8') as file:
@@ -152,12 +160,22 @@ def gated_chat(*args, cancellable=None, **named):
             yield from replies[0]
             return
     yield {'message': {'role': 'assistant', 'content': 'Partial'}, 'done': False}
+    if os.path.exists(os.path.join(data, HALFWAY)):
+        waited(GO_ON, cancellable)
+        yield {'message': {'role': 'assistant', 'content': ' meanwhile'}, 'done': False}
+        Path(data, SAID_MEANWHILE).touch()
+    waited('open', cancellable)
+    yield {'message': {'role': 'assistant', 'content': ' answer'}, 'done': True}
+
+
+def waited(name, cancellable=None):
+    """Wait for the file `name` in the data folder (`GATE_SECONDS` at most), or for the cancel."""
+    from src.providers import RequestCancelled
     end = time.monotonic() + GATE_SECONDS
-    while not os.path.exists(os.path.join(data, 'open')) and time.monotonic() < end:
+    while not os.path.exists(os.path.join(data, name)) and time.monotonic() < end:
         if cancellable is not None and cancellable.is_cancelled():
             raise RequestCancelled()
         time.sleep(0.05)
-    yield {'message': {'role': 'assistant', 'content': ' answer'}, 'done': True}
 
 
 def _address(args, named) -> str:
@@ -247,8 +265,15 @@ def _kept(name: str, what: dict):
         json.dump(what, file)
 
 
-def decided(*args, images=None, **named):
-    """A decision host's answer: `decided.json` in the data folder, else the fixture's; what it was sent kept."""
+def at_the_gate(cancellable=None):
+    """While the data folder holds `MODELS_GATE`, wait for the gate (`open` there), or for the cancel."""
+    if os.path.exists(os.path.join(data, MODELS_GATE)):
+        waited('open', cancellable)
+
+
+def decided(*args, images=None, cancellable=None, **named):
+    """A decision host's answer: `decided.json` in the data folder, else the fixture's; what it was sent kept. It
+    waits at the gate first while the data folder holds `MODELS_GATE`."""
     import base64
     import hashlib
     said = [arg for arg in args if isinstance(arg, str)]  # the model and the state, after the provider
@@ -256,6 +281,7 @@ def decided(*args, images=None, **named):
     _kept('decide-call.json', {'model': said[0] if said else None, 'state': said[1] if len(said) > 1 else None,
                                'questions': asked, 'images': [hashlib.sha256(base64.b64decode(image)).hexdigest()
                                                               for image in images or []]})
+    at_the_gate(cancellable)
     path = os.path.join(data, 'decided.json')
     if os.path.exists(path):
         with open(path, encoding='utf-8') as file:
@@ -263,10 +289,12 @@ def decided(*args, images=None, **named):
     return json.loads((FIXTURES / 'systemone_ollama.json').read_text())
 
 
-def painted(*args, **named):
-    """An image host's answer: one image, or two when the prompt holds `two`; what it was sent kept."""
+def painted(*args, cancellable=None, **named):
+    """An image host's answer: one image, or two when the prompt holds `two`; what it was sent kept. It waits at the
+    gate first while the data folder holds `MODELS_GATE`."""
     said = [arg for arg in args if isinstance(arg, str)]  # the model and the prompt, after the provider
     _kept('image-call.json', {'model': said[0] if said else None, 'prompt': said[1] if len(said) > 1 else None})
+    at_the_gate(cancellable)
     prompt = said[1].lower() if len(said) > 1 else ''
     image = json.loads((FIXTURES / 'images_openrouter.json').read_text())['answer']['data'][0]['b64_json']
     return {'data': [{'b64_json': image}] * (2 if 'two' in prompt else 1), 'usage': {'cost': 0.01}}

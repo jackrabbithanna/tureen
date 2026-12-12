@@ -45,6 +45,17 @@ configure_file(
   install_dir: get_option('datadir') / 'dbus-1' / 'services'
 )
 
+# The desktop search's provider (`tureen search-provider`), which the bus starts by name, and the file by which GNOME
+# Shell finds it. Installed whatever Tureen's switch says: GNOME's own Settings lists the provider too.
+configure_file(
+  input: 'io.github.jackrabbithanna.Tureen.SearchProvider.service.in',
+  output: 'io.github.jackrabbithanna.Tureen.SearchProvider.service',
+  configuration: service_conf,
+  install_dir: get_option('datadir') / 'dbus-1' / 'services'
+)
+install_data('io.github.jackrabbithanna.Tureen.search-provider.ini',
+             install_dir: get_option('datadir') / 'gnome-shell' / 'search-providers')
+
 # systemd user units for the daemon's socket activation: native installs only, and enabled by nothing.
 if get_option('prefix') != '/app'
   install_data('tureen.socket', install_dir: get_option('prefix') / 'lib' / 'systemd' / 'user')

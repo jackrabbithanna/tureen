@@ -97,16 +97,29 @@ class BranchTests(unittest.TestCase):
                  # GApplication's own options stay the window's.
                  ('--help-all',): names.WINDOW, ('--help-gapplication',): names.WINDOW,
                  ('--gapplication-service',): names.WINDOW, ('--unknown',): names.WINDOW,
-                 # The window opens no file and takes no word: these are the command line's to refuse.
+                 # The window takes no word and no bare path: these are the command line's to refuse.
                  ('why is the sky blue',): names.COMMAND, ('tols',): names.COMMAND, ('-',): names.COMMAND,
                  ('notes.txt',): names.COMMAND, ('tureen',): names.COMMAND, ('tureens://x',): names.COMMAND,
                  # A link is the window's, which opens it or says what is wrong with it (test_session_links.py).
                  ('tureen://session/3f0c9a2e-0000-4000-8000-000000000000',): names.WINDOW,
                  ('TUREEN://session/x',): names.WINDOW, ('tureen:',): names.WINDOW, ('tureen://history',): names.WINDOW,
+                 # A file as the desktop hands it over (`tureen %U`), with whatever follows it, is the window's,
+                 # which attaches it or says why not (test_open_files.py).
+                 ('file:///home/someone/a.png',): names.WINDOW, ('FILE:///a.png', 'file:///b.png'): names.WINDOW,
+                 ('file:///a.png', 'tureen://session/x'): names.WINDOW, ('a.png',): names.COMMAND,
+                 ('/home/someone/a.png',): names.COMMAND, ('files',): names.COMMAND, ('file',): names.COMMAND,
                  # The hidden helper of the shells' completion is the command line's.
                  ('complete', 'hosts'): names.COMMAND,
                  # An MCP client's bridge has a branch of its own (`cli.bridge`).
-                 ('mcp',): names.BRIDGE}
+                 ('mcp',): names.BRIDGE,
+                 # So has the desktop search's provider, which the bus starts (`search_provider`); its hidden option.
+                 ('search-provider',): names.PROVIDER, ('search-provider', '--idle', '1'): names.PROVIDER,
+                 ('search-providers',): names.COMMAND, ('SEARCH-PROVIDER',): names.COMMAND,
+                 # The one word the window takes (WP-210), alone; with anything after it, the command line's to refuse.
+                 ('quick-ask',): names.WINDOW, ('quick-ask', 'something'): names.COMMAND,
+                 ('quick-ask', '--help'): names.COMMAND, ('quick-ask', 'tureen://session/x'): names.COMMAND,
+                 ('quick-ask', ''): names.COMMAND, ('QUICK-ASK',): names.COMMAND, ('quick-asks',): names.COMMAND,
+                 ('quick',): names.COMMAND}
         for arguments, branch in cases.items():
             with self.subTest(arguments=arguments):
                 self.assertEqual(names.branch(list(arguments)), branch)
@@ -116,6 +129,7 @@ class BranchTests(unittest.TestCase):
         main = text[text.index("if __name__ == '__main__':"):]
         self.assertLess(main.index('names.branch('), main.index('import gi'))
         self.assertLess(main.index('command.main('), main.index('import gi'))
+        self.assertLess(main.index('search_provider.main('), main.index('import gi'))
         self.assertIn("launcher=os.path.join('@bindir@', 'tureen')", main[main.index('command.main('):])
         # Given to the command, which starts its daemon with it, as the window's branch does.
         with patch.object(attaching, 'LAUNCHER', None):
@@ -130,6 +144,19 @@ class BranchTests(unittest.TestCase):
         made = cli.parser(VERSION)
         commands = next(action for action in made._actions if isinstance(action, argparse._SubParsersAction))
         self.assertEqual(tuple(commands.choices), names.COMMANDS)
+
+    def test_quick_ask_is_no_command_of_the_parser_and_is_in_the_help(self):
+        self.assertNotIn(names.QUICK_ASK, names.COMMANDS)
+        status, out, err = run(['--help'])
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertIn('tureen quick-ask opens quick ask alone: a small window to ask a model a question.',
+                      ' '.join(out.split()))
+
+    def test_the_search_provider_is_no_listed_command(self):
+        self.assertNotIn(names.SEARCH_PROVIDER, names.COMMANDS)
+        status, out, err = run(['--help'])
+        self.assertEqual(status, statuses.OK)
+        self.assertNotIn(names.SEARCH_PROVIDER, out + err)
 
 
 class ParserTests(unittest.TestCase):
@@ -162,6 +189,13 @@ class ParserTests(unittest.TestCase):
                 status, out, err = run(argv)
                 self.assertEqual((status, out), (statuses.USAGE, ''))
                 self.assertIn('tureen chat', err)
+
+    def test_quick_ask_with_anything_after_it_is_refused_in_words(self):
+        for argv in (['quick-ask', 'something'], ['quick-ask', '--help'], ['quick-ask', '-h'], ['quick-ask', ''],
+                     ['quick-ask', 'tureen://session/x'], ['quick-ask', 'a', 'b']):
+            with self.subTest(argv=argv):
+                status, out, err = run(argv)
+                self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: tureen quick-ask takes no arguments.\n'))
 
     def test_bad_arguments_to_a_command_are_usage_errors_on_standard_error(self):
         for argv in (['tools'], ['tools', 'frob'], ['tools', 'list', 'extra'], ['tools', 'list', '--frob'], []):
@@ -394,6 +428,19 @@ class LauncherTests(Launcher):
                     self.assertNotIn(name, imported)
                 self.assertEqual('gi' in imported, argv != ('--version',))
                 self.assertEqual('tureen.engine.attach' in imported, argv != ('--version',))
+
+    def test_quick_ask_with_an_argument_is_refused_before_gi_is_loaded(self):
+        # Sent nowhere: a bus that is not there, which the window's branch would have failed to reach.
+        self.env['DBUS_SESSION_BUS_ADDRESS'] = 'unix:path=' + os.path.join(self.base, 'no-bus')
+        for argv in (('quick-ask', 'something'), ('quick-ask', '--help')):
+            with self.subTest(argv=argv):
+                found = self.launch(*argv, python=('-X', 'importtime'))
+                self.assertEqual((found.returncode, found.stdout), (statuses.USAGE, ''))
+                imported = {line.rsplit('|', 1)[1].strip() for line in found.stderr.splitlines() if '|' in line}
+                said = [line for line in found.stderr.splitlines() if not line.startswith('import time:')]
+                self.assertEqual(said, ['tureen: tureen quick-ask takes no arguments.'])
+                self.assertNotIn('gi', imported)
+                self.assertIn('tureen.cli.main', imported)
 
     def test_the_version_help_and_a_bare_question_through_the_launcher(self):
         version = self.launch('--version')

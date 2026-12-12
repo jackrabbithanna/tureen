@@ -7,14 +7,19 @@ nobody attached. Nothing on the bus answers a question (C38): the one action is 
 `app.open-session` with the session's id, which presents the window and opens the session.
 
 The daemon's sender (`Sender`) owns a thread of its own with its own main context, on which every call to the bus is
-made, each with a deadline (`CALL_SECONDS`): the freedesktop portal's `org.freedesktop.portal.Notification` first, then
-the classic `org.freedesktop.Notifications`; a service is there only if the call to it succeeded. The portal delivers
-Open to the application itself, by its id, even once the daemon has gone. The classic service tells the daemon, which
-activates the application's action over `org.freedesktop.Application` on the application's name: the application is
-D-Bus activatable, so this starts it when it is not running. A classic notice's Open therefore works only while the
-daemon lives: a question's notice is withdrawn before the daemon goes, and a notice of a run finished with nobody
-attached, sent as the daemon is about to go, offers no Open on the classic service. With no session bus the daemon
-never starts one (no autolaunch): nothing is sent.
+made, each with a deadline (`CALL_SECONDS`), in this order: outside a Flatpak, the desktop's own `org.gtk.Notifications`
+(GNOME Shell's, the one GLib's `GNotification` uses there), when its name has an owner, never started; then the
+freedesktop portal's `org.freedesktop.portal.Notification`; then the classic `org.freedesktop.Notifications`. A service
+is there only if the call to it succeeded. The desktop's own service comes first because the portal identifies its
+caller by `/proc/<pid>/root`, which it cannot open for the daemon, a process that is not dumpable by decision: outside
+a Flatpak the portal refuses every notice of the daemon's. Inside one that service is never asked. It and the portal
+deliver Open to the application itself, by its id, starting it if need be, and keep the notice once the daemon has
+gone. The classic service tells the daemon, which activates the application's action over
+`org.freedesktop.Application` on the application's name: the application is D-Bus activatable, so this starts it when
+it is not running. A classic notice's Open therefore works only while the daemon lives: a question's notice is
+withdrawn before the daemon goes, and a notice of a run finished with nobody attached, sent as the daemon is about to
+go, offers no Open on the classic service. A notice is sent one way at a time: sent another way, the earlier one is
+withdrawn. With no session bus the daemon never starts one (no autolaunch): nothing is sent.
 """
 import logging
 import os
@@ -26,6 +31,7 @@ from dataclasses import dataclass
 from gettext import gettext as _
 from typing import Any, Callable, Optional
 
+from . import flatpak
 from .engine import events as ev
 from .engine import names
 from .engine import records as rec
@@ -43,6 +49,7 @@ CALL_SECONDS = 2.0
 TOLD_SECONDS = 4 * CALL_SECONDS
 # The most characters of a notice's body.
 BODY = 200
+GTK = ('org.gtk.Notifications', '/org/gtk/Notifications', 'org.gtk.Notifications')
 PORTAL = ('org.freedesktop.portal.Desktop', '/org/freedesktop/portal/desktop', 'org.freedesktop.portal.Notification')
 CLASSIC = ('org.freedesktop.Notifications', '/org/freedesktop/Notifications', 'org.freedesktop.Notifications')
 APPLICATION = 'org.freedesktop.Application'
@@ -84,7 +91,8 @@ class Notice:
 class Question:
     """A run's open question that a person may be told of: one with an expiry (an approval, a limit, a role's
     model), not a pause. `closing` is the sequence of the event that asked it, which a later question of the run
-    does not share. `ask_client`: the outside client that started the run asks its own user (WP-137)."""
+    does not share. `ask_client`: the outside client that started the run asks its own user (WP-137). `quick`: a run
+    of a quick ask's session, which the quick ask's window shows and nothing else tells of."""
     task_id: str
     session_id: str
     closing: int
@@ -92,6 +100,7 @@ class Question:
     profile: str
     ask_window: bool
     ask_client: bool = False
+    quick: bool = False
 
 
 def question_id(task_id: str, closing: int) -> str:
@@ -117,14 +126,15 @@ def waiting_question(engine, task_id: str) -> Optional[Question]:
     request = row['request'] if isinstance(row['request'], dict) else {}
     words = next((item['message'] for item in asked if item.get('message')), '')
     return Question(task_id, row['session_id'], row['last_sequence'], words, rec.profile_of(request),
-                    request.get('askWindow') is True, rec.asks_client(request))
+                    request.get('askWindow') is True, rec.asks_client(request), rec.is_quick(request))
 
 
 def told_of(question: Question) -> bool:
     """Whether a person may be told of a question: a window's run, or a command's that waits for the window
-    (`askWindow`). Another command's run is answered on its terminal or not at all, and an outside client's that asks
-    its own user (`ask_client`) by that client alone."""
-    return not question.ask_client and (question.profile != 'cli' or question.ask_window)
+    (`askWindow`). Another command's run is answered on its terminal or not at all, an outside client's that asks
+    its own user (`ask_client`) by that client alone, and a quick ask's in its own window alone."""
+    return (not question.ask_client and not question.quick
+            and (question.profile != 'cli' or question.ask_window))
 
 
 def question_notice(question: Question) -> Notice:
@@ -133,9 +143,10 @@ def question_notice(question: Question) -> Notice:
 
 
 def window_run(row: dict) -> bool:
-    """Whether a run is one a window started (the profiles `tab` and `agent`), and not a tool's alone."""
+    """Whether a run is one a window started (the profiles `tab` and `agent`) whose end may be told: not a tool's
+    alone, nor a quick ask's, which its own window shows."""
     request = row.get('request') if isinstance(row.get('request'), dict) else {}
-    return rec.profile_of(request) in ('tab', 'agent') and row.get('kind') != 'tool'
+    return rec.profile_of(request) in ('tab', 'agent') and row.get('kind') != 'tool' and not rec.is_quick(request)
 
 
 def finished_setting(kind: str) -> str:
@@ -184,6 +195,8 @@ def session_address(environ=os.environ) -> Optional[str]:
 
 class Sender:
     """The daemon's notices on the session bus: `add` sends one (True when a service took it), `remove` withdraws it.
+    Three ways, tried in turn: outside a Flatpak the desktop's own `org.gtk.Notifications` when its name is owned (the
+    portal cannot identify this process, which is not dumpable), then the portal, then the classic service.
     Both are called on its own thread (`run`, `post`), which `start` makes and `close` ends. `address` is the bus's,
     '' for none at all; None takes the session's (`session_address`)."""
 
@@ -193,7 +206,7 @@ class Sender:
         self._loop: Any = None
         self._thread: Optional[threading.Thread] = None
         self._bus: Any = None
-        self._sent: dict = {}  # notice id -> ('portal', None) or ('classic', the service's number)
+        self._sent: dict = {}  # notice id -> ('gtk', None), ('portal', None) or ('classic', the service's number)
         self._classic: dict = {}  # the classic service's number -> (notice, whether it offers Open)
         self._tokens: dict = {}  # the classic service's number -> the activation token it gave
         self._capabilities: Optional[list] = None
@@ -329,19 +342,32 @@ class Sender:
         self._capabilities = None
         return self._bus
 
-    def _call(self, target: tuple, method: str, parameters, reply: Optional[str]):
+    def _call(self, target: tuple, method: str, parameters, reply: Optional[str], started: bool = True):
+        """One call, waited for at most `CALL_SECONDS`. `started`: the bus may start the name if nobody owns it."""
         from gi.repository import Gio, GLib
         bus = self._connection()
         if bus is None:
             raise ConnectionError('no session bus')
         name, path, interface = target
+        flags = Gio.DBusCallFlags.NONE if started else Gio.DBusCallFlags.NO_AUTO_START
         return bus.call_sync(name, path, interface, method, parameters,
-                             GLib.VariantType.new(reply) if reply else None, Gio.DBusCallFlags.NONE,
-                             int(CALL_SECONDS * 1000), None)
+                             GLib.VariantType.new(reply) if reply else None, flags, int(CALL_SECONDS * 1000), None)
+
+    def _desktop_owned(self) -> bool:
+        """Whether the desktop's own service is one to try: outside a Flatpak, its name owned now. Never starts it."""
+        from gi.repository import GLib
+        if flatpak.in_flatpak():
+            return False
+        try:
+            owned, = self._call(BUS, 'NameHasOwner', GLib.Variant('(s)', (GTK[0],)), '(b)').unpack()
+        except Exception:
+            return False
+        return bool(owned)
 
     def add(self, notice: Notice, opens: bool = True) -> bool:
-        """Send `notice`, replacing one of its id: by the portal, else by the classic service. `opens`: whether it may
-        offer Open where only this process can act on it (the classic service)."""
+        """Send `notice`, replacing one of its id: by the desktop's own service (outside a Flatpak), else by the
+        portal, else by the classic service. `opens`: whether it may offer Open where only this process can act on it
+        (the classic service); the other two always offer it, as the application acts on it there."""
         from gi.repository import GLib
         target = GLib.Variant('s', notice.session_id)
         action = 'app.' + ACTION
@@ -350,9 +376,18 @@ class Sender:
         if notice.button:
             given['buttons'] = GLib.Variant('aa{sv}', [{'label': GLib.Variant('s', _('Open')),
                                                         'action': GLib.Variant('s', action), 'target': target}])
+        if self._desktop_owned():
+            try:
+                self._call(GTK, 'AddNotification', GLib.Variant('(ssa{sv})', (self.app_id, notice.id, given)), None,
+                           started=False)
+                self._forget(notice.id, 'gtk')
+                self._sent[notice.id] = ('gtk', None)
+                return True
+            except Exception as error:
+                log.info('The desktop\'s own notification service did not take a notice: %s', _error_words(error))
         try:
             self._call(PORTAL, 'AddNotification', GLib.Variant('(sa{sv})', (notice.id, given)), None)
-            self._forget(notice.id)
+            self._forget(notice.id, 'portal')
             self._sent[notice.id] = ('portal', None)
             return True
         except Exception as error:
@@ -372,7 +407,7 @@ class Sender:
         except Exception as error:
             log.info('No notification service took a notice: %s', _error_words(error))
             return False
-        self._classic.pop(replaces, None)
+        self._forget(notice.id, 'classic')
         self._sent[notice.id] = ('classic', number)
         self._classic[number] = (notice, bool(actions))
         return True
@@ -383,8 +418,9 @@ class Sender:
         return self._capabilities
 
     def has_service(self) -> bool:
-        """Whether a notice could be sent now, without sending one: the portal's or the classic service's name owned
-        on the bus, or one the bus would start. On the sender's thread."""
+        """Whether a notice could be sent now, without sending one: outside a Flatpak the desktop's own service's name
+        owned on the bus; the portal's or the classic service's owned, or one the bus would start. On the sender's
+        thread."""
         try:
             owned, = self._call(BUS, 'ListNames', None, '(as)').unpack()
             startable, = self._call(BUS, 'ListActivatableNames', None, '(as)').unpack()
@@ -396,16 +432,22 @@ class Sender:
                 log.info('Whether a notification service is there could not be found: %s', words)
             return False
         self._unseen_said = None
-        return any(service[0] in owned or service[0] in startable for service in (PORTAL, CLASSIC))
+        desktop = not flatpak.in_flatpak() and GTK[0] in owned  # owned only: it is never started
+        return desktop or any(service[0] in owned or service[0] in startable for service in (PORTAL, CLASSIC))
 
     def remove(self, notice_id: str):
         """Withdraw a notice this sender sent, if it still stands."""
-        from gi.repository import GLib
         sent = self._sent.pop(notice_id, None)
-        if sent is None:
-            return
+        if sent is not None:
+            self._withdraw(notice_id, sent)
+
+    def _withdraw(self, notice_id: str, sent: tuple):
+        from gi.repository import GLib
         try:
-            if sent[0] == 'portal':
+            if sent[0] == 'gtk':
+                self._call(GTK, 'RemoveNotification', GLib.Variant('(ss)', (self.app_id, notice_id)), None,
+                           started=False)
+            elif sent[0] == 'portal':
                 self._call(PORTAL, 'RemoveNotification', GLib.Variant('(s)', (notice_id,)), None)
             else:
                 self._classic.pop(sent[1], None)
@@ -413,9 +455,15 @@ class Sender:
         except Exception as error:
             log.info('A notice could not be withdrawn: %s', _error_words(error))
 
-    def _forget(self, notice_id: str):
+    def _forget(self, notice_id: str, way: str):
+        """The notice of this id was just sent `way`: one sent before another way is withdrawn, so that no second
+        stands; one sent the classic way is replaced by number and forgotten."""
         sent = self._sent.pop(notice_id, None)
-        if sent is not None and sent[0] == 'classic':
+        if sent is None:
+            return
+        if sent[0] != way:
+            self._withdraw(notice_id, sent)
+        elif sent[0] == 'classic':
             self._classic.pop(sent[1], None)
 
     # The classic service's signals, on the sender's thread.

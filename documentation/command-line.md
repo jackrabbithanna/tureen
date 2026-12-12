@@ -26,6 +26,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen settings list`, `settings get KEY` | Reads the settings |
 | `tureen rules list` | Lists the answers to approvals Tureen remembers |
 | `tureen mcp` | Serves Tureen's tools to an MCP client over standard input and output: see [MCP server](mcp-server.md) |
+| `tureen quick-ask` | Opens quick ask, a small window for a question, starting Tureen if it is not running; takes no arguments and prints nothing: see [Quick ask](desktop.md#quick-ask) |
 
 Hosts, settings and rules are changed in the window only, and recipes are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` and `tools call` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
 
@@ -485,11 +486,13 @@ tureen tureen://session/3f0c9a2e-…
 - A session a command made is not in the window's history: the window says to read it with `tureen history show ID`.
 - A notification's **Open** shows its session the same way.
 
-The desktop file declares the `tureen` scheme, so the desktop sends such links to Tureen once it is installed. Right-clicking Tureen's icon in the dock or the app grid offers **New Chat**, **New Decision**, **New Image** and **New Conductor**, each opening that kind of tab. They are the application's actions `new-chat`, `new-decision`, `new-image` and `new-conductor`, which a keyboard shortcut set in Settings can also run:
+The desktop file declares the `tureen` scheme, so the desktop sends such links to Tureen once it is installed. Right-clicking Tureen's icon in the dock or the app grid offers **New Chat**, **New Decision**, **New Image**, **New Conductor** and **New Agent**, each opening that kind of tab. They are the application's actions `new-chat`, `new-decision`, `new-image`, `new-conductor` and `new-agent`, which a keyboard shortcut set in Settings can also run:
 
 ```sh
 gapplication action io.github.jackrabbithanna.Tureen new-chat
 ```
+
+It also offers **Quick Ask**, which `tureen quick-ask` opens too, and the desktop hands files to `tureen` for Files' **Open With**: see [On the GNOME desktop](desktop.md).
 
 ## Flatpak
 

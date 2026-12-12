@@ -1071,6 +1071,54 @@ msgstr "Güncelleme nedeniyle kesintiye uğrayan çalıştırmalar: {0}"
 msgid "This link does not name a session"
 msgstr "Bu bağlantı herhangi bir oturumu göstermiyor"
 
+#: src/open_files.py
+msgid "“{0}” is a folder."
+msgstr "“{0}” bir klasör."
+
+#: src/open_files.py
+msgid "“{0}” could not be read."
+msgstr "“{0}” okunamadı."
+
+#: src/open_files.py
+msgid "“{0}” is not a file Tureen opens."
+msgstr "“{0}”, Tureen’in açtığı bir dosya değil."
+
+#: src/open_files.py
+msgid "“{0}” is larger than {1}."
+msgstr "“{0}”, {1} değerinden büyük."
+
+#: src/window.py
+msgid "Open “{0}”?"
+msgstr "“{0}” açılsın mı?"
+
+#: src/window.py
+msgid "Open Documents?"
+msgstr "Belgeler açılsın mı?"
+
+#: src/window.py
+msgid "{0} documents: {1}"
+msgstr "{0} belge: {1}"
+
+#: src/window.py
+msgid "Attach puts the text into a new chat without sending it. Import adds to a collection."
+msgstr "Ekle, metni göndermeden yeni bir sohbete koyar. İçe aktar, onu bir koleksiyona ekler."
+
+#: src/window.py
+msgid "A PDF can only be imported into a collection."
+msgstr "Bir PDF yalnızca bir koleksiyona içe aktarılabilir."
+
+#: src/window.py
+msgid "Attach to a New Chat"
+msgstr "Yeni sohbete ekle"
+
+#: src/window.py
+msgid "Import into a Collection…"
+msgstr "Bir koleksiyona içe aktar…"
+
+#: src/window.py
+msgid "“{0}” is a PDF, which can only be imported; it was not attached."
+msgstr "“{0}” bir PDF; yalnızca içe aktarılabilir, eklenmedi."
+
 #: src/window.py
 msgid "This session does not exist"
 msgstr "Bu oturum mevcut değil"
@@ -1620,6 +1668,99 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "Komutların ve hızlı sorunun varsayılan sunucuda kullandığı model."
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "Hızlı soru modeli"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "Hızlı sorunun sorduğu model. Hiçbiri seçilmezse varsayılan modele sorar."
+
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "Hızlı soru kısayolu"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "Masaüstünün hızlı soruya atadığı bir tuş. Tureen çalışırken işe yarar; yukarıdaki komut Tureen’i de başlatır. Tuş, masaüstünün ayarlarından değiştirilir veya kaldırılır."
+
+#: src/preferences.py
+msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
+msgstr "Hızlı soruyu bir tuşla açmak için GNOME Ayarlar’da Klavye → Kısayolları Görüntüle ve Özelleştir → Özel Kısayollar altında bu komutla özel bir kısayol ekleyin:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "Kısayol Ayarla…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "Kapat"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "Masaüstü bekleniyor…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "Masaüstü yanıt vermedi."
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "Masaüstü kısayolu ayarlamadı: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "Hızlı soruyu aç"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "Masaüstü genel kısayollar sunmuyor."
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "Masaüstü isteği sonlandırdı."
+
+#: src/quick_ask.py src/quick_ask.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
+msgid "Quick Ask"
+msgstr "Hızlı Soru"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "Bir soru sorun"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "Yanıt"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "Tureen’de sürdür"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "Varsayılan model ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "Tercihleri aç"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "Hızlı soru için model ayarlanmamış. Aşağıdan birini seçin ya da Tercihler’de, Genel altında “Hızlı soru modeli” veya “Varsayılan model” alanını doldurun."
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "Tureen arka plan hizmetiyle bağlantı koptu. Sonraki soru yeniden bağlanır."
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Tureen arka plan hizmeti yeniden başladı ve önceki sorular onunla birlikte kayboldu. Bu soru baştan başlar."
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "Yanıt, hızlı sorunun alamayacağı bir yanıtınızı beklemek için durdu. Yanıtlamak için Tureen’de sürdürün."
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "Komutları kaydet"
 
@@ -1747,6 +1888,14 @@ msgstr "Komut Satırı"
 msgid "Notifications"
 msgstr "Bildirimler"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "Masaüstü Araması"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Kenar çubuğundaki sohbetlerin başlıkları, siz yazarken Etkinlikler genel görünümünde görünür. İleti metni dahil edildiğinde, sizin ve modelin yazdıklarından satırlar da görünür. GNOME Ayarları, Arama altında, Tureen’i de kapatabilir."
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "Bir çalıştırma yanıt bekliyor"
@@ -1770,6 +1919,22 @@ msgstr "Bir yanıt bitti"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "Biraz süren bir sohbet, karar ya da görsel yanıtı Tureen arka plandayken bittiğinde bildir."
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "Sohbetleri masaüstü aramasında göster"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Etkinlikler genel görünümünde yazarken sohbetleri başlıklarına göre bul ve birini Tureen’de aç."
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "İleti metnini dahil et"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Sohbetleri sizin ve modelin yazdıklarına göre de bul ve bulunan satırı göster. Araç sonuçları ve akıl yürütme asla aranmaz."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -3051,6 +3216,7 @@ msgid "New Conductor"
 msgstr "Yeni Şef"
 
 #: src/widgets/agent_view.py src/window.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
 msgstr "Yeni Ajan"
 
@@ -5967,6 +6133,10 @@ msgid "Tureen from a terminal or a script. With no arguments, tureen opens its w
 msgstr "Bir uçbirimden ya da betikten Tureen. Bağımsız değişken olmadan tureen penceresini açar."
 
 #: src/cli/main.py
+msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a question."
+msgstr "tureen quick-ask yalnızca hızlı soruyu açar: bir modele soru sormak için küçük bir pencere."
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "Bir komutun neler aldığını görmek için tureen KOMUT --help çalıştırın."
 
@@ -5997,6 +6167,10 @@ msgstr "Tureen arka plan hizmetiyle bağlantı kesildi."
 #: src/cli/bridge.py
 msgid "tureen mcp takes no arguments."
 msgstr "tureen mcp hiçbir bağımsız değişken almaz."
+
+#: src/cli/main.py
+msgid "tureen quick-ask takes no arguments."
+msgstr "tureen quick-ask hiçbir bağımsız değişken almaz."
 
 #: src/cli/bridge.py
 msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
@@ -7899,17 +8073,25 @@ msgstr "Bir profilin izin verilen modeller listesi temizlenemez; boş bir liste 
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "Her rolün kullandığı model; kendi modelini seçmeyen her oturumda geçerlidir."
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "Sohbet"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "Karar"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "Görüntü"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "Karşılaştırma"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "Modeller Arasında Konuşma"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8752,7 +8934,7 @@ msgstr "Etkinlik"
 msgid "Tool Run"
 msgstr "Araç Çalıştırması"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "Ajan Çalıştırması"
 
@@ -9622,7 +9804,7 @@ msgstr "Dosya"
 msgid "Form"
 msgstr "Biçim"
 
-#: src/widgets/recipe_dialogs.py
+#: src/widgets/recipe_dialogs.py src/widgets/knowledge_import.py
 msgid "Import"
 msgstr "İçe Aktar"
 

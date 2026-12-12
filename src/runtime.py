@@ -149,12 +149,26 @@ class Runtime:
         session as it closes; a crash leaves it). For the daemon to call once, as it starts, before any window
         attaches: no tab holds one yet, and no run of one works, since a run left working was closed as the stores
         opened; one working all the same is left."""
-        engine, context = self._engine, self._context
-        assert engine is not None and context is not None, 'started first'
+        context = self._context
+        assert context is not None, 'started first'
+        self._delete_left(lambda: context.storage.sessions_of('generate'), 'of single responses')
+
+    def delete_quick_sessions(self):
+        """Delete the quick ask's sessions left behind (origin `quick`: its window deletes its session as it closes,
+        and Continue moves it to the history; a crash leaves it). Called beside `delete_single_responses`, as the
+        daemon starts, and left alike: one whose run works all the same stays."""
+        context = self._context
+        assert context is not None, 'started first'
+        self._delete_left(context.storage.quick_sessions, 'of the quick ask')
+
+    def _delete_left(self, read, what):
+        """Delete each session `read()` names whose runs are none of them working."""
+        engine = self._engine
+        assert engine is not None, 'started first'
         try:
-            left = context.storage.sessions_of('generate')
+            left = read()
         except Exception:
-            log.exception('The sessions of single responses left behind could not be read')
+            log.exception('The sessions %s left behind could not be read', what)
             return
         for session_id in left:
             try:
@@ -162,7 +176,7 @@ class Runtime:
                 if not working:
                     engine.delete_session({'contextId': session_id})
             except Exception:
-                log.exception('A session of single responses could not be deleted')
+                log.exception('A session %s could not be deleted', what)
 
     @staticmethod
     def _open_stores(context):

@@ -109,7 +109,7 @@ class RunSchemaTests(unittest.TestCase):
 
     def test_a_new_database_has_the_schemas_tables_as_written(self):
         db = self.open()
-        self.assertEqual(self.version(self.path), 30)
+        self.assertEqual(self.version(self.path), 31)
         self.assertIsNone(db.backup_path)
         with db._get_conn() as conn:
             for table, columns in COLUMNS.items():
@@ -225,7 +225,7 @@ class RunSchemaTests(unittest.TestCase):
             self.assertIn('order_index', [c[1] for c in conn.execute('PRAGMA table_info(messages)')])
             self.assertEqual(conn.execute('SELECT title FROM chats').fetchall(), [('Kept title',)])
         self.open()
-        self.assertEqual(self.version(self.path), 30)
+        self.assertEqual(self.version(self.path), 31)
 
     def add_session(self, conn, id):
         conn.execute("INSERT INTO sessions(id,kind,title,created_at,updated_at) VALUES (?,'chat','A title',1,1)", (id,))
@@ -267,7 +267,7 @@ class RunSchemaTests(unittest.TestCase):
                 self.add_event(conn, 's', 9, 1)
             with self.assertRaises(sqlite3.IntegrityError):
                 conn.execute("INSERT INTO sessions(id,kind,title,origin,created_at,updated_at) VALUES ('web','chat','t','web',1,1)")
-            for origin in ('window', 'cli', 'mcp'):
+            for origin in ('window', 'cli', 'mcp', 'quick'):
                 conn.execute("INSERT INTO sessions(id,kind,title,origin,created_at,updated_at) VALUES (?,'chat','t',?,1,1)",
                              (origin, origin))
             conn.commit()

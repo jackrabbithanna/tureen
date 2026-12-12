@@ -9,9 +9,9 @@ suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name)
     for name in ('test_storage', 'test_vectors', 'test_transport', 'test_retrieval_reference', 'test_decision',
                  'test_decision_run', 'test_decision_store', 'test_image_generation',
                  'test_image_store', 'test_image_providers', 'test_image_run',
-                 'test_comparison_run', 'test_chat_run', 'test_agent_loop', 'test_agent_stuck', 'test_agent_session', 'test_agent_cost', 'test_agent_summary', 'test_recipe_run', 'test_generate_run', 'test_model_conversation_run', 'test_run_schema', 'test_run_store', 'test_run_derived',
+                 'test_comparison_run', 'test_chat_run', 'test_agent_loop', 'test_agent_stuck', 'test_agent_session', 'test_agent_cost', 'test_agent_summary', 'test_recipe_run', 'test_generate_run', 'test_model_conversation_run', 'test_run_schema', 'test_run_store', 'test_run_derived', 'test_search_reader', 'test_search_provider', 'test_quick_session',
                  'test_artifact_store', 'test_own_calls', 'test_role_calls', 'test_recipe', 'test_recipe_saving', 'test_recipe_calls', 'test_host_calls', 'test_library_calls', 'test_settings_store', 'test_engine_records',
-                 'test_runtime', 'test_engine', 'test_who_answers', 'test_socket', 'test_daemon', 'test_notifications', 'test_client', 'test_reader', 'test_export_files', 'test_upgrade',
+                 'test_runtime', 'test_engine', 'test_who_answers', 'test_socket', 'test_daemon', 'test_notifications', 'test_global_shortcut', 'test_client', 'test_reader', 'test_export_files', 'test_upgrade',
                  'test_checklist', 'test_tool_registry', 'test_rule_store', 'test_tool_policy', 'test_command_policy', 'test_path_policy', 'test_tool_executor', 'test_tool_run',
                  'test_tool_handles', 'test_contain', 'test_contain_real', 'test_portal', 'test_flatpak_host', 'test_flatpak_workspace', 'test_flatpak_folders', 'test_paths', 'test_agent_folders', 'test_tureen_tools', 'test_model_tools', 'test_fetch_tool', 'test_os_read', 'test_os_write', 'test_edit_blocks', 'test_os_shell', 'test_os_git', 'test_new_agent', 'test_uncommitted', 'test_runner', 'test_cli', 'test_cli_run',
                  'test_cli_approval', 'test_cli_commands', 'test_cli_files', 'test_cli_chat', 'test_cli_agent', 'test_cli_activity',
@@ -19,6 +19,6 @@ suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name)
                  'test_mcp_door', 'test_mcp_server', 'test_mcp_http', 'test_mcp_token', 'test_mcp_servers', 'test_mcp_servers_import', 'test_mcp_client_stdio',
                  'test_mcp_client_forms', 'test_mcp_client_http', 'test_mcp_client_questions', 'test_mcp_tools', 'test_mcp_policy', 'test_mcp_runs', 'test_find_tools',
                  'test_mcp_documentation', 'test_mcp_client_documentation', 'test_mcp_client_conformance',
-                 'test_os_agent_documentation'))
+                 'test_os_agent_documentation', 'test_desktop_documentation'))
 result = unittest.TextTestRunner(verbosity=2).run(suite)
 sys.exit(not result.wasSuccessful())

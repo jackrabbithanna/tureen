@@ -1061,6 +1061,54 @@ msgstr "अपडेट से बाधित रन: {0}"
 msgid "This link does not name a session"
 msgstr "यह लिंक किसी सत्र की ओर संकेत नहीं करता"
 
+#: src/open_files.py
+msgid "“{0}” is a folder."
+msgstr "“{0}” एक फ़ोल्डर है।"
+
+#: src/open_files.py
+msgid "“{0}” could not be read."
+msgstr "“{0}” पढ़ी नहीं जा सकी।"
+
+#: src/open_files.py
+msgid "“{0}” is not a file Tureen opens."
+msgstr "“{0}” ऐसी फ़ाइल नहीं है जिसे Tureen खोलता है।"
+
+#: src/open_files.py
+msgid "“{0}” is larger than {1}."
+msgstr "“{0}”, {1} से बड़ी है।"
+
+#: src/window.py
+msgid "Open “{0}”?"
+msgstr "“{0}” खोलें?"
+
+#: src/window.py
+msgid "Open Documents?"
+msgstr "दस्तावेज़ खोलें?"
+
+#: src/window.py
+msgid "{0} documents: {1}"
+msgstr "{0} दस्तावेज़: {1}"
+
+#: src/window.py
+msgid "Attach puts the text into a new chat without sending it. Import adds to a collection."
+msgstr "जोड़ें टेक्स्ट को बिना भेजे नई चैट में रखता है। आयात उसे किसी संग्रह में जोड़ता है।"
+
+#: src/window.py
+msgid "A PDF can only be imported into a collection."
+msgstr "PDF को केवल किसी संग्रह में आयात किया जा सकता है।"
+
+#: src/window.py
+msgid "Attach to a New Chat"
+msgstr "नई चैट में जोड़ें"
+
+#: src/window.py
+msgid "Import into a Collection…"
+msgstr "किसी संग्रह में आयात करें…"
+
+#: src/window.py
+msgid "“{0}” is a PDF, which can only be imported; it was not attached."
+msgstr "“{0}” एक PDF है, जिसे केवल आयात किया जा सकता है; इसे जोड़ा नहीं गया।"
+
 #: src/window.py
 msgid "This session does not exist"
 msgstr "यह सत्र मौजूद नहीं है"
@@ -1608,6 +1656,99 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "डिफ़ॉल्ट सर्वर पर कमांड और त्वरित प्रश्न जिस मॉडल का उपयोग करते हैं।"
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "त्वरित प्रश्न मॉडल"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "वह मॉडल जिससे त्वरित प्रश्न पूछता है। कोई न चुना हो, तो यह डिफ़ॉल्ट मॉडल से पूछता है।"
+
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "त्वरित प्रश्न शॉर्टकट"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "एक कुंजी जिसे डेस्कटॉप त्वरित प्रश्न से जोड़ता है। यह तब तक काम करती है जब तक Tureen चल रहा है; ऊपर दिया गया कमांड Tureen को शुरू भी करता है। कुंजी डेस्कटॉप की सेटिंग्स में बदली या हटाई जाती है।"
+
+#: src/preferences.py
+msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
+msgstr "किसी कुंजी से त्वरित प्रश्न खोलने के लिए, GNOME सेटिंग्स में कीबोर्ड → शॉर्टकट देखें और अनुकूलित करें → कस्टम शॉर्टकट के अंतर्गत, इस कमांड के साथ एक कस्टम शॉर्टकट जोड़ें:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "शॉर्टकट सेट करें…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "बंद करें"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "डेस्कटॉप की प्रतीक्षा हो रही है…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "डेस्कटॉप ने उत्तर नहीं दिया।"
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "डेस्कटॉप ने शॉर्टकट सेट नहीं किया: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "त्वरित प्रश्न खोलें"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "डेस्कटॉप कोई वैश्विक शॉर्टकट नहीं देता।"
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "डेस्कटॉप ने अनुरोध समाप्त कर दिया।"
+
+#: src/quick_ask.py src/quick_ask.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
+msgid "Quick Ask"
+msgstr "त्वरित प्रश्न"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "प्रश्न पूछें"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "उत्तर"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "Tureen में जारी रखें"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "डिफ़ॉल्ट मॉडल ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "वरीयताएँ खोलें"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "त्वरित प्रश्न के लिए कोई मॉडल सेट नहीं है। नीचे से एक चुनें, या वरीयताएँ में, सामान्य के अंतर्गत, “त्वरित प्रश्न मॉडल” या “डिफ़ॉल्ट मॉडल” भरें।"
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "Tureen की पृष्ठभूमि सेवा से कनेक्शन टूट गया। अगला प्रश्न फिर से कनेक्ट करेगा।"
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Tureen की पृष्ठभूमि सेवा फिर से शुरू हुई, और पिछले प्रश्न उसके साथ खो गए। यह प्रश्न नए सिरे से शुरू होता है।"
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "उत्तर आपके एक जवाब की प्रतीक्षा में रुक गया, जिसे त्वरित प्रश्न नहीं ले सकता। उसका जवाब देने के लिए Tureen में जारी रखें।"
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "कमांड रिकॉर्ड करें"
 
@@ -1735,6 +1876,14 @@ msgstr "कमांड लाइन"
 msgid "Notifications"
 msgstr "सूचनाएँ"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "डेस्कटॉप खोज"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "साइडबार की चैट के शीर्षक लिखते समय गतिविधियाँ अवलोकन में दिखते हैं। संदेश पाठ शामिल करने पर, आपने और मॉडल ने जो लिखा उसकी पंक्तियाँ भी दिखती हैं। GNOME की सेटिंग्स में, खोज के अंतर्गत, Tureen को बंद भी किया जा सकता है।"
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "कोई रन उत्तर की प्रतीक्षा में है"
@@ -1758,6 +1907,22 @@ msgstr "कोई उत्तर पूरा हुआ"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "जब किसी चैट, निर्णय या छवि का कुछ समय लेने वाला उत्तर Tureen के पृष्ठभूमि में रहते पूरा हो, तब सूचित करें।"
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "डेस्कटॉप खोज में चैट दिखाएँ"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "गतिविधियाँ अवलोकन में लिखते समय चैट को उनके शीर्षक से खोजें, और किसी एक को Tureen में खोलें।"
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "संदेश पाठ शामिल करें"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "आपने और मॉडल ने जो लिखा, उससे भी चैट खोजें, और मिली हुई पंक्ति दिखाएँ। टूल परिणाम और विचार कभी नहीं खोजे जाते।"
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -3035,6 +3200,7 @@ msgid "New Conductor"
 msgstr "नया संचालक"
 
 #: src/widgets/agent_view.py src/window.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
 msgstr "नया एजेंट"
 
@@ -5948,6 +6114,10 @@ msgid "Tureen from a terminal or a script. With no arguments, tureen opens its w
 msgstr "टर्मिनल या स्क्रिप्ट से Tureen। बिना तर्कों के, tureen अपनी विंडो खोलता है।"
 
 #: src/cli/main.py
+msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a question."
+msgstr "tureen quick-ask केवल त्वरित प्रश्न खोलता है: किसी मॉडल से प्रश्न पूछने के लिए एक छोटी विंडो।"
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "कोई कमांड क्या लेता है, यह देखने के लिए tureen कमांड --help चलाएँ।"
 
@@ -5978,6 +6148,10 @@ msgstr "Tureen की पृष्ठभूमि सेवा से कने�
 #: src/cli/bridge.py
 msgid "tureen mcp takes no arguments."
 msgstr "tureen mcp कोई आर्ग्युमेंट नहीं लेता।"
+
+#: src/cli/main.py
+msgid "tureen quick-ask takes no arguments."
+msgstr "tureen quick-ask कोई आर्ग्युमेंट नहीं लेता।"
 
 #: src/cli/bridge.py
 msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
@@ -7880,17 +8054,25 @@ msgstr "किसी प्रोफ़ाइल की अनुमत मॉ�
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "हर भूमिका जो मॉडल उपयोग करती है, हर उस सत्र में जो अपना मॉडल नहीं चुनता।"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "चैट"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "निर्णय"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "छवि"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "तुलना"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "मॉडलों के बीच बातचीत"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8733,7 +8915,7 @@ msgstr "गतिविधि"
 msgid "Tool Run"
 msgstr "टूल रन"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "एजेंट रन"
 
@@ -9603,7 +9785,7 @@ msgstr "फ़ाइल"
 msgid "Form"
 msgstr "रूप"
 
-#: src/widgets/recipe_dialogs.py
+#: src/widgets/recipe_dialogs.py src/widgets/knowledge_import.py
 msgid "Import"
 msgstr "आयात करें"
 

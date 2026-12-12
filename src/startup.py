@@ -46,13 +46,15 @@ class StartupWindow(Adw.ApplicationWindow):
         self.start()
 
     def _close_requested(self, *args):
-        # Closed while it attaches: the application quits now, and the connection made after all is let go at
+        # Closed while it attaches: the application quits now (not while quick ask is open, which lets it go as it
+        # closes), and the connection made after all is let go at
         # once (the thread is a daemon's: the process does not wait for it); the daemon, with no client, exits
         # after its grace.
         self.closing = True
         self._stop_slow()
         application = self.get_application()
-        if self.busy and application is not None and getattr(application, 'main_window', lambda: None)() is None:
+        if (self.busy and application is not None and getattr(application, 'main_window', lambda: None)() is None
+                and getattr(application, 'quick', None) is None):
             GLib.idle_add(lambda: application.quit() and False)
         return False
 

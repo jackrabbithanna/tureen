@@ -7,7 +7,7 @@ from typing import Any, Optional
 
 from .. import history
 from ..artifact_ids import check_id
-from ..run_store import DraftConflict, SessionGone
+from ..run_store import DraftConflict, QuickSession, SessionGone
 from . import own
 from . import records as rec
 from .errors import DraftConflictError, SessionNotFoundError, invalid
@@ -50,7 +50,8 @@ class DraftCalls(own.Part):
     def save_draft(self, params: Any) -> dict:
         """`drafts/save` `{draft}`: keep it, at its `revision`, naming its attachments by artifact id. Refused when
         a newer revision is kept (`DraftConflictError`) or its session is gone (`SessionNotFoundError`); an
-        attachment it may not name (none, or another session's) is invalid."""
+        attachment it may not name (none, or another session's) is invalid, and so is a draft of a quick ask's
+        session, which keeps none."""
         params = own.params('drafts/save', self._in(params))
         given = params['draft']
         attachments = given.get('attachments', [])
@@ -66,6 +67,8 @@ class DraftCalls(own.Part):
             revision = self.write(lambda: self.run_store.save_named_draft(draft, attachments))
         except DraftConflict as exc:
             raise _conflict(exc) from None
+        except QuickSession:
+            raise invalid("draft/contextId: a quick ask's session keeps no draft", ('draft', 'contextId')) from None
         except SessionGone:
             raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': draft['session_id']}) from None
         except KeyError as exc:

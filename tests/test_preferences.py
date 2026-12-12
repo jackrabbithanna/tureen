@@ -1,5 +1,6 @@
 """Preferences: rows built from descriptors, the default host row, the Tools page with the remembered answers to
 approvals, the MCP clients page with HTTP's rows and its token, and how the dialog is opened."""
+import os
 import tempfile
 import threading
 import time
@@ -27,10 +28,13 @@ from src.engine.client import EngineClient
 from src.engine.settings import SettingCalls
 from src.host_manager import HostEditDialog, HostManagerDialog
 from src.main import TureenApplication
-from src.preferences import McpRulesList, PreferencesDialog, RolesList, RulesList
+from src import flatpak
+from src.preferences import (McpRulesList, ModelRow, PreferencesDialog, QuickAskKeyRow, QuickAskShortcutRow, RolesList,
+                             RulesList)
+from src import global_shortcut
 from src.settings_store import BUILTIN_ROLES
 from src.runtime import Runtime
-from src import settings_policy, settings_registry
+from src import search_reader, settings_policy, settings_registry
 from src.settings_descriptors import Descriptor, Group, Page, Registry
 from src.settings_registry import MCP_TOOLS
 from src.tools import RISKS
@@ -41,9 +45,11 @@ from src.widgets.session_guards import ASKING
 from src.widgets.setting_rows import SettingRow
 from src.window import TureenWindow
 from provider_fixture import provider_patch
+from test_run_derived import Run, user
 from test_ui import pump_until
 from tool_kit import kit_tools
 import window_modes
+import notify_service
 
 ROOT = Path(__file__).resolve().parents[1]
 GROUP = Group('test', Page('test', lambda: 'Test page'), lambda: 'Test group')
@@ -80,6 +86,18 @@ def titles(widget):
         if isinstance(child, Adw.PreferencesRow):
             found.append(child.get_title())
         found.extend(titles(child))
+        child = child.get_next_sibling()
+    return found
+
+
+def label_texts(widget):
+    """What the labels inside `widget` show, in order."""
+    found = []
+    child = widget.get_first_child()
+    while child is not None:
+        if isinstance(child, Gtk.Label):
+            found.append(child.get_text())
+        found.extend(label_texts(child))
         child = child.get_next_sibling()
     return found
 
@@ -479,19 +497,25 @@ class PreferencesWindowTests(unittest.TestCase):
         self.window.lookup_action('preferences').activate(None)
         self.assertEqual(self.window.get_dialogs().get_n_items(), 1)
         self.assertIs(self.window.preferences, dialog)
-        # The dialog's, the MCP clients page's tool switches' and HTTP's, and the Folders page's mode and folder list
-        # (which reads the folders again when `agent.network_ports` changes, WP-192).
-        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 5)
-        # What the app reads: the General page with the default host, and the Tools page with the built-in roles'
-        # models and the policy.
+        # The dialog's, the two models' rows (WP-209), quick ask's key's (WP-211), the MCP clients page's tool
+        # switches' and HTTP's, and the Folders page's mode and folder list (which reads the folders again when
+        # `agent.network_ports` changes, WP-192).
+        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 8)
+        # What the app reads: the General page with the default host and the models, and the Tools page with the
+        # built-in roles' models and the policy.
         roles = next(row for row in dialog.column_rows if isinstance(row, RolesList))
         offered = next(row for row in dialog.column_rows if isinstance(row, McpTools))
         models = next(row for row in dialog.column_rows if isinstance(row, McpModels))
         pump_until(lambda: roles.loaded and offered.loaded and models.loaded and dialog.loaded)
         asking = ['Paid hosts', 'Reading', 'Writing files', 'Running commands', 'Network access']
         # The MCP clients page: a switch for each tool, each host's every model, and the `mcp` profile's own rows.
-        self.assertEqual(titles(dialog), ['Default Host', 'A run waits for an answer', 'A run finished',
-                                          'A reply finished', 'Record commands', 'Keep activity for (days)',
+        self.assertEqual(titles(dialog), ['Default Host', 'Default model', 'Quick ask model',
+                                          'To open quick ask with a key, add a custom shortcut in GNOME Settings, '
+                                          'under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with '
+                                          'this command:', 'Quick ask shortcut',
+                                          'A run waits for an answer', 'A run finished',
+                                          'A reply finished', 'Show chats in desktop search', 'Include message text',
+                                          'Record commands', 'Keep activity for (days)',
                                           *[name for name, _kind in BUILTIN_ROLES], *asking,
                                           'Approval wait (seconds)', 'Maximum tool calls',
                                           'Maximum turns', 'Tool calls at once', 'Cost budget',
@@ -627,7 +651,7 @@ class PreferencesWindowTests(unittest.TestCase):
 # What a remembered rule's row says of when it was made and used.
 WHEN = r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}'
 # The groups of the General and Tools pages, then the MCP clients page's.
-TOOLS_GROUPS = ['Hosts', 'Notifications', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules']
+TOOLS_GROUPS = ['Hosts', 'Models', 'Notifications', 'Desktop Search', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules']
 MCP_GROUPS = ['Tools', 'Models', 'When to Ask', 'Limits', 'Rules', 'HTTP']
 # The MCP servers page's (WP-156; its own tests are `test_mcp_servers_page`).
 SERVERS_GROUPS = ['Servers', 'Time Limits']
@@ -712,7 +736,8 @@ class ToolsPageTests(PageCase):
         # The policy's order within each group, the groups in the pages' order: the activity's on the General page.
         self.assertEqual(list(self.dialog.setting_rows),
                          [settings_registry.NOTIFY_APPROVAL, settings_registry.NOTIFY_RUN_FINISHED,
-                          settings_registry.NOTIFY_REPLY_FINISHED, settings_registry.RECORD_COMMANDS,
+                          settings_registry.NOTIFY_REPLY_FINISHED, settings_registry.SEARCH_ENABLED,
+                          settings_registry.SEARCH_MESSAGE_TEXT, settings_registry.RECORD_COMMANDS,
                           settings_registry.KEEP_DAYS]
                          + [key for key in shown if key.startswith('approval.')]
                          + [key for key in shown if key.startswith('limits.')] + [settings_registry.MAX_OUTPUT]
@@ -859,6 +884,141 @@ class ToolsPageTests(PageCase):
                 self.settle()
                 self.assertEqual(self.stored(key), {'': not default})
                 self.assertIs(self.settings.resolve(key, 'tab').value, not default)
+
+    def search_rows(self):
+        return (self.row(settings_registry.SEARCH_ENABLED).row, self.row(settings_registry.SEARCH_MESSAGE_TEXT).row)
+
+    def turn(self, row, active):
+        """`row`'s switch turned to `active` as a click does, and its value stored. With animations a switch turns
+        only at its animation's end, which a display with no frames may never reach."""
+        settings = Gtk.Settings.get_default()
+        if settings.get_property('gtk-enable-animations'):
+            self.addCleanup(settings.set_property, 'gtk-enable-animations', True)
+            settings.set_property('gtk-enable-animations', False)
+        self.assertIsNot(row.get_active(), active)
+        self.assertTrue(row.get_sensitive())
+        row.activate()
+        key = next(key for key, setting in self.dialog.setting_rows.items() if setting.row is row)
+        pump_until(lambda: row.get_active() is active and self.stored(key) == {'': active})
+
+    def test_the_desktop_search_s_switches_are_off_and_the_second_waits_for_the_first(self):
+        enabled, text = self.search_rows()
+        for key, row in zip((settings_registry.SEARCH_ENABLED, settings_registry.SEARCH_MESSAGE_TEXT), (enabled, text)):
+            with self.subTest(key=key):
+                descriptor = self.settings.registry.get(key)
+                self.assertEqual((descriptor.group.id, descriptor.group.page.id), ('desktop_search', 'general'))
+                self.assertEqual((descriptor.per_profile, descriptor.session), (False, False))
+                self.assertIsInstance(row, Adw.SwitchRow)
+                self.assertEqual((row.get_title(), row.get_subtitle()), (descriptor.label(), descriptor.help()))
+                # Off in a new data folder, and nothing stored.
+                self.assertIs(row.get_active(), False)
+                self.assertEqual(self.stored(key), {})
+                self.assertIs(self.settings.resolve(key, 'tab').value, False)
+        self.assertEqual(groups(self.dialog)[:5],
+                         ['Hosts', 'Models', 'Notifications', 'Desktop Search', 'Command Line'])
+        self.assertTrue(enabled.get_sensitive())
+        self.assertFalse(text.get_sensitive())
+        self.turn(enabled, True)
+        pump_until(text.get_sensitive)
+        self.turn(text, True)
+        # The first off: the second cannot be changed, and keeps its value.
+        self.turn(enabled, False)
+        pump_until(lambda: not text.get_sensitive())
+        self.assertIs(text.get_active(), True)
+        self.assertEqual(self.stored(settings_registry.SEARCH_MESSAGE_TEXT), {'': True})
+        # Turned on elsewhere: told, and followed.
+        self.context.engine.set_setting({'key': settings_registry.SEARCH_ENABLED, 'value': True})
+        pump_until(lambda: enabled.get_active() and text.get_sensitive())
+        self.context.engine.set_setting({'key': settings_registry.SEARCH_ENABLED, 'value': False})
+        pump_until(lambda: not enabled.get_active() and not text.get_sensitive())
+
+    def test_the_models_rows_are_on_the_general_page_and_write_their_settings(self):
+        # The default model (a model of the default host) and quick ask's own (any host's), WP-209.
+        self.enterContext(provider_patch('list_models', return_value=['test', 'other']))
+        other = self.storage.add_host('Other', 'http://other:11434', False)
+        pump_until(lambda: self.context.directory.host(other['id']) is not None)
+        rows = {row.setting: row for row in self.dialog.column_rows if isinstance(row, ModelRow)}
+        self.assertEqual(list(rows), [settings_registry.DEFAULT_MODEL.key, settings_registry.QUICK_ASK_MODEL])
+        self.assertEqual(groups(self.dialog)[:2], ['Hosts', 'Models'])
+        for key, row in rows.items():
+            with self.subTest(key=key):
+                descriptor = self.settings.registry.get(key)
+                self.assertEqual((row.row.get_title(), row.row.get_subtitle()), (descriptor.label(), descriptor.help()))
+                self.assertEqual(self.stored(key), {})
+        pump_until(lambda: all(row.loaded for row in rows.values()))
+        default, quick = rows['default_model'], rows['quick_ask.model']
+        self.assertEqual(strings(default.picker.hosts), ['None', self.host['name']])
+        self.assertEqual(strings(quick.picker.hosts), ['Default model', self.host['name'], 'Other'])
+        pick(default.picker, self.host['name'], 'other')
+        pump_until(lambda: self.stored('default_model') == {'': 'other'})
+        pick(quick.picker, 'Other', 'test')
+        pump_until(lambda: self.stored('quick_ask.model') == {'': {'hostId': other['id'], 'model': 'test'}})
+        # The default again: no value of its own.
+        quick.picker.hosts.set_selected(0)
+        pump_until(lambda: self.stored('quick_ask.model') == {})
+        # Written elsewhere: shown here.
+        self.context.engine.set_setting({'key': 'default_model', 'value': 'test'})
+        pump_until(lambda: default.picker.selection() == (self.host['id'], 'test'))
+
+    def test_beside_quick_ask_s_model_the_words_to_bind_a_key_and_the_command_natively_and_in_the_flatpak(self):
+        # WP-210: Tureen binds no key; it says where GNOME makes one, and what the key is to run.
+        words = ('To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and '
+                 'Customize Shortcuts → Custom Shortcuts, with this command:')
+
+        def shown():
+            found = [row for row in self.dialog.column_rows if isinstance(row, QuickAskKeyRow)]
+            self.assertEqual(len(found), 1)
+            row = found[0].row
+            pump_until(lambda: row.get_mapped())
+            self.assertEqual(row.get_title(), words)
+            self.assertTrue(row.get_subtitle_selectable())
+            group = row.get_ancestor(Adw.PreferencesGroup)
+            self.assertEqual(group.get_title(), 'Models')
+            listed = titles(group)
+            quick = self.settings.registry.get(settings_registry.QUICK_ASK_MODEL).label()
+            self.assertEqual(listed.index(words), listed.index(quick) + 1)
+            return row.get_subtitle()
+        with patch.dict(os.environ):
+            os.environ.pop('FLATPAK_ID', None)
+            self.assertEqual(shown(), 'tureen quick-ask')
+            info = os.path.join(self.temp.name, 'flatpak-info')
+            Path(info).write_text('[Application]\nname=io.github.jackrabbithanna.Tureen\n')
+            with patch.object(flatpak, 'FLATPAK_INFO', info):
+                self.dialog.force_close()
+                self.open()
+                self.assertEqual(shown(), 'flatpak run io.github.jackrabbithanna.Tureen quick-ask')
+
+    def chat(self, title, asked):
+        """A chat of the window's with one exchange, written on the store's writer as a run writes it; its id."""
+        session = str(uuid.uuid4())
+        writer = SimpleNamespace(runs=self.storage.db.runs, tick=time.time, events=[], check=lambda *args: None)
+
+        def write():
+            writer.runs.create_session(session, 'chat', title, at=writer.tick())
+            run = Run(writer, session)
+            run.start(user(str(uuid.uuid4()), asked))
+            run.text(str(uuid.uuid4()), 'Fairly.', role='assistant')
+            run.finish()
+        self.storage.submit(write).result(5)
+        return session
+
+    def test_a_desktop_search_switch_turned_on_is_what_the_reader_reads(self):
+        path = self.storage.db.db_path
+        self.assertTrue(path.startswith(self.temp.name))
+        chat = self.chat('Kestrel notes', 'Where do ptarmigans nest?')
+
+        def found(query):
+            return [result.session_id for result in search_reader.search(query, path)]
+        self.assertEqual((found('kestrel'), found('ptarmigans')), ([], []))
+        enabled, text = self.search_rows()
+        self.turn(enabled, True)
+        pump_until(lambda: found('kestrel') == [chat])
+        self.assertEqual(found('ptarmigans'), [])
+        self.turn(text, True)
+        pump_until(lambda: found('ptarmigans') == [chat])
+        self.turn(enabled, False)
+        pump_until(lambda: found('kestrel') == [] and found('ptarmigans') == [])
+        self.assertEqual(self.stored(settings_registry.SEARCH_MESSAGE_TEXT), {'': True})
 
     def test_the_activity_s_rows_are_on_the_general_page_and_write_what_the_daemon_reads(self):
         for key in (settings_registry.RECORD_COMMANDS, settings_registry.KEEP_DAYS):
@@ -1011,6 +1171,149 @@ class ToolsPageTests(PageCase):
         rules.engine = real
         rules.buttons[str(rule_id)].emit('clicked')
         pump_until(lambda: self.shown() == [])
+
+
+@unittest.skipUnless(notify_service.available(), 'dbus-daemon is not installed')
+class QuickAskShortcutTests(PageCase):
+    """Quick ask's key through the desktop's portal (WP-211), in the Models group after the command's words: the row
+    shown only where the portal offers global shortcuts, Set Shortcut… asking the desktop, Turn Off closing the
+    session. The application's client, pointed at a fake portal on a private bus of the test's own."""
+
+    def make_views(self):
+        self.window = Adw.Window()
+        self.window.set_content(Gtk.Box())
+        self.window.present()
+        info = patch.object(flatpak, 'FLATPAK_INFO', os.path.join(self.temp.name, 'no-flatpak-info'))
+        info.start()
+        self.addCleanup(info.stop)
+
+    def opened(self, client=True, **wanted):
+        """Preferences with the application's client, on a private bus served by a fake portal as `wanted` says (none,
+        if nothing is wanted); the row, once the client has said whether the portal offers the interface."""
+        self.answers: list = []
+        self.client = None
+        seconds = wanted.pop('seconds', 30)
+        if client:
+            bus = notify_service.PrivateBus().start()
+            self.addCleanup(bus.stop)
+            self.assertNotEqual(bus.address, os.environ.get('DBUS_SESSION_BUS_ADDRESS'))
+            self.fake = notify_service.FakeServices(bus.address, **wanted).start() if wanted else None
+            if self.fake is not None:
+                self.addCleanup(self.fake.stop)
+            self.client = global_shortcut.GlobalShortcut(bus.address, dialog_seconds=seconds)
+            self.addCleanup(self.client.close)
+            available = self.client.available
+            self.client.available = lambda done: available(lambda found: (self.answers.append(found), done(found)))
+        self.dialog = PreferencesDialog(self.context, shortcut=(lambda: self.client) if client else None)
+        self.dialog.present(self.window)
+        pump_until(lambda: self.dialog.get_mapped() and self.dialog.loaded)
+        row, = [row for row in self.dialog.column_rows if isinstance(row, QuickAskShortcutRow)]
+        if client:
+            pump_until(lambda: self.answers)
+        return row
+
+    def ready(self, row, label):
+        pump_until(lambda: row.button.get_sensitive() and row.button.get_label() == label)
+
+    def test_the_states_are_the_client_s_own(self):
+        # Spelt apart so that nothing of the client loads at start, and held together here.
+        from src import main, preferences
+        self.assertEqual((main.BOUND, main.CANCELLED), (global_shortcut.BOUND, global_shortcut.CANCELLED))
+        self.assertEqual((preferences.SHORTCUT_BOUND, preferences.SHORTCUT_CANCELLED, preferences.SHORTCUT_NO_ANSWER),
+                         (global_shortcut.BOUND, global_shortcut.CANCELLED, global_shortcut.NO_ANSWER))
+
+    def test_hidden_where_the_portal_does_not_offer_it(self):
+        for wanted in ({}, {'portal': True}):
+            with self.subTest(wanted=wanted):
+                row = self.opened(**wanted)
+                self.assertEqual(self.answers, [False])
+                self.assertFalse(row.row.get_visible())
+                self.dialog.force_close()
+        row = self.opened(client=False)
+        self.assertFalse(row.row.get_visible())
+
+    def test_set_shortcut_bound_writes_the_setting_and_shows_the_key_as_the_desktop_words_it(self):
+        row = self.opened(shortcuts=True)
+        self.assertEqual(self.answers, [True])
+        self.assertTrue(row.row.get_visible())
+        descriptor = self.settings.registry.get(settings_registry.QUICK_ASK_SHORTCUT)
+        self.assertEqual((row.row.get_title(), row.row.get_subtitle()), (descriptor.label(), descriptor.help()))
+        self.assertIn('the desktop’s settings', descriptor.help())
+        group = row.row.get_ancestor(Adw.PreferencesGroup)
+        self.assertEqual(group.get_title(), 'Models')
+        self.assertEqual(titles(group)[-1], 'Quick ask shortcut')
+        self.ready(row, 'Set Shortcut…')
+        self.assertEqual(self.stored(settings_registry.QUICK_ASK_SHORTCUT), {})
+        row.button.emit('clicked')
+        pump_until(lambda: self.stored(settings_registry.QUICK_ASK_SHORTCUT) == {'': True})
+        self.ready(row, 'Turn Off')
+        self.assertEqual(row.row.get_subtitle(), f'{notify_service.TRIGGER}\n{descriptor.help()}')
+        self.assertEqual(len(self.fake.named('dialog', 'BindShortcuts')), 1)
+        # The desktop's words are not markup: on screen as given.
+        self.assertFalse(row.row.get_use_markup())
+        self.assertIn(f'{notify_service.TRIGGER}\n{descriptor.help()}', label_texts(row.row))
+        self.assertIn('Press <Control><Alt>q', notify_service.TRIGGER)
+
+    def test_cancelled_changes_nothing(self):
+        row = self.opened(shortcuts=True, bind=notify_service.CANCELLED)
+        self.ready(row, 'Set Shortcut…')
+        row.button.emit('clicked')
+        pump_until(lambda: self.fake.named('dialog', 'BindShortcuts'))
+        self.ready(row, 'Set Shortcut…')
+        self.settle()
+        self.assertEqual(self.stored(settings_registry.QUICK_ASK_SHORTCUT), {})
+        self.assertEqual(row.row.get_subtitle(), row.help)
+        self.assertFalse(row.row.has_css_class('error'))
+
+    def test_refused_is_said_in_the_desktop_s_words(self):
+        row = self.opened(shortcuts=True, bind_refuses=True)
+        self.fake.refusal = 'No <Control> & no key'
+        self.ready(row, 'Set Shortcut…')
+        row.button.emit('clicked')
+        words = 'The desktop did not set the shortcut: No <Control> & no key'
+        pump_until(lambda: row.row.get_subtitle() == words)
+        self.assertTrue(row.row.has_css_class('error'))
+        pump_until(lambda: words in label_texts(row.row))
+        self.ready(row, 'Set Shortcut…')
+        self.settle()
+        self.assertEqual(self.stored(settings_registry.QUICK_ASK_SHORTCUT), {})
+
+    def test_while_the_desktop_s_dialog_waits_only_the_button_waits(self):
+        row = self.opened(shortcuts=True, bind=notify_service.NEVER, seconds=2)
+        self.ready(row, 'Set Shortcut…')
+        row.button.emit('clicked')
+        pump_until(lambda: self.fake.named('dialog', 'BindShortcuts'))
+        self.assertEqual(row.row.get_subtitle(), 'Waiting for the desktop…')
+        self.assertFalse(row.button.get_sensitive())
+        # The rest of Preferences is used meanwhile.
+        switch = self.row(settings_registry.NOTIFY_REPLY_FINISHED).row
+        self.assertTrue(switch.get_sensitive() and row.row.get_sensitive() and self.dialog.get_sensitive())
+        switch.set_active(True)
+        pump_until(lambda: self.stored(settings_registry.NOTIFY_REPLY_FINISHED) == {'': True})
+        self.assertFalse(row.button.get_sensitive())
+        # No answer at the deadline: said.
+        pump_until(lambda: row.row.get_subtitle() == 'The desktop did not answer.', timeout=10)
+        self.ready(row, 'Set Shortcut…')
+        self.assertEqual(self.stored(settings_registry.QUICK_ASK_SHORTCUT), {})
+
+    def test_on_the_key_is_bound_again_silently_and_turn_off_writes_false_and_closes_the_session(self):
+        self.context.engine.set_setting({'key': settings_registry.QUICK_ASK_SHORTCUT, 'value': True})
+        row = self.opened(shortcuts=True, remembered=('quick-ask',))
+        self.ready(row, 'Turn Off')
+        pump_until(lambda: row.row.get_subtitle().startswith(notify_service.TRIGGER))
+        self.assertEqual(self.fake.named('dialog', 'BindShortcuts'), [])
+        session, = self.fake.sessions
+        row.button.emit('clicked')
+        pump_until(lambda: self.stored(settings_registry.QUICK_ASK_SHORTCUT) == {'': False})
+        pump_until(lambda: self.fake.named('session', 'Close'))
+        self.assertEqual(self.fake.sessions, [])
+        self.ready(row, 'Set Shortcut…')
+        self.assertIsNone(self.client.trigger)
+        # Turned on elsewhere (another window's Preferences): followed, with the key bound again.
+        self.context.engine.set_setting({'key': settings_registry.QUICK_ASK_SHORTCUT, 'value': True})
+        self.ready(row, 'Turn Off')
+        pump_until(lambda: self.client.trigger == notify_service.TRIGGER)
+        self.assertEqual(len(self.fake.sessions), 1)
 
 
 class McpClientsPageTests(PageCase):
@@ -1340,6 +1643,6 @@ class McpHttpPageTests(PageCase):
 # Preferences with no database connection (`window_modes`).
 NO_DATABASE = {'SettingRowTests': window_modes.ALL, 'ToolsPageTests': window_modes.ALL,
                'PreferencesWindowTests': window_modes.ALL, 'McpClientsPageTests': window_modes.ALL,
-               'McpHttpPageTests': window_modes.ALL}
+               'McpHttpPageTests': window_modes.ALL, 'QuickAskShortcutTests': window_modes.ALL}
 NO_DATABASE_EXCLUDED: dict = {}
 window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

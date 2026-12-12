@@ -1011,6 +1011,54 @@ msgstr "更新により中断された実行: {0}"
 msgid "This link does not name a session"
 msgstr "このリンクはセッションを指していません"
 
+#: src/open_files.py
+msgid "“{0}” is a folder."
+msgstr "「{0}」はフォルダーです。"
+
+#: src/open_files.py
+msgid "“{0}” could not be read."
+msgstr "「{0}」を読み取れませんでした。"
+
+#: src/open_files.py
+msgid "“{0}” is not a file Tureen opens."
+msgstr "「{0}」は Tureen で開けるファイルではありません。"
+
+#: src/open_files.py
+msgid "“{0}” is larger than {1}."
+msgstr "「{0}」は {1} を超えています。"
+
+#: src/window.py
+msgid "Open “{0}”?"
+msgstr "「{0}」を開きますか？"
+
+#: src/window.py
+msgid "Open Documents?"
+msgstr "ドキュメントを開きますか？"
+
+#: src/window.py
+msgid "{0} documents: {1}"
+msgstr "{0} 件のドキュメント: {1}"
+
+#: src/window.py
+msgid "Attach puts the text into a new chat without sending it. Import adds to a collection."
+msgstr "「添付」はテキストを送信せずに新しいチャットに入れます。「インポート」はコレクションに追加します。"
+
+#: src/window.py
+msgid "A PDF can only be imported into a collection."
+msgstr "PDF はコレクションへのインポートのみ可能です。"
+
+#: src/window.py
+msgid "Attach to a New Chat"
+msgstr "新しいチャットに添付"
+
+#: src/window.py
+msgid "Import into a Collection…"
+msgstr "コレクションにインポート…"
+
+#: src/window.py
+msgid "“{0}” is a PDF, which can only be imported; it was not attached."
+msgstr "「{0}」は PDF のため、インポートのみ可能です。添付されませんでした。"
+
 #: src/window.py
 msgid "This session does not exist"
 msgstr "このセッションは存在しません"
@@ -1550,6 +1598,99 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "コマンドとクイック質問が既定のサーバーで使うモデル。"
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "クイック質問のモデル"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "クイック質問が尋ねるモデル。選ばれていなければ、既定のモデルに尋ねます。"
+
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "クイック質問のショートカット"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "デスクトップがクイック質問に割り当てるキーです。Tureen の実行中に使えます。上のコマンドは Tureen を起動することもできます。キーの変更や削除はデスクトップの設定で行います。"
+
+#: src/preferences.py
+msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
+msgstr "キーでクイック質問を開くには、GNOME の設定の「キーボード → ショートカットの表示とカスタマイズ → カスタムショートカット」で、次のコマンドのカスタムショートカットを追加してください:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "ショートカットを設定…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "オフにする"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "デスクトップを待っています…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "デスクトップから応答がありませんでした。"
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "デスクトップはショートカットを設定しませんでした: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "クイック質問を開く"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "デスクトップはグローバルショートカットを提供していません。"
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "デスクトップが要求を終了しました。"
+
+#: src/quick_ask.py src/quick_ask.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
+msgid "Quick Ask"
+msgstr "クイック質問"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "質問する"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "回答"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "Tureen で続ける"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "既定のモデル ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "設定を開く"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "クイック質問のモデルが設定されていません。下で選ぶか、設定の全般にある「クイック質問のモデル」または「既定のモデル」を入力してください。"
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "Tureen のバックグラウンドサービスとの接続が切れました。次の質問で再接続します。"
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Tureen のバックグラウンドサービスが再起動し、それまでの質問は失われました。この質問は新しく始まります。"
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "回答はあなたの返答を待つために止まりましたが、クイック質問では受け付けられません。返答するには Tureen で続けてください。"
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "コマンドを記録"
 
@@ -1677,6 +1818,14 @@ msgstr "コマンドライン"
 msgid "Notifications"
 msgstr "通知"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "デスクトップ検索"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "サイドバーにあるチャットのタイトルが、入力中にアクティビティ画面に表示されます。メッセージのテキストを含めると、あなたとモデルが書いた内容の行も表示されます。GNOME の設定の「検索」でも Tureen をオフにできます。"
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "実行が回答を待っている"
@@ -1700,6 +1849,22 @@ msgstr "返答が終了した"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "しばらくかかったチャット、判定、画像の返答が Tureen がバックグラウンドにある間に終了したときに通知します。"
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "デスクトップ検索にチャットを表示"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "アクティビティ画面での入力中にタイトルでチャットを検索し、Tureen で開きます。"
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "メッセージのテキストを含める"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "あなたとモデルが書いた内容でもチャットを検索し、見つかった行を表示します。ツールの結果と思考は検索されません。"
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -2961,6 +3126,7 @@ msgid "New Conductor"
 msgstr "新しいコンダクター"
 
 #: src/widgets/agent_view.py src/window.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
 msgstr "新しいエージェント"
 
@@ -5830,6 +5996,10 @@ msgid "Tureen from a terminal or a script. With no arguments, tureen opens its w
 msgstr "端末やスクリプトから使う Tureen。引数なしで実行すると、tureen はウィンドウを開きます。"
 
 #: src/cli/main.py
+msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a question."
+msgstr "tureen quick-ask はクイック質問だけを開きます。モデルに質問するための小さなウィンドウです。"
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "コマンドが受け付けるものは tureen コマンド --help で確認できます。"
 
@@ -5860,6 +6030,10 @@ msgstr "Tureen のバックグラウンドサービスとの接続が切れま�
 #: src/cli/bridge.py
 msgid "tureen mcp takes no arguments."
 msgstr "tureen mcp は引数を受け付けません。"
+
+#: src/cli/main.py
+msgid "tureen quick-ask takes no arguments."
+msgstr "tureen quick-ask は引数を受け付けません。"
 
 #: src/cli/bridge.py
 msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
@@ -7742,17 +7916,25 @@ msgstr "プロファイルの許可モデル一覧は消去できません。空
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "各ロールが使うモデル。独自に選ばないすべてのセッションで使われます。"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "チャット"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "判定"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "画像"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "比較"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "モデル間会話"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8593,7 +8775,7 @@ msgstr "アクティビティ"
 msgid "Tool Run"
 msgstr "ツールの実行"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "エージェントの実行"
 
@@ -9461,7 +9643,7 @@ msgstr "ファイル"
 msgid "Form"
 msgstr "形式"
 
-#: src/widgets/recipe_dialogs.py
+#: src/widgets/recipe_dialogs.py src/widgets/knowledge_import.py
 msgid "Import"
 msgstr "インポート"
 

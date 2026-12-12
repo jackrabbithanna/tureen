@@ -1085,6 +1085,54 @@ msgstr "Запусків, перерваних оновленням: {0}"
 msgid "This link does not name a session"
 msgstr "Це посилання не вказує на жоден сеанс"
 
+#: src/open_files.py
+msgid "“{0}” is a folder."
+msgstr "«{0}» — це тека."
+
+#: src/open_files.py
+msgid "“{0}” could not be read."
+msgstr "Не вдалося прочитати «{0}»."
+
+#: src/open_files.py
+msgid "“{0}” is not a file Tureen opens."
+msgstr "«{0}» — не файл, який відкриває Tureen."
+
+#: src/open_files.py
+msgid "“{0}” is larger than {1}."
+msgstr "«{0}» більший за {1}."
+
+#: src/window.py
+msgid "Open “{0}”?"
+msgstr "Відкрити «{0}»?"
+
+#: src/window.py
+msgid "Open Documents?"
+msgstr "Відкрити документи?"
+
+#: src/window.py
+msgid "{0} documents: {1}"
+msgstr "Документи ({0}): {1}"
+
+#: src/window.py
+msgid "Attach puts the text into a new chat without sending it. Import adds to a collection."
+msgstr "«Додати» вставляє текст у новий чат, не надсилаючи його. «Імпортувати» додає його до колекції."
+
+#: src/window.py
+msgid "A PDF can only be imported into a collection."
+msgstr "PDF можна лише імпортувати до колекції."
+
+#: src/window.py
+msgid "Attach to a New Chat"
+msgstr "Додати до нового чату"
+
+#: src/window.py
+msgid "Import into a Collection…"
+msgstr "Імпортувати до колекції…"
+
+#: src/window.py
+msgid "“{0}” is a PDF, which can only be imported; it was not attached."
+msgstr "«{0}» — це PDF, який можна лише імпортувати; його не додано."
+
 #: src/window.py
 msgid "This session does not exist"
 msgstr "Цього сеансу не існує"
@@ -1637,6 +1685,99 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "Модель, яку команди та швидке питання використовують на типовому сервері."
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "Модель швидкого питання"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "Модель, яку питає швидке питання. Якщо жодну не вибрано, воно питає типову модель."
+
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "Скорочення швидкого питання"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "Клавіша, яку стільниця призначає швидкому питанню. Вона працює, поки Tureen запущено; команда вище також запускає Tureen. Клавішу змінюють або вилучають у параметрах стільниці."
+
+#: src/preferences.py
+msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
+msgstr "Щоб відкривати швидке питання клавішею, додайте власне скорочення в Параметрах GNOME, у розділі Клавіатура → Переглянути й налаштувати скорочення → Власні скорочення, з цією командою:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "Задати скорочення…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "Вимкнути"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "Очікування стільниці…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "Стільниця не відповіла."
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "Стільниця не задала скорочення: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "Відкрити швидке питання"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "Стільниця не надає глобальних скорочень."
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "Стільниця завершила запит."
+
+#: src/quick_ask.py src/quick_ask.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
+msgid "Quick Ask"
+msgstr "Швидке питання"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "Поставте питання"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "Відповідь"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "Продовжити в Tureen"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "Типова модель ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "Відкрити параметри"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "Для швидкого питання не встановлено модель. Виберіть її нижче або заповніть «Модель швидкого питання» чи «Типова модель» у Параметрах, у розділі Загальне."
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "З’єднання з фоновою службою Tureen втрачено. Наступне питання з’єднається знову."
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Фонова служба Tureen запустилася знову, і попередні питання втрачено разом із нею. Це питання починається спочатку."
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "Відповідь зупинилася, щоб чекати вашої відповіді, яку швидке питання прийняти не може. Продовжте в Tureen, щоб відповісти."
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "Записувати команди"
 
@@ -1764,6 +1905,14 @@ msgstr "Командний рядок"
 msgid "Notifications"
 msgstr "Сповіщення"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "Пошук у стільниці"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Назви чатів з бічної панелі з’являються в огляді діяльності, поки ви вводите текст. З текстом повідомлень з’являються також рядки того, що написали ви та модель. Налаштування GNOME, у розділі Пошук, також можуть вимкнути Tureen."
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "Запуск чекає відповіді"
@@ -1787,6 +1936,22 @@ msgstr "Відповідь завершилася"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "Сповіщати, коли тривала відповідь чату, рішення чи зображення завершується, поки Tureen у фоні."
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "Показувати чати в пошуку стільниці"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Знаходити чати за назвами, поки ви вводите текст в огляді діяльності, і відкривати один із них у Tureen."
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "Включати текст повідомлень"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Знаходити чати також за тим, що написали ви та модель, і показувати знайдений рядок. Результати інструментів і міркування ніколи не шукаються."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -3078,6 +3243,7 @@ msgid "New Conductor"
 msgstr "Новий диригент"
 
 #: src/widgets/agent_view.py src/window.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
 msgstr "Новий агент"
 
@@ -6006,6 +6172,10 @@ msgid "Tureen from a terminal or a script. With no arguments, tureen opens its w
 msgstr "Tureen із термінала або скрипту. Без аргументів tureen відкриває своє вікно."
 
 #: src/cli/main.py
+msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a question."
+msgstr "tureen quick-ask відкриває лише швидке питання: невелике вікно, щоб поставити моделі питання."
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "Запустіть tureen КОМАНДА --help, щоб побачити, що приймає команда."
 
@@ -6036,6 +6206,10 @@ msgstr "З’єднання з фоновою службою Tureen втраче
 #: src/cli/bridge.py
 msgid "tureen mcp takes no arguments."
 msgstr "tureen mcp не приймає аргументів."
+
+#: src/cli/main.py
+msgid "tureen quick-ask takes no arguments."
+msgstr "tureen quick-ask не приймає аргументів."
 
 #: src/cli/bridge.py
 msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
@@ -7936,17 +8110,25 @@ msgstr "Список дозволених моделей профілю не м�
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "Модель, яку використовує кожна роль, у кожному сеансі, що не вибирає власну."
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "Чат"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "Рішення"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "Зображення"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "Порівняння"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "Розмова між моделями"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8791,7 +8973,7 @@ msgstr "Активність"
 msgid "Tool Run"
 msgstr "Запуск інструмента"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "Запуск агента"
 
@@ -9663,7 +9845,7 @@ msgstr "Файл"
 msgid "Form"
 msgstr "Форма"
 
-#: src/widgets/recipe_dialogs.py
+#: src/widgets/recipe_dialogs.py src/widgets/knowledge_import.py
 msgid "Import"
 msgstr "Імпортувати"
 

@@ -1,4 +1,5 @@
 """Application actions: what a desktop action, notification or D-Bus call opens in the window."""
+import configparser
 import tempfile
 import threading
 import unittest
@@ -8,8 +9,10 @@ from unittest.mock import patch
 
 from gi.repository import Gdk, Gio, GLib
 
+from pathlib import Path
+
 from src import startup
-from src.main import TureenApplication
+from src.main import DESKTOP_ACTIONS, QUICK_ASK, TureenApplication
 from src.runtime import Runtime
 from src.window import TureenWindow
 from provider_fixture import provider_patch
@@ -21,7 +24,13 @@ NEW_TABS = {'new_tab': 'generate', 'new_chat_tab': 'chat', 'new_comparison': 'co
             'new_model_conversation': 'conversation', 'new_decision': 'decision', 'new_image': 'image',
             'new_conductor': 'agent', 'new_agent': 'agent'}
 # The desktop file's actions, by the names it gives them (`main.DESKTOP_ACTIONS`).
-DESKTOP = {'new-chat': 'chat', 'new-decision': 'decision', 'new-image': 'image', 'new-conductor': 'agent'}
+DESKTOP = {'new-chat': 'chat', 'new-decision': 'decision', 'new-image': 'image', 'new-conductor': 'agent',
+           'new-agent': 'agent'}
+# The desktop file's actions that open no tab: Quick Ask (WP-210), quick ask's own action.
+DESKTOP_OTHERS = ('quick-ask',)
+DESKTOP_FILE = Path(__file__).resolve().parents[1] / 'data' / 'io.github.jackrabbithanna.Tureen.desktop.in'
+# The agent tab's preset, by the action that opens it: New Conductor's, or New Agent's.
+PRESETS = {'new_conductor': 'conductor', 'new-conductor': 'conductor', 'new_agent': 'agent', 'new-agent': 'agent'}
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
@@ -102,10 +111,21 @@ class AppActionTests(unittest.TestCase):
     def test_only_actions_that_open_things_are_on_the_application(self):
         # Adw.Application adds 'shortcuts', for the shortcuts dialog in the app's resources.
         self.assertEqual(set(self.app.list_actions()),
-                         {'quit', 'about', 'shortcuts', 'open-session', *NEW_TABS, *DESKTOP})
-        for name in [*NEW_TABS, *DESKTOP]:
+                         {'quit', 'about', 'shortcuts', 'open-session', 'quick-ask', *NEW_TABS, *DESKTOP})
+        for name in [*NEW_TABS, *DESKTOP, 'quick-ask']:
             self.assertIsNone(self.app.lookup_action(name).get_parameter_type(), name)
         self.assertEqual(self.app.lookup_action('open-session').get_parameter_type().dup_string(), 's')
+
+    def test_every_desktop_action_is_an_application_action(self):
+        entry = configparser.ConfigParser(interpolation=None, delimiters=('=',))
+        entry.optionxform = str
+        entry.read(DESKTOP_FILE, encoding='utf-8')
+        listed = [name for name in entry['Desktop Entry']['Actions'].split(';') if name]
+        self.assertEqual(listed, [*DESKTOP, *DESKTOP_OTHERS])
+        self.assertEqual(sorted(DESKTOP), sorted(DESKTOP_ACTIONS))
+        self.assertEqual(DESKTOP_OTHERS, (QUICK_ASK,))
+        for name in listed:
+            self.assertIsNotNone(self.app.lookup_action(name), name)
 
     def test_each_new_tab_action_presents_the_window_and_opens_its_kind(self):
         window = self.make_window()
@@ -116,6 +136,19 @@ class AppActionTests(unittest.TestCase):
                 present.assert_called_once()
                 self.assertEqual(len(window.tabs()), count + 1)
                 self.assertEqual(self.selected(window).mode, mode)
+                if name in PRESETS:
+                    self.assertEqual(self.selected(window).preset, PRESETS[name])
+
+    def test_the_desktop_s_new_agent_opens_the_agent_preset_and_starts_nothing(self):
+        window = self.make_window()
+        with patch.object(self.runtime.engine, 'send', wraps=self.runtime.engine.send) as send:
+            self.app.activate_action('new-agent', None)
+            pump_until(lambda: self.selected(window).mode == 'agent' and self.selected(window).preset == 'agent')
+            tab = self.selected(window)
+            pump_until(lambda: self.context.services.idle)
+            send.assert_not_called()
+        self.assertIsNone(tab.request)
+        self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 100})['tasks'], [])
 
     def test_open_session_opens_a_stored_session_of_any_kind_once(self):
         window = self.make_window()
@@ -215,6 +248,22 @@ class AppActionTests(unittest.TestCase):
             self.app.activate_action('new-chat', None)
             pump_until(lambda: self.app.main_window() is not None)
         self.assertEqual([tab.mode for tab in self.app.main_window().tabs()], ['chat'])
+        self.assertEqual(self.app._pending, [])
+
+    def test_the_desktop_s_new_agent_with_nothing_open_opens_the_agent_preset_and_starts_nothing(self):
+        opening, started = self.opening()
+        with opening, patch.object(self.runtime.engine, 'send', wraps=self.runtime.engine.send) as send:
+            self.app.activate_action('new-agent', None)
+            pump_until(lambda: self.app.main_window() is not None and self.selected(self.app.main_window()) is not None
+                       and self.selected(self.app.main_window()).mode == 'agent')
+            window = self.app.main_window()
+            tab = self.selected(window)
+            pump_until(lambda: self.context.services.idle)
+            send.assert_not_called()
+        self.assertEqual(tab.preset, 'agent')
+        self.assertEqual(sorted(t.mode for t in window.tabs()), ['agent', 'chat'])
+        self.assertIsNone(tab.request)
+        self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 100})['tasks'], [])
         self.assertEqual(self.app._pending, [])
 
     def test_a_failed_start_drops_the_waiting_actions(self):

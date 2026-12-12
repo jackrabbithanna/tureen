@@ -1010,6 +1010,54 @@ msgstr "因更新而中断的运行：{0}"
 msgid "This link does not name a session"
 msgstr "此链接未指向任何会话"
 
+#: src/open_files.py
+msgid "“{0}” is a folder."
+msgstr "“{0}”是一个文件夹。"
+
+#: src/open_files.py
+msgid "“{0}” could not be read."
+msgstr "无法读取“{0}”。"
+
+#: src/open_files.py
+msgid "“{0}” is not a file Tureen opens."
+msgstr "“{0}”不是 Tureen 可打开的文件。"
+
+#: src/open_files.py
+msgid "“{0}” is larger than {1}."
+msgstr "“{0}”大于 {1}。"
+
+#: src/window.py
+msgid "Open “{0}”?"
+msgstr "要打开“{0}”吗？"
+
+#: src/window.py
+msgid "Open Documents?"
+msgstr "要打开文档吗？"
+
+#: src/window.py
+msgid "{0} documents: {1}"
+msgstr "{0} 个文档：{1}"
+
+#: src/window.py
+msgid "Attach puts the text into a new chat without sending it. Import adds to a collection."
+msgstr "“附加”会把文本放入新聊天而不发送。“导入”会把它添加到集合。"
+
+#: src/window.py
+msgid "A PDF can only be imported into a collection."
+msgstr "PDF 只能导入到集合中。"
+
+#: src/window.py
+msgid "Attach to a New Chat"
+msgstr "附加到新聊天"
+
+#: src/window.py
+msgid "Import into a Collection…"
+msgstr "导入到集合…"
+
+#: src/window.py
+msgid "“{0}” is a PDF, which can only be imported; it was not attached."
+msgstr "“{0}”是 PDF，只能导入；未附加。"
+
 #: src/window.py
 msgid "This session does not exist"
 msgstr "此会话不存在"
@@ -1545,6 +1593,99 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "命令和快速提问在默认服务器上使用的模型。"
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "快速提问模型"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "快速提问所询问的模型。未选择时，询问默认模型。"
+
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "快速提问快捷键"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "桌面为快速提问绑定的按键。它在 Tureen 运行时有效；上面的命令也会启动 Tureen。按键可在桌面的设置中更改或移除。"
+
+#: src/preferences.py
+msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
+msgstr "要用按键打开快速提问，请在 GNOME 设置的“键盘 → 查看及自定义快捷键 → 自定义快捷键”中，用以下命令添加一个自定义快捷键："
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "设置快捷键…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "关闭"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "正在等待桌面…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "桌面没有响应。"
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "桌面没有设置快捷键：{0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "打开快速提问"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "桌面不提供全局快捷键。"
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "桌面结束了该请求。"
+
+#: src/quick_ask.py src/quick_ask.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
+msgid "Quick Ask"
+msgstr "快速提问"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "提个问题"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "回答"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "在 Tureen 中继续"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "默认模型（{0}）"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "打开首选项"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "尚未为快速提问设置模型。请在下方选择一个，或在首选项的常规中填写“快速提问模型”或“默认模型”。"
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "与 Tureen 后台服务的连接已断开。下一个问题会重新连接。"
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Tureen 后台服务已重新启动，之前的问题随之丢失。这个问题将重新开始。"
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "回答已停下，等待你的答复，但快速提问无法接收答复。请在 Tureen 中继续以作答。"
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "记录命令"
 
@@ -1672,6 +1813,14 @@ msgstr "命令行"
 msgid "Notifications"
 msgstr "通知"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "桌面搜索"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "侧边栏中聊天的标题会在您输入时出现在活动概览中。包含消息文本后，您和模型所写内容中的行也会出现。在 GNOME 设置的“搜索”中也可以关闭 Tureen。"
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "运行在等待回答"
@@ -1695,6 +1844,22 @@ msgstr "回复已完成"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "当耗时较长的聊天、决策或图像回复在 Tureen 处于后台时完成，发出通知。"
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "在桌面搜索中显示聊天"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "在活动概览中输入时按标题查找聊天，并在 Tureen 中打开。"
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "包含消息文本"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "也按您和模型所写的内容查找聊天，并显示找到的那一行。工具结果和思考永远不会被搜索。"
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -2956,6 +3121,7 @@ msgid "New Conductor"
 msgstr "新建指挥"
 
 #: src/widgets/agent_view.py src/window.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
 msgstr "新建智能体"
 
@@ -5823,6 +5989,10 @@ msgid "Tureen from a terminal or a script. With no arguments, tureen opens its w
 msgstr "在终端或脚本中使用 Tureen。不带参数时，tureen 会打开其窗口。"
 
 #: src/cli/main.py
+msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a question."
+msgstr "tureen quick-ask 仅打开快速提问：一个向模型提问的小窗口。"
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "运行 tureen 命令 --help 查看某个命令接受什么。"
 
@@ -5853,6 +6023,10 @@ msgstr "与 Tureen 后台服务的连接已断开。"
 #: src/cli/bridge.py
 msgid "tureen mcp takes no arguments."
 msgstr "tureen mcp 不接受任何参数。"
+
+#: src/cli/main.py
+msgid "tureen quick-ask takes no arguments."
+msgstr "tureen quick-ask 不接受任何参数。"
 
 #: src/cli/bridge.py
 msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
@@ -7728,17 +7902,25 @@ msgstr "配置文件的允许模型列表不能清除；空列表表示什么都
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "每个角色使用的模型，适用于所有未自行选择的会话。"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "聊天"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "决策"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "图像"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "比较"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "模型间对话"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8579,7 +8761,7 @@ msgstr "活动"
 msgid "Tool Run"
 msgstr "工具运行"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "智能体运行"
 
@@ -9447,7 +9629,7 @@ msgstr "文件"
 msgid "Form"
 msgstr "形式"
 
-#: src/widgets/recipe_dialogs.py
+#: src/widgets/recipe_dialogs.py src/widgets/knowledge_import.py
 msgid "Import"
 msgstr "导入"
 

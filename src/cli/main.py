@@ -69,7 +69,10 @@ class Parser(argparse.ArgumentParser):
 def parser(version: str, output: Optional[Output] = None) -> Parser:
     """The parser of every command in `names.COMMANDS`."""
     made = Parser(prog=PROGRAM, output=output,
-                  description=_('Tureen from a terminal or a script. With no arguments, tureen opens its window.'),
+                  description=' '.join((_('Tureen from a terminal or a script. With no arguments, tureen opens its '
+                                          'window.'),
+                                        _('tureen quick-ask opens quick ask alone: a small window to ask a model a '
+                                          'question.'))),
                   epilog=_('Run tureen COMMAND --help for what a command takes.'))
     made.add_argument('--version', action='version', version=f'{PROGRAM} {version}', help=_('Show the version and exit'))
     commands = made.add_subparsers(title=_('Commands'), metavar=_('COMMAND'), parser_class=Parser)
@@ -113,6 +116,10 @@ def _main(argv: list, version: str, output: Output, launcher: Optional[str], opt
         return complete.main(argv[1:], version, options)
     if first is None:
         parser(version, output).print_help(output.err)
+        return statuses.USAGE
+    if first == names.QUICK_ASK:
+        # Alone, the window's (`names.branch`); with anything after it, refused here and sent nowhere.
+        output.say(_('tureen quick-ask takes no arguments.'))
         return statuses.USAGE
     if first not in names.COMMANDS and (first == '-' or not first.startswith('-')):
         if names.looks_like_command(first):

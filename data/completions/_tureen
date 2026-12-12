@@ -77,6 +77,7 @@ _tureen() {
         'image:make images from a prompt'
         'mcp:serve Tureen'\''s tools to an MCP client over standard input and output'
         'models:list the models a command may use'
+        'quick-ask:open quick ask, a small window to ask a model a question'
         'recipe:list, show, run, import and export recipes'
         'rules:list the remembered answers to approvals'
         'run:give a model a task to work on with Tureen'\''s tools'
@@ -106,6 +107,10 @@ _tureen_run=(
 
 _tureen__mcp() {
   _message 'no arguments: an MCP client starts it'
+}
+
+_tureen__quick-ask() {
+  _message 'no arguments'
 }
 
 _tureen__chat() {

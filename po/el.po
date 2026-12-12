@@ -1098,6 +1098,54 @@ msgstr "Εκτελέσεις που διακόπηκαν από την ενημ�
 msgid "This link does not name a session"
 msgstr "Αυτός ο σύνδεσμος δεν δείχνει καμία συνεδρία"
 
+#: src/open_files.py
+msgid "“{0}” is a folder."
+msgstr "Το «{0}» είναι φάκελος."
+
+#: src/open_files.py
+msgid "“{0}” could not be read."
+msgstr "Δεν ήταν δυνατή η ανάγνωση του «{0}»."
+
+#: src/open_files.py
+msgid "“{0}” is not a file Tureen opens."
+msgstr "Το «{0}» δεν είναι αρχείο που ανοίγει το Tureen."
+
+#: src/open_files.py
+msgid "“{0}” is larger than {1}."
+msgstr "Το «{0}» είναι μεγαλύτερο από {1}."
+
+#: src/window.py
+msgid "Open “{0}”?"
+msgstr "Άνοιγμα του «{0}»;"
+
+#: src/window.py
+msgid "Open Documents?"
+msgstr "Άνοιγμα εγγράφων;"
+
+#: src/window.py
+msgid "{0} documents: {1}"
+msgstr "{0} έγγραφα: {1}"
+
+#: src/window.py
+msgid "Attach puts the text into a new chat without sending it. Import adds to a collection."
+msgstr "Η επισύναψη βάζει το κείμενο σε νέα συνομιλία χωρίς να το στείλει. Η εισαγωγή το προσθέτει σε συλλογή."
+
+#: src/window.py
+msgid "A PDF can only be imported into a collection."
+msgstr "Ένα PDF μπορεί μόνο να εισαχθεί σε συλλογή."
+
+#: src/window.py
+msgid "Attach to a New Chat"
+msgstr "Επισύναψη σε νέα συνομιλία"
+
+#: src/window.py
+msgid "Import into a Collection…"
+msgstr "Εισαγωγή σε συλλογή…"
+
+#: src/window.py
+msgid "“{0}” is a PDF, which can only be imported; it was not attached."
+msgstr "Το «{0}» είναι PDF, που μπορεί μόνο να εισαχθεί· δεν επισυνάφθηκε."
+
 #: src/window.py
 msgid "This session does not exist"
 msgstr "Αυτή η συνεδρία δεν υπάρχει"
@@ -1653,6 +1701,99 @@ msgid "The model commands and quick ask use on the default host."
 msgstr "Το μοντέλο που χρησιμοποιούν οι εντολές και η γρήγορη ερώτηση στον προεπιλεγμένο διακομιστή."
 
 #: src/settings_registry.py
+msgid "Quick ask model"
+msgstr "Μοντέλο γρήγορης ερώτησης"
+
+#: src/settings_registry.py
+msgid "The model quick ask asks. With none chosen, it asks the default model."
+msgstr "Το μοντέλο που ρωτά η γρήγορη ερώτηση. Αν δεν επιλεγεί κανένα, ρωτά το προεπιλεγμένο μοντέλο."
+
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "Συντόμευση γρήγορης ερώτησης"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "Ένα πλήκτρο που η επιφάνεια εργασίας συνδέει με τη γρήγορη ερώτηση. Λειτουργεί όσο εκτελείται το Tureen· η παραπάνω εντολή εκκινεί επίσης το Tureen. Το πλήκτρο αλλάζει ή αφαιρείται στις ρυθμίσεις της επιφάνειας εργασίας."
+
+#: src/preferences.py
+msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
+msgstr "Για να ανοίγετε τη γρήγορη ερώτηση με ένα πλήκτρο, προσθέστε μια προσαρμοσμένη συντόμευση στις Ρυθμίσεις του GNOME, στο Πληκτρολόγιο → Προβολή και προσαρμογή συντομεύσεων → Προσαρμοσμένες συντομεύσεις, με αυτή την εντολή:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "Ορισμός συντόμευσης…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "Απενεργοποίηση"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "Αναμονή για την επιφάνεια εργασίας…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "Η επιφάνεια εργασίας δεν απάντησε."
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "Η επιφάνεια εργασίας δεν όρισε τη συντόμευση: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "Άνοιγμα γρήγορης ερώτησης"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "Η επιφάνεια εργασίας δεν προσφέρει καθολικές συντομεύσεις."
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "Η επιφάνεια εργασίας τερμάτισε το αίτημα."
+
+#: src/quick_ask.py src/quick_ask.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
+msgid "Quick Ask"
+msgstr "Γρήγορη ερώτηση"
+
+#: src/quick_ask.ui
+msgid "Ask a question"
+msgstr "Κάντε μια ερώτηση"
+
+#: src/quick_ask.py
+msgid "Answer"
+msgstr "Απάντηση"
+
+#: src/quick_ask.ui
+msgid "Continue in Tureen"
+msgstr "Συνέχεια στο Tureen"
+
+#: src/quick_ask.py
+msgid "Default model ({0})"
+msgstr "Προεπιλεγμένο μοντέλο ({0})"
+
+#: src/quick_ask.py
+msgid "Open Preferences"
+msgstr "Άνοιγμα προτιμήσεων"
+
+#: src/quick_ask.py
+msgid "No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General."
+msgstr "Δεν έχει οριστεί μοντέλο για τη γρήγορη ερώτηση. Επιλέξτε ένα παρακάτω ή συμπληρώστε το «Μοντέλο γρήγορης ερώτησης» ή το «Προεπιλεγμένο μοντέλο» στις Προτιμήσεις, στα Γενικά."
+
+#: src/quick_ask.py
+msgid "The connection to Tureen’s background service was lost. The next question connects again."
+msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου του Tureen χάθηκε. Η επόμενη ερώτηση θα συνδεθεί ξανά."
+
+#: src/quick_ask.py
+msgid "Tureen’s background service started again, and the questions before were lost with it. This one starts afresh."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen ξεκίνησε ξανά και οι προηγούμενες ερωτήσεις χάθηκαν μαζί της. Αυτή η ερώτηση ξεκινά από την αρχή."
+
+#: src/quick_ask.py
+msgid "The answer stopped to wait for an answer of yours, which quick ask cannot take. Continue in Tureen to answer it."
+msgstr "Η απάντηση σταμάτησε για να περιμένει μια απάντησή σας, την οποία η γρήγορη ερώτηση δεν μπορεί να δεχτεί. Συνεχίστε στο Tureen για να απαντήσετε."
+
+#: src/settings_registry.py
 msgid "Record commands"
 msgstr "Καταγραφή εντολών"
 
@@ -1780,6 +1921,14 @@ msgstr "Γραμμή εντολών"
 msgid "Notifications"
 msgstr "Ειδοποιήσεις"
 
+#: src/settings_descriptors.py
+msgid "Desktop Search"
+msgstr "Αναζήτηση επιφάνειας εργασίας"
+
+#: src/settings_descriptors.py
+msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Οι τίτλοι των συνομιλιών της πλευρικής στήλης εμφανίζονται στην επισκόπηση δραστηριοτήτων καθώς πληκτρολογείτε. Με το κείμενο των μηνυμάτων εμφανίζονται και γραμμές από όσα γράψατε εσείς και το μοντέλο. Οι Ρυθμίσεις του GNOME, στην Αναζήτηση, μπορούν επίσης να απενεργοποιήσουν το Tureen."
+
 #: src/settings_registry.py
 msgid "A run waits for an answer"
 msgstr "Μια εκτέλεση περιμένει απάντηση"
@@ -1803,6 +1952,22 @@ msgstr "Μια απάντηση ολοκληρώθηκε"
 #: src/settings_registry.py
 msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
 msgstr "Ειδοποίηση όταν μια απάντηση συνομιλίας, απόφασης ή εικόνας που διήρκεσε αρκετά ολοκληρώνεται ενώ το Tureen είναι στο παρασκήνιο."
+
+#: src/settings_registry.py
+msgid "Show chats in desktop search"
+msgstr "Εμφάνιση συνομιλιών στην αναζήτηση επιφάνειας εργασίας"
+
+#: src/settings_registry.py
+msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Εύρεση συνομιλιών από τον τίτλο τους καθώς πληκτρολογείτε στην επισκόπηση δραστηριοτήτων, και άνοιγμα μίας στο Tureen."
+
+#: src/settings_registry.py
+msgid "Include message text"
+msgstr "Συμπερίληψη κειμένου μηνυμάτων"
+
+#: src/settings_registry.py
+msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Εύρεση συνομιλιών και από όσα γράψατε εσείς και το μοντέλο, με εμφάνιση της γραμμής που βρέθηκε. Τα αποτελέσματα εργαλείων και ο συλλογισμός δεν αναζητούνται ποτέ."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -3094,6 +3259,7 @@ msgid "New Conductor"
 msgstr "Νέος μαέστρος"
 
 #: src/widgets/agent_view.py src/window.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
 msgstr "Νέος πράκτορας"
 
@@ -6028,6 +6194,10 @@ msgid "Tureen from a terminal or a script. With no arguments, tureen opens its w
 msgstr "Το Tureen από ένα τερματικό ή ένα σενάριο. Χωρίς ορίσματα, το tureen ανοίγει το παράθυρό του."
 
 #: src/cli/main.py
+msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a question."
+msgstr "Η εντολή tureen quick-ask ανοίγει μόνο τη γρήγορη ερώτηση: ένα μικρό παράθυρο για να κάνετε μια ερώτηση σε ένα μοντέλο."
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "Εκτελέστε tureen ΕΝΤΟΛΗ --help για να δείτε τι δέχεται μια εντολή."
 
@@ -6058,6 +6228,10 @@ msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου τ
 #: src/cli/bridge.py
 msgid "tureen mcp takes no arguments."
 msgstr "Η εντολή tureen mcp δεν δέχεται ορίσματα."
+
+#: src/cli/main.py
+msgid "tureen quick-ask takes no arguments."
+msgstr "Η εντολή tureen quick-ask δεν δέχεται ορίσματα."
 
 #: src/cli/bridge.py
 msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
@@ -7975,17 +8149,25 @@ msgstr "Η λίστα επιτρεπόμενων μοντέλων ενός πρ�
 msgid "The model each role uses, in every session that does not choose its own."
 msgstr "Το μοντέλο που χρησιμοποιεί κάθε ρόλος, σε κάθε συνεδρία που δεν επιλέγει δικό της."
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Chat"
 msgstr "Συνομιλία"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Decision"
 msgstr "Απόφαση"
 
-#: src/preferences.py src/widgets/session_guards.py
+#: src/preferences.py src/widgets/session_guards.py src/search_provider.py
 msgid "Image"
 msgstr "Εικόνα"
+
+#: src/search_provider.py
+msgid "Comparison"
+msgstr "Σύγκριση"
+
+#: src/search_provider.py
+msgid "Model to Model Conversation"
+msgstr "Συνομιλία μεταξύ μοντέλων"
 
 #: src/preferences.py src/widgets/session_guards.py
 msgid "Embedding"
@@ -8828,7 +9010,7 @@ msgstr "Δραστηριότητα"
 msgid "Tool Run"
 msgstr "Εκτέλεση εργαλείου"
 
-#: src/activity_window.py
+#: src/activity_window.py src/search_provider.py
 msgid "Agent Run"
 msgstr "Εκτέλεση πράκτορα"
 
@@ -9698,7 +9880,7 @@ msgstr "Αρχείο"
 msgid "Form"
 msgstr "Μορφή"
 
-#: src/widgets/recipe_dialogs.py
+#: src/widgets/recipe_dialogs.py src/widgets/knowledge_import.py
 msgid "Import"
 msgstr "Εισαγωγή"
 

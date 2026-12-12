@@ -3,7 +3,8 @@ completions, and the drafts. Each takes plain arguments and gives plain data, so
 
 The window's sidebar and its search show the history's sessions alone, origin `window`: what a command made (origin
 `cli`, or `mcp` for an outside client) is the activity record's, listed by `session_page` with its origin, until a
-command's `--save` moves it to the history."""
+command's `--save` moves it to the history. A quick ask's session (origin `quick`) is in no list, search or count
+here, until Continue moves it to the history."""
 from gettext import gettext as _
 import re
 import unicodedata
@@ -19,6 +20,10 @@ DRAFT_MODES = (*LISTED, 'generate')
 # any origin, listed with them (`ACTIVITY_KINDS`).
 HISTORY = 'window'
 ACTIVITY = ('cli', 'mcp')
+# A quick ask's session: a chat no list shows, deleted as its window closes and swept as the daemon starts.
+QUICK = 'quick'
+# The origins a listing may ask for: every one but `QUICK`.
+LISTABLE = (HISTORY, *ACTIVITY)
 ACTIVITY_KINDS = ('tool',)
 # Rows of a group shown before Show more; one more is read, to know whether there are more.
 SHOWN = 5
@@ -35,8 +40,9 @@ def _words(text):
     return re.findall(r'\w+', ''.join(c for c in normalized if not unicodedata.combining(c)))
 
 
-def _expression(query):
-    """The FTS expression for a query: each word as a literal prefix. Empty for a query of no words."""
+def match_expression(query):
+    """The FTS expression for a query: each word as a literal prefix, all required. Empty for a query of no words.
+    The desktop search's reader (`search_reader`) matches with it too."""
     terms = re.findall(r'\w+', query, re.UNICODE)
     return ' AND '.join('"' + term.replace('"', '""') + '"*' for term in terms)
 
@@ -92,7 +98,7 @@ def search_sessions(connections, query, kinds=None, expanded=()):
     sized as `list_sessions`. A row's `match_uid` is the message found (None for its title) and `snippet` the
     text around it; a title match comes first. A query with no words finds nothing."""
     kinds = _listed(kinds)
-    expression = _expression(query)
+    expression = match_expression(query)
     if not expression:
         return {key: [] for key in ('pinned', *kinds)}
     select = '''WITH matches AS MATERIALIZED (
@@ -146,7 +152,7 @@ def title_completions(connections, query, kinds=None, modes=None):
     `is_pinned` and `updated_at`."""
     kinds = _listed(kinds)
     modes = tuple(mode for mode in (DRAFT_MODES if modes is None else modes) if mode in DRAFT_MODES)
-    expression = _expression(query)
+    expression = match_expression(query)
     if not expression:
         return []
     with connections.connection() as conn:
@@ -203,19 +209,20 @@ def session_page(connections, kinds=None, pinned=None, origin=None, after=None, 
     is one: a session's place never moves, so a listing read in pages while sessions are written sees each that
     stays exactly once. Each row is the session's whole row. `kinds` are the listed ones and `tool`; without, every
     listed kind, and `tool` too when every origin asked is the activity's (`ACTIVITY`). `origin` is one origin or a
-    list of them (the Activity window's `cli` and `mcp` together); without, every origin. With `preset`, only the
-    agent sessions a run of which started from it."""
-    origins = None if origin is None else (origin,) if isinstance(origin, str) else tuple(origin)
+    list of them (the Activity window's `cli` and `mcp` together); without, every origin but a quick ask's, which is
+    never listed. With `preset`, only the agent sessions a run of which started from it."""
+    origins = LISTABLE if origin is None else (origin,) if isinstance(origin, str) else tuple(origin)
+    origins = tuple(each for each in origins if each in LISTABLE)
     if kinds is None:
-        kinds = LISTED + (ACTIVITY_KINDS if origins and all(each in ACTIVITY for each in origins) else ())
+        kinds = LISTED + (ACTIVITY_KINDS if origin is not None and origins and all(each in ACTIVITY for each in origins)
+                          else ())
     kinds = tuple(kind for kind in kinds if kind in LISTED + ACTIVITY_KINDS)
     conditions, values = [f'kind IN {_marks(kinds)}'], list(kinds)
     if pinned is not None:
         conditions.append('is_pinned=?')
         values.append(int(bool(pinned)))
-    if origins is not None:
-        conditions.append(f'origin IN {_marks(origins)}')
-        values += origins
+    conditions.append(f'origin IN {_marks(origins)}')
+    values += origins
     if after is not None:
         conditions.append('(created_at<? OR (created_at=? AND id<?))')
         values += [after[0], after[0], after[1]]
@@ -229,10 +236,10 @@ def session_page(connections, kinds=None, pinned=None, origin=None, after=None, 
 def search_hits(connections, query, session_id=None, after=None, limit=50, preset=None):
     """What a search finds, `limit` hits after `after` and one more if there is one. Without `session_id`: the
     history's listed sessions whose title matches, newest entry first, then each message of theirs that matches; with
-    it, only that session's messages (find in session), whatever its origin. `after` is a hit's (phase, rowid): titles are phase 0, messages 1. Each
+    it, only that session's messages (find in session), whatever its origin but a quick ask's. `after` is a hit's (phase, rowid): titles are phase 0, messages 1. Each
     hit is its `session_id`, `kind`, `title`, the message's `uid` and `run_id` (None for a title), `snippet`,
     `phase` and `rowid`. With `preset`, only in the agent sessions a run of which started from it."""
-    expression = _expression(query)
+    expression = match_expression(query)
     if not expression:
         return []
     phase, rowid = after if after is not None else (0, None)
@@ -249,7 +256,7 @@ def search_hits(connections, query, session_id=None, after=None, limit=50, prese
                                             limit + 1))]
             rowid = None
         if len(hits) <= limit:
-            scope, values = ('s.id=?', (session_id,)) if session_id is not None else (
+            scope, values = ('s.id=? AND s.origin!=?', (session_id, QUICK)) if session_id is not None else (
                 f's.kind IN {_marks(LISTED)} AND s.origin=?', (*LISTED, HISTORY))
             hits += [dict(row) for row in conn.execute(f'''SELECT s.id AS session_id,s.kind,s.title,
                     message_search.message_uid AS uid,d.run_id,snippet(message_search,2,'','','…',20) AS snippet,
@@ -271,8 +278,9 @@ def draft_page(connections, query='', modes=None, after=None, limit=50):
 
 
 def is_listed(session):
-    """Whether a session, its row or its record (`sessions/get`), is one the history lists."""
-    return session is not None and session['kind'] in LISTED
+    """Whether a session, its row or its record (`sessions/get`), is one the history lists: of a listed kind, and not
+    a quick ask's (exported, pinned or opened in a tab only once Continue has moved it)."""
+    return session is not None and session['kind'] in LISTED and session.get('origin') != QUICK
 
 
 def is_activity(session):
@@ -285,3 +293,9 @@ def sessions_of(connections, kind):
     """The ids of the run store's sessions of a kind, as the engine names it (a single response's: `generate`)."""
     with connections.connection() as conn:
         return [row[0] for row in conn.execute('SELECT id FROM sessions WHERE kind=?', (kind,))]
+
+
+def quick_sessions(connections):
+    """The ids of the quick ask's sessions (origin `QUICK`), for the sweep as the daemon starts."""
+    with connections.connection() as conn:
+        return [row[0] for row in conn.execute('SELECT id FROM sessions WHERE origin=?', (QUICK,))]

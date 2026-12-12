@@ -570,6 +570,7 @@ class Daemon:
             finally:
                 record_status(self.data, None)
             runtime.delete_single_responses()  # what a crash left of a tab of single responses
+            runtime.delete_quick_sessions()  # and of the quick ask's
             try:
                 runtime.engine.delete_unkept()  # and of a command's session not to be kept (`--no-log`)
             except Exception:

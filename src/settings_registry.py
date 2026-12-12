@@ -2,13 +2,21 @@
 Read by the store, which checks each value against it, and by Preferences, which shows it."""
 from gettext import gettext as _
 
-from . import settings_policy
-from .settings_descriptors import (ACTIVITY, FOLDER_COMMANDS, FOLDER_FILES, LIMITS, NOTIFICATIONS, Descriptor,
-                                   Registry)
+from . import search_reader, settings_policy
+from .settings_descriptors import (ACTIVITY, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, LIMITS, NOTIFICATIONS,
+                                   Descriptor, Registry)
 
 DEFAULT_MODEL = Descriptor('default_model', 'text', None, nullable=True,
                            label=lambda: _('Default model'),
                            help=lambda: _('The model commands and quick ask use on the default host.'))
+# The model quick ask asks (step 8, WP-209), `{hostId, model}`, as a role's binding names one; empty, it asks
+# `default_model` on the default host. Read by the quick ask window as each question is sent; its picker writes it,
+# and Preferences shows it beside the default model (`preferences.MODELS`).
+QUICK_ASK_MODEL = 'quick_ask.model'
+# Whether the user has set quick ask's key through the desktop's Global Shortcuts portal (step 8, WP-211): read by the
+# application as its first context is made, which then binds it again (`global_shortcut`); written by Preferences'
+# row for it (`preferences.QuickAskShortcutRow`), and false again when the desktop's dialog is cancelled.
+QUICK_ASK_SHORTCUT = 'quick_ask.shortcut'
 # The activity record (step 3, WP-88): whether a command's session is kept when it does not say (`--save`,
 # `--no-log`), read by the daemon as the run starts; and how long the activity's sessions are kept, read by the
 # daemon's sweep (`engine.sessions`), 0 for ever.
@@ -34,6 +42,11 @@ DEFAULT_MAX_OUTPUT = 4096
 NOTIFY_APPROVAL = 'notify.approval'
 NOTIFY_RUN_FINISHED = 'notify.run_finished'
 NOTIFY_REPLY_FINISHED = 'notify.reply_finished'
+# The desktop search (step 8, WP-203), read by the search provider's reader from the global row alone
+# (`search_reader`, whose names these are: it loads nothing of the settings): whether the Activities overview is
+# answered at all, and whether by what the user and the model wrote as well as by titles. Off, both, to start with.
+SEARCH_ENABLED = search_reader.ENABLED
+SEARCH_MESSAGE_TEXT = search_reader.MESSAGE_TEXT
 # The tools outside MCP clients may not list or call (step 5, WP-135), by name; none to start with, so every tool is
 # offered. Read at each request by the MCP server (`mcp.server`), and by the executor for a run of the `mcp` profile.
 # One list for every client and every profile's own work is untouched: Preferences' MCP clients page edits it.
@@ -100,6 +113,13 @@ def _hide_home_help() -> str:
 
 DESCRIPTORS = (
     DEFAULT_MODEL,
+    Descriptor(QUICK_ASK_MODEL, 'model', None, nullable=True,
+               label=lambda: _('Quick ask model'),
+               help=lambda: _('The model quick ask asks. With none chosen, it asks the default model.')),
+    Descriptor(QUICK_ASK_SHORTCUT, 'switch', False,
+               label=lambda: _('Quick ask shortcut'),
+               help=lambda: _('A key the desktop binds to quick ask. It works while Tureen is running; the command '
+                              'above also starts Tureen. The key is changed or removed in the desktop’s settings.')),
     Descriptor(NOTIFY_APPROVAL, 'switch', True,
                label=lambda: _('A run waits for an answer'),
                help=lambda: _('Notify when a run asks a question and its tab is not in view or Tureen is closed. '
@@ -115,6 +135,16 @@ DESCRIPTORS = (
                help=lambda: _('Notify when a chat, decision or image reply that took a while finishes while Tureen '
                               'is in the background.'),
                group=NOTIFICATIONS, shown=True),
+    Descriptor(SEARCH_ENABLED, 'switch', False,
+               label=lambda: _('Show chats in desktop search'),
+               help=lambda: _('Find chats by their titles as you type in the Activities overview, and open one in '
+                              'Tureen.'),
+               group=DESKTOP_SEARCH, shown=True),
+    Descriptor(SEARCH_MESSAGE_TEXT, 'switch', False,
+               label=lambda: _('Include message text'),
+               help=lambda: _('Find chats by what you and the model wrote too, and show the line found. Tool results '
+                              'and thinking are never searched.'),
+               group=DESKTOP_SEARCH, shown=True),
     Descriptor(RECORD_COMMANDS, 'switch', True,
                label=lambda: _('Record commands'),
                help=lambda: _('Keep what each command did in the activity, apart from the history. A command run '

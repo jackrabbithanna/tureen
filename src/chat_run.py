@@ -247,11 +247,15 @@ def request_message(prompt, attachments=(), context_id=None, message_id=None, dr
                        metadata=rec.draft_metadata(*draft) if draft else None)
 
 
-def send_params(settings, prompt, attachments=(), context_id=None, draft=None, supersedes=None, tool_names=None):
+def send_params(settings, prompt, attachments=(), context_id=None, draft=None, supersedes=None, tool_names=None,
+                quick=False):
     """`SendMessage` params that start a turn in the session `context_id`, or in a new one; `tool_names` are the
-    tools of Tureen's the turn's model may call."""
-    return rec.send_params(request_message(prompt, attachments, context_id, draft=draft),
-                           request_record(settings, supersedes, tool_names))
+    tools of Tureen's the turn's model may call. With `quick`, the new session is a quick ask's (`quick`), which no
+    list shows; a later turn in it needs no mark."""
+    record = request_record(settings, supersedes, tool_names)
+    if quick:
+        record['quick'] = True
+    return rec.send_params(request_message(prompt, attachments, context_id, draft=draft), record)
 
 
 def _asker(item: dict):

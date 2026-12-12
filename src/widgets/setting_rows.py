@@ -17,6 +17,9 @@ says so and can be. A value told while a spin row's edit has not settled leaves 
 Given `question`, `question(key, value)` gives (heading, body, answer) for a value to ask about before it is written,
 or None: the row then shows its stored value and cannot be changed until the question, with Cancel its default, is
 answered; the value is written only on that answer (the Folders page turning `agent.contain` or `agent.hide_home` off).
+
+A row may also be made unavailable from outside (`set_available`): it cannot be changed then, and keeps its value
+(Preferences' `FOLLOWS`: `search.message_text` while `search.enabled` is off).
 """
 from gettext import gettext as _
 
@@ -47,6 +50,8 @@ class SettingRow:
         self._stored = None  # the value last told
         self._settle = 0
         self._closed = False
+        self.available = True  # see `set_available`
+        self._ready = False  # whether the row may be changed, as far as its own state goes
         self.row = self._build()
         self.row.set_title(descriptor.label())
         self.warning = Gtk.Image(icon_name='dialog-warning-symbolic', visible=False, valign=Gtk.Align.CENTER)
@@ -57,7 +62,7 @@ class SettingRow:
         self.reset.connect('clicked', self._reset)
         self.row.add_suffix(self.warning)
         self.row.add_suffix(self.reset)
-        self.row.set_sensitive(False)
+        self._sensitive(False)
         self._show_help()
 
     @property
@@ -96,7 +101,7 @@ class SettingRow:
         heading, body, answer = asked
         # The stored value shown again once this change has been told, not from within it.
         GLib.idle_add(lambda: self._closed or self._show_value(self._stored) or False)
-        self.row.set_sensitive(False)
+        self._sensitive(False)
         dialog = Adw.AlertDialog(heading=heading, body=body)
         dialog.add_response('cancel', _('Cancel'))
         dialog.add_response('change', answer)
@@ -108,12 +113,21 @@ class SettingRow:
             self.question = None
             if self._closed:
                 return
-            self.row.set_sensitive(True)
+            self._sensitive(True)
             if response == 'change':
                 self._write(value)
         dialog.connect('response', answered)
         self.question = dialog
         dialog.present(self.row)
+
+    def _sensitive(self, ready):
+        self._ready = ready
+        self.row.set_sensitive(ready and self.available)
+
+    def set_available(self, available):
+        """Whether the row may be changed, as another row says; its value is kept and shown either way."""
+        self.available = available
+        self._sensitive(self._ready)
 
     def _choice(self):
         index = self.row.get_selected()
@@ -212,7 +226,7 @@ class SettingRow:
         """The value could not be read: said on the row, which can still be set."""
         if self._closed or self.loaded:
             return
-        self.row.set_sensitive(True)
+        self._sensitive(True)
         self._refused(message)
 
     def _refused(self, refusal):
@@ -241,7 +255,7 @@ class SettingRow:
             return
         self.loaded = True
         self._stored = value
-        self.row.set_sensitive(self.question is None)
+        self._sensitive(self.question is None)
         if self._settle:
             # An edit not yet written is the user's latest word: it is written as it settles, then told back.
             self.reset.set_visible(layer == self.layer)

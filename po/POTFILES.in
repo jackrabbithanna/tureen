@@ -69,8 +69,11 @@ src/mcp/server.py
 src/flatpak.py
 src/mcp_import.py
 src/mcp_servers.py
+src/search_provider.py
 src/sent_files.py
+src/open_files.py
 src/generate_run.py
+src/global_shortcut.py
 src/history.py
 src/host_edit_dialog.ui
 src/host_manager.py
@@ -103,6 +106,8 @@ src/preferences.py
 src/rule_words.py
 src/run_words.py
 src/pull_model_dialog.ui
+src/quick_ask.py
+src/quick_ask.ui
 src/run_store.py
 src/sending.py
 src/services.py

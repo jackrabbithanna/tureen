@@ -123,7 +123,10 @@ class DecisionTests(unittest.TestCase):
         return tab
 
     def run_tab(self, tab):
+        # A click before the tab can send is ignored (`DecisionTab.run`): its model may still be on the way.
+        pump_until(tab.run_button.get_sensitive)
         tab.run_button.emit('clicked')
+        self.assertIsNotNone(tab.request, 'The run was not sent')
         pump_until(lambda: tab.request is None and store_reads.settled(self.storage) and not self.storage.pending_callbacks)
         return self.stored_runs(tab.strategy.chat_id)
 

@@ -52,6 +52,7 @@ import sys
 from gettext import gettext as _
 from typing import Optional
 
+from .. import sent_files
 from . import files, model_options, options, statuses
 
 # The most a schema file may hold, and how deep its objects and lists may nest.
@@ -144,7 +145,7 @@ def read_text(path: str, output) -> Optional[str]:
     except UnicodeDecodeError:
         output.say(_('{0} is not UTF-8 text. --file takes text files; an image goes with --image.').format(path))
         return None
-    return f'{os.path.basename(path)}:\n{text}'
+    return sent_files.named_text(os.path.basename(path), text)
 
 
 def image_type(data: bytes) -> Optional[str]:
