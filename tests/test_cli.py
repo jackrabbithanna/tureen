@@ -183,7 +183,9 @@ class ParserTests(unittest.TestCase):
         status, out, err = run(['settings', 'export', '--help'])
         self.assertEqual((status, err), (statuses.OK, ''))
         self.assertIn('no key or other secret', ' '.join(out.split()))
-        self.assertIn('-o, --output PATH', out)
+        # Python 3.13 says `-o, --output PATH` where 3.11 says `-o PATH, --output PATH`: what both say is held.
+        self.assertIn('--output PATH', out)
+        self.assertIn('-o', out)
         status, out, err = run(['settings', 'import', '--help'])
         self.assertEqual((status, err), (statuses.OK, ''))
         self.assertIn('waits to be confirmed in Tureen’s window', ' '.join(out.split()))
