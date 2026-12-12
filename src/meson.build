@@ -74,6 +74,7 @@ tureen_sources = [
   'session_links.py',
   'open_files.py',
   'quick_ask.py',
+  'global_shortcut.py',
   'tab.py',
   'records.py',
   'sent_files.py',

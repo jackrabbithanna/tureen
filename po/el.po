@@ -1708,9 +1708,49 @@ msgstr "Μοντέλο γρήγορης ερώτησης"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "Το μοντέλο που ρωτά η γρήγορη ερώτηση. Αν δεν επιλεγεί κανένα, ρωτά το προεπιλεγμένο μοντέλο."
 
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "Συντόμευση γρήγορης ερώτησης"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "Ένα πλήκτρο που η επιφάνεια εργασίας συνδέει με τη γρήγορη ερώτηση. Λειτουργεί όσο εκτελείται το Tureen· η παραπάνω εντολή εκκινεί επίσης το Tureen. Το πλήκτρο αλλάζει ή αφαιρείται στις ρυθμίσεις της επιφάνειας εργασίας."
+
 #: src/preferences.py
 msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
 msgstr "Για να ανοίγετε τη γρήγορη ερώτηση με ένα πλήκτρο, προσθέστε μια προσαρμοσμένη συντόμευση στις Ρυθμίσεις του GNOME, στο Πληκτρολόγιο → Προβολή και προσαρμογή συντομεύσεων → Προσαρμοσμένες συντομεύσεις, με αυτή την εντολή:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "Ορισμός συντόμευσης…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "Απενεργοποίηση"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "Αναμονή για την επιφάνεια εργασίας…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "Η επιφάνεια εργασίας δεν απάντησε."
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "Η επιφάνεια εργασίας δεν όρισε τη συντόμευση: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "Άνοιγμα γρήγορης ερώτησης"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "Η επιφάνεια εργασίας δεν προσφέρει καθολικές συντομεύσεις."
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "Η επιφάνεια εργασίας τερμάτισε το αίτημα."
 
 #: src/quick_ask.py src/quick_ask.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in

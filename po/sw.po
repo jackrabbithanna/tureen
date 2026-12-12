@@ -1694,9 +1694,49 @@ msgstr "Modeli ya swali la haraka"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "Modeli ambayo swali la haraka huuliza. Isipochaguliwa yoyote, huuliza modeli chaguo-msingi."
 
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "Njia ya mkato ya swali la haraka"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "Kitufe ambacho eneo-kazi hukiunganisha na swali la haraka. Kinafanya kazi wakati Tureen inaendeshwa; amri iliyo hapo juu pia huanzisha Tureen. Kitufe hubadilishwa au kuondolewa katika mipangilio ya eneo-kazi."
+
 #: src/preferences.py
 msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
 msgstr "Ili kufungua swali la haraka kwa kitufe, ongeza njia ya mkato maalum katika Mipangilio ya GNOME, chini ya Kibodi → Tazama na Ubinafsishe Njia za Mkato → Njia za Mkato Maalum, kwa amri hii:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "Weka njia ya mkato…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "Zima"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "Inasubiri eneo-kazi…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "Eneo-kazi halikujibu."
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "Eneo-kazi halikuweka njia ya mkato: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "Fungua swali la haraka"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "Eneo-kazi halitoi njia za mkato za jumla."
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "Eneo-kazi limekomesha ombi."
 
 #: src/quick_ask.py src/quick_ask.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in

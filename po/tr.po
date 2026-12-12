@@ -1675,9 +1675,49 @@ msgstr "Hızlı soru modeli"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "Hızlı sorunun sorduğu model. Hiçbiri seçilmezse varsayılan modele sorar."
 
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "Hızlı soru kısayolu"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "Masaüstünün hızlı soruya atadığı bir tuş. Tureen çalışırken işe yarar; yukarıdaki komut Tureen’i de başlatır. Tuş, masaüstünün ayarlarından değiştirilir veya kaldırılır."
+
 #: src/preferences.py
 msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
 msgstr "Hızlı soruyu bir tuşla açmak için GNOME Ayarlar’da Klavye → Kısayolları Görüntüle ve Özelleştir → Özel Kısayollar altında bu komutla özel bir kısayol ekleyin:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "Kısayol Ayarla…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "Kapat"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "Masaüstü bekleniyor…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "Masaüstü yanıt vermedi."
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "Masaüstü kısayolu ayarlamadı: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "Hızlı soruyu aç"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "Masaüstü genel kısayollar sunmuyor."
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "Masaüstü isteği sonlandırdı."
 
 #: src/quick_ask.py src/quick_ask.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in

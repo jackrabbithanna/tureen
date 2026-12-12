@@ -568,7 +568,8 @@ class TureenWindow(Adw.ApplicationWindow):
     def show_preferences(self, *args):
         """Open Preferences, or return the one already open."""
         if self.preferences is None:
-            self.preferences = PreferencesDialog(self.context)
+            self.preferences = PreferencesDialog(self.context,
+                                                 shortcut=getattr(self.get_application(), 'global_shortcut', None))
             self.preferences.connect('closed', self._forget_preferences)
             self.preferences.present(self)
         return self.preferences

@@ -1663,9 +1663,49 @@ msgstr "त्वरित प्रश्न मॉडल"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "वह मॉडल जिससे त्वरित प्रश्न पूछता है। कोई न चुना हो, तो यह डिफ़ॉल्ट मॉडल से पूछता है।"
 
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "त्वरित प्रश्न शॉर्टकट"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "एक कुंजी जिसे डेस्कटॉप त्वरित प्रश्न से जोड़ता है। यह तब तक काम करती है जब तक Tureen चल रहा है; ऊपर दिया गया कमांड Tureen को शुरू भी करता है। कुंजी डेस्कटॉप की सेटिंग्स में बदली या हटाई जाती है।"
+
 #: src/preferences.py
 msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
 msgstr "किसी कुंजी से त्वरित प्रश्न खोलने के लिए, GNOME सेटिंग्स में कीबोर्ड → शॉर्टकट देखें और अनुकूलित करें → कस्टम शॉर्टकट के अंतर्गत, इस कमांड के साथ एक कस्टम शॉर्टकट जोड़ें:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "शॉर्टकट सेट करें…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "बंद करें"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "डेस्कटॉप की प्रतीक्षा हो रही है…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "डेस्कटॉप ने उत्तर नहीं दिया।"
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "डेस्कटॉप ने शॉर्टकट सेट नहीं किया: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "त्वरित प्रश्न खोलें"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "डेस्कटॉप कोई वैश्विक शॉर्टकट नहीं देता।"
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "डेस्कटॉप ने अनुरोध समाप्त कर दिया।"
 
 #: src/quick_ask.py src/quick_ask.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in

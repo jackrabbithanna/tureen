@@ -1665,9 +1665,49 @@ msgstr "نموذج السؤال السريع"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "النموذج الذي يسأله السؤال السريع. إن لم يُختر أي نموذج، يسأل النموذج الافتراضي."
 
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "اختصار السؤال السريع"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "مفتاح يربطه سطح المكتب بالسؤال السريع. يعمل ما دام Tureen قيد التشغيل؛ أما الأمر أعلاه فيشغّل Tureen أيضًا. يُغيَّر المفتاح أو يُزال من إعدادات سطح المكتب."
+
 #: src/preferences.py
 msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
 msgstr "لفتح السؤال السريع بمفتاح، أضف اختصارًا مخصصًا في إعدادات GNOME، ضمن لوحة المفاتيح ← عرض الاختصارات وتخصيصها ← اختصارات مخصصة، بهذا الأمر:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "تعيين اختصار…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "إيقاف"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "في انتظار سطح المكتب…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "لم يُجب سطح المكتب."
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "لم يعيّن سطح المكتب الاختصار: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "فتح السؤال السريع"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "لا يوفّر سطح المكتب اختصارات عامة."
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "أنهى سطح المكتب الطلب."
 
 #: src/quick_ask.py src/quick_ask.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in

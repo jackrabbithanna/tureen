@@ -73,6 +73,7 @@ src/search_provider.py
 src/sent_files.py
 src/open_files.py
 src/generate_run.py
+src/global_shortcut.py
 src/history.py
 src/host_edit_dialog.ui
 src/host_manager.py

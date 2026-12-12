@@ -13,6 +13,10 @@ DEFAULT_MODEL = Descriptor('default_model', 'text', None, nullable=True,
 # `default_model` on the default host. Read by the quick ask window as each question is sent; its picker writes it,
 # and Preferences shows it beside the default model (`preferences.MODELS`).
 QUICK_ASK_MODEL = 'quick_ask.model'
+# Whether the user has set quick ask's key through the desktop's Global Shortcuts portal (step 8, WP-211): read by the
+# application as its first context is made, which then binds it again (`global_shortcut`); written by Preferences'
+# row for it (`preferences.QuickAskShortcutRow`), and false again when the desktop's dialog is cancelled.
+QUICK_ASK_SHORTCUT = 'quick_ask.shortcut'
 # The activity record (step 3, WP-88): whether a command's session is kept when it does not say (`--save`,
 # `--no-log`), read by the daemon as the run starts; and how long the activity's sessions are kept, read by the
 # daemon's sweep (`engine.sessions`), 0 for ever.
@@ -112,6 +116,10 @@ DESCRIPTORS = (
     Descriptor(QUICK_ASK_MODEL, 'model', None, nullable=True,
                label=lambda: _('Quick ask model'),
                help=lambda: _('The model quick ask asks. With none chosen, it asks the default model.')),
+    Descriptor(QUICK_ASK_SHORTCUT, 'switch', False,
+               label=lambda: _('Quick ask shortcut'),
+               help=lambda: _('A key the desktop binds to quick ask. It works while Tureen is running; the command '
+                              'above also starts Tureen. The key is changed or removed in the desktop’s settings.')),
     Descriptor(NOTIFY_APPROVAL, 'switch', True,
                label=lambda: _('A run waits for an answer'),
                help=lambda: _('Notify when a run asks a question and its tab is not in view or Tureen is closed. '

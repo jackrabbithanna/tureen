@@ -1717,9 +1717,49 @@ msgstr "Modell der Schnellfrage"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "Das Modell, das die Schnellfrage fragt. Ist keines gewählt, fragt sie das Standardmodell."
 
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "Tastenkürzel der Schnellfrage"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "Eine Taste, die der Desktop der Schnellfrage zuweist. Sie funktioniert, solange Tureen läuft; der Befehl oben startet Tureen auch. Die Taste wird in den Einstellungen des Desktops geändert oder entfernt."
+
 #: src/preferences.py
 msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
 msgstr "Um die Schnellfrage mit einer Taste zu öffnen, fügen Sie in den GNOME-Einstellungen unter Tastatur → Tastenkürzel anzeigen und anpassen → Eigene Tastenkürzel ein eigenes Tastenkürzel mit diesem Befehl hinzu:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "Tastenkürzel festlegen…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "Ausschalten"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "Warten auf den Desktop…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "Der Desktop hat nicht geantwortet."
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "Der Desktop hat das Tastenkürzel nicht festgelegt: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "Schnellfrage öffnen"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "Der Desktop bietet keine globalen Tastenkürzel an."
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "Der Desktop hat die Anfrage beendet."
 
 #: src/quick_ask.py src/quick_ask.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in

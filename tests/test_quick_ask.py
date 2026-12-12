@@ -16,9 +16,11 @@ from unittest.mock import patch
 
 from gi.repository import Gdk, Gio, Gtk
 
+import notify_service
 import store_reads
 import window_modes
 from provider_fixture import provider_patch
+from src import flatpak
 from src import notifications as notes
 from src import window_notices
 from src import chat_run
@@ -29,7 +31,7 @@ from src.preferences import PreferencesDialog
 from src.providers import ProviderError, RequestCancelled
 from src.quick_ask import QuickAskWindow
 from src.runtime import Runtime
-from src.settings_registry import QUICK_ASK_MODEL
+from src.settings_registry import QUICK_ASK_MODEL, QUICK_ASK_SHORTCUT
 from src.window import TureenWindow
 from src.window_context import WindowContext
 from test_chat_view import done, piece
@@ -48,6 +50,21 @@ MODELS = ['test', 'other']
 def strings(dropdown):
     model = dropdown.get_model()
     return [model.get_string(i) for i in range(model.get_n_items())]
+
+
+class ShortcutDouble:
+    """The desktop portal's client as the application meets it (`global_shortcut.GlobalShortcut`): each bind kept,
+    for the test to answer."""
+    trigger = None
+
+    def __init__(self):
+        self.binds: list = []
+
+    def bind(self, done, parent=''):
+        self.binds.append(done)
+
+    def close(self):
+        pass
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
@@ -770,6 +787,91 @@ class QuickAskTests(unittest.TestCase):
         pump_until(lambda: task['id'] in window.notices._working, timeout=WAIT)
         gate.set()
         pump_until(lambda: [notice.session_id for notice in shown_notices] == [task['contextId']], timeout=WAIT)
+
+    # The desktop's key (WP-211).
+
+    def shortcut_double(self):
+        """The clients the application makes, each a double."""
+        made: list = []
+
+        def make():
+            made.append(ShortcutDouble())
+            return made[-1]
+        self.stack.enter_context(patch.object(self.app, 'make_shortcut', make))
+        return made
+
+    def shortcut_stored(self):
+        return self.runtime.engine.get_settings({'keys': [QUICK_ASK_SHORTCUT]})['values'][QUICK_ASK_SHORTCUT]['value']
+
+    def test_with_the_key_set_the_start_binds_it_once_and_a_cancelled_bind_turns_it_off(self):
+        self.runtime.engine.set_setting({'key': QUICK_ASK_SHORTCUT, 'value': True})
+        made = self.shortcut_double()
+        quick = self.opened()
+        pump_until(lambda: made and made[0].binds, timeout=WAIT)
+        # Once a process.
+        self.app.context_made(quick.context)
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        self.assertEqual((len(made), len(made[0].binds)), (1, 1))
+        made[0].binds[0]('cancelled', None)
+        pump_until(lambda: self.shortcut_stored() is False, timeout=WAIT)
+
+    def test_a_bind_that_failed_leaves_the_key_set(self):
+        self.runtime.engine.set_setting({'key': QUICK_ASK_SHORTCUT, 'value': True})
+        made = self.shortcut_double()
+        self.opened()
+        pump_until(lambda: made and made[0].binds, timeout=WAIT)
+        with self.assertLogs('src.main', 'WARNING') as said:
+            made[0].binds[0]('failed', 'Shortcuts refused')
+        self.assertIn('Shortcuts refused', '\n'.join(said.output))
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        self.assertIs(self.shortcut_stored(), True)
+
+    def test_with_the_key_not_set_no_client_is_made(self):
+        made = self.shortcut_double()
+        self.opened()
+        pump_until(lambda: self.app._shortcut_read and self.context.services.idle, timeout=WAIT)
+        self.assertEqual(made, [])
+        self.assertIsNone(self.app.shortcut)
+
+    def test_the_desktop_s_key_presents_quick_ask_with_its_token_with_none_open_and_one_open(self):
+        # The real client, on a private bus of the test's own with a fake portal that remembers the key.
+        bus = notify_service.PrivateBus().start()
+        self.addCleanup(bus.stop)
+        self.assertNotEqual(bus.address, os.environ.get('DBUS_SESSION_BUS_ADDRESS'))
+        fake = notify_service.FakeServices(bus.address, shortcuts=True, remembered=('quick-ask',)).start()
+        self.addCleanup(fake.stop)
+        self.app.shortcut_address = bus.address
+        self.stack.enter_context(patch.object(flatpak, 'APP_ID', self.app.get_application_id()))
+        self.stack.enter_context(patch.object(flatpak, 'FLATPAK_INFO', os.path.join(self.temp.name, 'none')))
+        self.set_default_model()
+        self.runtime.engine.set_setting({'key': QUICK_ASK_SHORTCUT, 'value': True})
+        given: list = []
+        real = QuickAskWindow.set_startup_id
+
+        def set_startup_id(window, token):
+            given.append((token, window.get_mapped()))
+            real(window, token)
+        self.stack.enter_context(patch.object(QuickAskWindow, 'set_startup_id', set_startup_id))
+        # Tureen starts: its main window, built as a start builds it, binds the key again, with no dialog.
+        self.app._context_ready(self.open_context())
+        pump_until(lambda: self.app.shortcut is not None and self.app.shortcut.trigger == notify_service.TRIGGER,
+                   timeout=WAIT)
+        self.addCleanup(self.app.shortcut.close)
+        self.assertEqual(fake.named('registry', 'Register'), [(self.app.get_application_id(), {})])
+        self.assertEqual(fake.named('dialog', 'BindShortcuts'), [])
+        session, = fake.sessions
+        self.assertIsNone(self.app.quick)
+        fake.activate(session, token='gnome-shell//1')
+        pump_until(lambda: self.app.quick is not None and self.app.quick.get_mapped(), timeout=WAIT)
+        self.assertEqual(given, [('gnome-shell//1', False)])  # given before it was presented
+        quick = self.app.quick
+        fake.activate(session, token='gnome-shell//2')
+        pump_until(lambda: len(given) == 2, timeout=WAIT)
+        self.assertEqual(given[1], ('gnome-shell//2', True))
+        self.assertIs(self.app.quick, quick)
+        # The key only opens it.
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 100})['tasks'], [])
 
 
 

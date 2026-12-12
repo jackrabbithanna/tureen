@@ -227,6 +227,9 @@ class QuickAskWindow(Adw.ApplicationWindow):
         context.on_lost(lost)
         self._say('')
         self._read_settings()
+        app = self.get_application()
+        if app is not None and hasattr(app, 'context_made'):
+            app.context_made(context)  # quick ask's key, bound again if the user set it (WP-211)
 
     def _lost(self):
         if not self.closing and not self._done:
@@ -330,7 +333,8 @@ class QuickAskWindow(Adw.ApplicationWindow):
             return
         if self.preferences is None:
             from .preferences import PreferencesDialog
-            self.preferences = PreferencesDialog(self.context)
+            app = self.get_application()
+            self.preferences = PreferencesDialog(self.context, shortcut=getattr(app, 'global_shortcut', None))
             self.preferences.connect('closed', lambda *args: setattr(self, 'preferences', None))
         self.preferences.set_visible_page_name(PAGE)
         self.preferences.present(self)

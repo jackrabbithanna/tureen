@@ -1600,9 +1600,49 @@ msgstr "快速提问模型"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "快速提问所询问的模型。未选择时，询问默认模型。"
 
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "快速提问快捷键"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "桌面为快速提问绑定的按键。它在 Tureen 运行时有效；上面的命令也会启动 Tureen。按键可在桌面的设置中更改或移除。"
+
 #: src/preferences.py
 msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
 msgstr "要用按键打开快速提问，请在 GNOME 设置的“键盘 → 查看及自定义快捷键 → 自定义快捷键”中，用以下命令添加一个自定义快捷键："
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "设置快捷键…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "关闭"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "正在等待桌面…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "桌面没有响应。"
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "桌面没有设置快捷键：{0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "打开快速提问"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "桌面不提供全局快捷键。"
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "桌面结束了该请求。"
 
 #: src/quick_ask.py src/quick_ask.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in

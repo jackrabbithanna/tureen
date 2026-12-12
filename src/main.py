@@ -1,3 +1,4 @@
+import logging
 import sys
 from gettext import gettext as _, pgettext
 from typing import List, Optional, Any, Callable
@@ -12,7 +13,10 @@ from .startup import StartupWindow
 from .window_context import attached
 from .notifications import ACTION as OPEN_SESSION
 from .cli import names
-from . import session_links
+from .settings_registry import QUICK_ASK_SHORTCUT
+from . import flatpak, session_links
+
+log = logging.getLogger(__name__)
 
 # The window's actions that open a new tab, offered to the desktop as application actions.
 NEW_TAB_ACTIONS = ('new_tab', 'new_chat_tab', 'new_comparison', 'new_model_conversation', 'new_decision', 'new_image',
@@ -29,6 +33,9 @@ OPEN_FILES = 'open-files'
 # The quick ask window's action (step 8, WP-209): it opens the window, and sends nothing. It is a desktop action too
 # (WP-210), of the same name, beside `DESKTOP_ACTIONS`, and what `tureen quick-ask` activates (`main`).
 QUICK_ASK = 'quick-ask'
+# How a bind of quick ask's key through the desktop's portal ended (`global_shortcut`), named here so that nothing of
+# that module is loaded until the key is wanted (held equal by `test_preferences`).
+BOUND, CANCELLED = 'bound', 'cancelled'
 
 class TureenApplication(Adw.Application):
     """The main application singleton class."""
@@ -49,6 +56,13 @@ class TureenApplication(Adw.Application):
         self.create_action(QUICK_ASK, self.quick_ask)
         # The quick ask window while it is open; the application is held for it until it has gone.
         self.quick: Any = None
+        # The desktop's portal's client for quick ask's key (step 8, WP-211): one for the process's life, made when
+        # the setting is on as the first context is made, or when Preferences asks (`global_shortcut`). `None` for
+        # the session bus's address; a test gives its own bus's.
+        self.shortcut: Any = None
+        self.shortcut_address: Optional[str] = None
+        self._shortcut_read = False
+        self.connect('shutdown', lambda *args: self.shortcut.close() if self.shortcut is not None else None)
         self.set_accels_for_action('win.new_chat_tab', ['<control>n'])
         self.set_accels_for_action('win.new_comparison', ['<control><shift>n'])
         self.set_accels_for_action('win.new_decision', ['<control><shift>e'])
@@ -108,10 +122,13 @@ class TureenApplication(Adw.Application):
                                 on_failed=lambda: self._pending.clear(), data=self.data)
         win.present()
 
-    def quick_ask(self, *args) -> None:
+    def quick_ask(self, *args, token: Optional[str] = None) -> None:
         """Present the quick ask window (`quick_ask.QuickAskWindow`), one at a time, and build no main window: with
-        none, the window makes its own context, as any start does. It sends nothing until asked."""
+        none, the window makes its own context, as any start does. It sends nothing until asked. `token`: the
+        desktop's activation token of the key pressed, given to the window so that it takes the focus."""
         if self.quick is not None:
+            if token:
+                self.quick.set_startup_id(token)
             self.quick.present()
             return
         main = self.main_window()
@@ -122,6 +139,8 @@ class TureenApplication(Adw.Application):
         self.quick = QuickAskWindow(application=self, context=main.context if main is not None else None,
                                     open_context=lambda: self.open_context(), data=self.data,
                                     closed=self._quick_closed)
+        if token:
+            self.quick.set_startup_id(token)
         self.quick.present()
 
     def quick_ask_from_command(self, *args) -> int:
@@ -135,6 +154,74 @@ class TureenApplication(Adw.Application):
             return 1
         self.activate_action(QUICK_ASK, None)
         return 0
+
+    def global_shortcut(self) -> Any:
+        """The portal's client for quick ask's key (`global_shortcut.GlobalShortcut`), made on first use; None in a
+        process that hands its work to the Tureen already running, and for an application of another id (a test's)
+        than the one the desktop knows."""
+        if not self.get_is_registered() or self.get_is_remote():
+            return None
+        if self.shortcut is None:
+            self.shortcut = self.make_shortcut()
+        return self.shortcut
+
+    def make_shortcut(self) -> Any:
+        if self.get_application_id() != flatpak.APP_ID:
+            return None
+        from .global_shortcut import GlobalShortcut
+        return GlobalShortcut(self.shortcut_address, self.get_application_id(), activated=self.shortcut_pressed)
+
+    def context_made(self, context) -> None:
+        """A context exists (the main window's or quick ask's), once a process: with `quick_ask.shortcut` on, the key
+        is bound again, which the desktop answers with no dialog while it remembers it. Read off the main loop."""
+        if self._shortcut_read or not self.get_is_registered() or self.get_is_remote():
+            return
+        self._shortcut_read = True
+        engine = context.engine
+
+        def work():
+            try:
+                on = engine.get_settings({'keys': [QUICK_ASK_SHORTCUT]})['values'][QUICK_ASK_SHORTCUT]['value']
+            except Exception:
+                log.warning('Whether quick ask has a key could not be read', exc_info=True)
+                return
+            if on is True:
+                GLib.idle_add(self._bind_shortcut, context)
+        try:
+            context.services.control.submit(work)
+        except RuntimeError:
+            pass  # the workers were shut down as the application quit
+
+    def _bind_shortcut(self, context) -> bool:
+        client = self.global_shortcut()
+        if client is not None:
+            client.bind(lambda state, words: self._shortcut_bound(context, state, words))
+        return False
+
+    def _shortcut_bound(self, context, state: str, words: Optional[str]) -> None:
+        """Cancelled (the user said no to the desktop's dialog): the setting is written false and not asked again.
+        Refused, failed or unanswered: it stays, and the next start asks again."""
+        if state != CANCELLED:
+            if state != BOUND:
+                log.warning('Quick ask\'s key was not bound (%s): %s', state, words or '')
+            return
+        main = self.main_window()
+        live = main.context if main is not None else self.quick.context if self.quick is not None else None
+        engine = (live or context).engine
+
+        def work():
+            try:
+                engine.set_setting({'key': QUICK_ASK_SHORTCUT, 'value': False})
+            except Exception:
+                log.warning('Quick ask\'s key could not be turned off', exc_info=True)
+        try:
+            (live or context).services.control.submit(work)
+        except RuntimeError:
+            log.warning('Quick ask\'s key could not be turned off: Tureen is closing')
+
+    def shortcut_pressed(self, token: Optional[str]) -> None:
+        """The desktop's key for quick ask: quick ask presented, with the key's activation token. Nothing else."""
+        self.quick_ask(token=token)
 
     def _quick_closed(self, window) -> None:
         if self.quick is window:
@@ -198,6 +285,7 @@ class TureenApplication(Adw.Application):
     def _context_ready(self, context):
         win = TureenWindow(application=self, context=context)
         win.present()
+        self.context_made(context)
         pending = list(self._pending)
         self._pending.clear()
         # A new window starts with an empty chat, which is the one the first waiting request for a chat asked for,

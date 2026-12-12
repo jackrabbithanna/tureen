@@ -1605,9 +1605,49 @@ msgstr "クイック質問のモデル"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "クイック質問が尋ねるモデル。選ばれていなければ、既定のモデルに尋ねます。"
 
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "クイック質問のショートカット"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "デスクトップがクイック質問に割り当てるキーです。Tureen の実行中に使えます。上のコマンドは Tureen を起動することもできます。キーの変更や削除はデスクトップの設定で行います。"
+
 #: src/preferences.py
 msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
 msgstr "キーでクイック質問を開くには、GNOME の設定の「キーボード → ショートカットの表示とカスタマイズ → カスタムショートカット」で、次のコマンドのカスタムショートカットを追加してください:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "ショートカットを設定…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "オフにする"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "デスクトップを待っています…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "デスクトップから応答がありませんでした。"
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "デスクトップはショートカットを設定しませんでした: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "クイック質問を開く"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "デスクトップはグローバルショートカットを提供していません。"
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "デスクトップが要求を終了しました。"
 
 #: src/quick_ask.py src/quick_ask.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in

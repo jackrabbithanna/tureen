@@ -195,7 +195,9 @@ class QuickAskCommandTests(unittest.TestCase):
         link's hand-over loads (the application's module, `main`, and what it imports, GTK with it)."""
         self.assertEqual((made.returncode, made.stdout, made.stderr), (0, '', ''))
         self.assertEqual(loaded['windows'], 0)
-        for name in ('tureen.quick_ask', 'tureen.chat_run', 'tureen.runtime', 'tureen.storage', 'tureen.database'):
+        # Nor the desktop portal's client for quick ask's key (WP-211): that is the primary's alone.
+        for name in ('tureen.quick_ask', 'tureen.chat_run', 'tureen.runtime', 'tureen.storage', 'tureen.database',
+                     'tureen.global_shortcut'):
             self.assertNotIn(name, loaded['modules'])
         self.assertIn('tureen.main', loaded['modules'])
 

@@ -4,7 +4,7 @@ Descriptor-built rows are placed by their descriptors' groups, and only where a 
 Values kept as a column of another table have their own row classes, listed in `COLUMN_ROWS`, with the same
 apply-at-once behaviour, as the remembered answers to approvals have (`RulesList`); so do the settings that name a
 model (`ModelRow`: the default model and quick ask's, on the General page, then how to bind a key to quick ask,
-`QuickAskKeyRow`). Groups stand in the order of `ORDER`; the built-in roles' models are a list of pickers
+`QuickAskKeyRow`, and the key the desktop's portal binds, `QuickAskShortcutRow`). Groups stand in the order of `ORDER`; the built-in roles' models are a list of pickers
 (`RolesList`). Every row writes the value for every profile, but on the MCP clients page, whose rows are the `mcp` profile's own (`MCP_ROWS`, with the tools offered to
 outside clients, the models they may use and the rules made for them), except HTTP's, which are global (`HTTP_KEYS`),
 with how the listener is and its token (`McpHttp`). The MCP servers page lists the outside servers Tureen may use
@@ -34,8 +34,8 @@ from .settings_descriptors import (ACTIVITY, APPROVALS, DESKTOP_SEARCH, FOLDER_C
                                    FOLDER_RULES, GENERAL, LIMITS, NOTIFICATIONS, RULES, TOOLS, Group, Page)
 from .allowed_entries import merged
 from .settings_registry import (DEFAULT_MODEL, MCP_CALL_SECONDS, MCP_HTTP as HTTP_ON, MCP_HTTP_PORT, MCP_IDLE_SECONDS,
-                                MCP_START_SECONDS, QUICK_ASK_MODEL, SEARCH_ENABLED, SEARCH_MESSAGE_TEXT,
-                                default_registry)
+                                MCP_START_SECONDS, QUICK_ASK_MODEL, QUICK_ASK_SHORTCUT, SEARCH_ENABLED,
+                                SEARCH_MESSAGE_TEXT, default_registry)
 from .widgets.agent_folders import AgentFolders, FolderMode, setting_question
 from .widgets.mcp_clients import McpHttp, McpModels, McpTools
 from .widgets.mcp_servers import McpServers
@@ -45,6 +45,10 @@ from .widgets.setting_rows import SettingRow
 from .widgets.timeline import plain, visible_line
 
 log = logging.getLogger(__name__)
+
+# How a bind of quick ask's key ended, as `global_shortcut` names it; spelt here so that opening Preferences loads
+# nothing of that module before the application's client is asked for (held equal by `test_preferences`).
+SHORTCUT_BOUND, SHORTCUT_CANCELLED, SHORTCUT_NO_ANSWER = 'bound', 'cancelled', 'no-answer'
 
 HOSTS = Group('hosts', GENERAL, lambda: _('Hosts'))
 # The models asked when nothing else says which (step 8, WP-209): commands' and quick ask's, and quick ask's own.
@@ -265,6 +269,146 @@ class QuickAskKeyRow:
 
     def close(self) -> None:
         pass
+
+
+class QuickAskShortcutRow:
+    """`quick_ask.shortcut`: a key for quick ask that the desktop binds through its Global Shortcuts portal (step 8,
+    WP-211), by the application's one client (`shortcut()` gives it; one session a process), and shown only once the
+    portal is known to offer it. Off, Set Shortcut… asks the desktop, which shows its dialog: bound, the setting is
+    written true and the key shown as the desktop words it; cancelled, nothing changes; refused or unanswered, said.
+    On, the key is shown (bound again silently if the client is not bound yet) and Turn Off writes the setting false
+    and closes the session. Only the button waits for the desktop."""
+    setting = QUICK_ASK_SHORTCUT
+    portal = True
+
+    def __init__(self, context, shortcut=None) -> None:
+        self.context, self.engine = context, context.engine
+        self.closed = False
+        self.on: Optional[bool] = None  # the setting, once read
+        self.waiting = False
+        self.failure: Optional[str] = None
+        descriptor = default_registry().get(self.setting)
+        self.help = descriptor.help()
+        self.row = Adw.ActionRow(title=descriptor.label(), subtitle=self.help, visible=False, use_markup=False)
+        self.button = Gtk.Button(label=_('Set Shortcut…'), valign=Gtk.Align.CENTER, sensitive=False)
+        self.button.connect('clicked', lambda *args: self._clicked())
+        self.row.add_suffix(self.button)
+        self.client = shortcut() if shortcut is not None else None
+        self._disconnect = [context.directory.connect('settings', self._noticed)]
+        if self.client is not None:
+            self.client.available(self._available)
+
+    def _available(self, offered):
+        if offered and not self.closed:
+            self.row.set_visible(True)
+            self.refresh()
+
+    def _noticed(self, keys):
+        if self.setting in keys:
+            self.refresh()
+
+    def refresh(self) -> None:
+        if self.closed or not self.row.get_visible():
+            return
+        engine, key = self.engine, self.setting
+
+        def work():
+            try:
+                found = engine.get_settings({'keys': [key]})['values'][key]['value'] is True
+            except Exception as exc:
+                log.exception('%s could not be read', key)
+                found = str(exc) or _('Error occurred.')
+            GLib.idle_add(self._read, found)
+        self.context.services.control.submit(work)
+
+    def _read(self, found):
+        if self.closed:
+            return False
+        if isinstance(found, str):
+            self.failure = found
+        else:
+            self.on = found
+            if found and self.client.trigger is None and not self.waiting:
+                self._bind()
+        self._show()
+        return False
+
+    def _show(self):
+        if self.waiting:
+            subtitle = _('Waiting for the desktop…')
+        elif self.failure:
+            subtitle = self.failure
+        elif self.on and self.client.trigger:
+            subtitle = f'{self.client.trigger}\n{self.help}'
+        else:
+            subtitle = self.help
+        self.row.set_subtitle(subtitle)
+        if self.failure and not self.waiting:
+            self.row.add_css_class('error')
+        else:
+            self.row.remove_css_class('error')
+        self.button.set_label(_('Turn Off') if self.on else _('Set Shortcut…'))
+        self.button.set_sensitive(self.on is not None and not self.waiting)
+
+    def _clicked(self):
+        if self.on is None or self.waiting:
+            return
+        self.failure = None
+        if self.on:
+            self.on = False
+            self.client.unbind()
+            self._write(False)
+        else:
+            self._bind()
+        self._show()
+
+    def _bind(self):
+        self.waiting = True
+        self.client.bind(self._bound)
+
+    def _bound(self, state, words):
+        """What the desktop answered: bound (the setting written true where it was not), cancelled (written false
+        where it was on, as the application does), refused, failed or unanswered (said)."""
+        if self.closed:
+            return
+        self.waiting = False
+        if state == SHORTCUT_BOUND:
+            if not self.on:
+                self.on = True
+                self._write(True)
+        elif state == SHORTCUT_CANCELLED:
+            if self.on:
+                self.on = False
+                self._write(False)
+        elif state == SHORTCUT_NO_ANSWER:
+            self.failure = _('The desktop did not answer.')
+        else:
+            self.failure = _('The desktop did not set the shortcut: {0}').format(words or _('Error occurred.'))
+        self._show()
+
+    def _write(self, value):
+        engine, key = self.engine, self.setting
+
+        def work():
+            error = None
+            try:
+                engine.set_setting({'key': key, 'value': value})
+            except Exception as exc:
+                log.exception('%s could not be set', key)
+                error = str(exc) or _('Error occurred.')
+            GLib.idle_add(self._written, error)
+        self.context.services.control.submit(work)
+
+    def _written(self, error):
+        if not self.closed and error:
+            self.failure = error
+            self._show()
+        return False
+
+    def close(self) -> None:
+        self.closed = True
+        for disconnect in self._disconnect:
+            disconnect()
 
 
 def _when(stamp) -> str:
@@ -632,6 +776,7 @@ SERVER_KEYS = (MCP_START_SECONDS, MCP_CALL_SECONDS, MCP_IDLE_SECONDS)
 # The rows for values that are columns of other tables, by the group they are shown in. A row that reads a setting
 # (`setting`) is placed only where the registry declares it.
 COLUMN_ROWS = ((HOSTS, DefaultHostRow), (MODELS, DefaultModelRow), (MODELS, QuickAskModelRow), (MODELS, QuickAskKeyRow),
+               (MODELS, QuickAskShortcutRow),
                (ROLES, RolesList), (RULES, RulesList), (MCP_TOOLS, McpTools), (MCP_MODELS, McpModels), (MCP_RULES, McpRulesList),
                (MCP_HTTP, McpHttp), (SERVERS_LIST, McpServers), (FOLDER_COMMANDS, FolderMode), (FOLDER_LIST, AgentFolders), (FOLDER_RULES, CommandRulesList))
 # The groups in the order they stand; any other after them, in the order met.
@@ -643,10 +788,11 @@ FOLLOWS = {SEARCH_MESSAGE_TEXT: SEARCH_ENABLED}
 
 
 class PreferencesDialog(Adw.PreferencesDialog):
-    """The settings the window's engine keeps, by the descriptors of `registry` (the application's without)."""
+    """The settings the window's engine keeps, by the descriptors of `registry` (the application's without).
+    `shortcut` gives the application's client of the desktop's portal for quick ask's key, or None."""
     __gtype_name__ = 'TureenPreferencesDialog'
 
-    def __init__(self, context, registry=None, **kwargs):
+    def __init__(self, context, registry=None, shortcut=None, **kwargs):
         super().__init__(title=_('Preferences'), **kwargs)
         self.context = context
         self.engine = context.engine
@@ -668,7 +814,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
         placed.sort(key=lambda item: ORDER.index(item[0].id) if item[0].id in ORDER else len(ORDER))
         for group, what in placed:
             if isinstance(what, type):
-                row = what(context)
+                row = what(context, shortcut) if getattr(what, 'portal', False) else what(context)
                 self.column_rows.append(row)
                 if hasattr(row, 'group_rows'):  # rows of their own in the group, not one widget
                     for widget in row.group_rows:

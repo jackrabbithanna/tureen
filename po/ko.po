@@ -1604,9 +1604,49 @@ msgstr "빠른 질문 모델"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "빠른 질문이 묻는 모델입니다. 아무것도 선택하지 않으면 기본 모델에 묻습니다."
 
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "빠른 질문 바로 가기"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "데스크톱이 빠른 질문에 연결하는 키입니다. Tureen이 실행 중일 때 작동하며, 위의 명령은 Tureen을 시작하기도 합니다. 키는 데스크톱 설정에서 바꾸거나 제거합니다."
+
 #: src/preferences.py
 msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
 msgstr "키로 빠른 질문을 열려면 GNOME 설정의 키보드 → 바로 가기 보기 및 사용자 지정 → 사용자 지정 바로 가기에서 다음 명령으로 사용자 지정 바로 가기를 추가하세요:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "바로 가기 설정…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "끄기"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "데스크톱을 기다리는 중…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "데스크톱이 응답하지 않았습니다."
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "데스크톱이 바로 가기를 설정하지 않았습니다: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "빠른 질문 열기"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "데스크톱이 전역 바로 가기를 제공하지 않습니다."
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "데스크톱이 요청을 끝냈습니다."
 
 #: src/quick_ask.py src/quick_ask.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in

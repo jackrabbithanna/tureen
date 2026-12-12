@@ -1702,9 +1702,49 @@ msgstr "Modello della domanda rapida"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "Il modello a cui chiede la domanda rapida. Se non ne è scelto nessuno, chiede al modello predefinito."
 
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "Scorciatoia della domanda rapida"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "Un tasto che il desktop associa alla domanda rapida. Funziona mentre Tureen è in esecuzione; il comando qui sopra avvia anche Tureen. Il tasto si cambia o si rimuove nelle impostazioni del desktop."
+
 #: src/preferences.py
 msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
 msgstr "Per aprire la domanda rapida con un tasto, aggiungi una scorciatoia personalizzata nelle Impostazioni di GNOME, in Tastiera → Visualizza e personalizza scorciatoie → Scorciatoie personalizzate, con questo comando:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "Imposta scorciatoia…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "Disattiva"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "In attesa del desktop…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "Il desktop non ha risposto."
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "Il desktop non ha impostato la scorciatoia: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "Apri la domanda rapida"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "Il desktop non offre scorciatoie globali."
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "Il desktop ha terminato la richiesta."
 
 #: src/quick_ask.py src/quick_ask.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in

@@ -1692,9 +1692,49 @@ msgstr "Модель швидкого питання"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "Модель, яку питає швидке питання. Якщо жодну не вибрано, воно питає типову модель."
 
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "Скорочення швидкого питання"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "Клавіша, яку стільниця призначає швидкому питанню. Вона працює, поки Tureen запущено; команда вище також запускає Tureen. Клавішу змінюють або вилучають у параметрах стільниці."
+
 #: src/preferences.py
 msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
 msgstr "Щоб відкривати швидке питання клавішею, додайте власне скорочення в Параметрах GNOME, у розділі Клавіатура → Переглянути й налаштувати скорочення → Власні скорочення, з цією командою:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "Задати скорочення…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "Вимкнути"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "Очікування стільниці…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "Стільниця не відповіла."
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "Стільниця не задала скорочення: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "Відкрити швидке питання"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "Стільниця не надає глобальних скорочень."
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "Стільниця завершила запит."
 
 #: src/quick_ask.py src/quick_ask.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in

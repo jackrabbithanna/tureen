@@ -1707,9 +1707,49 @@ msgstr "Modelo de la pregunta rápida"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "El modelo al que pregunta la pregunta rápida. Si no se elige ninguno, pregunta al modelo predeterminado."
 
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "Atajo de la pregunta rápida"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "Una tecla que el escritorio asigna a la pregunta rápida. Funciona mientras Tureen está en ejecución; el comando de arriba también inicia Tureen. La tecla se cambia o se quita en la configuración del escritorio."
+
 #: src/preferences.py
 msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
 msgstr "Para abrir la pregunta rápida con una tecla, añade un atajo personalizado en la Configuración de GNOME, en Teclado → Ver y personalizar atajos → Atajos personalizados, con este comando:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "Establecer atajo…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "Desactivar"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "Esperando al escritorio…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "El escritorio no respondió."
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "El escritorio no estableció el atajo: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "Abrir la pregunta rápida"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "El escritorio no ofrece atajos globales."
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "El escritorio terminó la solicitud."
 
 #: src/quick_ask.py src/quick_ask.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in

@@ -1705,9 +1705,49 @@ msgstr "Modelo da pergunta rápida"
 msgid "The model quick ask asks. With none chosen, it asks the default model."
 msgstr "O modelo a quem a pergunta rápida pergunta. Se nenhum for escolhido, pergunta ao modelo predefinido."
 
+#: src/settings_registry.py
+msgid "Quick ask shortcut"
+msgstr "Atalho da pergunta rápida"
+
+#: src/settings_registry.py
+msgid "A key the desktop binds to quick ask. It works while Tureen is running; the command above also starts Tureen. The key is changed or removed in the desktop’s settings."
+msgstr "Uma tecla que o ambiente de trabalho associa à pergunta rápida. Funciona enquanto o Tureen estiver em execução; o comando acima também inicia o Tureen. A tecla altera-se ou remove-se nas definições do ambiente de trabalho."
+
 #: src/preferences.py
 msgid "To open quick ask with a key, add a custom shortcut in GNOME Settings, under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with this command:"
 msgstr "Para abrir a pergunta rápida com uma tecla, adicione um atalho personalizado nas Definições do GNOME, em Teclado → Ver e personalizar atalhos → Atalhos personalizados, com este comando:"
+
+#: src/preferences.py
+msgid "Set Shortcut…"
+msgstr "Definir atalho…"
+
+#: src/preferences.py
+msgid "Turn Off"
+msgstr "Desativar"
+
+#: src/preferences.py
+msgid "Waiting for the desktop…"
+msgstr "À espera do ambiente de trabalho…"
+
+#: src/preferences.py
+msgid "The desktop did not answer."
+msgstr "O ambiente de trabalho não respondeu."
+
+#: src/preferences.py
+msgid "The desktop did not set the shortcut: {0}"
+msgstr "O ambiente de trabalho não definiu o atalho: {0}"
+
+#: src/global_shortcut.py
+msgid "Open quick ask"
+msgstr "Abrir a pergunta rápida"
+
+#: src/global_shortcut.py
+msgid "The desktop offers no global shortcuts."
+msgstr "O ambiente de trabalho não oferece atalhos globais."
+
+#: src/global_shortcut.py
+msgid "The desktop ended the request."
+msgstr "O ambiente de trabalho terminou o pedido."
 
 #: src/quick_ask.py src/quick_ask.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
