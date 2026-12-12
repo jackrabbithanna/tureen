@@ -18,7 +18,8 @@ from gi.repository import Gdk, GLib, Gtk
 import test_ui
 from engine_kind import until
 from provider_fixture import LIMITED, limited_host, provider_patch
-from src import chat_run
+from src import chat_run, run_words
+from src.bubbles import AiBubble
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine import reader as rd
@@ -1504,6 +1505,151 @@ class ChatViewTests(ViewCase):
         self.assertEqual(panel.output_modes[panel.output_dropdown.get_selected()], 'schema')
         self.assertEqual(panel.keep_alive_values[panel.keep_alive_dropdown.get_selected()], 300)
         self.assertEqual(again.knowledge_control.options, chosen)
+
+    def replaced_twice(self, tab):
+        """A turn asked in a tab, then asked again twice in its place (the first time failing), by requests that
+        name its messages, as quick ask's Retry and Run Again do: (the session, its three runs, oldest first)."""
+        self.chat.side_effect = answer('First answer')
+        self.send(tab, 'Which way?')
+        self.settled(tab)
+        self.reply(tab, 'First answer')
+        session = tab.session_id
+        self.close_tab(tab)
+        engine = self.runtime.engine
+        first, = self.stored(session)
+        settings = chat_run.settings_from_record(first['fields']['request'])
+
+        def failing(**kwargs):
+            raise ProviderError('The host did not answer.')
+            yield  # a generator
+
+        def again(tree, side_effect):
+            self.chat.side_effect = side_effect
+            task = engine.send(chat_run.send_params(settings, 'Which way?', (), session,
+                                                    supersedes=chat_run.turn_of(tree)[2]))
+            pump_until(lambda: engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL, timeout=WAIT)
+            return task['id']
+        second = again(first, failing)
+        self.assertEqual(engine.get_task({'id': second})['status']['state'], rec.FAILED)
+        third = again(self.stored(session)[1], answer('Third answer'))
+        pump_until(lambda: store_reads.settled(self.storage), timeout=WAIT)
+        return session, [first['fields']['taskId'], second, third]
+
+    def earlier_shown(self, tab, runs):
+        """The tab draws the last of `runs` alone, its line says "2 earlier versions", and the line opens the two
+        before it, newest first, each under when it was asked, with nothing that sends: the dialog, then closed."""
+        first, second, third = runs
+        pump_until(lambda: tab.timeline.complete and {row.task_id for row in tab.timeline.shown} == {third},
+                   timeout=WAIT)
+        self.assertEqual(len(self.shown(tab, tl.USER)), 1)
+        self.assertEqual({row.task_id for row in tab.timeline.store}, set(runs))  # hidden, not taken away
+        reply, = self.drawn(tab, tl.ASSISTANT)
+        self.assertEqual(reply.bubble.full_text, 'Third answer')
+        pump_until(lambda: getattr(reply, 'earlier_button', None) is not None
+                   and reply.earlier_button.get_visible(), timeout=WAIT)
+        self.assertEqual(reply.earlier_button.get_label(), '2 earlier versions')
+        self.click(reply.earlier_button)
+        pump_until(lambda: tab.earlier_dialog is not None and tab.earlier_dialog.dialog.get_mapped(), timeout=WAIT)
+        dialog = tab.earlier_dialog
+        self.assertEqual([task_id for task_id, _box in dialog.versions], [second, first])
+        engine = self.runtime.engine
+        times = {task_id: 'Asked at ' + run_words.when(engine.get_run({'taskId': task_id})['created_at'])
+                 for task_id in (first, second)}
+        pump_until(lambda: {task_id: label.get_text() for task_id, label in dialog.headings.items()} == times,
+                   timeout=WAIT)
+        (_s, failed), (_f, answered) = dialog.versions
+        self.assertIn('Which way?', texts(failed))
+        self.assertIn('Failed: The host did not answer.', texts(failed))
+        self.assertIn('Which way?', texts(answered))
+        self.assertEqual([bubble.full_text for bubble in find(answered, AiBubble)], ['First answer'])
+        # Read only: Close, and each reply's Copy Answer, which copies to the clipboard; no entry, nothing that sends.
+        content = dialog.dialog.get_child()
+        self.assertEqual({button.get_label() for button in find(content, Gtk.Button)} - {None},
+                         {'Close', 'Copy Answer'})
+        self.assertEqual([entry for entry in find(content, Gtk.Editable) if entry.get_editable()], [])
+        self.assertEqual([view for view in find(content, Gtk.TextView) if view.get_editable()], [])
+        self.click(dialog.close_button)
+        pump_until(lambda: tab.earlier_dialog is None, timeout=WAIT)
+
+    def test_a_turn_replaced_twice_is_drawn_once_with_a_line_that_opens_the_two_before_it(self):
+        window, tab = self.window()
+        session, runs = self.replaced_twice(tab)
+        opened = self.reopen(window, session)
+        self.settled(opened)
+        self.earlier_shown(opened, runs)
+        self.close_tab(opened)
+        # Opened again: the same.
+        again = self.reopen(window, session)
+        self.settled(again)
+        self.earlier_shown(again, runs)
+        # What a model is sent next is the turn that stands, as before; a later turn has no line.
+        self.chat.side_effect = answer('Later answer')
+        self.send(again, 'And then?')
+        self.settled(again)
+        self.reply(again, 'Later answer')
+        self.assertEqual([(m['role'], m['content']) for m in self.given()],
+                         [('user', 'Which way?'), ('assistant', 'Third answer'), ('user', 'And then?')])
+        first_reply, later = self.drawn(again, tl.ASSISTANT)
+        self.assertTrue(first_reply.earlier_button.get_visible())
+        self.assertFalse(getattr(later, 'earlier_button', None) is not None and later.earlier_button.get_visible())
+
+    def test_rows_are_judged_by_what_was_read_once_per_change_of_a_run_not_once_per_row(self):
+        # On a small machine a chat of hundreds of turns redraws often: no row walks the session's runs.
+        window, tab = self.window()
+        session, runs = self.replaced_twice(tab)
+        opened = self.reopen(window, session)
+        self.settled(opened)
+        pump_until(lambda: opened.timeline.complete
+                   and {row.task_id for row in opened.timeline.shown} == {runs[2]}, timeout=WAIT)
+        reply, = self.drawn(opened, tl.ASSISTANT)
+        pump_until(lambda: getattr(reply, 'earlier_button', None) is not None and reply.earlier_button.get_visible(),
+                   timeout=WAIT)
+        real, asked, changes = SessionReader.replaced, [], []
+
+        def counted(session_reader):
+            asked.append(1)
+            return real(session_reader)
+        opened.timeline.connect('run-changed', lambda _timeline, task_id: changes.append(task_id))
+        with patch.object(SessionReader, 'replaced', counted):
+            # Every row asked again whether it is shown, and every row on screen drawn again: nothing read.
+            updates = reply.updates
+            opened.timeline.refilter()
+            opened.timeline.relabel()
+            self.assertGreater(reply.updates, updates)
+            self.assertEqual(reply.earlier_button.get_label(), '2 earlier versions')
+            self.assertEqual({row.task_id for row in opened.timeline.shown}, {runs[2]})
+            self.assertEqual(asked, [])
+            # A later turn: the map is read once for each change of a run the timeline tells, at most.
+            self.chat.side_effect = answer('Later answer')
+            self.send(opened, 'And then?')
+            self.settled(opened)
+            self.reply(opened, 'Later answer')
+        self.assertGreater(len(changes), 0)
+        self.assertLessEqual(len(asked), len(changes))
+        self.assertEqual(len(self.shown(opened, tl.USER)), 2)
+
+    def test_a_run_that_begins_in_place_of_a_turn_shown_hides_it_live(self):
+        # What Run Again will send (WP-226), followed in the open tab: once it begins, the turn it replaces goes.
+        window, tab = self.window()
+        session, runs = self.replaced_twice(tab)
+        opened = self.reopen(window, session)
+        self.settled(opened)
+        pump_until(lambda: opened.timeline.complete
+                   and {row.task_id for row in opened.timeline.shown} == {runs[2]}, timeout=WAIT)
+        engine = self.runtime.engine
+        third = self.stored(session)[2]
+        self.chat.side_effect = answer('Fourth answer')
+        task = engine.send(chat_run.send_params(chat_run.settings_from_record(third['fields']['request']),
+                                                'Which way?', (), session, supersedes=chat_run.turn_of(third)[2]))
+        opened.timeline.follow(task['id'])
+        pump_until(lambda: {row.task_id for row in opened.timeline.shown} == {task['id']}, timeout=WAIT)
+        self.settled(opened)
+        reply = self.reply(opened, 'Fourth answer')
+        self.assertEqual(len(self.shown(opened, tl.USER)), 1)
+        widget, = self.drawn(opened, tl.ASSISTANT)
+        pump_until(lambda: getattr(widget, 'earlier_button', None) is not None and widget.earlier_button.get_visible()
+                   and widget.earlier_button.get_label() == '3 earlier versions', timeout=WAIT)
+        self.assertEqual(reply.full_text, 'Fourth answer')
 
     def test_a_draft_wins_over_the_last_turn_on_reopen(self):
         window, tab = self.window()

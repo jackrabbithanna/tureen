@@ -11683,3 +11683,19 @@ msgstr "Les commandes et l’outil git ne peuvent pas s’exécuter dans ce doss
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "Reliés pour ce dossier, mais invisibles pour Tureen depuis le Flatpak, donc les commandes sur cet ordinateur ne les reçoivent pas : {folders}."
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "{0} version précédente"
+msgstr[1] "{0} versions précédentes"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "Versions précédentes"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "Demandé le {0}"

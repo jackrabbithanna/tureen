@@ -8,7 +8,10 @@ start, a tool round) is answered through `answering.Answering`, as the Agents ta
 was read at; each call is made on a worker. The checks that need no host are made here first, in the words and
 order the chat always used; one that refuses leaves the draft as it is and stores nothing. A turn that never
 reached its host (a check of the run's that failed, Keep Draft, a stop during the search) is left out of the
-view, and its prompt and attachments come back to the composer.
+view, and its prompt and attachments come back to the composer. A turn another took the place of (a request that
+named its messages in `supersedes`, as quick ask's Retry sends: `SessionReader.replaced`) is left out too, as a
+model is no longer sent it; under the turn that replaced it a line says how many earlier versions there are and
+opens them, read only (`earlier_versions`).
 
 A chat's draft is the session's: the composer and the panel, and the results typed into a tool round, each saved
 as it is typed. A tab of single responses (`mode='generate'`) keeps no session: it is deleted when the tab
@@ -43,6 +46,7 @@ from . import timeline as tl
 from .answering import Answering
 from .approval_card import ApprovalCard, CompactToolRow, chosen, executors, owners_picker, role_chosen, role_question
 from .decision_images import load
+from .earlier_versions import EarlierVersions, line_words
 from .server_question import ServerQuestionCard, server_chosen, server_question
 from .source_views import SourcesView
 from .tool_view import ToolCallsView, tool_renderers
@@ -120,6 +124,31 @@ def find_sent(engine, context, message_id):
     return engine.get_task({'id': found['id'], 'historyLength': 0}), made['title'] if made else None
 
 
+def earlier_line(row_widget, said):
+    """The line under a turn that took the place of others (`said['earlier']`: how many, and what opens them), a
+    flat button after everything the row shows; hidden on a row without one, as a widget is used again."""
+    earlier = said.get('earlier')
+    button = getattr(row_widget, 'earlier_button', None)
+    if button is None:
+        if not earlier:
+            return
+        button = Gtk.Button(css_classes=['flat'], halign=Gtk.Align.START)
+
+        def clicked(_button):
+            found = row_widget.said().get('earlier') if row_widget.row is not None else None
+            if found:
+                found[1]()
+        button.connect('clicked', clicked)
+        row_widget.earlier_button = button
+        row_widget.append(button)
+    last = row_widget.get_last_child()
+    if last is not button:
+        row_widget.reorder_child_after(button, last)
+    if earlier:
+        button.set_label(line_words(earlier[0]))
+    button.set_visible(bool(earlier))
+
+
 class ChatUserRow(tl.RowWidget):
     """What was asked: its text, and its images as the chat showed them, read from their artifacts."""
     KIND = tl.USER
@@ -139,12 +168,13 @@ class ChatUserRow(tl.RowWidget):
     def draw(self, fields):
         self.label.set_text(fields.get('text') or '')
         self.label.set_visible(bool(fields.get('text')))
+        said = self.said()
+        earlier_line(self, said)
         artifacts = (self.row.id, tuple(fields.get('artifacts') or ()))
         if artifacts == self._shown:
             return
         self._shown = artifacts
         tl._clear(self.images)
-        said = self.said()
         read, submit = said.get('read'), said.get('submit')
         for artifact_id in artifacts[1]:
             picture = Gtk.Picture(content_fit=Gtk.ContentFit.SCALE_DOWN, can_shrink=True)
@@ -246,6 +276,7 @@ class ChatReplyRow(tl.RowWidget):
             self.round_view.update(shown['state'], shown.get('results') or [None] * len(shown['calls']),
                                    bool(shown.get('editable')), answerer=said.get('model'))
         keep_expanders(self, self.bubble)
+        earlier_line(self, said)
 
     def _round_action(self, name, *args):
         # The round's actions name its run and calls: a dialog left open while this widget let go of its row
@@ -499,6 +530,13 @@ class ChatTab(Gtk.Box):
         self._found = None
         self._estimated = None
         self._hidden_replies = set()
+        # The runs another took the place of, as `_run_changed` last read them (`SessionReader.replaced`), and each
+        # run that took the place of others with those it stands for (`SessionReader.earlier`): what each row is
+        # judged by, read once per change of a run, never per row; emptied as the timeline opens a session
+        # (`_open_timeline`). The dialog of earlier versions open.
+        self._replaced: dict = {}
+        self._replacing: dict = {}
+        self.earlier_dialog = None
 
         renderers = tool_renderers(lambda artifact_id: read_image(self.engine, artifact_id), self._submit,
                                    lambda host_id: (self.context.directory.host(host_id) or {}).get('name'))
@@ -550,7 +588,7 @@ class ChatTab(Gtk.Box):
             self.restore_draft(draft)
         if saved:
             self.timeline.set_visible(True)
-            self.timeline.open(engine, saved['id'])
+            self._open_timeline(saved['id'])
             revision = self.draft.revision
 
             def fetch():
@@ -777,7 +815,7 @@ class ChatTab(Gtk.Box):
         if (shown is None or shown.session_id != session) and not self.closing and not self._shutting_down:
             # A new session's, or one a draft named: its turns are shown from here.
             self.timeline.set_visible(True)
-            self.timeline.open(self.engine, session)
+            self._open_timeline(session)
         if refused:
             # Refused: what was written stays, now the session's draft; nothing comes back to it.
             self._given.add(task['id'])
@@ -973,14 +1011,21 @@ class ChatTab(Gtk.Box):
 
     # What the timeline shows.
 
+    def _open_timeline(self, session_id):
+        """Show a session on the timeline: what was read of another's replaced turns is emptied first, so no row of
+        this one is judged by it; this session's are read as its pages come (`_run_changed`)."""
+        self._replaced, self._replacing = {}, {}
+        self.timeline.open(self.engine, session_id)
+
     def _hidden(self, row):
-        """A turn that never reached its host is no part of the conversation; a call is drawn in its reply (or,
-        for the search, as its sources), and a stretch's ending by its reply, which says how it ended."""
+        """A turn that never reached its host is no part of the conversation, nor one another turn took the place
+        of (shown from the line under that turn, `show_earlier`); a call is drawn in its reply (or, for the search,
+        as its sources), and a stretch's ending by its reply, which says how it ended."""
         session = self.timeline.session
         reader = session.runs.get(row.task_id) if session is not None else None
         if reader is None:
             return False
-        if not_asked(reader):
+        if row.task_id in self._replaced or not_asked(reader):
             return True
         if row.kind == tl.TOOL:
             # A call of Tureen's tools is a card of its own; the playground's are drawn in their reply.
@@ -1130,9 +1175,101 @@ class ChatTab(Gtk.Box):
             return target['hostName'], target.get('hostUrl')
         return self._hosts.get(target.get('hostId'))
 
+    def _line_row(self, reader):
+        """The row a turn's line of earlier versions stands under: its last reply shown, else its question."""
+        last = None
+        for _s, item in _items(reader):
+            if item.kind != rd.MESSAGE:
+                continue
+            role = item.fields.get('role')
+            if role == 'user' and last is None:
+                last = item
+            elif role == 'assistant' and not self._hidden(SimpleNamespace(
+                    kind=tl.ASSISTANT, id=item.id, task_id=reader.task_id, fields=item.fields)):
+                last = item
+        return last.id if last is not None else None
+
+    def _earlier_of(self, row):
+        """What the line under a row says, where the row is the one under which a turn that replaced others
+        says so: (how many it replaced, what opens them); else None."""
+        session = self.timeline.session
+        if session is None or self.mode != 'chat':
+            return None
+        earlier = self._replacing.get(row.task_id)
+        if not earlier:
+            return None  # a turn that replaced nothing: the most of them, answered without reading the session
+        reader = session.runs.get(row.task_id)
+        if not earlier or reader is None or self._line_row(reader) != row.id:
+            return None
+        task_id = row.task_id
+        return len(earlier), lambda: self.show_earlier(task_id)
+
+    def _version(self, reader):
+        """A turn another took the place of, as the dialog of earlier versions draws it (`EarlierVersions`)."""
+        record = reader.root.fields.get('request') or {}
+        settings = chat_run.settings_from_record(record) if record else None
+        target = record.get('target') or {}
+        host = self._host_of(record)
+        question, images, replies, thinking = None, [], [], ''
+        for _s, item in _items(reader):
+            fields = item.fields
+            if item.kind == rd.MESSAGE and fields.get('role') == 'user':
+                if question is None:
+                    question, images = fields.get('text') or '', list(fields.get('artifacts') or ())
+            elif item.kind == rd.REASONING:
+                thinking += fields.get('text') or ''
+            elif item.kind == rd.MESSAGE and fields.get('role') == 'assistant' and (fields.get('text') or thinking):
+                replies.append({'text': fields.get('text') or '', 'thinking': thinking,
+                                'metadata': legacy_metadata(_ours(fields))})
+                thinking = ''
+        state = reader.root.fields.get('state')
+        if not replies and state in (rd.FAILED, rd.CANCELLED):
+            # A turn that ended before it said anything, as the chat draws its ending (`_ending`).
+            error = reader.root.fields.get('error')
+            replies.append({'text': '', 'thinking': thinking, 'metadata': {
+                'status': 'stopped' if state == rd.CANCELLED else 'failed',
+                **({'error': error} if error and state == rd.FAILED else {})}})
+        return {'taskId': reader.task_id, 'question': question or '', 'images': images, 'replies': replies,
+                'model': target.get('model'), 'host': host[0] if host else None,
+                'format': settings.wire.format if settings else None,
+                'show_stats': settings.view.show_stats if settings else True}
+
+    def show_earlier(self, task_id):
+        """Open the turns the run `task_id` took the place of, read only, newest first; when each was asked is
+        read from its run's row on a worker."""
+        session = self.timeline.session
+        if session is None or self._disposed or self.closing:
+            return
+        readers = [session.runs[each] for each in session.earlier(task_id) if each in session.runs]
+        if not readers:
+            return
+        if self.earlier_dialog is not None:
+            self.earlier_dialog.close()
+        dialog = self.earlier_dialog = EarlierVersions([self._version(reader) for reader in readers],
+                                                       lambda artifact_id: read_image(self.engine, artifact_id),
+                                                       self._submit)
+
+        def closed(*_args):
+            if self.earlier_dialog is dialog:
+                self.earlier_dialog = None
+        dialog.dialog.connect('closed', closed)
+        dialog.present(self)
+        ids = [reader.task_id for reader in readers]
+
+        def read():
+            found = {}
+            for each in ids:
+                try:
+                    found[each] = (self.engine.get_run({'taskId': each}) or {}).get('created_at')
+                except Exception:
+                    found[each] = None  # said without its time
+            GLib.idle_add(lambda: [dialog.asked(each, at) for each, at in found.items()] and False)
+        self._submit(read)
+
     def _labels(self, row):
         if row.kind == tl.USER:
-            return {'read': lambda artifact_id: read_image(self.engine, artifact_id), 'submit': self._submit}
+            return {'read': lambda artifact_id: read_image(self.engine, artifact_id), 'submit': self._submit,
+                    'earlier': self._earlier_of(row)}
         if row.kind == tl.TOOL:
             return self._tool_labels(row)
         if row.kind == tl.INTERRUPT:
@@ -1179,6 +1316,7 @@ class ChatTab(Gtk.Box):
             if found:
                 said['sources'] = found
             said['note'] = self._note_of(row)
+            said['earlier'] = self._earlier_of(row)
             round_ = self._round_of(reader, uid)
             if round_ is not None:
                 ids, task_id = round_.pop('ids'), row.task_id
@@ -1270,6 +1408,14 @@ class ChatTab(Gtk.Box):
         session = self.timeline.session
         if session is None:
             return
+        replaced = session.replaced()  # the one place the tab reads it: once per change of a run
+        if replaced != self._replaced:
+            # A run began that takes the place of others, or a page brought one: they are hidden, and the line
+            # under the turn says how many.
+            self._replaced = dict(replaced)
+            self._replacing = {each: session.earlier(each) for each in set(replaced.values())}
+            self.timeline.refilter()
+            self.timeline.relabel()
         reader = session.runs.get(task_id)
         if reader is None:
             self.answers.moved(None, False)  # a question no longer waiting loses its picker
@@ -1537,6 +1683,8 @@ class ChatTab(Gtk.Box):
                 widget.round_view.close_editor()  # every widget made, bound or spare
         if self._result_editor is not None:
             self._result_editor.close_editor()  # one whose widget the list has let go of
+        if self.earlier_dialog is not None:
+            self.earlier_dialog.close()
 
     def _editing(self, view):
         """A round's result editor opened: the tab's to close, wherever its row's widget is then."""
@@ -1647,7 +1795,7 @@ class ChatTab(Gtk.Box):
         shown = self.timeline.session
         if self.session_id and (shown is None or shown.session_id != self.session_id):
             self.timeline.set_visible(True)
-            self.timeline.open(self.engine, self.session_id)
+            self._open_timeline(self.session_id)
         if self.task_id is not None and self.state in (rd.NEW, rd.WORKING):
             self.timeline.follow(self.task_id)
         self._give_back_left()  # a turn that ended unasked while the tab quit comes back now

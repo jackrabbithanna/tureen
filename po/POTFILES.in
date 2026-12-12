@@ -178,6 +178,7 @@ src/widgets/approval_card.py
 src/widgets/reverting.py
 src/widgets/role_picker.py
 src/widgets/server_question.py
+src/widgets/earlier_versions.py
 src/widgets/session_guards.py
 src/widgets/mcp_clients.py
 src/widgets/mcp_servers.py

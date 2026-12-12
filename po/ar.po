@@ -11646,3 +11646,23 @@ msgstr "لا يمكن تشغيل الأوامر وأداة git في هذا ال�
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "مربوطة لهذا المجلد، لكن Tureen لا يراها من Flatpak، لذا لا تحصل عليها الأوامر على هذا الحاسوب: {folders}."
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "لا نسخ سابقة ({0})"
+msgstr[1] "نسخة سابقة واحدة ({0})"
+msgstr[2] "نسختان سابقتان ({0})"
+msgstr[3] "{0} نسخ سابقة"
+msgstr[4] "{0} نسخةً سابقة"
+msgstr[5] "{0} نسخة سابقة"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "النسخ السابقة"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "سُئل في {0}"

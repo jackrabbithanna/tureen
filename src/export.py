@@ -163,6 +163,8 @@ def export_markdown(snapshot):
     if snapshot.get('system'):
         parts += ['## System', '', snapshot['system'], '']
     for message in snapshot.get('messages', []):
+        if 'replacedBy' in message:
+            continue  # a turn another took the place of: in the JSON file alone
         heading = message.get('model', message['role'].title())
         if model_conversation and 'turn' in message:
             heading = 'Round {} · Model {} · Attempt {} · {}'.format(

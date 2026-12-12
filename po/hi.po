@@ -11580,3 +11580,19 @@ msgstr "इस फ़ोल्डर में आदेश और git टूल
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "इस फ़ोल्डर के लिए वापस जोड़े गए, पर Tureen इन्हें Flatpak से नहीं देख सकता, इसलिए इस कंप्यूटर पर आदेशों को ये नहीं मिलते: {folders}।"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "{0} पिछला संस्करण"
+msgstr[1] "{0} पिछले संस्करण"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "पिछले संस्करण"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "{0} को पूछा गया"

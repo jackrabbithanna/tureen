@@ -11409,3 +11409,18 @@ msgstr "命令和 git 工具无法在此文件夹中运行：它是在文件对�
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "为此文件夹绑定回来，但 Tureen 在 Flatpak 中看不到，因此这台计算机上的命令得不到它们：{folders}。"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "{0} 个早期版本"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "早期版本"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "提问于 {0}"

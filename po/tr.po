@@ -11599,3 +11599,19 @@ msgstr "Komutlar ve git aracı bu klasörde çalışamaz: klasör dosya penceres
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "Bu klasör için geri bağlandı, ancak Tureen bunları Flatpak’tan göremiyor, bu yüzden bu bilgisayardaki komutlar bunları almaz: {folders}."
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "{0} önceki sürüm"
+msgstr[1] "{0} önceki sürüm"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "Önceki Sürümler"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "Sorulma zamanı: {0}"

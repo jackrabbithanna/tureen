@@ -11652,3 +11652,19 @@ msgstr "Los comandos y la herramienta git no pueden ejecutarse en esta carpeta: 
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "Vinculadas para esta carpeta, pero Tureen no las ve desde el Flatpak, así que los comandos en este equipo no las reciben: {folders}."
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "{0} versión anterior"
+msgstr[1] "{0} versiones anteriores"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "Versiones anteriores"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "Preguntado el {0}"

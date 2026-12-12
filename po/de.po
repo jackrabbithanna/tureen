@@ -11683,3 +11683,19 @@ msgstr "Befehle und das git-Werkzeug können in diesem Ordner nicht laufen: Er w
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "Für diesen Ordner zurückgebunden, aber von Tureen aus dem Flatpak nicht gesehen, daher erhalten Befehle auf diesem Computer sie nicht: {folders}."
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "{0} frühere Fassung"
+msgstr[1] "{0} frühere Fassungen"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "Frühere Fassungen"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "Gefragt am {0}"

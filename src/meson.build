@@ -172,6 +172,7 @@ tureen_widget_sources = [
   'widgets/reverting.py',
   'widgets/role_picker.py',
   'widgets/server_question.py',
+  'widgets/earlier_versions.py',
   'widgets/session_guards.py',
   'widgets/mcp_clients.py',
   'widgets/mcp_servers.py',

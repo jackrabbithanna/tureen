@@ -89,7 +89,7 @@ With quick ask already open, each of these brings the same window forward.
 
 **Closing forgets.** Closing quick ask any other way (Escape, closing the window, quitting Tureen) deletes the exchange, a reply still coming included. It never appears in the history, the sidebar's search, desktop search, the Activity window or an export, no notification is sent for it, and no draft is kept. While quick ask is open, the exchange is kept in Tureen's database like any run; if Tureen stops before it can delete it, it is deleted the next time Tureen's background service starts.
 
-**When something fails,** the reason is said in words under the question, with **Retry**, which asks the same question again in its place. If you then **Continue in Tureen**, the chat shows both: the turn that failed, with its failure, and the turn asked again, with its answer. A lost connection to Tureen's background service is said too, and the next question connects again; if the background service had started again in the meantime, the earlier questions are gone, and quick ask says the new one starts afresh.
+**When something fails,** the reason is said in words under the question, with **Retry**, which asks the same question again in its place. If you then **Continue in Tureen**, the chat shows the turn asked again, with its answer, and under it a line, "1 earlier version", that opens the turn that failed, with its failure, to read. A lost connection to Tureen's background service is said too, and the next question connects again; if the background service had started again in the meantime, the earlier questions are gone, and quick ask says the new one starts afresh.
 
 ## Binding a key
 

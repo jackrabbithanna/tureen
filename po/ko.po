@@ -11424,3 +11424,18 @@ msgstr "이 폴더에서는 명령과 git 도구를 실행할 수 없습니다: 
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "이 폴더를 위해 다시 연결되었지만 Tureen이 Flatpak에서 볼 수 없어서 이 컴퓨터의 명령에 전달되지 않습니다: {folders}."
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "이전 버전 {0}개"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "이전 버전"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "{0}에 질문함"
