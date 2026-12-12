@@ -33,9 +33,10 @@ APP_PATH = '/io/github/jackrabbithanna/Tureen'
 WAIT = 30.0
 FOLDERS = (('HOME', 'home'), ('XDG_DATA_HOME', 'data'), ('XDG_CONFIG_HOME', 'config'), ('XDG_CACHE_HOME', 'cache'),
            ('XDG_STATE_HOME', 'state'), ('XDG_RUNTIME_DIR', 'runtime'), ('TMPDIR', 'tmp'))
-# What the display needs from the environment, passed on as it is.
-DISPLAY = ('GDK_BACKEND', 'BROADWAY_DISPLAY', 'WAYLAND_DISPLAY', 'DISPLAY', 'GSETTINGS_SCHEMA_DIR',
-           'TUREEN_TEST_RESOURCE')
+# What the display needs from the environment, passed on as it is. `XAUTHORITY`: an X server that asks for its
+# cookie (the build machines' xvfb-run) is told where it is, the children's home being the test's own.
+DISPLAY = ('GDK_BACKEND', 'BROADWAY_DISPLAY', 'WAYLAND_DISPLAY', 'DISPLAY', 'XAUTHORITY', 'GSK_RENDERER',
+           'GSETTINGS_SCHEMA_DIR', 'TUREEN_TEST_RESOURCE')
 # Run in a fresh interpreter: the real launcher, unchanged; what its process loaded and built, written as it ends.
 LOADED_SCRIPT = '''import atexit, json, os, runpy, sys
 def report():
