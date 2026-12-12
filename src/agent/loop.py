@@ -1,0 +1,1177 @@
+"""An agent's run: one model, the orchestrator, asked again and again with Tureen's tools until it answers. The
+system prompt and the kind; no widgets. What a client sends to start one is `agent.request`'s.
+
+One stretch is conductor.md's loop. A later stretch first takes up what the executor left waiting
+(`Executor.resume`); then, for as long as the model calls tools: the messages are built from the log (`chat_run`'s
+context: nothing is kept between stretches, an approval's answer included), the model is asked with the run's tools
+switched on, and its calls go to the executor as one round (`Executor.run_calls`), which checks them: a call that cannot be
+read, names no tool or does not fit one is settled with an error the model reads. The run completes when a reply
+calls nothing, waits when the executor or the turn limit asks, and fails when a request fails twice running.
+
+The run's tools, its preset and the editable part of its system prompt are fixed as it starts, in its own record
+(`AgentKind.fill`): the request's, else the session's settings', else the preset's (`presets`). The model is offered
+the tools switched on; every other registered tool is in the executor's set switched off, so a call to one is refused
+in words the model reads (`policy.SWITCHED_OFF`), whatever it was offered, and a name no tool has is unknown.
+Over `mcp_client.max_tools` outside tools, their definitions are held back and the model is offered `find_tools`;
+each tool it finds is offered from the next request on, in every later stretch too (`tools.finding`).
+
+The tools a run may name are those listed for its preset (`presets.listed`): only the New Agent's names the OS tools
+(step 7, WP-180), so a Conductor's, a recipe's and a chat's never have them, and a call of one there is an unknown
+tool's. A New Agent's run does not start without a working folder that a granted folder holds (`refuse`); `shell` is
+not offered at all where the daemon decided no command can run, and the system prompt holds the folder's rules
+(`folder_rules`) between the roles and the editable part. A tool that asks a model (`generate_text`, `decide`,
+`generate_image`) asks it with no tools, so nothing it asks reaches the OS tools or the folders.
+
+The edit format (step 7, WP-181, C8): each stretch reads its model's `edit_format` (`model_settings`, `edit_form`). In
+the block form, `edit` is held back (callable, not offered), the folder's rules describe search/replace blocks
+(`agent.blocks.prompt`), and each block of a reply's text is a call of `edit` Tureen makes in the reply's round, before
+the reply's own calls (`Executor.run_calls(blocks=)`), so that it is checked, asked about, kept and counted as the tool
+form's; a block that is no edit fails in words. A reply with blocks is a turn whose results go back to the model as the
+user's words after its reply (`chat_run.context_of`), and the run goes on; one with neither blocks nor calls is the
+answer. A model in the tool form whose text holds a block gets no edit from it, and no hint. After
+`agent.blocks.SUGGEST_AFTER` edits that did not match in the run's form, the run suggests the other form to the person,
+once (`_suggest`, a `CUSTOM` event `events.EDIT_FORMAT`).
+
+A turn is one request of the model, with the round of calls its reply made, and a step of the run (`turn N`). Every
+request is one: asking again after a failed request, after a reply of reasoning alone, and the nudge after an empty
+one each make a new turn, checked against the limit before it is sent. The turns are counted from the steps in the
+log, so the count holds across stretches and a restart. A turn whose round waited on a question goes on in the next
+stretch under the same step's name, so a turn's step may be in two stretches (one in each, never empty). At
+`limits.max_turns` the executor asks to allow more, as it does for tool calls (`Executor.request_limit`); with nobody to
+ask, or no answer, the run completes with the limit named.
+
+What the next request is to do is read from the log, so a question between two requests changes nothing: how many
+requests in a row have failed (a failed reply's end), and what the last reply that did not fail asks of the next (its
+end's `again`: `reasoned`, asked again once, or `empty`, nudged once). A reply of this run that ended failed is never
+sent back to the model, though it is kept in the log.
+
+Small models (architecture.md, "Small local models"): a reply of reasoning alone is asked again once, and one with
+nothing at all is nudged once, told to use a tool or answer, before either is a failure.
+
+Before each request (WP-106): the turn limit, then the cost budget (`Executor.request_limit`): what the run spent,
+its replies' and its tools', where known; each reply's cost is what its host said, else its tokens at the prices its
+model's details list (`chat_run.reply_cost`), kept on the reply's end, and a host that says neither leaves it not
+known, which stops nothing. Then the request is built and measured against the context the model is loaded with
+(`agent.context.window`; for Ollama, asked of its running models once a stretch, and not known until then, which
+refuses nothing) (`fullness`): one
+that would not fit is not sent: the older part of what it would send is summarised by the same model, and the request
+built again from the summary on (`agent.summary`); where a summary cannot help (nothing older to summarise), where one
+was made for it already, or where the summary's request fails, the run completes as at a limit nobody raised, its last
+reply that said something its answer, with `contextFull` and words saying why. A request the host refuses as too long
+(`providers.too_long`, marked on the failed reply's end) is summarised for once and tried again in the same turn; refused
+so again, the run ends the same way. A summary is no turn: its request is made in a step of its own (`summary`), and
+what it cost is the run's, counted against the budget. The first request that reaches the last part of the context
+is marked on its reply's end (`nearFull`), which the timeline shows on its turn. Each request asks for at most
+`agent.max_output_tokens` (where the model takes a cap), and for the thinking the record asks for, off unless the
+request or the session switched it on (`sent_thinking`).
+
+Between turns, after a round's results and before the next request, is the run's safe point. There the messages sent
+to the working run are taken (`RunContext.steering`: the engine writes each into the log as the user's, so the next
+request holds it), a pause asked is taken (the stretch ends with a `tureen:paused` interrupt, and an answer carries the
+run on from the log; one that walks away stops it), and the log is read for a loop that is stuck (`agent.stuck`): such
+a run completes as one at a limit nobody raised does, its last reply its answer, with `stuck` naming the rule. The
+messages are taken before every end the kind writes, so one taken is in the log; one that came while the answer was
+said is answered by another turn instead.
+"""
+from dataclasses import dataclass, replace
+from gettext import gettext as _
+import logging
+import math
+import os
+import time
+from typing import Any, Optional
+
+from gi.repository import Gio
+
+from .. import flatpak
+from ..chat_run import (COMPLETE, FAILED, NOTE, TOO_LONG, Spent, agui_tools, ask_model, asking, chat_title,
+                        check_target, close, context_of, encoder, exported_runs, prepare, reply_cost, reply_figures,
+                        round_end, said_nothing, stream_model, transcript, usage_of)
+from ..engine import events as ev
+from ..engine import reader as rd
+from ..engine import records as rec
+from ..engine.run import Fail, Paused, RunKind
+from ..providers import ProviderError, RequestCancelled, thinking_values, too_long
+from ..records import WireOptions
+from ..settings_registry import DEFAULT_AGENT_PROMPT, DEFAULT_MAX_OUTPUT, MAX_OUTPUT
+from ..settings_store import ORCHESTRATOR
+from ..tools import contain, finding, paths, starting
+from ..tools import git as git_tool
+from ..tools import target as targets
+from ..tools.executor import released, spent_by
+from ..tools.policy import EDIT_TOOL
+from ..tools.types import Caller
+from . import blocks
+from . import context as contexts
+from . import presets
+from . import questions
+from . import stuck as stuck_loops
+from . import summary as summaries
+from .request import KIND, request_message, request_record, send_params
+
+log = logging.getLogger(__name__)
+
+# The name of a turn's step, and its number in it.
+TURN = 'turn'
+# What a model reads after a reply with nothing in it (conductor.md, "How a turn ends").
+NUDGE = 'Your last reply was empty. Use a tool, or answer.'
+# How many requests in a row may fail before the run does.
+TRIES = 2
+# What a reply's end says the next request is to do (`again`): ask again after reasoning alone, nudge, or say that
+# the reply's calls were cut off at the output cap and not run.
+AGAIN, REASONED, EMPTY, CUT = 'again', 'reasoned', 'empty', 'cut'
+# What a model reads after a reply cut off at the output cap while it wrote a call.
+CUT_OFF = ('Your last reply was cut off at its length limit while you wrote a tool call, so no call of it was run. '
+           'Make the call again, shorter, or answer.')
+# What a request's reply end keeps of its size against the context (`agent.context.Fullness.figures`), and the mark
+# of the one that crossed into its last part (`agent.context.NEAR`).
+CONTEXT, NEAR_FULL = 'context', 'nearFull'
+# What the closing of a run ended before a request too large for the context says of it.
+CONTEXT_FULL = 'contextFull'
+
+
+# The system prompt: the part Tureen writes, which a person cannot change, then theirs.
+
+RULES = """You work through tools.
+- Call a tool by its name, with its arguments as a JSON object that fits its parameters.
+- A call that cannot be read, names no tool you have, or has arguments that do not fit comes back as an error. Read \
+the error and correct the call; do not send the same call again.
+- A call may be refused, or wait for the user's approval. A refusal says why; do not try to get around it.
+- When you are done, answer in plain text and call no tool.
+
+What a tool makes is kept under a handle its result names, such as text#1 or image#2. To use it in a later call, \
+write {{text#1}} inside a text argument, and the text is put in its place, or give {"ref": "image#2"} as an \
+argument's value to pass the file itself. A path reaches into a result: {{decision#3.answers.age_fit.answer}}."""
+
+
+# The folder's rules, the part Tureen writes for a run with the OS tools (the New Agent's, WP-180), between the roles
+# and the editable part. The edit format's own part is `EDIT_FORMAT` in the tool form, and the block form's words
+# (`agent.blocks.prompt`) for a model whose edit format is `block` (WP-181, `folder_rules(edit=)`).
+EDIT_FORMAT = ('To change part of a file, call edit with its path, old_text copied exactly from what read gave, and '
+               'new_text to put in its place. old_text must be found once: give enough lines around the change.')
+FILES = ('Look before you change: ls, find and grep find files, and read reads one. Read a file before you edit it, '
+         'and edit only from what read gave. write makes a new file, or replaces a whole one. An image that read '
+         'finds is kept as image#n: look at it with view_image.')
+NO_INPUT = 'There is no terminal and no input, so a command must not wait for an answer.'
+GIT = ('.git is read-only to commands. Use the git tool for status, diff, log, show, add, commit, branch, switch, '
+       'restore and stash, and for fetch, pull (fast-forward only) and push (asked every time); remotes are reached '
+       'over SSH with the user\'s SSH agent, or https for a public fetch.')
+GUARDED = ('A file that may hold keys or passwords (.env, key files and the like) is asked about each time it is '
+           'read or changed.')
+# Said in its place in the Flatpak, which has no git (WP-185; host access is WP-187's).
+NO_GIT = 'There is no git here: no git tool, and no git for commands.'
+# Said in its place in the Flatpak with host access (WP-187): this computer's git, for local work alone; or none.
+GIT_HOST = ('.git is read-only to commands. Use the git tool for status, diff, log, show, add, commit, branch, switch, '
+            'restore and stash; fetch, pull and push are not offered here.')
+NO_GIT_HOST = 'There is no git tool here.'
+# Said in its place in the Flatpak, whose sandbox shows a folder whole (WP-185).
+GUARDED_FLATPAK = ('A file that may hold keys or passwords (.env, key files and the like) is asked about when read, '
+                   'edit or write use it; commands can read it unasked.')
+# Said in place of where commands run, in the Flatpak, where the working folder was chosen in the file dialog (WP-186).
+NO_SHELL_DIALOG = ('There is no shell in your working folder: it was chosen in the file dialog, and the Flatpak\'s '
+                   'sandbox for commands cannot be given it. Work with the file tools.')
+# Said in its place where commands are contained and the working folder does not show such files to them (WP-191).
+GUARDED_HIDDEN = ('A file that may hold keys or passwords (.env, key files and the like) is hidden from commands; read, '
+                  'edit and write ask first.')
+
+
+def _commands(mode: Any, network: bool) -> str:
+    """What the folder's rules say of commands, in the daemon's mode (`tools.contain`) with the working folder's
+    network switch."""
+    if not presets.has_shell(mode):
+        return 'There is no shell here, so no command can run: work with the file tools' + (
+            ' and git.' if presets.has_git(mode) else '.')
+    if mode.mode == contain.CONTAINED and getattr(mode, 'kind', None) == contain.HOST:
+        where = ('shell runs a command line in the working folder, in a sandbox on this computer with its own '
+                 'programs, where nothing outside these folders can be changed. ')
+        if network:
+            return where + 'The network is on for this folder, so each command is asked about first. ' + NO_INPUT
+        return where + 'There is no network. ' + NO_INPUT
+    if mode.mode == contain.CONTAINED and getattr(mode, 'kind', None) == contain.FLATPAK_SANDBOX:
+        where = ('shell runs a command line in the working folder, in the Flatpak\'s sandbox, which has only sh, '
+                 'coreutils, grep, sed, awk, find and python3 with its standard library: no compiler. ')
+        if network:
+            return where + 'The network is on for this folder, so each command is asked about first. ' + NO_INPUT
+        return where + 'There is no network. ' + NO_INPUT
+    if mode.mode == contain.CONTAINED:
+        where = ('shell runs a command line in the working folder, in a sandbox where nothing outside these '
+                 'folders can be changed. ')
+        if network:
+            return where + 'The network is on for this folder, so each command is asked about first. ' + NO_INPUT
+        return where + 'There is no network. ' + NO_INPUT
+    return ('shell runs a command line in the working folder, on this computer and not in a sandbox, with the '
+            'network on, so each command may be asked about before it runs. ' + NO_INPUT)
+
+
+def uncommitted_words(folder: str) -> str:
+    """The warning of C10 (`events.UNCOMMITTED`), in a person's words."""
+    return _('The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run '
+             'makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git '
+             'changed.').format(folder)
+
+
+def folder_rules(folders: paths.Folders, mode: Any, edit: str = EDIT_FORMAT) -> str:
+    """The folder's rules (see `EDIT_FORMAT`): the working folder and the other folders of the run (`folders`, with
+    their grants), read-only ones said so; reading before editing; the edit format's own part (`edit`); where
+    commands run, from the daemon's `mode` and the working folder's network switch (in the Flatpak, none in a
+    working folder chosen in the file dialog, WP-186); git; files that hold keys. Words a model reads: English."""
+    working = folders.working or ''
+    grant = folders.where(working).grant if working else None
+    lines = [f'Your working folder is {working}; a relative path is taken from there.'
+             + (' It is read-only: its files can be read, not changed.' if grant and grant.trust == 'read_only'
+                else '')]
+    others = [found for found in folders.granted if found.path != working]
+    if others:
+        lines.append('You may also use ' + ', '.join(
+            found.path + (' (read-only)' if found.trust == 'read_only' else '') for found in others) + '.')
+    flat = presets.has_shell(mode) and mode.mode == contain.CONTAINED \
+        and getattr(mode, 'kind', None) == contain.FLATPAK_SANDBOX
+    dialog = flat and bool(working) and folders.place(working) == flatpak.DIALOG
+    refused = _host_dialog(folders, mode)
+    hidden = presets.has_shell(mode) and mode.mode == contain.CONTAINED and not (grant and grant.show_secrets) \
+        and not flat and refused is None
+    lines += ['A path outside these folders is asked about every time, and may be refused.', FILES, edit,
+              NO_SHELL_DIALOG if dialog else refused if refused is not None
+              else _commands(mode, bool(grant and grant.network)),
+              *([] if refused is not None else [_git_rules(mode)]),
+              GUARDED_HIDDEN if hidden else GUARDED_FLATPAK if flat and not dialog else GUARDED]
+    return '\n'.join(lines)
+
+
+def _host_dialog(folders: paths.Folders, mode: Any) -> Optional[str]:
+    """With host access, where the working folder was chosen in the file dialog and is not given to commands or the
+    git tool on this computer (`tools.host.dialog_fault`): what the folder's rules say in place of both; else None."""
+    from ..tools import host
+    facts = host.mode(mode)
+    working = folders.working
+    if facts is None or not working or folders.place(working) != flatpak.DIALOG:
+        return None
+    fault = host.dialog_fault(working, facts, [grant.path for grant in folders.granted if grant.trust != 'read_only'])
+    if fault is None:
+        return None
+    return (f'There is no shell and no git tool in your working folder: it was chosen in the file dialog, and '
+            f'{fault[0]}. Work with the file tools.')
+
+
+def _git_rules(mode: Any) -> str:
+    """What the folder's rules say of git, in the daemon's mode."""
+    if getattr(mode, 'kind', None) == contain.HOST and getattr(mode, 'mode', None) == contain.CONTAINED:
+        return GIT_HOST if presets.has_git(mode) else NO_GIT_HOST
+    return GIT if presets.has_git(mode) else NO_GIT
+
+
+def _formed(tools, form: str):
+    """The run's set as the model is offered it in its edit format: in blocks, `edit` held back (callable, not
+    offered, `ToolSet.holding`), its blocks being its edits."""
+    return tools.holding([EDIT_TOOL]) if form == blocks.BLOCK else tools
+
+
+def _model(host: Optional[str], model: Optional[str]) -> str:
+    if host is None:
+        return 'any model on any host'
+    if model is None:
+        return f'any model on {host}'
+    return f'{model} on {host}'
+
+
+def system_prompt(editable: str, roles: list, allowed: list, folder: Optional[str] = None) -> str:
+    """The orchestrator's system prompt: the rules of tools and handles, the roles with the model each is bound to,
+    the models a call may name, the folder's rules where the run has the OS tools (`folder`, `folder_rules`), then
+    `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are (host or None, model or None), None for
+    any. Words a model reads: English."""
+    lines = [RULES, '', 'Roles: a tool that asks a model takes a role, and uses the model bound to it.']
+    for name, kind, bound in roles:
+        lines.append(f'- {name} ({kind}): ' + (_model(*bound) if bound else 'bound to no model'))
+    lines += ['', 'A tool also takes a model by name, as {"model": {"host": ..., "name": ...}}. You may name '
+              + (', '.join(_model(host, model) for host, model in allowed) if allowed else 'no model') + '.']
+    if folder:
+        lines += ['', folder]
+    if editable.strip():
+        lines += ['', editable.strip()]
+    return '\n'.join(lines)
+
+
+def turn_of(name) -> int:
+    """The number of a turn's step from its name, 0 for a step that is no turn's."""
+    head, _space, number = str(name or '').partition(' ')
+    return int(number) if head == TURN and number.isdigit() else 0
+
+
+def turns(context) -> int:
+    """How many turns the run has made: the last turn's number among its steps."""
+    return max((turn_of(event.get('stepName')) for _s, event in context.history()
+                if event['type'] == ev.STEP_STARTED and not event.get('subagentRunId')), default=0)
+
+
+def _ours(item: dict) -> dict:
+    return (item.get('metadata') or {}).get(ev.TUREEN) or {}
+
+
+def replies(context) -> list:
+    """The run's replies in the order they began, each as (message id, Tureen's metadata on its end: `status`,
+    `again`, ...)."""
+    started, ended = [], {}
+    for _s, event in context.history():
+        if event.get('subagentRunId'):
+            continue
+        if event['type'] == ev.TEXT_MESSAGE_START and event.get('role') != 'user':
+            started.append(event['messageId'])
+        elif event['type'] == ev.TEXT_MESSAGE_END:
+            ended[event['messageId']] = _ours(event)
+    return [(message_id, ended.get(message_id, {})) for message_id in started]
+
+
+def state(context) -> tuple:
+    """What the next request is to do, from the log: (how many requests in a row have failed, what the last reply
+    that did not fail asks of the next (`again`), the ids of the run's replies that failed). A request the host
+    refused as too long (`TOO_LONG`) is no failure in the count: it is summarised for and tried again once, so a turn
+    makes at most three requests of the orchestrator (the refused one, and the try again with one more after it
+    fails) and two of the summary's."""
+    found = replies(context)
+    failed = 0
+    for _id, ours in reversed(found):
+        if ours.get('status') != FAILED:
+            break
+        if not ours.get(TOO_LONG):
+            failed += 1
+    again = next((ours.get(AGAIN) for _id, ours in reversed(found) if ours.get('status') != FAILED), None)
+    return failed, again, {message_id for message_id, ours in found if ours.get('status') == FAILED}
+
+
+def _said_last(context) -> str:
+    """The text of the run's last reply that did not fail and said something: a reply that only called tools is
+    passed over for the one before it. Empty when no reply of the run said anything."""
+    dropped = state(context)[2]
+    found = ''
+    for item in rd.find_all(context.tree(), rd.MESSAGE):
+        if item['fields'].get('role') != 'user' and item['id'].rpartition(rd.MESSAGE + ':')[2] not in dropped:
+            text = item['fields'].get('text')
+            if isinstance(text, str) and text.strip():
+                found = text
+    return found
+
+
+def sent_thinking(wish: Any, details: Any) -> Any:
+    """The thinking a request is sent for the run's record's `thinking` (`wish`): the wish where the model's details
+    offer it (`providers.thinking_values`, as the chat's menu offers them), else the model's default (None), which it
+    is also where the details are not known."""
+    if details is None or wish is None:
+        return None
+    return wish if any(wish is value or (isinstance(wish, str) and wish == value)
+                       for value in thinking_values(details)) else None
+
+
+def fullness(context, messages: list, tools: Optional[list], limit: Optional[int],
+             output: int = 0, most: Optional[int] = None) -> contexts.Fullness:
+    """How full a request of `messages` and `tools` makes the model's context of `limit` tokens, the one it is
+    loaded with (None where not known; `most`, the most it takes, only told), `output` kept for its reply: the
+    estimate, made truer by what the host counted of the run's request before (`agent.context.measure`), since its
+    latest summary; with no count since, by how much higher the host counted than the estimate before it.
+    `Fullness.used` and `.limit` are what summarising asks."""
+    previous, scale = _counted(context)
+    return contexts.measure(messages, tools, limit, output, previous, most, scale)
+
+
+def _counted(context) -> tuple:
+    """(the estimate and the host's count of the run's latest request counted since its latest summary, or None;
+    where none, how much higher the host counted the latest request before it, `agent.context.ratio`)."""
+    since: list = []
+    earlier: list = []
+    for _s, event in context.history():
+        if _is_summary(event):
+            earlier += since
+            since = []
+        elif event['type'] == ev.TEXT_MESSAGE_END and not event.get('subagentRunId'):
+            since.append(_ours(event))
+    previous = contexts.before(since)
+    return previous, 1.0 if previous is not None else contexts.ratio(contexts.before(earlier))
+
+
+def _loaded(connection, model: str, cancel) -> Optional[int]:
+    """The context the host says `model` is loaded with now (Ollama's running models, `/api/ps`); None where it
+    lists no such model or no size, or cannot be asked. Asking loads nothing."""
+    def same(name):
+        return isinstance(name, str) and (name == model or name == f'{model}:latest' or f'{name}:latest' == model)
+    try:
+        listed = connection.running(timeout=5, cancellable=cancel)
+    except (ProviderError, ValueError, TypeError, AttributeError):
+        return None
+    for entry in listed if isinstance(listed, list) else ():
+        if isinstance(entry, dict) and (same(entry.get('name')) or same(entry.get('model'))):
+            length = entry.get('context_length')
+            return length if type(length) is int and length > 0 else None
+    return None
+
+
+def _near_before(context) -> bool:
+    """Whether the run's request before, since its latest summary, was in the last part of the context already: its
+    warning is not given again until a request falls below and crosses once more."""
+    kept = [ours[CONTEXT] for ours in _since_summary(context) if isinstance(ours.get(CONTEXT), dict)]
+    return bool(kept) and contexts.was_near(kept[-1])
+
+
+def _is_summary(event: dict) -> bool:
+    return event['type'] == ev.CUSTOM and event.get('name') == ev.SUMMARY and not event.get('subagentRunId')
+
+
+def _since_summary(context) -> list:
+    """Tureen's metadata on the ends of the run's messages since its latest summary, in order: what the host counted
+    of a request before the summary is no measure of one after it."""
+    ends: list = []
+    for _s, event in context.history():
+        if _is_summary(event):
+            ends = []
+        elif event['type'] == ev.TEXT_MESSAGE_END and not event.get('subagentRunId'):
+            ends.append(_ours(event))
+    return ends
+
+
+def summarised(context) -> Optional[str]:
+    """Why the run's latest summary was made (`agent.summary.FULL` or `REFUSED`), when it was made since the run's
+    last turn began; None when a turn began since, or the run made none. A request that does not fit right after a
+    summary is not summarised again; one after a refusal's summary is that turn's request tried again."""
+    found = None
+    for _s, event in context.history():
+        if event['type'] == ev.STEP_STARTED and not event.get('subagentRunId') and turn_of(event.get('stepName')):
+            found = None
+        elif _is_summary(event):
+            value = event.get('value')
+            found = value.get('reason') if isinstance(value, dict) else summaries.FULL
+    return found
+
+
+def _summarised_in(context, number: int) -> bool:
+    """Whether a summary was made since the turn `number` first began: its request was tried again after one."""
+    began = False
+    for _s, event in context.history():
+        if (event['type'] == ev.STEP_STARTED and event.get('stepName') == f'{TURN} {number}'
+                and not event.get('subagentRunId')):
+            began = True
+        elif began and _is_summary(event):
+            return True
+    return False
+
+
+def _fixed(stretch) -> int:
+    """The tokens every request of the stretch holds, by estimate: its system prompt and its tools."""
+    return contexts.estimate([{'role': 'system', 'content': stretch.wire.system or ''}], stretch.wire.tools)
+
+
+def too_large(found: contexts.Fullness) -> str:
+    """What a person reads of a request not sent because it would not fit the model's context."""
+    if found.output:
+        return _('The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, '
+                 'and the model’s context holds {2}.').format(found.output, found.used + found.output, found.limit)
+    return _('The next request was not sent: it would need about {0} tokens, and the model’s context holds '
+             '{1}.').format(found.used, found.limit)
+
+
+def _waits_on_calls(context) -> bool:
+    """Whether the stretch before ended on a question about calls of a round: an approval, or a limit with calls
+    waiting on it (the turn limit's has none)."""
+    return any(item.get('toolCallId') or _ours(item).get('calls') for item in context.asked())
+
+
+def abandoned(context) -> bool:
+    """Whether the answer that opened this stretch walked away from a pause: the run is then stopped."""
+    paused = {item['id'] for item in context.asked() if item.get('reason') == ev.PAUSED}
+    return any(entry.get('interruptId') in paused and entry.get('status') == ev.CANCELLED for entry in context.resume)
+
+
+def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
+    """What export writes of an agent's session: its title; the preset, the tools switched on and the editable part
+    of the system prompt its last run used; and each run whose host was asked as its messages: the task and every
+    message sent while it worked, each reply with its calls, each call's result, and each summary of earlier work
+    where it was made (role `summary`), the messages it summarised still there. `runs` are the session's runs as
+    `read_session` gives them."""
+    encoded = encoder(read_artifact)
+    messages: list = []
+    record: dict = {}
+    for tree in exported_runs(runs):
+        record = tree['fields'].get('request') or {}
+        target = record.get('target')
+        model = {'model': target['model']} if isinstance(target, dict) and target.get('model') else {}
+        messages += transcript(tree, encoded, lambda text, thinking, metadata, model=model: dict(
+            role='assistant', **model, content=text, thinking_content=thinking, response_metadata=metadata),
+            _summary_message)
+    found = presets.preset(record.get('preset'))
+    system = record.get('system')
+    if system is None:
+        resolved = (record.get('settings') or {}).get(found.prompt)
+        system = resolved.get('value') if isinstance(resolved, dict) else None
+    return dict(id=session['id'], title=session['title'], kind=KIND, created_at=session['created_at'],
+                updated_at=session['updated_at'], preset=found.name, tools=presets.names(record.get('tools')) or [],
+                system=system if isinstance(system, str) else None, messages=messages)
+
+
+def _summary_message(fields: dict) -> Optional[dict]:
+    """A summary of earlier work as export writes it, in its place: its text, and the rest of its record
+    (`agent.summary`); None for any other custom event."""
+    value = fields.get('value')
+    if fields.get('name') != ev.SUMMARY or not isinstance(value, dict):
+        return None
+    return dict(role='summary', content=value.get('text') if isinstance(value.get('text'), str) else '',
+                summary={key: item for key, item in value.items() if key != 'text'})
+
+
+class _Answer:
+    """A turn's reply that called nothing: the run's answer, unless a message came meanwhile."""
+
+    def __init__(self, text):
+        self.text = text
+
+
+class _TooLong:
+    """A turn whose request the host refused as too long for the model's context, with what it said."""
+
+    def __init__(self, error):
+        self.error = error
+
+
+class _Stretch:
+    """What one stretch knows as it goes: the model, its details, the context it has (`window`, None where not
+    known), the host's name, what was spent, and whether the host has been asked in the run yet (`first`) and since
+    when."""
+
+    def __init__(self, context, target, connection, host_name, sees, tools, wire, spent, details):
+        self.target, self.connection, self.host_name, self.tools, self.wire = target, connection, host_name, tools, wire
+        self.model = target['model']
+        self.caller = Caller(target['hostId'], self.model, sees)
+        self.sees = sees
+        self.spent = spent
+        self.details = details
+        able = connection.model_capabilities(details)
+        # A host that sets the context per request (Ollama) is asked once a stretch, after the run's first request
+        # has loaded the model, what it is loaded with, where its details do not say (`agent.context`).
+        self.per_request = bool(able.context_size)
+        self.lists_running = bool(able.running_models) and hasattr(connection, 'running')
+        self.window = contexts.window(details, wire.options, self.per_request)
+        self.output = (wire.options or {}).get('num_predict') or 0
+        self.first = context.first
+        self.asked_loaded = False
+        self.asked_at: Optional[float] = None
+        self.form = blocks.TOOL  # the model's edit format (`AgentKind.edit_form`)
+
+
+@dataclass(frozen=True)
+class _Request:
+    """The next request, built before it is sent: its messages, what its reply's end says however it ends (`base`),
+    its size against the context, and what the log says it is to do (requests failed running, `again`)."""
+    messages: list
+    base: dict
+    size: contexts.Fullness
+    failed: int
+    again: Any
+
+
+class AgentKind(RunKind):
+    """An agent's run: the orchestrator, named by the record's `target` or bound to the role `orchestrator`,
+    asked with the run's tools until it answers (see the module). A message sent while it works is taken, and a
+    pause, at the safe point between turns.
+
+    Constructed with the application's context, for its hosts, providers, model claims, settings, tools and
+    executor."""
+    name = KIND
+    steerable = True
+    pausable = True
+
+    def released(self, task_id: str) -> None:
+        released(task_id)  # a server's question it held (WP-159)
+
+    def __init__(self, context):
+        self.app = context
+        db = context.storage.db
+        self.settings = db.settings
+
+    def check(self, record):
+        if 'preset' in record and record['preset'] not in presets.PRESETS:
+            raise rec.InvalidRequest(f"preset: {record['preset']!r} is not a preset", ('preset',))
+        names = record.get('tools') or []
+        if len(set(names)) != len(names):
+            raise rec.InvalidRequest('tools: a tool is named more than once', ('tools',))
+
+    def fill(self, record, session):
+        """The run's preset, tools, system prompt, thinking and folders, fixed as it starts: the request's; else, in
+        an agent's session of the same preset, the session's settings' (`presets.requested`); else the preset's, its
+        default tools (the system prompt is then left out, and the preset's setting is read from the run's settings),
+        thinking off, and no folder. The folders are taken together: a request that names one names the run's."""
+        given = presets.requested(session['settings']) if session is not None and session['kind'] == KIND else {}
+        name = record.get('preset') or given.get('preset') or presets.CONDUCTOR
+        if given.get('preset', presets.CONDUCTOR) != name:
+            given = {}
+        filled = {**record, 'preset': name}
+        if 'tools' not in filled:
+            filled['tools'] = given['tools'] if 'tools' in given else presets.default_tools(
+                presets.preset(name), self.app.tools, containment=self._mode())
+        if 'system' not in filled and 'system' in given:
+            filled['system'] = given['system']
+        if 'thinking' not in filled:
+            filled['thinking'] = given.get('thinking', False)  # off unless the request or the session says
+        if 'folder' not in filled and 'allowedFolders' not in filled:  # the folders go together
+            filled.update({field: given[field] for field in ('folder', 'allowedFolders') if field in given})
+        return filled
+
+    def refuse(self, record, settings):
+        found = presets.preset(record.get('preset'))
+        registered = set(self.app.tools.listed(found.sources))
+        for name in record.get('tools') or []:
+            if name not in registered:
+                return _('There is no tool named {0}.').format(name)
+        if presets.works_in_folders(found):
+            return self._unfoldered(record)
+        return None
+
+    def _unfoldered(self, record) -> Optional[str]:
+        """Why a run with the OS tools cannot start in the folder its record names: it names none, or one no granted
+        folder holds (as `agent_folders.holding` finds it) nor any granted for the run alone (`runGrants`, WP-184); None
+        when it can."""
+        folder = record.get('folder')
+        if not folder:
+            return _('A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as '
+                     'its working folder.')
+        store = self.app.executor.folders
+        grants = paths.with_run_grants(store.grants(), record.get('runGrants')) if store is not None else []
+        if not os.path.isabs(folder) or store is None or \
+                paths.Folders(granted=tuple(grants), own=store.own(), workspace=store.workspace()).where(folder).grant \
+                is None:
+            return _('{0} is not a granted folder, so a New Agent run cannot work in it.').format(folder)
+        return None
+
+    def _mode(self) -> Any:
+        """The mode commands are in, as the daemon decided it (`Engine.containment`); None where nothing did."""
+        engine = getattr(self.app, 'engine', None)
+        return getattr(engine, 'containment', None)
+
+    def tools(self, record):
+        """The tools the run offers the model as it starts: those its record switches on; over the most outside
+        tools a run may send, `find_tools` in their place (`tools.finding`); without `edit` where the model the record
+        names edits in blocks (`edit_form`). A run bound by role learns its model only as it runs: its list here keeps
+        `edit`, though the model is not sent it in the block form."""
+        tools = self.tool_set(record)
+        target = record.get('target')
+        form = self.edit_form(record, target) if isinstance(target, dict) else blocks.TOOL
+        tools = _formed(finding.searching(tools, finding.over(tools, record.get('settings'))), form)
+        return agui_tools(tools.wire_tools()) or None
+
+    def edit_form(self, record, target) -> str:
+        """How the run's model states a change to a file (WP-181, C8): its own `edit_format` (`model_settings`), read
+        as each stretch starts, for a run with the OS tools; `tool` for any other run."""
+        if not presets.works_in_folders(presets.preset(record.get('preset'))):
+            return blocks.TOOL
+        return blocks.form_of(self.settings.model_setting(target['hostId'], target['model'], blocks.KEY,
+                                                          blocks.TOOL))
+
+    def left_out(self, record, events):
+        """The names of the tools of the outside servers this run left out (`tools.starting`): no longer offered."""
+        return starting.left_out_names(self.app.tools, events)
+
+    def title(self, record, message):
+        return chat_title(''.join(part['text'] for part in message.get('parts', []) if 'text' in part))
+
+    def tool_set(self, record):
+        """The run's set: the tools its record switches on that are registered now, and every other registered tool
+        switched off; of the tools listed for its preset (`presets.listed`), so the OS tools only in a New Agent's
+        run, and `shell` there only where commands can run. A name no longer registered or not listed is left out,
+        and a call to it is settled as unknown."""
+        registry = self.app.tools
+        mode = self._mode()
+        registered = presets.listed(presets.preset(record.get('preset')), registry, presets.has_shell(mode), mode)
+        on = [name for name in presets.run_tools(record, registry) if name in registered]
+        return registry.tool_set(on, off=[name for name in registered if name not in on])
+
+    def run(self, context):
+        """One stretch; what was sent to the run meanwhile is taken before it ends, so that it is in the log."""
+        if abandoned(context):
+            return context.cancelled()
+        outcome = self._stretch(context)
+        context.steering()
+        return outcome
+
+    def _stretch(self, context):
+        """The model is counted in use from here until the stretch ends, however it ends."""
+        found = self._target(context)
+        if isinstance(found, Fail):
+            return found
+        claim = None
+        try:
+            host = self.app.storage.get_host(found['hostId'])
+            if host is not None:
+                try:
+                    claim = self.app.services.models.claim(self.app.connection(host), found['model'])
+                except ValueError:
+                    claim = None  # an address that is no address: the checks say so
+            return self._run(context, found)
+        finally:
+            if claim is not None:
+                claim.release()
+
+    def _target(self, context):
+        """The orchestrator: the record's target, or the role's binding as the run may use it; or the failure."""
+        record = context.request
+        if 'target' in record:
+            return record['target']
+        storage = self.app.storage
+        try:
+            host_id, model = targets.target({}, 'chat', ORCHESTRATOR, storage.get_all_hosts, self.settings,
+                                            lambda name: self.app.executor.role(context, name))
+        except targets.NoTarget:
+            if self.app.executor.binding(context, ORCHESTRATOR) is not None:
+                said = _('The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a '
+                         'host and a model.')
+            else:
+                said = _('No model is bound to the role orchestrator. Bind one, or name a host and a model.')
+            return context.fail(said, metadata=ev.tureen_metadata(asked=False) if context.first else None)
+        host = storage.get_host(host_id) or {}
+        return rec.target(host_id, model, host.get('name'), host.get('hostname'))
+
+    def _wire(self, context, tools, form=blocks.TOOL):
+        record = context.request
+        prompt = presets.preset(record.get('preset')).prompt
+        editable = record['system'] if 'system' in record else context.settings.get(prompt, DEFAULT_AGENT_PROMPT)
+        system = system_prompt(editable if isinstance(editable, str) else '', self._roles(context),
+                               self._allowed(context), self._folder_rules(context, form))
+        return WireOptions(system=system, tools=tools.wire_tools() or None)
+
+    def _folder_rules(self, context, form=blocks.TOOL) -> Optional[str]:
+        """The folder's rules for a run with the OS tools (`folder_rules`), from its record's folders and the
+        granted folders as they are now, the edit format's part in the run's `form`; None for a run without them."""
+        record = context.request
+        if not presets.works_in_folders(presets.preset(record.get('preset'))):
+            return None
+        store = self.app.executor.folders
+        grants = paths.with_run_grants(store.grants() if store is not None else (), record.get('runGrants'))
+        folders = paths.run_folders(record.get('folder'), record.get('allowedFolders') or (), grants,
+                                    store.own() if store is not None else (),
+                                    store.workspace() if store is not None else None)
+        return folder_rules(folders, self._mode(),
+                            blocks.prompt(folders.working) if form == blocks.BLOCK else EDIT_FORMAT)
+
+    @staticmethod
+    def _sending(context, connection, wire, details):
+        """The wire every request of the stretch is sent with, once the model's details are known: the output cap
+        (`agent.max_output_tokens`) as the request's maximum output tokens, where the setting names one and the model
+        takes it; and the thinking the record asks for (`sent_thinking`)."""
+        cap = context.settings.get(MAX_OUTPUT, DEFAULT_MAX_OUTPUT)
+        options = dict(wire.options or {})
+        if type(cap) is int and cap > 0 and 'num_predict' not in connection.model_capabilities(details).left_out:
+            options['num_predict'] = cap
+        return replace(wire, options=options, thinking=sent_thinking(context.request.get('thinking'), details))
+
+    def _host_names(self):
+        return {host['id']: host.get('name') or host['id'] for host in self.app.storage.get_all_hosts()}
+
+    def _roles(self, context):
+        names = self._host_names()
+        made = []
+        rows = self.settings.roles()
+        bindings = self.app.executor.roles(context, [row['name'] for row in rows])
+        for row in rows:
+            bound = bindings[row['name']]
+            made.append((row['name'], row['kind'], (names.get(bound[0], bound[0]), bound[1]) if bound else None))
+        return made
+
+    def _allowed(self, context):
+        names = self._host_names()
+        return [(names.get(host_id, host_id) if host_id else None, model)
+                for host_id, model in self.app.executor.allowed(context)]
+
+    def _run(self, context, target):
+        app = self.app
+        tools = self.tool_set(context.request)
+        # Over the most outside tools a run may send, they are held back and the model finds among them, the run's
+        # tools as it started deciding (`tools.finding`).
+        search = finding.over(tools, context.settings)
+        # The outside servers the run's tools need are started before the host is asked, once its target is checked:
+        # on its first stretch, and on one that answers a start's question, which has not asked the host either
+        # (`tools.starting`).
+        question = starting.answered(context)
+        fresh = context.first or question is not None
+        if context.first:
+            context.spent(None, ev.tureen_metadata(asked=False))  # a stop before the host is asked says so
+            self._uncommitted(context)
+        if not fresh:
+            tools = starting.without(tools, starting.left_out(context))
+        plain = tools
+        # The model's edit format (WP-181): in blocks, `edit` is held back, callable and not offered.
+        form = self.edit_form(context.request, target)
+        tools = _formed(finding.offering(finding.searching(plain, search), context.history()), form)
+        wire = self._wire(context, tools, form)
+        turn = turns(context)
+        spent = Spent()
+        if not fresh:
+            # What the executor left waiting is taken up first, before the host is asked anything: calls of a round
+            # in the step of the turn whose round it is, the turn limit's question in none.
+            if _waits_on_calls(context):
+                with context.step(f'{TURN} {max(turn, 1)}'):
+                    outcome = self._resumed(context, tools, target, spent, wire)
+            else:
+                outcome = self._resumed(context, tools, target, spent, wire)
+            if outcome is not None:
+                return outcome
+        cancel = Gio.Cancellable()
+        context.on_cancel(cancel)
+        attached = fresh and any('url' in part for part in (context.message or {}).get('parts', []))
+        not_asked = ev.tureen_metadata(asked=False) if fresh else None
+        try:
+            host, connection, sees, details = check_target(app, target, wire, attached, cancel)
+            wire = self._sending(context, connection, wire, details)
+            connection.check(wire, host, target['model'], details)
+        except RequestCancelled:
+            context.check()
+            return context.fail(_('Stopped'), 'cancelled', metadata=not_asked)
+        except (ValueError, ProviderError) as exc:
+            return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
+        if fresh:
+            # The run's other checks passed: the servers its tools need are started, and those left out go from
+            # what the host is offered.
+            plain, started = starting.start(app, context, plain, question, not_asked)
+            if started is not None:
+                return started
+            tools = _formed(finding.offering(finding.searching(plain, search), context.history()), form)
+            wire = replace(wire, tools=tools.wire_tools() or None)
+        stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
+                           details)
+        stretch.first = fresh
+        stretch.form = form
+        while True:
+            # The safe point: a pause asked is taken, and what was sent to the run, before the log is read.
+            try:
+                context.safe_point()
+            except Paused:
+                context.steering()
+                raise
+            context.steering()
+            history = context.history()
+            rule = stuck_loops.stuck(history)
+            if rule is not None:
+                with context.keeping():
+                    return close(context, _said_last(context), stretch.spent, stuck=rule, note=stuck_loops.note(rule))
+            self._suggest(context, stretch, history)
+            # The request a host refused as too long, summarised for since, is tried again in the same turn: no
+            # turn more is made, and only the budget can stop it.
+            again = summarised(context) == summaries.REFUSED
+            limited = app.executor.request_limit(context, turn - 1 if again else turn)
+            if limited is not None:
+                if limited.ask is not None:
+                    return limited.ask
+                return self._limited(context, limited.limit, stretch.spent)
+            if search:
+                # What the model found so far is offered from here on, and counted in the request's size.
+                stretch.tools = finding.offering(stretch.tools, history)
+                stretch.wire = replace(stretch.wire, tools=stretch.tools.wire_tools() or None)
+            warn = stuck_loops.warning_due(history)
+            request = self._request(context, stretch, warn, cancel)
+            if not isinstance(request, _Request):
+                return request
+            if request.size.over:
+                # Not sent, nor a turn: the earlier work is summarised and the request built again; where a summary
+                # cannot help, or one was made for it already, the run ends as at a limit, its last reply that said
+                # something its answer.
+                outcome = self._full(context, stretch, cancel, request)
+                if outcome is not None:
+                    return outcome
+                continue
+            if not again:
+                turn += 1
+            with context.step(f'{TURN} {turn}'):
+                outcome = self._turn(context, stretch, cancel, warn, request)
+            if isinstance(outcome, _TooLong):
+                outcome = self._refused(context, stretch, cancel, request, turn, outcome.error)
+                if outcome is None:
+                    continue
+            if isinstance(outcome, _Answer):
+                # Said with no call: the answer, unless a message came as it was said; then another turn has it.
+                if context.steering():
+                    continue
+                return self._answered(context, outcome.text, stretch.spent)
+            if outcome is not None:
+                return outcome
+
+    def _uncommitted(self, context) -> None:
+        """Once, as a run with the OS tools starts (its first stretch), a warning that the repository at the top of its
+        working folder has uncommitted changes (C10): a `CUSTOM` event `events.UNCOMMITTED` the timeline shows, which
+        never goes to the model. The git tool looks (`Git.uncommitted`: hardened, bounded by its seconds); where it
+        would refuse, there is no repository or no git, or no answer came in time, nothing is said, and the run goes
+        on either way."""
+        record = context.request
+        if not presets.works_in_folders(presets.preset(record.get('preset'))):
+            return
+        tool = self.app.tools.get(git_tool.Git.name)
+        store = self.app.executor.folders
+        if not isinstance(tool, git_tool.Git) or store is None or not record.get('folder'):
+            return
+        try:
+            folders = paths.run_folders(record.get('folder'), record.get('allowedFolders') or (),
+                                        paths.with_run_grants(store.grants(), record.get('runGrants')), store.own(),
+                                        store.workspace())
+            dirty = tool.uncommitted(folders)
+        except Exception:
+            log.exception('Whether the working folder of run %s has uncommitted changes could not be found',
+                          context.task_id)
+            return
+        if dirty and folders.working is not None:
+            with context.holding():
+                context.emit(ev.custom(ev.UNCOMMITTED, {'folder': folders.working, 'text': uncommitted_words(
+                    folders.working)}))
+
+    def _suggest(self, context, stretch, history):
+        """Once a run, after `blocks.SUGGEST_AFTER` edits that did not match in the form the run uses, suggest the
+        other form to the person (`ev.EDIT_FORMAT`, a `CUSTOM` event the timeline shows), naming the model."""
+        if not presets.works_in_folders(presets.preset(context.request.get('preset'))) or blocks.suggested(history):
+            return
+        count = blocks.failures(history, stretch.form)
+        if count < blocks.SUGGEST_AFTER:
+            return
+        with context.holding():
+            context.emit(ev.custom(ev.EDIT_FORMAT, blocks.suggestion(stretch.target['hostId'], stretch.model,
+                                                                     stretch.form, count)))
+
+    def _resumed(self, context, tools, target, spent, wire):
+        cancel = Gio.Cancellable()
+        context.on_cancel(cancel)
+        waited = self.app.executor.resume(context, tools, caller=Caller(target['hostId'], target['model'], None),
+                                          answerer=questions.answerer(self.app, target, wire, cancel))
+        return None if waited is None else self._after(context, waited, spent, _said_last)
+
+    def _request(self, context, stretch, warn, cancel):
+        """The next request, built from the log and measured against the model's context; or the run's failure.
+        What it is to do after a failed request, a reply of reasoning alone, an empty one or one cut off as it wrote a
+        call is read from the log (`state`); `warn` is the call a stuck loop's warning is for (`stuck.warning_due`),
+        sent with the request. Its reply's end keeps its size (`context`), and, the first time since the run's
+        requests were below it, that it reached the last part of the context (`nearFull`)."""
+        failed, again, dropped = state(context)
+        details, found = self._details(context, dropped)
+        said = context_of(summaries.without(details, found), context.task_id)[0]
+        if found is not None:
+            said.insert(0, summaries.note(found.text, found.truncated, stretch.connection.kind in summaries.JOINED))
+        if warn is not None:
+            said.append({'role': 'user', 'content': stuck_loops.WARNING, NOTE: True})
+        if again == EMPTY:
+            said.append({'role': 'user', 'content': NUDGE, NOTE: True})
+        elif again == CUT:
+            said.append({'role': 'user', 'content': CUT_OFF, NOTE: True})
+        prepared = prepare(self.app, context, said, stretch.wire, None, stretch.sees, stretch.first)
+        if not isinstance(prepared, tuple):
+            return prepared
+        messages, base = prepared
+        if stretch.window.limit is None and stretch.lists_running and not stretch.first and not stretch.asked_loaded:
+            stretch.asked_loaded = True
+            stretch.window = contexts.window(stretch.details, stretch.wire.options, stretch.per_request,
+                                             _loaded(stretch.connection, stretch.model, cancel))
+        size = fullness(context, messages, stretch.wire.tools, stretch.window.limit, stretch.output,
+                        stretch.window.most)
+        near = size.near and not _near_before(context)
+        return _Request(messages, dict(base, **{CONTEXT: size.figures(), NEAR_FULL: True if near else None}), size,
+                        failed, again)
+
+    @staticmethod
+    def _details(context, dropped):
+        """The session's context details (`RunContext.context_details`) without the run's replies that failed
+        (`dropped`), and its latest summary (`agent.summary.latest`), or None."""
+        details = context.context_details()
+        if dropped:
+            details = dict(details, messages=[row for row in details['messages'] if row['uid'] not in dropped])
+        return details, summaries.latest(details)
+
+    @staticmethod
+    def _ended(context, stretch, note, figures):
+        """The run completed, as at a limit nobody raised, because its next request does not fit: its last reply
+        that said something its answer, `note` the words, `figures` the request's size (`contextFull`)."""
+        with context.keeping():
+            return close(context, _said_last(context), stretch.spent, note=note, **{CONTEXT_FULL: figures})
+
+    def _full(self, context, stretch, cancel, request):
+        """A request that would not fit: the earlier work summarised (None, and the request is built again), or the
+        run's end: where one summary was made for it already, or a summary cannot help."""
+        figures = request.size.figures()
+        if summarised(context) is not None:
+            return self._ended(context, stretch, summaries.still_too_large(too_large(request.size)), figures)
+        return self._summarise(context, stretch, cancel, request, summaries.FULL, stretch.window.limit,
+                               lambda: self._ended(context, stretch, too_large(request.size), figures))
+
+    def _refused(self, context, stretch, cancel, request, number, error):
+        """A request of the turn `number` the host refused as too long (`error`, its words): the earlier work
+        summarised (None, and the turn's request is tried again), or the run's end: where it was the request tried
+        again after a summary, or a summary cannot help. A host that gives no context is taken to hold less than
+        the request refused: its system prompt and tools, and three quarters of its messages, by estimate."""
+        figures = dict(request.size.figures(), refused=True)
+        if _summarised_in(context, number):
+            return self._ended(context, stretch, summaries.refused_again(error), figures)
+        fixed = _fixed(stretch)
+        limit = fixed + max(0, request.size.used - fixed) * 3 // 4
+        if stretch.window.limit is not None:
+            limit = min(limit, stretch.window.limit)
+        return self._summarise(context, stretch, cancel, request, summaries.REFUSED, limit,
+                               lambda: self._ended(context, stretch, summaries.refused_alone(error), figures))
+
+    def _summarise(self, context, stretch, cancel, request, reason, limit, helpless):
+        """Summarise the older part of what `request` would send, for a context of `limit` tokens, in a step of its
+        own: None once the summary is written (`agent.summary`); `helpless()` where there is nothing older worth
+        summarising (`agent.summary.worth`) or the run's task alone does not fit; the run's end, in words, where the
+        summary's request would not fit however shortened, failed twice running, was refused as too long, or gave no
+        summary; or its stop."""
+        details, found = self._details(context, state(context)[2])
+        fixed = _fixed(stretch)
+        # Where the host counted the request higher than the estimate, the difference is laid on the messages, the
+        # system prompt and the tools being the same in every request: each message is counted as much higher.
+        said = request.size.estimate - fixed
+        scale = max(1.0, (request.size.used - fixed) / said) if said > 0 else 1.0
+        made = summaries.cut(summaries.without(details, found), found, context.task_id,
+                             summaries.keep(limit, stretch.output, fixed), scale)
+        size = summaries.cap(context.settings.get(MAX_OUTPUT, DEFAULT_MAX_OUTPUT), limit)
+        if made is None or not summaries.worth(made, found, size, scale):
+            return helpless()
+        messages, fitted = summaries.request(found, made.older, limit - size, scale)
+        if messages is None:
+            return self._ended(context, stretch, summaries.unsendable(), request.size.figures())
+        error = None
+        with context.step(summaries.STEP):
+            for _try in range(TRIES):
+                given = self._ask_summary(context, stretch, cancel, messages, size)
+                if not isinstance(given, tuple):
+                    return given
+                text, spent, error, refused = given
+                if error is None or refused:
+                    break
+            if error is not None or not text.strip():
+                return self._ended(context, stretch, summaries.failed(error), request.size.figures())
+            text = text.strip()
+            truncated = spent.get('doneReason') == 'length'
+            older = summaries.older_size(made, found, scale)
+            shown = math.ceil(contexts.estimate([summaries.note(text, truncated)]) * scale)
+            figures = {'summarised': older, 'summary': shown, 'before': request.size.used,
+                       'after': max(0, request.size.used - older + shown)}
+            with context.holding():
+                context.emit(ev.custom(ev.SUMMARY, summaries.value(text, truncated, reason, made, figures, fitted,
+                                                                   spent)))
+        return None
+
+    def _ask_summary(self, context, stretch, cancel, messages, size):
+        """The summary's request: the orchestrator's model on its host, `messages` (`agent.summary.request`), no
+        tools, thinking off where the model can switch it off, at most `size` tokens out. (its text, what it spent,
+        None, False); (its text so far, {}, the error, whether the host refused it as too long) when it failed; or the
+        run's stop. Its thinking and any call are not kept."""
+        connection, model = stretch.connection, stretch.model
+        options = {key: value for key, value in (stretch.wire.options or {}).items() if key != 'num_predict'}
+        if 'num_predict' not in connection.model_capabilities(stretch.details).left_out:
+            options['num_predict'] = size
+        wire = replace(stretch.wire, options=options, tools=None, format=None, logprobs=False, top_logprobs=None,
+                       thinking=sent_thinking(False, stretch.details))
+        stretch.asked_at = stretch.asked_at or time.monotonic()
+        asking(context, stretch.spent, stretch.asked_at, {'historyImagesOmitted': None})
+        stretch.first = False
+        written: list = []
+        try:
+            piece, done = stream_model(self.app, connection, model, messages, wire, cancel,
+                                       lambda content, *_rest: written.append(content))
+        except RequestCancelled:
+            context.check()
+            return context.cancelled(stretch.spent.usage(), stretch.spent.metadata())
+        except Exception as exc:
+            context.check()
+            return ''.join(written), {}, str(exc) or _('Error occurred.'), too_long(exc, connection.kind)
+        written.append(piece[0])
+        usage = usage_of(connection.kind, model, done)
+        cost = reply_cost(stretch.details, usage, done)
+        stretch.spent.ran(([usage] if usage else None, cost))
+        context.spent(stretch.spent.usage(), stretch.spent.metadata())
+        return ''.join(written), {'usage': [usage] if usage else None,
+                                  'cost': ev.cost(cost) if cost is not None else None,
+                                  'doneReason': done.get('done_reason')}, None, False
+
+    def _turn(self, context, stretch, cancel, warn, request):
+        """One turn: the request `request` of the model, and the round of calls its reply made; the run's outcome,
+        an `_Answer`, or None for the next turn. A reply cut off at the output cap while it wrote a call (`length`)
+        has none of its calls run: the next request says so, once; cut off so again, the run fails."""
+        app = self.app
+        failed, again, base = request.failed, request.again, request.base
+        stretch.asked_at = stretch.asked_at or time.monotonic()
+        asking(context, stretch.spent, stretch.asked_at, base)
+        stretch.first = False
+        given = ask_model(app, context, stretch.connection, stretch.model, request.messages, stretch.wire, cancel, base)
+        if isinstance(given, Fail):
+            # A refusal as too long is summarised for, not asked again as it was (`_refused`).
+            found = replies(context)
+            if found and found[-1][1].get(TOO_LONG):
+                return _TooLong(given.message)
+            # Its figures are what `asking` told: what the stretch spent before, and how long the host was asked.
+            return given if failed + 1 >= TRIES else None
+        if not isinstance(given, tuple):
+            return given
+        reply, piece, done = given
+        metrics, usage, figures = reply_figures(stretch.connection.kind, stretch.model, reply, done)
+        cost = reply_cost(stretch.details, usage, done)
+        # What it cost is the stretch's at once, before its reply's end: a stop that comes now keeps it.
+        stretch.spent.replied(usage, figures, cost)
+        context.spent(stretch.spent.usage(), stretch.spent.metadata())
+        with context.holding():
+            reply.write(*piece)
+            unsaid, reasoned, failure = said_nothing(reply, done, again == REASONED, stretch.host_name)
+            # Nothing at all, not cut short at its length: nudged once before it is a failure.
+            empty = unsaid and not reasoned and not reply.thought and done.get('done_reason') != 'length'
+            nudge = empty and again != EMPTY
+            if nudge:
+                failure = None
+            elif empty and failure is None:
+                failure = _('The model gave no answer and called no tool, even when told to.')
+            # Calls of a reply cut off at its length are never run: the last may be half written.
+            cut = len(reply.calls) if reply.calls and done.get('done_reason') == 'length' else 0
+            if cut:
+                reply.calls = []
+                if again == CUT:
+                    failure = _('The model’s reply was cut off at its length limit while it wrote a tool call, even '
+                                'when told so.')
+            mark = None if failure else CUT if cut else REASONED if reasoned else EMPTY if nudge else None
+            reply.end(FAILED if failure else COMPLETE, error=failure, metrics=metrics or None,
+                      doneReason=done.get('done_reason'), cost=ev.cost(cost) if cost is not None else None,
+                      cutCalls=cut or None, **{AGAIN: mark, stuck_loops.WARNED: warn})
+        if failure:
+            return context.fail(failure, 'length' if cut else 'empty', usage=stretch.spent.usage(),
+                                metadata=stretch.spent.metadata())
+        if mark is not None:
+            return None
+        # In the block form, the reply's search/replace blocks are its edits, applied before its calls in one round.
+        found = blocks.parse(reply.text) if stretch.form == blocks.BLOCK else []
+        if not reply.calls and not found:
+            return _Answer(reply.text)
+        made = app.executor.run_calls(context, stretch.tools, reply.calls, parent=reply.message.id,
+                                      caller=stretch.caller,
+                                      answerer=questions.answerer(app, stretch.target, stretch.wire, cancel,
+                                                                  (stretch.connection, stretch.details)),
+                                      blocks=[(block.number, block.call(), block.words()) for block in found])
+        return self._after(context, made, stretch.spent, lambda _context: reply.text)
+
+    def _after(self, context, made, spent, said):
+        """What follows the executor's round `made` (`chat_run.round_end`): the stretch ends to ask, the run ends
+        (an approval nobody answered, a limit nobody raised) with `said(context)` as its answer, or None: the model
+        is asked again. A kind built on the loop may end it otherwise (`_round_ended`)."""
+        asked, ending = round_end(context, made, spent, spent_by)
+        if asked is not None:
+            return asked
+        ending = self._round_ended(context, made, ending, spent)
+        if ending is None or isinstance(ending, Fail):
+            return ending
+        with context.keeping():
+            return close(context, said(context), spent, **ending)
+
+    def _round_ended(self, context, made, ending, spent):
+        """What a round that asks nothing more comes to: `ending`, the figures the run completes with, None for the
+        model to be asked again, or a failure (`Fail`). The loop's own: `ending` as `round_end` gave it."""
+        return ending
+
+    def _limited(self, context, limit, spent):
+        """The run's end at a limit of its requests (turns, the budget) nobody raised: it completes with its last
+        reply that said something. A kind built on the loop may end it otherwise."""
+        with context.keeping():
+            return close(context, _said_last(context), spent, limit=limit, note=_('Limit reached'))
+
+    def _answered(self, context, text, spent):
+        """The run's end on a reply that called nothing: it completes with `text` as its answer. A kind built on the
+        loop may check the answer first."""
+        with context.keeping():
+            return close(context, text, spent)
+
+
+__all__ = ['AgentKind', 'CONTEXT', 'CONTEXT_FULL', 'CUT_OFF', 'KIND', 'NEAR_FULL', 'NUDGE', 'RULES', 'TURN', 'abandoned',
+           'fullness', 'replies', 'request_message', 'request_record', 'send_params', 'sent_thinking', 'snapshot',
+           'state', 'summarised', 'system_prompt', 'too_large', 'turn_of', 'turns']

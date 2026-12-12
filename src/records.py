@@ -1,19 +1,12 @@
 """Storage records, request settings, and policy shared by controllers and persistence."""
 import copy
 from dataclasses import dataclass, field, fields
-from typing import TypedDict
 
 
-class Message(TypedDict, total=False):
-    uid: str
-    role: str
-    content: str
-    images: list[str]
-    response_metadata: dict
-
-
-# Sampling options, stored at the top level of a chat's saved options.
-MODEL_OPTIONS = ('seed', 'temperature', 'top_k', 'top_p', 'min_p', 'num_ctx', 'num_predict', 'stop')
+# The figures a host's last chunk may carry, as a reply's end keeps them (`metrics`).
+METRIC_KEYS = ('total_duration', 'load_duration', 'prompt_eval_count',
+               'prompt_eval_cached_count', 'prompt_eval_duration', 'eval_count',
+               'eval_duration', 'done_reason')
 
 
 def _values(record):
@@ -132,10 +125,9 @@ class RequestSettings:
         view = _known(ViewState, data, [f.name for f in fields(ViewState) if f.name != 'extra'])
         return cls(target, wire, ViewState(**view, extra=data), endpoint, omitted)
 
-    # A chat stores sampling options at the top level beside the panel state.
-    # The output format and tool definitions are not stored; the panel derives
-    # them from the schema and tools text when a request is sent. Values that
-    # were not sent are stored apart, under `unsent`.
+    # A chat's export gives sampling options at the top level beside the panel state, as a chat's saved
+    # options were. The output format and tool definitions are not given; the panel derives them from the
+    # schema and tools text when a request is sent. Values that were not sent are apart, under `unsent`.
 
     def to_chat_options(self):
         data = copy.deepcopy(self.view.extra)
@@ -148,16 +140,6 @@ class RequestSettings:
         if self.view.unsent:
             data['unsent'] = copy.deepcopy(self.view.unsent)
         return data
-
-    @classmethod
-    def from_chat_options(cls, data):
-        data = copy.deepcopy(data or {})
-        options = {name: data.pop(name) for name in MODEL_OPTIONS if name in data}
-        thinking = data.pop('thinking_val', None)
-        wire = _known(WireOptions, data, ('keep_alive', 'logprobs', 'top_logprobs'))
-        view = _known(ViewState, data, ('show_stats', 'output_mode', 'schema_text', 'tools_enabled',
-                                        'tools_text', 'knowledge', 'unsent'))
-        return cls(None, WireOptions(options=options, thinking=thinking, **wire), ViewState(**view, extra=data))
 
 
 @dataclass(frozen=True)
@@ -211,66 +193,6 @@ class ImageSettings:
                    copy.deepcopy(options) if isinstance(options, dict) else {})
 
 
-class ComparisonTarget(TypedDict):
-    id: str
-    settings: dict  # RequestSettings.to_stored()
-    request: dict
-
-
-class ConversationRun(TypedDict):
-    id: str
-    status: str
-    next_turn: int
-
-
-class ConversationAttempt(TypedDict):
-    id: str
-    run_id: str
-    turn: int
-    attempt: int
-    input_uid: str
-    status: str
-
-
-class DecisionRun(TypedDict):
-    id: str
-    session_id: str
-    position: int
-    state: str
-    state_mode: str
-    images: list[str]
-    questions: dict
-    target: dict  # DecisionSettings.to_stored()['target']
-    status: str  # running, done, failed, cancelled, or interrupted
-    result: dict | None
-    error: str | None
-    created_at: float
-    finished_at: float | None
-
-
-class OutputImage(TypedDict):
-    data: str  # base64, without a data URL's prefix
-    media_type: str
-
-
-class ImageRun(TypedDict):
-    id: str
-    session_id: str
-    position: int
-    prompt: str
-    references: list[str]  # base64
-    options: dict  # ImageSettings.options
-    target: dict  # ImageSettings.to_stored()['target'], or {}
-    status: str  # running, done, failed, cancelled, or interrupted
-    output_id: str | None  # the message holding its images and text, once it has one
-    images: list[OutputImage]
-    text: str  # what the model wrote beside its images
-    result: dict | None  # media_types, cost, and extra; see image_store
-    error: str | None
-    created_at: float
-    finished_at: float | None
-
-
 @dataclass
 class Draft:
     id: str
@@ -283,14 +205,10 @@ class Draft:
     revision: int = 0
 
 
-def has_saved_work(messages=(), options=None, draft=None, system='', title='New Chat', pinned=False):
-    """Defaults alone do not turn an unused editor into a saved conversation."""
-    options = options or {}
-    knowledge = options.get('knowledge') or {}
+def has_saved_work(draft=None):
+    """Defaults alone do not turn an unused editor's draft into saved work."""
     draft = draft or {}
-    return bool(messages or draft.get('text', '').strip() or draft.get('images')
-                or draft.get('settings', {}).get('_configured') or draft.get('targets')
-                or draft.get('settings', {}).get('questions')
-                or knowledge.get('selection') or knowledge.get('collection_ids')
-                or options.get('tools_text', '').strip() or options.get('schema_text', '').strip()
-                or options.get('_configured') or system or pinned or title not in ('', 'New Chat'))
+    settings = draft.get('settings', {})
+    return bool(draft.get('text', '').strip() or draft.get('images') or draft.get('targets')
+                or settings.get('_configured') or settings.get('questions') or settings.get('tool_results')
+                or settings.get('given_back'))

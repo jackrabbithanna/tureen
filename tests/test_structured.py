@@ -1,9 +1,6 @@
-import copy
 import unittest
 
 from src.structured import InvalidSchema, request_format, validate_response, formatted_json
-from src.session import RequestState, api_messages
-from test_session import settings
 
 
 SCHEMA = {'type': 'object', 'properties': {'count': {'type': 'integer'}}, 'required': ['count']}
@@ -42,23 +39,3 @@ class StructuredTests(unittest.TestCase):
         self.assertEqual(formatted_json(raw), '{\n  "count": 2\n}\n')
         self.assertEqual(raw, '{ "count" : 2 }')
         self.assertIsNone(validate_response('ordinary text', None))
-
-    def test_request_snapshot_retains_format_and_incomplete_status(self):
-        config = settings(format=copy.deepcopy(SCHEMA), output_mode='schema', schema_text='schema source', keep_alive=0)
-        state = RequestState(config, 'test')
-        config.wire.format['type'] = 'array'
-        state.content = '{'
-        state.finish('stopped')
-        self.assertEqual(state.metadata['validation']['status'], 'incomplete')
-        self.assertEqual(state.api_details()['format']['type'], 'object')
-        self.assertNotIn('schema_text', state.api_details())
-        self.assertEqual(state.api_details()['keep_alive'], 0)
-
-    def test_text_only_serialization_keeps_saved_images(self):
-        history = [{'role': 'user', 'content': 'describe', 'images': ['original']},
-                   {'role': 'assistant', 'content': 'a cat', 'response_metadata': {'validation': {'status': 'valid'}}}]
-        original = copy.deepcopy(history)
-        self.assertEqual(api_messages(history, include_images=False),
-                         [{'role': 'user', 'content': 'describe'}, {'role': 'assistant', 'content': 'a cat'}])
-        self.assertEqual(api_messages(history)[0]['images'], ['original'])
-        self.assertEqual(history, original)

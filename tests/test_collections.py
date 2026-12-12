@@ -1,5 +1,6 @@
 """Collection membership, shared builds, live source resolution, and upgrades."""
 import copy
+import json
 import sqlite3
 import tempfile
 import threading
@@ -9,9 +10,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 from gi.repository import Gdk, Gio, Gtk
+import window_modes
 from src import database
 from src.providers import ProviderError
 from provider_fixture import provider_patch
+from engine_kind import result_of, stored_result
 from src.database import DatabaseManager, DatabaseUpgradeError
 from src.knowledge import DEFAULT_RAG, make_document, new_config
 from src.app_context import AppContext
@@ -21,6 +24,8 @@ from src.widgets.source_views import KnowledgeControl, SourcePicker
 from test_knowledge import TAG, indexed
 from test_ui import pump_until
 from test_vectors import add_index
+import store_reads
+from host_kit import with_engine
 
 
 def collection(db, name, config, size=1600, overlap=200):
@@ -35,6 +40,7 @@ class CollectionTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.context = AppContext(self.temp.name)
+        with_engine(self.context)
         self.storage = self.context.storage
         self.storage.add_host('Embedding host', 'http://embed:11434')
         self.config = new_config(TAG['name'], TAG['digest'])
@@ -280,8 +286,7 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(len({h['id'] for h in snapshot['hits']}), 2)
         self.assertEqual(snapshot['selection'], {'index': None})
         self.assertEqual({c['id'] for c in snapshot['collections']}, {'A', 'B'})
-        self.storage.db.chats.create_chat('saved', 'Saved answer', 0, 0, 'chat')
-        self.storage.db.chats.save_messages('saved', [{'role': 'assistant', 'content': 'Answer [S1]', 'response_metadata': {'retrieval': snapshot}}])
+        answered = stored_result(self.temp.name, snapshot)
         original = copy.deepcopy(snapshot)
         self.storage.db.knowledge.prepare_collection_indexes('A', [other['id']])
         self.storage.db.knowledge.remove_collection_document('B', doc['id'])
@@ -289,7 +294,7 @@ class CollectionTests(unittest.TestCase):
         updated = self.context.knowledge.retrieve(options, 'Question', Gio.Cancellable())
         self.assertEqual(len(updated['collections'][0]['members']), 2)
         self.storage.db.knowledge.rename_knowledge_collection('A', 'Renamed')
-        self.assertEqual(self.storage.db.chats.get_messages('saved')[0]['response_metadata']['retrieval'], original)
+        self.assertEqual(result_of(self.storage.db, answered), original)
 
     def test_empty_incomplete_deleted_and_incompatible_collections_block_search(self):
         doc, config, index, opts = indexed(self.storage)
@@ -358,6 +363,8 @@ class CollectionTests(unittest.TestCase):
             picker._add()
         self.drain()
         pump_until(lambda: 'Manuals' in view._library_choices)
+        # The view reads the engine; the picker, the window's directory, which the notice of the build brings it.
+        pump_until(lambda: (self.context.directory.collection('Manuals') or {}).get('ready') == 1)
         options = self.options('Manuals')
         source = SourcePicker(self.context, options, lambda result: None)
         self.widgets.append(source)
@@ -369,10 +376,9 @@ class CollectionTests(unittest.TestCase):
         self.widgets.append(control)
         control.load(chosen)
         self.assertIn('1/1 ready', control.notice.get_text())
-        chat = self.storage.create_chat()
-        self.storage.save_tool_state(chat['id'], options={'knowledge': chosen})
         self.drain()
-        restored = self.storage.get_chat(chat['id'])['options']['knowledge']
+        store_reads.keep_draft(self.storage.db.runs, dict(id='chosen', mode='chat', text='', settings={'knowledge': chosen}, revision=1))
+        restored = store_reads.draft_with_files(self.storage.db.runs, 'chosen')['settings']['knowledge']
         self.assertEqual(restored['collection_ids'], ['Manuals'])
         control.load(restored)
         self.storage.db.knowledge.delete_knowledge_collection('Manuals')
@@ -421,6 +427,14 @@ class CollectionTests(unittest.TestCase):
         pump_until(lambda: dialog.host_models.model() is not None)
         dialog.metric_dropdown.set_selected(1)
         dialog.count.set_value(3)
+
+        def complete():
+            # The model, the configuration and the collection each reach the dialog in their own time.
+            try:
+                return bool(dialog.current_options())
+            except (ValueError, TypeError):
+                return False
+        pump_until(complete)
         with patch.object(dialog, 'close') as closed:
             dialog._apply()
         closed.assert_called_once()
@@ -441,32 +455,51 @@ class CollectionTests(unittest.TestCase):
         self.assertTrue(search.error.get_visible())
 
     @unittest.skipUnless(Gdk.Display.get_default(), 'GTK requires a display')
-    def test_collection_copy_dialog_prefills_settings_and_duplicate_add_keeps_text(self):
+    def test_collection_copy_dialog_prefills_settings(self):
         doc, config, index, opts = indexed(self.storage)
         original = collection(self.storage.db, 'Original', config)
         self.storage.db.knowledge.prepare_collection_indexes('Original', [doc['id']])
+        self.context.directory.load()
         dialog = CollectionDialog(self.context, lambda id: None, original)
         self.widgets.append(dialog)
-        pump_until(lambda: dialog.host_models.model() is not None)
+        pump_until(lambda: dialog.host_models.model() is not None and dialog.document_ids is not None)
         self.assertEqual(dialog.document_ids, [doc['id']])
         self.assertEqual(dialog.settings()[2]['id'], config['id'])
-        collection(self.storage.db, 'Destination', config)
-        view = KnowledgeView(self.context)
-        self.widgets.append(view)
-        with patch.object(view, 'present_dialog') as present:
-            view._save_document(make_document('Duplicate', doc['text']), 'Destination')
-            prompt = present.call_args.args[0]
-            self.assertTrue(prompt.has_response('add'))
-            prompt.emit('response', 'add')
-        self.drain()
-        self.assertEqual(len(self.storage.db.knowledge.knowledge_documents()), 1)
-        self.assertEqual(self.storage.db.knowledge.collection_documents('Destination')[0]['index_id'], index['id'])
+
+    @unittest.skipUnless(Gdk.Display.get_default(), 'GTK requires a display')
+    def test_a_collection_another_client_renames_shows_in_an_open_picker(self):
+        doc, config, index, options = indexed(self.storage)
+        collection(self.storage.db, 'Manuals', config)
+        self.context.directory.load()  # written straight to the store: no notice told the window
+        picker = SourcePicker(self.context, options, lambda result: None)
+        self.widgets.append(picker)
+        pump_until(lambda: picker.host_models.model() is not None)
+
+        def names():
+            found = []
+
+            def visit(widget):
+                if isinstance(widget, Gtk.CheckButton):
+                    found.append(widget.get_child().get_text())
+                child = widget.get_first_child()
+                while child:
+                    visit(child)
+                    child = child.get_next_sibling()
+            visit(picker.box)
+            return found
+        self.assertTrue(any('Manuals' in name for name in names()))
+        # The engine itself, as another client changes it: with no database, not the window's own connection.
+        engine = getattr(self.context.engine, 'inner', self.context.engine)
+        engine.update_collection({'id': 'Manuals', 'name': 'Handbooks'})
+        pump_until(lambda: any('Handbooks' in name for name in names()))
+        self.assertEqual(self.context.directory.collection('Manuals')['name'], 'Handbooks')
 
     @unittest.skipUnless(Gdk.Display.get_default(), 'GTK requires a display')
     def test_collection_only_picker_replaces_legacy_sources_explicitly_and_restores_metric(self):
         doc, config, index, options = indexed(self.storage)
         collection(self.storage.db, 'Manuals', config)
         self.storage.db.knowledge.prepare_collection_indexes('Manuals', [doc['id']])
+        self.context.directory.load()  # written straight to the store: no notice told the window
         original = copy.deepcopy(options)
         picker = SourcePicker(self.context, options, lambda result: None)
         self.widgets.append(picker)
@@ -499,10 +532,9 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(chosen['maximum'], 1.25)
         self.assertIsNone(chosen['minimum'])
         self.assertEqual(options, original)
-        chat = self.storage.create_chat()
-        self.storage.save_tool_state(chat['id'], options={'knowledge': chosen})
         self.drain()
-        saved = self.storage.get_chat(chat['id'])['options']['knowledge']
+        store_reads.keep_draft(self.storage.db.runs, dict(id='chosen', mode='chat', text='', settings={'knowledge': chosen}, revision=1))
+        saved = store_reads.draft_with_files(self.storage.db.runs, 'chosen')['settings']['knowledge']
         restored = SourcePicker(self.context, saved, lambda result: None)
         self.widgets.append(restored)
         self.assertEqual(restored.metric(), 'manhattan')
@@ -510,28 +542,29 @@ class CollectionTests(unittest.TestCase):
         snapshot = self.context.knowledge.retrieve(chosen, 'Question', Gio.Cancellable())
         self.assertEqual(snapshot['metric'], 'manhattan')
         self.assertTrue(all(h['score'] <= 1.25 for h in snapshot['hits']))
-        self.storage.db.chats.save_messages(chat['id'], [{'role': 'assistant', 'content': 'Answer', 'response_metadata': {'retrieval': snapshot}}])
-        self.assertEqual(self.storage.get_chat(chat['id'])['messages'][0]['response_metadata']['retrieval'], snapshot)
+        self.assertEqual(result_of(self.storage.db, stored_result(self.temp.name, snapshot)), snapshot)
 
 
 class CollectionMigrationTests(unittest.TestCase):
-    def test_v7_upgrade_backs_up_and_keeps_vectors_and_chat_options(self):
+    def test_v7_upgrade_backs_up_and_keeps_vectors_and_the_backup_keeps_chat_options(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'v7.db'
             with patch.object(database, 'MIGRATIONS', database.MIGRATIONS[:6]):
                 old = DatabaseManager(str(path))
             doc, config, chunks = add_index(old)
-            old.chats.create_chat('saved', 'Saved chat', 0, 0, 'chat')
             options = {'knowledge': {'config_id': config['id'], 'selection': {'index': None}}}
-            old.chats.save_tool_state('saved', options=options)
+            with old._get_conn() as conn:
+                conn.execute("INSERT INTO chats(id,title,created_at,updated_at,model,options) VALUES ('saved','Saved chat',0,0,'chat',?)",
+                             (json.dumps(options),))
+                conn.commit()
             upgraded = DatabaseManager(str(path))
-            self.assertEqual(upgraded.chats.get_chat('saved')['options'], options)
             self.assertEqual(upgraded.knowledge.knowledge_vector(chunks[0]['id']), chunks[0]['vector'])
             self.assertEqual(upgraded.knowledge.knowledge_collections(), [])
             self.assertEqual(upgraded.knowledge.ungrouped_document_ids(), {doc['id']})
             with sqlite3.connect(upgraded.backup_path) as conn:
                 self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 7)
-            self.assertIn('.pre-v16-', upgraded.backup_path)
+                self.assertEqual(json.loads(conn.execute("SELECT options FROM chats WHERE id='saved'").fetchone()[0]), options)
+            self.assertIn('.pre-v31-', upgraded.backup_path)
             self.assertIsNone(DatabaseManager(str(path)).backup_path)
 
     def test_collection_migration_failure_rolls_back_and_retries(self):
@@ -552,3 +585,14 @@ class CollectionMigrationTests(unittest.TestCase):
                 self.assertIsNone(conn.execute("SELECT name FROM sqlite_master WHERE name='knowledge_collections'").fetchone())
             upgraded = DatabaseManager(str(path))
             self.assertEqual(upgraded.knowledge.knowledge_vector(chunks[0]['id']), chunks[0]['vector'])
+
+
+# With no database connection (`window_modes`): the library's views reach it through the engine's calls alone.
+NO_DATABASE = {'CollectionTests': (
+    'test_library_bulk_picker_and_chat_sources_keep_collection_ids',
+    'test_collection_page_searches_below_its_options_and_keeps_results_across_refreshes',
+    'test_collection_copy_dialog_prefills_settings',
+    'test_a_collection_another_client_renames_shows_in_an_open_picker',
+    'test_collection_only_picker_replaces_legacy_sources_explicitly_and_restores_metric')}
+NO_DATABASE_EXCLUDED: dict = {}
+window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

@@ -64,6 +64,14 @@
         <attribute name="label" translatable="yes">New Image</attribute>
         <attribute name="action">win.new_image</attribute>
       </item>
+      <item>
+        <attribute name="label" translatable="yes">New Conductor</attribute>
+        <attribute name="action">win.new_conductor</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">New Agent</attribute>
+        <attribute name="action">win.new_agent</attribute>
+      </item>
     </section>
     <section>
       <item>
@@ -75,8 +83,16 @@
         <attribute name="action">win.manage_models</attribute>
       </item>
       <item>
+        <attribute name="label" translatable="yes">Activity</attribute>
+        <attribute name="action">win.activity</attribute>
+      </item>
+      <item>
         <attribute name="label" translatable="yes">Clear chat history</attribute>
         <attribute name="action">win.clear_history</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">_Preferences</attribute>
+        <attribute name="action">win.preferences</attribute>
       </item>
       <item>
         <attribute name="label" translatable="yes">_Keyboard Shortcuts</attribute>

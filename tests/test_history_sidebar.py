@@ -1,6 +1,7 @@
 """Every history category remains reachable, searchable, and independently sized."""
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 from gi.repository import Gtk, Gdk
@@ -9,21 +10,26 @@ from src.history import CATEGORIES
 from src.widgets.history_sidebar import ICONS
 import test_ui
 from test_ui import pump_until
+import store_reads
+import window_modes
 
 
 def seed(storage, count=9):
+    # Every session and draft is the run store's. Pinned ones are chats.
     with storage.db._get_conn() as conn:
         for key in CATEGORIES[1:]:
             for index in range(count):
                 id = f'{key}-{index}'
                 title = ('Solar ' if index < 7 else 'Lunar ') + id
-                conn.execute('''INSERT INTO chats(id,title,created_at,updated_at,kind,options,is_pinned)
-                    VALUES (?,?,?,?,?,'{}',?)''', (id, title, index, index + (10000 if key == 'chat' else 0),
-                    'chat' if key == 'pinned' else key, key == 'pinned'))
+                kind = 'chat' if key == 'pinned' else key
+                stamp = index + (10000 if key == 'chat' else 0)
+                conn.execute('''INSERT INTO sessions(id,kind,title,created_at,updated_at,is_pinned) VALUES (?,?,?,?,?,?)''',
+                             (id, kind, title, index, stamp, int(key == 'pinned')))
+                conn.execute('INSERT INTO title_search(session_id,title) VALUES (?,?)', (id, title))
         conn.commit()
     for index in range(count):
-        storage.db.workspace.save_draft(dict(id=f'draft-{index}', mode='chat', text=('Solar ' if index < 7 else 'Lunar ') + str(index),
-                                  settings={}, targets=[], revision=1))
+        store_reads.keep_draft(storage.db.runs, dict(id=f'draft-{index}', mode='chat', text=('Solar ' if index < 7 else 'Lunar ') + str(index),
+                                        settings={}, targets=[], revision=1))
 
 
 class SidebarStorageTests(unittest.TestCase):
@@ -41,67 +47,106 @@ class SidebarStorageTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_each_category_gets_its_own_limit_and_full_expansion(self):
-        collapsed = self.storage.sidebar_snapshot()['groups']
+        collapsed = store_reads.sidebar_snapshot(self.storage)['groups']
         self.assertEqual({key: len(rows) for key, rows in collapsed.items()}, dict.fromkeys(CATEGORIES, 6))
-        expanded = self.storage.sidebar_snapshot(expanded={'comparison'})['groups']
+        expanded = store_reads.sidebar_snapshot(self.storage, expanded={'comparison'})['groups']
         self.assertEqual(len(expanded['comparison']), 9)
         self.assertEqual(len(expanded['chat']), 6)
         self.assertEqual([r['id'] for r in expanded['comparison']], [f'comparison-{i}' for i in range(8, -1, -1)])
         self.assertNotIn('options', expanded['comparison'][0])
 
     def test_filtering_precedes_limits_and_includes_every_category(self):
-        result = self.storage.sidebar_snapshot('solar')['groups']
+        result = store_reads.sidebar_snapshot(self.storage, 'solar')['groups']
         self.assertEqual(set(result), set(CATEGORIES))
         self.assertTrue(all(len(rows) == 6 for rows in result.values()))
         self.assertTrue(all('Solar' in r['title'] for rows in result.values() for r in rows))
-        result = self.storage.sidebar_snapshot('lunar')['groups']
+        result = store_reads.sidebar_snapshot(self.storage, 'lunar')['groups']
         self.assertTrue(all(len(rows) == 2 for rows in result.values()))
 
     def test_searches_message_bodies_and_full_draft_text_with_literal_prefixes(self):
-        self.storage.db.chats.append_messages('comparison-0', [dict(uid='body-match', role='assistant', content='Distinctive aardvark result')], 0)
-        self.storage.db.workspace.save_draft(dict(id='long', mode='chat', text='Opening text ' * 40 + 'AARDVARK', settings={}, targets=[], revision=1))
-        result = self.storage.sidebar_snapshot('aardv')['groups']
-        self.assertEqual(result['comparison'][0]['match_uid'], 'body-match')
-        self.assertIn('aardvark', result['comparison'][0]['snippet'])
+        with self.storage.db._get_conn() as conn:
+            conn.execute('INSERT INTO message_search(session_id,message_uid,content) VALUES (?,?,?)',
+                         ('chat-1', 'body-match', 'Distinctive aardvark result'))
+            conn.commit()
+        store_reads.keep_draft(self.storage.db.runs, dict(id='long', mode='chat', text='Opening text ' * 40 + 'AARDVARK', settings={}, targets=[], revision=1))
+        result = store_reads.sidebar_snapshot(self.storage, 'aardv')['groups']
+        self.assertEqual(result['chat'][0]['match_uid'], 'body-match')
+        self.assertIn('aardvark', result['chat'][0]['snippet'])
         self.assertEqual([r['id'] for r in result['drafts']], ['long'])
-        self.assertFalse(any(self.storage.sidebar_snapshot('"aardv" OR --')['groups'].values()))
-        self.assertFalse(any(self.storage.sidebar_snapshot('%')['groups'].values()))
+        self.assertFalse(any(store_reads.sidebar_snapshot(self.storage, '"aardv" OR --')['groups'].values()))
+        self.assertFalse(any(store_reads.sidebar_snapshot(self.storage, '%')['groups'].values()))
 
     def test_completions_cover_hidden_titles_without_loading_full_messages(self):
-        self.storage.db.chats.update_chat_title('comparison-0', 'Unique autocomplete title', 0)
-        self.storage.db.chats.update_chat_title('chat-0', 'Unique autocomplete title', 0)
-        result = self.storage.sidebar_snapshot('uniq')
+        self.storage.db.runs.rename_session('chat-1', 'Unique autocomplete title')
+        self.storage.db.runs.rename_session('chat-0', 'Unique autocomplete title')
+        result = store_reads.sidebar_snapshot(self.storage, 'uniq')
         self.assertEqual([r['title'] for r in result['suggestions']], ['Unique autocomplete title'])
-        self.assertLessEqual(len(self.storage.sidebar_snapshot('solar')['suggestions']), 8)
-        self.assertEqual(self.storage.sidebar_snapshot('')['suggestions'], [])
+        self.assertLessEqual(len(store_reads.sidebar_snapshot(self.storage, 'solar')['suggestions']), 8)
+        self.assertEqual(store_reads.sidebar_snapshot(self.storage, '')['suggestions'], [])
 
     def test_a_draft_without_text_is_named_by_its_questions(self):
-        save = self.storage.db.workspace.save_draft
+        def save(draft):
+            store_reads.keep_draft(self.storage.db.runs, draft)
         save(dict(id='asked', mode='decision', text=' ', revision=1, targets=[],
                   settings=dict(questions={'billing': {'type': 'noul'}, 'tone': {'type': 'choice'}})))
         save(dict(id='stated', mode='decision', text='A state', revision=1, targets=[],
                   settings=dict(questions={'billing': {'type': 'noul'}})))
-        titles = {row['id']: row['title'] for row in self.storage.sidebar_snapshot(expanded={'drafts'})['groups']['drafts']}
+        titles = {row['id']: row['title'] for row in store_reads.sidebar_snapshot(self.storage, expanded={'drafts'})['groups']['drafts']}
         self.assertEqual((titles['asked'], titles['stated'], titles['draft-0']), ('billing, tone', 'A state', 'Solar 0'))
 
     def test_a_section_lists_only_its_own_kinds_pins_drafts_and_suggestions(self):
-        save = self.storage.db.workspace.save_draft
-        save(dict(id='decision-draft', mode='decision', text='Solar decision draft', settings={}, targets=[], revision=1))
-        self.storage.db.chats.update_chat_pinned('decision-0', True)
-        result = self.storage.sidebar_snapshot('solar', (), ('decision',), ('decision',))
+        store_reads.keep_draft(self.storage.db.runs, dict(id='decision-draft', mode='decision', text='Solar decision draft', settings={},
+                                             targets=[], revision=1))
+        store_reads.update_chat_pinned(self.storage, 'decision-0', True).result(4)
+        result = store_reads.sidebar_snapshot(self.storage, 'solar', (), ('decision',), ('decision',))
         self.assertEqual(set(result['groups']), {'drafts', 'pinned', 'decision'})
         self.assertEqual([r['id'] for r in result['groups']['pinned']], ['decision-0'])
         self.assertEqual([r['id'] for r in result['groups']['drafts']], ['decision-draft'])
         self.assertTrue(all(r['id'].startswith('decision') for r in result['groups']['decision']))
         self.assertTrue(result['suggestions'])
         self.assertTrue(all(s['kind'] in ('decision', 'drafts') for s in result['suggestions']))
-        chats = self.storage.sidebar_snapshot('', (), ('chat', 'comparison', 'model_conversation'), ('chat',))
+        chats = store_reads.sidebar_snapshot(self.storage, '', (), ('chat', 'comparison', 'conversation'), ('chat',))
         self.assertNotIn('decision-0', [r['id'] for r in chats['groups']['pinned']])
         self.assertNotIn('decision-draft', [r['id'] for r in chats['groups']['drafts']])
 
+    def test_the_sessions_of_a_kind_are_named_by_the_engine_s_kind(self):
+        from src.history import sessions_of
+        self.assertEqual(sorted(sessions_of(self.storage.db.connections, 'chat')),
+                         sorted([f'chat-{i}' for i in range(9)] + [f'pinned-{i}' for i in range(9)]))
+        self.assertEqual(len(sessions_of(self.storage.db.connections, 'conversation')), 9)
+        self.assertEqual(sessions_of(self.storage.db.connections, 'generate'), [])
+
+    def test_a_single_response_s_session_is_never_listed_found_completed_pinned_cleared_or_exported(self):
+        runs = self.storage.db.runs
+        runs.create_session('single', 'generate', 'Solar single response')
+        with self.storage.db._get_conn() as conn:
+            conn.execute('INSERT INTO message_search(session_id,message_uid,content) VALUES (?,?,?)',
+                         ('single', 'single-body', 'Distinctive aardvark answer'))
+            conn.commit()
+        store_reads.keep_draft(runs, dict(id='single-draft', mode='generate', text='Solar draft of one response', settings={},
+                             targets=[], revision=1))
+        listed = [row['id'] for rows in store_reads.sidebar_snapshot(self.storage, expanded=set(CATEGORIES))['groups'].values()
+                  for row in rows]
+        self.assertNotIn('single', listed)
+        self.assertIn('single-draft', listed)
+        found = store_reads.sidebar_snapshot(self.storage, 'aardv')['groups']
+        self.assertEqual([row['id'] for rows in found.values() for row in rows], [])
+        self.assertNotIn('Solar single response', [s['title'] for s in store_reads.sidebar_snapshot(self.storage, 'solar single')['suggestions']])
+        # Asked for by name, it is still not listed.
+        asked = store_reads.sidebar_snapshot(self.storage, '', set(CATEGORIES), ('generate', 'chat'), ('generate',))['groups']
+        self.assertEqual(set(asked), {'drafts', 'pinned', 'chat'})
+        self.assertEqual([row['id'] for row in asked['drafts']], ['single-draft'])
+        self.assertFalse(store_reads.update_chat_pinned(self.storage, 'single', True).result(4))
+        self.assertEqual(runs.get_session('single')['is_pinned'], 0)
+        self.assertNotIn('single', store_reads.listed_sessions(self.storage).result(4))
+        self.assertIsNone(store_reads.get_chat(self.storage, 'single'))
+        self.assertIsNone(store_reads.conversation_page(self.storage, 'single'))
+        self.assertIsNone(store_reads.export_snapshot(self.storage, 'single'))
+        self.assertIsNotNone(store_reads.export_snapshot(self.storage, 'chat-1'))
+
     def test_draft_search_is_case_and_accent_insensitive(self):
-        self.storage.db.workspace.save_draft(dict(id='accent', mode='chat', text='Café Überprüfung', settings={}, targets=[], revision=1))
-        self.assertEqual([r['id'] for r in self.storage.sidebar_snapshot('CAFE uber')['groups']['drafts']], ['accent'])
+        store_reads.keep_draft(self.storage.db.runs, dict(id='accent', mode='chat', text='Café Überprüfung', settings={}, targets=[], revision=1))
+        self.assertEqual([r['id'] for r in store_reads.sidebar_snapshot(self.storage, 'CAFE uber')['groups']['drafts']], ['accent'])
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
@@ -114,7 +159,7 @@ class SidebarUITests(unittest.TestCase):
         window, first = self.make_window()
         def settled():
             return not any(section.history.pending for section in window.sections.values())
-        pump_until(lambda: self.storage.writer.idle and settled())
+        pump_until(lambda: store_reads.settled(self.storage) and settled())
         seed(self.storage, count)
         window.load_history_sidebar()
         pump_until(settled)
@@ -122,8 +167,8 @@ class SidebarUITests(unittest.TestCase):
 
     @staticmethod
     def history(window, key):
-        """The sidebar that lists a group: decisions and images have their own sections."""
-        return window.sections[{'decision': 'decisions', 'image': 'images'}.get(key, 'chats')].history
+        """The sidebar that lists a group: decisions, images and agent runs have their own sections."""
+        return window.sections[{'decision': 'decisions', 'image': 'images', 'agent': 'agents'}.get(key, 'chats')].history
 
     def rows(self, window, key):
         history = self.history(window, key)
@@ -137,7 +182,7 @@ class SidebarUITests(unittest.TestCase):
 
     def test_decisions_have_their_own_section_title_and_icon(self):
         window, _ = self.sidebar()
-        self.assertEqual(CATEGORIES[-2], 'decision')
+        self.assertIn('decision', CATEGORIES)
         section = window.recent_decisions_section
         self.assertIs(section, window.sections['decisions'].history.sections['decision'])
         self.assertEqual(section.get_title(), 'Recent decisions')
@@ -152,7 +197,7 @@ class SidebarUITests(unittest.TestCase):
 
     def test_images_have_their_own_section_title_and_icon(self):
         window, _ = self.sidebar()
-        self.assertEqual(CATEGORIES[-1], 'image')
+        self.assertIn('image', CATEGORIES)
         section = window.recent_images_section
         self.assertIs(section, window.sections['images'].history.sections['image'])
         self.assertEqual(section.get_title(), 'Recent images')
@@ -167,17 +212,18 @@ class SidebarUITests(unittest.TestCase):
     def test_decisions_and_images_have_their_own_sections_sidebars_and_tabs(self):
         window, first = self.sidebar()
         names = [page.get_name() for page in window.section_stack.get_pages()]
-        self.assertEqual(names, ['chats', 'decisions', 'images', 'knowledge'])
-        self.assertEqual([window.section_stack.get_page(window.sections[n].split_view).get_title() for n in names[:3]],
-                         ['Chats', 'Decisions', 'Images'])
-        self.assertEqual(window.history.categories, ('drafts', 'pinned', 'chat', 'comparison', 'model_conversation'))
+        self.assertEqual(names, ['chats', 'decisions', 'images', 'agents', 'knowledge'])
+        self.assertEqual([window.section_stack.get_page(window.sections[n].split_view).get_title() for n in names[:4]],
+                         ['Chats', 'Decisions', 'Images', 'Agents'])
+        self.assertEqual(window.history.categories, ('drafts', 'pinned', 'chat', 'comparison', 'conversation'))
         self.assertEqual(window.sections['decisions'].history.categories, ('drafts', 'pinned', 'decision'))
         self.assertEqual(window.sections['images'].history.categories, ('drafts', 'pinned', 'image'))
+        self.assertEqual(window.sections['agents'].history.categories, ('drafts', 'pinned', 'agent'))
         # A pinned decision moves to the decisions sidebar's own Pinned group.
         item = self.rows(window, 'decision')[0]
         window.pin_chat(item.chat_id)
         decisions = window.sections['decisions'].history
-        pump_until(lambda: self.storage.writer.idle and item.get_section() == decisions.sections['pinned']
+        pump_until(lambda: store_reads.settled(self.storage) and item.get_section() == decisions.sections['pinned']
                    and not decisions.pending and not window.history.pending)
         self.assertNotIn(item.chat_id, window.history.chat_rows)
         # New tabs open in their own section, which is then shown.
@@ -217,7 +263,7 @@ class SidebarUITests(unittest.TestCase):
 
     def test_five_rows_and_footer_in_each_section(self):
         window, _ = self.sidebar()
-        for key in CATEGORIES:
+        for key in ICONS:  # each category the window draws
             history = self.history(window, key)
             self.assertEqual(len(self.rows(window, key)), 5)
             footer = history.footers[key]
@@ -260,15 +306,15 @@ class SidebarUITests(unittest.TestCase):
 
     def test_empty_results_and_stale_search_delivery(self):
         window, _ = self.sidebar()
-        original = self.storage.sidebar_snapshot
+        original = self.runtime.engine.sessions_overview
         entered, release = threading.Event(), threading.Event()
-        def delayed(query='', expanded=(), *args):
-            result = original(query, expanded, *args)
-            if query == 'solar':
+        def delayed(params):
+            result = original(params)
+            if params.get('query') == 'solar':
                 entered.set()
                 release.wait(3)
             return result
-        with patch.object(self.storage, 'sidebar_snapshot', side_effect=delayed):
+        with patch.object(self.runtime.engine, 'sessions_overview', side_effect=delayed):
             window.history_search.set_text('solar')
             pump_until(entered.is_set)
             self.query(window, 'lunar')
@@ -321,22 +367,51 @@ class SidebarUITests(unittest.TestCase):
         window, _ = self.sidebar()
         item = self.rows(window, 'comparison')[0]
         window.pin_chat(item.chat_id)
-        pump_until(lambda: self.storage.writer.idle and item.get_section() == window.pinned_section and not window.history.pending)
+        pump_until(lambda: store_reads.settled(self.storage) and item.get_section() == window.pinned_section and not window.history.pending)
         self.assertEqual(item.get_icon_name(), ICONS['pinned'])
         self.assertEqual(len(self.rows(window, 'comparison')), 5)
         self.assertEqual(len(self.rows(window, 'pinned')), 5)
         window.history_sidebar.emit('setup-menu', item)
         self.assertEqual(window.history_sidebar.get_menu_model().get_item_attribute_value(0, 'label', None).get_string(), 'Unpin Chat')
         window.pin_chat(item.chat_id)
-        pump_until(lambda: self.storage.writer.idle and item.get_section() == window.recent_comparisons_section and not window.history.pending)
+        pump_until(lambda: store_reads.settled(self.storage) and item.get_section() == window.recent_comparisons_section and not window.history.pending)
         self.assertEqual(item.get_icon_name(), ICONS['comparison'])
+
+    def test_clear_history_deletes_the_sessions_there_were_when_it_was_confirmed(self):
+        window, _ = self.sidebar(count=2)
+        runs = self.storage.db.runs
+        runs.create_session('single', 'generate', 'A single response, its tab open')
+        # A session made before the confirmation existed then; one made after it did not, though it is stored
+        # before the clear reads what there is (the writer is held until then).
+        gate = threading.Event()
+        self.storage.submit(gate.wait, 5)
+        runs.create_session('before', 'chat', 'Made just before')
+        presented = []
+        with patch('src.window.Adw.AlertDialog.present', lambda dialog, parent: presented.append(dialog)):
+            window.activate_action('win.clear_history', None)  # the menu's Clear History
+        dialog, = presented
+        dialog.emit('response', 'delete')  # its Delete history button
+        time.sleep(0.01)  # a later moment than the confirmation's, on any clock
+        runs.create_session('after', 'chat', 'Made just after')
+        gate.set()
+        pump_until(lambda: runs.get_session('before') is None and runs.get_session('chat-0') is None, timeout=10)
+        pump_until(lambda: self.context.services.idle and store_reads.settled(self.storage), timeout=10)
+        with self.storage.db._get_conn() as conn:
+            left = sorted(row[0] for row in conn.execute('SELECT id FROM sessions'))
+        self.assertEqual(left, ['after', 'single'])
 
     def test_each_category_has_a_unique_bundled_icon(self):
         window, _ = self.sidebar()
-        self.assertEqual(len(set(ICONS.values())), 7)
+        self.assertEqual(len(set(ICONS.values())), 8)
         theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
         for key, name in ICONS.items():
             self.assertEqual(self.rows(window, key)[0].get_icon_name(), name)
             for direction in (Gtk.TextDirection.LTR, Gtk.TextDirection.RTL):
                 icon = theme.lookup_icon(name, None, 16, 1, direction, Gtk.IconLookupFlags.FORCE_SYMBOLIC)
                 self.assertIn('/io/github/jackrabbithanna/Tureen/icons/', icon.get_file().get_uri())
+
+# The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
+# guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.
+NO_DATABASE = {'SidebarUITests': window_modes.ALL}
+NO_DATABASE_EXCLUDED: dict = {}
+window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

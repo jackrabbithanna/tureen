@@ -2,72 +2,55 @@
 import copy
 import threading
 import time
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import Future
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 from gettext import gettext as _
 
 from gi.repository import Gio
-from .providers import RequestCancelled, validate_url
+from .lanes import HostLanes, WorkerPool, host_key, model_key
+from .providers import RequestCancelled
 
 
-def host_key(host):
-    """Identify a server by provider type and address, from a host record or a connection.
+class ModelClaim:
+    """One use of a model, counted from `ModelUseRegistry.claim` until `release`.
 
-    Records of one type at one address are one server. Another type there is
-    not: it lists other models and describes them differently.
+    Release may come from any thread and more than once; only the first counts.
     """
-    kind, url = (host.get('provider'), host['hostname']) if isinstance(host, dict) else (host.kind, host.url)
-    return (kind or 'ollama', validate_url(url))
+    def __init__(self, registry, key):
+        self.registry, self.key = registry, key
+        self.released = False
 
-
-def model_key(host, model):
-    return (host_key(host), model.removesuffix(':latest'))
-
-
-class WorkerPool:
-    def __init__(self, count=2, name='Control'):
-        self.executor = ThreadPoolExecutor(max_workers=count, thread_name_prefix='Tureen' + name)
-        self._lock = threading.Lock()
-        self._futures = set()
-        self.closed = False
-
-    def submit(self, fn, *args, **kwargs):
-        with self._lock:
-            future = self.executor.submit(fn, *args, **kwargs)
-            self._futures.add(future)
-        future.add_done_callback(self._finished)
-        return future
-
-    def _finished(self, future):
-        with self._lock:
-            self._futures.discard(future)
-
-    @property
-    def idle(self):
-        with self._lock:
-            return not self._futures
-
-    def shutdown(self, wait=True):
-        self.closed = True
-        self.executor.shutdown(wait=wait)
+    def release(self):
+        self.registry._drop(self)
 
 
 class ModelUseRegistry:
+    """The one answer to whether a model is in use: claims held by runs, and the sources added.
+
+    A source is a callable `(host, model)` for work counted elsewhere, such as
+    waiting embedding jobs; it is asked under the registry's lock, so a
+    reservation and a claim or source cannot pass each other.
+    """
     def __init__(self):
         self.lock = threading.RLock()
         self.reserved = set()
         self.active = {}
+        self.sources = []
+
+    def add_source(self, source):
+        with self.lock:
+            self.sources.append(source)
 
     def busy(self, host, model):
         with self.lock:
-            return bool(self.active.get(model_key(host, model)))
+            return bool(self.active.get(model_key(host, model))) or any(s(host, model) for s in self.sources)
 
-    def reserve(self, host, model, busy=lambda *args: False):
+    def reserve(self, host, model):
         key = model_key(host, model)
         with self.lock:
-            if key in self.reserved or self.active.get(key) or busy(host, model):
+            if key in self.reserved or self.busy(host, model):
                 return False
             self.reserved.add(key)
             return True
@@ -76,20 +59,58 @@ class ModelUseRegistry:
         with self.lock:
             self.reserved.discard(model_key(host, model))
 
-    @contextmanager
-    def using(self, host, model):
+    def claim(self, host, model):
+        """Count `model` as in use until the claim returned is released.
+
+        A reservation does not refuse a claim: a run claims when it starts and
+        fails in `using` if the model is still reserved when it is sent.
+        """
         key = model_key(host, model)
         with self.lock:
-            if key in self.reserved:
-                raise ValueError(_('Wait for the model operation to finish.'))
             self.active[key] = self.active.get(key, 0) + 1
+        return ModelClaim(self, key)
+
+    def _drop(self, claim):
+        with self.lock:
+            if claim.released:
+                return
+            claim.released = True
+            self.active[claim.key] -= 1
+            if not self.active[claim.key]:
+                del self.active[claim.key]
+
+    @contextmanager
+    def using(self, host, model):
+        with self.lock:
+            if model_key(host, model) in self.reserved:
+                raise ValueError(_('Wait for the model operation to finish.'))
+            claim = self.claim(host, model)
         try:
             yield
         finally:
-            with self.lock:
-                self.active[key] -= 1
-                if not self.active[key]:
-                    del self.active[key]
+            claim.release()
+
+
+class ClaimedRequest:
+    """A controller's request attribute: while it holds a request, that request's model is claimed.
+
+    The owner has `context`; a request has `connection` and `settings.target.model`.
+    Every assignment releases the previous claim, so each path that ends a run
+    by setting the attribute to None releases exactly what was claimed.
+    """
+    def __set_name__(self, owner, name):
+        self.name, self.claim = '_' + name, '_' + name + '_claim'
+
+    def __get__(self, obj, owner=None):
+        return self if obj is None else obj.__dict__.get(self.name)
+
+    def __set__(self, obj, request):
+        claim = None if request is None else obj.context.services.models.claim(
+            request.connection, request.settings.target.model)
+        held = obj.__dict__.get(self.claim)
+        if held is not None:
+            held.release()
+        obj.__dict__[self.claim], obj.__dict__[self.name] = claim, request
 
 
 @dataclass(frozen=True)
@@ -103,10 +124,15 @@ class ModelIdentity:
 LISTS = {'models': 'list_models', 'decision_models': 'list_decision_models', 'image_models': 'list_image_models'}
 
 
+# The host's list a role's kind is checked against, as the catalog keeps it; an embedding's is not kept so.
+KIND_LISTS = {'chat': 'models', 'decision': 'decision_models', 'image': 'image_models'}
+
+
 class ModelCatalog:
-    """Share discovery requests without occupying workers for each subscriber."""
-    def __init__(self, discovery, control):
-        self.discovery, self.control = discovery, control
+    """Share discovery requests without occupying workers for each subscriber. Each host's requests run in its own
+    lane of `lanes`, so one that does not answer holds up no other."""
+    def __init__(self, lanes):
+        self.lanes = lanes
         self._condition = threading.RLock()
         self._cache = {}
         self._pending = {}
@@ -215,7 +241,7 @@ class ModelCatalog:
                             target.set_result(copy.deepcopy(result))
 
         if leader:
-            (self.discovery if kind in LISTS else self.control).submit(fetch)
+            self.lanes.submit(host_key(connection), fetch)
         return future
 
     def request_models(self, connection, cancel=None, refresh=False):
@@ -228,6 +254,24 @@ class ModelCatalog:
     def request_image_models(self, connection, cancel=None, refresh=False):
         """The image models of a host, each entry with the settings it takes; shared and cached as the chat list is."""
         return self._request(connection, 'image_models', cancel, refresh=refresh)
+
+    def cached_list(self, connection, kind):
+        """The names in a host's list of `kind` (`LISTS`: 'models', 'decision_models', 'image_models') as the cache
+        holds it now, or None when it holds none: nothing is asked."""
+        key = self.connection_key(connection)
+        with self._condition:
+            cached = self._cache.get((key, kind, None, self._digests.get((key, None), '')))
+            if not cached or time.monotonic() - cached[0] >= 60:
+                return None
+            return [tag['name'] for tag in cached[1] if isinstance(tag, dict) and tag.get('name')]
+
+    def cached_kind(self, connection, kind):
+        """The names a host's list of a role's `kind` holds as the cache has it now (`KIND_LISTS`), what a choice of
+        a model for the role is checked against; None when the kind has no such list, none is held, or the one held
+        is empty (a host that lists nothing of the kind is not known to have none): nothing is asked."""
+        if kind not in KIND_LISTS:
+            return None
+        return self.cached_list(connection, KIND_LISTS[kind]) or None
 
     def cached_details(self, connection, name):
         key = self.connection_key(connection)
@@ -259,16 +303,23 @@ class Services:
         self.inference = WorkerPool(4, 'Inference')
         self.control = WorkerPool(2, 'Control')
         self.transfer = WorkerPool(2, 'Transfer')
-        self.discovery = WorkerPool(2, 'Discovery')
+        # The engine's requests to hosts: the catalog's, and its calls' (`engine.models`, `engine.hosts`).
+        self.discovery = HostLanes(2, 'Discovery')
+        # The window's calls that wait on a host (`directory.Directory`), a lane for each host.
+        self.lookups = HostLanes(2, 'Lookup')
         self.models = ModelUseRegistry()
-        self.catalog = ModelCatalog(self.discovery, self.control)
+        self.catalog = ModelCatalog(self.discovery)
+
+    @property
+    def pools(self):
+        return (self.inference, self.control, self.transfer, self.discovery, self.lookups)
 
     @property
     def idle(self):
-        return all(pool.idle for pool in (self.inference, self.control, self.transfer, self.discovery))
+        return all(pool.idle for pool in self.pools)
 
     def shutdown(self, wait=True):
         self.catalog.cancel_all()
-        for pool in (self.inference, self.control, self.transfer, self.discovery):
+        for pool in self.pools:
             pool.shutdown(wait)
 

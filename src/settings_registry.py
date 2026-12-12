@@ -1,0 +1,228 @@
+"""Every setting Tureen declares, as one registry: the shared policy's (`settings_policy`) and the application's own.
+Read by the store, which checks each value against it, and by Preferences, which shows it."""
+from gettext import gettext as _
+
+from . import search_reader, settings_policy
+from .settings_descriptors import (ACTIVITY, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, LIMITS, NOTIFICATIONS,
+                                   Descriptor, Registry)
+
+DEFAULT_MODEL = Descriptor('default_model', 'text', None, nullable=True,
+                           label=lambda: _('Default model'),
+                           help=lambda: _('The model commands and quick ask use on the default host.'))
+# The model quick ask asks (step 8, WP-209), `{hostId, model}`, as a role's binding names one; empty, it asks
+# `default_model` on the default host. Read by the quick ask window as each question is sent; its picker writes it,
+# and Preferences shows it beside the default model (`preferences.MODELS`).
+QUICK_ASK_MODEL = 'quick_ask.model'
+# Whether the user has set quick ask's key through the desktop's Global Shortcuts portal (step 8, WP-211): read by the
+# application as its first context is made, which then binds it again (`global_shortcut`); written by Preferences'
+# row for it (`preferences.QuickAskShortcutRow`), and false again when the desktop's dialog is cancelled.
+QUICK_ASK_SHORTCUT = 'quick_ask.shortcut'
+# The activity record (step 3, WP-88): whether a command's session is kept when it does not say (`--save`,
+# `--no-log`), read by the daemon as the run starts; and how long the activity's sessions are kept, read by the
+# daemon's sweep (`engine.sessions`), 0 for ever.
+RECORD_COMMANDS = 'activity.record_commands'
+KEEP_DAYS = 'activity.keep_days'
+# The most days `KEEP_DAYS` takes: ten years.
+MOST_DAYS = 3650
+# The part of an agent's system prompt a person may change (step 4, WP-100), read by its loop (`agent.loop`) after
+# the part Tureen writes. A model reads it: English, never translated. Not shown in Preferences.
+AGENT_PROMPT = 'agent.system_prompt'
+DEFAULT_AGENT_PROMPT = (
+    'You help the user with a task. Work one step at a time: when you need to find, read or change something, call '
+    'a tool, read its result, then decide the next step. Do not guess what a tool would return; call it. If a call '
+    'fails or is refused, read why, then try another way or tell the user. When the task is done, or you cannot go '
+    'further, answer the user plainly: what you did, what you found, and anything left to do.')
+# The most tokens each reply of an agent's orchestrator may hold (step 4, WP-106), sent as the request's maximum output
+# tokens (`num_predict`); 0 or empty leaves it to the host. Read by its loop (`agent.loop`).
+MAX_OUTPUT = 'agent.max_output_tokens'
+DEFAULT_MAX_OUTPUT = 4096
+# The desktop's notifications (step 4, WP-109), read by the window and by the daemon (`notifications`): a run that
+# waits for an answer nobody sees; an agent's run that finished, or any run that finished with no window; a chat,
+# decision or image reply that finished.
+NOTIFY_APPROVAL = 'notify.approval'
+NOTIFY_RUN_FINISHED = 'notify.run_finished'
+NOTIFY_REPLY_FINISHED = 'notify.reply_finished'
+# The desktop search (step 8, WP-203), read by the search provider's reader from the global row alone
+# (`search_reader`, whose names these are: it loads nothing of the settings): whether the Activities overview is
+# answered at all, and whether by what the user and the model wrote as well as by titles. Off, both, to start with.
+SEARCH_ENABLED = search_reader.ENABLED
+SEARCH_MESSAGE_TEXT = search_reader.MESSAGE_TEXT
+# The tools outside MCP clients may not list or call (step 5, WP-135), by name; none to start with, so every tool is
+# offered. Read at each request by the MCP server (`mcp.server`), and by the executor for a run of the `mcp` profile.
+# One list for every client and every profile's own work is untouched: Preferences' MCP clients page edits it.
+MCP_TOOLS = 'mcp_server.tools'
+# MCP over HTTP (step 5, WP-139): whether the daemon listens on 127.0.0.1 while Tureen is in use, and on which port;
+# read by the daemon (`mcp.http.Door`) as a client attaches or leaves and as either changes. Off to start with, and for
+# every profile alike. WP-140 shows them on Preferences' MCP clients page.
+MCP_HTTP = 'mcp_server.http'
+MCP_HTTP_PORT = 'mcp_server.http_port'
+DEFAULT_HTTP_PORT = 7750
+# Outside MCP servers (step 6, WP-150), for every server that has no value of its own: how long one may take from its
+# start to the end of its handshake (S23) and for one call of its tools; how long its connection stays open with no
+# call; and the most of their tools' definitions one run may offer its model (decision 5). The daemon reads them as
+# it connects and calls; the servers page (WP-156) shows them.
+MCP_START_SECONDS = 'mcp_client.start_seconds'
+MCP_CALL_SECONDS = 'mcp_client.call_seconds'
+MCP_IDLE_SECONDS = 'mcp_client.idle_seconds'
+MCP_MAX_TOOLS = 'mcp_client.max_tools'
+# Patterns of file names an OS tool's `read` always asks about, beside the shipped list (step 7, WP-173, C9:
+# `tools.os.SECRET_PATTERNS`), and whose content `grep` skips: added to it, never in its place. Global only, read at
+# each call (`tools.os`); Preferences shows it with the folders (WP-183, as names separated by commas).
+SECRET_PATTERNS = 'agent.guarded_files'
+# A command's time limit (step 7, WP-175): what it has unless its call asks for longer, and the most a call may ask
+# for. Global only, read as each command starts (`tools.runner.limit`); Preferences shows them with the folders
+# (WP-183).
+COMMAND_SECONDS = 'agent.command_seconds'
+COMMAND_SECONDS_MAX = 'agent.command_seconds_max'
+# Containing commands (step 7, WP-176): whether the agent's commands run in the sandbox, read by the daemon as it
+# starts and when it changes (`tools.contain.decide`; off: "ask by rule", said so); and whether the sandbox hides the
+# home folder, read as each command starts (`tools.contain.hides_home`; off: it is seen read-only, Tureen's own folders
+# hidden all the same). Global only; Preferences shows them with the folders (WP-183).
+CONTAIN = 'agent.contain'
+HIDE_HOME = 'agent.hide_home'
+# The TCP ports a contained command whose folder's network is on may connect to (step 7, WP-192), where the kernel
+# has Landlock's network rules: what D15 measured, the lead's choice, which the user may change. Empty, no port rule
+# (abstract sockets are kept out all the same). Global only, read from a run's settings as each command starts
+# (`tools.contain.network_rules`); Preferences shows it with the folders.
+NETWORK_PORTS = 'agent.network_ports'
+DEFAULT_NETWORK_PORTS = (22, 53, 80, 443)
+MOST_NETWORK_PORTS = 64
+
+
+def _contain_help() -> str:
+    """`agent.contain`'s help: in the Flatpak there is no uncontained mode (WP-187), so the switch changes nothing."""
+    from .flatpak import in_flatpak  # light: os and gettext alone
+    if in_flatpak():
+        return _('In the Flatpak there is no mode without a sandbox: commands run in one or not at all, whether this '
+                 'is on or off.')
+    return _('Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off '
+             'unless a folder turns it on. Switched off, each command asks before it runs, by your rules.')
+
+
+def _hide_home_help() -> str:
+    """`agent.hide_home`'s help: in the Flatpak a command never sees the home folder (WP-185, WP-187)."""
+    from .flatpak import in_flatpak  # light: os and gettext alone
+    if in_flatpak():
+        return _('In the Flatpak the home folder is always hidden from commands, on this computer too, whether this '
+                 'is on or off: they see only the run’s folders and the folders bound back for a project’s tools that '
+                 'Tureen can see.')
+    return _('Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s '
+             'tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there '
+             'included, and in a folder with the network on they can send them out.')
+
+
+DESCRIPTORS = (
+    DEFAULT_MODEL,
+    Descriptor(QUICK_ASK_MODEL, 'model', None, nullable=True,
+               label=lambda: _('Quick ask model'),
+               help=lambda: _('The model quick ask asks. With none chosen, it asks the default model.')),
+    Descriptor(QUICK_ASK_SHORTCUT, 'switch', False,
+               label=lambda: _('Quick ask shortcut'),
+               help=lambda: _('A key the desktop binds to quick ask. It works while Tureen is running; the command '
+                              'above also starts Tureen. The key is changed or removed in the desktop’s settings.')),
+    Descriptor(NOTIFY_APPROVAL, 'switch', True,
+               label=lambda: _('A run waits for an answer'),
+               help=lambda: _('Notify when a run asks a question and its tab is not in view or Tureen is closed. '
+                              'Switched off, a question nobody can see is closed unanswered.'),
+               group=NOTIFICATIONS, shown=True),
+    Descriptor(NOTIFY_RUN_FINISHED, 'switch', True,
+               label=lambda: _('A run finished'),
+               help=lambda: _('Notify when an agent’s run that took a while finishes while Tureen is in the '
+                              'background, and when a run finishes after Tureen was closed.'),
+               group=NOTIFICATIONS, shown=True),
+    Descriptor(NOTIFY_REPLY_FINISHED, 'switch', False,
+               label=lambda: _('A reply finished'),
+               help=lambda: _('Notify when a chat, decision or image reply that took a while finishes while Tureen '
+                              'is in the background.'),
+               group=NOTIFICATIONS, shown=True),
+    Descriptor(SEARCH_ENABLED, 'switch', False,
+               label=lambda: _('Show chats in desktop search'),
+               help=lambda: _('Find chats by their titles as you type in the Activities overview, and open one in '
+                              'Tureen.'),
+               group=DESKTOP_SEARCH, shown=True),
+    Descriptor(SEARCH_MESSAGE_TEXT, 'switch', False,
+               label=lambda: _('Include message text'),
+               help=lambda: _('Find chats by what you and the model wrote too, and show the line found. Tool results '
+                              'and thinking are never searched.'),
+               group=DESKTOP_SEARCH, shown=True),
+    Descriptor(RECORD_COMMANDS, 'switch', True,
+               label=lambda: _('Record commands'),
+               help=lambda: _('Keep what each command did in the activity, apart from the history. A command run '
+                              'with --save is kept in the history all the same.'),
+               group=ACTIVITY, shown=True),
+    Descriptor(KEEP_DAYS, 'number', 30, integer=True, minimum=0, maximum=MOST_DAYS,
+               label=lambda: _('Keep activity for (days)'),
+               help=lambda: _('How long commands and tool runs are kept before they are removed. 0 keeps them '
+                              'for ever.'),
+               group=ACTIVITY, shown=True),
+    Descriptor(MAX_OUTPUT, 'number', DEFAULT_MAX_OUTPUT, integer=True, minimum=0, nullable=True,
+               label=lambda: _('Maximum reply length (tokens)'),
+               help=lambda: _('How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it '
+                              'to the host.'),
+               per_profile=True, session=True, group=LIMITS, shown=True),
+    Descriptor(MCP_TOOLS, 'names', [],
+               label=lambda: _('Tools switched off for MCP clients'),
+               help=lambda: _('The tools programs that reach Tureen over MCP may neither list nor call.')),
+    Descriptor(MCP_HTTP, 'switch', False,
+               label=lambda: _('MCP over HTTP'),
+               help=lambda: _('Let programs on this computer reach Tureen’s tools over HTTP, with a token, while '
+                              'Tureen is in use.')),
+    Descriptor(MCP_HTTP_PORT, 'number', DEFAULT_HTTP_PORT, integer=True, minimum=1024, maximum=65535,
+               label=lambda: _('Port for MCP over HTTP'),
+               help=lambda: _('The port on 127.0.0.1 where programs reach Tureen over HTTP.')),
+    Descriptor(MCP_START_SECONDS, 'number', 60, integer=True, minimum=1, maximum=3600,
+               label=lambda: _('Time for an MCP server to start (seconds)'),
+               help=lambda: _('How long an outside MCP server may take to start and answer, unless it has a time of '
+                              'its own.')),
+    Descriptor(MCP_CALL_SECONDS, 'number', 300, integer=True, minimum=1, maximum=86400,
+               label=lambda: _('Time for an outside tool call (seconds)'),
+               help=lambda: _('How long one call of an outside MCP server’s tool may take, unless the server has a '
+                              'time of its own.')),
+    Descriptor(MCP_IDLE_SECONDS, 'number', 600, integer=True, minimum=10, maximum=86400,
+               label=lambda: _('Close an idle MCP server after (seconds)'),
+               help=lambda: _('How long a connection to an outside MCP server stays open with no call.')),
+    Descriptor(MCP_MAX_TOOLS, 'number', 40, integer=True, minimum=1, maximum=500,
+               label=lambda: _('Most outside tools in a run'),
+               help=lambda: _('How many tools of outside MCP servers one run may offer its model.')),
+    Descriptor(CONTAIN, 'switch', True,
+               label=lambda: _('Contain commands'),
+               help=_contain_help,
+               group=FOLDER_COMMANDS, shown=True),
+    Descriptor(HIDE_HOME, 'switch', True,
+               label=lambda: _('Hide the home folder from commands'),
+               help=_hide_home_help,
+               group=FOLDER_COMMANDS, shown=True),
+    Descriptor(NETWORK_PORTS, 'numbers', list(DEFAULT_NETWORK_PORTS), integer=True, minimum=1, maximum=65535,
+               most=MOST_NETWORK_PORTS,
+               label=lambda: _('Ports commands may connect to'),
+               help=lambda: _('In a folder with the network on, the only TCP ports a command in the sandbox may connect '
+                              'to, on any computer, this one included, where the kernel can hold it to them. Separate '
+                              'them with commas. Empty, it may connect to any port, so every service on this computer '
+                              'can be reached.'),
+               group=FOLDER_COMMANDS, shown=True),
+    Descriptor(SECRET_PATTERNS, 'names', [],
+               label=lambda: _('Files that hold secrets'),
+               help=lambda: _('Patterns of file names that the agent asks about before reading and whose content it '
+                              'never searches, such as *.secret or private/*. They are added to Tureen’s own list, so '
+                              'clearing the field removes only yours. Separate them with commas; a pattern cannot hold '
+                              'a comma.'),
+               group=FOLDER_FILES, shown=True),
+    Descriptor(COMMAND_SECONDS, 'number', 120, integer=True, minimum=1, maximum=86400,
+               label=lambda: _('Time for a command (seconds)'),
+               help=lambda: _('How long a command the agent runs may take before it is stopped, unless the agent '
+                              'asks for longer.'),
+               group=FOLDER_COMMANDS, shown=True),
+    Descriptor(COMMAND_SECONDS_MAX, 'number', 3600, integer=True, minimum=1, maximum=86400,
+               label=lambda: _('Longest time for a command (seconds)'),
+               help=lambda: _('The most time the agent may ask for one command. Where it is below the time for a '
+                              'command, the lower of the two holds.'),
+               group=FOLDER_COMMANDS, shown=True),
+    Descriptor(AGENT_PROMPT, 'text', DEFAULT_AGENT_PROMPT,
+               label=lambda: _('Agent instructions'),
+               help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.')),
+)
+
+
+def default_registry():
+    """The descriptors of every part that declares settings."""
+    return Registry(settings_policy.DESCRIPTORS, DESCRIPTORS)

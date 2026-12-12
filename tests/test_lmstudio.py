@@ -6,16 +6,17 @@ import unittest
 from pathlib import Path
 
 from gi.repository import Gdk, Gio
-from src.app_context import AppContext
-from src.comparison import ComparisonRun, prepare_run
+from src.comparison import check_targets
 from src.host_manager import HostEditDialog
 from src.model_conversation import validate_participants
 from src.providers import PROVIDERS, LMStudioProvider, OpenAICompatibleProvider, ProviderError, supports
 from src.providers.openai import fingerprint
 from src.records import RequestSettings, WireOptions
-from src.tab import GenerationTab
+from src.runtime import Runtime
+from src.widgets.chat_view import ChatTab
 from test_openai import ANSWER, USER, Handler, Keys, Server, vectors
 from test_ui import pump_until, wait_for_model
+from host_kit import host_types
 
 GEMMA, K2 = 'google/gemma-4-12b-qat', 'k2-horizon-3.7b'
 EMBEDDING, NOMIC = 'text-embedding-embeddinggemma-2', 'text-embedding-nomic-embed-text-v1.5'
@@ -106,7 +107,8 @@ class HostFixture(Loopback):
     def setUp(self):
         super().setUp()
         self.temp = tempfile.TemporaryDirectory()
-        self.context = AppContext(self.temp.name, credentials=Keys())
+        self.runtime = Runtime(self.temp.name, credentials=Keys()).start()
+        self.context = self.runtime.context
         self.storage = self.context.storage
         self.host = self.save_host()
         self.tabs = []
@@ -119,15 +121,17 @@ class HostFixture(Loopback):
         for tab in self.tabs:
             tab.draft.close(discard=True)
             tab.chat_input.cancel_fetches()
-            if tab.request:
-                tab.request.cancellable.cancel()
+            tab.stop()
         pump_until(lambda: self.context.services.idle and all(t.request is None for t in self.tabs))
+        for tab in self.tabs:
+            if not tab.closing:
+                tab.close_session(lambda: None)
         pump_until(lambda: self.storage.writer.idle)
-        self.context.shutdown()
+        self.runtime.stop()
         self.temp.cleanup()
 
     def make_tab(self, model):
-        tab = GenerationTab(mode='chat', chat_id=self.storage.create_chat()['id'], context=self.context)
+        tab = ChatTab(self.context, self.runtime.engine)
         self.tabs.append(tab)
         # The list is sorted by name, so the model wanted is chosen, not waited for.
         pump_until(lambda: tab.chat_input.get_selected_model() and not tab.chat_input._models_loading)
@@ -143,8 +147,9 @@ class HostFixture(Loopback):
     def send(self, tab, text):
         self.server.lines = ANSWER
         tab.chat_input.entry.set_text(text)
-        tab.on_send_clicked()
-        pump_until(lambda: tab.request is None and self.storage.writer.idle)
+        tab.chat_input.entry.emit('activate')  # Enter
+        pump_until(lambda: tab.sending is None and tab.request is None and self.runtime.engine.idle
+                   and self.storage.writer.idle)
         return self.server.received[-1]
 
     def shown(self, composer):
@@ -155,8 +160,7 @@ class HostFixture(Loopback):
         return [dict(host_id=self.host['id'], model=model) for model in models]
 
     def prepare(self, targets, images=(), **wire):
-        return prepare_run(self.context, ComparisonRun(), 'question', list(images),
-                           RequestSettings(wire=WireOptions(**wire)), targets, None, 0)
+        return check_targets(self.context, targets, WireOptions(**wire), list(images))
 
     def validate(self, targets, **wire):
         people = [RequestSettings.from_stored(dict(target, **wire)) for target in targets]
@@ -436,7 +440,7 @@ class HostTests(HostFixture, unittest.TestCase):
         self.prepare(both, options={'top_k': 5, 'min_p': 0.1}, format='json')
 
     def test_host_editor_offers_the_type_with_its_address_and_an_optional_key(self):
-        dialog = HostEditDialog()
+        dialog = HostEditDialog(host_types())
         model = dialog.provider_dropdown.get_model()
         labels = [model.get_string(index) for index in range(model.get_n_items())]
         self.assertEqual(labels[2:6], ['OpenAI-Compatible Server', 'LM Studio', 'Ubuntu Inference Manager',

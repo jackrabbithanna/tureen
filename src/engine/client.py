@@ -1,0 +1,805 @@
+"""The engine over the socket: `EngineClient` has the in-process `Engine`'s calls, with the same arguments, results,
+refusals and subscriptions, made to a daemon through a `connection.Connection`. A view given one cannot tell.
+
+A call is the socket's call, its refusal raised as the engine's `EngineError` with the same code, message and
+data; `send` gives the task, taken out of `SendMessage`'s `{task}`. Every call has a deadline: `TIMEOUTS`, or
+`CALL_SECONDS`, or the caller's `timeout`. One not answered in time raises `CallTimedOut`; the daemon may still
+have done it, nothing is cancelled, and its late answer is dropped.
+
+A subscription is a stream the daemon has taken (it says so, or answers); a refusal is raised from the call, as
+in process. Its items and its closing record are the engine's: each item names the subscription by
+`requestId`, and `closed` gets `{requestId, taskId, reason}` (`{requestId, reason}` for `listen`) after the
+last `deliver`. As in process, each subscription has a thread of its own that calls `deliver` in order and
+then `closed` once (`feed.Outbox`), never two calls at once, and nothing is delivered once `unsubscribe` has
+returned but the item already being handed over. The connection's reader only puts into that thread's queue;
+a `deliver` that lets `queue_limit` live items pile up is closed `slow`, its stream cancelled, and joins again
+by number, as from the engine. As in the engine, the replay does not count: the opened notice says how many
+items come first from the log (`replayed`), and those are held whatever their number, so memory during a
+replay is bounded by the run's size, as the engine's own queue is. Items that come before the notice wait for
+it, outside the queue. The reasons are the engine's (`finished`, `unsubscribed`, `deleted`, `slow`,
+`error`, `stopped`, `unclosed`) and `lost`: the connection went, and the stream is truncated. `close` ends
+every subscription `stopped`, as the engine's `stop` does.
+
+A lost connection fails every call still waiting with `ConnectionClosed`, closes every subscription and
+listener `lost`, and leaves the client unusable: every call then raises `ConnectionClosed`. Nothing joins
+again by itself; `on_lost` is where the window attaches a new client, unless the daemon said, before it went, that a
+later version took it over (`exiting`).
+"""
+import functools
+import logging
+import threading
+from typing import Any, Callable, Optional, Sequence
+
+from .attach import EXITING, HTTP, HTTP_CHANGED, HTTP_TOKEN, NEW_HTTP_TOKEN, attach
+from .connection import CALL_SECONDS, Connection, ConnectionClosed, hello
+from .errors import EngineError
+from .feed import ERROR, LOST, SLOW, STOPPED, UNSUBSCRIBED, Outbox
+# The names alone: the engine's calls bring the records' schemas, the knowledge library and the providers.
+from .names import CHANGES, CLIENT_KINDS, DELETE_ALL_SECONDS, LIST_CHANGED, SESSIONS_CHANGED
+
+log = logging.getLogger(__name__)
+
+# How many items a subscription's `deliver` may have waiting before it is closed `slow`: the engine's limit.
+QUEUE_LIMIT = 2000
+# The engine's waits, which a call's deadline must outlast: a cancel waits up to `engine.HOLD_SECONDS` for a kind
+# keeping what it has, and a deleted session's runs are stopped within `engine.STOP_SECONDS`; then each writes.
+# Not imported: the engine's module brings the stores with it. A test holds them to the engine's.
+HOLD_SECONDS = 30.0
+STOP_SECONDS = 5.0
+# A call that asks a host is answered by the engine within `engine.hosts.HOST_SECONDS` of starting, after waiting
+# as long at most for the host's lane; an unload or a delete within `engine.models.WRITE_SECONDS` of starting; a
+# list of embedding models within `engine.models.EMBEDDING_SECONDS`; a host's write may wait for the keyring to be
+# unlocked.
+HOST_SECONDS = 20.0
+WRITE_SECONDS = 60.0
+EMBEDDING_SECONDS = 120.0
+HOST_CALL_SECONDS = 2 * HOST_SECONDS + 10.0
+KEYRING_SECONDS = 120.0
+# A test search of collections embeds its query within `engine.library.SEARCH_SECONDS`, and a check of indexes' models
+# is answered within `engine.library.CHECK_SECONDS`, each after waiting for the host's lane.
+SEARCH_SECONDS = 120.0
+LIBRARY_HOST_SECONDS = SEARCH_SECONDS + HOST_SECONDS + 10.0
+# A write of the library waits for the storage writer, which may be deleting many vectors.
+LIBRARY_WRITE_SECONDS = WRITE_SECONDS + CALL_SECONDS
+# A revert puts back each file under its lock, keeping what it did through the storage writer, each as a file tool
+# waits for it (`tools.os_write.KEEP_SECONDS`); a run's revert holds several: its bound is a few times that.
+KEEP_SECONDS = 30.0
+REVERT_SECONDS = 4 * KEEP_SECONDS + CALL_SECONDS
+# An export of the Flatpak's workspace copies up to `tools.workspace.EXPORT_BYTES` into a folder of the document
+# portal, which may be slow.
+EXPORT_SECONDS = 600.0
+TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
+            'sessions/deleteAll': DELETE_ALL_SECONDS,
+            'hosts/test': HOST_CALL_SECONDS, 'models/list': EMBEDDING_SECONDS + CALL_SECONDS,
+            'models/get': HOST_CALL_SECONDS, 'models/running': HOST_CALL_SECONDS,
+            'models/unload': HOST_SECONDS + WRITE_SECONDS + CALL_SECONDS,
+            'models/delete': HOST_SECONDS + WRITE_SECONDS + CALL_SECONDS, 'hosts/add': KEYRING_SECONDS,
+            'hosts/update': KEYRING_SECONDS, 'hosts/delete': KEYRING_SECONDS,
+            'collections/search': LIBRARY_HOST_SECONDS, 'indexes/check': LIBRARY_HOST_SECONDS,
+            'collections/update': LIBRARY_WRITE_SECONDS, 'collections/remove': LIBRARY_WRITE_SECONDS,
+            'collections/delete': LIBRARY_WRITE_SECONDS, 'documents/update': LIBRARY_WRITE_SECONDS,
+            'documents/delete': LIBRARY_WRITE_SECONDS, 'indexes/delete': LIBRARY_WRITE_SECONDS,
+            'documents/extract': LIBRARY_WRITE_SECONDS, HTTP_TOKEN: KEYRING_SECONDS, NEW_HTTP_TOKEN: KEYRING_SECONDS,
+            'servers/add': KEYRING_SECONDS, 'servers/update': KEYRING_SECONDS, 'servers/remove': KEYRING_SECONDS,
+            'changes/revert': REVERT_SECONDS, 'workspace/export': EXPORT_SECONDS}
+
+# The engine's public members a client has, and those it has not, with why. A test holds these to `Engine`.
+MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', 'subscribe_events', 'unsubscribe',
+            'listen', 'pause', 'stop_subagent', 'get_run', 'read_events', 'get_session', 'read_session',
+            'delete_session', 'queue_limit', 'stopped',
+            # Tureen's own calls on sessions, drafts and artifacts.
+            'sessions_overview', 'list_sessions', 'search_sessions', 'update_session', 'delete_all_sessions',
+            'export_session', 'session_context', 'listen_sessions', 'list_drafts', 'get_draft', 'save_draft',
+            'delete_draft', 'read_artifact', 'write_artifact',
+            # On hosts, models, jobs and settings, and their notices.
+            'list_hosts', 'get_host', 'host_address', 'test_host', 'add_host', 'update_host', 'delete_host', 'list_models',
+            'get_model', 'resolve_model', 'running_models', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
+            'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'listen_changes',
+            # On a model's own settings.
+            'get_model_settings', 'set_model_settings',
+            # On the remembered answers to approvals.
+            'list_rules', 'delete_rule',
+            # On roles and allowed models.
+            'list_roles', 'set_role', 'clear_role', 'list_allowed_models', 'set_allowed_models',
+            # On recipes.
+            'list_recipes', 'get_recipe', 'check_recipe', 'put_recipe', 'delete_recipe', 'import_recipe',
+            # On outside MCP servers.
+            'list_servers', 'get_server', 'add_server', 'update_server', 'remove_server', 'test_server',
+            'accept_server_tools', 'set_server_tool', 'server_log',
+            # On the folders granted to the agent.
+            'list_folders', 'add_folder', 'update_folder', 'remove_folder', 'workspace_files', 'export_workspace',
+            # On what the file tools changed.
+            'list_changes', 'revert_changes',
+            # On Tureen's tools.
+            'list_tools',
+            # On the knowledge library.
+            'list_collections', 'get_collection', 'create_collection', 'update_collection', 'build_collection', 'remove_from_collection', 'delete_collection', 'search_collections', 'cancel_search', 'check_sources', 'list_documents', 'get_document', 'update_document', 'delete_document', 'document_media', 'extract_document', 'fetch_document', 'read_preview', 'import_document', 'save_web_document', 'discard_preview', 'list_indexes', 'create_index', 'build_index', 'delete_index', 'list_chunks', 'chunk_ids', 'read_vector', 'check_indexes',
+            # On the store itself.
+            'get_notices', 'settle_notices', 'retry_storage')
+NOT_MIRRORED = {
+    'start': 'The daemon starts its engine; a client is ready once it is made.',
+    'stop': "The daemon stops its engine; a client lets go of its connection with `close`, its subscriptions "
+            "ending `stopped`.",
+    'idle': "The daemon's own measure of its life; a client counts as attached instead.",
+    'register': 'Kinds are made where the engine runs; the Agent Card lists them, one skill each.',
+    'kind': 'The same: a kind is code in the daemon.',
+    'write': "The engine's storage writer.",
+    'submit': "The engine's storage writer.",
+    'published': "The engine's hand-over from the writer to a run's feed.",
+    'ended': "The engine's table of runs in memory.",
+    'later': "The engine's timer thread.",
+    'arm': "The engine's timer for interrupts that expire.",
+    'deleted': "The engine's table of sessions deleted while it runs; a send into one is refused.",
+    'storage': 'A view never opens the store.',
+    'run_store': 'A view never opens the store.',
+    'settings_store': 'A view never opens the store.',
+    'artifact_store': 'A view never opens the store.',
+    'connections': 'A view never opens the store.',
+    'host_store': 'A view never opens the store.',
+    'rule_store': 'A view never opens the store.',
+    'recipe_store': 'A view never opens the store.',
+    'server_store': 'A view never opens the store.',
+    'folder_store': 'A view never opens the store.',
+    'change_store': 'A view never opens the store.',
+    'max_running': "The daemon's pool of workers.",
+    'round_trip': 'A test mode of the in-process engine; over the socket every message is JSON.',
+    'context': "The application's services the daemon made its engine with.",
+    'on_host': "The engine's lanes to each host, for its own calls.",
+    'start_job': "Jobs are begun by the engine's own calls, such as `models/pull`.",
+    'find_job': "The engine's own calls look for a job already asked; a client lists them with `jobs/list`.",
+    'holder': "The server's: a connection's holder starts its runs, may answer them, counts as attached, and for a "
+              "command holds the sessions its runs make that are not kept.",
+    'let_go': 'The same: the server lets go as the connection closes.',
+    'starter_here': "The engine's own, as a run asks: whether the connection that started it is still open.",
+    'may_answer': "The engine's own check of an answer; a client is the caller its connection is.",
+    'reachable': "The engine's own, as a question is asked and a connection closes: whether somebody can be told.",
+    'notifier': "The daemon's: who tells a person that a run waits, with nobody attached.",
+    'teller': "The daemon's: whether a person could be told by a notification now, before anything is asked.",
+    'containment': "The daemon's start-up check of the commands' mode; a client reads it in `folders/list`.",
+    'server_containment': "The daemon's start-up check of whether stdio MCP servers can run in a sandbox; a client "
+                          "reads it in `servers/list`.",
+    'window_reachable': "The engine's own, as an outside client's run would ask: whether a person at a window can be "
+                        "asked now.",
+    'held_by_questions': "The daemon's own measure of its life, as `idle` is.",
+    'unkept_ended': "The engine's own, as a run whose session is not kept ends.",
+    'kept': "The engine's own, as a session not kept has a second turn or is moved to the history.",
+    'delete_unkept': 'The daemon deletes what a stop left of sessions not kept, as it starts.',
+    'start_sweeping': "The daemon starts the activity's sweep once it serves.",
+    'sweep_activity': "The daemon's timer sweeps the activity; the setting `activity.keep_days` says how old.",
+    'artifact_held': "The daemon's MCP server's, in process: whose an artifact is, for `resources/read`; no call.",
+    'answer_as_client': "The daemon's MCP server's, in process: an outside client's own user answers the run that "
+                        "client started; no call, and a client answers with `send`.",
+    'server_moved': "The daemon's, as an outside MCP server starts, fails or ends; a client hears the change.",
+    'keep_server_tools': "The daemon's, as it reads an outside MCP server's tools; a client hears the change.",
+}
+# Parameters of a mirrored call the client does not take, with why.
+NOT_TAKEN = {
+    ('subscribe_events', 'request_id'): "The server's, to name items by the socket's request; a client's items "
+                                        "name its subscription.",
+    ('subscribe_task', 'request_id'): 'The same.',
+    ('subscribe_events', 'replayed'): "The server's, to tell a client in the opened notice how many items are the "
+                                      "replay; the client counts it itself.",
+    ('subscribe_task', 'replayed'): 'The same.',
+    ('send', 'holder'): "The server's, for the connection that sends (`Engine.holder`); a client's connection is "
+                        "its own.",
+    ('send', 'title'): "The daemon's MCP server's, in process, for the session it makes; no client sends a title.",
+    ('delete_session', 'deadline'): "The engine's bound on stopping the session's runs; the socket's call has "
+                                    "none, and the engine's own applies.",
+    ('set_role', 'caller'): "The server's, who asks: a value for every session is the window's alone; a client is "
+                            "the caller its connection is.",
+    ('update_session', 'caller'): "The server's, who asks: a session's settings are a window's to change, or a "
+                                  "command's for a command's session; a client is the caller its connection is.",
+    ('clear_role', 'caller'): 'The same.',
+    ('set_allowed_models', 'caller'): 'The same.',
+    ('check_recipe', 'caller'): "The server's, who asks: a recipe is checked for the profile its run would have from "
+                                "the caller; a client is the caller its connection is.",
+    ('put_recipe', 'caller'): 'The same.',
+    ('import_recipe', 'caller'): 'The same.',
+}
+
+
+class CallTimedOut(EngineError, TimeoutError):
+    """A call the daemon did not answer in time. It may have been done all the same; its late answer is dropped."""
+    name = 'CallTimedOut'
+
+    def __init__(self, method: str, seconds: Optional[float]):
+        super().__init__(f'{method} was not answered in {seconds} s', {'method': method, 'seconds': seconds})
+
+
+class EngineClient:
+    """The engine's calls, made over `connection` (open and initialized). `profile` is the one the connection's
+    `clientInfo.kind` chose (`names.CLIENT_KINDS`): a run it starts begins from it."""
+
+    def __init__(self, connection: Connection, profile: str = 'tab', queue_limit: int = QUEUE_LIMIT):
+        self.connection = connection
+        self.profile = profile
+        self.queue_limit = queue_limit
+        self._lock = threading.Lock()
+        self._subscriptions: dict = {}  # id -> (Outbox, connection.Stream)
+        self._listeners: dict = {}      # id -> Outbox
+        self._session_listeners: dict = {}  # id -> Outbox
+        self._change_listeners: dict = {}  # id -> Outbox
+        self._ending = LOST
+        # What the daemon said as it went (`attach.EXITING`): `{reason, version}`, the update that took it over.
+        self.exiting: Optional[dict] = None
+        connection.on(EXITING, self._exiting)
+        connection.on(LIST_CHANGED, self._notice)
+        connection.on(SESSIONS_CHANGED, self._session_notice)
+        for method in (*CHANGES, HTTP_CHANGED):
+            connection.on(method, functools.partial(self._change_notice, method))
+        connection.on_close(self._lost)
+
+    # Calls.
+
+    def _call(self, method: str, params: Any, timeout: Optional[float]) -> Any:
+        seconds = timeout if timeout is not None else TIMEOUTS.get(method, CALL_SECONDS)
+        try:
+            return self.connection.call(method, params, seconds)
+        except EngineError:
+            raise
+        except TimeoutError:
+            raise CallTimedOut(method, seconds) from None
+
+    def send(self, params: Any, profile: Optional[str] = None, timeout: Optional[float] = None) -> dict:
+        """`SendMessage`: the task. `profile` is the connection's; another is refused (ValueError)."""
+        if profile is not None and profile != self.profile:
+            raise ValueError(f'This connection starts runs from the profile {self.profile!r}, not {profile!r}')
+        return self._call('SendMessage', params, timeout)['task']
+
+    def get_task(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('GetTask', params, timeout)
+
+    def list_tasks(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('ListTasks', params or {}, timeout)
+
+    def cancel_task(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('CancelTask', params, timeout)
+
+    def pause(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('runs/pause', params, timeout)
+
+    def stop_subagent(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('runs/stopSubagent', params, timeout)
+
+    def get_run(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('runs/get', params, timeout)
+
+    def read_events(self, params: Any, timeout: Optional[float] = None) -> list:
+        return self._call('events/read', params, timeout)
+
+    def get_session(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('sessions/get', params, timeout)
+
+    def read_session(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/read', params, timeout)
+
+    def delete_session(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/delete', params, timeout)
+
+    # Tureen's own calls on sessions, drafts and artifacts: as the engine's (`engine.sessions`, `drafts`,
+    # `artifacts`).
+
+    def sessions_overview(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/overview', params or {}, timeout)
+
+    def list_sessions(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/list', params or {}, timeout)
+
+    def search_sessions(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/search', params, timeout)
+
+    def update_session(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/update', params, timeout)
+
+    def delete_all_sessions(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/deleteAll', params or {}, timeout)
+
+    def export_session(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/export', params, timeout)
+
+    def session_context(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/context', params, timeout)
+
+    def list_drafts(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('drafts/list', params or {}, timeout)
+
+    def get_draft(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('drafts/get', params, timeout)
+
+    def save_draft(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('drafts/save', params, timeout)
+
+    def delete_draft(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('drafts/delete', params, timeout)
+
+    def read_artifact(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('artifacts/read', params, timeout)
+
+    def write_artifact(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('artifacts/write', params, timeout)
+
+    # Tureen's own calls on hosts, models, jobs and settings: as the engine's (`engine.hosts`, `models`, `jobs`,
+    # `settings`).
+
+    def list_hosts(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/list', params or {}, timeout)
+
+    def get_host(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('hosts/get', params, timeout)
+
+    def host_address(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/address', params, timeout)
+
+    def test_host(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/test', params, timeout)
+
+    def add_host(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/add', params, timeout)
+
+    def update_host(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/update', params, timeout)
+
+    def delete_host(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/delete', params, timeout)
+
+    def list_models(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('models/list', params, timeout)
+
+    def get_model(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('models/get', params, timeout)
+
+    def resolve_model(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('models/resolve', params, timeout)
+
+    def running_models(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('models/running', params, timeout)
+
+    def unload_model(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('models/unload', params, timeout)
+
+    def pull_model(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('models/pull', params, timeout)
+
+    def delete_model(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('models/delete', params, timeout)
+
+    def list_jobs(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('jobs/list', params or {}, timeout)
+
+    def get_job(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('jobs/get', params, timeout)
+
+    def cancel_job(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('jobs/cancel', params, timeout)
+
+    def get_settings(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('settings/get', params or {}, timeout)
+
+    def set_setting(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('settings/set', params, timeout)
+
+    def clear_setting(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('settings/clear', params, timeout)
+
+    def get_model_settings(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('modelSettings/get', params, timeout)
+
+    def set_model_settings(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('modelSettings/set', params, timeout)
+
+    # On the remembered answers to approvals (`engine.rules`).
+
+    def list_rules(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('rules/list', params or {}, timeout)
+
+    def delete_rule(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('rules/delete', params, timeout)
+
+    # On roles and allowed models (`engine.roles`).
+
+    def list_roles(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('roles/list', params or {}, timeout)
+
+    def set_role(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('roles/set', params, timeout)
+
+    def clear_role(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('roles/clear', params, timeout)
+
+    def list_allowed_models(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('allowedModels/list', params or {}, timeout)
+
+    def set_allowed_models(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('allowedModels/set', params, timeout)
+
+    # On recipes (`engine.recipes`).
+
+    def list_recipes(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('recipes/list', params or {}, timeout)
+
+    def get_recipe(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('recipes/get', params, timeout)
+
+    def check_recipe(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('recipes/check', params, timeout)
+
+    def put_recipe(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('recipes/put', params, timeout)
+
+    def delete_recipe(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('recipes/delete', params, timeout)
+
+    def import_recipe(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('recipes/import', params, timeout)
+
+    # On outside MCP servers (`engine.servers`).
+
+    def list_servers(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/list', params or {}, timeout)
+
+    def get_server(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('servers/get', params, timeout)
+
+    def add_server(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/add', params, timeout)
+
+    def update_server(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/update', params, timeout)
+
+    def remove_server(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/remove', params, timeout)
+
+    def test_server(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/test', params, timeout)
+
+    def accept_server_tools(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/accept', params, timeout)
+
+    def set_server_tool(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/setTool', params, timeout)
+
+    def server_log(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/log', params, timeout)
+
+    # On the folders granted to the agent (`engine.folders`).
+
+    def list_folders(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/list', params or {}, timeout)
+
+    def add_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/add', params, timeout)
+
+    def update_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/update', params, timeout)
+
+    def remove_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/remove', params, timeout)
+
+    def workspace_files(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('workspace/files', params or {}, timeout)
+
+    def export_workspace(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('workspace/export', params, timeout)
+
+    # On what the file tools changed (`engine.changes`).
+
+    def list_changes(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('changes/list', params, timeout)
+
+    def revert_changes(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('changes/revert', params, timeout)
+
+    # On Tureen's tools (`engine.tools`).
+
+    def list_tools(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('tools/list', params or {}, timeout)
+
+    # On the knowledge library.
+
+    def list_collections(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('collections/list', params or {}, timeout)
+
+    def get_collection(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/get', params, timeout)
+
+    def create_collection(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/create', params, timeout)
+
+    def update_collection(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/update', params, timeout)
+
+    def build_collection(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/build', params, timeout)
+
+    def remove_from_collection(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/remove', params, timeout)
+
+    def delete_collection(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/delete', params, timeout)
+
+    def search_collections(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/search', params, timeout)
+
+    def cancel_search(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/cancelSearch', params, timeout)
+
+    def check_sources(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/check', params, timeout)
+
+    def list_documents(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('documents/list', params or {}, timeout)
+
+    def get_document(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/get', params, timeout)
+
+    def update_document(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/update', params, timeout)
+
+    def delete_document(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/delete', params, timeout)
+
+    def document_media(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/media', params, timeout)
+
+    def extract_document(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/extract', params, timeout)
+
+    def fetch_document(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/fetch', params, timeout)
+
+    def read_preview(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/preview', params, timeout)
+
+    def import_document(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/import', params, timeout)
+
+    def save_web_document(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/saveWeb', params, timeout)
+
+    def discard_preview(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/discard', params, timeout)
+
+    def list_indexes(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('indexes/list', params, timeout)
+
+    def create_index(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('indexes/create', params, timeout)
+
+    def build_index(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('indexes/build', params, timeout)
+
+    def delete_index(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('indexes/delete', params, timeout)
+
+    def list_chunks(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('indexes/chunks', params, timeout)
+
+    def chunk_ids(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('indexes/chunkIds', params, timeout)
+
+    def read_vector(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('indexes/vector', params, timeout)
+
+    def check_indexes(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('indexes/check', params, timeout)
+
+    # On the store itself.
+
+    def get_notices(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('notices/get', params or {}, timeout)
+
+    def settle_notices(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('notices/settle', params or {}, timeout)
+
+    def retry_storage(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('storage/retry', params or {}, timeout)
+
+    # The daemon's own calls on MCP over HTTP (step 5), which an engine in process has not: how it is (`attach.HTTP`,
+    # told again as it changes among the notices `listen_changes` gives), and its token, the window's alone.
+
+    def http_state(self, timeout: Optional[float] = None) -> dict:
+        return self._call(HTTP, {}, timeout)
+
+    def http_token(self, timeout: Optional[float] = None) -> dict:
+        return self._call(HTTP_TOKEN, {}, timeout)
+
+    def new_http_token(self, timeout: Optional[float] = None) -> dict:
+        return self._call(NEW_HTTP_TOKEN, {}, timeout)
+
+    # Following.
+
+    def subscribe_events(self, params: Any, deliver: Callable[[dict], Any], closed: Optional[Callable] = None,
+                         timeout: Optional[float] = None) -> int:
+        """`events/subscribe`: as the engine's. Returns the subscription, for `unsubscribe`."""
+        return self._subscribe('events/subscribe', params, 'taskId', deliver, closed, timeout)
+
+    def subscribe_task(self, params: Any, deliver: Callable[[dict], Any], closed: Optional[Callable] = None,
+                       timeout: Optional[float] = None) -> int:
+        """`SubscribeToTask`: as the engine's. Returns the subscription, for `unsubscribe`."""
+        return self._subscribe('SubscribeToTask', params, 'id', deliver, closed, timeout)
+
+    def _subscribe(self, method, params, key, deliver, closed, timeout) -> int:
+        subscription = self.connection.new_id()
+        task_id = params.get(key) if isinstance(params, dict) else None
+
+        def closing(record):
+            with self._lock:
+                self._subscriptions.pop(subscription, None)
+            if record['reason'] in (SLOW, ERROR):
+                self._cancel(stream)  # closed here, not by the daemon: its stream is ended too
+            if closed is not None:
+                closed(record)
+
+        outbox = Outbox(deliver, closing, self.queue_limit, {'requestId': subscription, 'taskId': task_id},
+                        f'TureenClientSubscription{subscription}')
+
+        replay = _Replay(outbox)
+
+        def ended(stream):
+            # Truncated: the connection went (or the client closed it). Not opened: refused, and raised below.
+            replay.open(None)  # a stream that ended before its notice: what came is the replay, and all there is
+            if stream.truncated:
+                outbox.end(self._ending)
+            elif stream.opened:
+                outbox.end(stream.reason if stream.reason is not None else ERROR)
+
+        stream = self.connection.stream(method, params, replay.take, ended, subscription, replay.open)
+        seconds = timeout if timeout is not None else CALL_SECONDS
+        if not stream.wait_opened(seconds):
+            self._cancel(stream)
+            raise CallTimedOut(method, seconds)
+        if stream.truncated and not stream.opened:
+            raise ConnectionClosed(f'The connection closed before {method} was answered ({self.connection.reason})')
+        if not stream.opened:
+            assert stream.error is not None
+            raise stream.error
+        with self._lock:
+            if not stream.closed:
+                self._subscriptions[subscription] = (outbox, stream)
+        outbox.start()
+        return subscription
+
+    def _cancel(self, stream):
+        try:
+            stream.cancel()
+        except EngineError:
+            pass  # the connection has gone: the daemon has ended the stream itself
+
+    def listen(self, deliver: Callable[[dict], Any], closed: Optional[Callable] = None) -> int:
+        """`notifications/tasks/list_changed`: as the engine's. Returns the subscription, for `unsubscribe`."""
+        return self._listen(self._listeners, deliver, closed, 'TureenClientListener')
+
+    def _listen(self, table, deliver, closed, name) -> int:
+        if self.connection.closed.is_set():
+            raise ConnectionClosed(f'The connection is closed ({self.connection.reason})')
+        subscription = self.connection.new_id()
+
+        def closing(record):
+            with self._lock:
+                table.pop(subscription, None)
+            if closed is not None:
+                closed(record)
+        outbox = Outbox(deliver, closing, self.queue_limit, {'requestId': subscription}, f'{name}{subscription}')
+        with self._lock:
+            table[subscription] = outbox
+        if self.connection.closed.is_set():
+            outbox.end(self._ending)
+        outbox.start()
+        return subscription
+
+    def listen_sessions(self, deliver: Callable[[dict], Any], closed: Optional[Callable] = None) -> int:
+        """`notifications/sessions/list_changed`: as the engine's. Returns the subscription, for `unsubscribe`."""
+        return self._listen(self._session_listeners, deliver, closed, 'TureenClientSessions')
+
+    def listen_changes(self, deliver: Callable[[dict], Any], closed: Optional[Callable] = None) -> int:
+        """The notices of hosts, models, settings and jobs (`names.CHANGES`): as the engine's; and the daemon's own of
+        how its MCP over HTTP is (`attach.HTTP_CHANGED`). Returns the subscription, for `unsubscribe`."""
+        return self._listen(self._change_listeners, deliver, closed, 'TureenClientChanges')
+
+    def _change_notice(self, method, params):
+        with self._lock:
+            listeners = list(self._change_listeners.values())
+        for outbox in listeners:
+            outbox.put({'method': method, 'params': params})
+
+    def _exiting(self, params):
+        if isinstance(params, dict):
+            self.exiting = params
+
+    def _notice(self, params):
+        with self._lock:
+            listeners = list(self._listeners.values())
+        for outbox in listeners:
+            outbox.put(params)
+
+    def _session_notice(self, params):
+        with self._lock:
+            listeners = list(self._session_listeners.values())
+        for outbox in listeners:
+            outbox.put(params)
+
+    def unsubscribe(self, subscription: int):
+        """End a stream, or a listener: its `closed` is called with the reason `unsubscribed`."""
+        with self._lock:
+            found = self._subscriptions.pop(subscription, None)
+            listener = (self._listeners.pop(subscription, None) or self._session_listeners.pop(subscription, None)
+                        or self._change_listeners.pop(subscription, None))
+        if listener is not None:
+            listener.end(UNSUBSCRIBED, drain=False)
+        if found is not None:
+            outbox, stream = found
+            outbox.end(UNSUBSCRIBED, drain=False)
+            self._cancel(stream)
+
+    # The connection.
+
+    @property
+    def stopped(self) -> bool:
+        """Whether the connection has closed or was lost: the client takes no more calls."""
+        return self.connection.closed.is_set()
+
+    def on_lost(self, handler: Callable[[str], Any]):
+        """Call `handler(reason)` once the connection has closed, from whichever thread closed it."""
+        self.connection.on_close(handler)
+
+    def close(self):
+        """Let go of the connection: calls still waiting fail, every subscription and listener ends `stopped`."""
+        self._ending = STOPPED
+        self._lost('closed by the client')
+        self.connection.close()
+
+    def _lost(self, _reason: str):
+        with self._lock:
+            outboxes = [outbox for outbox, _stream in self._subscriptions.values()] + list(self._listeners.values())
+            outboxes += list(self._session_listeners.values()) + list(self._change_listeners.values())
+            self._subscriptions.clear()
+            self._listeners.clear()
+            self._session_listeners.clear()
+            self._change_listeners.clear()
+        for outbox in outboxes:
+            outbox.end(self._ending)
+
+
+class _Replay:
+    """Puts a subscription's items in its queue, counting against the bound only those after the replay. Items
+    that come before the opened notice are held until it says how many the replay is; called on the
+    connection's reader, and at the stream's end from whichever thread ends it."""
+
+    def __init__(self, outbox: Outbox):
+        self.outbox = outbox
+        self.lock = threading.Lock()
+        self.waiting: Optional[list] = []  # items before the notice; None once it has come
+        self.left = 0  # replayed items still to come
+
+    def open(self, notice: Optional[dict]):
+        with self.lock:
+            if self.waiting is None:
+                return
+            waiting, self.waiting = self.waiting, None
+            # No notice (the stream ended first): what came is all there is, and none of it counts.
+            replayed = notice.get('replayed', 0) if isinstance(notice, dict) else len(waiting)
+            self.left = replayed if isinstance(replayed, int) and replayed > 0 else 0
+            for item in waiting:
+                self._put(item)
+
+    def take(self, item):
+        with self.lock:
+            if self.waiting is not None:
+                self.waiting.append(item)
+                return
+            self._put(item)
+
+    def _put(self, item):
+        live = self.left <= 0
+        if not live:
+            self.left -= 1
+        self.outbox.put(item, live=live)
+
+
+def attached(version: str, runtime: Optional[str] = None, data: Optional[str] = None,
+             command: Optional[Sequence[str]] = None, kind: str = 'window', name: str = 'tureen',
+             **options) -> EngineClient:
+    """An engine for this process: a client of the daemon serving `data`, started with `command` when none is
+    there (`attach`, whose `options` these are). The one way a frontend gets an engine over the socket."""
+    connection = attach(hello(name, version, kind), runtime, data, command, **options)
+    return EngineClient(connection, CLIENT_KINDS[kind])

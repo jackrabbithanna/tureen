@@ -142,6 +142,12 @@ def valid_call(call):
             and ('id' not in call or isinstance(call['id'], str)))
 
 
+def mismatch_words(error):
+    """A schema's validation error as a model reads it: the JSON pointer of the value, then the message."""
+    path = '/' + '/'.join(str(p).replace('~', '~0').replace('/', '~1') for p in error.absolute_path)
+    return path + ': ' + error.message
+
+
 def inspect_calls(calls, tools, status):
     definitions = {t['function']['name']: t['function']['parameters'] for t in tools or []}
     checks = []
@@ -158,8 +164,7 @@ def inspect_calls(calls, tools, status):
             if error is None:
                 checks.append({'status': 'valid', 'message': _('Arguments match the parameter schema.')})
             else:
-                path = '/' + '/'.join(str(p).replace('~', '~0').replace('/', '~1') for p in error.absolute_path)
-                checks.append({'status': 'mismatch', 'message': path + ': ' + error.message})
+                checks.append({'status': 'mismatch', 'message': mismatch_words(error)})
         except Exception as exc:
             checks.append({'status': 'validation_error', 'message': str(exc)})
     state = 'pending' if all(valid_call(c) for c in calls) else 'invalid'

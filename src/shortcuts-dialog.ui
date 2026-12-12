@@ -11,6 +11,12 @@
         </child>
         <child>
           <object class="AdwShortcutsItem">
+            <property name="title" translatable="yes">Preferences</property>
+            <property name="action-name">win.preferences</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
             <property name="title" translatable="yes" context="shortcut window">Quit</property>
             <property name="action-name">app.quit</property>
           </object>
@@ -37,6 +43,12 @@
           <object class="AdwShortcutsItem">
             <property name="title" translatable="yes">New Image</property>
             <property name="action-name">win.new_image</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title" translatable="yes">New Conductor</property>
+            <property name="action-name">win.new_conductor</property>
           </object>
         </child>
         <child>

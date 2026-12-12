@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture grouped history and autocomplete with isolated fixture records."""
+"""Capture grouped history and autocomplete with isolated fixture records in the run store."""
 import argparse
 import gettext
 import json
@@ -20,6 +20,8 @@ parser.add_argument('--language', default='en')
 args = parser.parse_args()
 output = Path(args.output)
 output.mkdir(parents=True, exist_ok=True)
+# Settings live in memory only, never in the user's dconf.
+os.environ['GSETTINGS_BACKEND'] = 'memory'
 gettext.install('tureen')
 import gi
 gi.require_version('Gtk', '4.0')
@@ -39,8 +41,7 @@ def pump(predicate, timeout=10):
 
 
 with tempfile.TemporaryDirectory(prefix='tureen-history-review-') as temporary:
-    os.environ.update(XDG_DATA_HOME=temporary, XDG_CONFIG_HOME=temporary,
-                      GSETTINGS_BACKEND='memory')
+    os.environ.update(XDG_DATA_HOME=temporary, XDG_CONFIG_HOME=temporary)
     if args.language != 'en':
         os.environ['LANGUAGE'] = args.language
         locale.setlocale(locale.LC_ALL, 'en_US.UTF-8')
@@ -58,37 +59,40 @@ with tempfile.TemporaryDirectory(prefix='tureen-history-review-') as temporary:
     Gtk.Settings.get_default().set_property('gtk-enable-animations', False)
     Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL if args.language == 'ar' else Gtk.TextDirection.LTR)
     Gio.Resource.load(args.resource)._register()
-    from src.app_context import AppContext
+    from src.runtime import Runtime
     from src.window import TureenWindow
     from tests.provider_fixture import provider_patch
-    context = AppContext(temporary)
-    storage = context.storage
     app = Adw.Application(application_id='io.github.jackrabbithanna.Tureen.HistoryReview', flags=Gio.ApplicationFlags.NON_UNIQUE)
     app.register(None)
     with provider_patch('list_models', return_value=['cedar:8b']), provider_patch('show_model', return_value={'capabilities': ['completion']}):
-        window = TureenWindow(application=app, context=context)
+        runtime = Runtime(temporary).start()
+        context = runtime.context
+        storage = context.storage
+        window = TureenWindow(application=app, context=runtime.window_context())
         window.present()
         pump(lambda: context.services.idle and storage.writer.idle and not window.history.pending)
-        titles = dict(chat='Chat', comparison='Comparison', model_conversation='Model conversation', pinned='Pinned')
+        titles = dict(chat='Chat', comparison='Comparison', conversation='Model conversation', pinned='Pinned')
         with storage.db._get_conn() as conn:
-            # The Chats sidebar is reviewed; decisions and images have sidebars of their own.
+            # The Chats sidebar is reviewed; decisions and images have sidebars of their own. Every session, and
+            # its title's search entry, is the run store's, as the sidebar's tests seed them.
             for key in window.history.categories[1:]:
                 for index in range(2 if key == 'pinned' else 9):
                     title = ('Solar ' if index % 2 == 0 else 'Lunar ') + titles[key] + ' ' + str(index + 1)
-                    conn.execute('''INSERT INTO chats(id,title,created_at,updated_at,kind,options,is_pinned)
-                        VALUES (?,?,?,?,?,'{}',?)''', (f'{key}-{index}', title, index, index,
-                            'chat' if key == 'pinned' else key, key == 'pinned'))
+                    conn.execute('''INSERT INTO sessions(id,kind,title,created_at,updated_at,is_pinned)
+                        VALUES (?,?,?,?,?,?)''', (f'{key}-{index}', 'chat' if key == 'pinned' else key, title, index,
+                                                index, int(key == 'pinned')))
+                    conn.execute('INSERT INTO title_search(session_id,title) VALUES (?,?)', (f'{key}-{index}', title))
             conn.commit()
         for index in range(2):
-            storage.db.workspace.save_draft(dict(id=f'draft-{index}', mode='chat', text='Solar draft ' + str(index + 1),
-                                      settings={}, targets=[], revision=1))
+            storage.db.runs.save_named_draft(dict(id=f'draft-{index}', mode='chat', text='Solar draft ' + str(index + 1),
+                                            settings={}, targets=[], revision=1), [])
         window.load_history_sidebar()
         pump(lambda: not window.history.pending)
         counts = {}
         for key in window.history.categories:
             rows = window.history.draft_rows if key == 'drafts' else window.history.chat_rows
             counts[key] = sum(row.get_section() == window.history.sections[key] for row in rows.values())
-        assert counts == dict(drafts=2, pinned=2, chat=5, comparison=5, model_conversation=5), counts
+        assert counts == dict(drafts=2, pinned=2, chat=5, comparison=5, conversation=5), counts
         captures = []
 
         def capture(name, width=1100, dark=False, bottom=False):

@@ -84,7 +84,7 @@ The conversation menu exports **Markdown** or versioned **JSON** after pending s
 
 ## Navigation
 
-The header switches between four sections: **Chats**, **Decisions**, **Images**, and **Knowledge**. Chats, Decisions, and Images each have their own tabs and their own sidebar, with its own search and its own Drafts and Pinned groups. Starting or reopening a decision or an image shows its section.
+The header switches between five sections: **Chats**, **Decisions**, **Images**, **Agents**, and **Knowledge**. Chats, Decisions, Images, and [Agents](agents.md) each have their own tabs and their own sidebar, with its own search and its own Drafts and Pinned groups. Starting or reopening a decision, an image, or an agent run shows its section.
 
 - Tabs can be reordered and show a loading indicator while a response is running.
 - Sidebars collapse on narrow windows.

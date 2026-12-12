@@ -1,0 +1,260 @@
+"""Settings described as data: what each part declares about its keys, and the one check every write goes through.
+
+A descriptor holds a key's type, its built-in defaults, its label and help, which layers may set it, and,
+for a policy setting, which way is tighter. A registry gathers the parts' descriptors when the store is made.
+A descriptor also says where Preferences places it and whether it is shown there yet: a setting is shown only
+once something reads it, so declaring one never puts a control in the dialog.
+"""
+import math
+from dataclasses import dataclass, field
+from gettext import gettext as _, ngettext
+from typing import Any, Callable, Mapping, Optional
+
+PROFILES = ('tab', 'cli', 'mcp', 'agent')
+# The layering rule's seven layers, from the bottom up.
+LAYERS = ('default', 'profile_default', 'global', 'profile', 'session', 'recipe', 'request')
+# `names` is a list of names, each a text, none twice (`mcp_server.tools`); `numbers` a list of whole numbers, each
+# within `minimum` and `maximum`, none twice, at most `most` of them (`agent.network_ports`).
+KINDS = ('switch', 'number', 'text', 'choice', 'model', 'names', 'numbers')
+# Which way a policy setting is tighter: a smaller number, or a choice later in its order.
+DIRECTIONS = ('smaller', 'later')
+
+
+class SettingRefused(ValueError):
+    """A value the settings refuse, naming the key and the layer it was given in, where there is one."""
+
+    def __init__(self, message, key=None, layer=None):
+        super().__init__(message)
+        self.key, self.layer = key, layer
+
+
+class UnknownSetting(SettingRefused):
+    """No part declared the key."""
+
+
+class InvalidValue(SettingRefused):
+    """The value fails its descriptor."""
+
+
+class NotPerProfile(SettingRefused):
+    """A value for one profile, for a key that is the same for every profile."""
+
+
+class NotOverridable(SettingRefused):
+    """Rule 1: a value above the global layers for a key only the global layers may set."""
+
+
+class LooserValue(SettingRefused):
+    """Rule 2: a recipe's or a request's policy value looser than what the layers below give."""
+
+
+class MalformedSettings(SettingRefused):
+    """A session's, a recipe's or a request's settings that are not in the shape the store keeps."""
+
+
+def _no_text():
+    return ''
+
+
+@dataclass(frozen=True)
+class Page:
+    """A page of Preferences. `title` and `description` are called when it is shown."""
+    id: str
+    title: Callable[[], str] = _no_text
+    icon: str = ''
+    description: Callable[[], str] = _no_text
+
+
+@dataclass(frozen=True)
+class Group:
+    """A group of rows on a page of Preferences. `title` and `description` are called when it is shown."""
+    id: str
+    page: Page
+    title: Callable[[], str] = _no_text
+    description: Callable[[], str] = _no_text
+
+
+GENERAL = Page('general', lambda: _('General'), 'preferences-system-symbolic')
+# What commands leave behind (`activity.*`): kept apart from the history, and removed after a time.
+ACTIVITY = Group('activity', GENERAL, lambda: _('Command Line'),
+                 lambda: _('What commands run from a terminal do is kept apart from the history.'))
+# What the desktop is told (`notify.*`, step 4, WP-109): a run that waits for an answer, and runs and replies that end.
+NOTIFICATIONS = Group('notifications', GENERAL, lambda: _('Notifications'))
+# What the Activities overview finds (`search.*`, step 8, WP-203): the sidebar's sessions, by title or by text.
+DESKTOP_SEARCH = Group('desktop_search', GENERAL, lambda: _('Desktop Search'),
+                       lambda: _('The titles of the chats in the sidebar appear in the Activities overview as you '
+                                 'type. With message text included, lines of what you and the model wrote appear too. '
+                                 'GNOME’s Settings, under Search, can also switch Tureen off.'))
+# The policy's page: when to ask (`approval.*`), the limits on a run, and the remembered answers (`preferences`).
+TOOLS = Page('tools', lambda: _('Tools'), 'applications-engineering-symbolic')
+APPROVALS = Group('approvals', TOOLS, lambda: _('When to Ask'))
+LIMITS = Group('limits', TOOLS, lambda: _('Limits'))
+RULES = Group('rules', TOOLS, lambda: _('Rules'),
+              lambda: _('Answers kept with Always Allow or Never Allow. Remove one to be asked again.'))
+
+
+def reach_words() -> str:
+    """What the agent can reach and what it cannot, for a person meeting the folders first (WP-183): the Folders
+    page's description, and the New Agent's tab until a folder is granted."""
+    return _('The agent works in the folders you grant it. In them its file tools list, search and read files without '
+             'asking, and change files as each folder’s trust level says; anything outside them they ask about every '
+             'time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only '
+             'the git tool changes. Whether its commands run, and what they can reach, depends on this computer and '
+             'your settings, as Preferences says under Folders, at the head of Commands.')
+
+
+# The agent's folders (step 7, WP-183): where its commands run and why (CF6), with the settings of commands; the
+# granted folders (`widgets.agent_folders`); the command prefixes allowed; and the files that hold secrets.
+FOLDERS = Page('folders', lambda: _('Folders'), 'folder-symbolic', reach_words)
+FOLDER_COMMANDS = Group('folder_commands', FOLDERS, lambda: _('Commands'))
+FOLDER_LIST = Group('folder_list', FOLDERS, lambda: _('Granted Folders'),
+                    lambda: _('Choose one to change its trust level, its network, its variables and what is bound '
+                              'back for its tools.'))
+FOLDER_RULES = Group('folder_rules', FOLDERS, lambda: _('Command Rules'),
+                     lambda: _('Commands that begin with these words run without asking where they would ask (Allow), '
+                               'or are refused without asking (Never), kept with Always Allow or Never Allow on a '
+                               'command’s card. Remove one to be asked again.'))
+FOLDER_FILES = Group('folder_files', FOLDERS, lambda: _('Files'))
+
+
+@dataclass(frozen=True)
+class Descriptor:
+    """One setting. `label` and `help` are called when they are shown, so they are translated then."""
+    key: str
+    kind: str
+    default: Any = None
+    profile_defaults: Mapping[str, Any] = field(default_factory=dict)
+    label: Callable[[], str] = _no_text
+    help: Callable[[], str] = _no_text
+    minimum: Optional[float] = None
+    maximum: Optional[float] = None
+    integer: bool = False
+    nullable: bool = False
+    choices: tuple = ()
+    per_profile: bool = False
+    session: bool = False
+    tighter: Optional[str] = None
+    # A choice's labels, in the order of `choices`, called when shown; without them the values are shown.
+    choice_labels: Optional[Callable[[], tuple]] = None
+    group: Optional[Group] = None
+    shown: bool = False
+    # The most items a `numbers` list may hold.
+    most: Optional[int] = None
+
+    def __post_init__(self):
+        if self.kind not in KINDS:
+            raise ValueError(f'{self.key}: unknown kind {self.kind!r}')
+        if self.tighter is not None and self.tighter not in DIRECTIONS:
+            raise ValueError(f'{self.key}: unknown direction {self.tighter!r}')
+        if self.tighter == 'smaller' and self.kind != 'number' or self.tighter == 'later' and self.kind != 'choice':
+            raise ValueError(f'{self.key}: {self.tighter} does not apply to a {self.kind}')
+        if self.profile_defaults and not self.per_profile:
+            raise ValueError(f'{self.key}: a default per profile needs a value per profile')
+        if set(self.profile_defaults) - set(PROFILES):
+            raise ValueError(f'{self.key}: unknown profile in {sorted(self.profile_defaults)}')
+        if self.choice_labels is not None and self.kind != 'choice':
+            raise ValueError(f'{self.key}: labels for choices on a {self.kind}')
+        if self.kind == 'numbers' and None in (self.minimum, self.maximum, self.most):
+            raise ValueError(f'{self.key}: a list of numbers needs its bounds and its most')
+        if self.shown and self.group is None:
+            raise ValueError(f'{self.key}: shown in Preferences with no group to be shown in')
+
+    @property
+    def is_policy(self):
+        return self.tighter is not None
+
+    def looser(self, value, than):
+        """Whether `value` allows more than `than`. Both have passed `validate`."""
+        if self.tighter == 'smaller':
+            if value is None or than is None:
+                return value is None and than is not None
+            return value > than
+        if self.tighter == 'later':
+            return self.choices.index(value) < self.choices.index(than)
+        return False
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def finite_number(value) -> bool:
+    """Whether `value` is a number a setting or a recipe's variable may hold: an int of any size, or a float that is
+    neither NaN nor infinite (`math.isfinite` alone overflows on an int too large for a float)."""
+    return _number(value) and (isinstance(value, int) or math.isfinite(value))
+
+
+def validate(descriptor, value, layer=None):
+    """Return `value` if its descriptor allows it; otherwise raise `InvalidValue`. Every write path calls this."""
+    key = descriptor.key
+
+    def refuse(message, **names):
+        raise InvalidValue(message.format(key=key, **names), key, layer)
+    if value is None:
+        if not descriptor.nullable:
+            refuse(_('{key} needs a value.'))
+        return value
+    kind = descriptor.kind
+    if kind == 'switch' and not isinstance(value, bool):
+        refuse(_('{key} must be on or off.'))
+    if kind == 'text' and not isinstance(value, str):
+        refuse(_('{key} must be text.'))
+    if kind == 'choice' and (not isinstance(value, str) or value not in descriptor.choices):
+        refuse(_('{key} must be one of: {choices}.'), choices=', '.join(descriptor.choices))
+    if kind == 'model' and not (isinstance(value, dict) and set(value) == {'hostId', 'model'}
+                                and all(isinstance(value[k], str) and value[k] for k in value)):
+        refuse(_('{key} must name a host and a model.'))
+    if kind == 'names' and not (isinstance(value, list) and all(isinstance(name, str) and name for name in value)
+                                and len(set(value)) == len(value)):
+        refuse(_('{key} must be a list of names, none twice.'))
+    if kind == 'numbers' and not (
+            isinstance(value, list) and all(isinstance(item, int) and not isinstance(item, bool) for item in value)
+            and all((descriptor.minimum is None or item >= descriptor.minimum)
+                    and (descriptor.maximum is None or item <= descriptor.maximum) for item in value)
+            and len(set(value)) == len(value) and (descriptor.most is None or len(value) <= descriptor.most)):
+        raise InvalidValue(ngettext('{key} must be a list of at most {most} whole number from {minimum} to {maximum}, '
+                                    'none twice.',
+                                    '{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, '
+                                    'none twice.', descriptor.most or 0)
+                           .format(key=key, most=descriptor.most, minimum=descriptor.minimum,
+                                   maximum=descriptor.maximum), key, layer)
+    if kind == 'number':
+        if not finite_number(value):
+            refuse(_('{key} must be a number.'))
+        if descriptor.integer and not isinstance(value, int):
+            refuse(_('{key} must be a whole number.'))
+        if descriptor.minimum is not None and value < descriptor.minimum:
+            refuse(_('{key} must be at least {minimum}.'), minimum=descriptor.minimum)
+        if descriptor.maximum is not None and value > descriptor.maximum:
+            refuse(_('{key} must be at most {maximum}.'), maximum=descriptor.maximum)
+    return value
+
+
+class Registry:
+    """The descriptors the parts declared, by key. Declaring a key twice is an error."""
+
+    def __init__(self, *groups):
+        self._descriptors: dict = {}
+        for group in groups:
+            self.register(*group)
+
+    def register(self, *descriptors):
+        for descriptor in descriptors:
+            if descriptor.key in self._descriptors:
+                raise ValueError(f'The setting {descriptor.key} is declared twice')
+            validate(descriptor, descriptor.default)
+            for value in descriptor.profile_defaults.values():
+                validate(descriptor, value)
+            self._descriptors[descriptor.key] = descriptor
+
+    def get(self, key, layer=None):
+        try:
+            return self._descriptors[key]
+        except (KeyError, TypeError):
+            raise UnknownSetting(_('There is no setting named {key}.').format(key=key), key, layer) from None
+
+    def __contains__(self, key):
+        return key in self._descriptors
+
+    def __iter__(self):
+        return iter(self._descriptors.values())

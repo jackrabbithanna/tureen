@@ -360,6 +360,7 @@ class OpenAIProvider(OpenAICompatibleProvider):
     key_url = 'https://platform.openai.com/api-keys'
     fixed_url = URL
     requires_key = True
+    is_paid = True
     key_optional = False
     optional_suffix = ''
     # The Responses API has no seed and no stop sequences.

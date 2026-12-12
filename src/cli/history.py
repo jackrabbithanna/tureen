@@ -1,0 +1,523 @@
+"""`tureen history`: the sessions Tureen keeps, read from a terminal. `history list` makes one Read call,
+`sessions/list`, and prints a session a row: its id (what `--continue`, `show` and `export` take), when it was
+started, its kind and its title, newest first; without `--activity` the history's (origin `window`, the window's
+sidebar), with it the activity's (origins `cli` and `mcp`, what commands and outside MCP clients did, their tool runs
+among them), as the Activity window lists it. One page of the call:
+`--limit` sessions, `LIMIT` without it and `MOST` at the most (the call's own bound); that there are older ones is
+said on standard error, and `--json` gives the call's result, its `nextCursor` with it.
+
+`history show ID` reads the session (`sessions/get`) and its runs (`sessions/read`, a page of `run_words.PAGE` runs
+at a time, from the end) and prints each run as the reader folds its events (`reader.SessionReader.fold`): its prompt and
+reply in full; reasoning, a tool call and its result each summarised on one line (a call's name, how it ended, its
+arguments as the terminal's approver cuts them); a file's change (its path and counts), a command (and how it ended) and a git operation each on a line of their own
+(`runner.ran_words`, as a run says them as it goes); the notes a run gives a person (uncommitted changes where it
+started, the other edit format), each a line; a decision's state, its questions and the answers; an image's
+prompt and the files it made, by id, type and size (`artifacts/read` of no bytes); a tool run's tool, arguments,
+ending and result in full; and why a run did not complete. A session says where it is kept: in the history, or in
+the activity, made by a command or by an MCP client. A file is never read whole. With `--json`, one JSON object:
+`{"session": sessions/get's record, "runs": every run as sessions/read gives it, oldest first}`.
+
+**Text from a session is a stranger's.** The lines that are the program's start at the start of a line (a session's
+and a run's heading) or after `INDENT` (a label); what a session holds is on a label's line made one line and
+cleaned (`cell_text`), or in a block under it whose every line starts two indents in, so that no stored reply can
+make a line look like a heading or a label. The block is cleaned for a terminal and as written in a pipe, as an
+answer is; on a terminal every line is broken to the width, a broken line going on further in.
+
+`history export ID [--format markdown|json] [-o FILE]` asks the daemon to write the session out
+(`sessions/export`, a Write call: a command Tureen's agent started is refused it) and reads the text back
+(`artifacts/read`): to standard output (cleaned for a terminal), or with `-o` to a new file by `files`' rules (never
+replaced, never through a link, a taken name numbered). A tool run is not exported, a command's or an MCP client's
+session of them alike: `show --json` gives it whole."""
+import json
+import time
+from gettext import gettext as _
+from typing import Callable, Optional
+
+from .. import run_words
+from ..run_words import ending_words, state_words, when
+from . import files, statuses
+from .output import INDENT, cell_text, cut, width_of, wrap
+
+# The kinds `--kind` takes: the history's (`history.LISTED`) and a tool run's (`history.ACTIVITY_KINDS`).
+KINDS = ('chat', 'comparison', 'conversation', 'decision', 'image', 'agent', 'tool')
+# The kinds a session of which is a conversation of turns, and those that export (`history.LISTED`).
+TURNS = ('chat', 'comparison', 'conversation')
+EXPORTED = ('chat', 'comparison', 'conversation', 'decision', 'image', 'agent')
+HISTORY, ACTIVITY, OUTSIDE = 'window', 'cli', 'mcp'
+# A recipe's run (`agent.request.RECIPE`), shown with its recipe's name and its steps.
+RECIPE = 'recipe'
+# How many sessions `list` gives without `--limit`, and the most it may (`own.PAGE_MOST`).
+LIMIT, MOST = 20, 100
+# The most cells a summary takes (reasoning, a call's result, a question).
+SUMMARY = 100
+# The pattern of a file's name that `export -o` writes when it names a folder: `tureen-session-<date>-<time>.<ext>`.
+PREFIX = 'tureen-session'
+FORMATS = ('markdown', 'json')
+CONTENT = INDENT * 2
+
+
+def add(commands):
+    history = commands.add_parser('history', help=_('List, show and export the sessions Tureen keeps'),
+                                  description=_('The sessions Tureen keeps: the history, which the window shows, and '
+                                                'the activity, what commands and MCP clients did.'))
+    actions = history.add_subparsers(title=_('Commands'), metavar=_('COMMAND'))
+    history.set_defaults(run=None, parser=history)
+    listing = actions.add_parser('list', help=_('List the sessions, newest first'),
+                                 description=_('List the sessions of the history, newest first: the id that show, '
+                                               'export and chat --continue take, when each was started, its kind '
+                                               'and its title.'))
+    listing.add_argument('--activity', action='store_true',
+                         help=_('List what commands and MCP clients did instead, their tool runs among them'))
+    listing.add_argument('--kind', choices=KINDS, metavar=_('KIND'),
+                         help=_('Only sessions of this kind: {0}').format(', '.join(KINDS)))
+    listing.add_argument('--limit', type=int, metavar=_('N'),
+                         help=_('The most sessions to list, from 1 to {0}; {1} without it').format(MOST, LIMIT))
+    listing.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
+    listing.set_defaults(run=list_sessions)
+    show = actions.add_parser('show', help=_('Show a session'),
+                              description=_('Show a session: each turn’s prompt and reply, and what each run did.'))
+    show.add_argument('session', metavar=_('ID'), help=_('The session’s id, as tureen history list gives it'))
+    show.add_argument('--json', action='store_true', help=_('Print the session and its runs as JSON'))
+    show.set_defaults(run=show_session)
+    export = actions.add_parser('export', help=_('Write a session out as Markdown or JSON'),
+                                description=_('Write a session of the history out, as the window exports it: to '
+                                              'standard output, or to a new file with -o.'))
+    export.add_argument('session', metavar=_('ID'), help=_('The session’s id, as tureen history list gives it'))
+    export.add_argument('--format', choices=FORMATS, default='markdown', metavar=_('FORMAT'),
+                        help=_('markdown or json; markdown without it'))
+    files.add_output(export, _('A new file, or a folder, to write the session to. Without it, standard output'))
+    export.set_defaults(run=export_session)
+
+
+# list
+
+def list_sessions(arguments, service) -> int:
+    output = service.output
+    limit = LIMIT if arguments.limit is None else arguments.limit
+    if not 1 <= limit <= MOST:
+        output.say(_('--limit is a number from 1 to {0}.').format(MOST))
+        return statuses.USAGE
+    params: dict = {'origin': [ACTIVITY, OUTSIDE] if arguments.activity else HISTORY, 'limit': limit}
+    if arguments.kind is not None:
+        params['kinds'] = [arguments.kind]
+    listed = service.call(lambda engine: engine.list_sessions(params))
+    if arguments.json:
+        output.json(listed)
+        return statuses.OK
+    rows = [[session.get('contextId'), when(session.get('createdAt')), session.get('kind'), session.get('title')]
+            for session in listed.get('sessions') or []]
+    if rows:
+        output.table([_('ID'), _('Started'), _('Kind'), _('Title')], rows)
+    elif arguments.activity:
+        output.say(_('Nothing is in the activity.'))
+    else:
+        output.say(_('No session is in the history.'))
+    if listed.get('nextCursor'):
+        output.say(_('Only the newest {0} are listed; there are older ones.').format(limit))
+    return statuses.OK
+
+
+# show
+
+def _session(service, session_id: str) -> Optional[dict]:
+    """The session's record; None once it has been said that there is none."""
+    found = service.call(lambda engine: engine.get_session({'contextId': session_id}))
+    if found is None:
+        from .runner import no_session_words
+        service.output.say(no_session_words(session_id))
+    return found
+
+
+def read_runs(service, session_id: str) -> list:
+    """Every run of the session, oldest first, as `sessions/read` gives them (`run_words.read_runs`)."""
+    return run_words.read_runs(lambda params: service.call(lambda engine: engine.read_session(params)), session_id)
+
+
+def show_session(arguments, service) -> int:
+    output = service.output
+    session = _session(service, arguments.session)
+    if session is None:
+        return statuses.USAGE
+    runs = read_runs(service, arguments.session)
+    if arguments.json:
+        output.json({'session': session, 'runs': runs})
+        return statuses.OK
+    from ..engine.reader import SessionReader
+    trees = [(run, reader.tree()) for run, reader in zip(runs, SessionReader.fold(runs))]
+    hosts = {host.get('id'): host.get('name') for host in
+             service.call(lambda engine: engine.list_hosts()).get('hosts') or []}
+    width = output.width() if output.terminal else None
+    shown = Shown(session, lambda artifact_id: artifact_words(service, artifact_id), hosts)
+    for line in shown.lines(trees):
+        for fitted in fit(line, width):
+            output.answer(fitted)
+    return statuses.OK
+
+
+def fit(line: str, width: Optional[int]) -> list:
+    """`line` broken to `width` cells (None: not broken), each line after the first indented `INDENT` further than
+    the line's own indent."""
+    if width is None or width_of(line) <= width:
+        return [line]
+    stripped = line.lstrip(' ')
+    lead = line[:len(line) - len(stripped)]
+    rows = wrap(stripped, max(8, width - len(lead)), max(8, width - len(lead) - len(INDENT)))
+    return [lead + rows[0]] + [lead + INDENT + row for row in rows[1:]]
+
+
+def size_text(size: int) -> str:
+    if size < 1024:
+        return _('{0} bytes').format(size)
+    if size < 1024 * 1024:
+        return _('{0} KiB').format(f'{size / 1024:.1f}')
+    return files.size_words(size)
+
+
+def artifact_words(service, artifact_id: str) -> str:
+    """A file a run holds, by its id, its media type and its size, asked of the daemon with none of its bytes."""
+    from ..engine.connection import ConnectionClosed
+    from ..engine.errors import EngineError
+
+    def asked(engine):
+        try:
+            return engine.read_artifact({'artifactId': artifact_id, 'length': 0})
+        except ConnectionClosed:
+            raise
+        except EngineError:
+            return None
+    found = service.call(asked)
+    if found is None:
+        return _('{0} (its file is gone)').format(cell_text(artifact_id))
+    return ' · '.join([cell_text(artifact_id), cell_text(found.get('mediaType')), size_text(int(found.get('size') or 0))])
+
+
+def summary(text) -> str:
+    """Text from a session on one line, cleaned, and cut to `SUMMARY` cells."""
+    return cut(cell_text(text), SUMMARY)
+
+
+def content_text(content) -> str:
+    """The text of a message's or a result's content: as it is, or its text parts joined."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return ''.join(part.get('text', '') for part in content if isinstance(part, dict) and part.get('type') == 'text')
+    return '' if content is None else json.dumps(content, ensure_ascii=False)
+
+
+def block(text: str, lead: str) -> list:
+    """`text` as lines each starting with `lead`, its blank lines at the start and the end dropped: every kind of line
+    break starts a line, so none can start where the program's lines start."""
+    lines = str(text or '').splitlines()
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return [(lead + line).rstrip() for line in lines]
+
+
+class Shown:
+    """The lines `show` prints for a session: its heading, then each run's (`lines`). `artifact(id)` gives a file's
+    words; `hosts` the hosts' names by their ids, for a host the run's request does not name."""
+
+    def __init__(self, session: dict, artifact: Callable[[str], str], hosts: Optional[dict] = None):
+        self.session, self.artifact, self.hosts = session, artifact, hosts or {}
+        self.kind = session.get('kind')
+
+    def lines(self, trees: list) -> list:
+        session = self.session
+        made = [_('Session {0}').format(cell_text(session.get('contextId'))),
+                INDENT + _('Title: {0}').format(cell_text(session.get('title'))),
+                INDENT + _('Kind: {0}').format(cell_text(self.kind)),
+                INDENT + (_('In the history') if session.get('origin') == HISTORY else
+                          _('In the activity: made by an MCP client') if session.get('origin') == OUTSIDE else
+                          _('In the activity: made by a command')),
+                INDENT + _('Started {0}, last active {1}').format(when(session.get('createdAt')),
+                                                                 when(session.get('updatedAt')))]
+        if not trees:
+            made += ['', _('No run is kept in this session.')]
+        for number, (run, tree) in enumerate(trees, 1):
+            made.append('')
+            made += self.run(number, run, tree)
+        return made
+
+    # A run.
+
+    def run(self, number: int, row: dict, tree: dict) -> list:
+        fields = tree['fields']
+        heading = _('Turn {0}') if self.kind in TURNS else _('Run {0}')
+        made = [' · '.join([heading.format(number), when(row.get('created_at')), state_words(fields)])]
+        error = fields.get('error') or (fields.get('statusMessage') if fields.get('state') == 'rejected' else None)
+        record = fields.get('request') or row.get('request') or {}
+        target = record.get('target') if isinstance(record.get('target'), dict) else None
+        if record.get('kind') == RECIPE:
+            made.append(INDENT + _('{0}: {1}').format(_('Recipe'), cell_text((record.get('recipe') or {}).get('name')
+                                                                            or (record.get('document') or {}).get('name'))))
+        if target:
+            made.append(INDENT + _('Model: {0} on {1}').format(
+                cell_text(target.get('model')),
+                cell_text(target.get('hostName') or self.hosts.get(target.get('hostId')) or target.get('hostId'))))
+        if self.kind == 'tool':
+            made += self.tool_run(record, tree)
+        else:
+            for stretch in tree['children']:
+                made += self.items(stretch['children'], record, INDENT)
+        if error and fields.get('state') != 'finished':
+            made.append(INDENT + _('Why: {0}').format(summary(error)))
+        return made
+
+    # What a run holds.
+
+    def items(self, items: list, record: dict, lead: str) -> list:
+        from .runner import step_lead, step_words
+        made: list = []
+        for item in items:
+            kind, fields = item['kind'], item['fields']
+            if kind == 'message' and fields.get('role') == 'user' and 'steps' in (record.get('document') or {}):
+                # A steps recipe's message is its name, said above: only its files.
+                made += [lead + _('Attached: {0}').format(self.artifact(artifact))
+                         for artifact in fields.get('artifacts') or []]
+            elif kind == 'message':
+                made += self.message(fields, lead)
+            elif kind == 'reasoning' and fields.get('text'):
+                made.append(lead + _('Reasoning: {0}').format(summary(fields['text'])))
+            elif kind == 'tool_call':
+                made += self.call(fields, record, lead)
+            elif kind == 'interrupt':
+                made += self.question(fields, lead)
+            elif kind == 'step' and step_lead(fields.get('name')) != step_words(fields.get('name')):
+                # A recipe's step, by its number and its tool's title, over what it holds.
+                made.append(lead + step_words(fields.get('name')))
+                made += self.items(item['children'], record, lead + INDENT)
+            elif kind == 'step':  # an agent's turn: what it holds, in its place
+                made += self.items(item['children'], record, lead)
+            elif kind == 'subagent' and isinstance(elicited(fields), dict):
+                made += self.elicited(fields, lead)
+            elif kind == 'subagent' and isinstance(started(fields), dict):
+                # An outside server's start for the run: by its server, and why it did not start where it did not.
+                made.append(lead + _('Starting the MCP server {0}').format(summary(started(fields).get('server')
+                                                                                   or fields.get('name') or '')))
+                if fields.get('error'):
+                    made.append(lead + INDENT + _('Why: {0}').format(summary(fields['error'])))
+            elif kind == 'subagent':
+                made.append(lead + _('Subagent {0}').format(summary(fields.get('name') or fields.get('subagentRunId'))))
+                made += self.items(item['children'], record, lead + INDENT)
+            elif kind == 'custom':
+                from .runner import note_text
+                said = note_text({'type': 'CUSTOM', 'name': fields.get('name'), 'value': fields.get('value')})
+                if said is not None:
+                    made.append(lead + _('Note: {0}').format(summary(said)))
+        return made
+
+    def message(self, fields: dict, lead: str) -> list:
+        made: list = []
+        if fields.get('role') == 'user':
+            label = _('State:') if self.kind == 'decision' else _('Prompt:')
+        elif fields.get('name'):
+            label = _('Reply from {0}:').format(summary(fields['name']))
+        else:
+            label = _('Reply:')
+        text = block(str(fields.get('text') or ''), lead + INDENT)
+        if text:
+            made += [lead + label, *text]
+        made += [lead + _('Attached: {0}').format(self.artifact(artifact)) for artifact in fields.get('artifacts') or []]
+        return made
+
+    def call(self, fields: dict, record: dict, lead: str) -> list:
+        from .approver import arguments_shown
+        name = fields.get('name')
+        if self.kind == 'decision' and name == 'decide':
+            return self.answers(fields, record, lead)
+        if self.kind == 'image' and name == 'generate_image':
+            return self.images(fields, lead)
+        made = [lead + _('Tool call {0} ({1}): {2}').format(summary(name), ending_words(fields),
+                                                            arguments_shown(fields.get('arguments'))[0])]
+        made += came_from(fields, lead + INDENT) + ran(fields, lead + INDENT)
+        result = content_text(fields.get('result'))
+        if result.strip():
+            made.append(lead + INDENT + _('Result: {0}').format(summary(result)))
+        made += [lead + INDENT + _('File: {0}').format(self.artifact(artifact))
+                 for artifact in fields.get('artifacts') or []]
+        return made
+
+    def answers(self, fields: dict, record: dict, lead: str) -> list:
+        """A decision's questions, each with its answer: the host's answer as it came, the value of its type."""
+        asked = record.get('questions')
+        questions: dict = asked if isinstance(asked, dict) else {}
+        try:
+            given = json.loads(fields.get('result') or 'null')
+        except (TypeError, ValueError):
+            given = None
+        answers = given.get('answers') if isinstance(given, dict) else None
+        found: dict = answers if isinstance(answers, dict) else {}
+        made = [lead + _('Answers:')]
+        for name in [*questions, *(name for name in found if name not in questions)]:
+            made.append(lead + INDENT + f'{summary(name)}: {summary(answer_text(found.get(name)))}')
+        return made + self.ended(fields, lead)
+
+    def images(self, fields: dict, lead: str) -> list:
+        """An image run's call: what the host said beside its images, and each image it made."""
+        said = block(content_text(fields.get('result')), lead + INDENT)
+        made = [lead + _('Reply:'), *said] if said else []
+        made += [lead + _('Image: {0}').format(self.artifact(artifact)) for artifact in fields.get('artifacts') or []]
+        return made + self.ended(fields, lead)
+
+    def ended(self, fields: dict, lead: str) -> list:
+        """How a run's own call ended, when it did not end well."""
+        if fields.get('ending') in (None, 'ok') and fields.get('state') == 'answered':
+            return []
+        return [lead + _('How the call ended: {0}').format(ending_words(fields))]
+
+    def elicited(self, fields: dict, lead: str) -> list:
+        """A server's question that was put to nobody (WP-159): who asked, its words, and how it was answered: by
+        the model, or declined, saying why."""
+        from .approver import form_answer_words
+        asked = elicited(fields) or {}
+        made = [lead + _('Question from the MCP server {0}, during its tool {1}').format(
+            summary(asked.get('server') or ''), summary(asked.get('tool') or ''))]
+        if asked.get('words'):
+            made.append(lead + INDENT + _('The server’s words: {0}').format(summary(asked['words'])))
+        given = fields.get('result')
+        result: dict = given if isinstance(given, dict) else {}
+        if fields.get('error'):
+            made.append(lead + INDENT + _('Answer: {0}').format(form_answer_words('decline')))
+            made.append(lead + INDENT + _('Why: {0}').format(summary(fields['error'])))
+        elif result.get('action'):
+            made.append(lead + INDENT + _('Answered by the model: {0}').format(form_answer_words(result['action'])))
+            if isinstance(result.get('content'), dict):
+                made.append(lead + INDENT + _('Sent: {0}').format(summary(json.dumps(result['content'],
+                                                                                   ensure_ascii=False))))
+        return made
+
+    def question(self, fields: dict, lead: str) -> list:
+        made = [lead + _('Asked: {0}').format(summary(fields.get('message') or fields.get('reason')))]
+        given = fields.get('payload')
+        payload: dict = given if isinstance(given, dict) else {}
+        server = (fields.get('metadata') or {}).get('elicitation')
+        if isinstance(server, dict) and server.get('words'):
+            made.append(lead + INDENT + _('The server’s words: {0}').format(summary(server['words'])))
+        if isinstance(server, dict) and payload.get('action'):
+            from .approver import form_answer_words
+            made.append(lead + INDENT + _('Answer: {0}').format(form_answer_words(str(payload['action']))))
+            if isinstance(payload.get('content'), dict):
+                made.append(lead + INDENT + _('Sent: {0}').format(summary(json.dumps(payload['content'],
+                                                                                   ensure_ascii=False))))
+        elif payload.get('optionId'):
+            # The option by its name, as the question offered it and its card says it; else by its id.
+            name = next((option.get('name') for option in fields.get('options') or () if isinstance(option, dict)
+                         and option.get('optionId') == payload['optionId'] and option.get('name')), None)
+            made.append(lead + INDENT + _('Answer: {0}').format(summary(name or payload['optionId'])))
+        elif fields.get('state') == 'open':
+            made.append(lead + INDENT + _('Not answered yet'))
+        else:
+            made.append(lead + INDENT + _('Not answered'))
+        return made
+
+    def tool_run(self, record: dict, tree: dict) -> list:
+        """A tool run: its tool, its arguments, how its call ended and its result in full."""
+        from .approver import arguments_shown
+        calls = [item['fields'] for stretch in tree['children'] for item in stretch['children']
+                 if item['kind'] == 'tool_call']
+        call = calls[0] if calls else {}
+        # The result's text as the run gave it (`RUN_FINISHED.result`, what `tools call` prints), else the call's.
+        finished = [stretch['fields'].get('result') for stretch in tree['children']]
+        given = next((found['text'] for found in reversed(finished)
+                      if isinstance(found, dict) and isinstance(found.get('text'), str)), None)
+        arguments = call.get('arguments') or json.dumps(record.get('arguments') or {}, ensure_ascii=False)
+        made = [INDENT + _('Tool: {0}').format(summary(call.get('name') or record.get('name'))),
+                INDENT + _('Arguments: {0}').format(arguments_shown(arguments)[0])]
+        made += came_from(call, INDENT) + ran(call, INDENT)
+        if call:
+            made.append(INDENT + _('Ending: {0}').format(ending_words(call)))
+        result = block(given if given is not None else content_text(call.get('result')), CONTENT)
+        if result:
+            made += [INDENT + _('Result:'), *result]
+        made += [INDENT + _('File: {0}').format(self.artifact(artifact)) for artifact in call.get('artifacts') or []]
+        return made
+
+
+def _tureens(fields: dict) -> dict:
+    found = run_words.ours(fields)
+    return found if isinstance(found, dict) else {}
+
+
+def elicited(fields: dict):
+    """What a server's question put to nobody keeps on its subagent (`tools.questions.KEY`), or None."""
+    return _tureens(fields).get('elicitation')
+
+
+def started(fields: dict):
+    """What an outside MCP server's start for a run keeps on its subagent (`tools.starting.START`), or None."""
+    return _tureens(fields).get('serverStart')
+
+
+def came_from(fields: dict, lead: str) -> list:
+    """A call of an outside server's tool: a line naming the server and the tool's own name there, as the record
+    kept them (`executor.outside_of`); none for Tureen's own."""
+    found = _tureens(fields).get('outside')
+    if not isinstance(found, dict):
+        return []
+    return [lead + _('From outside Tureen: the server {0}, its tool {1}').format(summary(found.get('server') or ''),
+                                                                               summary(found.get('tool') or ''))]
+
+
+def ran(fields: dict, lead: str) -> list:
+    """An OS tool's file, command or git step: a line saying what it changed or ran (`runner.ran_words`: the file
+    and its counts, the command or the git operation and how it ended), as the run said it; none for another call."""
+    from .runner import ran_words
+    said = ran_words(fields.get('name'), fields.get('arguments'), _tureens(fields).get('facts'))
+    return [lead + _('Step: {0}').format(said)] if said else []
+
+
+def answer_text(answer) -> str:
+    """A decision host's answer to one question, as it came: the value of its type, or that it was refused or not
+    given; else the answer as JSON."""
+    if answer is None:
+        return _('not answered')
+    if isinstance(answer, dict):
+        kind = answer.get('type')
+        if kind == 'refusal':
+            return _('refused')
+        if isinstance(kind, str) and kind in answer:
+            value = answer[kind]
+            if isinstance(value, float):
+                return f'{value:.2f}'
+            return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    return json.dumps(answer, ensure_ascii=False)
+
+
+# export
+
+def export_session(arguments, service) -> int:
+    output = service.output
+    target = None
+    if arguments.to is not None:
+        target = files.target(arguments.to, output)
+        if target is None:
+            return statuses.USAGE
+    session = _session(service, arguments.session)
+    if session is None:
+        return statuses.USAGE
+    if session.get('kind') not in EXPORTED:
+        output.say(_('A session of the kind {0} cannot be exported. tureen history show {1} --json gives it '
+                     'whole.').format(cell_text(session.get('kind')), arguments.session))
+        return statuses.USAGE
+    made = service.call(lambda engine: engine.export_session({'contextId': arguments.session,
+                                                              'format': arguments.format}))
+    try:
+        with files.interruptible():
+            try:
+                data, media_type = files.read_artifact(service, made['artifactId'])
+                if target is None:
+                    output.put(data.decode('utf-8', 'replace'))
+                    return statuses.OK
+                path, _number = files.write(target, data, media_type, PREFIX, time.strftime('%Y%m%d-%H%M%S'))
+            except (OSError, ValueError) as error:
+                output.say(_('The session could not be written out: {0}').format(
+                    getattr(error, 'strerror', None) or error))
+                return statuses.FAILED
+    except files.Interrupted as stopped:
+        output.say(_('Stopped before the session was written out.'))
+        return 128 + stopped.number
+    output.answer(path)
+    return statuses.OK

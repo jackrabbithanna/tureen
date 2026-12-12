@@ -8,9 +8,9 @@ from gettext import gettext as _
 
 from gi.repository import Soup
 
-from ..credentials import CredentialError
+from ..keys import CredentialError
 from .base import Capabilities, Provider, check_vectors, embedding_inputs, embedding_texts
-from .transport import ProviderError, RequestCancelled, error_text, validate_url
+from .transport import ANSWER, ProviderError, RequestCancelled, error_code, error_text, validate_url
 
 LABEL = 'OpenAI-Compatible Server'
 
@@ -213,7 +213,7 @@ def decode_event(line):
     if not isinstance(event, dict):
         raise ProviderError(_('Invalid JSON received from the server'))
     if event.get('error'):
-        raise ProviderError(error_text(event['error']))
+        raise ProviderError(error_text(event['error']), kind=ANSWER, code=error_code(event['error']))
     return event
 
 
@@ -401,4 +401,8 @@ class OpenAICompatibleProvider(Provider):
         counts = (('prompt_eval_count', usage.get('prompt_tokens')), ('eval_count', usage.get('completion_tokens')),
                   ('prompt_eval_cached_count', table(usage.get('prompt_tokens_details')).get('cached_tokens')))
         last.update({key: value for key, value in counts if type(value) is int})
+        # What the request cost, in US dollars, where the service says (OpenRouter's usage does).
+        cost = usage.get('cost')
+        if isinstance(cost, (int, float)) and not isinstance(cost, bool) and cost >= 0:
+            last['cost'] = cost
         yield last

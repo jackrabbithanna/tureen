@@ -9,15 +9,21 @@ Tureen keeps conversations, drafts, decision and image sessions, host records, a
 
 API keys are not in the database; they are in the desktop keyring (see [API keys](hosts-and-providers.md#api-keys)). Knowledge imports keep extracted text, not copies of the original files.
 
+Desktop search reads this database read-only and never writes to it (see [Desktop search](desktop.md#desktop-search)).
+
+The New Agent's commands never see this folder, and its file tools neither change nor search it; a model's read of a file in it is asked about every time, as a read outside the agent's folders is. In the Flatpak, the one exception is the agent's workspace, `workspaces/default` inside it (see [In the Flatpak](os-agent.md#in-the-flatpak)).
+
 Tureen does not read data from Gnollama, its former name. Gnollama's database and saved keys are left where they were.
 
 ## Database upgrades
 
-The current release uses database schema version 16, and preserves existing documents, embeddings, collection memberships, chat settings, and historical citations.
+The current release uses database schema version 31.
+
+**Upgrading from 0.21.0 or earlier.** This version keeps sessions in a new way, and sessions from earlier versions are not carried over: chats, comparisons, model conversations, decisions, images, and unsent drafts. Hosts, the knowledge library (documents, embeddings, and collections), and API keys are kept. On the first start after the upgrade, Tureen says so once and names the backup file, which still holds the earlier sessions. Tureen keeps that file until you remove it. Older versions of Tureen cannot open the upgraded database.
 
 Upgrades run automatically on startup, with progress and a recoverable error screen. If you close Tureen during an upgrade, it waits for the database operation to finish.
 
-- **Backups.** Before upgrading an existing database, Tureen saves a consistent, timestamped backup beside it, named like `tureen.db.pre-v16-<timestamp>.bak`, and reports its location. Keep that file until you have verified the upgrade; then it can be archived or removed.
+- **Backups.** Before upgrading an existing database, Tureen saves a consistent, timestamped backup beside it, named like `tureen.db.pre-v31-<timestamp>.bak`, and reports its location. Keep that file until you have verified the upgrade; then it can be archived or removed.
 - **Safety.** Failed migrations roll back, and incompatible or damaged vectors are never silently discarded.
 - **Versions.** Databases from newer app versions are refused. Don't open an upgraded database with an older app version.
 - **Size.** SQLite reuses pages freed by a migration, so the database file may not shrink right away.
@@ -34,5 +40,20 @@ Upgrades run automatically on startup, with progress and a recoverable error scr
 | 14 | Adds saved decision runs without changing existing conversations |
 | 15 | Adds saved image runs |
 | 16 | Adds image documents to the knowledge library |
+| 17 | Adds the new session tables beside the old ones |
+| 18 | Adds the settings tables |
+| 19 | Removes the sessions of earlier versions and their tables, keeping hosts, the knowledge library, and settings; the backup keeps the old sessions |
+| 20 | Makes the approval rules again, for a site and for a tool that uses no model |
+| 21 | Adds the orchestrator role |
+| 22 | Adds recipes |
+| 23 | Adds outside MCP servers and each one's tool list |
+| 24 | Keeps the name each outside tool is registered under |
+| 25 | Keeps the definition you accepted of each outside tool |
+| 26 | Keeps what the New Agent's file tools changed, with the run, so that it can be reverted |
+| 27 | Keeps the repositories each granted folder held, for the git tool |
+| 28 | Adds a granted folder's switch that lets commands read files that may hold secrets |
+| 29 | Adds the sandbox switch and folders of an outside MCP server started over stdio |
+| 30 | Keeps the path a granted folder is opened at where it differs from its real one (a folder from the Flatpak's file dialog) |
+| 31 | Adds quick ask's sessions, which no list shows (see [Quick ask](desktop.md#quick-ask)), by making the sessions table again with every session kept |
 
 Versions 15 and 16 don't change existing chats or documents. In a benchmark with 50,000 vectors, the one-time version 7 migration and backup took about 68 seconds.

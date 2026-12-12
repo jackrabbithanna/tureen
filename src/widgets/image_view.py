@@ -1,15 +1,34 @@
-"""An image session: a prompt, the references and settings it is sent with, and the images of each run."""
+"""An image session: a prompt, the references and settings it is sent with, and the images of each run.
+
+Everything shown of a run comes from its events: a page of the session's log read into a `SessionReader`, and a
+run being sent followed into the same reader by a `Follower`. Runs are started with `engine.send` and stopped with
+`engine.cancel_task`. The tab holds the references and images the runs name by artifact id only: each is read from
+the artifact store on a worker when it is shown (and kept only as a small texture), saved, copied or used again.
+"""
 from gettext import gettext as _
+import base64
 from types import SimpleNamespace
 from gi.repository import Gtk, GObject, GLib
-from ..drafts import DraftController
-from ..image_run import ImageController, prepare
+from ..comparison import EngineTargets
+from ..drafts import DraftController, attach, read_draft, read_image
+from ..engine.errors import EngineError, TaskNotCancelableError
+from ..engine.reader import MESSAGE, Follower, SessionReader, find
+from ..engine import records as rec
+from ..image_run import prepare, run_from_tree, send_params
 from ..records import ImageSettings, ModelTarget
 from .chat_input import ChatInput
-from .decision_images import in_formats
 from .image_results import ImageRunView
 from .image_settings import ImageSettingsForm
 from .model_target import TargetPicker
+
+# Runs read from the log at a time.
+PAGE = 50
+
+
+def asking(reader):
+    """Whether a run says what it asked. One refused before it began has no message: it leaves the editor as the
+    run before it left it."""
+    return bool(reader.root.fields['request'] and find(reader.tree(), MESSAGE, role='user'))
 
 
 class ImageTab(Gtk.Box):
@@ -17,33 +36,39 @@ class ImageTab(Gtk.Box):
                     'request-changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
     title = GObject.Property(type=str, default='')
 
-    def __init__(self, context, saved=None, draft=None):
+    def __init__(self, context, engine, saved=None, draft=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
-        self.context, self.mode = context, 'image'
-        self.storage = context.storage
+        self.context, self.engine, self.mode = context, engine, 'image'
         self.strategy = SimpleNamespace(chat_id=saved['id'] if saved else None, deleted=False)
         self.title = saved['title'] if saved else _('New Image')
         self.closing = self._disposed = self._close_saving = False
         self._close_callback = None
         self._discard_on_close = False
         self._page_loading = False
-        # The runs shown are one unbroken stretch of the session's `_total`: from `_offset` up to `_end`.
-        self._offset = self._end = self._total = 0
+        # The session's runs read so far, the newest page first and older ones before it; `_before` reads the
+        # page before them, None once the first run is read.
+        self.session = SessionReader(saved['id']) if saved else None
+        self._before = None
+        # Each run's view and its place in the session.
         self.runs = {}
+        self._positions = {}
+        # Each host's name, by id, as read on a worker for a page or for the run being sent.
+        self._hosts = {}
+        # The run being sent and followed, from Generate until it ends: its task id once the engine has it.
+        self.request = None
+        self.error = ''
+        # A page being read when the tab opens; a search hit to bring up once it is.
+        self.loading = bool(saved)
+        self._found = None
         # The host and model the draft knows of. A list that arrives selects a model, which is no edit.
         self._target = None
         # Whether the selected model takes references, which the images of runs are offered as.
         self._references = False
-        self.controller = ImageController(context, self._changed, self._started, self._finished, in_formats)
-        if saved:
-            self.controller.load(saved)
-        self.draft = DraftController(context.storage, self.mode, self.read_draft, id=draft['id'] if draft else None,
+        self.draft = DraftController(engine, self.mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=saved['id'] if saved else None)
         self.draft.restoring = True
         # What the editor holds when it has no draft: a session's last run, or nothing.
-        last = (saved.get('last_run') or (saved['runs'][-1] if saved['runs'] else {})) if saved else {}
-        self._saved = (ImageSettings.from_stored(saved['options']) if saved else ImageSettings(),
-                       last.get('prompt', ''), last.get('references') or [])
+        self._saved = (ImageSettings(), '', [])
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
                           margin_start=12, margin_end=12, margin_top=12, margin_bottom=12)
         self.scroll = Gtk.ScrolledWindow(child=content, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
@@ -96,9 +121,6 @@ class ImageTab(Gtk.Box):
         content.append(self.older)
         self.results = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         content.append(self.results)
-        self.later = Gtk.Button(label=_('Load later runs'), halign=Gtk.Align.START, visible=False)
-        self.later.connect('clicked', self.load_later)
-        content.append(self.later)
 
         self.chat_input.entry.connect('changed', self._edited)
         # An image being read holds a run back until it is attached.
@@ -107,28 +129,12 @@ class ImageTab(Gtk.Box):
         self.form.connect('changed', self._edited)
         self._load(*self._saved)
         if saved:
-            self._offset = saved.get('message_offset', 0)
-            self._end = self._offset + len(saved['runs'])
-            self._total = saved.get('message_count', self._end)
-            for run in saved['runs']:
-                self._show_run(run)
-            # Edits made since the last run are a draft kept under the session's own id.
-            revision = self.draft.revision
-            def read():
-                kept = self.storage.get_draft(saved['id'])
-                GLib.idle_add(lambda: self.restore_draft(kept) if kept and self.draft.revision == revision else None)
-            context.services.control.submit(read)
+            self._open()
         elif draft:
             self._apply_draft(draft)
         self.draft.restoring = False
         self._show_capabilities()
         self._changed()
-
-    # The window's view of a tab.
-
-    @property
-    def request(self):
-        return self.controller.request
 
     # The editor.
 
@@ -143,7 +149,7 @@ class ImageTab(Gtk.Box):
         """
         parameters = self.parameters()
         host = self.picker.panel.get_selected_host()
-        capabilities = self.context.capabilities(host) if host else None
+        capabilities = self.context.directory.capabilities(host) if host else None
         self._references = bool(parameters and parameters.references and capabilities
                                 and capabilities.image_references)
         self.chat_input.set_image_support(self._references,
@@ -160,8 +166,9 @@ class ImageTab(Gtk.Box):
         return self.chat_input.entry.read_draft()
 
     def use_reference(self, image):
-        """Add a generated image to the references of the next run."""
-        if self.request or self.closing or not self._references:
+        """Add a generated image, as base64, to the references of the next run; sent, it names the image's own
+        artifact."""
+        if self.request or self.closing or self.loading or not self._references:
             return
         # Added, not restored: restoring would discard files still being read.
         self.chat_input.add_images([image])
@@ -187,7 +194,7 @@ class ImageTab(Gtk.Box):
 
     def _apply_draft(self, draft):
         self._load(ImageSettings.from_stored(draft.get('settings')), draft.get('text', ''), draft.get('images') or [])
-        self.draft.revision = draft.get('revision', 0)
+        self.draft.restored(draft)
 
     def restore_draft(self, draft):
         # An open editor keeps edits more recent than the saved draft.
@@ -202,9 +209,9 @@ class ImageTab(Gtk.Box):
         if self.request:
             return
         self.draft.consumed()
-        self.storage.delete_draft(self.draft.id)
+        self.draft.delete()
         self._load(*self._saved)
-        self.controller.error = ''
+        self.error = ''
         self.emit('chat-updated', '', '')
         self._changed()
 
@@ -222,7 +229,7 @@ class ImageTab(Gtk.Box):
 
     def _edited(self, *args):
         self.draft.changed()
-        self.controller.error = ''
+        self.error = ''
         if hasattr(self, 'run_button'):
             self._changed()
 
@@ -234,97 +241,189 @@ class ImageTab(Gtk.Box):
         if not self.picker.input.get_selected_model() or not self.prompt().strip():
             return ''
         try:
-            prepare(self.context, self.picker.panel.get_selected_host(), self.settings(), self.prompt(),
-                    self.references(), self.picker.input.selected_details())
+            # The host's type only is asked of: a connection here can send nothing.
+            prepare(EngineTargets(self.engine), self.picker.panel.get_selected_host(), self.settings(),
+                    self.prompt(), self.references(), self.picker.input.selected_details())
         except ValueError as exc:
             return str(exc)
         return ''
 
     def _ready(self):
-        return bool(not self.closing and self.picker.input.get_selected_model()
+        return bool(not self.closing and not self.loading and self.picker.input.get_selected_model()
                     and not self.chat_input.pending_imports and self.prompt().strip())
 
     def run_or_stop(self, *args):
         if self.request:
-            self.controller.stop()
+            self.stop()
         else:
             self.run()
 
     def run(self, *args):
+        """Send the editor's request: its references become artifacts, then the engine starts the run."""
         if self.request or not self._ready() or self._problem():
             return
-        try:
-            settings, prompt, references = self.settings(), self.prompt(), self.references()
-            self.draft.flush()
-            request = self.controller.start(self.picker.panel.get_selected_host(), settings, prompt, references,
-                                            self.picker.input.selected_details(), self.draft.id, self.draft.revision)
-        except ValueError as exc:
-            self.controller.error = str(exc)
+        settings, prompt, references = self.settings(), self.prompt(), self.references()
+        self.draft.flush()
+        session, draft_id, revision = self.strategy.chat_id, self.draft.id, self.draft.revision
+        request = self.request = SimpleNamespace(task_id=None, follower=None, stop=False)
+        self.error = ''
+        self._changed()
+
+        def work():
+            # Whatever happens here is handed back, so the tab is never left sending.
+            sent = SimpleNamespace(task=None, attached=[], error='', title=None, host=None)
+            try:
+                if session and self.engine.get_session({'contextId': session}) is None:
+                    raise ValueError(_('Conversation no longer exists.'))
+                self.draft.settle()  # the draft's writes asked before are stored first
+                sent.attached = attach(self.engine, references, session, draft_id)
+                # The run consumes the draft it was written in, in the transaction that stores it.
+                sent.task = self.engine.send(send_params(settings, prompt, sent.attached, session,
+                                                         draft=(draft_id, revision)))
+                made = self.engine.get_session({'contextId': sent.task['contextId']})
+                sent.title = made['title'] if made else None
+                host = self.context.engine.get_host({'id': settings.target.host_id}) if settings.target else None
+                sent.host = host['name'] if host else None
+            except Exception as exc:
+                sent.error = str(exc) or _('Error occurred.')
+            finally:
+                GLib.idle_add(self._sent, request, settings, prompt, references, sent, draft_id, revision)
+        self.context.services.control.submit(work)
+
+    def _sent(self, request, settings, prompt, references, sent, draft_id, revision):
+        task = sent.task
+        if task is None:
+            self.request, self.error = None, sent.error
             self._changed()
+            return False
+        # The settings as chosen, not as sent: a default the model was sent stays a default.
+        self._saved = (settings, prompt, references)
+        if settings.target is not None:
+            self._hosts[settings.target.host_id] = sent.host
+        if self.draft.revision == revision:
+            self.draft.consumed()  # the run consumed it; edits made since stay, and are saved
+        session = task['contextId']
+        if self.strategy.chat_id is None:
+            self.strategy.chat_id = session
+            self.session = SessionReader(session)
+            self.title = sent.title or self.title
+            # From here on a draft is the session's, kept under its id; one saved under the tab's own id while
+            # this was sent is the session's now.
+            self.draft.id = self.draft.chat_id = session
+            if draft_id != session:
+                self.draft.delete(draft_id)
+            if self.draft.revision != revision:
+                self.draft.dirty = True  # edits since the send, saved under the tab's id or not yet: the session's
+            if self.draft.dirty:
+                self.draft.flush()
+        request.task_id = task['id']
+        self._positions[task['id']] = max(self._positions.values(), default=-1) + 1
+        self.session.add_run(task['id'])
+        self._follow(request, reveal=True)
+        if request.stop:
+            self.stop()
+        if task['status']['state'] == rec.REJECTED:
+            said = task['status'].get('message') or {}
+            self.error = ''.join(part.get('text', '') for part in said.get('parts', []))
+        self.emit('chat-updated', session, self.title)
+        return False
+
+    def _follow(self, request, reveal=False):
+        """Follow the run of `request` into its reader, drawing it as its events arrive."""
+        task_id = request.task_id
+        reader = self.session.run(task_id)
+        request.follower = Follower(self.engine, task_id, reader=reader, observer=lambda changes: self._draw(task_id),
+                                    ended=lambda state: self._ended(request), main_loop=True)
+        self._draw(task_id, reveal=reveal)
+        request.follower.start()
+
+    def _ended(self, request):
+        if request.follower is not None and request.follower.state == Follower.TRUNCATED:
+            self._cut = request  # the connection was lost: followed again once attached (`rejoin`)
+        if self.request is request:
+            self.request = None
+        if not self._disposed:
+            self._draw(request.task_id)
+            self.emit('chat-updated', self.strategy.chat_id, self.title)
+            self._changed()
+
+    def stop(self):
+        """Stop the run being sent: at once if the engine has it, as soon as it has if not."""
+        request = self.request
+        if request is None:
             return
-        if request:
-            # The settings as chosen, not as sent: a default the model was sent stays a default.
-            self._saved = (settings, prompt, references)
+        request.stop = True
+        if request.task_id is None:
+            return
+        def cancel():
+            try:
+                self.engine.cancel_task({'id': request.task_id})
+            except (TaskNotCancelableError, EngineError):
+                pass  # it ended first, or the engine has stopped and the restart closes it
+        self.context.services.control.submit(cancel)
 
     def _changed(self):
         if self._disposed:
             return
         busy = self.request is not None
         problem = '' if busy else self._problem()
-        text = problem or self.controller.error
+        text = problem or self.error
         self.notice.set_text(text)
         self.notice.set_visible(bool(text))
         self.run_button.set_label(_('Stop') if busy else _('Generate'))
         self.run_button.set_sensitive(busy or (self._ready() and not problem))
+        # Nothing is edited while the session is read: what it reads would replace it.
         for widget in (self.picker, self.chat_input, self.attachments, self.form):
-            widget.set_sensitive(not busy and not self.closing)
+            widget.set_sensitive(not busy and not self.closing and not self.loading)
         for view in self.runs.values():
-            view.allow_references(self._references and not busy and not self.closing)
+            view.allow_references(self._offered())
         self.discard_button.set_sensitive(not busy)
         self.emit('request-changed')
         self._finish_close()
 
-    def _started(self, run):
-        session = self.controller.session_id
-        if self.strategy.chat_id is None:
-            self.strategy.chat_id = session
-            self.title = self.controller.title
-            # From here on a draft is the session's, kept under its id.
-            self.draft.id = self.draft.chat_id = session
-        self.draft.consumed()
-        if self._disposed:
-            return
-        self._total += 1
-        if self._end == self._total - 1:
-            self._end = self._total
-            self._show_run(run, reveal=True)
-        else:
-            # Later runs are not shown, so it would follow the wrong one: show the session's last page.
-            self._show_page(lambda: self.storage.conversation_page(session), run['id'])
-        self.emit('chat-updated', session, self.title)
+    def _offered(self):
+        """Whether the images of runs are offered as references now."""
+        return self._references and self.request is None and not self.closing and not self.loading
 
-    def _finished(self, run):
-        if self._disposed:
+    # Results: each run drawn from its reader.
+
+    def run_record(self, task_id):
+        """The run as its view shows it, from its reader, with its host's name as read on a worker: its references
+        by artifact id, its images as `{id, media_type}`."""
+        run = run_from_tree(self.session.run(task_id).tree(), self._positions[task_id])
+        run['target']['host_name'] = self._hosts.get(run['target']['host_id'])
+        return run
+
+    def read_artifact(self, artifact_id):
+        """An artifact's bytes, read now from the store: called on a worker. Raises KeyError or OSError for one
+        that cannot be had."""
+        return read_image(self.engine, artifact_id)
+
+    def _draw(self, task_id, reveal=False):
+        if self._disposed or self.session is None or self.session.run(task_id) is None:
             return
-        view = self.runs.get(run['id'])
-        if view:
+        run = self.run_record(task_id)
+        view = self.runs.get(task_id)
+        if view is not None and view.run['references'] == run['references']:
             view.update(run)
-        self.emit('chat-updated', self.controller.session_id, self.title)
-
-    # Results.
-
-    def _show_run(self, run, reveal=False, first=False):
-        view = ImageRunView(run, self.context.services.control.submit, self.use_reference)
-        view.allow_references(self._references and self.request is None and not self.closing)
-        self.runs[run['id']] = view
-        if first:
-            self.results.prepend(view)
+            return
+        made = ImageRunView(run, self.context.services.control.submit, self.use_reference, self.read_artifact)
+        made.allow_references(self._offered())
+        self.runs[task_id] = made
+        order = sorted(self.runs, key=self._positions.get)
+        if view is not None:
+            self.results.insert_child_after(made, view)
+            self.results.remove(view)
         else:
-            self.results.append(view)
+            index = order.index(task_id)
+            sibling = self.runs[order[index - 1]] if index else None
+            self.results.insert_child_after(made, sibling)
+        # In the order of the session.
+        self.runs = {key: self.runs[key] for key in order}
         self.results_title.set_visible(True)
         self._show_pages()
         if reveal:
-            self._reveal(view)
+            self._reveal(made)
 
     def _reveal(self, view):
         def scroll():
@@ -334,89 +433,113 @@ class ImageTab(Gtk.Box):
             return False
         GLib.idle_add(scroll)
 
-    def _read(self, read, done):
-        """Read stored runs on a worker and hand them to `done`; one read at a time."""
-        if self._page_loading:
+    def _read_page(self, before, done, editor=False):
+        """Read a page of the session's runs on a worker, folded into readers, and hand it to `done` on the main
+        context; one read at a time. With `editor`, the references of its last run that asked are read too, as
+        base64, for the editor to hold."""
+        if self._page_loading or self.session is None:
             return
         self._page_loading = True
+        session_id = self.session.session_id
         def work():
             try:
-                result, error = read(), None
+                read = self.engine.read_session({'contextId': session_id, 'limit': PAGE,
+                                                 **({'before': before} if before is not None else {})})
+                runs, earlier = read['runs'], read['before']
+                readers = SessionReader.fold(runs)
+                hosts = {}
+                for reader in readers:
+                    host_id = ((reader.root.fields['request'] or {}).get('target') or {}).get('hostId')
+                    if host_id and host_id not in hosts:
+                        host = self.context.engine.get_host({'id': host_id})
+                        hosts[host_id] = host['name'] if host else None
+                asked = [reader for reader in readers if asking(reader)]
+                references = []
+                if editor and asked:
+                    for artifact_id in run_from_tree(asked[-1].tree(), 0)['references']:
+                        try:
+                            references.append(base64.b64encode(self.read_artifact(artifact_id)).decode('ascii'))
+                        except (KeyError, OSError):
+                            pass  # one whose file is gone is left out of the editor
+                page = SimpleNamespace(runs=runs, readers=readers, before=earlier, hosts=hosts, asked=asked,
+                                       references=references)
+                error = None
             except Exception as exc:
-                result, error = None, str(exc)
-            GLib.idle_add(ready, result, error)
-        def ready(result, error):
+                page, error = None, str(exc)
+            GLib.idle_add(ready, page, error)
+        def ready(page, error):
             self._page_loading = False
             if self._disposed or self.closing:
                 return False
             if error:
-                self.controller.error = error
+                self.error, self.loading = error, False
                 self._changed()
-            elif result is not None:
-                done(result)
+            else:
+                done(page)
             return False
         self.context.services.control.submit(work)
 
-    def load_older(self, *args):
-        if not self._offset:
-            return
-        session, offset = self.controller.session_id, max(0, self._offset - 50)
-        limit = self._offset - offset
-        def done(runs):
-            self._offset = offset
-            for run in reversed(runs):
-                if run['id'] not in self.runs:
-                    self._show_run(run, first=True)
-            self._show_pages()
-        self._read(lambda: self.storage.library.image_runs(session, limit, offset), done)
+    def _add_page(self, page):
+        self._hosts.update(page.hosts)
+        for run in page.runs:
+            self._positions[run['id']] = run['ordinal'] - 1
+        self.session.add_folded(page.readers, page.before)
+        self._before = page.before
+        for reader in page.readers:
+            self._draw(reader.task_id)
+        self._show_pages()
 
-    def load_later(self, *args):
-        if self._end >= self._total:
+    def _open(self):
+        """Read the session's last page, fill the editor from its last run, and take up its draft, or a run still
+        working."""
+        session_id = self.session.session_id
+        revision = self.draft.revision
+        def done(page):
+            self._add_page(page)
+            # The editor holds the last run that says what it asked, with its references read for it.
+            if page.asked:
+                last = self.run_record(page.asked[-1].task_id)
+                settings = ImageSettings(ModelTarget(last['target']['host_id'], model=last['target']['model']),
+                                         last['chosen'])
+                self._saved = (settings, last['prompt'], page.references)
+                self._load(*self._saved)
+            if page.readers:
+                if page.runs[-1]['state'] not in rec.TERMINAL and self.request is None:
+                    self.request = SimpleNamespace(task_id=page.runs[-1]['id'], follower=None, stop=False)
+                    self._follow(self.request)
+            self.loading = False
+            def read():
+                kept = read_draft(self.engine, session_id)
+                GLib.idle_add(lambda: self.restore_draft(kept) if kept and self.draft.revision == revision else None)
+            self.context.services.control.submit(read)
+            self._show_capabilities()
+            self._changed()
+            if self._found:
+                self.show_message(self._found)
+        self._read_page(None, done, editor=True)
+
+    def load_older(self, *args, then=None):
+        if self._before is None:
             return
-        session, start = self.controller.session_id, self._end
-        def done(runs):
-            for run in runs:
-                if run['id'] not in self.runs:
-                    self._show_run(run)
-            self._end = start + len(runs)
-            self._show_pages()
-        self._read(lambda: self.storage.library.image_runs(session, 50, start), done)
+        def done(page):
+            self._add_page(page)
+            if then is not None:
+                then()
+        self._read_page(self._before, done)
 
     def _show_pages(self):
-        self.older.set_visible(self._offset > 0)
-        self.later.set_visible(self._end < self._total)
-
-    def _show_page(self, read, uid):
-        """Show in place of the runs shown the page `read` returns, if it holds the run of `uid`."""
-        def done(page):
-            if not any(uid in (run['id'], run.get('output_id')) for run in page['runs']):
-                return
-            for view in self.runs.values():
-                self.results.remove(view)
-            self.runs = {}
-            self._offset, self._total = page['message_offset'], page['message_count']
-            self._end = self._offset + len(page['runs'])
-            for run in page['runs']:
-                self._show_run(run)
-            self._reveal_run(uid)
-        self._read(read, done)
+        self.older.set_visible(self._before is not None)
 
     def show_message(self, uid):
-        """Bring the run a search found into view, reading the page it is on if that is not the one shown.
-
-        `uid` is a run's prompt, which is the run's id, or the answer it got.
-        """
-        if self._reveal_run(uid) or self.request or not self.controller.session_id:
+        """Bring the run of a search hit, by its message's id, into view, reading earlier pages until it is shown."""
+        if self.loading:
+            self._found = uid
             return
-        session = self.controller.session_id
-        self._show_page(lambda: self.storage.conversation_page(session, uid), uid)
-
-    def _reveal_run(self, uid):
-        """Scroll to the run whose prompt or answer is `uid` if it is shown; whether it is."""
-        view = next((view for id, view in self.runs.items() if uid in (id, view.run.get('output_id'))), None)
-        if view:
-            self._reveal(view)
-        return view is not None
+        task_id = next((task_id for task_id in self.runs if uid in self.run_record(task_id)['messages']), None)
+        if task_id is not None:
+            self._reveal(self.runs[task_id])
+        elif self._before is not None:
+            self.load_older(then=lambda: self.show_message(uid))
 
     # Hosts, shutdown, and closing.
 
@@ -427,12 +550,31 @@ class ImageTab(Gtk.Box):
         self.picker.panel.update_hosts()
         self.picker.refresh()
 
-    def prepare_shutdown(self):
-        """Stop work and close dialogs so the application can quit."""
+    def rejoin(self):
+        """Attached again after a lost connection: the run cut off as it was followed is followed again from the
+        last event read, and is the tab's run again until it ends."""
+        request, self._cut = getattr(self, '_cut', None), None
+        if request is None or self._disposed or self.closing or self.request is not None:
+            return
+        reader = self.session.run(request.task_id)
+        if reader is not None:
+            reader.resume()
+        self.request, request.follower = request, None
+        self._follow(request)
+        self._changed()
+
+    def working_runs(self):
+        """The run working, once the engine has it."""
+        return [self.request.task_id] if self.request is not None and self.request.task_id else []
+
+    def prepare_shutdown(self, keep_runs=False):
+        """Stop work and close dialogs so the application can quit; a run the engine has carries on where it
+        outlives the window (`keep_runs`)."""
         self.draft.flush()
         self.picker.close()
         self.chat_input.cancel_fetches()
-        self.controller.stop()
+        if not keep_runs:
+            self.stop()
 
     def close_session(self, on_done, delete=False):
         self.closing, self._discard_on_close = True, delete
@@ -449,4 +591,4 @@ class ImageTab(Gtk.Box):
                 callback, self._close_callback = self._close_callback, None
                 self._disposed = True
                 callback()
-            self.storage.after_pending_writes(complete)
+            self.draft.after(complete)  # once the draft's writes asked so far are stored

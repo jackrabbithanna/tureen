@@ -51,7 +51,7 @@ def evaluate(host=None, model=None, answer_model=None):
             reports.append(report)
     scored = [r for r in reports if r['recall_at_6'] is not None]
     return dict(mode='live' if host else 'recorded', embedding_identity=identity,
-        answer_identity=model_identity(host, answer_model) if answer_model else None,
+        answer_identity=model_identity(OllamaProvider(host), answer_model) if answer_model else None,
         recall_at_6=sum(r['recall_at_6'] for r in scored) / len(scored),
         mean_reciprocal_rank=sum(r['reciprocal_rank'] for r in scored) / len(scored), cases=reports)
 

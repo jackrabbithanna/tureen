@@ -1,0 +1,292 @@
+"""Answering what a waiting run asks, from a view of its session: the Agents tab, and the Activity window's page of a
+command's session. Each draws the executor's questions as the large card (`approval_card.ApprovalRow`) in a
+`Timeline`, and answers through one `Answering`.
+
+Only the session's newest run is answered, while it waits. The generation it had when the view read it waiting is
+read each time it starts to wait, and every answer is sent with it (`ifGenerationMatch`), so an answer to a run that
+has moved on since is refused and said. The card may be answered at once, before that read has come back: an answer
+given meanwhile is held, and sent with the generation once it is read, or dropped and said when the run no longer
+waits. A pause is carried on at once; an approval, a limit or a role's model is kept until every question of the
+run's last stretch has its answer, then all are sent as one resume; so is an outside server's question
+(`server_question`), its form as filled in. One answer is in flight at a time. A role's
+question has its picker (`role_picker.Pickers`), kept while it waits.
+
+Who may answer is the engine's (WP-108): a window may answer any run, so the view only says when its buttons may be
+pressed (`may_answer`), and what the engine refuses is said in words. A run whose outside client asks its own user
+(WP-137, `asks_client`) is the client's alone to answer: its card offers no answer, and says so."""
+from gettext import gettext as _
+import uuid
+from typing import Callable, Optional
+
+from ..agent.request import pause_answer_params
+from ..engine import events as ev
+from ..engine import reader as rd
+from ..engine import records as rec
+from ..engine.errors import TaskGenerationMismatchError
+from ..run_words import walk
+from .approval_card import answer_payload, chosen, executors, role_chosen, role_question
+from .role_picker import Pickers, session_picker
+from .server_question import is_answer, server_chosen, server_question
+
+
+def newest(timeline):
+    """The reader of the newest run of the session a timeline shows, or None."""
+    session = timeline.session
+    if session is None or not session.root.children:
+        return None
+    return session.runs.get(session.root.children[-1].fields.get('taskId'))
+
+
+def open_questions(reader):
+    """The questions a waiting run asks now, in order: those of its last stretch still open, which one answer must
+    cover."""
+    stretch = reader.root.children[-1] if reader.root.children else None
+    return [item for item in (stretch.children if stretch is not None else ())
+            if item.kind == rd.INTERRUPT and item.fields.get('state') == rd.OPEN and not item.fields.get('ended')]
+
+
+def paused(reader):
+    """The pause a waiting run's last stretch asks to be carried on from, or None."""
+    return next((item for item in open_questions(reader) if item.fields.get('reason') == ev.PAUSED), None)
+
+
+def asks_client(reader) -> bool:
+    """Whether a run's outside client asks its own user what the run asks (WP-137): only that client answers it."""
+    return rec.asks_client(reader.root.fields.get('request'))
+
+
+def waits(reader) -> bool:
+    """Whether a run waits for an answer (or a pause to be carried on), as its log reads now."""
+    fields = reader.root.fields
+    return not fields.get('truncated') and fields.get('state') in (rd.WAITING, rd.PENDING)
+
+
+class Answering:
+    """See the module. Made by a view for its `timeline`, with the window's `engine` and `directory`; `call(work,
+    then)` makes a call on a worker and hands back what it gave and raised; `session()` is the session's id and
+    `profile` the one its runs resolve a role's models for. `closing()` says the view is closing, which sends no
+    answer and stops a run an answer in flight set working; `blocked()` that no button may be pressed now; `gone()`
+    that the view is disposed; `said(words)` gives the view an answer's failure ('' when there is none) and
+    `refresh()` has it draw its cards and controls again; `cancel(task_id)` stops a run."""
+
+    def __init__(self, engine, directory, timeline, call: Callable, *, session: Callable, profile: str,
+                 closing: Callable, blocked: Callable, gone: Callable, said: Callable, refresh: Callable,
+                 cancel: Callable) -> None:
+        self.engine, self.directory, self.timeline, self.call = engine, directory, timeline, call
+        self.session, self.profile = session, profile
+        self.closing, self.blocked, self.gone = closing, blocked, gone
+        self.said, self.refresh, self.cancel = said, refresh, cancel
+        # The generation each waiting run had when the view read it waiting: what an answer is sent with.
+        self.generations: dict = {}
+        # The waiting runs whose generation is being read.
+        self.reading: set = set()
+        # The options chosen for a waiting run's questions, until every question of its stretch has one.
+        self.choices: dict = {}
+        self.answering = False
+        # An answer given before the run's generation was read: (task id, the params' maker, the stale words,
+        # the ids of the questions it answers).
+        self.held: Optional[tuple] = None
+        # A role question's picker, kept while its question waits.
+        self.pickers = Pickers(self._picker)
+        timeline.pickers = self.pickers.get
+
+    def _picker(self, kind, role):
+        return session_picker(self.directory, self.engine, self.call, kind, role, self.session(), self.profile)
+
+    def newest(self):
+        return newest(self.timeline)
+
+    def may_answer(self, task_id) -> bool:
+        """Whether a waiting run's questions may be answered from here now: it is the session's newest and waiting,
+        and no answer is in flight. Its generation need not have been read yet (`answer` holds what is given)."""
+        reader = self.newest()
+        return (reader is not None and reader.task_id == task_id and waits(reader) and not asks_client(reader)
+                and not self.answering and not self.blocked())
+
+    def read_generation(self, task_id):
+        """The generation a waiting run has as the view draws it, read each time it starts to wait; one that could
+        not be read is read again on the run's next change, or as a button is pressed."""
+        self.generations.pop(task_id, None)
+        self.reading.add(task_id)
+
+        def found(task, error):
+            self.reading.discard(task_id)
+            reader = self.newest()
+            read = (error is None and not self.gone() and reader is not None and reader.task_id == task_id
+                    and waits(reader))
+            if read:
+                self.generations[task_id] = int(task['generation'])
+            held = self.held if self.held is not None and self.held[0] == task_id else None
+            if held is not None:
+                self.held = None
+                if read and not self.closing() and self._asked_now() == held[3]:
+                    self._send(task_id, held[1], held[2], self.generations[task_id])
+                    return
+                self.answering = False  # it moved on, or could not be read: nothing is sent
+                if not self.gone() and not self.closing():
+                    self.said(str(error) if error is not None else held[2])
+            if not self.gone():
+                self.refresh()
+        self.call(lambda: self.engine.get_task({'id': task_id, 'historyLength': 0}), found)
+
+    def unread_generation(self, reader) -> bool:
+        """Whether a waiting run's generation is to be read: not known, and not being read."""
+        return (reader is not None and waits(reader) and reader.task_id not in self.generations
+                and reader.task_id not in self.reading and not self.answering and not self.blocked())
+
+    def moved(self, reader, changed: bool):
+        """The session's runs changed; `changed` when the newest run's state is not the one the view last drew.
+        Each question no longer waiting loses its picker; a run that has come to wait has its generation read, and
+        one that no longer waits its choices dropped."""
+        session = self.timeline.session
+        self.pickers.keep({item.fields.get('interruptId') for run in (session.runs.values() if session else ())
+                           for item in walk(run.root) if item.kind == rd.INTERRUPT
+                           and item.fields.get('state') == rd.OPEN and not item.fields.get('ended')})
+        if reader is not None and changed:
+            if waits(reader) and not self.answering:
+                self.read_generation(reader.task_id)
+            if not waits(reader):
+                self.choices.pop(reader.task_id, None)
+        if self.unread_generation(reader):
+            self.read_generation(reader.task_id)  # one that could not be read, or was spent by an answer
+
+    def answered(self, task_id, interrupt_id, payload):
+        """A question row's button: a pause carried on at once; an approval, a limit or a role's model kept until
+        every question of the stretch has its answer, then all sent as one."""
+        session = self.timeline.session
+        reader = session.runs.get(task_id) if session is not None else None
+        if reader is None or not self.may_answer(task_id):
+            if reader is not None and reader is self.newest() and self.unread_generation(reader):
+                self.read_generation(task_id)  # it could not be read: read again, and pressed again once it is
+            self.timeline.relabel()
+            return
+        asked = open_questions(reader)
+        item = next((each for each in asked if each.fields.get('interruptId') == interrupt_id), None)
+        if item is None:
+            self.timeline.relabel()
+            return
+        if item.fields.get('reason') == ev.PAUSED:
+            self.answer(task_id, lambda generation: pause_answer_params(task_id, interrupt_id, generation),
+                        stale=_('This run has already been continued.'))
+            return
+        if server_question(item.fields):
+            # A server's question: the action, and the form as filled in.
+            if not is_answer(payload):
+                return
+            option = dict(payload)
+        elif role_question(item.fields):
+            # A role's model: the payload as the card made it, the host and model chosen and how long.
+            if not (isinstance(payload, dict) and payload.get('hostId') and payload.get('model')):
+                return
+            option = dict(payload)
+        else:
+            option = payload.get('optionId') if isinstance(payload, dict) else None
+            if not isinstance(option, str):
+                return
+        choices = self.choices.setdefault(task_id, {})
+        choices[interrupt_id] = option
+        if any(each.fields.get('interruptId') not in choices for each in asked):
+            self.timeline.relabel()
+            return
+        entries = [ev.resume_entry(each.fields['interruptId'], payload=answer_payload(choices[each.fields['interruptId']]))
+                   for each in asked]
+        self.choices.pop(task_id, None)
+        self.answer(task_id, lambda generation: rec.send_params(
+            rec.resume_message(str(uuid.uuid4()), task_id, entries), if_generation_match=int(generation)),
+            stale=_('This question has already been answered.'))
+        self.timeline.relabel()
+
+    def answer(self, task_id, make, stale=''):
+        """Answer a waiting run with `make(generation)`'s params, sent with the generation it had when the view
+        drew it, so an answer to a run that has moved on since is refused. Given before the generation was read, it
+        is held until it is (`read_generation`)."""
+        if self.answering or self.closing():
+            return
+        self.answering = True
+        generation = self.generations.get(task_id)
+        if generation is None:
+            self.held = (task_id, make, stale, self._asked_now())
+            if task_id not in self.reading:
+                self.read_generation(task_id)
+            self.refresh()
+            return
+        self.refresh()
+        self._send(task_id, make, stale, generation)
+
+    def _asked_now(self) -> frozenset:
+        """The ids of the questions the newest run asks now: what a held answer answers."""
+        reader = self.newest()
+        return frozenset(item.fields.get('interruptId') for item in (open_questions(reader) if reader else ()))
+
+    def _send(self, task_id, make, stale, generation):
+        def answered(_task, error):
+            self.answering = False
+            if error is None:
+                if self.generations.get(task_id) == generation:
+                    self.generations.pop(task_id, None)  # spent; one read since is the run's new wait's
+                if self.closing():
+                    # Closed while it was answered: the run it set working is stopped, as a closed tab's is.
+                    self.cancel(task_id)
+            if self.gone():
+                return
+            if isinstance(error, TaskGenerationMismatchError):
+                self.said(stale or str(error))
+                self.read_generation(task_id)
+            else:
+                self.said(str(error) if error is not None else '')
+                if self.unread_generation(self.newest()):
+                    self.read_generation(task_id)  # waiting again at once: its new question is answered as well
+            self.refresh()
+        self.call(lambda: self.engine.send(make(generation)), answered)
+
+    def carry_on(self):
+        """Continue the newest run, paused: its pause answered `resolved`, so it goes on from its log."""
+        reader = self.newest()
+        asked = paused(reader) if reader is not None else None
+        if asked is not None:
+            self.answered(reader.task_id, asked.fields['interruptId'], None)
+
+    # What a question's card is told.
+
+    def chosen(self, row) -> dict:
+        """What a question's card says of the answer chosen and not yet sent: an option, or a role's model."""
+        choices = self.choices.get(row.task_id) or {}
+        choice = choices.get(row.fields.get('interruptId'))
+        if isinstance(choice, dict) and server_question(row.fields):
+            return server_chosen(choice)
+        if isinstance(choice, dict):
+            return role_chosen(choice, {host['id']: host.get('name') for host in self.directory.hosts})
+        return chosen(choices, row.fields.get('interruptId'), row.fields.get('options'))
+
+    def _host_name(self, host_id):
+        return (self.directory.host(host_id) or {}).get('name')
+
+    def asked(self, row, reader) -> dict:
+        """What the approval card shows of the call a question asks about: its tool's title, its host's name, and
+        the call as the model wrote it (`{name, arguments}`)."""
+        ours = row.fields.get('metadata') or {}
+        name = ours.get('tool') if isinstance(ours.get('tool'), str) else None
+        tool = self.directory.tool(name) if name else None
+        host = ours.get('hostId') if isinstance(ours.get('hostId'), str) else None
+        call_id = row.fields.get('toolCallId')
+        item = reader.item(f'{row.task_id}/{rd.TOOL_CALL}:{call_id}') if call_id else None
+        call = None if item is None else {'name': item.fields.get('name'),
+                                           'arguments': item.fields.get('arguments')}
+        hosts = {each['id']: each.get('name') or each['id'] for each in self.directory.hosts}
+        return {'title': tool['title'] if tool else name, 'host': self._host_name(host) if host else None,
+                'call': call, 'hosts': hosts}
+
+    def labels(self, row, reader, note=None) -> dict:
+        """What a question's row is told (`ApprovalRow`): whether it may be answered now, the choice kept, a note
+        under it, and for one of the executor's the call it asks about."""
+        said = {'ready': self.may_answer(row.task_id), 'note': note, **self.chosen(row)}
+        if executors(row.fields):
+            said.update(self.asked(row, reader))
+        if asks_client(reader) and row.fields.get('state') == rd.OPEN and not row.fields.get('ended'):
+            # Not ours to answer: no answer is offered, and the card says who answers.
+            said.update(offer=False, note='\n'.join(text for text in (
+                _('The MCP client asks its own user; only the client can answer.'), note) if text))
+        return said
+
+    def close(self):
+        self.pickers.close()

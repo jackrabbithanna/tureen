@@ -1,41 +1,66 @@
-"""Sequential model conversations, independent of their GTK presentation."""
+"""A model-to-model conversation as a run of the engine: two participants answer in turn, each turn a step of
+the run. The checks a tab and the run make, the request a tab or a call fills in, the kind, and a run read back
+from its events; no widgets.
+
+Each participant sees the conversation from its side: its own system prompt; the opening prompt, if it opens;
+its own turns as the assistant's and the other's as the user's; and what the person sent the working run, as
+the user's. A turn whose answer failed is kept, and left out of what is sent; the run then waits, and an answer
+retries it. A pause is taken between turns. A stretch is begun again from the log: nothing is held in memory.
+"""
 from gettext import gettext as _
 import copy
+import time
 import uuid
 from dataclasses import replace
-from typing import Any
-from gi.repository import Gio, GLib
-from .providers import ProviderError, RequestCancelled, validate_url
+from typing import Optional
+
+import jsonschema
+from gi.repository import Gio
+
 from .context import estimate_context
-from .records import RequestSettings
-from .request_runner import RequestRunner
-from .session import RequestState, ChatStrategy
+from .engine import events as ev
+from .engine import reader as rd
+from .engine import records as rec
+from .engine.run import Paused, RunKind, Stopped
+from .providers import ProviderError, RequestCancelled, public_url, validate_url
+from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
+
+# The participants' names in the log when the record gives none, in their order.
+NAMES = ('A', 'B')
+# The answer a failed turn waits for.
+RETRY = 'retry'
+# What a call that starts a conversation takes: the record's own fields and the opening prompt.
+# conductor.md names no such tool yet (it lists `converse` under "Later").
+_PARTICIPANT = {
+    'type': 'object',
+    'properties': {'hostId': {'type': 'string', 'minLength': 1}, 'model': {'type': 'string', 'minLength': 1},
+                   'name': {'type': 'string', 'minLength': 1}, 'system': {'type': 'string'},
+                   'thinking': {'type': ['boolean', 'string']}, 'options': {'type': 'object'},
+                   'keepAlive': {'type': ['integer', 'string']}, 'logprobs': {'type': 'boolean'},
+                   'topLogprobs': {'type': 'integer', 'minimum': 0, 'maximum': 20}},
+    'required': ['hostId', 'model'], 'additionalProperties': False}
+CONVERSE = {
+    'type': 'object',
+    'properties': {'prompt': {'type': 'string', 'minLength': 1},
+                   'participants': {'type': 'array', 'minItems': 2, 'maxItems': 2, 'items': _PARTICIPANT},
+                   'rounds': {'type': 'integer', 'minimum': 1, 'maximum': 100}},
+    'required': ['prompt', 'participants', 'rounds'],
+    'additionalProperties': False,
+}
 
 
-def conversation_messages(snapshot, turn):
-    """Translate successful turns into the current participant's perspective."""
-    participant = turn % 2
-    settings = snapshot['options']['participants'][participant]
-    messages = []
-    if settings.get('system'):
-        messages.append(dict(role='system', content=settings['system']))
-    by_uid = {m['uid']: m for m in snapshot['messages']}
-    seed = next(m for m in snapshot['messages'] if m['role'] == 'user')
-    input_uid = seed['uid']
-    if participant == 0:
-        messages.append(dict(role='user', content=seed['content']))
-    successful = [a for a in snapshot['attempts'] if a['status'] == 'complete' and a['turn'] < turn]
-    if [a['turn'] for a in successful] != list(range(turn)):
-        raise ValueError(_('The saved conversation has an incomplete turn history.'))
-    for attempt in successful:
-        message = by_uid[attempt['id']]
-        messages.append(dict(role='assistant' if attempt['turn'] % 2 == participant else 'user', content=message['content']))
-        input_uid = attempt['id']
-    return messages, input_uid
+def label(participant):
+    """A participant as the person reads it: Model A or Model B."""
+    return _('Model A') if participant == 0 else _('Model B')
 
+
+# The checks.
 
 def validate_participants(context, participants, cancel):
-    """Resolve two RequestSettings to their hosts; return them with their connections."""
+    """Resolve two RequestSettings to their hosts; return them with their connections. ValueError (ProviderError
+    for a host's address that is not one, or a host that cannot say) says what has to change first.
+
+    Asks each host for its models, so it is called off the main loop; RequestCancelled once `cancel` is."""
     if len(participants) != 2:
         raise ValueError(_('Choose two participants.'))
     resolved, connections = [], []
@@ -47,7 +72,8 @@ def validate_participants(context, participants, cancel):
         if host is None or not target.model:
             raise ValueError(_('Select an available model before sending.'))
         destination = validate_url(host['hostname'])
-        if target.url and target.url != destination:
+        # As the window was given the address: without a user or password in it.
+        if target.url and public_url(target.url) != public_url(destination):
             raise ValueError(_('A participant’s server address changed. Restore the host or use Run Again.'))
         connection = context.connection(host)
         models = dict(context.services.catalog.models(connection, cancel))
@@ -83,232 +109,562 @@ def validate_participants(context, participants, cancel):
     return resolved, connections
 
 
-class ModelConversationController:
-    """All transitions run on the main context; workers only prepare/stream/save."""
-    def __init__(self, context, changed=lambda: None, started=lambda *a: None,
-                 chunk=lambda *a: None, finished=lambda *a: None):
-        self.context = context
-        self.storage = context.storage
-        self.changed, self.started, self.chunk, self.finished = changed, started, chunk, finished
-        self.id = None
-        self.run: Any = None
-        self.settings = None      # As stored: rounds, participants, and the setup draft.
-        self.participants = []    # The same participants as RequestSettings.
-        self.busy = False
-        self.error = None
-        self.states = {}
-        self.cancellable = Gio.Cancellable()
-        self.cancellable.connect(self._cancelled)
-        self._pause = False
-        self._end = None
-        self._generation = 0
+def check_prompt(prompt, rounds):
+    """What the tab checks before it asks any host: ValueError saying what is missing."""
+    if not prompt.strip() or type(rounds) is not int or not 1 <= rounds <= 100:
+        raise ValueError(_('Enter an opening prompt and choose 1–100 rounds.'))
 
-    def _cancelled(self, *args):
-        for state in list(self.states.values()):
-            state.cancellable.cancel()
 
-    def _write(self, fn, *args, done):
-        result: list = []
-        def work():
-            value = fn(*args)
-            result[:] = [value]
-        self.storage.submit(work, on_done=lambda: done(result[0]))
+# The request.
 
-    def _work(self, fn, done):
-        generation = self._generation
-        def work():
-            try:
-                result, error = fn(), None
-            except Exception as exc:
-                result, error = None, exc
-            def deliver():
-                if generation == self._generation:
-                    done(result, error)
-                return False
-            GLib.idle_add(deliver)
-        self.context.services.inference.submit(work)
+def participant_record(settings, name=None):
+    """One participant of a record: its target and what it is sent, from a RequestSettings; no format, tools or
+    sources, which a conversation never sends."""
+    wire = settings.wire
+    fields = {'target': rec.target(settings.target.host_id, settings.target.model), 'name': name,
+              'system': wire.system or None, 'thinking': wire.thinking,
+              'options': copy.deepcopy(wire.options) or None, 'keepAlive': wire.keep_alive,
+              'logprobs': True if wire.logprobs else None,
+              'topLogprobs': wire.top_logprobs if wire.logprobs else None}
+    return {key: value for key, value in fields.items() if value is not None}
 
-    def start(self, prompt, rounds, participants, draft_id=None, draft_revision=None, draft_settings=None):
-        if self.busy or self.id:
-            return
-        if not prompt.strip() or type(rounds) is not int or not 1 <= rounds <= 100:
-            raise ValueError(_('Enter an opening prompt and choose 1–100 rounds.'))
-        participants, draft_settings = copy.deepcopy((participants, draft_settings))
-        self._begin()
-        def prepared(result, error):
-            if error or self._end:
-                self._preparation_failed(error)
-                return
-            self.participants, self.connections = result
-            self.id = str(uuid.uuid4())
-            self.settings = dict(rounds=rounds, participants=[p.to_stored(sparse=True) for p in self.participants],
-                                 draft_settings=draft_settings or {})
-            record = dict(id=self.id, prompt=prompt, prompt_uid=str(uuid.uuid4()), settings=self.settings,
-                          draft_id=draft_id, draft_revision=draft_revision)
-            def saved(_):
-                self.run = dict(id=self.id, status='running', next_turn=0)
-                self.changed()
-                self._advance()
-            self._write(self.storage.library.create_model_conversation, record, done=saved)
-        self._work(lambda: validate_participants(self.context, participants, self.cancellable), prepared)
 
-    def load(self, snapshot):
-        self.id = snapshot['id']
-        self.run = copy.deepcopy(snapshot['run'])
-        self.settings = copy.deepcopy(snapshot['options'])
-        self.participants = [RequestSettings.from_stored(p) for p in self.settings['participants']]
+def request_record(participants, rounds, editor=None):
+    """The request record of a conversation of `rounds` rounds between two RequestSettings; `editor` is what the
+    tab's set-up held (its draft), for Run Again."""
+    return rec.request_record('conversation', participants=[participant_record(p) for p in participants],
+                              rounds=rounds, editor=copy.deepcopy(editor) if editor else None)
 
-    def resume(self):
-        if self.busy or not self.run or self.run['status'] not in ('paused', 'interrupted', 'failed'):
-            return
-        self._begin()
-        def prepared(result, error):
-            if error or self._end:
-                self._preparation_failed(error)
-                return
-            self.connections = result[1]
-            self._write(self.storage.library.set_model_conversation_status, self.id, 'running', done=self._resumed)
-        self._work(lambda: validate_participants(self.context, self.participants, self.cancellable), prepared)
 
-    def _resumed(self, run):
-        self.run = run
-        self._advance()
+def participants_of(record):
+    """The record's participants as RequestSettings, with no host resolved."""
+    made = []
+    for participant in record.get('participants') or []:
+        target = participant['target']
+        wire = WireOptions(options=copy.deepcopy(participant.get('options') or {}), system=participant.get('system'),
+                           thinking=participant.get('thinking'), keep_alive=participant.get('keepAlive'),
+                           logprobs=bool(participant.get('logprobs')), top_logprobs=participant.get('topLogprobs'))
+        made.append(RequestSettings(ModelTarget(target['hostId'], None, target['model']), wire, ViewState()))
+    return made
 
-    def _begin(self):
-        self._generation += 1
-        self.busy, self.error, self._pause, self._end = True, None, False, None
-        self.cancellable = Gio.Cancellable()
-        self.cancellable.connect(self._cancelled)
-        self.changed()
 
-    def _preparation_failed(self, error):
-        if error and not isinstance(error, RequestCancelled):
-            self.error = str(error)
-        if self.id and self._end:
-            self._settle(self._end)
-        else:
-            self.busy = False
-            self.changed()
+def names_of(record):
+    return [participant.get('name') or NAMES[index] for index, participant in
+            enumerate(record.get('participants') or [])]
 
-    def pause(self):
-        if self.busy and not self._end:
-            self._pause = True
-            self.changed()
 
-    def stop(self, interrupted=False):
-        if not self.busy:
-            if not interrupted and self.run and self.run['status'] in ('paused', 'failed', 'interrupted'):
-                self.busy, self._end = True, 'stopped'
-                self.changed()
-                self._settle('stopped')
-            return
-        self._end = 'interrupted' if interrupted else 'stopped'
-        self.cancellable.cancel()
-        self.changed()
+def request_message(prompt, context_id=None, message_id=None, draft=None):
+    """The message that opens a conversation; `draft` is the (id, revision) of the draft it was written in."""
+    return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part(prompt)], context_id=context_id,
+                       metadata=rec.draft_metadata(*draft) if draft else None)
 
-    def _settle(self, status):
-        def saved(run):
-            if run and self._end and status != self._end and run['status'] not in ('stopped', 'complete'):
-                self._settle(self._end)
-                return
-            self.run, self.busy = run, False
-            self.changed()
-        self._write(self.storage.library.set_model_conversation_status, self.id, status, done=saved)
 
-    def _advance(self):
-        if not self.run or self.run['status'] in ('complete', 'stopped'):
-            self.busy = False
-            self.changed()
-            return
-        if self._end:
-            self._settle(self._end)
-            return
-        if self.run['status'] == 'failed':
-            self.busy = False
-            self.changed()
-            return
-        if self._pause:
-            self._settle('paused')
-            return
-        if self.run['status'] != 'running':
-            self.busy = False
-            self.changed()
-            return
-        def ready(snapshot, error):
-            if self._end or self._pause:
-                self._settle(self._end or 'paused')
-                return
-            if error or snapshot is None:
-                self.error = str(error) if error else _('Conversation no longer exists.')
-                self.busy = False
-                self.changed()
-                return
-            turn = self.run['next_turn']
-            try:
-                messages, input_uid = conversation_messages(snapshot, turn)
-            except Exception as exc:
-                self.error = str(exc)
-                self._settle('failed')
-                return
-            settings = self.participants[turn % 2]
-            state = RequestState(settings, messages[-1]['content'], messages=messages,
-                                 connection=self.connections[turn % 2])
-            state.metadata['context_estimate'] = estimate_context(messages, settings.wire)
-            uid = str(uuid.uuid4())
-            self.states = {uid: state}
-            message = self._message(uid, state)
-            def saved(attempt):
-                if not attempt:
-                    self.states.clear()
-                    self.busy = False
-                    self.changed()
-                    return
-                if self._pause and not self._end:
-                    self._discard_pending(uid)
-                    return
-                if self._end:
-                    self.started(attempt, state)
-                    self._finish(uid, state, 'stopped', None)
-                    return
-                def work():
-                    if self._pause and not self._end:
-                        GLib.idle_add(self._discard_pending, uid)
-                        return
-                    GLib.idle_add(self.started, attempt, state)
-                    RequestRunner(self.context.services).run(ChatStrategy(self.storage), state,
-                        lambda *parts: self.chunk(uid, *parts),
-                        lambda status, error: self._finish(uid, state, status, error))
-                self.context.services.inference.submit(work)
-                self.changed()
-            self._write(self.storage.library.start_model_conversation_attempt, self.id, turn, uid, input_uid, message, done=saved)
-        self._work(lambda: self.storage.export_snapshot(self.id), ready)
+def send_params(participants, rounds, prompt, context_id=None, draft=None, editor=None):
+    """`SendMessage` params that start a conversation in the session `context_id`, or in a new one; the run
+    consumes the draft (id, revision) `draft` names."""
+    return rec.send_params(request_message(prompt, context_id, draft=draft),
+                           request_record(participants, rounds, editor))
 
-    def _discard_pending(self, uid):
-        def saved(_):
-            self.states.clear()
-            self._settle(self._end or 'paused')
-        self._write(self.storage.library.discard_pending_model_conversation_attempt, uid, done=saved)
-        return False
+
+def steer_params(task_id, context_id, text):
+    """`SendMessage` params that tell a working conversation something: both participants are given it, as the
+    user's, from the next turn."""
+    return rec.send_params(rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part(text)],
+                                       context_id=context_id, task_id=task_id))
+
+
+def request_from_arguments(arguments, context_id=None):
+    """The `SendMessage` params a call starts a conversation with: `prompt`, `rounds`, and two `participants`
+    (`hostId`, `model`, and what each is sent). Arguments the schema or the record refuses raise
+    `records.InvalidRequest`; participants the hosts refuse are refused when the run asks them."""
+    try:
+        jsonschema.validate(arguments, CONVERSE)
+    except jsonschema.ValidationError as exc:
+        raise rec.InvalidRequest(f'converse: {exc.message}', tuple(exc.absolute_path)) from None
+    participants = []
+    for given in arguments['participants']:
+        participant = {key: copy.deepcopy(value) for key, value in given.items() if key not in ('hostId', 'model')}
+        participants.append({'target': rec.target(given['hostId'], given['model']), **participant})
+    record = rec.check_request({'kind': 'conversation', 'participants': participants, 'rounds': arguments['rounds']})
+    ConversationKind.check_record(record)
+    return rec.send_params(request_message(arguments['prompt'], context_id), record)
+
+
+# What has been said, and what each participant is sent.
+
+def _node(node):
+    """(kind, fields, children, id) of a reader's item, or of a tree of plain values a reader gives: what is read
+    here reads either, and copies neither."""
+    if isinstance(node, dict):
+        return node['kind'], node['fields'], node['children'], node['id']
+    return node.kind, node.fields, node.children, node.id
+
+
+def _walk(node):
+    """Every item inside `node`, in order, each before what it holds."""
+    stack = list(reversed(_node(node)[2]))
+    while stack:
+        item = stack.pop()
+        yield item
+        stack.extend(reversed(_node(item)[2]))
+
+
+def _ours(fields):
+    return (fields.get('metadata') or {}).get(ev.TUREEN) or {}
+
+
+def continues(node):
+    """The run a conversation run continues, by its record (`continues`); None for one that began afresh."""
+    return (_node(node)[1].get('request') or {}).get('continues')
+
+
+def said_of(tree):
+    """What a run's tree says was said, in order: the opening prompt and what the person sent it
+    (`{'role': 'user', 'text', 'opening'}`), and each turn's answer (`{'role': 'turn', 'turn', 'participant',
+    'attempt', 'status', 'text', 'usage'}`; `status` None for one left open, stopped or cut off).
+
+    A run that continues an earlier one began with a message asking it to go on, which is not said to anyone:
+    it is left out, and nothing in it opens the conversation."""
+    said: list = []
+    continued = skip = bool(continues(tree))
+    for item in _walk(tree):
+        kind, fields, _children, _id = _node(item)
+        if kind != rd.MESSAGE:
+            continue
+        if fields['role'] == 'user':
+            if skip:
+                skip = False
+                continue
+            said.append({'role': 'user', 'text': fields.get('text') or '', 'opening': not said and not continued})
+            continue
+        ours = _ours(fields)
+        if 'turn' not in ours:
+            continue
+        said.append({'role': 'turn', 'turn': ours['turn'], 'participant': ours.get('participant', ours['turn'] % 2),
+                     'attempt': ours.get('attempt', 1), 'status': ours.get('status'), 'text': fields.get('text') or '',
+                     'usage': ours.get('usage')})
+    return said
+
+
+def conversation_messages(said, participant, system=None):
+    """The chat messages `participant` (0 or 1) is sent for its next turn: its system prompt; the opening prompt
+    if it is the first participant; each completed turn, its own as the assistant's and the other's as the
+    user's; what the person sent, as the user's. Failed and unfinished turns are left out."""
+    messages = [{'role': 'system', 'content': system}] if system else []
+    for entry in said:
+        if entry['role'] == 'user':
+            if not entry['opening'] or participant == 0:
+                messages.append({'role': 'user', 'content': entry['text']})
+        elif entry['status'] == 'complete':
+            messages.append({'role': 'assistant' if entry['participant'] == participant else 'user',
+                             'content': entry['text']})
+    return messages
+
+
+def next_turn(said):
+    """The turn to answer next (from 0), and its attempt: one more than the attempts it had."""
+    complete = [entry for entry in said if entry['role'] == 'turn' and entry['status'] == 'complete']
+    turn = len(complete)
+    attempts = [entry['attempt'] for entry in said if entry['role'] == 'turn' and entry['turn'] == turn]
+    return turn, max(attempts, default=0) + 1
+
+
+def total_usage(usages):
+    """Token usages (one entry each, or None) summed for each provider and model, in the order first seen; None
+    with none."""
+    return ev.add_usage(*([usage] for usage in usages if usage))
+
+
+def _usage(provider, model, metrics):
+    """A turn's token usage, from the counts its host gave on its last chunk; None without them."""
+    counted = [metrics.get(name) for name in ('prompt_eval_count', 'eval_count', 'prompt_eval_cached_count')]
+    counted = [value if type(value) is int and value >= 0 else None for value in counted]
+    if counted[0] is None and counted[1] is None:
+        return None
+    cached = counted[2] if counted[2] is not None and counted[0] is not None and counted[2] <= counted[0] else None
+    return ev.token_usage(provider, model, counted[0], counted[1], cached_input_tokens=cached)
+
+
+def _piece(chunk):
+    """What one chunk of a chat stream adds: (content, thinking, logprobs); a chunk saying an error raises."""
+    if 'error' in chunk:
+        raise ProviderError(str(chunk['error']))
+    message = chunk.get('message') or {}
+    content = message.get('content') or chunk.get('response', '')
+    thinking = message.get('thinking') or chunk.get('thinking', '')
+    logprobs = chunk.get('logprobs') or message.get('logprobs')
+    return content, thinking, logprobs
+
+
+# The run.
+
+class _Turn:
+    """One answer being written: what it has open, its text, and its times."""
+
+    def __init__(self, context, number, participant, attempt, name):
+        self.context, self.number, self.participant, self.attempt, self.name = context, number, participant, attempt, name
+        self.step = f'turn-{number + 1}'
+        self.message = self.reasoning = None
+        self.text = ''
+        self.logprobs: list = []
+        self.started = time.monotonic()
+        self.first = None
+
+    def write(self, content, thinking, logprobs):
+        """One chunk's text and reasoning: reasoning opens with the first thinking and closes with the answer."""
+        context = self.context
+        if (content or thinking) and self.first is None:
+            self.first = time.monotonic() - self.started
+        if thinking:
+            self.reasoning = self.reasoning or context.reasoning()
+            self.reasoning.write(thinking)
+        if content:
+            if self.reasoning is not None:
+                self.reasoning.end()
+                self.reasoning = None
+            self._open().write(content)
+            self.text += content
+        if logprobs:
+            self.logprobs.extend(logprobs if isinstance(logprobs, list) else [logprobs])
+
+    def _open(self):
+        if self.message is None:
+            self.message = self.context.text(name=self.name, metadata=ev.tureen_metadata(
+                participant=self.participant, turn=self.number, attempt=self.attempt))
+        return self.message
+
+    def end(self, status, **metadata):
+        """Close what is open, the message with how the turn ended, and the step."""
+        if self.reasoning is not None:
+            self.reasoning.end()
+            self.reasoning = None
+        self._open().end(metadata=ev.tureen_metadata(
+            participant=self.participant, turn=self.number, attempt=self.attempt, status=status,
+            firstTokenSeconds=self.first, elapsedSeconds=time.monotonic() - self.started,
+            logprobs=self.logprobs or None, **metadata))
+        self.context.emit(ev.step_finished(self.step))
+
+
+class ConversationKind(RunKind):
+    """Two participants answering in turn for `rounds` rounds, each turn a step `turn-N` holding the answer, its
+    reasoning, and how it ended. Between turns the run takes what the person sent it and may pause. A turn that
+    fails, or a host that cannot be reached when the run carries on, ends the stretch asking to retry; a stop
+    keeps what was said.
+
+    A run whose message names an earlier conversation of its session in `referenceTaskIds` continues it: what
+    was said there (and in what that one continued) is read back, and the turns go on from the next one not
+    answered. Each stretch tells what its own turns used.
+
+    Constructed with the application's context, for its hosts, providers, model claims and catalogue."""
+    name = 'conversation'
+
+    def __init__(self, context):
+        self.app = context
 
     @staticmethod
-    def _message(uid, state):
-        return dict(uid=uid, role='assistant', model=state.settings.target.model, content=state.content,
-                    thinking_content=state.thinking, api_details=state.api_details(), response_metadata=copy.deepcopy(state.metadata))
+    def check_record(record):
+        for index, participant in enumerate(record['participants']):
+            for key in ('tools', 'format', 'knowledge'):
+                if key in participant:
+                    raise rec.InvalidRequest(f'participants/{index}/{key}: a conversation sends no {key}',
+                                             ('participants', index, key))
 
-    def _finish(self, uid, state, status, error):
-        if state.finalized:
-            return
-        if self._end:
-            status = self._end
-        elif status == 'complete' and (not state.content.strip() or state.tool_calls):
-            status, error = 'failed', _('The model returned no usable text answer. Retry this turn.')
-        state.finish(status, error)
-        message = self._message(uid, state)
-        def saved(run):
-            self.run = run
-            self.states.clear()
-            self.finished(uid, state)
-            self.changed()
-            self._advance()
-        self._write(self.storage.library.finish_model_conversation_attempt, uid, message,
-                    self._end or ('paused' if self._pause and status == 'complete' else None), done=saved)
+    def check(self, record):
+        self.check_record(record)
+
+    def run(self, context):
+        record = context.request
+        # An answer that abandons the question (a pause's, a retry's) ends the conversation, as a stop would.
+        if any(entry.get('status') == ev.CANCELLED for entry in context.resume):
+            return context.cancelled()
+        try:
+            said = earlier_said(context)
+        except KeyError:
+            return context.fail(_('Conversation no longer exists.'))
+        said += said_of(context.tree())
+        cancel = Gio.Cancellable()
+        context.on_cancel(cancel)
+        try:
+            participants, connections = validate_participants(self.app, participants_of(record), cancel)
+        except RequestCancelled:
+            context.check()
+            return context.fail(_('Stopped'), 'cancelled')
+        except (ValueError, ProviderError) as exc:
+            error = str(exc) or _('Error occurred.')
+            if context.first and not record.get('continues'):
+                return context.fail(error)
+            # Once the conversation has begun, a host that cannot be had now is asked again, as a failed turn is.
+            return self._retry(context, said, error)
+        names = names_of(record)
+        usages: list = []  # what this stretch's turns used
+        while True:
+            self._steered(context, said)
+            number, attempt = next_turn(said)
+            if number >= 2 * record['rounds']:
+                return context.finish(usage=total_usage(usages))
+            try:
+                context.safe_point()
+            except Paused:
+                self._steered(context, said)
+                raise
+            participant = number % 2
+            turn = _Turn(context, number, participant, attempt, names[participant])
+            entry, error = self._turn(context, turn, said, participants[participant], connections[participant],
+                                      cancel, usages)
+            said.append(entry)
+            usages.append(entry['usage'])
+            if error is not None:
+                return self._retry(context, said, error)
+
+    @staticmethod
+    def _steered(context, said):
+        """Take what the person sent the run: written into the log here, and said to both from the next turn."""
+        for message in context.steering():
+            said.append({'role': 'user', 'opening': False,
+                         'text': ''.join(part.get('text', '') for part in message['parts'])})
+
+    def _retry(self, context, said, error):
+        self._steered(context, said)
+        retry = ev.permission_option(RETRY, _('Retry turn'), ev.ALLOW_ONCE)
+        return context.ask([context.interrupt(ev.PAUSED, error, options=[retry], expires=False)])
+
+    def _turn(self, context, turn, said, settings, connection, cancel, usages):
+        """Ask one participant and write its answer under the turn's step. Returns what was said, and the error
+        a failed turn ended with. A stop ends here at once, the engine closing what is open with the text so far;
+        what an answer whose last chunk came cost is the run's before its end is written, and the answer is
+        written whole, whichever stop comes with it."""
+        wire, model = settings.wire, settings.target.model
+        messages = conversation_messages(said, turn.participant, wire.system)
+        estimate = estimate_context(messages, wire)
+        context.emit(ev.step_started(turn.step))
+        done = None
+        try:
+            if cancel.is_cancelled():
+                raise RequestCancelled()
+            with self.app.services.models.using(connection, model):
+                for chunk in connection.chat(model=model, messages=copy.deepcopy(messages), cancellable=cancel,
+                                             **wire.provider_args()):
+                    # A chunk is taken before a stop is looked at: one that comes with the last keeps the answer.
+                    piece = _piece(chunk)
+                    if chunk.get('done'):
+                        done = chunk
+                        break
+                    turn.write(*piece)
+                    if cancel.is_cancelled():
+                        raise RequestCancelled()
+                else:
+                    raise ProviderError(_('Response ended before completion.'))
+        except RequestCancelled:
+            context.check()
+            raise Stopped() from None
+        except Stopped:
+            raise
+        except Exception as exc:
+            error = str(exc) or _('Error occurred.')
+            turn.end('failed', error=error, contextEstimate=estimate)
+            return dict(role='turn', turn=turn.number, participant=turn.participant, attempt=turn.attempt,
+                        status='failed', text=turn.text, usage=None), error
+        metrics = {key: done[key] for key in METRIC_KEYS if key in done and key != 'done_reason'}
+        usage = _usage(connection.kind, model, metrics)
+        # What it cost is the stretch's at once, before the hold is taken: a stop that comes first, or one that
+        # waits for the hold, keeps it.
+        context.spent(total_usage([*usages, usage]))
+        with context.holding():
+            turn.write(*piece)
+            refused: Optional[str] = None
+            if not turn.text.strip() or (done.get('message') or {}).get('tool_calls'):
+                refused = _('The model returned no usable text answer. Retry this turn.')
+            turn.end('failed' if refused else 'complete', error=refused, metrics=metrics or None, usage=usage,
+                     doneReason=done.get('done_reason'), contextEstimate=estimate)
+        return dict(role='turn', turn=turn.number, participant=turn.participant, attempt=turn.attempt,
+                    status='failed' if refused else 'complete', text=turn.text, usage=usage), refused
+
+
+def earlier_said(context):
+    """What was said in the conversations a run continues, oldest first: the run its record `continues` (which
+    its message names in `referenceTaskIds`), the one that one continues, and so on. KeyError for one that is
+    not an ended conversation of the session."""
+    chain: list = []
+    seen = {context.task_id}
+    earlier = context.request.get('continues')
+    if earlier is not None and earlier not in context.references():
+        raise KeyError(earlier)
+    while earlier is not None:
+        found = context.referenced(earlier)
+        if found['kind'] != 'conversation' or found['taskId'] in seen or found['state'] not in ENDED:
+            raise KeyError(earlier)
+        seen.add(found['taskId'])
+        chain.insert(0, found['tree'])
+        earlier = (found['request'] or {}).get('continues')
+    said: list = []
+    for tree in chain:
+        said += said_of(tree)
+    return said
+
+
+# What a conversation that ended may be continued from.
+ENDED = (rec.COMPLETED, rec.CANCELED, rec.FAILED)
+
+
+def continue_params(record, task_id, context_id, text):
+    """`SendMessage` params that continue the ended conversation `task_id` in its session: a new run with its
+    record, which `continues` it, and a message naming it in `referenceTaskIds`; `text` is what the person is
+    shown it asked (said to no model)."""
+    kept = {key: copy.deepcopy(value) for key, value in record.items() if key in ('participants', 'rounds', 'editor')}
+    return rec.send_params(rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part(text)], context_id=context_id,
+                                       reference_task_ids=[task_id]),
+                           rec.request_record('conversation', continues=task_id, **kept))
+
+
+# A run, read back from its events.
+
+STATUS = {rd.FINISHED_STATE: 'complete', rd.CANCELLED: 'stopped', rd.FAILED: 'failed', rd.REJECTED: 'failed',
+          rd.WAITING: 'paused'}
+
+
+def began(node):
+    """Whether a run began: a stretch of it started. One refused before it began did not: it is no part of the
+    conversation."""
+    return any(_node(child)[1].get('runId') for child in _node(node)[2])
+
+
+def _status(fields):
+    status = STATUS.get(fields['state'], 'running')
+    if (status == 'failed' and fields.get('code') == 'interrupted') or fields.get('truncated'):
+        status = 'interrupted'
+    return status
+
+
+def _asked(node):
+    """The interrupt a run waits on, if it does: its item's fields."""
+    asked = [fields for kind, fields, _c, _i in map(_node, _walk(node)) if kind == rd.INTERRUPT and fields['state'] == rd.OPEN]
+    return asked[-1] if asked else None
+
+
+def status_of(chain):
+    """What a conversation's controls need, read from its runs in order (reader items or trees: the first that
+    began, then each that continued it) and copying no turn: `id` the last run's, its `status`, whether it waits
+    to `retry` a turn and on which `interrupt`, `next_turn` and its `attempt`, `rounds`, the last run's `record`,
+    `prompt` the opening prompt, `usage` what every run used, and whether it may be `continued`."""
+    last = _node(chain[-1])[1]
+    record = last.get('request') or {}
+    said: list = []
+    for node in chain:
+        said += said_of(node)
+    number, attempt = next_turn(said)
+    status = _status(last)
+    asked = _asked(chain[-1]) if status == 'paused' else None
+    rounds = record.get('rounds', 0)
+    opening = next((entry['text'] for entry in said if entry['role'] == 'user' and entry['opening']), '')
+    return dict(id=last['taskId'], status=status, retry=bool(asked and asked.get('options')),
+                interrupt=asked['interruptId'] if asked else None,
+                reason=asked.get('message') if asked else None, next_turn=number, attempt=attempt, rounds=rounds,
+                record=record, prompt=opening, usage=ev.add_usage(*(_node(node)[1].get('usage') for node in chain)),
+                error=last.get('error') if status in ('failed', 'interrupted') else None,
+                continued=status in ('stopped', 'failed', 'interrupted') and number < 2 * rounds)
+
+
+def _turn_of(step):
+    """One turn as the view and export show it, from its step's item."""
+    message = rd.find(step, rd.MESSAGE, role='assistant')
+    fields = (message or {}).get('fields', {})
+    ours = _ours(fields)
+    name = step['fields'].get('name') or ''
+    number = ours.get('turn', int(name.rpartition('-')[2]) - 1 if name.rpartition('-')[2].isdigit() else 0)
+    status = ours.get('status') or ('running' if fields.get('open') or step['fields'].get('open') else 'stopped')
+    return dict(turn=number, participant=ours.get('participant', number % 2), attempt=ours.get('attempt', 1),
+                status=status, name=fields.get('name'), text=fields.get('text', ''),
+                thinking=''.join(found['fields'].get('text', '') for found in rd.find_all(step, rd.REASONING)),
+                error=ours.get('error'), metrics=copy.deepcopy(ours.get('metrics')), usage=copy.deepcopy(ours.get('usage')),
+                first_token_seconds=ours.get('firstTokenSeconds'), elapsed_seconds=ours.get('elapsedSeconds'),
+                done_reason=ours.get('doneReason'), context_estimate=copy.deepcopy(ours.get('contextEstimate')),
+                logprobs=copy.deepcopy(ours.get('logprobs') or []),
+                message_id=message['id'].rpartition(rd.MESSAGE + ':')[2] if message else None)
+
+
+def _said_in_order(tree):
+    """What a run's tree holds, in the order it was said: ('user', id, text) for what the person said (the
+    message a continuing run began with left out) and ('turn', the turn) for each answer."""
+    made: list = []
+    skip = bool(continues(tree))
+    for stretch in tree['children']:
+        for item in stretch['children']:
+            if item['kind'] == rd.MESSAGE and item['fields']['role'] == 'user':
+                if skip:
+                    skip = False
+                    continue
+                made.append(('user', item['id'].rpartition(rd.MESSAGE + ':')[2], item['fields'].get('text', '')))
+            elif item['kind'] == rd.STEP:
+                made.append(('turn', _turn_of(item)))
+    return made
+
+
+def run_from_tree(tree, position=0):
+    """A conversation run as its view and its export show it, from a reader's tree of the run. One that continued
+    an earlier one (`continues`) began with a message asking it to go on, which is none of what it says.
+
+    `status` is running, paused (waiting; `retry` when for a failed turn), complete, stopped, failed or
+    interrupted; `turns` each answer in order, failed ones included; `messages` the ids of what the person sent
+    (the opening prompt first, unless `continued`); `next_turn` the turn the run answers next, of those it
+    holds."""
+    fields = tree['fields']
+    record = fields.get('request') or {}
+    status = _status(fields)
+    continued = bool(continues(tree))
+    said = _said_in_order(tree)
+    turns = [one[1] for one in said if one[0] == 'turn']
+    users = [(one[1], one[2]) for one in said if one[0] == 'user']
+    number, attempt = next_turn(said_of(tree))
+    asked = _asked(tree) if status == 'paused' else None
+    opening = users[0][1] if users and not continued else ''
+    return dict(id=fields['taskId'], position=position, status=status, continues=continues(tree),
+                retry=bool(asked and asked.get('options')), prompt=opening,
+                record=copy.deepcopy(record), rounds=record.get('rounds', 0), names=names_of(record),
+                participants=participants_of(record), turns=turns, next_turn=number, attempt=attempt,
+                steered=[text for _uid, text in (users if continued else users[1:])],
+                messages=[uid for uid, _text in users],
+                usage=copy.deepcopy(fields.get('usage') or []),
+                error=fields.get('error') if status in ('failed', 'interrupted') else None,
+                interrupt=asked['interruptId'] if asked else None)
+
+
+def snapshot(session, runs, read_artifact=None, host_name=lambda host_id: None):
+    """What export writes of a conversation session: its title, the last run's rounds, participants and status,
+    what its runs used added up, and everything said in the order it was said: each opening prompt, what the
+    person sent the runs, and each turn, failed attempts and cut turns included. A run that continues an earlier
+    one goes on from it; one refused before it began is none of it. `runs` are the session's runs as
+    `read_session` gives them."""
+    messages, made = [], []
+    trees = [reader.tree() for reader in rd.SessionReader.fold(runs)]
+    for position, tree in enumerate(tree for tree in trees if began(tree)):
+        run = run_from_tree(tree, position)
+        made.append(run)
+        for entry in _said_in_order(tree):
+            if entry[0] == 'user':
+                messages.append(dict(uid=entry[1], role='user', content=entry[2]))
+                continue
+            turn = entry[1]
+            settings = run['participants'][turn['participant']]
+            target = replace(settings.target, host_name=host_name(settings.target.host_id))
+            metadata = {'status': turn['status']}
+            for key in ('error', 'metrics', 'first_token_seconds', 'elapsed_seconds', 'done_reason', 'context_estimate'):
+                if turn[key] is not None:
+                    metadata[key] = copy.deepcopy(turn[key])
+            messages.append(dict(uid=turn['message_id'], role='assistant', model=target.model, content=turn['text'],
+                                 thinking_content=turn['thinking'], turn=turn['turn'], participant=turn['participant'],
+                                 attempt=turn['attempt'], api_details=replace(settings, target=target).api_details(),
+                                 response_metadata=metadata))
+    last = made[-1] if made else None
+    participants = []
+    for settings in (last['participants'] if last else []):
+        stored = settings.to_stored(sparse=True)
+        stored['host'] = host_name(settings.target.host_id) or settings.target.host_id
+        participants.append(stored)
+    return dict(id=session['id'], title=session['title'], kind='conversation', created_at=session['created_at'],
+                updated_at=session['updated_at'], system=None,
+                options=dict(rounds=last['rounds'] if last else 0, participants=participants),
+                run=dict(status=last['status'] if last else 'complete',
+                         usage=ev.add_usage(*(run['usage'] for run in made)) or []),
+                messages=messages,
+                conversations=[dict(id=run['id'], position=run['position'], status=run['status'], error=run['error'],
+                           usage=run['usage']) for run in made])

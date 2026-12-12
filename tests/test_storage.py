@@ -1,20 +1,43 @@
-import base64
+import os
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import threading
+import time
 import unittest
+from pathlib import Path
 
+from legacy_schema import database_at
+from src.connections import BUSY_TIMEOUT_MS, ConnectionProvider
 from src.database import DatabaseManager
 from src.storage import ChatStorage
 from src.writer import OrderedWriter
+
+# Each process holds a write transaction for a moment, many times over.
+WRITER = '''
+import os, sys, time
+sys.path.insert(0, sys.argv[1])
+from src.connections import ConnectionProvider
+path, tag, folder = sys.argv[2:5]
+open(os.path.join(folder, tag + '.ready'), 'w').close()
+deadline = time.monotonic() + 20
+while not os.path.exists(os.path.join(folder, 'go')):
+    if time.monotonic() > deadline:
+        sys.exit('never started')
+    time.sleep(0.005)
+with ConnectionProvider(path).connection() as conn:
+    for n in range(150):
+        conn.execute('INSERT INTO rows(tag, n) VALUES (?, ?)', (tag, n))
+        time.sleep(0.002)
+        conn.commit()
+'''
 
 
 class StorageTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.storage = ChatStorage(self.directory.name)
-        self.chat = self.storage.create_chat()
-        self.storage.writer.flush().result(2)
         self.addCleanup(self.cleanup)
 
     def cleanup(self):
@@ -24,46 +47,21 @@ class StorageTests(unittest.TestCase):
         self.storage.writer.shutdown()
         self.directory.cleanup()
 
-    def test_order_and_metadata_roundtrip(self):
-        self.storage.save_chat(self.chat['id'], [{'role': 'user', 'content': 'older'}])
-        messages = [{'role': 'user', 'content': 'newer', 'images': [base64.b64encode(b'image').decode()]},
-                    {'role': 'assistant', 'content': 'partial', 'thinking_content': 'reasoning',
-                     'response_metadata': {'status': 'stopped', 'metrics': {'prompt_eval_cached_count': 0}}}]
-        self.storage.save_chat(self.chat['id'], messages, options={'thinking_val': None}).result(2)
-        chat = self.storage.get_chat(self.chat['id'])
-        self.assertEqual(chat['messages'], messages)
-        self.assertIsNone(chat['options']['thinking_val'])
-
-    def test_delete_and_clear_cannot_be_undone_by_late_saves(self):
-        self.storage.delete_chat(self.chat['id'])
-        self.storage.save_chat(self.chat['id'], [{'role': 'user', 'content': 'late'}]).result(2)
-        self.assertIsNone(self.storage.get_chat(self.chat['id']))
-        chat = self.storage.create_chat()
-        self.storage.clear_all_chats()
-        self.storage.save_chat(chat['id'], [{'role': 'user', 'content': 'late'}]).result(2)
-        self.assertEqual(self.storage.get_all_chats(), [])
-
-    def test_snapshot_transaction_rolls_back_on_invalid_image(self):
-        messages = [{'role': 'user', 'content': 'original'}]
-        self.storage.save_chat(self.chat['id'], messages, model='old').result(2)
-        with self.assertRaises(Exception):
-            self.storage.db.chats.save_chat(self.chat['id'], [{'role': 'user', 'content': 'bad', 'images': ['!']}], model='new')
-        chat = self.storage.get_chat(self.chat['id'])
-        self.assertEqual(chat['messages'], messages)
-        self.assertEqual(chat['model'], 'old')
-
-    def test_version_three_migration_preserves_messages(self):
+    def test_version_three_upgrades_to_the_current_version_and_the_backup_keeps_its_messages(self):
         path = self.directory.name + '/v3.db'
+        old = database_at(path, 3)
+        with old._get_conn() as conn:
+            conn.execute("INSERT INTO chats(id,title,created_at,updated_at,model) VALUES ('chat','old chat',1,1,'model')")
+            conn.execute("INSERT INTO messages(chat_id,role,content,order_index) VALUES ('chat','assistant','saved',0)")
+            conn.commit()
+        old.close()
         db = DatabaseManager(path)
-        db.chats.create_chat('chat', 'old chat', 1, 1, 'model')
-        db.chats.save_messages('chat', [{'role': 'assistant', 'content': 'saved'}])
+        self.addCleanup(db.close)
         with db._get_conn() as conn:
-            from legacy_schema import downgrade_to_version_three
-            downgrade_to_version_three(conn)
-        db = DatabaseManager(path)
-        self.assertEqual(db.chats.get_chat('chat')['messages'], [{'role': 'assistant', 'content': 'saved'}])
-        with db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 16)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 31)
+        with sqlite3.connect(db.backup_path) as backup:
+            self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 3)
+            self.assertEqual(backup.execute('SELECT role, content FROM messages').fetchall(), [('assistant', 'saved')])
 
     def test_a_thread_keeps_one_connection_and_threads_do_not_share(self):
         db = self.storage.db
@@ -88,14 +86,14 @@ class StorageTests(unittest.TestCase):
         db = self.storage.db
         with db._get_conn() as conn:
             conn.execute("INSERT INTO hosts(id,name,hostname) VALUES ('lost','lost','http://lost')")
-        self.assertIsNone(db.chats.get_host('lost'))
+        self.assertIsNone(db.hosts.get_host('lost'))
         with self.assertRaises(ZeroDivisionError), db._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             conn.execute("INSERT INTO hosts(id,name,hostname) VALUES ('lost','lost','http://lost')")
             1 / 0
         with db._get_conn() as conn:
             self.assertFalse(conn.in_transaction)
-        self.assertIsNone(db.chats.get_host('lost'))
+        self.assertIsNone(db.hosts.get_host('lost'))
 
     def test_closing_releases_connections_and_later_use_still_works(self):
         db = self.storage.db
@@ -108,11 +106,47 @@ class StorageTests(unittest.TestCase):
         for closed in (conn, busy):
             with self.assertRaises(sqlite3.ProgrammingError):
                 closed.execute('SELECT 1')
-        self.assertTrue(db.chats.get_all_hosts())
+        self.assertTrue(db.hosts.get_all_hosts())
         with db._get_conn() as transient:
             pass
         with self.assertRaises(sqlite3.ProgrammingError):
             transient.execute('SELECT 1')
+
+
+class BusyTimeoutTests(unittest.TestCase):
+    def test_two_processes_writing_at_once_both_succeed(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = os.path.join(folder.name, 'busy.db')
+        provider = ConnectionProvider(path)
+        self.addCleanup(provider.close)
+        with provider.connection() as conn:
+            self.assertEqual(conn.execute('PRAGMA busy_timeout').fetchone()[0], BUSY_TIMEOUT_MS)
+            conn.execute('CREATE TABLE rows(tag TEXT, n INTEGER)')
+            conn.commit()
+        root = str(Path(__file__).resolve().parents[1])
+        writers = [subprocess.Popen([sys.executable, '-c', WRITER, root, path, tag, folder.name],
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                   for tag in ('a', 'b')]
+        def stop(writer):
+            if writer.poll() is None:
+                writer.kill()
+            writer.communicate(timeout=5)
+        for writer in writers:
+            self.addCleanup(stop, writer)
+        # Start both together, so that their transactions overlap.
+        deadline = time.monotonic() + 20
+        while not all(os.path.exists(os.path.join(folder.name, tag + '.ready')) for tag in 'ab'):
+            if time.monotonic() > deadline or any(w.poll() is not None for w in writers):
+                self.fail('A writer did not start')
+            time.sleep(0.005)
+        open(os.path.join(folder.name, 'go'), 'w').close()
+        for writer in writers:
+            _, errors = writer.communicate(timeout=30)
+            self.assertEqual(writer.returncode, 0, errors)
+        with provider.connection() as conn:
+            counts = dict(conn.execute('SELECT tag, count(DISTINCT n) FROM rows GROUP BY tag').fetchall())
+        self.assertEqual(counts, {'a': 150, 'b': 150})
 
 
 class WriterTests(unittest.TestCase):

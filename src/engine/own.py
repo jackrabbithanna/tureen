@@ -1,0 +1,979 @@
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, outside MCP servers, granted folders, tools and knowledge: the
+JSON Schema of each one's params and result and of each notice, the check the engine makes of what it is sent, and
+the records they share.
+
+Every record is plain JSON in lowerCamelCase: ids as text, times as RFC 3339 in UTC, a list's place as an opaque
+`cursor` (`nextCursor` absent at the end). Bytes cross as base64 in pieces (`artifacts/read`, `artifacts/write`),
+so that no line nears the socket's limits; no call takes or gives a file path but the granted folders' (`folders/*`)
+and the file changes' (`changes/*`), each a path as the daemon sees it.
+"""
+import base64
+import binascii
+import dataclasses
+import json
+from datetime import datetime
+from functools import lru_cache
+from typing import Any, Callable, Optional
+
+from jsonschema import Draft202012Validator
+from jsonschema.exceptions import best_match
+
+from ..agent import recipe as recipe_forms
+from ..agent.presets import PRESETS as AGENT_PRESETS
+from ..history import ACTIVITY_KINDS, CATEGORIES, DRAFT_MODES, LISTABLE, LISTED, QUICK
+from ..knowledge import PRESETS
+from ..providers import Capabilities
+from . import records as rec
+from .errors import invalid
+# The notices, kept where a client reads them without this module.
+from .names import (CHANGES, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
+                    RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED, SETTINGS_CHANGED, STORAGE_FAILED,
+                    TOOLS_CHANGED)
+
+# Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
+# must not load a store; a test holds the two together).
+CHANGE_REASONS = ('reverted', 'lost', 'protected', 'moved', 'kept', 'failed')
+
+# The bytes a client reads or writes in one piece, and the most one piece may hold: base64 makes a piece of the most
+# 11 MiB of text, under the 16 MiB line the daemon reads.
+PIECE = 4 * 1024 * 1024
+PIECE_MOST = 8 * 1024 * 1024
+# An upload in pieces whose next piece does not come in this long is dropped, its file removed.
+UPLOAD_SECONDS = 60.0
+MOST_UPLOADS = 16
+# The most an upload may hold: the largest image the window takes (50 MiB), with room to spare.
+MOST_UPLOAD_BYTES = 64 * 1024 * 1024
+# A list's page, when the call names none, and the most it may ask.
+PAGE, PAGE_MOST = 50, 100
+
+ID = {'type': 'string', 'minLength': 1}
+TIME = {'type': 'string', 'pattern': '^' + rec.TIME.pattern + '$'}  # the whole text, not a part of it
+BASE64 = {'type': 'string', 'pattern': r'^[A-Za-z0-9+/]*={0,2}$'}
+LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': PAGE_MOST}
+KINDS = {'type': 'array', 'items': {'enum': list(LISTED)}, 'uniqueItems': True}
+# What `sessions/list` may list: the listed kinds and a `tool` run's, which the activity record holds.
+LIST_KINDS = {'type': 'array', 'items': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'uniqueItems': True}
+# The parts of a session's settings (`settings_store.PARTS['session']`), which `sessions/update`'s `settingsChange` names.
+SESSION_PARTS = ('request', 'overrides', 'allowedModels', 'roles')
+# The origins a listing names (`history.LISTABLE`); a session's record may also say a quick ask's, which none lists.
+ORIGINS = list(LISTABLE)
+# An agent session's preset, by which a listing or a search may be narrowed (`agent.presets`).
+PRESET = {'enum': list(AGENT_PRESETS)}
+MODES = {'type': 'array', 'items': {'enum': list(DRAFT_MODES)}, 'uniqueItems': True}
+TEXT = {'type': 'string'}
+FLAG = {'type': 'boolean'}
+COUNT = {'type': 'integer', 'minimum': 0}
+# Where a model's list is read from: a chat's, a decision's, an image's or an embedding's.
+MODEL_KINDS = ('chat', 'decision', 'image', 'embedding')
+# The kinds of model a role is bound to.
+ROLE_KINDS = ('chat', 'decision', 'image')
+JOB_STATES = ('queued', 'working', 'completed', 'failed', 'canceled')
+KEYRING = ('available', 'locked', 'absent')
+
+
+def _capabilities_schema() -> dict:
+    """A `providers.Capabilities` as JSON: each field, in its own type."""
+    kinds = {bool: FLAG, int: COUNT, str: TEXT, tuple: {'type': 'array', 'items': TEXT}}
+    return _object({field.name: kinds[type(field.default)] for field in dataclasses.fields(Capabilities)})
+
+
+def _object(required: dict, optional: Optional[dict] = None) -> dict:
+    return {'type': 'object', 'properties': {**required, **(optional or {})}, 'required': list(required),
+            'additionalProperties': False}
+
+
+def _ref(name: str) -> dict:
+    return {'$ref': f'#/$defs/{name}'}
+
+
+def _list(name: str, item: str) -> dict:
+    return _object({name: {'type': 'array', 'items': _ref(item)}}, {'nextCursor': ID})
+
+
+DEFS: dict = {
+    # Records.
+    'Session': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'isPinned': {'type': 'boolean'},
+                        'origin': {'enum': [*ORIGINS, QUICK]}, 'settings': {'type': 'object'},
+                        'createdAt': TIME, 'updatedAt': TIME}),
+    'SessionRow': _object({'contextId': ID, 'kind': {'enum': list(LISTED)}, 'title': {'type': 'string'},
+                           'isPinned': {'type': 'boolean'}, 'updatedAt': TIME},
+                          {'matchId': ID, 'snippet': {'type': 'string'}}),
+    'DraftRow': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'title': {'type': 'string'},
+                         'updatedAt': TIME}, {'contextId': ID}),
+    'Section': {'oneOf': [
+        _object({'name': {'const': 'drafts'}, 'items': {'type': 'array', 'items': _ref('DraftRow')},
+                 'more': {'type': 'boolean'}}),
+        _object({'name': {'enum': list(CATEGORIES[1:])}, 'items': {'type': 'array', 'items': _ref('SessionRow')},
+                 'more': {'type': 'boolean'}})]},
+    'Suggestion': _object({'title': {'type': 'string'}, 'kind': {'enum': ['drafts', *LISTED]},
+                           'isPinned': {'type': 'boolean'}, 'updatedAt': TIME}),
+    'Hit': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'snippet': {'type': 'string'}},
+                   {'taskId': ID, 'messageId': ID}),
+    'ContextMessage': _object({'role': ID, 'content': {'type': 'string'}},
+                              {'thinking': {'type': 'string'}, 'toolCalls': {'type': 'array'},
+                               'images': {'type': 'array', 'items': ID}}),
+    'Attachment': _object({'artifactId': ID, 'mediaType': ID}),
+    'Draft': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'text': {'type': 'string'},
+                      'settings': {'type': 'object'}, 'targets': {'type': 'array'},
+                      'attachments': {'type': 'array', 'items': _ref('Attachment')},
+                      'revision': {'type': 'integer', 'minimum': 0}, 'updatedAt': TIME}, {'contextId': ID}),
+    'DraftIn': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'revision': {'type': 'integer', 'minimum': 0}},
+                       {'contextId': ID, 'text': {'type': 'string'}, 'settings': {'type': 'object'},
+                        'targets': {'type': 'array'}, 'attachments': {'type': 'array', 'items': ID}}),
+    # Each call's params and result.
+    'sessions/get#params': _object({'contextId': ID}),
+    'sessions/get#result': {'oneOf': [{'type': 'null'}, _ref('Session')]},
+    'sessions/overview#params': _object({}, {'query': {'type': 'string'}, 'kinds': KINDS, 'modes': MODES,
+                                             'expanded': {'type': 'array', 'items': {'enum': list(CATEGORIES)},
+                                                          'uniqueItems': True}}),
+    'sessions/overview#result': _object({'sections': {'type': 'array', 'items': _ref('Section')},
+                                         'suggestions': {'type': 'array', 'items': _ref('Suggestion')}}),
+    'sessions/list#params': _object({}, {'kinds': LIST_KINDS, 'pinned': {'type': 'boolean'},
+                                         'origin': {'oneOf': [{'enum': ORIGINS}, {
+                                             'type': 'array', 'items': {'enum': ORIGINS}, 'minItems': 1,
+                                             'uniqueItems': True}]},
+                                         'preset': PRESET, 'cursor': ID, 'limit': LIMIT}),
+    'sessions/list#result': _list('sessions', 'Session'),
+    'sessions/search#params': _object({'query': {'type': 'string'}}, {'contextId': ID, 'preset': PRESET, 'cursor': ID,
+                                                                       'limit': LIMIT}),
+    'sessions/search#result': _list('hits', 'Hit'),
+    'sessions/update#params': {**_object({'contextId': ID}, {'title': {'type': 'string', 'minLength': 1},
+                                                             'isPinned': {'type': 'boolean'},
+                                                             'settings': {'type': 'object'},
+                                                             'settingsChange': {
+                                                                 'type': 'object', 'minProperties': 1,
+                                                                 'propertyNames': {'enum': list(SESSION_PARTS)}},
+                                                             'origin': {'enum': ORIGINS}}),
+                               'minProperties': 2},
+    'sessions/update#result': _ref('Session'),
+    'sessions/deleteAll#params': _object({}, {'kinds': KINDS, 'until': TIME}),
+    'sessions/deleteAll#result': _object({'deleted': {'type': 'integer', 'minimum': 0}}),
+    'sessions/export#params': _object({'contextId': ID, 'format': {'enum': ['markdown', 'json']}}),
+    'sessions/export#result': _object({'artifactId': ID, 'mediaType': ID, 'size': {'type': 'integer', 'minimum': 0}}),
+    'sessions/context#params': _object({'contextId': ID}),
+    'sessions/context#result': _object({'messages': {'type': 'array', 'items': _ref('ContextMessage')}}),
+    'drafts/list#params': _object({}, {'modes': MODES, 'query': {'type': 'string'}, 'cursor': ID, 'limit': LIMIT}),
+    'drafts/list#result': _list('drafts', 'DraftRow'),
+    'drafts/get#params': _object({'id': ID}),
+    'drafts/get#result': {'oneOf': [{'type': 'null'}, _ref('Draft')]},
+    'drafts/save#params': _object({'draft': _ref('DraftIn')}),
+    'drafts/save#result': _object({'id': ID, 'revision': {'type': 'integer', 'minimum': 0}}),
+    'drafts/delete#params': _object({'id': ID}, {'expectedRevision': {'type': 'integer', 'minimum': 0}}),
+    'drafts/delete#result': _object({'deleted': {'type': 'boolean'}}),
+    'artifacts/read#params': _object({'artifactId': ID}, {'offset': {'type': 'integer', 'minimum': 0},
+                                                          'length': {'type': 'integer', 'minimum': 0,
+                                                                     'maximum': PIECE_MOST}}),
+    'artifacts/read#result': _object({'artifactId': ID, 'mediaType': ID, 'size': {'type': 'integer', 'minimum': 0},
+                                      'sha256': {'type': 'string', 'pattern': '^[0-9a-f]{64}$'},
+                                      'offset': {'type': 'integer', 'minimum': 0}, 'data': BASE64}),
+    'artifacts/write#params': {'oneOf': [
+        _object({'mediaType': ID, 'data': BASE64}, {'contextId': ID, 'draftId': ID, 'more': {'type': 'boolean'}}),
+        _object({'uploadId': ID, 'data': BASE64}, {'more': {'type': 'boolean'}})]},
+    'artifacts/write#result': {'oneOf': [
+        _object({'uploadId': ID, 'size': {'type': 'integer', 'minimum': 0}}),
+        _object({'artifactId': ID, 'url': {'type': 'string', 'pattern': '^tureen:artifact/'}, 'mediaType': ID,
+                 'size': {'type': 'integer', 'minimum': 0},
+                 'sha256': {'type': 'string', 'pattern': '^[0-9a-f]{64}$'}})]},
+    'events/read#params': _object({'taskId': ID}, {'after': {'type': ['integer', 'string']}, 'limit': {
+        'type': 'integer', 'minimum': 1}}),
+    # The notice.
+    SESSIONS_CHANGED: _object({'contextIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
+}
+
+HOST_FIELDS = {'name': {'type': 'string', 'minLength': 1}, 'url': {'type': 'string', 'minLength': 1}, 'provider': ID}
+HOST_OPTIONS = {'apiKey': TEXT, 'sessionOnly': FLAG, 'isDefault': FLAG, 'shortName': TEXT,
+                'paid': {'type': ['boolean', 'null']}}
+DEFS.update({
+    # Records.
+    'Capabilities': _capabilities_schema(),
+    'Host': _object({'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}, 'provider': ID, 'url': TEXT,
+                     'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'hasKey': FLAG,
+                     'keyForSessionOnly': FLAG},
+                    {'capabilities': _ref('Capabilities')}),
+    'HostType': _object({'provider': ID, 'label': TEXT, 'defaultUrl': TEXT, 'defaultName': TEXT, 'keyUrl': TEXT,
+                         'nameExample': TEXT, 'urlExample': TEXT, 'optionalSuffix': TEXT, 'emptyNotice': TEXT,
+                         'openNotice': TEXT, 'fixedUrl': {'type': ['string', 'null']}, 'requiresKey': FLAG,
+                         'keyOptional': FLAG, 'paid': FLAG, 'capabilities': _ref('Capabilities')}),
+    'Entry': {'type': 'object', 'properties': {'name': {'type': 'string', 'minLength': 1}}, 'required': ['name']},
+    'Usage': _object({'documents': COUNT, 'indexes': COUNT, 'vectors': COUNT, 'collections': COUNT}),
+    'Job': _object({'id': ID, 'kind': ID, 'title': TEXT, 'state': {'enum': list(JOB_STATES)}, 'done': COUNT,
+                    'total': COUNT, 'createdAt': TIME},
+                   {'status': TEXT, 'hostId': ID, 'model': ID, 'error': TEXT, 'result': {},
+                    'about': _object({}, {'documentId': ID, 'indexId': ID, 'collectionId': ID})}),
+    # Hosts.
+    'hosts/list#params': _object({}),
+    'hosts/list#result': _object({'hosts': {'type': 'array', 'items': _ref('Host')},
+                                  'keyring': {'enum': list(KEYRING)},
+                                  'types': {'type': 'array', 'items': _ref('HostType')}}),
+    'hosts/get#params': _object({'id': ID}),
+    'hosts/get#result': {'oneOf': [{'type': 'null'}, _ref('Host')]},
+    'hosts/address#params': _object({'id': ID}),
+    'hosts/address#result': _object({'url': TEXT}),
+    'hosts/test#params': {'oneOf': [_object({'id': ID}),
+                                    _object({'provider': ID, 'url': {'type': 'string', 'minLength': 1}},
+                                            {'apiKey': TEXT})]},
+    'hosts/test#result': _object({'ok': FLAG}, {'message': TEXT, 'error': TEXT}),
+    'hosts/add#params': _object(HOST_FIELDS, HOST_OPTIONS),
+    'hosts/add#result': _ref('Host'),
+    'hosts/update#params': {**_object({'id': ID}, {**HOST_FIELDS, **HOST_OPTIONS, 'clearKey': FLAG}),
+                            'minProperties': 2},
+    'hosts/update#result': _ref('Host'),
+    'hosts/delete#params': _object({'id': ID}),
+    'hosts/delete#result': _object({'deleted': FLAG}),
+    # Models.
+    'models/list#params': _object({'hostId': ID, 'kind': {'enum': list(MODEL_KINDS)}}, {'refresh': FLAG}),
+    'models/list#result': _object({'models': {'type': 'array', 'items': _ref('Entry')},
+                                   'details': {'type': 'object', 'additionalProperties': {'type': 'object'}},
+                                   'capabilities': {'type': 'object', 'additionalProperties': _ref('Capabilities')}}),
+    'models/get#params': _object({'hostId': ID, 'model': ID}, {'digest': TEXT, 'details': FLAG}),
+    'models/get#result': _object({'model': ID, 'busy': FLAG, 'unloading': FLAG, 'usedBy': _ref('Usage')},
+                                 {'details': {'type': ['object', 'null']}, 'capabilities': _ref('Capabilities')}),
+    # The host's id and the model a client names, as the tools that ask a model find them (`tools.target`): a host
+    # by its id, its name or its short name, or a role of `kind` (chat by default) bound to a model the caller's
+    # profile may use. Whether the model may be used is the policy's to say when a run names it.
+    'models/resolve#params': {'oneOf': [_object({'model': _object({'host': ID, 'name': ID})},
+                                                {'kind': {'enum': list(ROLE_KINDS)}}),
+                                        _object({'role': ID}, {'kind': {'enum': list(ROLE_KINDS)}})]},
+    'models/resolve#result': _object({'hostId': ID, 'model': ID}),
+    'models/running#params': _object({'hostId': ID}),
+    'models/running#result': _object({'models': {'type': 'array', 'items': {
+        'allOf': [_ref('Entry'), {'type': 'object', 'properties': {'busy': FLAG, 'unloading': FLAG},
+                                  'required': ['busy', 'unloading']}]}}}),
+    'models/unload#params': _object({'hostId': ID, 'model': ID}),
+    'models/unload#result': _object({}),
+    'models/pull#params': _object({'hostId': ID, 'model': ID}, {'insecure': FLAG}),
+    'models/pull#result': _object({'jobId': ID}),
+    'models/delete#params': _object({'hostId': ID, 'model': ID}, {'digest': TEXT, 'withEmbeddings': FLAG}),
+    'models/delete#result': _object({}),
+    # Jobs.
+    'jobs/list#params': _object({}),
+    'jobs/list#result': _object({'jobs': {'type': 'array', 'items': _ref('Job')}}),
+    'jobs/get#params': _object({'id': ID}),
+    'jobs/get#result': {'oneOf': [{'type': 'null'}, _ref('Job')]},
+    'jobs/cancel#params': _object({'id': ID}),
+    'jobs/cancel#result': _object({'canceled': FLAG}),
+    # Settings.
+    'settings/get#params': _object({}, {'keys': {'type': 'array', 'items': ID, 'uniqueItems': True},
+                                        'profile': ID}),
+    'settings/get#result': _object({'values': {'type': 'object', 'additionalProperties': _object(
+        {'value': {}, 'layer': {'type': ['string', 'null']}})}}),
+    'settings/set#params': _object({'key': ID, 'value': {}}, {'profile': TEXT}),
+    'settings/set#result': _object({'changed': FLAG}),
+    'settings/clear#params': _object({'key': ID}, {'profile': TEXT}),
+    'settings/clear#result': _object({'changed': FLAG}),
+    # A model's own settings (`model_settings`): its edit format (step 7, WP-181), `tool` unless set apart.
+    'modelSettings/get#params': _object({'hostId': ID, 'model': ID}),
+    'modelSettings/get#result': _object({'editFormat': {'enum': ['tool', 'block']},
+                                         'layer': {'type': ['string', 'null']}}),
+    'modelSettings/set#params': _object({'hostId': ID, 'model': ID, 'editFormat': {'enum': ['tool', 'block']}}),
+    'modelSettings/set#result': _object({'changed': FLAG}),
+    # The notices.
+    HOSTS_CHANGED: _object({'hostIds': {'type': 'array', 'items': ID}}),
+    MODELS_CHANGED: _object({'hostId': ID}),
+    # A setting's keys, the ids of the rules that changed (`rules/list`), the roles whose binding for every session
+    # changed (`roles/list`), or the profiles whose allowed models did (`allowedModels/list`).
+    SETTINGS_CHANGED: {**_object({}, {'keys': {'type': 'array', 'items': ID, 'minItems': 1},
+                                      'rules': {'type': 'array', 'items': ID, 'minItems': 1},
+                                      'roles': {'type': 'array', 'items': ID, 'minItems': 1},
+                                      'allowedModels': {'type': 'array', 'items': ID, 'minItems': 1}}),
+                       'minProperties': 1},
+    JOB_PROGRESS: _object({'id': ID, 'state': {'enum': list(JOB_STATES)}, 'done': COUNT, 'total': COUNT},
+                          {'status': TEXT, 'error': TEXT}),
+    JOBS_CHANGED: _object({'id': ID}),
+})
+
+# The most of a document's or a preview's text one read gives, in characters: a piece stays far under the socket's
+# line however its text is written (`wire.LINE_LIMIT`). The longest text the library keeps is 5 million.
+TEXT_PIECE = 1_000_000
+# The longest text a client sends to be kept as a document (`knowledge.make_document`'s own limit). Up to
+# `TEXT_PIECE` characters may be sent in the call; a longer text is written as an artifact first (`textArtifactId`),
+# in pieces as uploads are, since 5 million characters may take more than the socket's line once encoded.
+MOST_TEXT = 5_000_000
+# The most bytes such an artifact may hold: `MOST_TEXT` characters of four bytes each in UTF-8.
+MOST_TEXT_BYTES = 4 * MOST_TEXT
+# A CSS selector of a page to extract.
+SELECTOR = {'type': 'string', 'maxLength': 1000}
+# A test search, or a check of indexes' models, its client names so that it may cancel it (`collections/cancelSearch`).
+SEARCH_ID = {'type': 'string', 'minLength': 1, 'maxLength': 200}
+NULL_TEXT = {'type': ['string', 'null']}
+NULL_COUNT = {'type': ['integer', 'null'], 'minimum': 0}
+NAME = {'type': 'string', 'minLength': 1}
+OFFSET = {'type': 'integer', 'minimum': 0}
+PIECE_LENGTH = {'type': 'integer', 'minimum': 1, 'maximum': TEXT_PIECE}
+# What an index or a collection embeds with: its host's address and type, its model, the model's digest, and the
+# configuration (`knowledge.new_config`), which the engine makes from these.
+EMBEDDING = {'host': NAME, 'model': ID, 'digest': ID}
+EMBEDDING_OPTIONS = {'hostKind': ID, 'preset': {'enum': list(PRESETS)}, 'dimensions': {'type': ['integer', 'null']},
+                     'documentPrefix': TEXT, 'queryPrefix': TEXT, 'chunkSize': {'type': 'integer'},
+                     'overlap': {'type': 'integer'}}
+DOCUMENT_ROW = {'id': ID, 'title': TEXT, 'filename': TEXT, 'contentHash': TEXT, 'createdAt': TIME,
+                'characters': COUNT, 'mediaType': NULL_TEXT}
+# A chat's knowledge options, as its request record holds them (`knowledge.DEFAULT_RAG`, in its own names).
+OPTIONS = {'type': 'object'}
+INDEX_STATES = ('available', 'changed', 'missing', 'error')
+PAGES = {'type': 'array', 'items': _object({'page': COUNT, 'start': COUNT, 'end': COUNT})}
+DEFS.update({
+    # Records.
+    'Collection': _object({'id': ID, 'name': TEXT, 'configId': ID, 'host': TEXT, 'hostKind': ID, 'model': TEXT,
+                           'chunkSize': COUNT, 'overlap': COUNT, 'digest': TEXT, 'dimensions': NULL_COUNT,
+                           'preset': TEXT, 'documents': COUNT, 'ready': COUNT, 'createdAt': TIME, 'updatedAt': TIME}),
+    'Config': _object({'id': ID, 'model': TEXT, 'digest': TEXT, 'dimensions': NULL_COUNT,
+                       'requestedDimensions': NULL_COUNT, 'preset': TEXT, 'documentPrefix': TEXT,
+                       'queryPrefix': TEXT, 'createdAt': TIME}),
+    'Member': _object({'id': ID, 'title': TEXT, 'filename': TEXT, 'characters': COUNT, 'indexId': NULL_TEXT,
+                       'status': NULL_TEXT, 'error': NULL_TEXT, 'chunks': COUNT}),
+    'DocumentRow': _object(DOCUMENT_ROW),
+    'WebSource': _object({'sourceUrl': TEXT, 'finalUrl': TEXT, 'fetchedAt': TIME, 'contentType': TEXT,
+                          'selector': TEXT, 'extractor': TEXT, 'edited': FLAG}),
+    'Document': _object({**DOCUMENT_ROW, 'pages': PAGES,
+        'webSource': {'oneOf': [{'type': 'null'}, _ref('WebSource')]},
+        'collections': {'type': 'array', 'items': _object({'id': ID, 'name': TEXT})},
+        'text': TEXT, 'offset': COUNT}),
+    'Index': _object({'id': ID, 'documentId': ID, 'configId': ID, 'host': TEXT, 'hostKind': ID, 'model': TEXT,
+                      'chunkSize': COUNT, 'overlap': COUNT, 'status': TEXT, 'error': NULL_TEXT, 'createdAt': TIME,
+                      'completedAt': {'oneOf': [{'type': 'null'}, TIME]}, 'title': TEXT, 'digest': TEXT,
+                      'dimensions': NULL_COUNT, 'preset': TEXT, 'chunks': COUNT}),
+    'Chunk': _object({'id': ID, 'ordinal': COUNT, 'start': COUNT, 'end': COUNT, 'text': TEXT, 'mediaType': NULL_TEXT,
+                      'documentId': ID}),
+    # A preview, as the job of `documents/extract` or `documents/fetch` ends with it: what is held for review.
+    'Preview': _object({'previewId': ID, 'title': TEXT, 'filename': TEXT, 'characters': COUNT,
+                        'warnings': {'type': 'array', 'items': TEXT}, 'size': COUNT, 'pages': PAGES},
+                       {'mediaType': ID, 'width': COUNT, 'height': COUNT, 'contentHash': TEXT, 'sourceUrl': TEXT,
+                        'finalUrl': TEXT, 'contentType': TEXT, 'selector': TEXT, 'error': TEXT,
+                        'expected': _object({'id': ID, 'title': TEXT, 'contentHash': TEXT})}),
+    # Collections.
+    'collections/list#params': {'oneOf': [_object({}, {'documentId': ID}), _object({'indexId': ID})]},
+    'collections/list#result': _object({'collections': {'type': 'array', 'items': _ref('Collection')},
+                                        'configs': {'type': 'array', 'items': _ref('Config')}}),
+    'collections/get#params': _object({'id': ID}),
+    'collections/get#result': {'oneOf': [{'type': 'null'}, _object({
+        'collection': _ref('Collection'), 'documents': {'type': 'array', 'items': _ref('Member')}})]},
+    'collections/create#params': _object({'name': TEXT, **EMBEDDING},
+                                         {**EMBEDDING_OPTIONS, 'documentIds': {'type': 'array', 'items': ID}}),
+    'collections/create#result': _object({'id': ID, 'jobId': ID}),
+    'collections/update#params': {'oneOf': [_object({'id': ID, 'name': NAME}),
+                                            _object({'id': ID, **EMBEDDING}, {'hostKind': ID})]},
+    'collections/update#result': _ref('Collection'),
+    'collections/build#params': _object({'id': ID}, {'documentIds': {'type': 'array', 'items': ID}}),
+    'collections/build#result': _object({'jobId': ID}),
+    'collections/remove#params': _object({'id': ID, 'documentId': ID}),
+    'collections/remove#result': _object({}),
+    'collections/delete#params': _object({'id': ID}),
+    'collections/delete#result': _object({'deleted': FLAG}),
+    'collections/search#params': _object({'options': OPTIONS, 'query': TEXT}, {'searchId': SEARCH_ID}),
+    'collections/search#result': _object({'snapshot': {'type': 'object'}}),
+    'collections/check#params': _object({'options': OPTIONS, 'query': TEXT}),
+    'collections/check#result': _object({}),
+    'collections/cancelSearch#params': _object({'searchId': SEARCH_ID}),
+    'collections/cancelSearch#result': _object({'canceled': FLAG}),
+    # Documents.
+    'documents/list#params': _object({}, {'collectionId': ID, 'ungrouped': FLAG, 'notIn': ID, 'query': TEXT,
+                                          'cursor': ID, 'limit': LIMIT}),
+    'documents/list#result': _list('documents', 'DocumentRow'),
+    'documents/get#params': _object({'id': ID}, {'offset': OFFSET, 'length': PIECE_LENGTH}),
+    'documents/get#result': {'oneOf': [{'type': 'null'}, _ref('Document')]},
+    'documents/update#params': {'oneOf': [_object({'id': ID, 'title': NAME}), _object({'id': ID, 'caption': TEXT})]},
+    'documents/update#result': _object({}),
+    'documents/delete#params': _object({'id': ID}),
+    'documents/delete#result': _object({'deleted': FLAG}),
+    'documents/media#params': {'oneOf': [_object({'documentId': ID}), _object({'previewId': ID})]},
+    'documents/media#result': {'oneOf': [{'type': 'null'}, _object({'mediaType': ID, 'width': COUNT,
+                                                                      'height': COUNT, 'data': BASE64})]},
+    'documents/extract#params': _object({'artifactId': ID, 'filename': {'type': 'string', 'maxLength': 4096}}),
+    'documents/extract#result': _object({'jobId': ID}),
+    'documents/fetch#params': {'oneOf': [_object({'url': {'type': 'string', 'maxLength': 8192}},
+                                                 {'selector': SELECTOR}),
+                                         _object({'previewId': ID}, {'selector': SELECTOR})]},
+    'documents/fetch#result': _object({'jobId': ID}),
+    'documents/preview#params': _object({'previewId': ID}, {'offset': OFFSET, 'length': PIECE_LENGTH}),
+    'documents/preview#result': _object({'text': TEXT, 'offset': COUNT, 'characters': COUNT}),
+    'documents/import#params': {'oneOf': [
+        _object({'previewId': ID, 'collectionId': ID}, {'title': TEXT, 'caption': TEXT}),
+        _object({'text': {'type': 'string', 'maxLength': TEXT_PIECE}, 'title': TEXT, 'collectionId': ID}),
+        _object({'textArtifactId': ID, 'title': TEXT, 'collectionId': ID})]},
+    'documents/import#result': _object({'jobId': ID}),
+    'documents/saveWeb#params': {'oneOf': [
+        _object({'previewId': ID, 'collectionId': ID, 'title': TEXT},
+                {'text': {'type': 'string', 'maxLength': TEXT_PIECE}}),
+        _object({'previewId': ID, 'collectionId': ID, 'title': TEXT, 'textArtifactId': ID})]},
+    'documents/saveWeb#result': _object({'jobId': ID}),
+    'documents/discard#params': _object({'previewId': ID}),
+    'documents/discard#result': _object({'discarded': FLAG}),
+    # Indexes.
+    'indexes/list#params': _object({'documentId': ID}),
+    'indexes/list#result': _object({'indexes': {'type': 'array', 'items': _ref('Index')}}),
+    'indexes/create#params': _object({'documentId': ID, **EMBEDDING}, EMBEDDING_OPTIONS),
+    'indexes/create#result': _object({'jobId': ID}),
+    'indexes/build#params': _object({'id': ID}),
+    'indexes/build#result': _object({'jobId': ID}),
+    'indexes/delete#params': _object({'id': ID}),
+    'indexes/delete#result': _object({'deleted': FLAG}),
+    'indexes/chunks#params': _object({'indexId': ID}, {'cursor': ID, 'limit': LIMIT}),
+    'indexes/chunks#result': _list('chunks', 'Chunk'),
+    'indexes/chunkIds#params': _object({'indexId': ID}),
+    'indexes/chunkIds#result': _object({'ids': {'type': 'array', 'items': ID}}),
+    'indexes/vector#params': _object({'chunkId': ID}),
+    'indexes/vector#result': {'oneOf': [{'type': 'null'}, _object({'values': {'type': 'array',
+                                                                               'items': {'type': 'number'}}})]},
+    'indexes/check#params': _object({'ids': {'type': 'array', 'items': ID, 'minItems': 1, 'maxItems': PAGE_MOST,
+                                             'uniqueItems': True}}, {'searchId': SEARCH_ID}),
+    'indexes/check#result': _object({'indexes': {'type': 'array', 'items': _object(
+        {'id': ID, 'state': {'enum': list(INDEX_STATES)}}, {'message': TEXT})}}),
+    # The notice.
+    COLLECTIONS_CHANGED: _object({}),
+})
+
+# The remembered answers to approvals (`engine.rules`, `rule_store`): what a rule names is given as its kind fills it.
+RULE_KINDS = ('tool', 'mcp_tool', 'command', 'site')
+RULE_PROFILES = ('', 'mcp')
+ADDED_BY = ('preferences', 'approval', 'command', 'import', 'default')
+RULE_ID = {'type': 'string', 'pattern': '^[1-9][0-9]{0,17}$'}
+DEFS.update({
+    'Rule': _object({'id': RULE_ID, 'kind': {'enum': list(RULE_KINDS)}, 'effect': {'enum': ['allow', 'deny']},
+                     'profile': {'enum': list(RULE_PROFILES)}, 'addedBy': {'enum': list(ADDED_BY)},
+                     'addedRef': NULL_TEXT, 'addedProfile': NULL_TEXT, 'addedAt': TIME,
+                     'lastUsedAt': {'oneOf': [{'type': 'null'}, TIME]}},
+                    {'tool': NAME, 'hostId': {'type': ['string', 'null'], 'minLength': 1},
+                     'model': {'type': ['string', 'null'], 'minLength': 1}, 'serverId': ID,
+                     'prefix': {'type': 'array', 'items': NAME, 'minItems': 1}, 'site': NAME}),
+    'rules/list#params': _object({}, {'kind': {'enum': list(RULE_KINDS)}, 'profile': {'enum': list(RULE_PROFILES)}}),
+    'rules/list#result': _object({'rules': {'type': 'array', 'items': _ref('Rule')}}),
+    'rules/delete#params': _object({'id': RULE_ID}),
+    'rules/delete#result': _object({'deleted': FLAG}),
+})
+
+# Roles and allowed models (`engine.roles`): a role's binding for every session (the table's) and a session's own; the
+# models a profile may use, a session's narrowing of them, and what applies. An allowed entry is a host's model, any
+# model of a host (`model` null), or any configured host (both null).
+ALL_ROLE_KINDS = ('chat', 'decision', 'image', 'embedding')
+PROFILE = {'enum': ['tab', 'cli', 'mcp', 'agent']}
+CHANGED = _object({'changed': FLAG})
+DEFS.update({
+    'Binding': _object({'hostId': ID, 'model': ID}),
+    'Role': _object({'name': NAME, 'kind': {'enum': list(ALL_ROLE_KINDS)}, 'builtin': FLAG,
+                     'binding': {'oneOf': [{'type': 'null'}, _ref('Binding')]},
+                     'applies': {'oneOf': [{'type': 'null'}, _object(
+                         {'hostId': ID, 'model': ID, 'layer': {'enum': ['global', 'session', 'recipe', 'request']}})]}},
+                    {'own': {'oneOf': [{'type': 'null'}, _ref('Binding')]}}),
+    'Allowed': {'oneOf': [_object({'hostId': {'type': 'null'}, 'model': {'type': 'null'}}),
+                          _object({'hostId': ID, 'model': {'oneOf': [{'type': 'null'}, ID]}})]},
+    'roles/list#params': _object({}, {'profile': PROFILE, 'contextId': ID}),
+    'roles/list#result': _object({'roles': {'type': 'array', 'items': _ref('Role')}}),
+    'roles/set#params': _object({'name': NAME, 'hostId': ID, 'model': ID}, {'contextId': ID, 'profile': PROFILE}),
+    'roles/set#result': CHANGED,
+    'roles/clear#params': _object({'name': NAME}, {'contextId': ID}),
+    'roles/clear#result': CHANGED,
+    'allowedModels/list#params': _object({}, {'profile': PROFILE, 'contextId': ID}),
+    'allowedModels/list#result': _object({'allowed': {'type': 'array', 'items': _ref('Allowed')},
+                                          'applies': {'type': 'array', 'items': _ref('Allowed')}},
+                                         {'own': {'oneOf': [{'type': 'null'},
+                                                            {'type': 'array', 'items': _ref('Allowed')}]}}),
+    'allowedModels/set#params': _object({'models': {'oneOf': [{'type': 'null'},
+                                                              {'type': 'array', 'items': _ref('Allowed')}]}},
+                                        {'profile': PROFILE, 'contextId': ID}),
+    'allowedModels/set#result': CHANGED,
+})
+
+# Recipes (`engine.recipes`): a recipe as a list shows it and whole; what a recipe's checks found, each `{field,
+# message}`; and what a recipe that passed them would change for a run: its settings, each with the value the layers
+# below give and whether it tightens (a setting with no direction is only replaced), the models it lets the run use
+# and the tools it switches on (null where it narrows none).
+FINDINGS = {'type': 'array', 'items': _object({'field': NAME, 'message': TEXT})}
+DOCUMENT = {'type': 'object'}
+DEFS.update({
+    'RecipeRow': _object({'id': ID, 'name': NAME, 'description': TEXT, 'kind': {'enum': list(recipe_forms.FORMS)},
+                          'variables': COUNT, 'createdAt': TIME, 'updatedAt': TIME}),
+    'Recipe': _object({'id': ID, 'name': NAME, 'document': DOCUMENT, 'format': COUNT, 'createdAt': TIME,
+                       'updatedAt': TIME}),
+    'Tightens': _object({'settings': {'type': 'array', 'items': _object({'key': ID, 'value': {}, 'was': {}, 'tightens': FLAG})},
+                         'allowedModels': {'oneOf': [{'type': 'null'}, {'type': 'array', 'items': _ref('Allowed')}]},
+                         'tools': {'oneOf': [{'type': 'null'}, {'type': 'array', 'items': NAME}]}}),
+    'recipes/list#params': _object({}),
+    'recipes/list#result': _object({'recipes': {'type': 'array', 'items': _ref('RecipeRow')}}),
+    'recipes/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
+    'recipes/get#result': {'oneOf': [{'type': 'null'}, _ref('Recipe')]},
+    'recipes/check#params': _object({'document': DOCUMENT}),
+    'recipes/check#result': _object({'findings': FINDINGS,
+                                     'tightens': {'oneOf': [{'type': 'null'}, _ref('Tightens')]}}),
+    'recipes/put#params': _object({'document': DOCUMENT}, {'id': ID}),
+    'recipes/put#result': _object({'recipe': _ref('RecipeRow'), 'created': FLAG}),
+    'recipes/delete#params': _object({'id': ID}),
+    'recipes/delete#result': _object({'deleted': FLAG}),
+    'recipes/import#params': _object({'document': DOCUMENT}, {'dryRun': FLAG}),
+    'recipes/import#result': _object({'findings': FINDINGS, 'tightens': {'oneOf': [{'type': 'null'}, _ref('Tightens')]}},
+                                     {'recipe': _ref('RecipeRow'), 'created': FLAG}),
+    RECIPES_CHANGED: _object({'recipeIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
+})
+
+# Outside MCP servers (`engine.servers`): a server as a call gives it and as a record shows it. A secret environment
+# value or header is given as `{"secret": "<value>"}`, or as `{"secret": true}` to keep the one kept, and shown only as
+# `{"secret": true}`. What fits together is the repository's to say (`mcp_servers.check`), in words.
+SERVER_TRANSPORTS = ('stdio', 'http')
+SERVER_TRUST = ('ask', 'ask_writes', 'never_ask')
+SERVER_SECONDS = {'type': ['number', 'null'], 'exclusiveMinimum': 0}
+SECRET_KEPT = _object({'secret': {'const': True}})
+# `contained`: whether a server over stdio runs in a sandbox (WP-188), `containedFolders` the further folders its
+# sandbox shows, each read-only unless `write`; `suggestedFolders` (a record's alone) those Tureen suggests for its
+# command and the user has not added.
+SERVER_FOLDERS = {'type': 'array', 'items': _object({'path': {'type': 'string', 'minLength': 1, 'pattern': '^/'},
+                                                     'write': FLAG})}
+SERVER_FIELDS = {'command': NULL_TEXT, 'arguments': {'type': 'array', 'items': TEXT}, 'workingFolder': NULL_TEXT,
+                 'url': NULL_TEXT, 'isEnabled': FLAG, 'isRequired': FLAG, 'modelAnswers': FLAG,
+                 'trust': {'enum': list(SERVER_TRUST)}, 'startSeconds': SERVER_SECONDS, 'callSeconds': SERVER_SECONDS,
+                 'contained': FLAG, 'containedFolders': SERVER_FOLDERS}
+SERVER_VALUES_IN = {'type': 'object', 'additionalProperties': {'oneOf': [
+    TEXT, SECRET_KEPT, _object({'secret': {'type': 'string', 'minLength': 1}})]}}
+SERVER_VALUES = {'type': 'object', 'additionalProperties': {'oneOf': [TEXT, SECRET_KEPT]}}
+# How a server is: off by its row, else as the daemon holds it; `message` the words of a failure.
+SERVER_STATES = ('off', 'notStarted', 'starting', 'connected', 'failed')
+SERVER = {'id': ID, 'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}, **SERVER_FIELDS,
+          'environment': SERVER_VALUES, 'headers': SERVER_VALUES, 'protocolForm': NULL_TEXT,
+          'protocolProbedAt': {'oneOf': [{'type': 'null'}, TIME]}, 'addedBy': {'enum': list(ADDED_BY)},
+          'addedRef': NULL_TEXT, 'addedAt': TIME, 'updatedAt': TIME,
+          'state': _object({'state': {'enum': list(SERVER_STATES)}}, {'message': TEXT}),
+          'toolCounts': _object({'accepted': COUNT, 'marked': COUNT}), 'suggestedFolders': SERVER_FOLDERS}
+# What a window shows of a tool: its title and description, cleaned, and whether the server marks it read-only.
+SERVER_TOOL_WORDS = {'title': TEXT, 'description': TEXT, 'readOnly': FLAG}
+SERVER_GIVEN = {'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}, **SERVER_FIELDS,
+                'environment': SERVER_VALUES_IN, 'headers': SERVER_VALUES_IN}
+DEFS.update({
+    'Server': _object(SERVER),
+    # `leftOut`: why the registry left the tool out, as `tools.mcp.LEFT_OUT` codes it, for the window to word.
+    # `changes`: what of a changed tool differs from what was accepted, and `acceptedDescription` the description then.
+    'ServerTool': _object({'name': NAME, 'mark': {'enum': ['new', 'changed', None]},
+                           'leftOut': {'enum': ['definition', 'unfit', 'taken', None]},
+                           'isEnabled': {'type': ['boolean', 'null']}, 'trust': {'enum': [*SERVER_TRUST, None]},
+                           **SERVER_TOOL_WORDS},
+                          {'changes': {'type': 'array', 'items': {'enum': ['name', 'description', 'inputSchema',
+                                                                            'annotations']}},
+                           'acceptedDescription': TEXT}),
+    'servers/list#params': _object({}),
+    # `sandbox`: whether servers over stdio can run in a sandbox here (WP-188), and why not, for a person.
+    'servers/list#result': _object({'servers': {'type': 'array', 'items': _ref('Server')}},
+                                   {'sandbox': _object({'available': FLAG}, {'why': TEXT})}),
+    'servers/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
+    'servers/get#result': {'oneOf': [{'type': 'null'}, _object(
+        {**SERVER, 'tools': {'type': 'array', 'items': _ref('ServerTool')}})]},
+    # `importedFrom`: the name of the file a window imported the server from (WP-157), not a path; the server is
+    # then kept off, added by `import`.
+    'servers/add#params': _object({'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}},
+                                  {**{name: value for name, value in SERVER_GIVEN.items()
+                                      if name not in ('name', 'transport')},
+                                   'importedFrom': {'type': 'string', 'minLength': 1, 'maxLength': 255,
+                                                    'pattern': '^[^/]+$'}}),
+    'servers/add#result': _ref('Server'),
+    'servers/update#params': {**_object({'id': ID}, SERVER_GIVEN), 'minProperties': 2},
+    'servers/update#result': _object({'server': _ref('Server'), 'reset': FLAG}),
+    'servers/remove#params': _object({'id': ID}),
+    'servers/remove#result': _object({'removed': FLAG}),
+    # A test: the server as given (with `id`, a secret kept is that server's), as a job whose result is `tools`.
+    'servers/test#params': _object({'transport': {'enum': list(SERVER_TRANSPORTS)}},
+                                   {'id': ID, **{name: value for name, value in SERVER_GIVEN.items()
+                                                 if name != 'transport'}}),
+    'servers/test#result': _object({'jobId': ID}),
+    'ServerTestResult': _object({'tools': {'type': 'array', 'items': _object({'name': NAME, **SERVER_TOOL_WORDS})}}),
+    'servers/accept#params': {'oneOf': [
+        _object({'id': ID, 'tools': {'type': 'array', 'items': NAME, 'minItems': 1, 'uniqueItems': True}}),
+        _object({'id': ID, 'jobId': ID})]},
+    'servers/accept#result': _object({'accepted': COUNT}),
+    'servers/setTool#params': _object({'id': ID, 'tool': NAME, 'isEnabled': FLAG},
+                                      {'trust': {'enum': [*SERVER_TRUST, None]}}),
+    'servers/setTool#result': _object({}),
+    'servers/log#params': _object({'id': ID}),
+    'servers/log#result': _object({'text': TEXT, 'cut': FLAG}),
+    SERVERS_CHANGED: _object({'serverIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
+    TOOLS_CHANGED: _object({'serverIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
+})
+
+# The folders granted to the agent (`engine.folders`): a folder as a call gives it and as a record shows it, its path
+# resolved. An environment value comes in as text, or as a server's secret one does (`{"secret": "<value>"}`, or
+# `{"secret": true}` to keep the one kept); a record shows a value kept in the keyring as `{"secret": true}`.
+FOLDER_TRUST = ('read_only', 'ask', 'trusted')
+FOLDER_PATH = {'type': 'string', 'minLength': 1, 'pattern': '^/'}
+FOLDER_BINDS = {'type': 'array', 'items': FOLDER_PATH, 'uniqueItems': True}
+FOLDER_GIVEN = {'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
+                'environment': SERVER_VALUES_IN, 'binds': FOLDER_BINDS, 'showSecrets': FLAG}
+# `showSecrets`: whether contained commands in the folder may read its files that may hold secrets, which are
+# otherwise covered (WP-191). `repositories`: the `.git` entries the folder held when it was last looked through, None
+# where none is recorded;
+# `gitHeld`: what a check after a command found in it (WP-178). `folders/update` with `repositories: "rescan"` has it
+# looked through again, which the git tool waits for. `suggestedBinds`: the bind-backs Tureen suggests for the folder
+# and the user has not confirmed; `holdsOwn`: whether it holds one of Tureen's own folders; `networkSentence`: what a
+# person is told of the folder's network when it is on (`tools.contain.local_services`) (WP-183), by the Landlock
+# rules a command there would have (WP-192). `remotes`: each
+# repository with remotes, its remotes as recorded at the last look (name and address with no user part), whether
+# they could not be read then, and as they are now where they differ (`tools.git.remotes_shown`, WP-179). In the
+# Flatpak alone (WP-186): `seen`, the path the folder is opened at where it is not its real one (`path`), a folder of
+# the file dialog; `place`, where it lies (`flatpak.place`); `placeSentence`, that place's words.
+FOLDER_REMOTE = _object({'name': TEXT, 'address': TEXT})
+FOLDER_REMOTES = {'type': 'array', 'items': _object({'repository': FOLDER_PATH,
+                                                     'remotes': {'type': 'array', 'items': FOLDER_REMOTE},
+                                                     'unread': FLAG},
+                                                    {'now': {'type': 'array', 'items': FOLDER_REMOTE}})}
+DEFS.update({
+    'Folder': _object({'id': ID, 'path': FOLDER_PATH, 'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
+                       'environment': SERVER_VALUES, 'binds': FOLDER_BINDS, 'showSecrets': FLAG,
+                       'addedBy': {'enum': list(ADDED_BY)},
+                       'addedRef': NULL_TEXT, 'addedAt': TIME,
+                       'repositories': {'type': ['array', 'null'], 'items': FOLDER_PATH},
+                       'gitHeld': {'type': 'array', 'items': TEXT}, 'suggestedBinds': FOLDER_BINDS,
+                       'holdsOwn': FLAG, 'networkSentence': TEXT, 'remotes': FOLDER_REMOTES},
+                      {'seen': FOLDER_PATH, 'place': {'enum': ['workspace', 'dialog', 'permission']},
+                       'placeSentence': TEXT}),
+    'folders/list#params': _object({}),
+    # `containment`: the mode commands are in, as the daemon's start-up check decided it (`tools.contain`), once known;
+    # `network`: the Landlock rules a contained command whose folder's network is on runs under (WP-192): abstract
+    # sockets `scoped`, the TCP `ports` it may connect to (None: no port rule), and `why` not more, for a person.
+    'Containment': _object({'mode': {'enum': ['contained', 'ask_by_rule', 'no_shell']}, 'cause': NULL_TEXT,
+                            'sentence': TEXT, 'landlock': COUNT,
+                            'network': _object({'scoped': FLAG,
+                                                'ports': {'type': ['array', 'null'],
+                                                          'items': {'type': 'integer', 'minimum': 1,
+                                                                    'maximum': 65535}},
+                                                'why': NULL_TEXT})},
+                           {'kind': {'enum': ['bubblewrap', 'flatpak', 'host']}}),
+    # `workspace`: in the Flatpak, its workspace (WP-185), granted on first use by `folders/add`.
+    'folders/list#result': _object({'folders': {'type': 'array', 'items': _ref('Folder')}},
+                                   {'containment': _ref('Containment'), 'workspace': FOLDER_PATH}),
+    # `homeConfirmed`: the user confirmed a second time that the home folder, or one that holds it, is granted.
+    # `shown`: the folder resolved as the person was shown it; refused (`moved`) where `path` resolves elsewhere now.
+    'folders/add#params': _object({'path': FOLDER_PATH}, {**FOLDER_GIVEN, 'homeConfirmed': FLAG,
+                                                          'shown': FOLDER_PATH}),
+    'folders/add#result': _ref('Folder'),
+    'folders/update#params': {**_object({'id': ID}, {**FOLDER_GIVEN, 'repositories': {'enum': ['rescan']}}),
+                              'minProperties': 2},
+    'folders/update#result': _ref('Folder'),
+    'folders/remove#params': _object({'id': ID}),
+    'folders/remove#result': _object({'removed': FLAG}),
+    # The Flatpak's workspace (WP-185): its files, bounded, and an export of them into a folder the person chose.
+    'workspace/files#params': _object({}),
+    'workspace/files#result': _object({'path': FOLDER_PATH, 'more': FLAG,
+                                       'files': {'type': 'array', 'items': _object({'path': TEXT, 'size': COUNT})}}),
+    'workspace/export#params': _object({'folder': FOLDER_PATH}, {'overwrite': FLAG}),
+    'workspace/export#result': _object({'copied': {'type': 'array', 'items': TEXT},
+                                        'leftOut': {'type': 'array', 'items': TEXT}, 'bytes': COUNT,
+                                        'cut': {'type': 'array', 'items': TEXT}, 'words': TEXT}),
+    FOLDERS_CHANGED: _object({}),
+})
+
+# What the file tools changed (`engine.changes`): a change as a record shows it, with what its file holds now, and
+# what putting back did. `id` names one change; `runId` all of a run's; `contextId` a session's.
+CHANGE_NAMED = _object({'id': ID, 'path': FOLDER_PATH})
+CHANGE_IDS = {'type': 'array', 'items': ID, 'maxItems': 10000}
+DEFS.update({
+    'FileChange': _object({'id': ID, 'runId': ID, 'toolCallId': NULL_TEXT, 'path': FOLDER_PATH, 'at': TIME,
+                           'created': FLAG, 'reverted': FLAG, 'canRevert': FLAG, 'changedSince': FLAG}),
+    'changes/list#params': {'oneOf': [_object({'runId': ID}), _object({'contextId': ID})]},
+    'changes/list#result': _object({'changes': {'type': 'array', 'items': _ref('FileChange')}}),
+    # `force`: put back over every file changed since; `forced`: over those of these changes alone, which a person was
+    # shown as changed since (any other found changed since is answered so again, and nothing put back).
+    'changes/revert#params': {'oneOf': [_object({'id': ID}, {'force': FLAG, 'forced': CHANGE_IDS}),
+                                        _object({'runId': ID}, {'force': FLAG, 'forced': CHANGE_IDS})]},
+    'changes/revert#result': _object({
+        'reverted': {'type': 'array', 'items': ID},
+        'changedSince': {'type': 'array', 'items': CHANGE_NAMED},
+        'refused': {'type': 'array', 'items': _object({'id': ID, 'path': FOLDER_PATH,
+                                                       'reason': {'enum': list(CHANGE_REASONS)}})}}),
+})
+
+# Tureen's tools (`engine.tools`), in MCP's shape: what a `tool` run may call. A tool's risk class is not here. With
+# `contextId`, an agent session's tools switched on (its settings', else its preset's); a session of another kind has
+# every tool.
+DEFS.update({
+    'McpTool': _object({'name': NAME, 'title': TEXT, 'description': TEXT, 'inputSchema': {'type': 'object'}},
+                       {'outputSchema': {'type': 'object'},
+                        'annotations': _object({}, {'readOnlyHint': {'type': 'boolean'}}),
+                        'outside': _object({'serverId': ID, 'server': TEXT, 'tool': TEXT, 'readOnly': FLAG})}),
+    'tools/list#params': _object({}, {'contextId': ID, 'preset': ID}),
+    'tools/list#result': _object({'tools': {'type': 'array', 'items': _ref('McpTool')}}),
+})
+
+# The store itself (`engine.upkeep`): what an upgrade owes the user, and a write that failed.
+BACKUP = _object({'backupPath': {'type': ['string', 'null']}})
+DEFS.update({
+    'notices/get#params': _object({}),
+    'notices/get#result': _object({}, {'removedSessions': BACKUP, 'upgraded': BACKUP,
+                                       'storageFailed': _object({'message': TEXT})}),
+    'notices/settle#params': _object({}, {'notice': {'enum': ['removedSessions', 'upgraded']}}),
+    'notices/settle#result': _object({}),
+    'storage/retry#params': _object({}),
+    'storage/retry#result': _object({'retried': FLAG, 'written': FLAG}, {'message': TEXT}),
+    STORAGE_FAILED: _object({'message': TEXT}),
+})
+
+# The daemon's own call, served by the daemon and not the engine (`daemon.Daemon`): an older daemon asked by a window
+# or a command of a later version to exit (`attach.EXIT`), with the notice it gives every connection as it goes. Fixed
+# for every release to come: a field may be added, which a daemon of today passes over, and none taken away or given
+# another meaning.
+VERSION_TEXT = {'type': 'string', 'minLength': 1, 'maxLength': 64}
+DEFS.update({
+    'daemon/exit#params': {**_object({'version': VERSION_TEXT, 'reason': {'enum': ['update']}}),
+                           'additionalProperties': True},
+    'daemon/exit#result': _object({'exiting': {'const': True}, 'version': TEXT, 'working': COUNT}),
+    # The data of its refusal (-32004): not later; or, to a command (step 3), what is in use.
+    'daemon/exit#refused': {**_object({'reason': {'enum': ['notLater', 'inUse']}, 'version': TEXT}, {
+        'held': {'type': 'array', 'minItems': 1, 'uniqueItems': True,
+                 'items': {'enum': ['clients', 'working', 'waiting', 'jobs']}},
+        'clients': {'type': 'object', 'additionalProperties': {'type': 'integer', 'minimum': 1}}}),
+        'additionalProperties': True},
+    'notifications/daemon/exiting': _object({'reason': {'enum': ['update']}, 'version': TEXT}),
+})
+# The daemon's own too (`daemon.Daemon.http_state`, `attach.HTTP`): how its MCP over HTTP is (`mcp.http.STATES`), on
+# which port, and why it could not be opened; told to every connection as it changes (`attach.HTTP_CHANGED`). Its token
+# (`attach.HTTP_TOKEN`, `NEW_HTTP_TOKEN`), the window's alone: the one held, or none, and what the keyring was found to
+# be; a new one made. No pattern nor length is checked of a token, so that no fault would name it.
+HTTP_STATE = _object({'state': {'enum': ['off', 'unused', 'noToken', 'keyringLocked', 'noKeyring', 'open', 'portInUse',
+                                         'failed']},
+                      'port': {'type': ['integer', 'null'], 'minimum': 1, 'maximum': 65535}},
+                     {'message': TEXT})
+DEFS.update({
+    'daemon/http#params': _object({}),
+    'daemon/http#result': HTTP_STATE,
+    'notifications/daemon/http': HTTP_STATE,
+    'daemon/httpToken#params': _object({}),
+    'daemon/httpToken#result': _object({'token': {'type': ['string', 'null']}, 'keyring': {'enum': list(KEYRING)}}),
+    'daemon/newHttpToken#params': _object({}),
+    'daemon/newHttpToken#result': _object({'token': {'type': 'string'}}),
+})
+
+# Each call, its name on the engine and its class; the engine's own `sessions/get` is here since its record is.
+CALLS = {
+    'sessions/get': 'get_session', 'sessions/overview': 'sessions_overview', 'sessions/list': 'list_sessions',
+    'sessions/search': 'search_sessions', 'sessions/update': 'update_session',
+    'sessions/deleteAll': 'delete_all_sessions', 'sessions/export': 'export_session',
+    'sessions/context': 'session_context', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
+    'drafts/save': 'save_draft', 'drafts/delete': 'delete_draft', 'artifacts/read': 'read_artifact',
+    'artifacts/write': 'write_artifact',
+    'hosts/list': 'list_hosts', 'hosts/get': 'get_host', 'hosts/address': 'host_address', 'hosts/test': 'test_host', 'hosts/add': 'add_host',
+    'hosts/update': 'update_host', 'hosts/delete': 'delete_host',
+    'models/list': 'list_models', 'models/get': 'get_model', 'models/resolve': 'resolve_model',
+    'models/running': 'running_models',
+    'models/unload': 'unload_model', 'models/pull': 'pull_model', 'models/delete': 'delete_model',
+    'jobs/list': 'list_jobs', 'jobs/get': 'get_job', 'jobs/cancel': 'cancel_job',
+    'settings/get': 'get_settings', 'settings/set': 'set_setting', 'settings/clear': 'clear_setting',
+    'modelSettings/get': 'get_model_settings', 'modelSettings/set': 'set_model_settings',
+    'collections/list': 'list_collections', 'collections/get': 'get_collection',
+    'collections/create': 'create_collection', 'collections/update': 'update_collection',
+    'collections/build': 'build_collection', 'collections/remove': 'remove_from_collection',
+    'collections/delete': 'delete_collection', 'collections/search': 'search_collections',
+    'collections/check': 'check_sources', 'collections/cancelSearch': 'cancel_search',
+    'documents/list': 'list_documents', 'documents/get': 'get_document', 'documents/update': 'update_document',
+    'documents/delete': 'delete_document', 'documents/media': 'document_media',
+    'documents/extract': 'extract_document', 'documents/fetch': 'fetch_document', 'documents/preview': 'read_preview',
+    'documents/import': 'import_document', 'documents/saveWeb': 'save_web_document',
+    'documents/discard': 'discard_preview',
+    'indexes/list': 'list_indexes', 'indexes/create': 'create_index', 'indexes/build': 'build_index',
+    'indexes/delete': 'delete_index', 'indexes/chunks': 'list_chunks', 'indexes/chunkIds': 'chunk_ids',
+    'indexes/vector': 'read_vector', 'indexes/check': 'check_indexes',
+    'rules/list': 'list_rules', 'rules/delete': 'delete_rule', 'tools/list': 'list_tools',
+    'roles/list': 'list_roles', 'roles/set': 'set_role', 'roles/clear': 'clear_role',
+    'allowedModels/list': 'list_allowed_models', 'allowedModels/set': 'set_allowed_models',
+    'recipes/list': 'list_recipes', 'recipes/get': 'get_recipe', 'recipes/check': 'check_recipe',
+    'recipes/put': 'put_recipe', 'recipes/delete': 'delete_recipe', 'recipes/import': 'import_recipe',
+    'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',
+    'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
+    'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
+    'folders/list': 'list_folders', 'folders/add': 'add_folder', 'folders/update': 'update_folder',
+    'folders/remove': 'remove_folder', 'workspace/files': 'workspace_files', 'workspace/export': 'export_workspace',
+    'changes/list': 'list_changes', 'changes/revert': 'revert_changes',
+    'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
+# The calls that carry a key or a secret value inwards: a refusal of their params never quotes what was sent.
+SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test', 'folders/add',
+          'folders/update'}
+
+
+@lru_cache(maxsize=None)
+def validator(name: str) -> Draft202012Validator:
+    if name not in DEFS:
+        raise KeyError(name)
+    return Draft202012Validator({'$defs': DEFS, **DEFS[name]})  # its own references are to the records
+
+
+def violation(name: str, value: Any) -> Optional[tuple]:
+    """(message, path) of the first fault of `value` against the schema `name`, or None."""
+    fault = best_match(validator(name).iter_errors(value))
+    if fault is None:
+        return None
+    path = tuple(fault.absolute_path)
+    return f"{'/'.join(str(step) for step in path) or '(top)'}: {fault.message}", path
+
+
+def params(method: str, value: Any) -> dict:
+    """The params of `method`, checked: InvalidParamsError naming the first fault and its path. A call that may
+    carry a key (`SECRET`) is refused naming only the path and the rule broken, never a value sent."""
+    if method in SECRET:
+        fault = best_match(validator(method + '#params').iter_errors(value))
+        if fault is not None:
+            path = tuple(fault.absolute_path)
+            raise invalid(f"{'/'.join(str(step) for step in path) or '(top)'}: does not hold to {fault.validator}",
+                          path or None)
+        return value
+    found = violation(method + '#params', value)
+    if found is not None:
+        raise invalid(found[0], found[1] or None)
+    return value
+
+
+def result(method: str, value: Any) -> Any:
+    """A result checked against its schema: a fault is the engine's own, an AssertionError."""
+    found = violation(method + '#result', value)
+    assert found is None, f'{method} gave {found[0]}'
+    return value
+
+
+# Cursors: what a list's next page begins after, opaque to a client.
+
+def cursor(*place) -> str:
+    return base64.urlsafe_b64encode(json.dumps(place, separators=(',', ':')).encode()).decode('ascii')
+
+
+def read_cursor(text: Optional[str], shape: tuple) -> Optional[tuple]:
+    """The place a cursor names, its parts of the types `shape` gives; InvalidParamsError for one not made here."""
+    if text is None:
+        return None
+    try:
+        place = json.loads(base64.urlsafe_b64decode(text.encode('ascii')))
+    except (ValueError, binascii.Error, UnicodeError):
+        place = None
+    if (not isinstance(place, list) or len(place) != len(shape)
+            or not all(isinstance(part, kind) and not isinstance(part, bool) for part, kind in zip(place, shape))):
+        raise invalid('cursor: not one this listing gave', ('cursor',))
+    return tuple(place)
+
+
+def page(rows: list, limit: int, place) -> tuple:
+    """(the page, the next cursor or None) of rows read with one more than `limit`; `place(row)` is where a row is."""
+    if len(rows) <= limit:
+        return rows, None
+    rows = rows[:limit]
+    return rows, cursor(*place(rows[-1]))
+
+
+def seconds(text: str) -> float:
+    """A record's time (RFC 3339) as seconds since the epoch, for a view to show in local time."""
+    return datetime.fromisoformat(text.replace('Z', '+00:00')).timestamp()
+
+
+# Records.
+
+def session(row: Optional[dict]) -> Optional[dict]:
+    """A session's record from its row."""
+    if row is None:
+        return None
+    settings = row['settings'] if isinstance(row['settings'], dict) else json.loads(row['settings'] or '{}')
+    return {'contextId': row['id'], 'kind': row['kind'], 'title': row['title'], 'isPinned': bool(row['is_pinned']),
+            'origin': row['origin'], 'settings': settings, 'createdAt': rec.timestamp(row['created_at']),
+            'updatedAt': rec.timestamp(row['updated_at'])}
+
+
+def session_row(row: dict) -> dict:
+    """A session as the overview lists it, with what a search found in it."""
+    made = {'contextId': row['id'], 'kind': row['kind'], 'title': row['title'], 'isPinned': bool(row['is_pinned']),
+            'updatedAt': rec.timestamp(row['updated_at'])}
+    if row.get('match_uid'):
+        made['matchId'] = row['match_uid']
+    if row.get('snippet'):
+        made['snippet'] = row['snippet']
+    return made
+
+
+def draft_row(row: dict) -> dict:
+    made = {'id': row['id'], 'mode': row['mode'], 'title': row['title'] or '',
+            'updatedAt': rec.timestamp(row['updated_at'])}
+    if row.get('chat_id'):
+        made['contextId'] = row['chat_id']
+    return made
+
+
+def suggestion(row: dict) -> dict:
+    return {'title': row['title'], 'kind': row['kind'], 'isPinned': bool(row['is_pinned']),
+            'updatedAt': rec.timestamp(row['updated_at'])}
+
+
+def hit(row: dict) -> dict:
+    made = {'contextId': row['session_id'], 'kind': row['kind'], 'title': row['title'], 'snippet': row['snippet'] or ''}
+    if row['uid']:
+        made['messageId'] = row['uid']
+    if row['run_id']:
+        made['taskId'] = row['run_id']
+    return made
+
+
+def context_message(message: dict) -> dict:
+    """A message a chat's next turn is sent after, as an estimate reads it."""
+    made = {'role': message['role'], 'content': message.get('content') or ''}
+    thinking = message.get('thinking', message.get('thinking_content'))
+    if thinking:
+        made['thinking'] = thinking
+    if message.get('tool_calls'):
+        made['toolCalls'] = message['tool_calls']
+    if message.get('images'):
+        made['images'] = [str(image) for image in message['images']]
+    return made
+
+
+# What each kind of rule names, as its record gives it.
+RULE_NAMES = {'tool': ('tool', 'host_id', 'model'), 'mcp_tool': ('tool', 'server_id'), 'command': ('prefix',),
+              'site': ('tool', 'site')}
+RULE_FIELDS = {'tool': 'tool', 'host_id': 'hostId', 'model': 'model', 'server_id': 'serverId', 'prefix': 'prefix',
+               'site': 'site'}
+
+
+def rule(row: dict) -> dict:
+    """A rule's record from its row (`rule_store`)."""
+    made = {'id': str(row['id']), 'kind': row['kind'], 'effect': row['effect'], 'profile': row['profile']}
+    made.update({RULE_FIELDS[name]: row[name] for name in RULE_NAMES[row['kind']]})
+    made.update({'addedBy': row['added_by'], 'addedRef': row['added_ref'], 'addedProfile': row['added_profile'],
+                 'addedAt': rec.timestamp(row['added_at']),
+                 'lastUsedAt': None if row['last_used_at'] is None else rec.timestamp(row['last_used_at'])})
+    return made
+
+
+def capabilities(record: Capabilities) -> dict:
+    """A `Capabilities` as JSON."""
+    return {name: list(value) if isinstance(value, tuple) else value
+            for name, value in dataclasses.asdict(record).items()}
+
+
+def read_capabilities(value: dict) -> Capabilities:
+    """A `Capabilities` from its JSON."""
+    fields: dict = {name: tuple(found) if isinstance(found, list) else found for name, found in value.items()}
+    return Capabilities(**fields)
+
+
+class Part:
+    """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`,
+    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `tools`)."""
+    storage: Any
+    context: Any
+    run_store: Any
+    settings_store: Any
+    rule_store: Any
+    recipe_store: Any
+    server_store: Any
+    folder_store: Any
+    containment: Any
+    server_containment: Any
+    change_store: Any
+    artifact_store: Any
+    host_store: Any
+    connections: Any
+    queue_limit: int
+    _lock: Any
+    _ids: Any
+    _stopped: bool
+    _deleted: set
+    _in: Callable[[Any], Any]
+    _out: Callable[[Any], Any]
+    _wrap: Callable[[Any], Any]
+    _check_open: Callable[[], None]
+    write: Callable[..., Any]
+    delete_session: Callable[..., dict]
+    _delete_session: Callable[..., bool]
+    _delete_if: Callable[..., bool]
+    kept: Callable[[str], None]
+    later: Callable[..., None]
+    _exports: set
+    _drop_export: Callable[[str], None]
+    _changed: Callable[[str, dict], None]
+    _needs_context: Callable[[], Any]

@@ -103,6 +103,7 @@ class OpenRouterProvider(OpenAICompatibleProvider):
     key_url = 'https://openrouter.ai/keys'
     fixed_url = URL
     requires_key = True
+    is_paid = True
     key_optional = False
     # Not every model takes every option; the service leaves out what a model's provider lacks.
     capabilities = Capabilities(embeddings=True, thinking_levels=True, structured_output=True, tools=True,

@@ -1,9 +1,10 @@
 """Shared host/model selection with optional participant settings."""
 from gettext import gettext as _
 from gi.repository import Gtk
-from ..chat_controller import ComposerInput, ModelLimits
+from ..sending import ComposerInput, ModelLimits
 from ..decision import check_request
-from ..image_generation import ImageParameters, unavailable
+from ..image_generation import ImageParameters, image_parameters, unavailable
+from ..providers import decision_capabilities
 from .chat_input import ChatInput
 from .options_panel import OptionsPanel
 
@@ -15,10 +16,11 @@ class TargetPicker(Gtk.Box):
         self.participant = participant
         self.context, self.limits = context, ModelLimits(context)
         self.panel = OptionsPanel()
-        self.panel.storage = context.storage
+        self.panel.directory = context.directory
         self.panel.update_hosts()
         self.input = ChatInput()
         self.input.services = context.services
+        self.input.directory = context.directory
         self.input.kind = kind
         self.input.connection_box.get_parent().remove(self.input.connection_box)
         self.input.connection_box.prepend(self.panel.host_row)
@@ -41,13 +43,12 @@ class TargetPicker(Gtk.Box):
             host = self.panel.get_selected_host()
             if kind != 'chat':
                 # A host that cannot decide or make images stays listed; it says why and lists no models.
-                capabilities = context.capabilities(host) if host else None
+                capabilities = context.directory.capabilities(host) if host else None
                 reason = '' if not host else (
                     check_request((), (), capabilities) if kind == 'decision' else unavailable(capabilities))
                 self.input.set_unavailable(reason)
                 host = None if reason else host
-            self.input.fetch_models(context.connection(host) if host else None,
-                                    host_id=host['id'] if host else None)
+            self.input.fetch_models(host)
             changed()
         self.refresh = refresh
         if target:
@@ -64,7 +65,8 @@ class TargetPicker(Gtk.Box):
         self.input.model_dropdown.connect('notify::selected', lambda *args: changed())
         def limits_changed(*args):
             if participant:
-                self.panel.set_capabilities(self.capabilities(), context.capabilities(self.panel.get_selected_host()))
+                self.panel.set_capabilities(self.capabilities(),
+                                            context.directory.capabilities(self.panel.get_selected_host()))
             changed()
         # Emitted for every change of host or model, and again when a model's details arrive.
         self.input.connect('capabilities-changed', limits_changed)
@@ -78,14 +80,16 @@ class TargetPicker(Gtk.Box):
     def decision_capabilities(self):
         """What the selected decision model can be asked, or None with no host."""
         host = self.panel.get_selected_host()
-        return self.context.connection(host).decision_capabilities(self.input.selected_details()) if host else None
+        if not host:
+            return None
+        return decision_capabilities(self.context.directory.capabilities(host), self.input.selected_details())
 
     def image_parameters(self):
         """What the selected image model takes; nothing with no host or model."""
         host = self.panel.get_selected_host()
         if host is None or not self.input.get_selected_model():
             return ImageParameters()
-        return self.context.connection(host).image_parameters(self.input.selected_details())
+        return image_parameters(self.context.directory.capabilities(host), self.input.selected_details())
 
     def select(self, target):
         """Choose a saved host and model. A host that is gone leaves the one selected."""

@@ -46,6 +46,7 @@ conf.set('PYTHON', py3.full_path())
 conf.set('VERSION', meson.project_version())
 conf.set('localedir', get_option('prefix') / get_option('localedir'))
 conf.set('pkgdatadir', pkgdatadir)
+conf.set('bindir', get_option('prefix') / get_option('bindir'))
 
 configure_file(
   input: 'tureen.in',
@@ -60,50 +61,88 @@ tureen_sources = [
   '__init__.py',
   'main.py',
   'startup.py',
+  'attach_failure.py',
+  'runtime.py',
   'vectors.py',
   'window.py',
+  'activity_window.py',
+  'window_context.py',
+  'window_link.py',
+  'window_notices.py',
+  'window_state.py',
+  'notifications.py',
+  'session_links.py',
+  'open_files.py',
+  'quick_ask.py',
+  'global_shortcut.py',
   'tab.py',
-  'session.py',
   'records.py',
+  'sent_files.py',
   'services.py',
-  'workspace_store.py',
   'history.py',
-  'request_runner.py',
+  'search_reader.py',
+  'search_provider.py',
+  'run_words.py',
   'drafts.py',
   'context.py',
+  'daemon.py',
   'app_context.py',
-  'chat_controller.py',
   'export.py',
   'comparison.py',
+  'chat_run.py',
+  'generate_run.py',
+  'sending.py',
   'model_conversation.py',
-  'model_conversation_store.py',
   'library_repository.py',
   'structured.py',
   'tool_calling.py',
   'decision.py',
-  'decision_store.py',
   'decision_run.py',
+  'tool_run.py',
   'image_run.py',
+  'image_convert.py',
   'image_files.py',
   'image_generation.py',
-  'image_store.py',
   'knowledge.py',
+  'knowledge_service.py',
+  'lanes.py',
   'knowledge_store.py',
   'collections_store.py',
   'web_store.py',
   'web_import.py',
   'credentials.py',
+  'keys.py',
+  'directory.py',
   'storage.py',
   'writer.py',
   'database.py',
   'connections.py',
-  'chat_store.py',
   'store_common.py',
+  'host_store.py',
+  'legacy_tables.py',
+  'run_store.py',
+  'run_derived.py',
+  'artifact_store.py',
+  'artifact_ids.py',
+  'settings_descriptors.py',
+  'settings_policy.py',
+  'settings_store.py',
+  'allowed_entries.py',
+  'recipe_store.py',
+  'rule_store.py',
+  'flatpak.py',
+  'mcp_import.py',
+  'mcp_servers.py',
+  'agent_folders.py',
+  'file_changes.py',
+  'rule_words.py',
+  'settings_registry.py',
   'markdown_view.py',
   'math_render.py',
   'bubbles.py',
   'host_manager.py',
   'model_manager.py',
+  'preferences.py',
   'model_summary.py',
 ]
 
@@ -112,6 +151,7 @@ install_data(tureen_sources, install_dir: moduledir)
 tureen_widget_sources = [
   'widgets/__init__.py',
   'widgets/feedback.py',
+  'widgets/chat_view.py',
   'widgets/composer.py',
   'widgets/comparison_view.py',
   'widgets/decision_answers.py',
@@ -124,10 +164,25 @@ tureen_widget_sources = [
   'widgets/history_sidebar.py',
   'widgets/workspace_section.py',
   'widgets/model_target.py',
+  'widgets/setting_rows.py',
   'widgets/model_conversation_view.py',
+  'widgets/agent_view.py',
+  'widgets/approval_card.py',
+  'widgets/answering.py',
+  'widgets/reverting.py',
+  'widgets/role_picker.py',
+  'widgets/server_question.py',
+  'widgets/session_guards.py',
+  'widgets/mcp_clients.py',
+  'widgets/mcp_servers.py',
+  'widgets/agent_folders.py',
+  'widgets/recipe_dialogs.py',
+  'widgets/recipe_form.py',
+  'widgets/recipe_list.py',
   'widgets/chat_input.py',
   'widgets/options_panel.py',
   'widgets/json_view.py',
+  'widgets/tool_switches.py',
   'widgets/tool_view.py',
   'widgets/knowledge_view.py',
   'widgets/knowledge_common.py',
@@ -135,8 +190,8 @@ tureen_widget_sources = [
   'widgets/source_views.py',
   'widgets/url_import.py',
   'widgets/knowledge_import.py',
-  'widgets/message_list.py',
   'widgets/search.py',
+  'widgets/timeline.py',
 ]
 
 install_data(tureen_widget_sources, install_dir: moduledir / 'widgets')
@@ -158,3 +213,159 @@ tureen_provider_sources = [
 ]
 
 install_data(tureen_provider_sources, install_dir: moduledir / 'providers')
+
+tureen_engine_sources = [
+  'engine/__init__.py',
+  'engine/artifacts.py',
+  'engine/attach.py',
+  'engine/calls.py',
+  'engine/client.py',
+  'engine/connection.py',
+  'engine/drafts.py',
+  'engine/engine.py',
+  'engine/errors.py',
+  'engine/events.py',
+  'engine/feed.py',
+  'engine/hosts.py',
+  'engine/imports.py',
+  'engine/jobs.py',
+  'engine/library.py',
+  'engine/lock.py',
+  'engine/models.py',
+  'engine/names.py',
+  'engine/notices.py',
+  'engine/ordering.py',
+  'engine/own.py',
+  'engine/peer.py',
+  'engine/reaper.py',
+  'engine/reader.py',
+  'engine/records.py',
+  'engine/run.py',
+  'engine/server.py',
+  'engine/sessions.py',
+  'engine/settings.py',
+  'engine/recipes.py',
+  'engine/roles.py',
+  'engine/rules.py',
+  'engine/servers.py',
+  'engine/folders.py',
+  'engine/changes.py',
+  'engine/tools.py',
+  'engine/upkeep.py',
+  'engine/wire.py',
+]
+
+install_data(tureen_engine_sources, install_dir: moduledir / 'engine')
+
+tureen_cli_sources = [
+  'cli/__init__.py',
+  'cli/approver.py',
+  'cli/bridge.py',
+  'cli/chat.py',
+  'cli/collections.py',
+  'cli/complete.py',
+  'cli/decide.py',
+  'cli/files.py',
+  'cli/folders.py',
+  'cli/form.py',
+  'cli/history.py',
+  'cli/hosts.py',
+  'cli/image.py',
+  'cli/main.py',
+  'cli/model_options.py',
+  'cli/models.py',
+  'cli/names.py',
+  'cli/options.py',
+  'cli/output.py',
+  'cli/recipe.py',
+  'cli/rules.py',
+  'cli/run.py',
+  'cli/runner.py',
+  'cli/search.py',
+  'cli/service.py',
+  'cli/settings.py',
+  'cli/statuses.py',
+  'cli/tools.py',
+]
+
+install_data(tureen_cli_sources, install_dir: moduledir / 'cli')
+
+tureen_tools_sources = [
+  'tools/__init__.py',
+  'tools/commands.py',
+  'tools/contain.py',
+  'tools/executor.py',
+  'tools/finding.py',
+  'tools/git.py',
+  'tools/handles.py',
+  'tools/host.py',
+  'tools/mcp.py',
+  'tools/os.py',
+  'tools/os_shell.py',
+  'tools/os_write.py',
+  'tools/files.py',
+  'tools/paths.py',
+  'tools/portal.py',
+  'tools/runner.py',
+  'tools/policy.py',
+  'tools/questions.py',
+  'tools/registry.py',
+  'tools/starting.py',
+  'tools/target.py',
+  'tools/tureen.py',
+  'tools/types.py',
+  'tools/web.py',
+  'tools/workspace.py',
+]
+
+install_data(tureen_tools_sources, install_dir: moduledir / 'tools')
+
+tureen_agent_sources = [
+  'agent/__init__.py',
+  'agent/blocks.py',
+  'agent/context.py',
+  'agent/loop.py',
+  'agent/player.py',
+  'agent/presets.py',
+  'agent/questions.py',
+  'agent/recipe.py',
+  'agent/request.py',
+  'agent/saving.py',
+  'agent/stuck.py',
+  'agent/summary.py',
+]
+
+install_data(tureen_agent_sources, install_dir: moduledir / 'agent')
+
+tureen_mcp_sources = [
+  'mcp/__init__.py',
+  'mcp/client.py',
+  'mcp/client_http.py',
+  'mcp/http.py',
+  'mcp/http_token.py',
+  'mcp/jsonrpc.py',
+  'mcp/server.py',
+]
+
+install_data(tureen_mcp_sources, install_dir: moduledir / 'mcp')
+
+# AG-UI's schema, vendored with its licence, beside the module that loads it.
+tureen_engine_schema = [
+  'engine/schema/__init__.py',
+  'engine/schema/schema.json',
+  'engine/schema/LICENSE',
+  'engine/schema/SOURCE',
+]
+
+install_data(tureen_engine_schema, install_dir: moduledir / 'engine' / 'schema')
+
+# Bytecode beside the installed sources, written at install: a native install's folder is not the user's to write
+# at run time, and the Flatpak's files all have the time 0, so each .pyc is checked by its source's hash, not its
+# time. The path recorded in each is the installed one, whatever DESTDIR is.
+meson.add_install_script(py3, '-c', '''
+import compileall, os, py_compile, sys
+final = sys.argv[1]
+target = os.path.join(os.environ['MESON_INSTALL_DESTDIR_PREFIX'], os.path.relpath(final, os.environ['MESON_INSTALL_PREFIX']))
+sys.exit(not compileall.compile_dir(target, ddir=final, quiet=1,
+                                    invalidation_mode=py_compile.PycInvalidationMode.CHECKED_HASH))
+''', moduledir)
