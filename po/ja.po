@@ -11493,6 +11493,162 @@ msgstr "{field}: true か false である必要があります。"
 msgid "{field}: must be a number."
 msgstr "{field}: 数値である必要があります。"
 
+#: src/settings_changes.py src/engine/settings_import.py
+#, python-brace-format
+msgid "{field}: a settings file is at most 1 MiB; this one is larger."
+msgstr "{field}: 設定ファイルは最大 1 MiB ですが、このファイルはそれより大きいです。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not text in UTF-8."
+msgstr "{field}: これは UTF-8 のテキストではありません。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON (line {line}, column {column})."
+msgstr "{field}: これは JSON ではありません (行 {line}、列 {column})。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: the same as {other}, earlier in the file."
+msgstr "{field}: ファイル内で先にある {other} と同じです。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: only one host is the default, and {other} is too."
+msgstr "{field}: 既定のサーバーは 1 つだけですが、{other} も既定になっています。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file holds no value for {names}, kept secret where it was exported: enter them once this is imported."
+msgstr "ファイルには {names} の値がありません。エクスポート元で秘密にされていました。インポート後に入力してください。"
+
+#: src/settings_changes.py
+msgid "Its address had a user and a password, which the file does not hold: edit the address to enter them."
+msgstr "アドレスにはユーザーとパスワードが含まれていましたが、ファイルにはありません。アドレスを編集して入力してください。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A role named {name} is here already, of another kind."
+msgstr "{name} という名前の別の種類のロールがすでにあります。"
+
+#: src/settings_changes.py
+msgid "Two hosts here have this name and type, so the file’s cannot be matched to one."
+msgstr "この名前と種類のサーバーがここに 2 つあるため、ファイルのものをどちらかに対応させることができません。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one is given its own."
+msgstr "短い名前 {name} はここでは別のサーバーのものなので、このサーバーには独自の名前が付けられます。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "Tureen has no host type {provider}."
+msgstr "Tureen にはサーバーの種類 {provider} がありません。"
+
+#: src/settings_changes.py
+msgid "A host of this type needs an API key, which a settings file never holds: add it in the host manager, with its key."
+msgstr "この種類のサーバーには API キーが必要ですが、設定ファイルには決して含まれません。サーバーマネージャーでキーと一緒に追加してください。"
+
+#: src/settings_changes.py
+msgid "Its API key is not in the file: edit the host to enter it."
+msgstr "API キーはファイルにありません。サーバーを編集して入力してください。"
+
+#: src/settings_changes.py
+msgid "Its saved API key is removed, since the new address names another server."
+msgstr "新しいアドレスは別のサーバーを指すため、保存された API キーは削除されます。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one keeps its own."
+msgstr "短い名前 {name} はここでは別のサーバーのものなので、このサーバーは自分の名前のままです。"
+
+#: src/settings_changes.py
+msgid "In the Flatpak a folder is granted by choosing it in Preferences, where the file dialog gives Tureen access to it."
+msgstr "Flatpak では、フォルダーは設定で選んで許可します。そこでファイルダイアログが Tureen にアクセスを与えます。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which is not here."
+msgstr "ここにないサーバー {name} ({provider}) を指定しています。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the server {name}, which is not here."
+msgstr "ここにない MCP サーバー {name} を指定しています。"
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "{path} holds your whole home folder: only Preferences grants it, once you confirm it there."
+msgstr "{path} にはホームフォルダー全体が含まれます。許可できるのは設定だけで、そこで確認したときです。"
+
+#: src/engine/settings_import.py
+msgid "As many imports as Tureen keeps wait to be confirmed already: confirm or dismiss one in Tureen’s window first."
+msgstr "Tureen が保持できる数のインポートがすでに確認を待っています。先に Tureen のウィンドウでどれかを確認するか破棄してください。"
+
+#: src/engine/settings_import.py
+msgid "This import no longer waits: it was confirmed or dismissed, or Tureen has stopped since."
+msgstr "このインポートはもう待っていません。確認または破棄されたか、その後 Tureen が停止しました。"
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "This import does not wait on {id}."
+msgstr "このインポートは {id} を待っていません。"
+
+#: src/engine/settings_import.py
+msgid "A host or a server this rule names was removed."
+msgstr "このルールが指定するサーバーまたは MCP サーバーは削除されました。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON: {constant} is no number JSON has."
+msgstr "{field}: これは JSON ではありません。{constant} は JSON の数値ではありません。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: more than {most}; a settings file holds at most {most} here."
+msgstr "{field}: {most} を超えています。ここでは設定ファイルに含められるのは最大 {most} です。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: holds a user or a password, which a settings file never holds."
+msgstr "{field}: ユーザーまたはパスワードが含まれています。設定ファイルには決して含めません。"
+
+#: src/settings_changes.py
+msgid "A rule here refuses this: a settings file never makes it allowed. Remove that rule in Preferences first."
+msgstr "ここにあるルールがこれを拒否しています。設定ファイルがこれを許可にすることはありません。先に設定でそのルールを削除してください。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A server named {name} is here already, reached another way: a settings file cannot make it another server. Change it in Preferences."
+msgstr "{name} という名前のサーバーが別の接続方法ですでにあります。設定ファイルでは別のサーバーにできません。設定で変更してください。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{server} keeps secret values ({names}), which a settings file cannot send to another address or give to another program: change its address or program in Preferences."
+msgstr "{server} は秘密の値 ({names}) を保持しています。設定ファイルはそれを別のアドレスに送ることも別のプログラムに渡すこともできません。アドレスまたはプログラムは設定で変更してください。"
+
+#: src/settings_changes.py
+msgid "It becomes another program, so what it earned is removed: its approval rules and its tools’ settings, and its tools are to be accepted again."
+msgstr "別のプログラムになるため、得ていたものは削除されます。承認ルールとツールの設定が削除され、ツールは改めて承認が必要です。"
+
+#: src/settings_changes.py
+msgid "It becomes another program, so its tools’ settings are removed and its tools are to be accepted again."
+msgstr "別のプログラムになるため、ツールの設定は削除され、ツールは改めて承認が必要です。"
+
+#: src/settings_changes.py
+msgid "The import switches this server off; switch it on again in Preferences."
+msgstr "インポートによりこのサーバーはオフになります。設定で再びオンにしてください。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file names {path}, which leads here."
+msgstr "ファイルには {path} とあり、ここにつながっています。"
+
+#: src/engine/settings_import.py
+msgid "This changed in Tureen since the import was listed: import the file again to see what it would change now."
+msgstr "インポートが一覧表示されてから Tureen でこれが変わりました。今何が変わるかを見るには、ファイルをもう一度インポートしてください。"
+
 #: src/settings_file.py
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."

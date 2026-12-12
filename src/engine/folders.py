@@ -221,7 +221,11 @@ class FolderCalls(own.Part):
     def add_folder(self, params: Any) -> dict:
         """`folders/add`: grant a folder, resolved; the folder. Refused, in words, where it may not be granted;
         the home folder, or one that holds it, only with `homeConfirmed`."""
-        params = own.params('folders/add', self._in(params))
+        return self._add_folder(own.params('folders/add', self._in(params)))
+
+    def _add_folder(self, params: dict, added_by: str = 'preferences', added_ref: Optional[str] = None) -> dict:
+        """`folders/add` of checked params, recorded as added by `added_by` with `added_ref` (an import of the
+        settings file, `import` and the file's name, WP-228)."""
         fields = {column: params[name] for name, column in FIELDS.items() if name in params}
         given = _secrets_given(fields, None)
         store = self.folder_store
@@ -234,7 +238,8 @@ class FolderCalls(own.Part):
                     error=error.strerror or error), {'reason': 'missing'}) from None
         try:
             row = self.write(lambda: store.add(params['path'], home_confirmed=params.get('homeConfirmed') is True,
-                                               shown=params.get('shown'), **fields))
+                                               shown=params.get('shown'), added_by=added_by, added_ref=added_ref,
+                                               **fields))
         except FolderRefused as exc:
             raise _refused(exc) from None
         try:

@@ -1,6 +1,7 @@
 """The shared policy's settings: the limits on a run and when to ask, whose meaning the layering rule fixes.
 
-`approval.read` is stored as `never`; that it holds only inside the run's folders is the OS agent's rule. Every
+Each waits for a window when a settings file is imported (`imports='confirm'`, step 9, WP-228): a file could widen what a
+run may do. `approval.read` is stored as `never`; that it holds only inside the run's folders is the OS agent's rule. Every
 setting here is shown on Preferences' Tools page. How long an approval is remembered is the answer's own (its options),
 so no setting says it.
 """
@@ -24,30 +25,30 @@ def _asking_labels():
 def _approval(name, default, label, help):
     return Descriptor(f'approval.{name}', 'choice', default, choices=ASKING, label=label, help=help,
                       per_profile=True, session=True, tighter='later', choice_labels=_asking_labels,
-                      group=APPROVALS, shown=True)
+                      group=APPROVALS, shown=True, imports='confirm')
 
 
 DESCRIPTORS = (
     Descriptor('limits.max_tool_calls', 'number', 20, {'mcp': 50}, integer=True, minimum=0,
                label=lambda: _('Maximum tool calls'),
                help=lambda: _('How many tools a run may call before it stops and asks.'),
-               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True),
+               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
     Descriptor('limits.max_turns', 'number', 12, integer=True, minimum=1,
                label=lambda: _('Maximum turns'),
                help=lambda: _('How many turns the orchestrator may take before it stops and asks.'),
-               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True),
+               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
     Descriptor('limits.parallel_tool_calls', 'number', 2, integer=True, minimum=1, maximum=4,
                label=lambda: _('Tool calls at once'),
                help=lambda: _('How many approved tool calls may run at the same time.'),
-               per_profile=True, session=True, group=LIMITS, shown=True),
+               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
     Descriptor('limits.cost_budget', 'number', None, minimum=0, nullable=True,
                label=lambda: _('Cost budget'),
                help=lambda: _('The most a run may spend on paid hosts. Empty means no budget.'),
-               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True),
+               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
     Descriptor(CHAT_TOOL_ROUNDS, 'number', 8, integer=True, minimum=1, maximum=50,
                label=lambda: _('Rounds of tool calls in a chat'),
                help=lambda: _('How many times a chat’s model may call tools in one turn before the turn ends.'),
-               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True),
+               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
     _approval('paid', 'always', lambda: _('Paid hosts'),
               lambda: _('When to ask before a run uses a paid host.')),
     _approval('read', 'never', lambda: _('Reading'),
@@ -61,5 +62,5 @@ DESCRIPTORS = (
     Descriptor('approval.wait_seconds', 'number', 300, integer=True, minimum=1,
                label=lambda: _('Approval wait (seconds)'),
                help=lambda: _('How long a question waits for an answer before the run is interrupted.'),
-               group=APPROVALS, shown=True),
+               group=APPROVALS, shown=True, imports='confirm'),
 )

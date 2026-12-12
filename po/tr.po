@@ -11671,6 +11671,162 @@ msgstr "{field}: doğru ya da yanlış olmalı."
 msgid "{field}: must be a number."
 msgstr "{field}: bir sayı olmalı."
 
+#: src/settings_changes.py src/engine/settings_import.py
+#, python-brace-format
+msgid "{field}: a settings file is at most 1 MiB; this one is larger."
+msgstr "{field}: bir ayarlar dosyası en çok 1 MiB olur; bu daha büyük."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not text in UTF-8."
+msgstr "{field}: bu UTF-8 biçiminde metin değil."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON (line {line}, column {column})."
+msgstr "{field}: bu JSON değil (satır {line}, sütun {column})."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: the same as {other}, earlier in the file."
+msgstr "{field}: dosyada daha önce gelen {other} ile aynı."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: only one host is the default, and {other} is too."
+msgstr "{field}: yalnızca bir sunucu varsayılan olur, {other} de öyle."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file holds no value for {names}, kept secret where it was exported: enter them once this is imported."
+msgstr "Dosyada, dışa aktarıldığı yerde gizli tutulan {names} için değer yok: içe aktarıldıktan sonra bunları girin."
+
+#: src/settings_changes.py
+msgid "Its address had a user and a password, which the file does not hold: edit the address to enter them."
+msgstr "Adresinde bir kullanıcı ve parola vardı, dosyada bunlar yok: girmek için adresi düzenleyin."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A role named {name} is here already, of another kind."
+msgstr "Burada {name} adlı başka türde bir rol zaten var."
+
+#: src/settings_changes.py
+msgid "Two hosts here have this name and type, so the file’s cannot be matched to one."
+msgstr "Buradaki iki sunucu bu ad ve türe sahip, bu yüzden dosyadaki biriyle eşleştirilemez."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one is given its own."
+msgstr "{name} kısa adı burada başka bir sunucunun, bu yüzden buna kendi adı verilir."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "Tureen has no host type {provider}."
+msgstr "Tureen’de {provider} sunucu türü yok."
+
+#: src/settings_changes.py
+msgid "A host of this type needs an API key, which a settings file never holds: add it in the host manager, with its key."
+msgstr "Bu türde bir sunucu, bir ayarlar dosyasının asla içermediği bir API anahtarı gerektirir: onu sunucu yöneticisinde anahtarıyla ekleyin."
+
+#: src/settings_changes.py
+msgid "Its API key is not in the file: edit the host to enter it."
+msgstr "API anahtarı dosyada yok: girmek için sunucuyu düzenleyin."
+
+#: src/settings_changes.py
+msgid "Its saved API key is removed, since the new address names another server."
+msgstr "Yeni adres başka bir sunucuyu gösterdiği için kayıtlı API anahtarı kaldırılır."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one keeps its own."
+msgstr "{name} kısa adı burada başka bir sunucunun, bu yüzden bu kendi adını korur."
+
+#: src/settings_changes.py
+msgid "In the Flatpak a folder is granted by choosing it in Preferences, where the file dialog gives Tureen access to it."
+msgstr "Flatpak’te bir klasöre, Tercihler’de seçilerek izin verilir; orada dosya penceresi Tureen’e ona erişim verir."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which is not here."
+msgstr "Burada olmayan {name} ({provider}) sunucusunu adlandırıyor."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the server {name}, which is not here."
+msgstr "Burada olmayan {name} MCP sunucusunu adlandırıyor."
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "{path} holds your whole home folder: only Preferences grants it, once you confirm it there."
+msgstr "{path}, ev klasörünüzün tamamını içerir: buna yalnızca Tercihler, siz orada onayladıktan sonra izin verir."
+
+#: src/engine/settings_import.py
+msgid "As many imports as Tureen keeps wait to be confirmed already: confirm or dismiss one in Tureen’s window first."
+msgstr "Tureen’in tuttuğu kadar içe aktarma zaten onay bekliyor: önce Tureen’in penceresinde birini onaylayın ya da reddedin."
+
+#: src/engine/settings_import.py
+msgid "This import no longer waits: it was confirmed or dismissed, or Tureen has stopped since."
+msgstr "Bu içe aktarma artık beklemiyor: onaylandı ya da reddedildi veya Tureen o zamandan beri durdu."
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "This import does not wait on {id}."
+msgstr "Bu içe aktarma {id} için beklemiyor."
+
+#: src/engine/settings_import.py
+msgid "A host or a server this rule names was removed."
+msgstr "Bu kuralın adlandırdığı bir sunucu veya MCP sunucusu kaldırıldı."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON: {constant} is no number JSON has."
+msgstr "{field}: bu JSON değil: {constant}, JSON’da olan bir sayı değil."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: more than {most}; a settings file holds at most {most} here."
+msgstr "{field}: {most} sayısından fazla; bir ayarlar dosyası burada en çok {most} tane içerir."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: holds a user or a password, which a settings file never holds."
+msgstr "{field}: bir kullanıcı ya da parola içeriyor; bir ayarlar dosyası bunları asla içermez."
+
+#: src/settings_changes.py
+msgid "A rule here refuses this: a settings file never makes it allowed. Remove that rule in Preferences first."
+msgstr "Buradaki bir kural bunu reddediyor: bir ayarlar dosyası buna asla izin vermez. Önce o kuralı Tercihler’de kaldırın."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A server named {name} is here already, reached another way: a settings file cannot make it another server. Change it in Preferences."
+msgstr "{name} adlı bir sunucu burada zaten var ve başka bir yolla erişiliyor: bir ayarlar dosyası onu başka bir sunucu yapamaz. Onu Tercihler’de değiştirin."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{server} keeps secret values ({names}), which a settings file cannot send to another address or give to another program: change its address or program in Preferences."
+msgstr "{server} gizli değerler ({names}) tutuyor; bir ayarlar dosyası bunları başka bir adrese gönderemez ya da başka bir programa veremez: adresini ya da programını Tercihler’de değiştirin."
+
+#: src/settings_changes.py
+msgid "It becomes another program, so what it earned is removed: its approval rules and its tools’ settings, and its tools are to be accepted again."
+msgstr "Başka bir program oluyor, bu yüzden kazandıkları kaldırılır: onay kuralları ve araçlarının ayarları; araçlarının yeniden kabul edilmesi gerekir."
+
+#: src/settings_changes.py
+msgid "It becomes another program, so its tools’ settings are removed and its tools are to be accepted again."
+msgstr "Başka bir program oluyor, bu yüzden araçlarının ayarları kaldırılır ve araçlarının yeniden kabul edilmesi gerekir."
+
+#: src/settings_changes.py
+msgid "The import switches this server off; switch it on again in Preferences."
+msgstr "İçe aktarma bu sunucuyu kapatır; onu Tercihler’de yeniden açın."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file names {path}, which leads here."
+msgstr "Dosya {path} yolunu adlandırıyor; bu yol buraya çıkıyor."
+
+#: src/engine/settings_import.py
+msgid "This changed in Tureen since the import was listed: import the file again to see what it would change now."
+msgstr "İçe aktarma listelendiğinden beri bu Tureen’de değişti: şimdi neyi değiştireceğini görmek için dosyayı yeniden içe aktarın."
+
 #: src/settings_file.py
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."

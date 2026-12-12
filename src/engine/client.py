@@ -68,6 +68,10 @@ REVERT_SECONDS = 4 * KEEP_SECONDS + CALL_SECONDS
 # An export of the Flatpak's workspace copies up to `tools.workspace.EXPORT_BYTES` into a folder of the document
 # portal, which may be slow.
 EXPORT_SECONDS = 600.0
+# A confirmation of an import applies up to a thousand changes of each kind, each through its own call and the storage
+# writer, and a host's or a server's may wait for the keyring to be unlocked once: its deadline is that prompt's and ten
+# minutes beside it, far past what as many small writes take, though one too slow is still noticed.
+CONFIRM_IMPORT_SECONDS = KEYRING_SECONDS + 600.0
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
             'sessions/deleteAll': DELETE_ALL_SECONDS,
             'hosts/test': HOST_CALL_SECONDS, 'models/list': EMBEDDING_SECONDS + CALL_SECONDS,
@@ -81,7 +85,8 @@ TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_S
             'documents/delete': LIBRARY_WRITE_SECONDS, 'indexes/delete': LIBRARY_WRITE_SECONDS,
             'documents/extract': LIBRARY_WRITE_SECONDS, HTTP_TOKEN: KEYRING_SECONDS, NEW_HTTP_TOKEN: KEYRING_SECONDS,
             'servers/add': KEYRING_SECONDS, 'servers/update': KEYRING_SECONDS, 'servers/remove': KEYRING_SECONDS,
-            'changes/revert': REVERT_SECONDS, 'workspace/export': EXPORT_SECONDS}
+            'changes/revert': REVERT_SECONDS, 'workspace/export': EXPORT_SECONDS,
+            'settings/confirmImport': CONFIRM_IMPORT_SECONDS}
 
 # The engine's public members a client has, and those it has not, with why. A test holds these to `Engine`.
 MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', 'subscribe_events', 'unsubscribe',
@@ -95,6 +100,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'list_hosts', 'get_host', 'host_address', 'test_host', 'add_host', 'update_host', 'delete_host', 'list_models',
             'get_model', 'resolve_model', 'running_models', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
             'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'export_settings', 'listen_changes',
+            # On importing the settings file.
+            'import_settings', 'waiting_imports', 'confirm_import',
             # On a model's own settings.
             'get_model_settings', 'set_model_settings',
             # On the remembered answers to approvals.
@@ -384,6 +391,15 @@ class EngineClient:
 
     def export_settings(self, params: Any = None, timeout: Optional[float] = None) -> dict:
         return self._call('settings/export', params or {}, timeout)
+
+    def import_settings(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('settings/import', params, timeout)
+
+    def waiting_imports(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('settings/imports', params or {}, timeout)
+
+    def confirm_import(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('settings/confirmImport', params, timeout)
 
     def get_model_settings(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('modelSettings/get', params, timeout)

@@ -69,7 +69,7 @@ WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessi
           'roles/set', 'roles/clear', 'allowedModels/set', 'recipes/put', 'recipes/delete', 'recipes/import',
           'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
           'servers/log', 'folders/add', 'folders/update', 'folders/remove', 'changes/revert', 'modelSettings/set',
-          'workspace/files', 'workspace/export'}
+          'workspace/files', 'workspace/export', 'settings/import', 'settings/imports', 'settings/confirmImport'}
 REFUSED = {'SendMessage', 'SendMessage#steer', 'SendMessage#answer', 'CancelTask', 'runs/pause',
            'runs/stopSubagent', 'sessions/delete'}
 

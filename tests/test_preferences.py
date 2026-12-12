@@ -57,7 +57,7 @@ GROUP = Group('test', Page('test', lambda: 'Test page'), lambda: 'Test group')
 
 def _shown(key, kind, default, label, **more):
     return Descriptor(key, kind, default, label=lambda: label, help=lambda: f'Help for {label}', group=GROUP,
-                      shown=True, **more)
+                      shown=True, imports='confirm', **more)
 
 
 # One shown descriptor of each kind a row is built for, a policy one, nullable ones, a per-profile one, and some
@@ -72,9 +72,9 @@ SHOWN = (
     _shown('t.note', 'text', None, 'A note', nullable=True),
 )
 HIDDEN = (
-    Descriptor('t.hidden', 'switch', False, label=lambda: 'Placed but not shown', group=GROUP),
-    Descriptor('t.unplaced', 'number', 3, label=lambda: 'Not placed'),
-    Descriptor('t.model', 'model', None, nullable=True, label=lambda: 'A model', group=GROUP),
+    Descriptor('t.hidden', 'switch', False, label=lambda: 'Placed but not shown', group=GROUP, imports='confirm'),
+    Descriptor('t.unplaced', 'number', 3, label=lambda: 'Not placed', imports='confirm'),
+    Descriptor('t.model', 'model', None, nullable=True, label=lambda: 'A model', group=GROUP, imports='confirm'),
 )
 
 
@@ -352,7 +352,8 @@ class SettingRowTests(unittest.TestCase):
     def test_the_stores_refusal_is_shown_and_the_writer_keeps_running(self):
         # The store's own registry has changed under the row: the row's check passes, the store's refuses.
         stricter = tuple(Descriptor(d.key, 'number', 5, integer=True, minimum=1, maximum=6, label=d.label,
-                                    group=GROUP, shown=True) if d.key == 't.number' else d for d in SHOWN)
+                                    group=GROUP, shown=True, imports='confirm') if d.key == 't.number' else d
+                         for d in SHOWN)
         self.settings.registry = Registry(stricter, HIDDEN)
         number = self.row('t.number')
         number.row.set_value(8)

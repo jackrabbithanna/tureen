@@ -56,6 +56,9 @@ SOME = {
     'settings/set': {'key': 'x', 'value': 1}, 'settings/clear': {'key': 'x'},
     # The settings file (`test_settings_file` reads it): a Read call, made by a marked connection too.
     'settings/export': {},
+    # Importing it (`test_settings_import` makes them work): no artifact of this id, no import of that one.
+    'settings/import': {'artifactId': '00000000-0000-4000-8000-000000000000', 'filename': 'tureen-settings.json'},
+    'settings/imports': {}, 'settings/confirmImport': {'importId': 'x', 'accept': []},
     'rules/list': {}, 'rules/delete': {'id': '999'}, 'tools/list': {},
     # For every session, so the window's alone (`test_role_calls` has a session's own).
     'roles/list': {}, 'roles/set': {'name': 'writer', 'hostId': 'x', 'model': 'm'}, 'roles/clear': {'name': 'poet'},
@@ -100,12 +103,12 @@ WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 
           'models/pull', 'jobs/cancel', 'collections/create', 'collections/update', 'collections/build',
           'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
-          'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import'}
+          'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import', 'settings/import'}
 WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
                 'servers/log', 'folders/add', 'folders/update', 'folders/remove', 'changes/revert', 'modelSettings/set',
-                'workspace/files', 'workspace/export'}
+                'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.
 WINDOW_UNLESS_OWN = {'roles/set', 'roles/clear', 'allowedModels/set'}
 

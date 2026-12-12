@@ -63,6 +63,7 @@ from .run import Ask, Cancel, Fail, Finish, Paused, Pending, RunContext, RunKind
 from .schema import SchemaViolation
 from .sessions import SessionCalls, quick_refusal
 from .settings import SettingCalls
+from .settings_import import SettingImportCalls
 from .tools import ToolCalls
 from .upkeep import UpkeepCalls
 
@@ -1068,15 +1069,15 @@ class _Timers:
                 log.exception('Something due later could not be done')
 
 
-class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls, RuleCalls,
-             RoleCalls, RecipeCalls, ServerCalls, FolderCalls, ChangeCalls, ToolCalls, LibraryCalls, ImportCalls,
-             NoticeCalls, UpkeepCalls):
+class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls,
+             SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, ServerCalls, FolderCalls, ChangeCalls, ToolCalls,
+             LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
     Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, outside MCP
     servers, granted folders, file changes, tools, the knowledge library and the store itself are its too (`sessions`,
-    `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `servers`, `folders`,
-    `changes`, `tools`,
+    `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `settings_import`, `rules`, `roles`, `recipes`,
+    `servers`, `folders`, `changes`, `tools`,
     `library`, `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
     `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
     the library's work runs as this engine's jobs."""
@@ -1139,6 +1140,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self._init_jobs()
         self._init_notices()
         self._init_settings()
+        self._init_setting_imports()
         self._init_imports()
         self._init_servers()
         self._init_upkeep()

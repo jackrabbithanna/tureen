@@ -11747,6 +11747,162 @@ msgstr "{field}: πρέπει να είναι αληθές ή ψευδές."
 msgid "{field}: must be a number."
 msgstr "{field}: πρέπει να είναι αριθμός."
 
+#: src/settings_changes.py src/engine/settings_import.py
+#, python-brace-format
+msgid "{field}: a settings file is at most 1 MiB; this one is larger."
+msgstr "{field}: ένα αρχείο ρυθμίσεων είναι το πολύ 1 MiB· αυτό είναι μεγαλύτερο."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not text in UTF-8."
+msgstr "{field}: αυτό δεν είναι κείμενο σε UTF-8."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON (line {line}, column {column})."
+msgstr "{field}: αυτό δεν είναι JSON (γραμμή {line}, στήλη {column})."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: the same as {other}, earlier in the file."
+msgstr "{field}: το ίδιο με το {other}, νωρίτερα στο αρχείο."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: only one host is the default, and {other} is too."
+msgstr "{field}: μόνο ένας διακομιστής είναι ο προεπιλεγμένος, και ο {other} είναι επίσης."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file holds no value for {names}, kept secret where it was exported: enter them once this is imported."
+msgstr "Το αρχείο δεν περιέχει τιμή για τα {names}, που κρατήθηκαν μυστικά εκεί όπου εξήχθη: εισαγάγετέ τα μόλις γίνει η εισαγωγή."
+
+#: src/settings_changes.py
+msgid "Its address had a user and a password, which the file does not hold: edit the address to enter them."
+msgstr "Η διεύθυνσή του είχε χρήστη και κωδικό πρόσβασης, που το αρχείο δεν περιέχει: επεξεργαστείτε τη διεύθυνση για να τα εισαγάγετε."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A role named {name} is here already, of another kind."
+msgstr "Υπάρχει ήδη εδώ ρόλος με το όνομα {name}, άλλου είδους."
+
+#: src/settings_changes.py
+msgid "Two hosts here have this name and type, so the file’s cannot be matched to one."
+msgstr "Δύο διακομιστές εδώ έχουν αυτό το όνομα και τύπο, οπότε αυτός του αρχείου δεν μπορεί να αντιστοιχιστεί σε έναν."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one is given its own."
+msgstr "Το σύντομο όνομα {name} ανήκει εδώ σε άλλον διακομιστή, οπότε αυτός παίρνει δικό του."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "Tureen has no host type {provider}."
+msgstr "Το Tureen δεν έχει τύπο διακομιστή {provider}."
+
+#: src/settings_changes.py
+msgid "A host of this type needs an API key, which a settings file never holds: add it in the host manager, with its key."
+msgstr "Ένας διακομιστής αυτού του τύπου χρειάζεται κλειδί API, που ένα αρχείο ρυθμίσεων δεν περιέχει ποτέ: προσθέστε τον στη διαχείριση διακομιστών, με το κλειδί του."
+
+#: src/settings_changes.py
+msgid "Its API key is not in the file: edit the host to enter it."
+msgstr "Το κλειδί API του δεν είναι στο αρχείο: επεξεργαστείτε τον διακομιστή για να το εισαγάγετε."
+
+#: src/settings_changes.py
+msgid "Its saved API key is removed, since the new address names another server."
+msgstr "Το αποθηκευμένο κλειδί API του αφαιρείται, αφού η νέα διεύθυνση δείχνει άλλον διακομιστή."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one keeps its own."
+msgstr "Το σύντομο όνομα {name} ανήκει εδώ σε άλλον διακομιστή, οπότε αυτός κρατά το δικό του."
+
+#: src/settings_changes.py
+msgid "In the Flatpak a folder is granted by choosing it in Preferences, where the file dialog gives Tureen access to it."
+msgstr "Στο Flatpak ένας φάκελος παραχωρείται επιλέγοντάς τον στις Προτιμήσεις, όπου ο διάλογος αρχείων δίνει στο Tureen πρόσβαση σε αυτόν."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which is not here."
+msgstr "Αναφέρει τον διακομιστή {name} ({provider}), που δεν υπάρχει εδώ."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the server {name}, which is not here."
+msgstr "Αναφέρει τον διακομιστή MCP {name}, που δεν υπάρχει εδώ."
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "{path} holds your whole home folder: only Preferences grants it, once you confirm it there."
+msgstr "Το {path} περιέχει ολόκληρο τον προσωπικό σας φάκελο: μόνο οι Προτιμήσεις τον παραχωρούν, μόλις το επιβεβαιώσετε εκεί."
+
+#: src/engine/settings_import.py
+msgid "As many imports as Tureen keeps wait to be confirmed already: confirm or dismiss one in Tureen’s window first."
+msgstr "Όσες εισαγωγές κρατά το Tureen περιμένουν ήδη επιβεβαίωση: επιβεβαιώστε ή απορρίψτε πρώτα μία στο παράθυρο του Tureen."
+
+#: src/engine/settings_import.py
+msgid "This import no longer waits: it was confirmed or dismissed, or Tureen has stopped since."
+msgstr "Αυτή η εισαγωγή δεν περιμένει πια: επιβεβαιώθηκε ή απορρίφθηκε, ή το Tureen σταμάτησε στο μεταξύ."
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "This import does not wait on {id}."
+msgstr "Αυτή η εισαγωγή δεν περιμένει το {id}."
+
+#: src/engine/settings_import.py
+msgid "A host or a server this rule names was removed."
+msgstr "Ένας διακομιστής ή διακομιστής MCP που αναφέρει αυτός ο κανόνας αφαιρέθηκε."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON: {constant} is no number JSON has."
+msgstr "{field}: αυτό δεν είναι JSON: το {constant} δεν είναι αριθμός που έχει το JSON."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: more than {most}; a settings file holds at most {most} here."
+msgstr "{field}: περισσότερα από {most}· ένα αρχείο ρυθμίσεων περιέχει εδώ το πολύ {most}."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: holds a user or a password, which a settings file never holds."
+msgstr "{field}: περιέχει χρήστη ή κωδικό πρόσβασης, που ένα αρχείο ρυθμίσεων δεν περιέχει ποτέ."
+
+#: src/settings_changes.py
+msgid "A rule here refuses this: a settings file never makes it allowed. Remove that rule in Preferences first."
+msgstr "Ένας κανόνας εδώ το αρνείται: ένα αρχείο ρυθμίσεων δεν το επιτρέπει ποτέ. Αφαιρέστε πρώτα αυτόν τον κανόνα στις Προτιμήσεις."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A server named {name} is here already, reached another way: a settings file cannot make it another server. Change it in Preferences."
+msgstr "Ένας διακομιστής με όνομα {name} υπάρχει ήδη εδώ, προσβάσιμος με άλλο τρόπο: ένα αρχείο ρυθμίσεων δεν μπορεί να τον κάνει άλλο διακομιστή. Αλλάξτε τον στις Προτιμήσεις."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{server} keeps secret values ({names}), which a settings file cannot send to another address or give to another program: change its address or program in Preferences."
+msgstr "Ο {server} κρατά μυστικές τιμές ({names}), που ένα αρχείο ρυθμίσεων δεν μπορεί να στείλει σε άλλη διεύθυνση ούτε να δώσει σε άλλο πρόγραμμα: αλλάξτε τη διεύθυνση ή το πρόγραμμά του στις Προτιμήσεις."
+
+#: src/settings_changes.py
+msgid "It becomes another program, so what it earned is removed: its approval rules and its tools’ settings, and its tools are to be accepted again."
+msgstr "Γίνεται άλλο πρόγραμμα, οπότε αφαιρείται ό,τι είχε κερδίσει: οι κανόνες έγκρισής του και οι ρυθμίσεις των εργαλείων του, και τα εργαλεία του πρέπει να γίνουν ξανά αποδεκτά."
+
+#: src/settings_changes.py
+msgid "It becomes another program, so its tools’ settings are removed and its tools are to be accepted again."
+msgstr "Γίνεται άλλο πρόγραμμα, οπότε αφαιρούνται οι ρυθμίσεις των εργαλείων του και τα εργαλεία του πρέπει να γίνουν ξανά αποδεκτά."
+
+#: src/settings_changes.py
+msgid "The import switches this server off; switch it on again in Preferences."
+msgstr "Η εισαγωγή απενεργοποιεί αυτόν τον διακομιστή· ενεργοποιήστε τον ξανά στις Προτιμήσεις."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file names {path}, which leads here."
+msgstr "Το αρχείο αναφέρει το {path}, που οδηγεί εδώ."
+
+#: src/engine/settings_import.py
+msgid "This changed in Tureen since the import was listed: import the file again to see what it would change now."
+msgstr "Αυτό άλλαξε στο Tureen από τότε που εμφανίστηκε η εισαγωγή: εισαγάγετε ξανά το αρχείο για να δείτε τι θα άλλαζε τώρα."
+
 #: src/settings_file.py
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."

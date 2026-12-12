@@ -27,8 +27,8 @@ from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
 from .names import (CHANGES, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
-                    RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED, SETTINGS_CHANGED, STORAGE_FAILED,
-                    TOOLS_CHANGED)
+                    IMPORT_WAITING, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED, SETTINGS_CHANGED,
+                    STORAGE_FAILED, TOOLS_CHANGED)
 
 # Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
 # must not load a store; a test holds the two together).
@@ -661,6 +661,79 @@ DEFS.update({
     FOLDERS_CHANGED: _object({}),
 })
 
+# Importing the settings file (step 9, WP-228, `settings_changes`, `engine.settings_import`). `filename` is the file's
+# name alone, recorded as what set or added each thing (`set_ref`, `added_ref`), never opened. `applied`: the settings
+# set at once, as the file has them. A change that waits: its `id` (its place in the file, `hosts[2]`), its `kind`,
+# `action` (`add` or `change`), what it `named`, how it is `now` (null for an add) and what it `becomes`, in the
+# file's own fields and forms (a secret only as `{"secret": true}`), for a change only the fields that differ;
+# whether it is `importable` here and, if not, the `reason`; `notes` a person should read; what it `needs` that is not
+# here (`inFile`: the file adds it, if that change is accepted too). A server's `isEnabled` is only ever true `now` and
+# false as it `becomes`: an import switches a server it changes off, and never on. A folder is named by its real path
+# here. The kinds in the order a confirmation applies
+# them (`settings_changes.KINDS`, written out: the window's process loads this module; a test holds the two together).
+IMPORT_KINDS = ('host', 'server', 'folder', 'setting', 'rule', 'allowedModels', 'role')
+# A file's name: no `/`, and none of the controls that would break a line or turn the text around where it is shown
+# (C0, DEL, C1, the line and paragraph separators, the bidirectional marks, embeddings, overrides and isolates).
+NOT_IN_A_NAME = ((0x00, 0x1f), (0x7f, 0x9f), (0x2028, 0x2029), (0x202a, 0x202e), (0x2066, 0x2069), (0x200e, 0x200f),
+                 (0x061c, 0x061c))
+IMPORT_FILE = {'type': 'string', 'minLength': 1, 'maxLength': 255,
+               'pattern': '^[^/' + ''.join(f'{chr(92)}u{low:04x}-{chr(92)}u{high:04x}' for low, high in NOT_IN_A_NAME)
+               + ']+$'}
+SETTING_PROFILE = {'enum': ['', 'tab', 'cli', 'mcp', 'agent']}
+HOST_NAMED = _object({'name': NAME, 'provider': NAME})
+# What a change names, and the fields its `now` and `becomes` may hold, by kind.
+IMPORT_NAMED = {
+    'host': HOST_NAMED, 'server': _object({'name': NAME}), 'folder': _object({'path': FOLDER_PATH}),
+    'setting': _object({'key': ID, 'profile': SETTING_PROFILE}),
+    'rule': _object({'kind': {'enum': list(RULE_KINDS)}, 'profile': {'enum': list(RULE_PROFILES)}},
+                    {'tool': NAME, 'host': {'oneOf': [{'type': 'null'}, HOST_NAMED]}, 'model': NULL_TEXT,
+                     'server': NAME, 'prefix': {'type': 'array', 'items': NAME, 'minItems': 1}, 'site': NAME}),
+    'allowedModels': _object({'profile': PROFILE}),
+    'role': _object({'name': NAME, 'kind': {'enum': list(ALL_ROLE_KINDS)}})}
+IMPORT_FIELDS = {
+    'host': ('name', 'shortName', 'provider', 'url', 'isDefault', 'paid'),
+    'server': ('name', 'transport', *SERVER_FIELDS, 'environment', 'headers'),
+    'folder': ('path', *FOLDER_GIVEN),
+    'setting': ('value',),
+    'rule': ('kind', 'effect', 'profile', 'tool', 'host', 'model', 'server', 'prefix', 'site'),
+    'allowedModels': ('models',),
+    'role': ('binding',)}
+IMPORT_NEEDS = {'type': 'array', 'items': {'oneOf': [_object({'host': HOST_NAMED, 'inFile': FLAG}),
+                                                     _object({'server': NAME, 'inFile': FLAG})]}}
+
+
+def _import_change(kind: str) -> dict:
+    shape = {'type': 'object', 'propertyNames': {'enum': list(IMPORT_FIELDS[kind])}}
+    return _object({'id': ID, 'kind': {'const': kind}, 'action': {'enum': ['add', 'change']},
+                    'named': IMPORT_NAMED[kind], 'now': {'oneOf': [{'type': 'null'}, shape]}, 'becomes': shape,
+                    'importable': FLAG},
+                   {'reason': TEXT, 'notes': {'type': 'array', 'items': TEXT}, 'needs': IMPORT_NEEDS})
+
+
+DEFS.update({
+    'ImportChange': {'oneOf': [_import_change(kind) for kind in IMPORT_KINDS]},
+    'ImportApplied': _object({'key': ID, 'profile': SETTING_PROFILE, 'value': {}}),
+    'settings/import#params': _object({'artifactId': ID, 'filename': IMPORT_FILE}),
+    'settings/import#result': _object({'applied': {'type': 'array', 'items': _ref('ImportApplied')},
+                                       'waiting': {'type': 'array', 'items': _ref('ImportChange')},
+                                       'importId': {'type': ['string', 'null'], 'minLength': 1}}),
+    # The imports that wait, each as `settings/import` answered it, its changes worked out against the stores now.
+    'settings/imports#params': _object({}),
+    'settings/imports#result': _object({'imports': {'type': 'array', 'items': _object(
+        {'importId': ID, 'filename': IMPORT_FILE, 'at': TIME,
+         'applied': {'type': 'array', 'items': _ref('ImportApplied')},
+         'waiting': {'type': 'array', 'items': _ref('ImportChange'), 'minItems': 1}})}}),
+    # `accept`: the changes to apply, by id, each one the import waits on; none dismisses it. `unchanged`: those that
+    # were no change by then; `refused`: each with why, in words.
+    'settings/confirmImport#params': _object({'importId': ID, 'accept': {'type': 'array', 'items': ID,
+                                                                         'uniqueItems': True}}),
+    'settings/confirmImport#result': _object({'applied': {'type': 'array', 'items': ID},
+                                              'refused': {'type': 'array', 'items': _object({'id': ID,
+                                                                                             'reason': TEXT})},
+                                              'unchanged': {'type': 'array', 'items': ID}}),
+    IMPORT_WAITING: _object({'importId': ID, 'filename': IMPORT_FILE, 'waiting': {'type': 'integer', 'minimum': 1}}),
+})
+
 # What the file tools changed (`engine.changes`): a change as a record shows it, with what its file holds now, and
 # what putting back did. `id` names one change; `runId` all of a run's; `contextId` a session's.
 CHANGE_NAMED = _object({'id': ID, 'path': FOLDER_PATH})
@@ -756,7 +829,8 @@ CALLS = {
     'models/unload': 'unload_model', 'models/pull': 'pull_model', 'models/delete': 'delete_model',
     'jobs/list': 'list_jobs', 'jobs/get': 'get_job', 'jobs/cancel': 'cancel_job',
     'settings/get': 'get_settings', 'settings/set': 'set_setting', 'settings/clear': 'clear_setting',
-    'settings/export': 'export_settings',
+    'settings/export': 'export_settings', 'settings/import': 'import_settings',
+    'settings/imports': 'waiting_imports', 'settings/confirmImport': 'confirm_import',
     'modelSettings/get': 'get_model_settings', 'modelSettings/set': 'set_model_settings',
     'collections/list': 'list_collections', 'collections/get': 'get_collection',
     'collections/create': 'create_collection', 'collections/update': 'update_collection',

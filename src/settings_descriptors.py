@@ -18,6 +18,9 @@ LAYERS = ('default', 'profile_default', 'global', 'profile', 'session', 'recipe'
 KINDS = ('switch', 'number', 'text', 'choice', 'model', 'names', 'numbers')
 # Which way a policy setting is tighter: a smaller number, or a choice later in its order.
 DIRECTIONS = ('smaller', 'later')
+# What an import of the settings file (step 9, WP-228, `settings_changes`) does with a value of the setting: sets it at
+# once (`apply`), or lists it with what it would change, to be applied only when a window confirms it (`confirm`).
+IMPORTS = ('apply', 'confirm')
 
 
 class SettingRefused(ValueError):
@@ -119,7 +122,9 @@ FOLDER_FILES = Group('folder_files', FOLDERS, lambda: _('Files'))
 
 @dataclass(frozen=True)
 class Descriptor:
-    """One setting. `label` and `help` are called when they are shown, so they are translated then."""
+    """One setting. `label` and `help` are called when they are shown, so they are translated then. `imports`, which
+    every descriptor names and none has by default, is what an import of the settings file does with its value
+    (`IMPORTS`)."""
     key: str
     kind: str
     default: Any = None
@@ -140,10 +145,14 @@ class Descriptor:
     shown: bool = False
     # The most items a `numbers` list may hold.
     most: Optional[int] = None
+    # Named by keyword, and never left out: a setting declared without it is refused as it is made.
+    imports: str = field(kw_only=True)
 
     def __post_init__(self):
         if self.kind not in KINDS:
             raise ValueError(f'{self.key}: unknown kind {self.kind!r}')
+        if self.imports not in IMPORTS:
+            raise ValueError(f'{self.key}: an import does {self.imports!r}, neither apply nor confirm')
         if self.tighter is not None and self.tighter not in DIRECTIONS:
             raise ValueError(f'{self.key}: unknown direction {self.tighter!r}')
         if self.tighter == 'smaller' and self.kind != 'number' or self.tighter == 'later' and self.kind != 'choice':

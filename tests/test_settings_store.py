@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 from legacy_schema import database_at, old_host
 from src import database, settings_policy, settings_registry
+from src.agent import blocks
 from src.database import DatabaseManager, DatabaseUpgradeError
 from src.providers.registry import PROVIDERS
 from src.settings_descriptors import (GENERAL, LAYERS, Descriptor, Group, InvalidValue, LooserValue, MalformedSettings, NotOverridable,
@@ -182,6 +183,25 @@ KEYS = {
     'agent.hide_home': (True, {}, False, False),
     'agent.network_ports': ([22, 53, 80, 443], {}, False, False),
     'agent.system_prompt': (settings_registry.DEFAULT_AGENT_PROMPT, {}, False, False),
+}
+# What an import of the settings file does with each setting's value (step 9, WP-228): sets it at once, or lets it wait
+# for a window to confirm it. Written out key by key, so that a setting added or moved shows here.
+IMPORTS = {
+    'default_model': 'confirm', 'quick_ask.model': 'confirm', 'quick_ask.shortcut': 'confirm',
+    'limits.max_tool_calls': 'confirm', 'limits.max_turns': 'confirm', 'limits.parallel_tool_calls': 'confirm',
+    'limits.cost_budget': 'confirm', 'limits.chat_tool_rounds': 'confirm',
+    'approval.paid': 'confirm', 'approval.read': 'confirm', 'approval.write': 'confirm',
+    'approval.execute': 'confirm', 'approval.network': 'confirm', 'approval.wait_seconds': 'confirm',
+    'notify.approval': 'apply', 'notify.run_finished': 'apply', 'notify.reply_finished': 'apply',
+    'search.enabled': 'confirm', 'search.message_text': 'confirm',
+    'activity.record_commands': 'confirm', 'activity.keep_days': 'confirm',
+    'agent.max_output_tokens': 'confirm',
+    'mcp_server.tools': 'confirm', 'mcp_server.http': 'confirm', 'mcp_server.http_port': 'confirm',
+    'mcp_client.start_seconds': 'confirm', 'mcp_client.call_seconds': 'confirm',
+    'mcp_client.idle_seconds': 'confirm', 'mcp_client.max_tools': 'confirm',
+    'agent.guarded_files': 'confirm', 'agent.command_seconds': 'confirm', 'agent.command_seconds_max': 'confirm',
+    'agent.contain': 'confirm', 'agent.hide_home': 'confirm', 'agent.network_ports': 'confirm',
+    'agent.system_prompt': 'confirm',
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,
         'ollama_cloud': True, 'openrouter': True, 'vercel': True, 'openai_official': True}
@@ -462,7 +482,7 @@ class DescriptorTests(unittest.TestCase):
     def test_registering_a_key_twice_is_an_error(self):
         registry = Registry(settings_policy.DESCRIPTORS)
         with self.assertRaises(ValueError):
-            registry.register(Descriptor('limits.max_turns', 'number', 3))
+            registry.register(Descriptor('limits.max_turns', 'number', 3, imports='confirm'))
         with self.assertRaises(ValueError):
             Registry(settings_policy.DESCRIPTORS, settings_policy.DESCRIPTORS[:1])
         with self.assertRaises(UnknownSetting) as caught:
@@ -472,20 +492,32 @@ class DescriptorTests(unittest.TestCase):
 
     def test_a_declaration_that_cannot_hold_is_refused(self):
         with self.assertRaises(ValueError):
-            Descriptor('a', 'slider')
+            Descriptor('a', 'slider', imports='confirm')
         with self.assertRaises(ValueError):
-            Descriptor('a', 'switch', False, tighter='smaller')
+            Descriptor('a', 'switch', False, tighter='smaller', imports='confirm')
         with self.assertRaises(ValueError):
-            Descriptor('a', 'number', 1, {'mcp': 2})
+            Descriptor('a', 'number', 1, {'mcp': 2}, imports='confirm')
         with self.assertRaises(ValueError):
-            Descriptor('a', 'number', 1, {'web': 2}, per_profile=True)
+            Descriptor('a', 'number', 1, {'web': 2}, per_profile=True, imports='confirm')
         with self.assertRaises(InvalidValue):
-            Registry([Descriptor('a', 'number', -1, minimum=0)])
+            Registry([Descriptor('a', 'number', -1, minimum=0, imports='confirm')])
         # Shown in Preferences only with a place there; labels for choices only on a choice.
         with self.assertRaisesRegex(ValueError, 'no group'):
-            Descriptor('a', 'switch', False, shown=True)
+            Descriptor('a', 'switch', False, shown=True, imports='confirm')
         with self.assertRaisesRegex(ValueError, 'labels for choices'):
-            Descriptor('a', 'switch', False, choice_labels=lambda: ('On',))
+            Descriptor('a', 'switch', False, choice_labels=lambda: ('On',), imports='confirm')
+        # What an import does with its value is said by every setting, and is one of the two (WP-228).
+        with self.assertRaises(TypeError):
+            Descriptor('a', 'switch', False)
+        with self.assertRaisesRegex(ValueError, 'neither apply nor confirm'):
+            Descriptor('a', 'switch', False, imports='ask')
+        self.assertEqual(Descriptor('a', 'switch', False, imports='apply').imports, 'apply')
+
+    def test_every_setting_says_what_an_import_does_with_it(self):
+        # Kept by hand, key by key (WP-228): a setting added, or moved from one to the other, is seen here. `apply`
+        # only what widens nothing a model or a program may do.
+        self.assertEqual({descriptor.key: descriptor.imports for descriptor in default_registry()}, IMPORTS)
+        self.assertEqual(blocks.FORMAT.imports, 'confirm')
 
     def test_no_declared_setting_is_shown_in_preferences_until_something_reads_it(self):
         # What the policy reads is shown (WP-72), the turns and the budget among it (WP-105), and the agent's output
@@ -501,20 +533,20 @@ class DescriptorTests(unittest.TestCase):
                           'agent.max_output_tokens', 'agent.contain', 'agent.hide_home', 'agent.network_ports',
                           'agent.guarded_files',
                           'agent.command_seconds', 'agent.command_seconds_max'])
-        self.assertFalse(Descriptor('a', 'switch', False, group=Group('g', GENERAL)).shown)
+        self.assertFalse(Descriptor('a', 'switch', False, group=Group('g', GENERAL), imports='confirm').shown)
 
     def test_each_type_is_validated(self):
         cases = [
-            (Descriptor('switch', 'switch', False), ([True, False], [1, 0, 'on', None])),
-            (Descriptor('count', 'number', 2, integer=True, minimum=1, maximum=4), ([1, 4], [0, 5, 2.5, True, '3', None])),
-            (Descriptor('amount', 'number', None, minimum=0, nullable=True), ([0, 2.5, None, 10**6], [-0.01, float('nan'), float('inf'), False])),
-            (Descriptor('text', 'text', ''), (['', 'words'], [3, None, ['a']])),
-            (Descriptor('choice', 'choice', 'b', choices=('a', 'b')), (['a', 'b'], ['c', None, 0])),
-            (Descriptor('target', 'model', None, nullable=True), (
+            (Descriptor('switch', 'switch', False, imports='confirm'), ([True, False], [1, 0, 'on', None])),
+            (Descriptor('count', 'number', 2, integer=True, minimum=1, maximum=4, imports='confirm'), ([1, 4], [0, 5, 2.5, True, '3', None])),
+            (Descriptor('amount', 'number', None, minimum=0, nullable=True, imports='confirm'), ([0, 2.5, None, 10**6], [-0.01, float('nan'), float('inf'), False])),
+            (Descriptor('text', 'text', '', imports='confirm'), (['', 'words'], [3, None, ['a']])),
+            (Descriptor('choice', 'choice', 'b', choices=('a', 'b'), imports='confirm'), (['a', 'b'], ['c', None, 0])),
+            (Descriptor('target', 'model', None, nullable=True, imports='confirm'), (
                 [None, {'hostId': 'h', 'model': 'm'}],
                 [{'hostId': 'h'}, {'hostId': 'h', 'model': ''}, {'hostId': 'h', 'model': 'm', 'extra': 1}, 'h/m', {'hostId': 1, 'model': 'm'}])),
-            (Descriptor('off', 'names', []), ([[], ['a'], ['a', 'b']], [None, 'a', ['a', 'a'], [''], [1], ('a',), {'a': 1}])),
-            (Descriptor('ports', 'numbers', [], integer=True, minimum=1, maximum=9, most=2),
+            (Descriptor('off', 'names', [], imports='confirm'), ([[], ['a'], ['a', 'b']], [None, 'a', ['a', 'a'], [''], [1], ('a',), {'a': 1}])),
+            (Descriptor('ports', 'numbers', [], integer=True, minimum=1, maximum=9, most=2, imports='confirm'),
              ([[], [1], [9, 1]], [None, 1, [0], [10], [1, 1], [1, 2, 3], ['1'], [1.0], [True], (1,)])),
         ]
         for descriptor, (good, bad) in cases:

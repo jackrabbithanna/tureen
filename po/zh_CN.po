@@ -11479,6 +11479,162 @@ msgstr "{field}：必须是真或假。"
 msgid "{field}: must be a number."
 msgstr "{field}：必须是数字。"
 
+#: src/settings_changes.py src/engine/settings_import.py
+#, python-brace-format
+msgid "{field}: a settings file is at most 1 MiB; this one is larger."
+msgstr "{field}：设置文件最大为 1 MiB；此文件更大。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not text in UTF-8."
+msgstr "{field}：这不是 UTF-8 文本。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON (line {line}, column {column})."
+msgstr "{field}：这不是 JSON（第 {line} 行，第 {column} 列）。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: the same as {other}, earlier in the file."
+msgstr "{field}：与文件中靠前的 {other} 相同。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: only one host is the default, and {other} is too."
+msgstr "{field}：只能有一台默认服务器，而 {other} 也是默认的。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file holds no value for {names}, kept secret where it was exported: enter them once this is imported."
+msgstr "文件中没有 {names} 的值，它们在导出处被保密：导入后请输入。"
+
+#: src/settings_changes.py
+msgid "Its address had a user and a password, which the file does not hold: edit the address to enter them."
+msgstr "它的地址包含用户名和密码，而文件中没有：请编辑地址以输入它们。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A role named {name} is here already, of another kind."
+msgstr "这里已有一个名为 {name} 的其他类型角色。"
+
+#: src/settings_changes.py
+msgid "Two hosts here have this name and type, so the file’s cannot be matched to one."
+msgstr "这里有两台服务器使用此名称和类型，因此无法将文件中的服务器对应到其中一台。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one is given its own."
+msgstr "短名称 {name} 在这里属于另一台服务器，因此为这台分配它自己的短名称。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "Tureen has no host type {provider}."
+msgstr "Tureen 没有服务器类型 {provider}。"
+
+#: src/settings_changes.py
+msgid "A host of this type needs an API key, which a settings file never holds: add it in the host manager, with its key."
+msgstr "此类型的服务器需要 API 密钥，而设置文件从不包含密钥：请在服务器管理器中连同密钥一起添加。"
+
+#: src/settings_changes.py
+msgid "Its API key is not in the file: edit the host to enter it."
+msgstr "它的 API 密钥不在文件中：请编辑服务器以输入密钥。"
+
+#: src/settings_changes.py
+msgid "Its saved API key is removed, since the new address names another server."
+msgstr "由于新地址指向另一台服务器，已保存的 API 密钥将被移除。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one keeps its own."
+msgstr "短名称 {name} 在这里属于另一台服务器，因此这台保留自己的短名称。"
+
+#: src/settings_changes.py
+msgid "In the Flatpak a folder is granted by choosing it in Preferences, where the file dialog gives Tureen access to it."
+msgstr "在 Flatpak 中，需在首选项中选择文件夹来授予，文件对话框会让 Tureen 获得访问权限。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which is not here."
+msgstr "它指向服务器 {name}（{provider}），但这里没有。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the server {name}, which is not here."
+msgstr "它指向 MCP 服务器 {name}，但这里没有。"
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "{path} holds your whole home folder: only Preferences grants it, once you confirm it there."
+msgstr "{path} 包含你的整个主文件夹：只有在首选项中确认后才能授予。"
+
+#: src/engine/settings_import.py
+msgid "As many imports as Tureen keeps wait to be confirmed already: confirm or dismiss one in Tureen’s window first."
+msgstr "等待确认的导入已达到 Tureen 保留的上限：请先在 Tureen 窗口中确认或忽略其中一个。"
+
+#: src/engine/settings_import.py
+msgid "This import no longer waits: it was confirmed or dismissed, or Tureen has stopped since."
+msgstr "此导入不再等待：它已被确认或忽略，或者 Tureen 此后已停止。"
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "This import does not wait on {id}."
+msgstr "此导入不在等待 {id}。"
+
+#: src/engine/settings_import.py
+msgid "A host or a server this rule names was removed."
+msgstr "此规则指向的服务器或 MCP 服务器已被移除。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON: {constant} is no number JSON has."
+msgstr "{field}：这不是 JSON：{constant} 不是 JSON 中的数字。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: more than {most}; a settings file holds at most {most} here."
+msgstr "{field}：超过 {most} 个；此处设置文件最多包含 {most} 个。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: holds a user or a password, which a settings file never holds."
+msgstr "{field}：包含用户名或密码，而设置文件从不包含这些。"
+
+#: src/settings_changes.py
+msgid "A rule here refuses this: a settings file never makes it allowed. Remove that rule in Preferences first."
+msgstr "此处的一条规则拒绝了这一项：设置文件绝不会将其改为允许。请先在首选项中移除该规则。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A server named {name} is here already, reached another way: a settings file cannot make it another server. Change it in Preferences."
+msgstr "此处已有名为 {name} 的服务器，且以另一种方式连接：设置文件无法将其变为另一个服务器。请在首选项中更改。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{server} keeps secret values ({names}), which a settings file cannot send to another address or give to another program: change its address or program in Preferences."
+msgstr "{server} 保存着机密值（{names}），设置文件无法将其发送到另一个地址或交给另一个程序：请在首选项中更改其地址或程序。"
+
+#: src/settings_changes.py
+msgid "It becomes another program, so what it earned is removed: its approval rules and its tools’ settings, and its tools are to be accepted again."
+msgstr "它变成了另一个程序，因此它已获得的内容会被移除：它的批准规则和其工具的设置，且其工具需要重新接受。"
+
+#: src/settings_changes.py
+msgid "It becomes another program, so its tools’ settings are removed and its tools are to be accepted again."
+msgstr "它变成了另一个程序，因此其工具的设置会被移除，且其工具需要重新接受。"
+
+#: src/settings_changes.py
+msgid "The import switches this server off; switch it on again in Preferences."
+msgstr "导入会关闭此服务器；请在首选项中重新开启。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file names {path}, which leads here."
+msgstr "文件中写的是 {path}，它指向这里。"
+
+#: src/engine/settings_import.py
+msgid "This changed in Tureen since the import was listed: import the file again to see what it would change now."
+msgstr "自列出该导入以来，此项已在 Tureen 中更改：请重新导入文件以查看它现在会更改什么。"
+
 #: src/settings_file.py
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."

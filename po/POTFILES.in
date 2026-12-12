@@ -61,6 +61,7 @@ src/engine/recipes.py
 src/engine/roles.py
 src/engine/servers.py
 src/engine/sessions.py
+src/engine/settings_import.py
 src/engine/tools.py
 src/export.py
 src/mcp/client.py
@@ -113,6 +114,7 @@ src/sending.py
 src/services.py
 src/settings_descriptors.py
 src/settings_file.py
+src/settings_changes.py
 src/settings_policy.py
 src/settings_registry.py
 src/settings_store.py

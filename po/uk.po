@@ -11729,6 +11729,162 @@ msgstr "{field}: має бути істиною або хибою."
 msgid "{field}: must be a number."
 msgstr "{field}: має бути числом."
 
+#: src/settings_changes.py src/engine/settings_import.py
+#, python-brace-format
+msgid "{field}: a settings file is at most 1 MiB; this one is larger."
+msgstr "{field}: файл налаштувань займає щонайбільше 1 MiB; цей більший."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not text in UTF-8."
+msgstr "{field}: це не текст у UTF-8."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON (line {line}, column {column})."
+msgstr "{field}: це не JSON (рядок {line}, стовпець {column})."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: the same as {other}, earlier in the file."
+msgstr "{field}: те саме, що {other}, вище у файлі."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: only one host is the default, and {other} is too."
+msgstr "{field}: типовим є лише один сервер, а {other} також типовий."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file holds no value for {names}, kept secret where it was exported: enter them once this is imported."
+msgstr "Файл не містить значень для {names}, які зберігалися в секреті там, звідки його експортовано: введіть їх після імпорту."
+
+#: src/settings_changes.py
+msgid "Its address had a user and a password, which the file does not hold: edit the address to enter them."
+msgstr "Його адреса містила користувача й пароль, яких немає у файлі: відредагуйте адресу, щоб ввести їх."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A role named {name} is here already, of another kind."
+msgstr "Тут уже є роль з назвою {name}, іншого виду."
+
+#: src/settings_changes.py
+msgid "Two hosts here have this name and type, so the file’s cannot be matched to one."
+msgstr "Тут два сервери мають цю назву й тип, тож сервер із файла не можна зіставити з одним."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one is given its own."
+msgstr "Коротка назва {name} тут належить іншому серверу, тож цей отримує власну."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "Tureen has no host type {provider}."
+msgstr "У Tureen немає типу сервера {provider}."
+
+#: src/settings_changes.py
+msgid "A host of this type needs an API key, which a settings file never holds: add it in the host manager, with its key."
+msgstr "Серверу цього типу потрібен ключ API, якого файл налаштувань ніколи не містить: додайте його в менеджері серверів разом із ключем."
+
+#: src/settings_changes.py
+msgid "Its API key is not in the file: edit the host to enter it."
+msgstr "Його ключа API немає у файлі: відредагуйте сервер, щоб ввести його."
+
+#: src/settings_changes.py
+msgid "Its saved API key is removed, since the new address names another server."
+msgstr "Його збережений ключ API видаляється, бо нова адреса вказує на інший сервер."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one keeps its own."
+msgstr "Коротка назва {name} тут належить іншому серверу, тож цей зберігає свою."
+
+#: src/settings_changes.py
+msgid "In the Flatpak a folder is granted by choosing it in Preferences, where the file dialog gives Tureen access to it."
+msgstr "У Flatpak теку надають, вибравши її в Параметрах, де діалог файлів дає Tureen доступ до неї."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which is not here."
+msgstr "Вказує на сервер {name} ({provider}), якого тут немає."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the server {name}, which is not here."
+msgstr "Вказує на сервер MCP {name}, якого тут немає."
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "{path} holds your whole home folder: only Preferences grants it, once you confirm it there."
+msgstr "{path} містить усю вашу домашню теку: надати її можна лише в Параметрах, коли ви підтвердите це там."
+
+#: src/engine/settings_import.py
+msgid "As many imports as Tureen keeps wait to be confirmed already: confirm or dismiss one in Tureen’s window first."
+msgstr "Стільки імпортів, скільки зберігає Tureen, уже чекають підтвердження: спершу підтвердьте або відхиліть один у вікні Tureen."
+
+#: src/engine/settings_import.py
+msgid "This import no longer waits: it was confirmed or dismissed, or Tureen has stopped since."
+msgstr "Цей імпорт більше не чекає: його підтверджено чи відхилено, або Tureen відтоді зупинився."
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "This import does not wait on {id}."
+msgstr "Цей імпорт не чекає на {id}."
+
+#: src/engine/settings_import.py
+msgid "A host or a server this rule names was removed."
+msgstr "Сервер або сервер MCP, на який вказує це правило, видалено."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON: {constant} is no number JSON has."
+msgstr "{field}: це не JSON: {constant} — не число, яке має JSON."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: more than {most}; a settings file holds at most {most} here."
+msgstr "{field}: більше ніж {most}; файл налаштувань тут містить щонайбільше {most}."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: holds a user or a password, which a settings file never holds."
+msgstr "{field}: містить користувача або пароль, яких файл налаштувань ніколи не містить."
+
+#: src/settings_changes.py
+msgid "A rule here refuses this: a settings file never makes it allowed. Remove that rule in Preferences first."
+msgstr "Тутешнє правило це забороняє: файл налаштувань ніколи не робить це дозволеним. Спершу вилучіть це правило в Параметрах."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A server named {name} is here already, reached another way: a settings file cannot make it another server. Change it in Preferences."
+msgstr "Сервер з назвою {name} тут уже є, і до нього звертаються інакше: файл налаштувань не може зробити його іншим сервером. Змініть його в Параметрах."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{server} keeps secret values ({names}), which a settings file cannot send to another address or give to another program: change its address or program in Preferences."
+msgstr "{server} зберігає секретні значення ({names}), які файл налаштувань не може ні надіслати на іншу адресу, ні передати іншій програмі: змініть його адресу чи програму в Параметрах."
+
+#: src/settings_changes.py
+msgid "It becomes another program, so what it earned is removed: its approval rules and its tools’ settings, and its tools are to be accepted again."
+msgstr "Він стає іншою програмою, тож здобуте ним вилучається: його правила схвалення та налаштування його інструментів, а його інструменти треба прийняти знову."
+
+#: src/settings_changes.py
+msgid "It becomes another program, so its tools’ settings are removed and its tools are to be accepted again."
+msgstr "Він стає іншою програмою, тож налаштування його інструментів вилучаються, а його інструменти треба прийняти знову."
+
+#: src/settings_changes.py
+msgid "The import switches this server off; switch it on again in Preferences."
+msgstr "Імпорт вимикає цей сервер; увімкніть його знову в Параметрах."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file names {path}, which leads here."
+msgstr "Файл називає {path}, що веде сюди."
+
+#: src/engine/settings_import.py
+msgid "This changed in Tureen since the import was listed: import the file again to see what it would change now."
+msgstr "Це змінилося в Tureen відтоді, як імпорт було показано: імпортуйте файл знову, щоб побачити, що він змінив би тепер."
+
 #: src/settings_file.py
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."

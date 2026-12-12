@@ -454,6 +454,8 @@ class Directory:
             self.reload_tools()
         elif method == HTTP_CHANGED:
             self._emit('http', params)
+        elif method == own.IMPORT_WAITING:
+            pass  # an import's changes that wait: nothing here shows them yet (step 9, WP-229)
         else:
             self._emit('jobs', params)
         return False

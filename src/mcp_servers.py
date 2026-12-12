@@ -317,6 +317,12 @@ def _contained_folders(folders) -> list:
     return [{'path': item['path'], 'write': item['write']} for item in folders]
 
 
+def resets(old: dict, made: dict) -> bool:
+    """Whether a server whose row is `old`, changed to `made` (as `check` makes it), becomes another program (S21):
+    `update` then removes what it earned. Asked beforehand by an import of the settings file, which says so."""
+    return any(made[field] != old[field] for field in PROGRAM)
+
+
 def secret_names(row: dict, part: str) -> set:
     """The names of a row's environment values or headers (`part`) whose value is in the keyring."""
     return {name for name, value in row[part].items() if value == SECRET}
@@ -422,7 +428,7 @@ class McpServerDatabase(Repository):
                 raise ServerNotFound(server_id)
             old = _row(old)
             made = self.check(dict({field: old[field] for field in FIELDS}, **changes), server_id)
-            reset = any(made[field] != old[field] for field in PROGRAM)
+            reset = resets(old, made)
             assignments = ', '.join(f'{field}=?' for field in FIELDS)
             try:
                 conn.execute(f'UPDATE mcp_servers SET {assignments}, updated_at=? WHERE id=?',

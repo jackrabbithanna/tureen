@@ -11652,6 +11652,162 @@ msgstr "{field}: सही या गलत होना चाहिए।"
 msgid "{field}: must be a number."
 msgstr "{field}: संख्या होनी चाहिए।"
 
+#: src/settings_changes.py src/engine/settings_import.py
+#, python-brace-format
+msgid "{field}: a settings file is at most 1 MiB; this one is larger."
+msgstr "{field}: सेटिंग फ़ाइल अधिकतम 1 MiB की होती है; यह उससे बड़ी है।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not text in UTF-8."
+msgstr "{field}: यह UTF-8 में टेक्स्ट नहीं है।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON (line {line}, column {column})."
+msgstr "{field}: यह JSON नहीं है (पंक्ति {line}, स्तंभ {column})।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: the same as {other}, earlier in the file."
+msgstr "{field}: फ़ाइल में पहले आए {other} जैसा ही।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: only one host is the default, and {other} is too."
+msgstr "{field}: केवल एक सर्वर डिफ़ॉल्ट होता है, और {other} भी है।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file holds no value for {names}, kept secret where it was exported: enter them once this is imported."
+msgstr "फ़ाइल में {names} का कोई मान नहीं है, जो निर्यात के स्थान पर गुप्त रखे गए थे: आयात होने के बाद उन्हें दर्ज करें।"
+
+#: src/settings_changes.py
+msgid "Its address had a user and a password, which the file does not hold: edit the address to enter them."
+msgstr "इसके पते में एक उपयोगकर्ता और पासवर्ड था, जो फ़ाइल में नहीं है: उन्हें दर्ज करने के लिए पता संपादित करें।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A role named {name} is here already, of another kind."
+msgstr "{name} नाम की एक भूमिका यहाँ पहले से है, दूसरे प्रकार की।"
+
+#: src/settings_changes.py
+msgid "Two hosts here have this name and type, so the file’s cannot be matched to one."
+msgstr "यहाँ दो सर्वरों का यही नाम और प्रकार है, इसलिए फ़ाइल वाले को किसी एक से मिलाया नहीं जा सकता।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one is given its own."
+msgstr "छोटा नाम {name} यहाँ किसी अन्य सर्वर का है, इसलिए इसे अपना नाम दिया जाता है।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "Tureen has no host type {provider}."
+msgstr "Tureen में सर्वर प्रकार {provider} नहीं है।"
+
+#: src/settings_changes.py
+msgid "A host of this type needs an API key, which a settings file never holds: add it in the host manager, with its key."
+msgstr "इस प्रकार के सर्वर को API कुंजी चाहिए, जो सेटिंग फ़ाइल में कभी नहीं होती: इसे इसकी कुंजी के साथ सर्वर प्रबंधक में जोड़ें।"
+
+#: src/settings_changes.py
+msgid "Its API key is not in the file: edit the host to enter it."
+msgstr "इसकी API कुंजी फ़ाइल में नहीं है: इसे दर्ज करने के लिए सर्वर संपादित करें।"
+
+#: src/settings_changes.py
+msgid "Its saved API key is removed, since the new address names another server."
+msgstr "इसकी सहेजी गई API कुंजी हटा दी जाती है, क्योंकि नया पता किसी दूसरे सर्वर का है।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one keeps its own."
+msgstr "छोटा नाम {name} यहाँ किसी अन्य सर्वर का है, इसलिए यह अपना नाम रखता है।"
+
+#: src/settings_changes.py
+msgid "In the Flatpak a folder is granted by choosing it in Preferences, where the file dialog gives Tureen access to it."
+msgstr "Flatpak में फ़ोल्डर वरीयताएँ में उसे चुनकर दिया जाता है, जहाँ फ़ाइल संवाद Tureen को उस तक पहुँच देता है।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which is not here."
+msgstr "यह सर्वर {name} ({provider}) का नाम लेता है, जो यहाँ नहीं है।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the server {name}, which is not here."
+msgstr "यह MCP सर्वर {name} का नाम लेता है, जो यहाँ नहीं है।"
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "{path} holds your whole home folder: only Preferences grants it, once you confirm it there."
+msgstr "{path} में आपका पूरा होम फ़ोल्डर है: इसे केवल वरीयताएँ देती हैं, वहाँ आपके पुष्टि करने के बाद।"
+
+#: src/engine/settings_import.py
+msgid "As many imports as Tureen keeps wait to be confirmed already: confirm or dismiss one in Tureen’s window first."
+msgstr "Tureen जितने आयात रखता है, उतने पहले से पुष्टि की प्रतीक्षा में हैं: पहले Tureen की विंडो में किसी एक की पुष्टि करें या उसे ख़ारिज करें।"
+
+#: src/engine/settings_import.py
+msgid "This import no longer waits: it was confirmed or dismissed, or Tureen has stopped since."
+msgstr "यह आयात अब प्रतीक्षा में नहीं है: इसकी पुष्टि हो गई या इसे ख़ारिज किया गया, या तब से Tureen रुक गया है।"
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "This import does not wait on {id}."
+msgstr "यह आयात {id} की प्रतीक्षा नहीं करता।"
+
+#: src/engine/settings_import.py
+msgid "A host or a server this rule names was removed."
+msgstr "यह नियम जिस सर्वर या MCP सर्वर का नाम लेता है, वह हटा दिया गया।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON: {constant} is no number JSON has."
+msgstr "{field}: यह JSON नहीं है: {constant} ऐसी संख्या नहीं है जो JSON में होती है।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: more than {most}; a settings file holds at most {most} here."
+msgstr "{field}: {most} से अधिक; यहाँ एक सेटिंग्स फ़ाइल में अधिक से अधिक {most} होते हैं।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: holds a user or a password, which a settings file never holds."
+msgstr "{field}: इसमें उपयोगकर्ता या पासवर्ड है, जो सेटिंग्स फ़ाइल में कभी नहीं होता।"
+
+#: src/settings_changes.py
+msgid "A rule here refuses this: a settings file never makes it allowed. Remove that rule in Preferences first."
+msgstr "यहाँ का एक नियम इसे मना करता है: सेटिंग्स फ़ाइल इसे कभी अनुमत नहीं बनाती। पहले वरीयताएँ में वह नियम हटाएँ।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A server named {name} is here already, reached another way: a settings file cannot make it another server. Change it in Preferences."
+msgstr "{name} नाम का सर्वर यहाँ पहले से है, जिस तक दूसरे तरीके से पहुँचा जाता है: सेटिंग्स फ़ाइल उसे दूसरा सर्वर नहीं बना सकती। उसे वरीयताएँ में बदलें।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{server} keeps secret values ({names}), which a settings file cannot send to another address or give to another program: change its address or program in Preferences."
+msgstr "{server} गुप्त मान ({names}) रखता है, जिन्हें सेटिंग्स फ़ाइल न किसी दूसरे पते पर भेज सकती है न किसी दूसरे प्रोग्राम को दे सकती है: उसका पता या प्रोग्राम वरीयताएँ में बदलें।"
+
+#: src/settings_changes.py
+msgid "It becomes another program, so what it earned is removed: its approval rules and its tools’ settings, and its tools are to be accepted again."
+msgstr "यह दूसरा प्रोग्राम बन जाता है, इसलिए इसकी अर्जित चीज़ें हटाई जाती हैं: इसके अनुमोदन नियम और इसके टूल की सेटिंग्स, और इसके टूल फिर से स्वीकार करने होंगे।"
+
+#: src/settings_changes.py
+msgid "It becomes another program, so its tools’ settings are removed and its tools are to be accepted again."
+msgstr "यह दूसरा प्रोग्राम बन जाता है, इसलिए इसके टूल की सेटिंग्स हटाई जाती हैं और इसके टूल फिर से स्वीकार करने होंगे।"
+
+#: src/settings_changes.py
+msgid "The import switches this server off; switch it on again in Preferences."
+msgstr "आयात इस सर्वर को बंद कर देता है; इसे वरीयताएँ में फिर से चालू करें।"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file names {path}, which leads here."
+msgstr "फ़ाइल {path} का नाम लेती है, जो यहाँ तक ले जाता है।"
+
+#: src/engine/settings_import.py
+msgid "This changed in Tureen since the import was listed: import the file again to see what it would change now."
+msgstr "आयात सूचीबद्ध होने के बाद से यह Tureen में बदल गया है: अब यह क्या बदलेगा, यह देखने के लिए फ़ाइल फिर से आयात करें।"
+
 #: src/settings_file.py
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."

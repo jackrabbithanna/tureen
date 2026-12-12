@@ -11718,6 +11718,162 @@ msgstr "{field}: deve essere vero o falso."
 msgid "{field}: must be a number."
 msgstr "{field}: deve essere un numero."
 
+#: src/settings_changes.py src/engine/settings_import.py
+#, python-brace-format
+msgid "{field}: a settings file is at most 1 MiB; this one is larger."
+msgstr "{field}: un file di impostazioni è al massimo di 1 MiB; questo è più grande."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not text in UTF-8."
+msgstr "{field}: questo non è testo in UTF-8."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON (line {line}, column {column})."
+msgstr "{field}: questo non è JSON (riga {line}, colonna {column})."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: the same as {other}, earlier in the file."
+msgstr "{field}: uguale a {other}, prima nel file."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: only one host is the default, and {other} is too."
+msgstr "{field}: solo un server è quello predefinito, e lo è anche {other}."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file holds no value for {names}, kept secret where it was exported: enter them once this is imported."
+msgstr "Il file non contiene alcun valore per {names}, tenuti segreti dove è stato esportato: inseriscili una volta importato."
+
+#: src/settings_changes.py
+msgid "Its address had a user and a password, which the file does not hold: edit the address to enter them."
+msgstr "Il suo indirizzo aveva un utente e una password, che il file non contiene: modifica l’indirizzo per inserirli."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A role named {name} is here already, of another kind."
+msgstr "Qui c’è già un ruolo chiamato {name}, di un altro tipo."
+
+#: src/settings_changes.py
+msgid "Two hosts here have this name and type, so the file’s cannot be matched to one."
+msgstr "Due server qui hanno questo nome e tipo, quindi quello del file non può essere associato a nessuno."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one is given its own."
+msgstr "Il nome breve {name} qui è di un altro server, quindi questo ne riceve uno proprio."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "Tureen has no host type {provider}."
+msgstr "Tureen non ha il tipo di server {provider}."
+
+#: src/settings_changes.py
+msgid "A host of this type needs an API key, which a settings file never holds: add it in the host manager, with its key."
+msgstr "Un server di questo tipo richiede una chiave API, che un file di impostazioni non contiene mai: aggiungilo nel gestore dei server, con la sua chiave."
+
+#: src/settings_changes.py
+msgid "Its API key is not in the file: edit the host to enter it."
+msgstr "La sua chiave API non è nel file: modifica il server per inserirla."
+
+#: src/settings_changes.py
+msgid "Its saved API key is removed, since the new address names another server."
+msgstr "La sua chiave API salvata viene rimossa, poiché il nuovo indirizzo indica un altro server."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one keeps its own."
+msgstr "Il nome breve {name} qui è di un altro server, quindi questo mantiene il proprio."
+
+#: src/settings_changes.py
+msgid "In the Flatpak a folder is granted by choosing it in Preferences, where the file dialog gives Tureen access to it."
+msgstr "Nel Flatpak una cartella si concede scegliendola nelle Preferenze, dove la finestra di selezione dei file dà a Tureen accesso a essa."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which is not here."
+msgstr "Indica il server {name} ({provider}), che qui non c’è."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the server {name}, which is not here."
+msgstr "Indica il server MCP {name}, che qui non c’è."
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "{path} holds your whole home folder: only Preferences grants it, once you confirm it there."
+msgstr "{path} contiene tutta la tua cartella home: solo le Preferenze la concedono, una volta che lo confermi lì."
+
+#: src/engine/settings_import.py
+msgid "As many imports as Tureen keeps wait to be confirmed already: confirm or dismiss one in Tureen’s window first."
+msgstr "Attendono già conferma tante importazioni quante Tureen ne conserva: prima conferma o scarta una nella finestra di Tureen."
+
+#: src/engine/settings_import.py
+msgid "This import no longer waits: it was confirmed or dismissed, or Tureen has stopped since."
+msgstr "Questa importazione non attende più: è stata confermata o scartata, oppure Tureen si è fermato nel frattempo."
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "This import does not wait on {id}."
+msgstr "Questa importazione non attende {id}."
+
+#: src/engine/settings_import.py
+msgid "A host or a server this rule names was removed."
+msgstr "Un server o un server MCP indicato da questa regola è stato rimosso."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON: {constant} is no number JSON has."
+msgstr "{field}: questo non è JSON: {constant} non è un numero che JSON conosca."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: more than {most}; a settings file holds at most {most} here."
+msgstr "{field}: più di {most}; un file di impostazioni ne contiene al massimo {most} qui."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: holds a user or a password, which a settings file never holds."
+msgstr "{field}: contiene un utente o una password, che un file di impostazioni non contiene mai."
+
+#: src/settings_changes.py
+msgid "A rule here refuses this: a settings file never makes it allowed. Remove that rule in Preferences first."
+msgstr "Una regola qui rifiuta questo: un file di impostazioni non lo consente mai. Rimuovi prima quella regola nelle Preferenze."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A server named {name} is here already, reached another way: a settings file cannot make it another server. Change it in Preferences."
+msgstr "Un server di nome {name} è già qui, raggiunto in un altro modo: un file di impostazioni non può renderlo un altro server. Cambialo nelle Preferenze."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{server} keeps secret values ({names}), which a settings file cannot send to another address or give to another program: change its address or program in Preferences."
+msgstr "{server} conserva valori segreti ({names}), che un file di impostazioni non può inviare a un altro indirizzo né dare a un altro programma: cambia il suo indirizzo o il suo programma nelle Preferenze."
+
+#: src/settings_changes.py
+msgid "It becomes another program, so what it earned is removed: its approval rules and its tools’ settings, and its tools are to be accepted again."
+msgstr "Diventa un altro programma, quindi ciò che aveva ottenuto viene rimosso: le sue regole di approvazione e le impostazioni dei suoi strumenti, e i suoi strumenti vanno accettati di nuovo."
+
+#: src/settings_changes.py
+msgid "It becomes another program, so its tools’ settings are removed and its tools are to be accepted again."
+msgstr "Diventa un altro programma, quindi le impostazioni dei suoi strumenti vengono rimosse e i suoi strumenti vanno accettati di nuovo."
+
+#: src/settings_changes.py
+msgid "The import switches this server off; switch it on again in Preferences."
+msgstr "L’importazione disattiva questo server; riattivalo nelle Preferenze."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file names {path}, which leads here."
+msgstr "Il file nomina {path}, che porta qui."
+
+#: src/engine/settings_import.py
+msgid "This changed in Tureen since the import was listed: import the file again to see what it would change now."
+msgstr "Questo è cambiato in Tureen da quando l’importazione è stata elencata: importa di nuovo il file per vedere cosa cambierebbe ora."
+
 #: src/settings_file.py
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."

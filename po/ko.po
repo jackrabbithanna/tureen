@@ -11494,6 +11494,162 @@ msgstr "{field}: 참 또는 거짓이어야 합니다."
 msgid "{field}: must be a number."
 msgstr "{field}: 숫자여야 합니다."
 
+#: src/settings_changes.py src/engine/settings_import.py
+#, python-brace-format
+msgid "{field}: a settings file is at most 1 MiB; this one is larger."
+msgstr "{field}: 설정 파일은 최대 1 MiB인데, 이 파일은 그보다 큽니다."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not text in UTF-8."
+msgstr "{field}: UTF-8 텍스트가 아닙니다."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON (line {line}, column {column})."
+msgstr "{field}: JSON이 아닙니다({line}행, {column}열)."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: the same as {other}, earlier in the file."
+msgstr "{field}: 파일 앞쪽의 {other}와(과) 같습니다."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: only one host is the default, and {other} is too."
+msgstr "{field}: 기본 서버는 하나뿐인데 {other}도 기본입니다."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file holds no value for {names}, kept secret where it was exported: enter them once this is imported."
+msgstr "파일에 {names}의 값이 없습니다. 내보낸 곳에서 비밀로 보관되었습니다. 가져온 뒤 입력하세요."
+
+#: src/settings_changes.py
+msgid "Its address had a user and a password, which the file does not hold: edit the address to enter them."
+msgstr "주소에 사용자와 비밀번호가 있었지만 파일에는 없습니다. 주소를 편집하여 입력하세요."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A role named {name} is here already, of another kind."
+msgstr "{name}(이)라는 다른 종류의 역할이 이미 있습니다."
+
+#: src/settings_changes.py
+msgid "Two hosts here have this name and type, so the file’s cannot be matched to one."
+msgstr "이 이름과 유형의 서버가 여기에 둘 있어 파일의 서버를 하나에 대응시킬 수 없습니다."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one is given its own."
+msgstr "짧은 이름 {name}은(는) 여기서 다른 서버의 것이므로 이 서버에는 고유한 이름이 주어집니다."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "Tureen has no host type {provider}."
+msgstr "Tureen에는 서버 유형 {provider}이(가) 없습니다."
+
+#: src/settings_changes.py
+msgid "A host of this type needs an API key, which a settings file never holds: add it in the host manager, with its key."
+msgstr "이 유형의 서버에는 API 키가 필요한데, 설정 파일에는 절대 들어 있지 않습니다. 서버 관리자에서 키와 함께 추가하세요."
+
+#: src/settings_changes.py
+msgid "Its API key is not in the file: edit the host to enter it."
+msgstr "API 키가 파일에 없습니다. 서버를 편집하여 입력하세요."
+
+#: src/settings_changes.py
+msgid "Its saved API key is removed, since the new address names another server."
+msgstr "새 주소가 다른 서버를 가리키므로 저장된 API 키는 제거됩니다."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one keeps its own."
+msgstr "짧은 이름 {name}은(는) 여기서 다른 서버의 것이므로 이 서버는 자기 이름을 유지합니다."
+
+#: src/settings_changes.py
+msgid "In the Flatpak a folder is granted by choosing it in Preferences, where the file dialog gives Tureen access to it."
+msgstr "Flatpak에서는 기본 설정에서 폴더를 골라 허용하며, 그곳의 파일 대화 상자가 Tureen에 접근 권한을 줍니다."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which is not here."
+msgstr "여기에 없는 서버 {name}({provider})을(를) 가리킵니다."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the server {name}, which is not here."
+msgstr "여기에 없는 MCP 서버 {name}을(를) 가리킵니다."
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "{path} holds your whole home folder: only Preferences grants it, once you confirm it there."
+msgstr "{path}에는 홈 폴더 전체가 들어 있습니다. 기본 설정에서 확인한 뒤에만 그곳에서 허용됩니다."
+
+#: src/engine/settings_import.py
+msgid "As many imports as Tureen keeps wait to be confirmed already: confirm or dismiss one in Tureen’s window first."
+msgstr "Tureen이 보관하는 만큼의 가져오기가 이미 확인을 기다리고 있습니다. 먼저 Tureen 창에서 하나를 확인하거나 무시하세요."
+
+#: src/engine/settings_import.py
+msgid "This import no longer waits: it was confirmed or dismissed, or Tureen has stopped since."
+msgstr "이 가져오기는 더 이상 기다리지 않습니다. 확인 또는 무시되었거나, 그 뒤 Tureen이 멈췄습니다."
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "This import does not wait on {id}."
+msgstr "이 가져오기는 {id}을(를) 기다리지 않습니다."
+
+#: src/engine/settings_import.py
+msgid "A host or a server this rule names was removed."
+msgstr "이 규칙이 가리키는 서버 또는 MCP 서버가 제거되었습니다."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON: {constant} is no number JSON has."
+msgstr "{field}: JSON이 아닙니다. {constant}은(는) JSON의 숫자가 아닙니다."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: more than {most}; a settings file holds at most {most} here."
+msgstr "{field}: {most}개를 넘습니다. 여기서 설정 파일에는 최대 {most}개만 담을 수 있습니다."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: holds a user or a password, which a settings file never holds."
+msgstr "{field}: 사용자나 비밀번호가 들어 있습니다. 설정 파일에는 절대 담지 않습니다."
+
+#: src/settings_changes.py
+msgid "A rule here refuses this: a settings file never makes it allowed. Remove that rule in Preferences first."
+msgstr "여기의 규칙이 이를 거부합니다. 설정 파일은 이를 허용으로 바꾸지 않습니다. 먼저 기본 설정에서 그 규칙을 제거하세요."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A server named {name} is here already, reached another way: a settings file cannot make it another server. Change it in Preferences."
+msgstr "{name}(이)라는 서버가 다른 연결 방식으로 이미 있습니다. 설정 파일은 이를 다른 서버로 바꿀 수 없습니다. 기본 설정에서 변경하세요."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{server} keeps secret values ({names}), which a settings file cannot send to another address or give to another program: change its address or program in Preferences."
+msgstr "{server}에 비밀 값({names})이 보관되어 있어, 설정 파일은 이를 다른 주소로 보내거나 다른 프로그램에 줄 수 없습니다. 주소나 프로그램은 기본 설정에서 변경하세요."
+
+#: src/settings_changes.py
+msgid "It becomes another program, so what it earned is removed: its approval rules and its tools’ settings, and its tools are to be accepted again."
+msgstr "다른 프로그램이 되므로 얻었던 것이 제거됩니다. 승인 규칙과 도구 설정이 제거되며, 도구를 다시 수락해야 합니다."
+
+#: src/settings_changes.py
+msgid "It becomes another program, so its tools’ settings are removed and its tools are to be accepted again."
+msgstr "다른 프로그램이 되므로 도구 설정이 제거되며, 도구를 다시 수락해야 합니다."
+
+#: src/settings_changes.py
+msgid "The import switches this server off; switch it on again in Preferences."
+msgstr "가져오기로 이 서버가 꺼집니다. 기본 설정에서 다시 켜세요."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file names {path}, which leads here."
+msgstr "파일에는 {path}(으)로 적혀 있으며, 이곳으로 이어집니다."
+
+#: src/engine/settings_import.py
+msgid "This changed in Tureen since the import was listed: import the file again to see what it would change now."
+msgstr "가져오기가 표시된 뒤 Tureen에서 이것이 바뀌었습니다. 지금 무엇이 바뀔지 보려면 파일을 다시 가져오세요."
+
 #: src/settings_file.py
 #, python-brace-format
 msgid "{field}: does not fit what a settings file holds here."
