@@ -9,7 +9,7 @@ import test_architecture as architecture
 import window_modes
 
 # How many tests run with no database connection, by module: what the tables come to.
-COUNTS = {'test_history_sidebar': 13, 'test_chat_view': 10, 'test_comparison_view': 2, 'test_decision_view': 10,
+COUNTS = {'test_history_sidebar': 14, 'test_chat_view': 10, 'test_comparison_view': 2, 'test_decision_view': 10,
           'test_image_view': 10, 'test_model_conversation': 2, 'test_cloud': 9, 'test_ui': 11, 'test_preferences': 59,
           'test_knowledge': 1, 'test_collections': 5, 'test_knowledge_hosts': 2, 'test_usability': 2, 'test_web_import': 2,
           'test_agent_view': 9, 'test_quick_ask': 30}

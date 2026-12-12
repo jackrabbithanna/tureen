@@ -400,6 +400,17 @@ class SidebarUITests(unittest.TestCase):
             left = sorted(row[0] for row in conn.execute('SELECT id FROM sessions'))
         self.assertEqual(left, ['after', 'single'])
 
+    def test_a_reload_after_the_window_s_workers_shut_down_submits_nothing(self):
+        from src.lanes import WorkerPool
+        window, _ = self.sidebar()
+        shut = WorkerPool(1, 'Shut')
+        shut.shutdown()
+        with patch.object(window.context.services, 'control', shut):
+            window.link._reload()  # as the notice's timeout would, at the window's teardown
+            for section in window.sections.values():
+                section.history.reload()
+            self.assertFalse(any(section.history._inflight for section in window.sections.values()))
+
     def test_each_category_has_a_unique_bundled_icon(self):
         window, _ = self.sidebar()
         self.assertEqual(len(set(ICONS.values())), 8)

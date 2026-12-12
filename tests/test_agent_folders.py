@@ -8,9 +8,11 @@ commands are in once the daemon decided it (WP-176). A session's folders reach
 its run's record and the tool's context in a scripted run, and the request's own `folder` comes before them. A
 record gives the bind-backs suggested for its folder and whether it holds Tureen's own (WP-183)."""
 import os
+import shlex
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import engine_modes
 import test_engine
@@ -30,6 +32,7 @@ from src.engine.errors import (ClientNotPermittedError, FolderNotFoundError, Fol
 from src.engine.server import Server
 from src.runtime import Runtime
 from src.tools import contain
+from src.tools import git as git_tool
 from src.tools.paths import TUREEN, Folders, Grant, run_folders, with_run_grants
 from test_agent_loop import TARGET, AgentCase
 from test_chat_run import answering, call, done, piece
@@ -385,6 +388,35 @@ class FolderCallTests(FolderCase):
             self.engine.add_folder({'path': '/'})
         self.engine.list_folders()
         self.assertEqual([item['params'] for item in told()], [{}] * 5)
+
+    def test_the_list_looks_again_at_eight_changed_repositories_in_all_whatever_folder_holds_them(self):
+        """`folders/list` reads changed configurations once for every folder (`tools.git.looked_again`), with a
+        `git` of the test's own that prints one remote and notes each start."""
+        log = os.path.join(self.root, 'started')
+        git = os.path.join(self.place('bin'), 'git')
+        with open(git, 'w', encoding='utf-8') as stream:
+            stream.write(f'#!/bin/sh\necho started >> {shlex.quote(log)}\n'
+                         "printf 'remote.origin.url\\nhttps://example.invalid/now.git\\000'\n")
+        os.chmod(git, 0o755)
+        for folder in (self.work, self.other):
+            made = self.engine.add_folder({'path': folder, 'trust': 'trusted'})
+            kept = {}
+            for number in range(5):
+                dot = os.path.join(folder, f'r{number}', '.git')
+                os.makedirs(dot)
+                with open(os.path.join(dot, 'config'), 'w', encoding='utf-8') as config:
+                    config.write('[core]\n')
+                kept[dot] = {'keys': [], 'shown': [], 'config': 'as it was'}
+            self.db.folders.set_repositories(int(made['id']), sorted(kept), kept)
+        with patch.object(git_tool, 'program', return_value=git):
+            listed = self.engine.list_folders()['folders']
+        with open(log, encoding='utf-8') as stream:
+            self.assertEqual(len(stream.read().splitlines()), git_tool.LOOK_MOST)
+        found = [entry for folder in listed for entry in folder['remotes']]
+        self.assertEqual(len(found), 10)
+        self.assertEqual(sum(1 for entry in found if entry.get('notLooked')), 2)
+        self.assertEqual([entry['now'] for entry in found if 'now' in entry],
+                         [[{'name': 'origin', 'address': 'https://example.invalid/now.git'}]] * 8)
 
 
 EXCLUDED: dict = {}

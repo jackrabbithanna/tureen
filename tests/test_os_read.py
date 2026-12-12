@@ -364,6 +364,19 @@ class SecretPatternTests(unittest.TestCase):
                 self.assertFalse(os_tools.secret(path))
         self.assertTrue(os_tools.secret('/w/a.private', ['*.private']))
 
+    def test_an_example_environment_file_and_a_virtual_environment_s_certificates_are_not_secret(self):
+        for path in ('/w/.env.example', '/w/.env.sample', '/w/.env.template', '/w/sub/.ENV.Example',
+                     '/w/venv/lib/python3.11/site-packages/certifi/cacert.pem'):
+            with self.subTest(path=path):
+                self.assertFalse(os_tools.secret(path))
+        for path in ('/w/.env.local', '/w/.env.examples', '/w/server.pem', '/w/my-cacert.pem', '/h/.ssh/cacert.pem'):
+            with self.subTest(path=path):
+                self.assertTrue(os_tools.secret(path))
+        # A pattern the user added still covers one.
+        self.assertTrue(os_tools.secret('/w/.env.example', ['.env.example']))
+        self.assertTrue(os_tools.secret('/w/certifi/cacert.pem', ['*.pem']))
+        self.assertTrue(os_tools.secret('/w/certifi/cacert.pem', ['certifi/*']))
+
     def test_a_read_s_risk_marks_a_secret_file_by_the_name_asked_for_and_the_file_it_reaches(self):
         root = tempfile.mkdtemp(prefix='tureen-os-secret-')
         self.addCleanup(shutil.rmtree, root, True)

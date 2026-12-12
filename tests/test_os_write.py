@@ -241,10 +241,28 @@ class WriteTests(WriteCase):
         said, = self.content(write('a/b/new.txt', 'one\ntwo\n'))
         self.assertEqual(self.read_file('a/b/new.txt'), b'one\ntwo\n')
         self.assertIn('a new file of 2 lines', said)
-        self.assertIn('+++ b/' + os.path.join(self.work, 'a/b/new.txt'), said)
+        self.assertIn('--- /dev/null\n+++ b/a/b/new.txt\n', said)
         change, = [row for row in self.all_changes()]
         self.assertEqual((change['path'], change['before_mode'], change['before_artifact']),
                          (os.path.join(self.work, 'a/b/new.txt'), None, None))
+
+    def test_the_diff_names_a_file_from_the_working_folder_and_one_elsewhere_whole_each_with_one_slash(self):
+        self.write('sub/a.txt', 'one\n')
+        other = self.place('other')
+        self.db.folders.add(other, trust='trusted')
+        self.write('b.txt', 'one\n', folder=other)
+        record = dict(self.record(), allowedFolders=[other])
+        settled, _stored, _items = self.one([write(os.path.join(self.work, 'sub/a.txt'), 'two\n'),
+                                             write(os.path.join(other, 'b.txt'), 'two\n')], record)
+        inside, elsewhere = [one.content for one in settled]
+        self.assertIn('\n\n--- a/sub/a.txt\n+++ b/sub/a.txt\n', inside)
+        whole = os.path.join(other, 'b.txt').lstrip('/')
+        self.assertIn(f'\n\n--- a/{whole}\n+++ b/{whole}\n', elsewhere)
+        self.assertNotIn('a//', inside + elsewhere)
+        self.assertEqual(os_write.header('/w/x/y.txt', '/w'), 'x/y.txt')
+        self.assertEqual(os_write.header('/v/y.txt', '/w'), 'v/y.txt')
+        self.assertEqual(os_write.header('/wx/y.txt', '/w'), 'wx/y.txt')
+        self.assertEqual(os_write.header('/v/y.txt', None), 'v/y.txt')
 
     def test_a_replaced_file_gives_its_diff_and_keeps_what_it_held(self):
         self.write('a.txt', 'one\ntwo\nthree\n')

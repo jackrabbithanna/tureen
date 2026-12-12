@@ -1269,7 +1269,9 @@ class FolderEditor:
         are now where they changed since the last look), which looking again takes as the ones fetch, pull and push
         may use (WP-179)."""
         held = self.folder['gitHeld']
-        remotes = self.folder.get('remotes') or []
+        # A repository with nothing to list (one only not looked at again, `notLooked`) is left out.
+        remotes = [found for found in self.folder.get('remotes') or ()
+                   if found.get('remotes') or found.get('unread') or found.get('now') is not None]
         if not held and not remotes:
             self._update({'repositories': 'rescan'})
             return

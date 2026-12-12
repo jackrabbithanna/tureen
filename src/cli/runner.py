@@ -527,6 +527,8 @@ class Printer:
         self._last = ''               # the last character of the answer's text
         self._reasoning = ''          # the last character of the reasoning on standard error
         self._outputs: dict = {}      # a command's progress (its message id) -> its output as last shown, with --trace
+        self._latest: dict = {}       # the same -> its latest output, a last line not yet ended included
+        self._progress: dict = {}     # toolCallId -> its progress's message id
 
     def rejoining(self):
         """The subscription is made again: each piece next of something open is its whole text so far."""
@@ -635,28 +637,42 @@ class Printer:
             name, arguments = self.calls.get(event['toolCallId'], ['', ''])
             self.say(_('Calls {0} with {1}').format(name, arguments or '{}'))
         elif kind == ev.TOOL_CALL_RESULT and trace:
+            self._command_ended(event.get('toolCallId'))
             name = self.calls.get(event.get('toolCallId'), [''])[0]
             self.say(_('{0} answered: {1}').format(name, _text_of(event.get('content'))))
         elif kind == ev.ACTIVITY_SNAPSHOT and trace and event.get('activityType') == PROGRESS:
-            given = (event.get('content') or {}).get('output')
+            content = event.get('content') or {}
+            given = content.get('output')
             if isinstance(given, str):
+                if isinstance(content.get('toolCallId'), str):
+                    self._progress[content['toolCallId']] = str(event.get('messageId'))
                 self._command_output(str(event.get('messageId')), given)
 
     def _command_output(self, key: str, text: str):
         """A command's output as it comes (with `--trace`): what its latest tail holds beyond the one before, each
         whole line indented on standard error, every mark and control as its code point (`output.visible`); a line not
-        yet ended waits for the next."""
+        yet ended waits for the next, or for the call's result (`_command_ended`)."""
         before = self._outputs.get(key, '')
-        self._outputs[key] = text
+        self._outputs[key] = self._latest[key] = text
         new = new_output(before, text)
         ended = new.rfind('\n')
         if ended < 0:
             self._outputs[key] = text[:len(text) - len(new)]  # shown up to here; the rest comes again
             return
         self._outputs[key] = text[:len(text) - len(new) + ended + 1]
-        lines = new[:ended].split('\n')
+        self._command_lines(new[:ended])
+
+    def _command_ended(self, call_id: Any):
+        """A command's call has its result: the last line of its output it gave with no line break, shown."""
+        key = self._progress.pop(call_id, None)
+        if key is not None:
+            rest = new_output(self._outputs.pop(key, ''), self._latest.pop(key, ''))
+            if rest:
+                self._command_lines(rest)
+
+    def _command_lines(self, text: str):
         self.rub()
-        self._error(''.join(INDENT + visible(line) + '\n' for line in lines))
+        self._error(''.join(INDENT + visible(line) + '\n' for line in text.split('\n')))
 
     def _answer(self, text):
         if not text:

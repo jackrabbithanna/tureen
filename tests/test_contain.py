@@ -649,6 +649,15 @@ class SecretTests(Tree):
                          (os.path.dirname(made),))
         self.assertEqual(contain.scan(self.folders(), guarded=['*.txt']).guarded, (made,))
 
+    def test_an_example_environment_file_and_certificates_are_not_covered_unless_the_user_s_pattern_says(self):
+        env = self.file('work', '.env.local')
+        examples = [self.file('work', name) for name in ('.env.example', '.env.sample', '.env.template')]
+        bundle = self.file('work', 'venv', 'certifi', 'cacert.pem')
+        key = self.file('work', 'venv', 'server.pem')
+        self.assertEqual(contain.scan(self.folders()).guarded, tuple(sorted([env, key])))
+        self.assertEqual(contain.scan(self.folders(), guarded=['.env.example', 'cacert.pem']).guarded,
+                         tuple(sorted([env, key, examples[0], bundle])))
+
     def test_the_folder_s_switch_on_covers_nothing(self):
         self.tree()
         found = contain.scan(self.folders(Grant(self.work, 'trusted', show_secrets=True)))

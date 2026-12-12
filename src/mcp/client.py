@@ -43,11 +43,12 @@ result is answered by `asked` and the call sent again with `inputResponses` and 
 `server/discover` in the second form, has `PROBE_SECONDS` of the start's time: a `DiscoverResult`, or an error that
 revision defines (`jsonrpc.DEFINED`: an unsupported revision names those the server has), makes the connection the
 second form's, each request then carrying its revision, capabilities and client in `_meta` (`call`); any other error,
-or no answer in time, is an older server's, which is sent `initialize` (revision `jsonrpc.LATEST`, any revision of
-`jsonrpc.FIRST_FORM` it answers with taken) and `notifications/initialized`. The revision found is remembered with the
-server's entry (`remember`, C57) and used without a probe for `FORM_SECONDS`: the first form's `initialize` sent at
-once, the second's first request sent as it is. When the remembered form fails (`initialize` refused; the second
-form's first request refused or not answered) the server is probed again, once, and the form found remembered.
+an answer with no list of `supportedVersions` (`{}`), or no answer in time, is an older server's, which is sent
+`initialize` (revision `jsonrpc.LATEST`, any revision of `jsonrpc.FIRST_FORM` it answers with taken) and
+`notifications/initialized`. The revision found is remembered with the server's entry (`remember`, C57) and used
+without a probe for `FORM_SECONDS`: the first form's `initialize` sent at once, the second's first request sent as it
+is. When the remembered form fails (`initialize` refused; the second form's first request refused or not answered) the
+server is probed again, once, and the form found remembered.
 
 **The tool list** (`tools`): `tools/list` read page by page, at most `PAGES_MOST` pages and `LIST_BYTES` of tools in
 all, failing in words past either; each definition kept by its name with its `fingerprint` (`keep`), and read again
@@ -504,6 +505,9 @@ class BaseConnection:
         else:
             if not isinstance(result, dict):
                 raise StartFailed(self._not_taken(DISCOVER))
+            if not isinstance(result.get('supportedVersions'), list):
+                self._initialize(deadline)  # an older server that answers what it does not know with `{}`
+                return self._remember()
             versions = result.get('supportedVersions')
             self.result = result
             self.capabilities = _object(result.get('capabilities'))

@@ -667,6 +667,18 @@ class ParserTests(unittest.TestCase):
             printer.take(None, {'type': ev.ACTIVITY_SNAPSHOT, 'messageId': 'c-progress', 'activityType': 'progress',
                                 'content': {'output': output}})
         self.assertEqual(err.getvalue(), '  one\n  two\n  ⟨U+001B⟩[2Jthree\n')
+        # A last line with no line break is shown when the command's call has its result, before the result.
+        err = io.StringIO()
+        printer = runner.Printer(Output(io.StringIO(), err), options.Options(trace=True), False)
+        for output in ('one\ntw', 'one\ntwo\nlast'):
+            printer.take(None, {'type': ev.ACTIVITY_SNAPSHOT, 'messageId': 'c-progress', 'activityType': 'progress',
+                                'content': {'toolCallId': 'c', 'output': output}})
+        self.assertEqual(err.getvalue(), '  one\n  two\n')
+        printer.take(None, {'type': ev.TOOL_CALL_RESULT, 'toolCallId': 'c', 'content': 'done'})
+        self.assertTrue(err.getvalue().startswith('  one\n  two\n  last\n'), err.getvalue())
+        self.assertIn('done', err.getvalue()[len('  one\n  two\n  last\n'):])
+        printer.take(None, {'type': ev.TOOL_CALL_RESULT, 'toolCallId': 'c', 'content': 'done'})
+        self.assertEqual(err.getvalue().count('last'), 1)
         # Without --trace, nothing.
         err = io.StringIO()
         printer = runner.Printer(Output(io.StringIO(), err), options.Options(), False)

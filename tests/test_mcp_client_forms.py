@@ -294,6 +294,14 @@ class FormTests(FormCase):
         self.assertEqual(made.revision, FIRST)
         self.assertEqual(self.methods_once(3), ['server/discover', 'initialize', 'notifications/initialized'])
 
+    def test_a_probe_answered_with_no_supported_versions_falls_back_to_initialize(self):
+        server_id = self.add({'form': 'first', 'answers': {'server/discover': {'result': {}}}})
+        made = self.start(server_id)
+        self.assertTrue(made.probed)
+        self.assertEqual(made.revision, FIRST)
+        self.assertEqual(self.methods_once(3), ['server/discover', 'initialize', 'notifications/initialized'])
+        self.assertEqual(self.form(server_id)[0], FIRST)
+
     def test_a_server_whose_start_is_refused_says_so(self):
         server_id = self.add({'answers': {'initialize': {'error': {'code': -32603, 'message': 'No config file'}}}})
         with self.assertRaises(client.StartFailed) as raised:
