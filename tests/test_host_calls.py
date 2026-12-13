@@ -60,6 +60,32 @@ def answering(case):
     return f'http://127.0.0.1:{server.server_address[1]}'
 
 
+class _Recording(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.server.authorizations.append(self.headers.get('Authorization'))
+        body = json.dumps({'data': [{'id': 'scripted'}]}).encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+def recording(case):
+    """An OpenAI-like server on loopback that lists one model and keeps each request's `Authorization` header (None
+    for a request with none): its URL, and that list."""
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), _Recording)
+    seen: list = []
+    server.authorizations = seen
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    case.addCleanup(lambda: (server.shutdown(), server.server_close()))
+    return f'http://127.0.0.1:{server.server_address[1]}', seen
+
+
 def silent(case):
     """A server on loopback that takes connections and never answers; its URL."""
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -256,6 +282,85 @@ class HostCallTests(HostCase):
         # The engine keeps it whole for its requests.
         self.assertEqual(self.runtime.context.storage.get_host(host['id'])['hostname'],
                          'http://planted:s3cret@127.0.0.1:9')
+
+
+class MovedAddressTests(HostCase):
+    """A host's address changed to another server (another scheme, host or port) keeps no key (step 9, WP-223)."""
+
+    def asked(self, host):
+        """Ask the host whether it answers (`hosts/test`), which sends it the key it has."""
+        answer = self.call('test_host', {'id': host['id']})
+        self.assertTrue(answer['ok'], answer)
+
+    def test_an_address_moved_to_another_server_removes_the_key_and_the_next_request_carries_none(self):
+        first, first_seen = recording(self)
+        second, second_seen = recording(self)
+        host = self.call('add_host', {'name': 'Moving', 'url': first, 'provider': 'openai', 'apiKey': KEY})
+        self.asked(host)
+        self.assertEqual(first_seen, ['Bearer ' + KEY])
+        moved = self.call('update_host', {'id': host['id'], 'url': second})
+        self.assertEqual((moved['hasKey'], moved['keyRemoved']), (False, True))
+        self.assertEqual(self.keys.saved, {})
+        self.assertIsNone(self.db.hosts.get_host(host['id'])['credential_id'])
+        self.asked(host)
+        self.assertEqual(second_seen, [None])
+        # A key for the session only is forgotten the same way.
+        session = self.call('update_host', {'id': host['id'], 'apiKey': KEY, 'sessionOnly': True})
+        self.assertEqual((session['keyForSessionOnly'], session['keyRemoved']), (True, False))
+        back = self.call('update_host', {'id': host['id'], 'url': first})
+        self.assertEqual((back['hasKey'], back['keyForSessionOnly'], back['keyRemoved']), (False, False, True))
+        self.assertFalse(self.keys.has_session(host['id']))
+        self.asked(host)
+        self.assertEqual(first_seen, ['Bearer ' + KEY, None])
+        # A host with no key has nothing removed, and nothing is said.
+        again = self.call('update_host', {'id': host['id'], 'url': second})
+        self.assertEqual((again['hasKey'], again['keyRemoved']), (False, False))
+        self.assertNoKey(moved, session, back, again)
+
+    def test_a_change_of_path_alone_keeps_the_key_and_it_is_still_sent(self):
+        url, seen = recording(self)
+        host = self.call('add_host', {'name': 'Proxied', 'url': url, 'provider': 'openai', 'apiKey': KEY})
+        for path in (url + '/proxy', url + '/proxy/', url):
+            with self.subTest(path=path):
+                kept = self.call('update_host', {'id': host['id'], 'url': path})
+                self.assertEqual((kept['hasKey'], kept['keyRemoved']), (True, False))
+                self.asked(host)
+        self.assertEqual(seen, ['Bearer ' + KEY] * 3)
+        self.assertEqual(list(self.keys.saved.values()), [KEY])
+        # The rule is the server's: another port is another server.
+        other = url.rsplit(':', 1)[0] + ':9'
+        self.assertTrue(self.call('update_host', {'id': host['id'], 'url': other})['keyRemoved'])
+        self.assertEqual(self.keys.saved, {})
+
+    def test_a_default_port_and_the_case_of_the_scheme_and_name_are_the_same_server(self):
+        for saved, same, other in (('https://Models.example.test', 'HTTPS://models.EXAMPLE.test:443/api',
+                                    'https://models.example.test:8443'),
+                                   ('http://models.example.test', 'http://MODELS.example.test:80/',
+                                    'https://models.example.test'),
+                                   ('http://models.example.test:8080', 'http://models.example.test:8080/v2',
+                                    'http://other.example.test:8080')):
+            with self.subTest(saved=saved):
+                host = self.call('add_host', {'name': 'Named', 'url': saved, 'provider': 'openai', 'apiKey': KEY})
+                kept = self.call('update_host', {'id': host['id'], 'url': same})
+                self.assertEqual((kept['hasKey'], kept['keyRemoved']), (True, False))
+                self.assertEqual(list(self.keys.saved.values()), [KEY])
+                moved = self.call('update_host', {'id': host['id'], 'url': other})
+                self.assertEqual((moved['hasKey'], moved['keyRemoved']), (False, True))
+                self.assertEqual(self.keys.saved, {})
+                self.call('delete_host', {'id': host['id']})
+
+    def test_a_new_key_given_with_the_move_is_saved_and_sent_to_the_new_address(self):
+        first, first_seen = recording(self)
+        second, second_seen = recording(self)
+        new = 'sk-planted-second-5b81c0'
+        host = self.call('add_host', {'name': 'Moving', 'url': first, 'provider': 'openai', 'apiKey': KEY})
+        moved = self.call('update_host', {'id': host['id'], 'url': second, 'apiKey': new})
+        self.assertEqual((moved['hasKey'], moved['keyRemoved']), (True, False))
+        self.assertEqual(list(self.keys.saved.values()), [new])
+        self.asked(host)
+        self.assertEqual((first_seen, second_seen), ([], ['Bearer ' + new]))
+        self.assertNoKey(moved)
+        self.assertNotIn(new, json.dumps(moved))
 
 
 class ModelCallTests(HostCase):

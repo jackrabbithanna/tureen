@@ -301,6 +301,52 @@ def opened():
     return ev.run_started(THREAD, RUN, ev.run_input(THREAD, RUN, 'task-r', REQUEST))
 
 
+class ReplacedTests(unittest.TestCase):
+    """Which runs of a session another took the place of (`supersedes`), read from the log alone (WP-225)."""
+
+    def turn(self, session, task_id, user_id, reply_id=None, supersedes=()):
+        """A chat run added to `session`: its question `user_id`, its reply `reply_id` (None: it failed first)."""
+        request = {'kind': 'chat', **({'supersedes': list(supersedes)} if supersedes else {})}
+        stretch = f'stretch-{task_id}'
+        events = [ev.run_started(THREAD, stretch, ev.run_input(THREAD, stretch, task_id, request,
+                                                               [ev.user_message(user_id, 'Which way?')]))]
+        if reply_id is None:
+            events.append(ev.run_error('The host did not answer.'))
+        else:
+            events += [ev.text_message_start(reply_id), ev.text_message_content(reply_id, 'This way.'),
+                       ev.text_message_end(reply_id), ev.run_finished(THREAD, stretch, ev.success())]
+        reader, _changes = session.add_run(task_id)
+        fed(reader, stream(*events))
+        return reader
+
+    def test_a_turn_replaced_twice_names_the_run_that_replaced_it_and_the_last_stands_for_both(self):
+        session = SessionReader(THREAD)
+        self.turn(session, 'one', 'q1', 'a1')
+        self.turn(session, 'two', 'q2', None, supersedes=['q1', 'a1'])  # asked again, and it failed
+        self.turn(session, 'three', 'q3', 'a3', supersedes=['q2'])
+        self.turn(session, 'four', 'q4', 'a4')
+        self.assertEqual(session.replaced(), {'one': 'two', 'two': 'three'})
+        self.assertEqual([session.replaced_by(task) for task in ('one', 'two', 'three', 'four')],
+                         ['two', 'three', None, None])
+        self.assertEqual(session.earlier('three'), ['two', 'one'])  # newest first
+        self.assertEqual((session.earlier('four'), session.earlier('one')), ([], []))
+        # Nothing is taken away: every run is read whole still.
+        self.assertEqual([child.fields['taskId'] for child in session.root.children], ['one', 'two', 'three', 'four'])
+        self.assertEqual(len(reader_module.find_all(session.tree(), reader_module.MESSAGE)), 7)
+
+    def test_a_run_that_names_what_was_replaced_already_or_never_began_replaces_nothing(self):
+        # The store's rule: a message is replaced once, by the first run that names it and writes a message.
+        session = SessionReader(THREAD)
+        self.turn(session, 'one', 'q1', 'a1')
+        self.turn(session, 'two', 'q2', 'a2', supersedes=['q1'])
+        refused, _changes = session.add_run('refused')
+        refused.know_task(rec.REJECTED, {'kind': 'chat', 'supersedes': ['q2']})
+        self.turn(session, 'late', 'q3', 'a3', supersedes=['q1', 'missing'])
+        self.assertEqual(session.replaced(), {'one': 'two'})
+        self.assertEqual(session.earlier('two'), ['one'])
+        self.assertEqual(session.earlier('late'), [])
+
+
 class RuleTests(unittest.TestCase):
     """Each of the reader's rules on its own."""
 

@@ -8,22 +8,25 @@ change made anywhere, a server's start, failure or ending among them, comes back
   as "Add Server" opens an empty one.
 - **The editor** (`ServerEditor`, a subpage of the dialog): its name, how it is reached (a command, its arguments,
   working folder and environment; or an address and headers), the trust level, whether it is required, its time
-  limits and whether an agent's model may answer its questions (decision 8, off). A value marked secret is sent once
-  and kept in the keyring: once saved it is never shown again, only said to be kept. **Test** starts the server as the
-  form has it without saving it, as the engine's job (`servers/test`), shown as a task that can be cancelled, as a
-  model's download is, and lists the tools it found or says why it failed. **Saving after a test accepts the tools
-  it found** (`servers/accept` with the test's job, decision 3); a server saved untested has no tool accepted, and
-  the list and the editor say so. Changing the command, arguments or address asks first, since its rules and accepted
-  tools are then removed (S21).
+  limits, whether an agent's model may answer its questions (decision 8, off) and whether it is told the folders of
+  a New Agent's run while one of its calls waits (step 9, WP-232, off, for a server of either transport; saved with
+  the form, it reaches the server at its next connection, since saving it ends the one open). A value marked secret
+  is sent once and kept in the keyring: once saved it is never shown again, only said to be kept. **Test** starts the
+  server as the form has it without saving it, as the engine's job (`servers/test`), shown as a task that can be
+  cancelled, as a model's download is, and lists the tools it found or says why it failed. **Saving after a test
+  accepts the tools it found** (`servers/accept` with the test's job, decision 3); a server saved untested has no tool
+  accepted, and the list and the editor say so. Changing the command, arguments or address asks first, since its
+  rules and accepted tools are then removed (S21).
 - **Its tools** (a saved server's): a switch for each (`ToolSwitches`) and a trust level of its own; a new or changed
   tool is marked and off, a changed description shown beside the one accepted; turning one on accepts it, and
   "Accept All" accepts every one marked, each switch left as it is (one switched off stays off); a tool the registry
   left out says why. A server that offers no tools says so.
 - **Its sandbox** (a saved stdio server's, natively; step 7, WP-188): "Run in a Sandbox", off to begin with, which
   says what the sandbox hides and what it does not; turning it on asks nothing, turning it off asks first, since the
-  server can then read and change every file the person can. Where servers cannot run in a sandbox here
-  (`servers/list`'s `sandbox`), it cannot be turned on, and says why. The further folders the sandbox shows, each
-  read-only or writable, added with the folder dialog (`agent_folders.select_folder`) and removed; the folders Tureen
+  server can then read and change every file the person can. While it is on, "Network" (step 9, WP-224, on to begin
+  with) says whether the sandbox has the network; turned either way, it asks nothing. Where servers cannot run in a
+  sandbox here (`servers/list`'s `sandbox`), it cannot be turned on, and says why. The further folders the sandbox
+  shows, each read-only or writable, added with the folder dialog (`agent_folders.select_folder`) and removed; the folders Tureen
   suggests for the server's command, each added only when the person says so. A contained server that failed says
   how beside the switch, with its log and "Run Without Sandbox", which asks as turning the switch off does. Each is
   a change to the saved server (`servers/update`), drawn as the record then says; the engine ends its connection, and
@@ -49,36 +52,38 @@ from .. import mcp_import
 from ..mcp_import import NAME_LENGTH
 from ..directory import REATTACHED
 from ..flatpak import in_flatpak, stdio_refused
+# The choices' words are the settings file's import's too (`import_words`).
+from ..import_words import (SERVER_TRUST as TRUST, TRANSPORTS, access_words, server_trust_words as trust_words,
+                            transport_words)
 from ..notifications import plain
 from .agent_folders import ask, select_folder
 from .timeline import visible_line
 from .tool_switches import ToolSwitches
 
-STDIO, HTTP = 'stdio', 'http'
-TRANSPORTS = (STDIO, HTTP)
-TRUST = ('ask', 'ask_writes', 'never_ask')
-
-
-def trust_words() -> list:
-    return [_('Ask Every Time'), _('Ask for Writes'), _('Allow Without Asking')]
-
-
-def transport_words() -> list:
-    return [_('A Program on This Computer (stdio)'), _('An Address (HTTP)')]
+STDIO, HTTP = TRANSPORTS
 
 
 def flatpak_words() -> str:
     return stdio_refused()
 
 
-def access_words() -> list:
-    return [_('Read Only'), _('Read and Write')]
-
-
 def sandbox_words() -> str:
     return _('Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder '
-             'and the folders below that are not read-only. The network, and services on this computer, can still be '
-             'reached.')
+             'and the folders below that are not read-only.')
+
+
+def network_words(on: bool) -> str:
+    """What a contained server's network switch says, on and off (WP-224)."""
+    if on:
+        return _('On: the server can reach the network, and services on this computer.')
+    return _('Off: the server cannot reach the network, nor services on this computer.')
+
+
+def roots_words() -> str:
+    """What the switch for telling a server the agent's folders says (WP-232)."""
+    return _('While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is '
+             'told their real paths. A server reached over HTTP is told them too, and may be on another computer. A '
+             'change takes effect when the server is next connected.')
 
 
 def state_words(server: dict) -> str:
@@ -693,9 +698,12 @@ class ServerEditor:
         self.model_answers = Adw.SwitchRow(title=_('Let an Agent’s Model Answer Its Questions'),
                                            subtitle=_('In an agent run with nobody there, the run’s model may answer '
                                                       'what this server asks. Off, the question waits for you.'))
+        self.roots = Adw.SwitchRow(title=_('Tell This Server the Agent’s Folders'), subtitle=roots_words(),
+                                   subtitle_lines=0)
         self.start_seconds = Adw.EntryRow(title=_('Time to Start (seconds; empty for the default)'))
         self.call_seconds = Adw.EntryRow(title=_('Time for a Call (seconds; empty for the default)'))
-        for widget in (self.trust, self.required, self.model_answers, self.start_seconds, self.call_seconds):
+        for widget in (self.trust, self.required, self.model_answers, self.roots, self.start_seconds,
+                       self.call_seconds):
             use.add(widget)
         content.add(use)
         # Test: the long task, as a model's download shows it.
@@ -742,6 +750,8 @@ class ServerEditor:
         self.sandbox_group = Adw.PreferencesGroup(visible=False)
         self.sandbox = Adw.SwitchRow(title=_('Run in a Sandbox'), subtitle_lines=0)
         self._sandbox_handler = self.sandbox.connect('notify::active', lambda *_args: self._sandbox_switched())
+        self.network = Adw.SwitchRow(title=_('Network'), subtitle_lines=0, visible=False)
+        self._network_handler = self.network.connect('notify::active', lambda *_args: self._network_switched())
         self.sandbox_failed = Adw.ActionRow(use_markup=False, subtitle_lines=0, visible=False, css_classes=['error'])
         log = Gtk.Button(icon_name='text-x-generic-symbolic', tooltip_text=_('Show Log'), valign=Gtk.Align.CENTER,
                          css_classes=['flat'])
@@ -756,7 +766,7 @@ class ServerEditor:
         self.add_folder_row.connect('activated', lambda _row: select_folder(self.page, self.folder_chosen))
         self.folder_rows: dict = {}  # path -> (row, its access drop-down, its remove button)
         self.suggested_rows: dict = {}  # path -> (row, its Add button)
-        for widget in (self.sandbox, self.sandbox_failed):
+        for widget in (self.sandbox, self.network, self.sandbox_failed):
             self.sandbox_group.add(widget)
         self.sandbox_group.add(self.sandbox_folders)
         content.add(self.sandbox_group)
@@ -777,6 +787,12 @@ class ServerEditor:
         self.sandbox.set_sensitive(contained or available)
         why = self.owner.sandbox.get('why')
         self.sandbox.set_subtitle(plain(why) if why and not (contained and available) else sandbox_words())
+        network = bool(server.get('containedNetwork', True))
+        self.network.handler_block(self._network_handler)
+        self.network.set_active(network)
+        self.network.handler_unblock(self._network_handler)
+        self.network.set_subtitle(network_words(network))
+        self.network.set_visible(contained)
         state = server.get('state') or {}
         failed = contained and state.get('state') == 'failed'
         self.sandbox_failed.set_visible(failed)
@@ -837,6 +853,13 @@ class ServerEditor:
         else:
             self._ask_unsandbox()
 
+    def _network_switched(self) -> None:
+        """The contained server's network turned on or off: saved, asking nothing (WP-224)."""
+        on = self.network.get_active()
+        if self.server is None or on == bool(self.server.get('containedNetwork', True)):
+            return
+        self._sandbox_update({'containedNetwork': on})
+
     def _ask_unsandbox(self) -> None:
         """Run the server without its sandbox, once the person confirms what that means."""
         if self.server is None or self.closed:
@@ -887,6 +910,7 @@ class ServerEditor:
         self.trust.set_selected(TRUST.index(server['trust']))
         self.required.set_active(server['isRequired'])
         self.model_answers.set_active(server['modelAnswers'])
+        self.roots.set_active(bool(server.get('roots')))
         for row, seconds in ((self.start_seconds, server.get('startSeconds')),
                              (self.call_seconds, server.get('callSeconds'))):
             row.set_text('' if seconds is None else f'{seconds:g}')
@@ -922,6 +946,7 @@ class ServerEditor:
         transport = self.chosen_transport()
         made: dict = {'transport': transport, 'trust': TRUST[min(self.trust.get_selected(), len(TRUST) - 1)],
                       'isRequired': self.required.get_active(), 'modelAnswers': self.model_answers.get_active(),
+                      'roots': self.roots.get_active(),
                       'startSeconds': self._seconds(self.start_seconds), 'callSeconds': self._seconds(self.call_seconds),
                       'command': None, 'arguments': [], 'workingFolder': None, 'environment': {}, 'url': None,
                       'headers': {}}

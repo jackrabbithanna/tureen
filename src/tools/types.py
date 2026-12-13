@@ -39,6 +39,11 @@ class Risk:
     alone does not let it through, `--yes` must name the network too, and an answer covers it only from a call that
     also reaches.
 
+    `names` is every path an OS tool's call names, as checked, where `where` is not all of them: `grep`'s several
+    `paths`, or a read-only git call's working folder, where `where` may be a file it names. The executor orders a
+    reply's calls by them with `where` (`executor._waits_for`); the policy never reads them, they are in no log,
+    interrupt or rule, and they take no part in comparing two risks.
+
     `carried` is what a tool's `confirm` worked out and `run` must use (`ToolContext.risk`), as `fetch_url` carries
     the addresses it checked: the executor and the policy never read it, it is in no log, interrupt or rule, and it
     takes no part in comparing two risks."""
@@ -54,6 +59,7 @@ class Risk:
     ask_every: bool = False
     reaches: bool = False
     ask_words: Optional[str] = field(default=None, compare=False)
+    names: tuple = field(default=(), compare=False)
     carried: Any = field(default=None, compare=False, repr=False)
 
     def __post_init__(self):
@@ -75,6 +81,8 @@ class Risk:
             raise ValueError('contained and network are true or false')
         if not isinstance(self.ask_every, bool):
             raise ValueError('ask_every is true or false')
+        if not isinstance(self.names, tuple) or not all(isinstance(name, str) and name for name in self.names):
+            raise ValueError('The paths a call names are a tuple of paths')
         if not isinstance(self.reaches, bool) or self.reaches and (self.risk_class != WRITE or self.command is not None):
             raise ValueError('Only a write that runs no command reaches the network besides')
         if self.command is None:
@@ -203,7 +211,9 @@ class ToolContext:
 
     `folders` are the run's folders (`paths.Folders`): its working folder, the granted folders it may reach with their
     trust levels, and Tureen's own folders; `folders.where(path)` says where a path lies. The executor fills it from
-    the run's request (`folder`, `allowedFolders`) and the granted folders (`agent_folders`).
+    the run's request (`folder`, `allowedFolders`) and the granted folders (`agent_folders`). `works_in_folders` says
+    whether the run is one whose tools work in them, a New Agent's or a recipe's for it (`presets.works_in_folders`):
+    only such a run's folders are told to an outside server that asks (WP-232, `tools.mcp`).
 
     `call_id`, given to `run` alone, is the call's id in the run's log: what a file tool keeps a change under
     (`file_changes`). `whole_lines` marks a call of `edit` Tureen made for a search/replace block of the model's text
@@ -222,6 +232,7 @@ class ToolContext:
     shared: Optional[dict] = None  # what the confirms of one reply's calls share
     progress: Optional[Callable[[dict], None]] = None  # how far the call has come, handed to `run`
     folders: Optional[Folders] = None  # the run's working folder and the folders it may reach
+    works_in_folders: bool = False  # a New Agent's run, or a recipe's for it: its folders may be told
     call_id: Optional[str] = None  # the call's id in the log, handed to `run`
     whole_lines: bool = False  # a block's edit: matched by whole lines (`tools.os_write.matched`)
     # the facts of the question a person answered yes to for this call, handed to `run` (the git tool's push compares

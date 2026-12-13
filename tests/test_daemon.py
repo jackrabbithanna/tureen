@@ -677,6 +677,26 @@ class NotificationTests(DaemonCase):
         self.ends(pid, WAIT)
         self.assertEqual(fake.calls, [])
 
+    def test_a_run_the_daemon_closes_as_it_is_told_to_end_is_not_told(self):
+        # As a session goes away (WP-237): the run is closed as interrupted, and no notice says it failed.
+        fake = self.notified(portal=True)
+        window = self.attach(extra=('--bus', self.bus.address), kind='window')
+        pid = self.state(window)['pid']
+        task = window.call('SendMessage', started('gated', {'kind': 'agent'}), WAIT)['task']
+        until(lambda: window.call('events/read', {'taskId': task['id']}, WAIT), WAIT)
+        window.close()
+        time.sleep(0.5)  # the window has left: the run goes on with nobody attached
+        self.assertEqual(fake.calls, [])
+        self.assertTrue(signal_exactly(pid, self.base, signal.SIGTERM))
+        self.ends(pid, WAIT)
+        again = self.attach()
+        found = again.call('GetTask', {'id': task['id']}, WAIT)
+        self.assertEqual(found['status']['state'], rec.FAILED)
+        self.assertEqual(found['status']['message']['parts'], [{'text': daemons.ended_words()}])
+        self.assertEqual(again.call('events/read', {'taskId': task['id']}, WAIT)[-1]['event']['code'], 'interrupted')
+        self.assertEqual(fake.named('portal', 'AddNotification'), [])
+        self.assertEqual(fake.calls, [])
+
 
 class LockTests(DaemonCase):
     def test_a_second_daemon_refuses_and_leaves_the_first_alone(self):
@@ -900,7 +920,20 @@ class StopTests(DaemonCase):
         self.assertEqual(process.wait(WAIT), 0, self.said(process))
         self.assertLeftNothing()
 
-    def test_sigterm_with_a_run_in_progress_closes_it_as_a_stopping_engine_does(self):
+    def assertInterruptedByTheEnd(self, client, task_id):
+        """The run `task_id` was closed by the daemon told to end (WP-237): failed, the code `interrupted`, its
+        message the service's end, once."""
+        reason = 'Interrupted: Tureen’s background service was ended, as at a logout or a shutdown'
+        self.assertEqual(daemons.ended_words(), reason)
+        found = client.call('GetTask', {'id': task_id}, WAIT)
+        self.assertEqual(found['status']['state'], rec.FAILED)
+        self.assertEqual(found['status']['message']['parts'], [{'text': reason}])
+        rows = client.call('events/read', {'taskId': task_id}, WAIT)
+        last = rows[-1]['event']
+        self.assertEqual((last['type'], last['code'], last['message']), (ev.RUN_ERROR, 'interrupted', reason))
+        self.assertEqual([row['event']['type'] for row in rows].count(ev.RUN_ERROR), 1)
+
+    def test_sigterm_with_a_run_in_progress_closes_it_as_interrupted_by_the_end(self):
         process = self.spawn(grace=30.0)
         client = self.connect()
         pid = self.state(client)['pid']
@@ -914,16 +947,45 @@ class StopTests(DaemonCase):
         # The run was closed, and its stream with it: the stream's reader takes the last line on its own thread.
         until(lambda: stream.reason is not None, WAIT, 'The stream did not close')
         self.assertEqual(stream.reason, 'finished')
-        again = self.attach()
-        self.assertEqual(again.call('GetTask', {'id': task['id']}, WAIT)['status']['state'], rec.CANCELED)
+        self.assertInterruptedByTheEnd(self.attach(), task['id'])
 
-    def test_sigint_stops_it_too(self):
+    def test_sigint_stops_it_too_and_closes_a_working_run_the_same_while_a_waiting_one_waits_on(self):
         process = self.spawn(grace=30.0)
         client = self.connect()
         self.assertEqual(self.state(client)['pid'], process.pid)
+        task = self.working(client, 'waits')
+        waits = client.call('SendMessage', started('pauses'), WAIT)['task']
+        until(lambda: client.call('GetTask', {'id': waits['id']}, WAIT)['status']['state'] == rec.INPUT_REQUIRED,
+              WAIT, 'The run did not come to wait')
         self.assertTrue(signal_exactly(process.pid, self.base, signal.SIGINT))
         self.assertEqual(process.wait(WAIT), 0, self.said(process))
         self.assertLeftNothing()
+        again = self.attach()
+        self.assertInterruptedByTheEnd(again, task['id'])
+        self.assertEqual(again.call('GetTask', {'id': waits['id']}, WAIT)['status']['state'], rec.INPUT_REQUIRED)
+
+    def test_a_run_its_person_stopped_stays_cancelled_through_the_end(self):
+        process = self.spawn(grace=30.0)
+        client = self.connect()
+        self.assertEqual(self.state(client)['pid'], process.pid)
+        task = self.working(client, 'waits')
+        client.call('CancelTask', {'id': task['id']}, WAIT)
+        until(lambda: client.call('GetTask', {'id': task['id']}, WAIT)['status']['state'] == rec.CANCELED, WAIT,
+              'The run was not stopped')
+        self.assertTrue(signal_exactly(process.pid, self.base, signal.SIGTERM))
+        self.assertEqual(process.wait(WAIT), 0, self.said(process))
+        again = self.attach()
+        self.assertEqual(again.call('GetTask', {'id': task['id']}, WAIT)['status']['state'], rec.CANCELED)
+        rows = again.call('events/read', {'taskId': task['id']}, WAIT)
+        self.assertNotIn(ev.RUN_ERROR, [row['event']['type'] for row in rows])
+
+    def test_a_daemon_a_command_starts_is_in_a_session_of_its_own(self):
+        # So a terminal's Ctrl+C, sent to its foreground process group, reaches the command alone, which cancels its
+        # own run through its connection (`test_cli_run`): never the daemon's end, which interrupts every run.
+        pid = self.state(self.attach())['pid']
+        self.assertEqual(os.getsid(pid), pid)
+        self.assertNotEqual(os.getsid(pid), os.getsid(0))
+        self.assertEqual(os.getpgid(pid), pid)
 
     def test_after_sigkill_mid_run_a_new_daemon_starts_and_reads_the_run_as_failed(self):
         process = self.spawn(grace=30.0)

@@ -72,9 +72,11 @@ Model lists appear before capability checks, and only the selected model is chec
 
 Keys are stored through libsecret in the desktop keyring (using its portal backend in Flatpak), separately from the host database and conversation history. They are never written to the database or included in exports.
 
-- Leave the key field blank when editing a host to keep its existing key.
+- Leave the key field blank when editing a host to keep its existing key: **Leave blank to keep the existing key.**
+- **A key is sent only to the server it was saved for.** When you change a host's address to another server, its saved key is removed: another server is another scheme (`http` or `https`), another host name, or another port. A port written out that is the scheme's own, such as `https://example.org:443` for `https://example.org`, is the same server, and case does not count in the scheme and the host name. A change of the path alone, a trailing slash, or the user and password in the address keeps the key. An address that cannot be read counts as another server. While you type such an address, the hint under the key field no longer says the key is kept; a key typed there then is saved for the new address. Saved with no key typed, the host manager says **Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address.** The host is then one with no key. Of the types that take a key, only those whose key is optional, LM Studio and OpenAI-Compatible Server, have an address you can change: a type that requires a key has a fixed one.
 - If the keyring is unavailable, **Use for This Session** keeps the entered key in memory until Tureen exits. After restarting, enter it again unless a previously saved key is available.
 - Removing a host also removes its saved key. A keyring failure leaves the host in place so you can retry.
+- [The settings file](settings-file.md) carries your hosts to another computer without their keys: a host whose key is optional arrives with none, to be entered by editing it, and one of a type that requires a key is added in the host manager, with its key.
 
 ## Managing models on Ollama servers
 

@@ -106,7 +106,8 @@ HIDDEN = '[hidden]'
 HIDDEN_LEAST = 4
 # What a command is given of the daemon's own environment, and what it is given whatever the daemon has.
 PASSED = ('PATH', 'HOME', 'USER', 'LOGNAME')
-FIXED = (('LANG', 'C.UTF-8'), ('TERM', 'dumb'), ('PAGER', 'cat'), ('NO_COLOR', '1'), ('GIT_EDITOR', 'true'))
+FIXED = (('LANG', 'C.UTF-8'), ('TERM', 'dumb'), ('PAGER', 'cat'), ('NO_COLOR', '1'), ('GIT_EDITOR', 'true'),
+         ('PYTHONDONTWRITEBYTECODE', '1'))
 # A value a folder's row keeps in the keyring (as `agent_folders.SECRET`), and a variable's name.
 SECRET = {'secret': True}
 NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')

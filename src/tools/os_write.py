@@ -402,11 +402,20 @@ def diff_counts(diff: list) -> tuple:
     return sum(1 for line in body if line.startswith('+')), sum(1 for line in body if line.startswith('-'))
 
 
+def header(path: str, working: Optional[str]) -> str:
+    """The name a diff's `a/` and `b/` lines give a file: its path from the working folder where it lies inside it,
+    else its whole path without the leading slash, so that either reads with one slash after `a`."""
+    if working is not None and path != working and paths.within(path, working):
+        path = posixpath.relpath(path, working)
+    return reading._name(path.lstrip('/'))
+
+
 def _changed(before: Optional[bytes], after: bytes, shown: str, links: int, said: list, deletes: bool,
-             secret: bool) -> _Change:
+             secret: bool, named: Optional[str] = None) -> _Change:
     """The `_Change` from `before` (None: no file) to `after`. `deletes`: an edit's, flagged when it only deletes.
     `secret`: a file that holds secrets, whose lines are neither shown nor kept. Past `DIFF_MOST_LINES` lines or
-    `DIFF_MOST_BYTES`, no diff is made: only its counts."""
+    `DIFF_MOST_BYTES`, no diff is made: only its counts. `named`: the diff's name for the file (`header`), else
+    `shown`."""
     old, new = _text_of(before), after.decode('utf-8', 'replace')
     warnings: list = []
     if old is None:
@@ -423,8 +432,9 @@ def _changed(before: Optional[bytes], after: bytes, shown: str, links: int, said
         diff: list = []
         added, removed = _counts(old_lines, new_lines)
     else:
-        diff = list(difflib.unified_diff(old_lines, new_lines, f'a/{shown}' if before is not None else '/dev/null',
-                                         f'b/{shown}', n=3, lineterm=''))
+        named = shown if named is None else named
+        diff = list(difflib.unified_diff(old_lines, new_lines, f'a/{named}' if before is not None else '/dev/null',
+                                         f'b/{named}', n=3, lineterm=''))
         added, removed = diff_counts(diff)
     if hidden == SECRET:
         said.append('Its name matches a pattern of files that hold secrets, so no line of it is shown or kept.')
@@ -571,7 +581,7 @@ class _FileTool(Tool):
             if parent is not None:
                 os.close(parent)
         change = _changed(before, after, shown, info.st_nlink - 1 if info is not None else 0, said,
-                          self.name == EDIT_TOOL, secret)
+                          self.name == EDIT_TOOL, secret, header(where.path, reading._folders(ctx).working))
         shown_lines, cut = _cut(change.diff)
         facts = {'created': change.created, 'diff': '\n'.join(shown_lines), 'cut': cut, 'lines': len(change.diff),
                  'added': change.added, 'removed': change.removed, 'warnings': change.warnings,
@@ -613,7 +623,7 @@ class _FileTool(Tool):
             return ToolResult(summary=done)
         before, after, info, said = done
         change = _changed(before, after, shown, info.st_nlink - 1 if info is not None else 0, said,
-                          self.name == EDIT_TOOL, secret)
+                          self.name == EDIT_TOOL, secret, header(where.path, reading._folders(ctx).working))
         handle = _store(ctx, change.diff)
         shown_lines, cut = _cut(change.diff)
         words = f'{"Wrote" if self.name != EDIT_TOOL else "Edited"} {shown}:'

@@ -208,6 +208,8 @@ class SpawnTests(PortalCase):
         self.run_command(made, variables=variables, seconds=5)
         argv = [word.decode() for word in self.bus.spawned[0]['argv']]
         self.assertLess(argv.index('LANG=C.UTF-8'), argv.index('PROJECT=x'))
+        # A command's Python writes no bytecode into the folder.
+        self.assertLess(argv.index('PYTHONDONTWRITEBYTECODE=1'), argv.index('PROJECT=x'))
 
 
 class EndingTests(PortalCase):

@@ -5,7 +5,9 @@ What is looked at are the run's moves since the last message from the user (its 
 worked), the last `WINDOW` of them: each reply of the model that did not fail, and each call a reply made, with its
 result. A request that failed is the host's doing, not the model's: it is no move, and does not break a run of
 them. A call is its tool's name and its arguments as the model gave them; two results are the same when their
-content is, and a result is an error when its call did not end `ok`.
+content is, and a result is an error when its call did not end `ok`. A recipe's check (WP-231), the call Tureen makes
+after an answer, is no move of the model's: its answer is, as a reply that called something (its check), so that
+answers given back by a failing check are not taken for a monologue, nor the check's runs for a repeated call.
 
 - `repeated_call`: the last four calls are one call, with one result.
 - `repeated_error`: the same, the result an error. At the third the model is warned, once (`warning_due`): the
@@ -91,9 +93,11 @@ def _read(history) -> tuple:
             replies[event['messageId']] = {'move': _REPLY, 'called': False}
             moves.append(replies[event['messageId']])
         elif kind == ev.TOOL_CALL_START and _ours(event).get('origin') != ev.ENGINE:
-            starts[event['toolCallId']] = _call_of(event)
             if event.get('parentMessageId') in replies:
                 replies[event['parentMessageId']]['called'] = True
+            if _ours(event).get('check') is True:
+                continue  # a recipe's check, Tureen's call after an answer (WP-231): the model's move is the answer
+            starts[event['toolCallId']] = _call_of(event)
         elif kind == ev.TOOL_CALL_RESULT and event['toolCallId'] in starts:
             moves.append({'move': _CALL, 'id': event['toolCallId'], 'call': starts[event['toolCallId']],
                           'result': _canonical(event.get('content')),

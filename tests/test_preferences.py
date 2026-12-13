@@ -57,7 +57,7 @@ GROUP = Group('test', Page('test', lambda: 'Test page'), lambda: 'Test group')
 
 def _shown(key, kind, default, label, **more):
     return Descriptor(key, kind, default, label=lambda: label, help=lambda: f'Help for {label}', group=GROUP,
-                      shown=True, **more)
+                      shown=True, imports='confirm', **more)
 
 
 # One shown descriptor of each kind a row is built for, a policy one, nullable ones, a per-profile one, and some
@@ -72,9 +72,9 @@ SHOWN = (
     _shown('t.note', 'text', None, 'A note', nullable=True),
 )
 HIDDEN = (
-    Descriptor('t.hidden', 'switch', False, label=lambda: 'Placed but not shown', group=GROUP),
-    Descriptor('t.unplaced', 'number', 3, label=lambda: 'Not placed'),
-    Descriptor('t.model', 'model', None, nullable=True, label=lambda: 'A model', group=GROUP),
+    Descriptor('t.hidden', 'switch', False, label=lambda: 'Placed but not shown', group=GROUP, imports='confirm'),
+    Descriptor('t.unplaced', 'number', 3, label=lambda: 'Not placed', imports='confirm'),
+    Descriptor('t.model', 'model', None, nullable=True, label=lambda: 'A model', group=GROUP, imports='confirm'),
 )
 
 
@@ -352,7 +352,8 @@ class SettingRowTests(unittest.TestCase):
     def test_the_stores_refusal_is_shown_and_the_writer_keeps_running(self):
         # The store's own registry has changed under the row: the row's check passes, the store's refuses.
         stricter = tuple(Descriptor(d.key, 'number', 5, integer=True, minimum=1, maximum=6, label=d.label,
-                                    group=GROUP, shown=True) if d.key == 't.number' else d for d in SHOWN)
+                                    group=GROUP, shown=True, imports='confirm') if d.key == 't.number' else d
+                         for d in SHOWN)
         self.settings.registry = Registry(stricter, HIDDEN)
         number = self.row('t.number')
         number.row.set_value(8)
@@ -514,8 +515,11 @@ class PreferencesWindowTests(unittest.TestCase):
                                           'under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with '
                                           'this command:', 'Quick ask shortcut',
                                           'A run waits for an answer', 'A run finished',
-                                          'A reply finished', 'Show chats in desktop search', 'Include message text',
+                                          'A reply finished', 'Show sessions in desktop search', 'Include message text',
                                           'Record commands', 'Keep activity for (days)',
+                                          # The settings file (WP-229): its export, its import, and the imports
+                                          # that wait, a row hidden while none does.
+                                          'Export Settings', 'Import Settings', '0 imports wait for confirmation',
                                           *[name for name, _kind in BUILTIN_ROLES], *asking,
                                           'Approval wait (seconds)', 'Maximum tool calls',
                                           'Maximum turns', 'Tool calls at once', 'Cost budget',
@@ -651,7 +655,8 @@ class PreferencesWindowTests(unittest.TestCase):
 # What a remembered rule's row says of when it was made and used.
 WHEN = r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}'
 # The groups of the General and Tools pages, then the MCP clients page's.
-TOOLS_GROUPS = ['Hosts', 'Models', 'Notifications', 'Desktop Search', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules']
+TOOLS_GROUPS = ['Hosts', 'Models', 'Notifications', 'Desktop Search', 'Command Line', 'Settings File',
+                'Roles', 'When to Ask', 'Limits', 'Rules']
 MCP_GROUPS = ['Tools', 'Models', 'When to Ask', 'Limits', 'Rules', 'HTTP']
 # The MCP servers page's (WP-156; its own tests are `test_mcp_servers_page`).
 SERVERS_GROUPS = ['Servers', 'Time Limits']

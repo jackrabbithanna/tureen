@@ -33,7 +33,7 @@ from gi.repository import GLib, Gtk, Pango
 
 from ..engine import events as ev
 from ..engine import reader as rd
-from ..rule_words import risk_words
+from ..rule_words import covers_folder, covers_folder_words, risk_words
 from . import timeline as tl
 from .json_view import diff_view, lines_view
 from .server_question import ServerQuestionCard, server_question
@@ -133,16 +133,30 @@ def option_button(option: Option, large: bool = False, prefix: Optional[str] = N
     return button
 
 
+def check_mark_words() -> str:
+    """What marks a recipe's check (WP-231), the `shell` call Tureen makes as the run ends, on its card."""
+    return _('The recipe’s check')
+
+
+def check_fact_words() -> str:
+    """What an approval of a recipe's check says of it (the executor's fact `check`), as the terminal says it too."""
+    return _('The recipe’s check: Tureen runs it in the working folder once the model has answered, and the run '
+             'completes only when it passes.')
+
+
 def fact_lines(fields: dict, host: Optional[str] = None) -> List[str]:
-    """What the executor kept of the call an approval asks about, a line each, in the terminal's words: its class of
+    """What the executor kept of the call an approval asks about, a line each, in the terminal's words: that it is a
+    recipe's check, what a yes covers in an Ask Before Writing folder (`rule_words.covers_folder`), its class of
     risk, the outside server it comes from and its name there, the site it reaches, the model it asks and on which host (`host`, the host's name, else its id), the file
     or the folder of an OS tool's call, a command's time limit, and whether it is asked about every time. None for a
     limit."""
     if fields.get('reason') != ev.APPROVAL:
         return []
     ours = fields.get('metadata') or {}
-    lines = []
+    lines = [check_fact_words()] if ours.get('check') is True else []
     risk = fields.get('risk')
+    if covers_folder(ours, risk, fields.get('options')):  # an Ask Before Writing folder: what a yes covers
+        lines.append(covers_folder_words())
     if isinstance(risk, str) and risk:
         lines.append(_('Class: {0}').format(risk_words(risk) or plain(risk)))
     if ours.get('serverId'):

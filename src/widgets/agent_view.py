@@ -24,6 +24,10 @@ shows each one's trust level and grants a folder chosen in the desktop's dialog 
 none chosen, none granted, or the one chosen no longer granted, Run is off and a line says why and how to go on. A
 session's folders are shown read-only while one of its runs is sent or under way, and can be chosen again between.
 Closing the tab stops a run that works, keeping what it said; one that waits keeps waiting.
+
+In recipe mode the run's area and the recipe's form are split by a handle the person drags (`RecipeSplit`, WP-237):
+the form and the folder picker scroll together above Run, which stays in view with the picker's line on why Run is off,
+and the run's area has at least half of the tab's height to begin with.
 """
 from decimal import Decimal
 from gettext import gettext as _
@@ -51,7 +55,7 @@ from ..sending import check_target
 from . import timeline as tl
 from .answering import Answering, newest, paused
 from .agent_folders import FolderPicker
-from .approval_card import ApprovalRow, tool_state
+from .approval_card import ApprovalRow, check_mark_words, tool_state
 from .chat_input import ChatInput
 from .chat_view import ChatReplyRow, ChatUserRow, find_sent
 from .decision_answers import CARDS, answer_card
@@ -72,11 +76,65 @@ COST_BUDGET = 'limits.cost_budget'
 # A turn's step, the step a summary of earlier work is made in, and a recipe's step (`agent.loop.TURN`,
 # `agent.summary.STEP`, `agent.player.STEP`).
 TURN, SUMMARY_STEP, RECIPE_STEP = 'turn', 'summary', 'step'
+# The step a recipe's check runs in, and the mark its call carries (`agent.player.CHECK_STEP`, `CHECK_MARK`, WP-231).
+CHECK_STEP = CHECK_MARK = 'check'
 # The profile an agent's run starts from, and the role whose model is the orchestrator's (`settings_store`).
 AGENT_PROFILE = 'agent'
 ORCHESTRATOR = 'orchestrator'
+# Recipe mode's split (WP-237, `RecipeSplit`): the least height of the run's timeline, which shows an approval card's
+# buttons, and of the scroller of the form and the folder picker, a few lines of them above Run, in pixels.
+RUN_AREA_LEAST = 160
+FORM_LEAST = 96
 
 log = logging.getLogger(__name__)
+
+
+class RecipeSplit(Gtk.Paned):
+    """Recipe mode's two parts (WP-237): the run's area above (`top`: the timeline and the run's lines and controls)
+    and the editor below (the scroller of the form and the folder picker, then the line on why Run is off and Run),
+    with the handle between them to drag. The run's area takes the height the window gains; neither part is made
+    smaller than its least height, the editor's being the scroller's least and Run's row.
+
+    The handle is placed once, at the first allocation with a height (`placed`): the editor at its natural height
+    where that leaves the run's area at least half of the height, else the run's area at half. The editor's natural
+    height is found from what it holds at that moment: the folder picker's parts, read from `folders/list` on a
+    worker, may come after, and then scroll with the form. After that the handle is the person's, and nothing here
+    moves it again; it is kept for the life of the tab and stored nowhere."""
+
+    def __init__(self, top: Gtk.Widget, editor: Gtk.Widget) -> None:
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, start_child=top, end_child=editor,
+                         resize_start_child=True, resize_end_child=False, shrink_start_child=False,
+                         shrink_end_child=False, vexpand=True)
+        self.placed = self._forgotten = False
+        self._placing = 0
+
+    def do_size_allocate(self, width: int, height: int, baseline: int) -> None:
+        Gtk.Paned.do_size_allocate(self, width, height, baseline)
+        if not self.placed and not self._forgotten and not self._placing and height > 0:
+            # Placed after this allocation, not within it: a position set here would allocate again.
+            self._placing = GLib.idle_add(self._place)
+
+    def _place(self) -> bool:
+        """The first position (see the class), once the paned and its editor have been allocated."""
+        self._placing = 0
+        height, width = self.get_height(), self.get_width()
+        editor = self.get_end_child()
+        if self.placed or editor is None or height <= 0 or editor.get_height() <= 0:
+            return GLib.SOURCE_REMOVE
+        # The handle: what the two children's allocations, with the editor's margins, leave of the height.
+        given = editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
+        handle = max(0, height - self.get_position() - given)
+        natural = editor.measure(Gtk.Orientation.VERTICAL, width)[1]
+        self.set_position(max((height + 1) // 2, height - handle - natural))
+        self.placed = True
+        return GLib.SOURCE_REMOVE
+
+    def forget(self) -> None:
+        """No placing after the tab is closed."""
+        self._forgotten = True
+        if self._placing:
+            GLib.source_remove(self._placing)
+            self._placing = 0
 
 
 def _same_steps(reader, step_id, fields):
@@ -101,6 +159,14 @@ def _arguments(fields):
     except (TypeError, ValueError):
         return {}
     return value if isinstance(value, dict) else {}
+
+
+def _recipe_preset(recipe):
+    """The preset a stored recipe's run has (`agent.recipe.preset_of`, named here so that the tab loads nothing of
+    the recipe's checks): the New Agent's for a recipe for it, else Conductor's."""
+    document = recipe.get('document') if isinstance(recipe, dict) else None
+    return presets.AGENT if isinstance(document, dict) and document.get('preset') == presets.AGENT \
+        else presets.CONDUCTOR
 
 
 def _quiet(fields):
@@ -420,6 +486,8 @@ class AgentRows:
         if came is not None:  # an outside server's tool: said so, by its server, as the record kept it
             parts.insert(0, _('From outside Tureen: the server {0}, its tool {1}').format(
                 came.get('server') or '', came.get('tool') or ''))
+        if ours.get(CHECK_MARK) is True:  # a recipe's check, Tureen's call after the answer (WP-231)
+            parts.insert(0, check_mark_words())
         run = reader.root.fields
         said = {'title': tool['title'] if tool else name, 'line': ' · '.join(parts), 'note': self.note_of(row),
                 'working': run.get('state') in (rd.NEW, rd.WORKING) and not run.get('truncated')}
@@ -457,6 +525,9 @@ class AgentRows:
                 said['heading'] = _('Step {0}: {1}').format(int(count), tl.plain(tool))
             elif name == SUMMARY_STEP:
                 said['heading'] = _('Summarising earlier work')
+            elif head == CHECK_STEP and number.isdigit():
+                # A recipe's check (WP-231), by its run: `check 2`.
+                said['heading'] = _('The recipe’s check, run {0}').format(int(number))
             return said
         if row.kind == tl.TOOL:
             return self._tool_labels(row, reader)
@@ -482,6 +553,8 @@ class AgentTab(Gtk.Box):
         drafted = ((draft or {}).get('settings') or {}).get('preset')
         given = preset if preset is not None else drafted
         self.preset = given if isinstance(given, str) and given in presets.PRESETS else presets.CONDUCTOR
+        if recipe is not None:
+            self.preset = _recipe_preset(recipe)  # a recipe for the New Agent's run is a New Agent's (WP-230)
         self.strategy = SimpleNamespace(chat_id=saved['id'] if saved else None, deleted=False)
         new = _('New Agent') if self.preset == presets.AGENT else _('New Conductor')
         self.title = saved['title'] if saved else new
@@ -516,6 +589,9 @@ class AgentTab(Gtk.Box):
         self._tools = None
         self._default = None
         self._default_tools = None  # the preset's default as `tools/list` gives it, for the tools only it lists
+        # The directory, with the titles of those tools too: what the recipe form and the save dialog name tools by.
+        from .recipe_form import PresetTitles
+        self.titled = PresetTitles(context.directory, lambda: self._default_tools)
         # A New Agent's working folder (None: none chosen) and its further folders, as the picker has them.
         self._folder = None
         self._allowed = []
@@ -648,19 +724,41 @@ class AgentTab(Gtk.Box):
             buttons.append(button)
         self.editor.append(buttons)
         if recipe is not None:
-            # Recipe mode: the recipe's form and Run and Stop, in place of the task, the orchestrator and the tools.
+            # Recipe mode: the recipe's form and Run and Stop, in place of the task, the orchestrator and the tools;
+            # for a recipe for the New Agent, the New Agent's folder picker between them, which Run needs.
             from .recipe_form import RecipeForm
-            self.form = RecipeForm(engine, context.directory, self._call, recipe, checked, changed=self._changed)
+            self.form = RecipeForm(engine, self.titled, self._call, recipe, checked, changed=self._changed)
             self.editor.remove(buttons)
+            self.editor.remove(self.folders)
             for button in (self.discard_button, self.save_run_button, self.save_task_button):
                 button.set_visible(False)
             self.editor = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_start=12, margin_end=12,
                                   margin_bottom=12)
-            self.form_scroller = Gtk.ScrolledWindow(child=self.form, hscrollbar_policy=Gtk.PolicyType.NEVER,
-                                                    max_content_height=360, propagate_natural_height=True)
+            # The form and the folder picker scroll together in what Run leaves of the editor's height (WP-237);
+            # the picker's line on why Run is off sits by Run, so that it is never scrolled out of view.
+            self.form_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            self.form_box.append(self.form)
+            self.form_box.append(self.folders)
+            self.form_scroller = Gtk.ScrolledWindow(child=self.form_box, hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                                    vscrollbar_policy=Gtk.PolicyType.AUTOMATIC,
+                                                    min_content_height=FORM_LEAST, propagate_natural_height=True,
+                                                    vexpand=True)
             self.editor.append(self.form_scroller)
+            self.folders.remove(self.folders.note)
+            self.editor.append(self.folders.note)
             self.editor.append(buttons)
-        self.append(self.editor)
+            # The run's area and the editor, split by a handle to drag (`RecipeSplit`): the timeline and the run's
+            # lines and controls under it above, as they were, the editor below.
+            top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            for child in (self.timeline, self.notice, self.progress, self.spending, self.steer_box, self.controls):
+                self.remove(child)
+                top.append(child)
+            self.timeline.set_size_request(-1, RUN_AREA_LEAST)
+            self.split = RecipeSplit(top, self.editor)
+            self.append(self.split)
+        else:
+            self.split = None
+            self.append(self.editor)
 
         directory = context.directory
         self._tools_heard = directory.connect('tools', self._directory_tools)
@@ -977,7 +1075,7 @@ class AgentTab(Gtk.Box):
 
     def _ready(self):
         if self.recipe is not None:
-            return self.form is not None and self.form.ready()
+            return self.form is not None and self.form.ready() and self.folder_chosen()
         return (bool(self.chat_input.entry.read_draft().strip()) and bool(self.picker.input.get_selected_model())
                 and self.picker.panel.get_selected_host() is not None and not self.picker.input.capabilities_loading
                 and self.folder_chosen())
@@ -985,8 +1083,10 @@ class AgentTab(Gtk.Box):
     # A New Agent's working folder.
 
     def works_in_folders(self):
-        """Whether the tab's runs have the OS tools, and so need a working folder (`presets.works_in_folders`)."""
-        return self.recipe is None and presets.works_in_folders(presets.preset(self.preset))
+        """Whether the tab's runs have the OS tools, and so need a working folder (`presets.works_in_folders`): a New
+        Agent's, and in recipe mode a recipe for the New Agent's (its folder chosen for each run, never the
+        recipe's)."""
+        return presets.works_in_folders(presets.preset(self.preset))
 
     def folder_chosen(self):
         """Whether a run may be sent as far as its folder goes: one of the granted folders is chosen, or the tab's
@@ -1024,6 +1124,9 @@ class AgentTab(Gtk.Box):
 
     def _folder_chosen(self, *args):
         self._folder, self._allowed = self.folders.working, list(self.folders.further)
+        if self.recipe is not None:
+            self._changed()  # a recipe's run is given its folders as it is sent; nothing keeps them
+            return
         self.draft.changed()
         if self.strategy.chat_id:
             self._write_request()
@@ -1408,6 +1511,9 @@ class AgentTab(Gtk.Box):
 
     def _steps_of(self, reader, ended):
         """(why the newest run cannot be saved as steps, or None; its calls), read once for each ended run."""
+        if self.works_in_folders():
+            return (_('A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no '
+                      'command. Save Task as Recipe saves its task as a recipe for the New Agent.'), [])
         if reader is None or not ended:
             return _('Only a finished run with a call that succeeded can be saved as steps.'), []
         if self._saved_calls[0] != reader.task_id:
@@ -1444,7 +1550,8 @@ class AgentTab(Gtk.Box):
 
     def save_task(self, *args):
         """The task, saved as a prompt recipe with the tools switched on and the session's own settings and allowed
-        models; its roles saved unbound."""
+        models; its roles saved unbound. A New Agent's is a recipe for the New Agent (`preset`), its folders not
+        saved."""
         prompt = self.chat_input.entry.read_draft()
         if not prompt.strip() or self.loading:
             return None
@@ -1452,8 +1559,8 @@ class AgentTab(Gtk.Box):
         own = self.guards.values()
         data = {'prompt': prompt, 'system': self._system, 'tools': list(self._offered()),
                 'settings': dict(own.get('overrides') or {}), 'allowed': own.get('allowedModels'),
-                'roles': list(own.get('roles') or ())}
-        return self._present(SaveDialog(self.engine, self.context.directory, self._call, self._recipe_saved,
+                'roles': list(own.get('roles') or ()), 'preset': self.preset}
+        return self._present(SaveDialog(self.engine, self.titled, self._call, self._recipe_saved,
                                         name=self.title if self.strategy.chat_id else '', prompt=data))
 
     def _present(self, dialog):
@@ -1486,6 +1593,9 @@ class AgentTab(Gtk.Box):
         bindings = self.form.bindings()
         session, engine, recipe_id = self.strategy.chat_id, self.engine, self.recipe['id']
         shown, document = self.recipe.get('updatedAt'), self.recipe.get('document')
+        # A recipe for the New Agent's folders, as the picker has them now: the run's alone, kept nowhere else.
+        folder = self._folder if self.works_in_folders() else None
+        allowed = (self._allowed_granted() or None) if self.works_in_folders() else None
         context = session or str(uuid.uuid4())
         carried = None
         if session is None:
@@ -1493,6 +1603,8 @@ class AgentTab(Gtk.Box):
             named = self.tool_names()
             if named is not None:
                 carried['request'] = {'kind': 'agent', 'preset': self.preset, 'tools': named}
+            elif self.preset != presets.CONDUCTOR:
+                carried['request'] = {'kind': 'agent', 'preset': self.preset}  # a New Agent's session, as it opens
             chosen = {name: binding for name, binding in bindings.items() if binding}
             if chosen:
                 carried['roles'] = chosen
@@ -1526,7 +1638,7 @@ class AgentTab(Gtk.Box):
                 if sending.cancel.is_cancelled():
                     return
                 sent.params = recipe_params(recipe_id, values=values, files=parts, context_id=context,
-                                            session_settings=carried or None)
+                                            session_settings=carried or None, folder=folder, allowed_folders=allowed)
                 sent.task = engine.send(sent.params)
                 if session is None:
                     sent.set.update(name for name, binding in bindings.items() if binding)
@@ -1571,12 +1683,19 @@ class AgentTab(Gtk.Box):
     def _show_recipe(self, recipe, checked):
         """The recipe drawn again on a new form, as it is stored now; the values written are not kept."""
         from .recipe_form import RecipeForm
-        self.form.close()
+        old = self.form
+        old.close()
         self.recipe = recipe
         self.title = recipe['name']
-        self.form = RecipeForm(self.engine, self.context.directory, self._call, recipe, checked,
+        self.form = RecipeForm(self.engine, self.titled, self._call, recipe, checked,
                                changed=self._changed)
-        self.form_scroller.set_child(self.form)
+        self.form_box.remove(old)
+        self.form_box.prepend(self.form)
+        if _recipe_preset(recipe) != self.preset:
+            # Made a recipe for the New Agent, or no longer one: that preset's tools, and its folder picker or none.
+            self.preset = _recipe_preset(recipe)
+            self._read_default()
+            self._read_folders()
         self._form_tools()
 
     def _recipe_sent(self, sending, sent):
@@ -1834,6 +1953,8 @@ class AgentTab(Gtk.Box):
         self.answers.close()
         if self.form is not None:
             self.form.close()
+        if self.split is not None:
+            self.split.forget()
         self.prepare_shutdown()
         self._changed()
 

@@ -63,6 +63,7 @@ from .run import Ask, Cancel, Fail, Finish, Paused, Pending, RunContext, RunKind
 from .schema import SchemaViolation
 from .sessions import SessionCalls, quick_refusal
 from .settings import SettingCalls
+from .settings_import import SettingImportCalls
 from .tools import ToolCalls
 from .upkeep import UpkeepCalls
 
@@ -1068,15 +1069,15 @@ class _Timers:
                 log.exception('Something due later could not be done')
 
 
-class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls, RuleCalls,
-             RoleCalls, RecipeCalls, ServerCalls, FolderCalls, ChangeCalls, ToolCalls, LibraryCalls, ImportCalls,
-             NoticeCalls, UpkeepCalls):
+class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls,
+             SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, ServerCalls, FolderCalls, ChangeCalls, ToolCalls,
+             LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
     Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, outside MCP
     servers, granted folders, file changes, tools, the knowledge library and the store itself are its too (`sessions`,
-    `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `servers`, `folders`,
-    `changes`, `tools`,
+    `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `settings_import`, `rules`, `roles`, `recipes`,
+    `servers`, `folders`, `changes`, `tools`,
     `library`, `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
     `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
     the library's work runs as this engine's jobs."""
@@ -1118,6 +1119,9 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         # daemon's: a notification service there, and `notify.approval` on), before anything is asked
         # (`window_reachable`). None for an engine with no daemon around it.
         self.teller: Optional[Callable[[], bool]] = None
+        # The version of Tureen the daemon around it is, written in the settings file it exports (`settings/export`).
+        # None for an engine with no daemon around it.
+        self.version: Optional[str] = None
         # The mode commands are in (step 7, WP-176): the daemon's start-up check (`tools.contain.decide`, a `Check`),
         # set as it starts and again when `agent.contain` changes; `folders/list` gives it. None for an engine with no
         # daemon around it, where nothing decided it.
@@ -1136,6 +1140,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self._init_jobs()
         self._init_notices()
         self._init_settings()
+        self._init_setting_imports()
         self._init_imports()
         self._init_servers()
         self._init_upkeep()
@@ -1178,7 +1183,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
     def stop(self, deadline: Optional[float] = None, interrupted: Optional[str] = None):
         """Take no new run, stop the working ones (cancelled, closed), leave the waiting ones, end every stream.
         With `interrupted`, the working ones are closed as interrupted instead, the text saying why (a take-over by
-        a later version, PM7): failed with the code `interrupted`, as a restart closes them.
+        a later version, PM7, or the daemon told to end by SIGTERM or SIGINT, WP-237): failed with the code
+        `interrupted`, as a restart closes them.
 
         Returns the names of threads still alive when the deadline passed: a kind that ignored its stop.
         """
@@ -1747,6 +1753,11 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             raise invalid(f"kind: no run of kind {record['kind']!r} can be started here", ('metadata', rec.EXT, 'kind'))
         try:
             kind.check(record)
+            if session is not None and rec.supersedes(record):
+                # What a request replaces is checked against the session's current turns as they are when it is
+                # read; the store's own rule (`RunStore._replaced`) still decides what is replaced when the run is
+                # stored.
+                kind.check_replaced(record, self.run_store.current_turns(context_id))
         except rec.InvalidRecord as exc:
             raise invalid(str(exc), exc.path) from None
         if message['role'] != rec.ROLE_USER:

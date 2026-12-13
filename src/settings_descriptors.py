@@ -18,6 +18,9 @@ LAYERS = ('default', 'profile_default', 'global', 'profile', 'session', 'recipe'
 KINDS = ('switch', 'number', 'text', 'choice', 'model', 'names', 'numbers')
 # Which way a policy setting is tighter: a smaller number, or a choice later in its order.
 DIRECTIONS = ('smaller', 'later')
+# What an import of the settings file (step 9, WP-228, `settings_changes`) does with a value of the setting: sets it at
+# once (`apply`), or lists it with what it would change, to be applied only when a window confirms it (`confirm`).
+IMPORTS = ('apply', 'confirm')
 
 
 class SettingRefused(ValueError):
@@ -80,11 +83,24 @@ ACTIVITY = Group('activity', GENERAL, lambda: _('Command Line'),
                  lambda: _('What commands run from a terminal do is kept apart from the history.'))
 # What the desktop is told (`notify.*`, step 4, WP-109): a run that waits for an answer, and runs and replies that end.
 NOTIFICATIONS = Group('notifications', GENERAL, lambda: _('Notifications'))
+
+
+def _desktop_search_words() -> str:
+    """The Desktop Search group's description: in the Flatpak, GNOME's own switch for Tureen is off to begin with
+    (Flatpak's export of the search provider's file says `DefaultDisabled=true`, WP-237), so it says to switch it
+    on; natively it is on, and the sentence says it can switch Tureen off."""
+    from .flatpak import in_flatpak  # light: os and gettext alone
+    if in_flatpak():
+        return _('The titles of the sessions in the sidebars appear in the Activities overview as you type. With '
+                 'message text included, lines of what you and the model wrote appear too. In the Flatpak, Tureen '
+                 'must also be switched on in GNOME’s Settings, under Search, where it is off to begin with.')
+    return _('The titles of the sessions in the sidebars appear in the Activities overview as you type. With message '
+             'text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can '
+             'also switch Tureen off.')
+
+
 # What the Activities overview finds (`search.*`, step 8, WP-203): the sidebar's sessions, by title or by text.
-DESKTOP_SEARCH = Group('desktop_search', GENERAL, lambda: _('Desktop Search'),
-                       lambda: _('The titles of the chats in the sidebar appear in the Activities overview as you '
-                                 'type. With message text included, lines of what you and the model wrote appear too. '
-                                 'GNOME’s Settings, under Search, can also switch Tureen off.'))
+DESKTOP_SEARCH = Group('desktop_search', GENERAL, lambda: _('Desktop Search'), _desktop_search_words)
 # The policy's page: when to ask (`approval.*`), the limits on a run, and the remembered answers (`preferences`).
 TOOLS = Page('tools', lambda: _('Tools'), 'applications-engineering-symbolic')
 APPROVALS = Group('approvals', TOOLS, lambda: _('When to Ask'))
@@ -98,9 +114,10 @@ def reach_words() -> str:
     page's description, and the New Agent's tab until a folder is granted."""
     return _('The agent works in the folders you grant it. In them its file tools list, search and read files without '
              'asking, and change files as each folder’s trust level says; anything outside them they ask about every '
-             'time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only '
-             'the git tool changes. Whether its commands run, and what they can reach, depends on this computer and '
-             'your settings, as Preferences says under Folders, at the head of Commands.')
+             'time. They ask every time before reading Tureen’s own data and settings, even inside a granted folder, '
+             'and never change them, nor a repository’s .git, which only the git tool changes. Whether its commands '
+             'run, and what they can reach, depends on this computer and your settings, as Preferences says under '
+             'Folders, at the head of Commands.')
 
 
 # The agent's folders (step 7, WP-183): where its commands run and why (CF6), with the settings of commands; the
@@ -119,7 +136,9 @@ FOLDER_FILES = Group('folder_files', FOLDERS, lambda: _('Files'))
 
 @dataclass(frozen=True)
 class Descriptor:
-    """One setting. `label` and `help` are called when they are shown, so they are translated then."""
+    """One setting. `label` and `help` are called when they are shown, so they are translated then. `imports`, which
+    every descriptor names and none has by default, is what an import of the settings file does with its value
+    (`IMPORTS`)."""
     key: str
     kind: str
     default: Any = None
@@ -140,10 +159,14 @@ class Descriptor:
     shown: bool = False
     # The most items a `numbers` list may hold.
     most: Optional[int] = None
+    # Named by keyword, and never left out: a setting declared without it is refused as it is made.
+    imports: str = field(kw_only=True)
 
     def __post_init__(self):
         if self.kind not in KINDS:
             raise ValueError(f'{self.key}: unknown kind {self.kind!r}')
+        if self.imports not in IMPORTS:
+            raise ValueError(f'{self.key}: an import does {self.imports!r}, neither apply nor confirm')
         if self.tighter is not None and self.tighter not in DIRECTIONS:
             raise ValueError(f'{self.key}: unknown direction {self.tighter!r}')
         if self.tighter == 'smaller' and self.kind != 'number' or self.tighter == 'later' and self.kind != 'choice':

@@ -4,7 +4,7 @@ import hashlib
 from collections import OrderedDict
 from dataclasses import dataclass
 from gi.repository import Gdk, GLib, GObject, Gtk
-from ..image_files import reduced
+from ..image_files import reduced, texture as decoded
 from ..providers.systemone import bare
 
 # The longest side kept of an image that is shown, in pixels; twice what the largest view of one asks for.
@@ -77,7 +77,7 @@ def load(image, done, submit=None, read=None):
             # Base64 that is not is so for good; bytes that could not be had now may be had later.
             return None, read is None
         try:
-            texture = Gdk.Texture.new_from_bytes(GLib.Bytes.new(data))
+            texture = decoded(data)
         except (ValueError, GLib.Error):
             return None, True
         return Seen(reduced(texture, KEPT_SIDE), texture.get_width(), texture.get_height()), True

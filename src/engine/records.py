@@ -626,7 +626,8 @@ COMMON: dict = {
 # What the daemon writes into a request record, and a client may not send.
 DAEMON_FIELDS = ('settings', 'profile', 'typed')
 # What only a client of kind `command` may send (the `cli` profile, `names.CLIENT_KINDS`); from any other the
-# request is refused (`engine`). An agent's `runGrants` among them (WP-184).
+# request is refused (`engine`). `runGrants` among them (WP-184): an agent's run's, and a recipe for the New Agent's
+# (WP-230).
 COMMAND_FIELDS = ('canAnswer', 'askWindow', 'yes', 'keep', 'runGrants')
 # What only a run of the `mcp` profile may carry: the daemon's own MCP server, in process, alone starts one (`engine`).
 MCP_FIELDS = ('askClient',)
@@ -685,13 +686,16 @@ KINDS: dict = {
     # stored one, every variable's value, `recipe` (what ran: its `id` when stored, `name`, `format` and `updatedAt`),
     # `tools` (the session's, narrowed by the recipe's), `thinking`, a prompt's `system`, filled, and what the executor
     # reads without knowing the kind: `recipeLayer` (the recipe's settings layer) and, for fixed steps,
-    # `namesAttachments` (`attachment#k` names the message's files).
+    # `namesAttachments` (`attachment#k` names the message's files); and `preset`, the New Agent's for a recipe for it
+    # (step 9, WP-230). Such a recipe's folders are the request's, as an agent's are: `folder`, `allowedFolders` and a
+    # command's `runGrants`, which a Conductor's recipe is refused.
     'recipe': ({'recipeId': _is_text, 'recipeName': _is_text, 'document': _object, 'values': _object,
                 'recipe': lambda v: (isinstance(v, dict) and set(v) <= {'id', 'name', 'format', 'updatedAt'}
                                      and _is_text(v.get('name')) and _between(1, 2 ** 31)(v.get('format'))
                                      and all(_is_text(v[key]) for key in ('id', 'updatedAt') if key in v)),
                 'tools': _strings, 'thinking': CHAT['thinking'], 'system': CHAT['system'], 'recipeLayer': _object,
-                'namesAttachments': lambda v: v is True}, ()),
+                'namesAttachments': lambda v: v is True, 'preset': _is_text, 'folder': _is_text,
+                'allowedFolders': _strings, 'runGrants': _is_run_grants}, ()),
     # A tool run: one call of the tool `name` with its `arguments`; `folder` and `allowedFolders` as an agent's, the
     # folders an OS tool's typed call works in (a typed `shell` runs in `folder`, step 7, decision 7).
     'tool': ({'name': _is_text, 'arguments': _object, 'folder': _is_text, 'allowedFolders': _strings}, ('name',)),

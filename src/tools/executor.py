@@ -37,8 +37,14 @@ How a reply's calls are settled, each step read from the run's log and from noth
    at once: each call waiting on it gets a refusal saying so, and `round.limit` is set. So it is when
    `limits.max_tool_calls` is 0, which allows no tool call: nothing is asked.
 3. The calls that need no answer run (up to `limits.parallel_tool_calls` at once, each on a thread of its own with its
-   own cancel, which a stop of the run sets off; a call that names a file an earlier call of the reply writes, or
-   writes one an earlier call names, starts only once that call has ended, so they run in their order) and
+   own cancel, which a stop of the run sets off) and a call starts only once an earlier call of the reply that it
+   meets has ended, so the two run in their order (`_waits_for`): where one of the two changes files (class write) and
+   their paths meet, the same path or a folder of one holding a path of the other (every path a call names: each of
+   `grep`'s, a read-only git call's working folder, `Risk.names`), as an edit of a file and a `grep`, `ls` or `find`
+   of its folder; and where one of the two runs a command or is a git call that does more than read, and the other is
+   an OS call too, a file tool's, a command or a git call, whatever their paths. Two reads, and a call that is no OS
+   call (a web fetch, an MCP tool, Tureen's own tools), run beside any other. A call that waits for an answer is not
+   waited for: it runs in a later stretch, after the calls of the reply that did not wait. Then
    TOOL_CALL_RESULT is written for each in the order of the calls, skipping the ones that wait. So the log holds a
    reply's results in call order, except that an asked call's result comes in a later stretch. The interrupts are
    made then, once the tools have run, so a question's `expiresAt` counts from when it is put: one for each call
@@ -214,6 +220,7 @@ from typing import Any, Callable, Iterable, Optional
 
 from gi.repository import Gio
 
+from ..agent import presets
 from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from ..cli.output import MARK, clean
 from ..engine import events as ev
@@ -319,6 +326,15 @@ def asks_roles(profile: str, request: dict) -> bool:
             and profile not in ANSWERED_BY_WINDOW)
 
 
+def works_in_folders(context) -> bool:
+    """Whether a run's tools work in its folders (`ToolContext.works_in_folders`): an agent's run, or a recipe's, of a
+    preset with the OS tools (`presets.works_in_folders`), as its record says; never a chat's, a typed call's, a
+    Conductor's or a recipe's of steps, whatever folders its request names. The kinds by their names
+    (`agent.request.KIND`, `RECIPE`), as `'tool'` is here, so that Quick Ask loads no more of the agent."""
+    return context.kind in ('agent', 'recipe') and presets.works_in_folders(
+        presets.preset(context.request.get('preset')))
+
+
 def typed(context, written: 'Written', starts: Iterable['Written']) -> bool:
     """Whether a call is the one the user typed: the run's record carries the daemon's mark (`records.with_settings`,
     only on a `tool` run an unmarked command started), and the call is the first in the run's log (`starts`, the
@@ -333,6 +349,9 @@ def typed(context, written: 'Written', starts: Iterable['Written']) -> bool:
 
 
 PARALLEL = 'limits.parallel_tool_calls'
+# The git tool's name (`tools.git.Git.name`) in the source `os`: a call of it that does more than read keeps its
+# place among a reply's OS calls (`_in_order`).
+GIT = 'git'
 # Content parts, and the structured result, are kept in a result's metadata when each comes to no more than this,
 # as JSON. The text the model reads carries the structured result after the summary while the two together come to
 # no more than this (as UTF-8; some four thousand tokens); past it, the summary and where the whole is (`_too_large`).
@@ -391,7 +410,8 @@ class Written:
     the model's own id for it (None when it gave none), which a provider is answered with, and the mark of the reply
     it came in (`round_id`). `filled`: its arguments were filled already by whoever wrote it (a recipe's player,
     `write_calls(filled=True)`), handles in text among them, so no `{{handle}}` in its text is read again. `block`: the
-    number of the search/replace block of the reply's text it was made for (WP-181), None for a call the model made."""
+    number of the search/replace block of the reply's text it was made for (WP-181), None for a call the model made.
+    `check`: the call is a recipe's check (WP-231, `write_calls(check=True)`), which its question says."""
     call_id: str
     name: str
     arguments: str
@@ -399,6 +419,7 @@ class Written:
     round_id: Optional[str] = None
     filled: bool = False
     block: Optional[int] = None
+    check: bool = False
 
 
 @dataclass
@@ -714,12 +735,41 @@ def _touched(call: '_Call') -> Optional[str]:
     return risk.where.path if risk is not None and risk.where is not None and risk.command is None else None
 
 
-def _same_file(call: '_Call', ahead: list) -> bool:
-    """Whether `call` must wait for one of `ahead`, the calls before it in the round that have not ended: one that
-    names the same file, one of the two a write."""
-    path = _touched(call)
-    return path is not None and any(_touched(other) == path and WRITE in (_class(other), _class(call))
-                                    for other in ahead)
+def _paths_of(call: '_Call') -> tuple:
+    """Every path a file tool's call names, as checked (`Risk.where` with `Risk.names`: each of `grep`'s paths, a
+    read-only git call's working folder); none for a command or any other call."""
+    risk = call.risk
+    if risk is None or risk.command is not None:
+        return ()
+    return tuple(dict.fromkeys(([risk.where.path] if risk.where is not None else []) + list(risk.names)))
+
+
+def _in_order(call: '_Call') -> bool:
+    """Whether the call keeps its place among the reply's OS calls: a command, or a git call that does more than
+    read (a read-only one is a read of its working folder, by `_paths_of`)."""
+    risk = call.risk
+    return risk is not None and (risk.command is not None
+                                 or call.source == OS and call.written.name == GIT and risk.risk_class != READ)
+
+
+def _meets(one: tuple, other: tuple) -> bool:
+    """Whether two calls' paths meet: the same path, or a folder of one that holds a path of the other."""
+    return any(paths.within(path, folder) or paths.within(folder, path) for path in one for folder in other)
+
+
+def _waits_for(call: '_Call', ahead: list) -> bool:
+    """Whether `call` must wait for one of `ahead`, the calls before it in the round that have not ended: one of the
+    two changes files and their paths meet (`_meets`), or one of the two keeps its place (`_in_order`) and the other
+    is an OS call too, a file tool's, a command or a git call. Two reads run at once, and a call that is no OS call
+    beside any other."""
+    named = _paths_of(call)
+    for other in ahead:
+        theirs = _paths_of(other)
+        if WRITE in (_class(call), _class(other)) and _meets(named, theirs):
+            return True
+        if (_in_order(call) or _in_order(other)) and (named or _in_order(call)) and (theirs or _in_order(other)):
+            return True
+    return False
 
 
 def _block_path(call: '_Call', tool_context: ToolContext) -> Optional[str]:
@@ -1015,7 +1065,8 @@ class Executor:
     # Writing the calls.
 
     def write_calls(self, context, calls: Iterable[Any], parent: Optional[str] = None, filled: bool = False,
-                    tools: Optional[ToolSet] = None, blocks: Iterable[tuple] = ()) -> list:
+                    tools: Optional[ToolSet] = None, blocks: Iterable[tuple] = (), check: bool = False,
+                    closing: Optional[dict] = None) -> list:
         """Write each call into the run's log, in order; the `Written` calls. Each gets a new id of the log's own,
         whatever id the model gave, and keeps the model's call under Tureen's key as `call` (the chat's way) and the
         reply's mark as `round`. A call with no name is written with the name ''. With `filled`, calls whose arguments
@@ -1024,7 +1075,11 @@ class Executor:
         outside server's tool of `tools` (the run's set) keeps, as `outside`, its server's id and name and the
         tool's own name, so that the record says where it came from whatever becomes of the server later. `blocks`,
         (number, call) of the calls Tureen makes for the reply's search/replace blocks (`run_calls`), are written first,
-        each marked `block` with its number and with no model's call."""
+        each marked `block` with its number and with no model's call. With `check`, the call is a recipe's check
+        (WP-231, `agent.player`), which Tureen makes after the model's answer: marked `check` and with no model's call
+        kept; it is checked, asked about and run as any call of its tool, and only its question and its card say what
+        it is. `closing`, for a check run as a run would otherwise complete (at a limit, stuck), is what the run
+        completes with should it pass, kept on the call for the stretch that takes its answer up."""
         written = []
         round_id = str(uuid.uuid4())
         for number, call in [*blocks, *((None, call) for call in calls)]:
@@ -1034,12 +1089,14 @@ class Executor:
             text = _text(function.get('arguments') if isinstance(function, dict) else None)
             given = call.get('id') if isinstance(call, dict) and number is None else None
             model_id = given if isinstance(given, str) and given else None
+            model_call = _model_call(call) if number is None and not check else None
             call_id = context.tool_call(name, text, parent=parent,
-                                        metadata=ev.tureen_metadata(call=_model_call(call) if number is None else None,
-                                                                    round=round_id, block=number,
+                                        metadata=ev.tureen_metadata(call=model_call, round=round_id, block=number,
                                                                     filled=True if filled else None,
+                                                                    check=True if check else None,
+                                                                    closing=closing if check else None,
                                                                     outside=outside_of(tools, name)))
-            written.append(Written(call_id, name, text, model_id, round_id, filled, number))
+            written.append(Written(call_id, name, text, model_id, round_id, filled, number, check))
         return written
 
     def open_calls(self, context) -> list:
@@ -1212,7 +1269,7 @@ class Executor:
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
                                    caller=caller, resolve_role=lambda name: self._role(context, session, name, found),
-                                   folders=self._folders(context))
+                                   folders=self._folders(context), works_in_folders=works_in_folders(context))
         found_handle = lookup(context)
         somebody = can_ask(context)
         # A call already asked about was answered by whoever could (a window, after its command went): the answer
@@ -1607,6 +1664,8 @@ class Executor:
             facts.update({'serverId': server_id, 'server': _server_name(call.tool), 'serverTool': _own_name(call.tool)})
         if call.confirmed:
             facts['confirmed'] = True  # asked on the risk its tool confirmed
+        if call.written.check:
+            facts['check'] = True  # a recipe's check (WP-231): its card says so, and nothing else changes
         preview = self._preview(context, call, tool_context) if tool_context is not None else None
         if preview is not None:
             facts.update(preview.facts)
@@ -1968,10 +2027,11 @@ class Executor:
                 with done:
                     while waiting and len(running) < at_once:
                         context.check()  # no tool starts once the run is stopped
-                        # A call that names a file an earlier call of the round writes, or that writes one an
-                        # earlier call names, waits for it: they run one after another, in their order.
+                        # A call waits for an earlier call of the round that has not ended when one of the two
+                        # changes files where the other works, or one of the two is a command or a git call that does
+                        # more than read and the other an OS call: they run one after another, in their order.
                         call = next((one for index, one in enumerate(waiting)
-                                     if not _same_file(one, [*running, *waiting[:index]])), None)
+                                     if not _waits_for(one, [*running, *waiting[:index]])), None)
                         if call is None:
                             break
                         waiting.remove(call)
@@ -2170,7 +2230,8 @@ class Executor:
                                                             given if isinstance(given, str) and given else None,
                                                             mark if isinstance(mark, str) else None,
                                                             ours.get('filled') is True,
-                                                            block if type(block) is int else None)
+                                                            block if type(block) is int else None,
+                                                            ours.get('check') is True)
             elif kind == ev.TOOL_CALL_RESULT:
                 ours = _ours(event)
                 found.results[event['toolCallId']] = event
@@ -2252,4 +2313,4 @@ class Executor:
 __all__ = ['ANSWERED_BY_CLIENT', 'ANSWERED_BY_REQUEST', 'ANSWERED_BY_WINDOW', 'APPROVERS', 'CLIENT_OPTIONS', 'Executor',
            'LIMIT_FINISH', 'LIMIT_RAISE', 'REMEMBER_RUN', 'REMEMBER_SESSION', 'ROLE_QUESTION', 'ROLE_SCHEMA', 'Round',
            'SESSION_ANSWERS', 'Settled', 'Written', 'answerable', 'asks_client', 'asks_roles', 'attachments_named',
-           'can_ask', 'lookup', 'recipe_layer', 'spent_by', 'typed']
+           'can_ask', 'lookup', 'recipe_layer', 'spent_by', 'typed', 'works_in_folders']

@@ -652,10 +652,19 @@ class QuickAskTests(unittest.TestCase):
         self.assertEqual([run['id'] for run in runs][1:], [exchange.task_id])
         self.assertEqual(rec.supersedes(self.runtime.engine.get_run({'taskId': exchange.task_id})['request']),
                          chat_run.turn_of(first_reader.tree())[2])
-        # The main window's timeline draws the runs of a session and does not leave a superseded turn out (no view
-        # sent `supersedes` before quick ask's Retry), so the continued chat may show the failed turn beside the one
-        # that took its place, though the model was asked the question once (test_a_failing_host_…). How much of the
-        # failed turn is on screen depends on the window's size, so it is not held here; the answer is.
+        # The continued chat draws the turn that took the failed one's place alone (WP-225): every row shown is its
+        # run's, with one question, and under its reply a line says there is one earlier version. The failed turn's
+        # rows are kept, hidden. Read from the rows, not the screen, whose size says how much of a turn is seen.
+        failed = runs[0]['id']
+        pump_until(lambda: tab.timeline.complete and {row.task_id for row in tab.timeline.shown} == {exchange.task_id},
+                   timeout=WAIT)
+        self.assertEqual([kind for _row_id, kind in tab.timeline.rows()].count('user'), 1)
+        self.assertEqual({row.task_id for row in tab.timeline.store}, {failed, exchange.task_id})
+        reply_id = [row_id for row_id, kind in tab.timeline.rows() if kind == 'assistant'][-1]
+        pump_until(lambda: tab.timeline.row_widget(reply_id) is not None
+                   and getattr(tab.timeline.row_widget(reply_id), 'earlier_button', None) is not None
+                   and tab.timeline.row_widget(reply_id).earlier_button.get_visible(), timeout=WAIT)
+        self.assertEqual(tab.timeline.row_widget(reply_id).earlier_button.get_label(), '1 earlier version')
         self.assertIn('Once only?', shown(tab))
 
     def gated_update(self, fail=False):

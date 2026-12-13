@@ -799,6 +799,31 @@ class ServerTests(RealCase):
         self.assertFalse(os.path.lexists(refused) or os.path.lexists(os.path.join(self.home, 'made')))
         self.assertEqual(sorted(os.listdir(self.home)), ['marker'])
 
+    def test_its_network_switch_off_refuses_a_loopback_listener_and_on_reaches_it(self):
+        """WP-224's done-when: the server, started contained through the client, tries a listener the test opened on
+        127.0.0.1; with the row's `contained_network` off it is refused and the listener accepts nothing, with it on
+        (as a row before version 32 has it) it connects."""
+        listener = Listener()
+        self.addCleanup(listener.close)
+        script = {'tries': {'connect': [listener.port]}}
+        for network, reached in ((False, False), (True, True)):
+            with self.subTest(network=network):
+                log = mcp_client.log_path(self.data, 'scripted')
+                if os.path.exists(log):
+                    os.unlink(log)
+                connection = self.connect(self.server(script, contained_network=network)).start()
+                found = self.logged(1)
+                connection.close()
+                self.assertEqual(len(found), 1, found)
+                _try, kind, port, result = found[0]
+                self.assertEqual((kind, port), ('connect', str(listener.port)))
+                if reached:
+                    self.assertEqual(result, 'ok')
+                    self.assertEqual(counted(listener, 1), 1)
+                else:
+                    self.assertNotEqual(result, 'ok')
+                    self.assertEqual(listener.accepted, 0)
+
     def test_a_child_it_starts_is_ended_with_it(self):
         """The done-when: one ending, to bubblewrap's PID, takes the server's own child; the child would write its
         `ended` marker after 3 seconds, and never does, and no process under bubblewrap is left."""

@@ -44,12 +44,14 @@ from .engine import own
 from .engine.artifacts import write_whole
 from .engine.attach import HTTP_CHANGED
 from .providers import Capabilities, ProviderError, RequestCancelled, keeps_key
-from .settings_registry import MCP_MAX_TOOLS
+from .settings_registry import MCP_MAX_TOOLS, default_registry
 from .lanes import host_key, model_key
 
 # Notices a view may follow by name, and what its callback is given.
 SIGNALS = ('hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
-           'servers', 'http', 'folders')
+           'servers', 'http', 'folders', 'imports')
+# The profiles whose allowed models the `roles` notice names once attached again (`settings_descriptors.PROFILES`).
+PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The `jobs` notice given once attached again (`restart`).
 REATTACHED = 'reattached'
 
@@ -379,7 +381,9 @@ class Directory:
 
     def restart(self):
         """Follow the notices of a new connection, the last one's listener having ended with it, and read the hosts
-        and the library again: what changed while there was none was told to no one."""
+        and the library again: what changed while there was none was told to no one. So the views read again what
+        they show of the settings, the rules, the roles and the allowed models, the outside servers and the granted
+        folders: each is told as if all of it had changed (step 2's row 20, WP-229)."""
         self._subscription = None
         self.start()
         self.reload(noticed=True)
@@ -388,7 +392,17 @@ class Directory:
         # A job's notices were told to no one meanwhile, and a daemon that ended took its jobs with it: whoever
         # waits for one asks again.
         GLib.idle_add(lambda: self._emit('jobs', {REATTACHED: True}) and False)
-        GLib.idle_add(lambda: self._emit('folders') and False)  # a notice missed while away
+        GLib.idle_add(self._missed)
+
+    def _missed(self):
+        """The notices missed while away, told on the main loop: every setting's key, the rules, the roles and every
+        profile's allowed models, the servers (with no id: a view that follows one server reads it on a change it is
+        told of) and the folders."""
+        keys = [descriptor.key for descriptor in default_registry()]
+        for signal, args in (('settings', (keys,)), ('rules', ([],)), ('roles', ([], list(PROFILES))),
+                             ('servers', ([],)), ('folders', ())):
+            self._emit(signal, *args)
+        return False
 
     def stop(self):
         if self._subscription is not None:
@@ -408,7 +422,10 @@ class Directory:
         with the message of a write the engine's store could not make, `recipes` with the ids of the recipes stored,
         replaced or deleted, `servers` with the ids of the outside MCP servers added, changed or removed, `http` with how the daemon's MCP over HTTP now is (`daemon/http`'s result),
         `folders` with nothing, when the granted folders changed (`notifications/folders/list_changed`, from any
-        window or client, and once attached again).
+        window or client, and once attached again), `imports` with `notifications/settings/import_waiting`'s
+        `{importId, filename, waiting}`, when an import of the settings file leaves changes waiting for a window.
+        Once attached again, `settings`, `rules`, `roles`, `servers` and `folders` are told as if everything they
+        name had changed (`restart`).
         Returns the disconnecter."""
         self._listeners[signal].append(callback)
 
@@ -454,6 +471,8 @@ class Directory:
             self.reload_tools()
         elif method == HTTP_CHANGED:
             self._emit('http', params)
+        elif method == own.IMPORT_WAITING:
+            self._emit('imports', params)  # an import's changes that wait for a window (step 9, WP-229)
         else:
             self._emit('jobs', params)
         return False

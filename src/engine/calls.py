@@ -169,6 +169,12 @@ OWN_ACCESS = {
     'models/pull': WRITE, 'models/delete': WINDOW,
     'jobs/list': READ, 'jobs/get': READ, 'jobs/cancel': WRITE,
     'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW, 'rules/list': READ, 'rules/delete': WINDOW,
+    # The settings file: Read, so that a command the agent started may make it (step 9, WP-227). It stores the file as
+    # an artifact no run takes, let go as `sessions/export`'s is, and holds nothing the Read calls do not give.
+    'settings/export': READ,
+    # Importing it (WP-228): a command may, a marked one not; what is not harmless only waits, and is the window's to
+    # confirm, as it is the window's to set; and to list, as an import's changes name the hosts and servers it adds.
+    'settings/import': WRITE, 'settings/imports': WINDOW, 'settings/confirmImport': WINDOW,
     # A model's own settings: anyone may read them; only the window may change them, as it does settings.
     'modelSettings/get': READ, 'modelSettings/set': WINDOW,
     'tools/list': READ,
@@ -258,9 +264,13 @@ def engine_methods(engine, holder_of: Callable = lambda caller: None) -> list:
 
 
 def _change(caller: Caller, notify, item: dict):
-    """A change told to a connection: a write the store could not make only to one that may write."""
-    if item['method'] != own.STORAGE_FAILED or not caller.marked:
-        notify(item['method'], item['params'])
+    """A change told to a connection: a write the store could not make only to one that may write; an import's
+    changes that wait only to a window, whose alone they are to confirm."""
+    if item['method'] == own.STORAGE_FAILED and caller.marked:
+        return
+    if item['method'] == own.IMPORT_WAITING and caller.kind != 'window':
+        return
+    notify(item['method'], item['params'])
 
 
 class EngineService(Service):

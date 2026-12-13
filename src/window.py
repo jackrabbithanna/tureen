@@ -145,6 +145,11 @@ class TureenWindow(Adw.ApplicationWindow):
         self.notices = WindowNotices(self)
         # Another client's changes to the sessions, and a lost connection to the engine.
         self.link = WindowLink(self)
+        # The settings file's imports that wait for a window (step 9, WP-229): offered as the window opens, becomes
+        # active, attaches again or is told of one.
+        from .widgets.import_confirm import SettingsImports
+        self.imports = SettingsImports(self.context, self)
+        self.imports.read(offer=True)
         self.load_history_sidebar()
         self.new_chat_tab()
 
@@ -259,6 +264,7 @@ class TureenWindow(Adw.ApplicationWindow):
                 dialog.force_close()
         if self.preferences is not None:
             self.preferences.force_close()
+        self.imports.close()
         if self.activity is not None:
             self.activity.close()
         # Quick ask goes with the application: it deletes its session as it closes, which the quit waits for.
@@ -569,7 +575,8 @@ class TureenWindow(Adw.ApplicationWindow):
         """Open Preferences, or return the one already open."""
         if self.preferences is None:
             self.preferences = PreferencesDialog(self.context,
-                                                 shortcut=getattr(self.get_application(), 'global_shortcut', None))
+                                                 shortcut=getattr(self.get_application(), 'global_shortcut', None),
+                                                 imports=self.imports)
             self.preferences.connect('closed', self._forget_preferences)
             self.preferences.present(self)
         return self.preferences
@@ -880,9 +887,10 @@ class TureenWindow(Adw.ApplicationWindow):
         (`_ask_documents`). What is not opened is said in one toast, each file by its name; with no image, no tab is
         opened until the question is answered. Nothing is sent."""
         from . import open_files
+        from .image_files import texture
 
         def read():
-            opened = open_files.read_all(files, decode=lambda raw: Gdk.Texture.new_from_bytes(GLib.Bytes.new(raw)))
+            opened = open_files.read_all(files, decode=texture)
             GLib.idle_add(deliver, opened)
 
         def deliver(opened):

@@ -7,11 +7,12 @@ faked as `test_os_shell` fakes it (so the path is proved where bubblewrap cannot
 real sandbox where it starts (skipped with words where it cannot, as under `flatpak build`). The folder's rules are in
 its system prompt, in each mode, and in no Conductor's. A run with no folder, or one not granted, does not start. Where
 no command can run, `shell` is not offered at all. Then where the OS tools are not: a Conductor run (listing and
-calling: a call of `shell` is an unknown tool's, and no command starts), `--tools all`, a chat, a recipe and Tureen's
-MCP server; and what `tools/list` shows to whom. A folder granted for one command's run alone (WP-184's `runGrants`)
-is checked as the run starts, used at `ask` and kept nowhere but in the run's record. A tool that asks a model, the only kind of sub-agent there is, asks it
-with no tools. In the Flatpak (`flatpak.FLATPAK_INFO` faked, the portal's `run` faked to run the command here; WP-185):
-a run in the workspace, granted in the window or on the terminal, runs its command through the portal with the
+calling: a call of `shell` is an unknown tool's, and no command starts), `--tools all`, a chat, a Conductor's recipe
+(a recipe for the New Agent has them: `test_recipe_agent`) and Tureen's MCP server; and what `tools/list` shows to
+whom. A folder granted for one command's run alone (WP-184's `runGrants`) is checked as the run starts, used at
+`ask` and kept nowhere but in the run's record. A tool that asks a model, the only kind of sub-agent there is, asks
+it with no tools. In the Flatpak (`flatpak.FLATPAK_INFO` faked, the portal's `run` faked to run the command here;
+WP-185): a run in the workspace, granted in the window or on the terminal, runs its command through the portal with the
 workspace writable and its `.git` read-only, offers no git, and has the Flatpak's rules in its prompt; a command in
 a folder seen through a permission runs there too (WP-186); nothing else of the data folder can be a run's folder, and natively the workspace
 is Tureen's own like the rest. Every command is harmless (`cat` of a test file) and ends by itself."""
@@ -478,19 +479,21 @@ class WhereTheyAreNotTests(NewAgentCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertFalse(set(OS_TOOLS) & set(self.offered()))
 
-    def test_a_chat_and_a_recipe_have_none(self):
+    def test_a_chat_and_a_conductor_s_recipe_have_none(self):
         chat = ChatKind(self.runtime.context)
         for name in OS_TOOLS:
             self.assertEqual(chat.refuse({'toolNames': [name]}, {}), f'There is no tool named {name}.')
             self.assertIsNone(chat._tool_set({'toolNames': [name]}).get(name))
-        for document in ({'format': 1, 'name': 'Replay', 'steps': [{'tool': 'ls', 'args': {'path': self.work}}]},
-                         {'format': 1, 'name': 'Asked', 'prompt': 'Look.', 'tools': ['read']}):
+        for document, tool in (
+                ({'format': 1, 'name': 'Replay', 'steps': [{'tool': 'ls', 'args': {'path': self.work}}]}, 'ls'),
+                ({'format': 1, 'name': 'Asked', 'prompt': 'Look.', 'tools': ['read']}, 'read')):
             with self.subTest(document=document['name']):
                 task = self.engine.send(recipe_params(document=document))
                 task = self.reach(task['id'], *rec.TERMINAL)
                 self.assertEqual(task['status']['state'], rec.REJECTED)
                 words = task['status']['message']['parts'][0]['text']
-                self.assertIn('there is no tool named', words)
+                self.assertIn(f'{tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may '
+                              'name.', words)
         self.assertEqual((self.calls, self.started), ([], []))
 
     def test_tools_list_shows_them_for_the_new_agent_s_preset_and_sessions_alone(self):

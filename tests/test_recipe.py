@@ -331,6 +331,188 @@ class CheckTests(Fixture):
         self.assertEqual(recipe.check('a recipe'), [{'field': 'recipe', 'message': 'recipe: must be a JSON object.'}])
 
 
+class OsRead(KitTool):
+    """Stands for an OS tool: registered under the source `os`, which only the New Agent's preset names."""
+    name, title = 'read', 'Read File'
+    description = 'Read a file.'
+    input_schema = _object({'path': {'type': 'string'}}, ['path'])
+
+
+def steps_with(tool):
+    """A steps recipe whose one step calls `tool` with a path."""
+    return {'format': 1, 'name': 'Replay', 'steps': [{'tool': tool, 'args': {'path': 'notes.txt'}}]}
+
+
+class PresetTests(Fixture):
+    """A recipe for the New Agent (step 9, WP-230): `preset` in format 1, Conductor's by default; a prompt alone; no
+    field that names a folder; the OS tools named by it alone; and what it would change says so."""
+
+    def setUp(self):
+        super().setUp()
+        self.tools.register('os', [OsRead()])
+
+    def agent(self, **parts):
+        return changed(PROMPT, preset='agent', **parts)
+
+    def test_conductor_by_default_and_the_new_agent_s_for_a_prompt(self):
+        self.assertEqual(recipe.FORMAT, 1)
+        self.assertEqual((recipe.preset_of(PROMPT), recipe.preset_of(STEPS)), ('conductor', 'conductor'))
+        self.assertEqual((recipe.preset_of(None), recipe.preset_of('agent')), ('conductor', 'conductor'))
+        self.assertEqual(self.found(changed(PROMPT, preset='conductor')), [])
+        self.assertEqual(self.found(changed(STEPS, preset='conductor')), [])
+        self.assertEqual(self.found(self.agent()), [])
+        self.assertEqual(recipe.preset_of(self.agent()), 'agent')
+        self.assertTrue(recipe.works_in_folder(self.agent()))
+        self.assertFalse(recipe.works_in_folder(changed(PROMPT, preset='conductor')))
+        from src.agent import presets
+        self.assertEqual(recipe.RECIPE_PRESETS, (presets.CONDUCTOR, presets.AGENT))
+
+    def test_another_preset_is_refused_by_its_field(self):
+        for given in ('Agent', 'new_agent', '', None, 1, ['agent']):
+            with self.subTest(preset=given):
+                self.refused(changed(PROMPT, preset=given) if given is not None else dict(PROMPT, preset=None),
+                             'preset', 'must be conductor or agent')
+
+    def test_steps_for_the_new_agent_are_refused_by_their_field(self):
+        found = self.refused(changed(STEPS, preset='agent'), 'steps',
+                             'a recipe for the New Agent has a prompt, not steps', alone=False)
+        self.assertIn('write no file and run no command', found[[item['field'] for item in found].index('steps')]
+                      ['message'])
+        self.assertEqual(self.found(changed(STEPS, preset='conductor')), [])
+
+    def test_a_field_that_would_name_or_grant_a_folder_is_refused(self):
+        for name in ('folder', 'folders', 'workingFolder', 'allowedFolders', 'runGrants', 'path', 'cwd'):
+            for value in ('/home/someone/project', ['/tmp'], [{'path': '/tmp'}]):
+                with self.subTest(field=name, value=value):
+                    self.refused(self.agent(**{name: value}), name, 'a recipe has no such field')
+
+    def test_the_os_tools_are_named_by_a_recipe_for_the_new_agent_alone(self):
+        self.assertEqual(self.found(self.agent(tools=['kit_read', 'read'])), [])
+        words = 'read is one of the New Agent’s tools, which only a recipe whose preset is agent may name.'
+        self.refused(changed(PROMPT, tools=['kit_read', 'read']), 'tools[2]', words)
+        self.refused(changed(PROMPT, preset='conductor', tools=['read']), 'tools[1]', words)
+        # A step's tool says so too; a tool that is no one's is said to be none.
+        self.refused(steps_with('read'), 'steps[1].tool', words, alone=False)
+        self.refused(changed(PROMPT, tools=['nothing']), 'tools[1]', 'there is no tool named nothing.')
+
+    def test_what_it_would_change_says_it_works_in_a_folder(self):
+        made = recipe.tightening(self.agent(), self.settings, 'agent')
+        self.assertIs(made['worksInFolder'], True)
+        self.assertNotIn('worksInFolder', recipe.tightening(PROMPT, self.settings, 'agent'))
+        self.assertNotIn('worksInFolder', recipe.tightening(changed(PROMPT, preset='conductor'), self.settings,
+                                                            'agent'))
+        self.assertEqual(recipe.folder_words(), 'Works in a folder you choose, with the agent’s file and command '
+                                                'tools')
+
+    def test_it_may_not_loosen_what_the_new_agent_alone_would_ask_about(self):
+        """Its settings tighten only: running commands or writing files unasked is refused, and so is a setting of
+        the agent's own (containment, the home folder hidden), which only Preferences sets."""
+        for key, value in (('approval.execute', 'never'), ('approval.write', 'never'),
+                           ('approval.network', 'never'), ('approval.execute', 'once_per_run'),
+                           ('agent.contain', False), ('agent.hide_home', False)):
+            with self.subTest(key=key, value=value):
+                found = self.found(self.agent(settings={key: value}))
+                self.assertEqual([item['field'] for item in found], [f'settings.{key}'], found)
+        self.assertEqual(self.found(self.agent(settings={'approval.execute': 'always',
+                                                         'approval.write': 'always'})), [])
+
+
+class OsShell(KitTool):
+    """Stands for the OS tool that runs a command, which runs a recipe's check."""
+    name, title = 'shell', 'Run Command'
+    description = 'Run a command.'
+    input_schema = _object({'command': {'type': 'string'}}, ['command'])
+
+
+class CheckFieldTests(Fixture):
+    """A recipe's check (step 9, WP-231): `check: {command, tries}` for a recipe for the New Agent alone, its command
+    one line never filled and none the policy refuses by its words, `tries` a whole number from 1 to 3; and what it
+    would change says what it runs. Nothing is run."""
+
+    def setUp(self):
+        super().setUp()
+        self.tools.register('os', [OsRead(), OsShell()])
+
+    def agent(self, check, **parts):
+        return changed(PROMPT, **{'preset': 'agent', 'tools': ['read', 'shell'], 'check': check, **parts})
+
+    def test_a_check_with_its_tries_or_without_passes(self):
+        for check in ({'command': 'sh check.sh'}, {'command': 'make test', 'tries': 1},
+                      {'command': 'test -f done.txt && grep -q ok done.txt', 'tries': 3}):
+            with self.subTest(check=check):
+                self.assertEqual(self.found(self.agent(check)), [])
+        self.assertEqual(self.found(changed(PROMPT, preset='agent', tools=None, check={'command': 'true'})), [])
+        self.assertEqual(recipe.FIELDS.index('check'), recipe.FIELDS.index('result') + 1)
+        self.assertEqual((recipe.CHECK_FIELDS, recipe.MOST_TRIES), (('command', 'tries'), 3))
+
+    def test_tries_outside_one_to_three_or_not_a_whole_number_is_refused(self):
+        for tries in (0, 4, -1, 1.5, 2.0, '2', True, None, [2]):
+            with self.subTest(tries=tries):
+                self.refused(self.agent({'command': 'true', 'tries': tries}), 'check.tries',
+                             'must be a whole number from 1 to 3')
+
+    def test_a_command_that_is_missing_not_text_empty_two_lines_or_too_long_is_refused(self):
+        for check, words in (({}, 'this field is needed'), ({'command': 3}, 'must be text'),
+                             ({'command': ''}, ''), ({'command': '   '}, ''),
+                             ({'command': 'true\nfalse'}, ''),
+                             ({'command': 'x' * 501}, 'must hold at most 500 characters')):
+            with self.subTest(check=check):
+                self.refused(self.agent(check), 'check.command', words)
+        self.assertEqual(recipe.MOST_COMMAND, 500)
+        self.assertEqual(self.found(self.agent({'command': 'x' * 500})), [])
+        self.assertEqual(self.found(self.agent({'command': 'make check ' + 'a' * 489})), [])
+
+    def test_an_unknown_member_and_a_check_that_is_no_object_are_refused_by_name(self):
+        self.refused(self.agent({'command': 'true', 'retries': 2}), 'check.retries', 'there is no such field here')
+        for given in ('true', ['true'], 1):
+            with self.subTest(check=given):
+                self.refused(self.agent(given), 'check', 'must be an object')
+
+    def test_a_conductor_s_recipe_with_a_check_is_refused(self):
+        words = 'only a recipe for the New Agent has a check'
+        self.refused(changed(PROMPT, check={'command': 'true'}), 'check', words)
+        self.refused(changed(PROMPT, preset='conductor', check={'command': 'true'}), 'check', words)
+        self.assertIsNone(recipe.check_of(changed(PROMPT, check={'command': 'true'})))
+
+    def test_a_placeholder_or_a_handle_in_the_command_is_refused(self):
+        for command in ('test -f {{file}}', 'test -f {{ file }}', 'cat {{text#1}}'):
+            with self.subTest(command=command):
+                self.refused(self.agent({'command': command}, prompt='Summarise {{file}} in three lines.',
+                                        variables=[{'name': 'file', 'type': 'text', 'default': 'a'}]),
+                             'check.command', 'may not hold a placeholder')
+
+    def test_a_blocked_command_or_a_git_that_changes_a_repository_is_refused_and_a_git_that_reads_is_not(self):
+        for command in ('sudo make test', 'rm -rf /', 'shutdown now', 'env X=1 reboot', 'make && pkill make'):
+            with self.subTest(command=command):
+                self.refused(self.agent({'command': command}), 'check.command', 'is on Tureen’s blocked list')
+        for command in ('git commit -am done', 'git push', 'make && git reset --hard'):
+            with self.subTest(command=command):
+                self.refused(self.agent({'command': command}), 'check.command', 'a command may run git only to read')
+        self.assertEqual(self.found(self.agent({'command': 'git diff --exit-code'})), [])
+
+    def test_tools_that_leave_out_shell_are_refused(self):
+        self.refused(self.agent({'command': 'true'}, tools=['read']), 'check', 'leave out shell')
+
+    def test_what_it_would_change_holds_the_check_and_says_it(self):
+        made = recipe.tightening(self.agent({'command': 'sh check.sh'}), self.settings, 'agent')
+        self.assertEqual(made['check'], {'command': 'sh check.sh', 'tries': 1})
+        self.assertEqual(recipe.tightening(self.agent({'command': 'true', 'tries': 2}), self.settings,
+                                           'agent')['check'], {'command': 'true', 'tries': 2})
+        self.assertNotIn('check', recipe.tightening(changed(PROMPT, preset='agent'), self.settings, 'agent'))
+        self.assertEqual(recipe.check_words({'command': 'sh check.sh', 'tries': 1}),
+                         ['When the run ends, runs this command in the folder: sh check.sh'])
+        self.assertEqual(recipe.check_words({'command': 'true', 'tries': 2}), [
+            'When the run ends, runs this command in the folder: true',
+            'If it fails, the model is told and may fix the work, up to 2 times, before the run fails.'])
+        self.assertEqual(recipe.check_words(None), [])
+
+    def test_what_the_model_reads_of_a_failed_check(self):
+        self.assertEqual(recipe.fix_note('sh  check.sh', 'Exit code 1.\nmissing'), (
+            "The recipe's check failed: Tureen ran its command, sh check.sh, in your working folder after your answer, "
+            "and it did not end with exit status 0. Its result:\nExit code 1.\nmissing\n\nFix the work so that the "
+            "check passes, then answer again. The check runs again when you answer."))
+
+
 class FillTests(unittest.TestCase):
     VALUES = {'topic': 'owls {{age}}', 'age': 6, 'half': 2.5, 'pictures': True, 'tone': 'calm'}
 
@@ -709,7 +891,7 @@ class MigrationTests(Fixture):
             return conn.execute('PRAGMA user_version').fetchone()[0]
 
     def test_a_new_database_has_the_table_as_written(self):
-        self.assertEqual(self.version(self.path), 31)
+        self.assertEqual(self.version(self.path), 33)
         with self.db._get_conn() as conn:
             sql = conn.execute("SELECT sql FROM sqlite_master WHERE name='recipes'").fetchone()[0]
             index = conn.execute("SELECT sql FROM sqlite_master WHERE name='recipes_folded_name'").fetchone()[0]
@@ -735,9 +917,9 @@ class MigrationTests(Fixture):
         old.close()
         self.assertEqual(self.version(self.path), 21)
         upgraded = self.open()
-        self.assertIn('.pre-v31-', upgraded.backup_path)
+        self.assertIn('.pre-v33-', upgraded.backup_path)
         self.assertEqual((self.version(self.path), self.version(upgraded.backup_path), upgraded.upgraded_from),
-                         (31, 21, 21))
+                         (33, 21, 21))
         with upgraded._get_conn() as conn:
             after = {table: [tuple(row) for row in conn.execute(f'SELECT * FROM {table} ORDER BY 1')]
                      for table in before}

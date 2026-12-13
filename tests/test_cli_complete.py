@@ -439,8 +439,9 @@ class BashTests(unittest.TestCase):
         self.assertEqual(replies[2:4], [['topic=', 'tone='], ['topic=', 'tone=']])
         self.assertEqual(replies[4:8], [['driver.sh'], [], ['driver.sh'], ['driver.sh']])
         self.assertEqual(replies[8], ['Weekly\\ report'])
-        self.assertEqual(replies[9], ['--help', '--file', '--name', '--var', '--explain', '--json', '--trace',
-                                      '--no-stream', '--yes', '--ask-window', '--save', '--no-log'])
+        self.assertEqual(replies[9], ['--help', '--file', '--name', '--var', '--explain', '--folder',
+                                      '--allow-folder', '--json', '--trace', '--no-stream', '--yes', '--ask-window',
+                                      '--save', '--no-log'])
         self.assertEqual(asked, ['complete recipes ', 'complete variables Weekly report ',
                                  'complete variables Weekly report t', 'complete variables driver.sh ',
                                  'complete recipes W'])
@@ -451,6 +452,17 @@ class BashTests(unittest.TestCase):
                                        ['tureen', 'collections', 'add', 'Notes', 'dri'])
         self.assertEqual(replies, [['driver.sh'], ['@driver.sh'], ['driver.sh']])
         self.assertEqual(asked, [])
+
+    def test_the_settings_file_s_commands_their_options_and_files(self):
+        replies, asked = self.complete(['tureen', 'settings', ''], ['tureen', 'settings', 'ex'],
+                                       ['tureen', 'settings', 'export', '-'],
+                                       ['tureen', 'settings', 'export', '-o', 'dri'],
+                                       ['tureen', 'settings', 'import', '-'], ['tureen', 'settings', 'import', 'dri'],
+                                       ['tureen', 'settings', 'import', 'driver.sh', ''])
+        self.assertEqual(replies[:2], [['list', 'get', 'export', 'import'], ['export']])
+        self.assertEqual(replies[2:], [['-h', '--help', '-o', '--output'], ['driver.sh'], ['-h', '--help', '--json'],
+                                       ['driver.sh'], []])
+        self.assertEqual(asked, [])  # nothing of the settings file asks Tureen
 
 
 class HelperTests(Case):

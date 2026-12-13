@@ -8,7 +8,8 @@ from .settings_descriptors import (ACTIVITY, DESKTOP_SEARCH, FOLDER_COMMANDS, FO
 
 DEFAULT_MODEL = Descriptor('default_model', 'text', None, nullable=True,
                            label=lambda: _('Default model'),
-                           help=lambda: _('The model commands and quick ask use on the default host.'))
+                           help=lambda: _('The model commands and quick ask use on the default host.'),
+                           imports='confirm')
 # The model quick ask asks (step 8, WP-209), `{hostId, model}`, as a role's binding names one; empty, it asks
 # `default_model` on the default host. Read by the quick ask window as each question is sent; its picker writes it,
 # and Preferences shows it beside the default model (`preferences.MODELS`).
@@ -115,83 +116,94 @@ DESCRIPTORS = (
     DEFAULT_MODEL,
     Descriptor(QUICK_ASK_MODEL, 'model', None, nullable=True,
                label=lambda: _('Quick ask model'),
-               help=lambda: _('The model quick ask asks. With none chosen, it asks the default model.')),
+               help=lambda: _('The model quick ask asks. With none chosen, it asks the default model.'),
+               imports='confirm'),
     Descriptor(QUICK_ASK_SHORTCUT, 'switch', False,
                label=lambda: _('Quick ask shortcut'),
                help=lambda: _('A key the desktop binds to quick ask. It works while Tureen is running; the command '
-                              'above also starts Tureen. The key is changed or removed in the desktop’s settings.')),
+                              'above also starts Tureen. The key is changed or removed in the desktop’s settings.'),
+               imports='confirm'),
+    # What an import sets at once (step 9, WP-228): the notifications' switches, which widen nothing a model or a
+    # program may do and hide nothing from the user. Everything else waits for a window to confirm it.
     Descriptor(NOTIFY_APPROVAL, 'switch', True,
                label=lambda: _('A run waits for an answer'),
                help=lambda: _('Notify when a run asks a question and its tab is not in view or Tureen is closed. '
                               'Switched off, a question nobody can see is closed unanswered.'),
-               group=NOTIFICATIONS, shown=True),
+               group=NOTIFICATIONS, shown=True, imports='apply'),
     Descriptor(NOTIFY_RUN_FINISHED, 'switch', True,
                label=lambda: _('A run finished'),
                help=lambda: _('Notify when an agent’s run that took a while finishes while Tureen is in the '
                               'background, and when a run finishes after Tureen was closed.'),
-               group=NOTIFICATIONS, shown=True),
+               group=NOTIFICATIONS, shown=True, imports='apply'),
     Descriptor(NOTIFY_REPLY_FINISHED, 'switch', False,
                label=lambda: _('A reply finished'),
                help=lambda: _('Notify when a chat, decision or image reply that took a while finishes while Tureen '
                               'is in the background.'),
-               group=NOTIFICATIONS, shown=True),
+               group=NOTIFICATIONS, shown=True, imports='apply'),
     Descriptor(SEARCH_ENABLED, 'switch', False,
-               label=lambda: _('Show chats in desktop search'),
-               help=lambda: _('Find chats by their titles as you type in the Activities overview, and open one in '
+               label=lambda: _('Show sessions in desktop search'),
+               help=lambda: _('Find sessions by their titles as you type in the Activities overview, and open one in '
                               'Tureen.'),
-               group=DESKTOP_SEARCH, shown=True),
+               group=DESKTOP_SEARCH, shown=True, imports='confirm'),
     Descriptor(SEARCH_MESSAGE_TEXT, 'switch', False,
                label=lambda: _('Include message text'),
-               help=lambda: _('Find chats by what you and the model wrote too, and show the line found. Tool results '
-                              'and thinking are never searched.'),
-               group=DESKTOP_SEARCH, shown=True),
+               help=lambda: _('Find sessions by what you and the model wrote too, and show the line found. Tool '
+                              'results and thinking are never searched.'),
+               group=DESKTOP_SEARCH, shown=True, imports='confirm'),
     Descriptor(RECORD_COMMANDS, 'switch', True,
                label=lambda: _('Record commands'),
                help=lambda: _('Keep what each command did in the activity, apart from the history. A command run '
                               'with --save is kept in the history all the same.'),
-               group=ACTIVITY, shown=True),
+               group=ACTIVITY, shown=True, imports='confirm'),
     Descriptor(KEEP_DAYS, 'number', 30, integer=True, minimum=0, maximum=MOST_DAYS,
                label=lambda: _('Keep activity for (days)'),
                help=lambda: _('How long commands and tool runs are kept before they are removed. 0 keeps them '
                               'for ever.'),
-               group=ACTIVITY, shown=True),
+               group=ACTIVITY, shown=True, imports='confirm'),
     Descriptor(MAX_OUTPUT, 'number', DEFAULT_MAX_OUTPUT, integer=True, minimum=0, nullable=True,
                label=lambda: _('Maximum reply length (tokens)'),
                help=lambda: _('How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it '
                               'to the host.'),
-               per_profile=True, session=True, group=LIMITS, shown=True),
+               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
     Descriptor(MCP_TOOLS, 'names', [],
                label=lambda: _('Tools switched off for MCP clients'),
-               help=lambda: _('The tools programs that reach Tureen over MCP may neither list nor call.')),
+               help=lambda: _('The tools programs that reach Tureen over MCP may neither list nor call.'),
+               imports='confirm'),
     Descriptor(MCP_HTTP, 'switch', False,
                label=lambda: _('MCP over HTTP'),
                help=lambda: _('Let programs on this computer reach Tureen’s tools over HTTP, with a token, while '
-                              'Tureen is in use.')),
+                              'Tureen is in use.'),
+               imports='confirm'),
     Descriptor(MCP_HTTP_PORT, 'number', DEFAULT_HTTP_PORT, integer=True, minimum=1024, maximum=65535,
                label=lambda: _('Port for MCP over HTTP'),
-               help=lambda: _('The port on 127.0.0.1 where programs reach Tureen over HTTP.')),
+               help=lambda: _('The port on 127.0.0.1 where programs reach Tureen over HTTP.'),
+               imports='confirm'),
     Descriptor(MCP_START_SECONDS, 'number', 60, integer=True, minimum=1, maximum=3600,
                label=lambda: _('Time for an MCP server to start (seconds)'),
                help=lambda: _('How long an outside MCP server may take to start and answer, unless it has a time of '
-                              'its own.')),
+                              'its own.'),
+               imports='confirm'),
     Descriptor(MCP_CALL_SECONDS, 'number', 300, integer=True, minimum=1, maximum=86400,
                label=lambda: _('Time for an outside tool call (seconds)'),
                help=lambda: _('How long one call of an outside MCP server’s tool may take, unless the server has a '
-                              'time of its own.')),
+                              'time of its own.'),
+               imports='confirm'),
     Descriptor(MCP_IDLE_SECONDS, 'number', 600, integer=True, minimum=10, maximum=86400,
                label=lambda: _('Close an idle MCP server after (seconds)'),
-               help=lambda: _('How long a connection to an outside MCP server stays open with no call.')),
+               help=lambda: _('How long a connection to an outside MCP server stays open with no call.'),
+               imports='confirm'),
     Descriptor(MCP_MAX_TOOLS, 'number', 40, integer=True, minimum=1, maximum=500,
                label=lambda: _('Most outside tools in a run'),
-               help=lambda: _('How many tools of outside MCP servers one run may offer its model.')),
+               help=lambda: _('How many tools of outside MCP servers one run may offer its model.'),
+               imports='confirm'),
     Descriptor(CONTAIN, 'switch', True,
                label=lambda: _('Contain commands'),
                help=_contain_help,
-               group=FOLDER_COMMANDS, shown=True),
+               group=FOLDER_COMMANDS, shown=True, imports='confirm'),
     Descriptor(HIDE_HOME, 'switch', True,
                label=lambda: _('Hide the home folder from commands'),
                help=_hide_home_help,
-               group=FOLDER_COMMANDS, shown=True),
+               group=FOLDER_COMMANDS, shown=True, imports='confirm'),
     Descriptor(NETWORK_PORTS, 'numbers', list(DEFAULT_NETWORK_PORTS), integer=True, minimum=1, maximum=65535,
                most=MOST_NETWORK_PORTS,
                label=lambda: _('Ports commands may connect to'),
@@ -199,27 +211,28 @@ DESCRIPTORS = (
                               'to, on any computer, this one included, where the kernel can hold it to them. Separate '
                               'them with commas. Empty, it may connect to any port, so every service on this computer '
                               'can be reached.'),
-               group=FOLDER_COMMANDS, shown=True),
+               group=FOLDER_COMMANDS, shown=True, imports='confirm'),
     Descriptor(SECRET_PATTERNS, 'names', [],
                label=lambda: _('Files that hold secrets'),
                help=lambda: _('Patterns of file names that the agent asks about before reading and whose content it '
                               'never searches, such as *.secret or private/*. They are added to Tureen’s own list, so '
                               'clearing the field removes only yours. Separate them with commas; a pattern cannot hold '
                               'a comma.'),
-               group=FOLDER_FILES, shown=True),
+               group=FOLDER_FILES, shown=True, imports='confirm'),
     Descriptor(COMMAND_SECONDS, 'number', 120, integer=True, minimum=1, maximum=86400,
                label=lambda: _('Time for a command (seconds)'),
                help=lambda: _('How long a command the agent runs may take before it is stopped, unless the agent '
                               'asks for longer.'),
-               group=FOLDER_COMMANDS, shown=True),
+               group=FOLDER_COMMANDS, shown=True, imports='confirm'),
     Descriptor(COMMAND_SECONDS_MAX, 'number', 3600, integer=True, minimum=1, maximum=86400,
                label=lambda: _('Longest time for a command (seconds)'),
                help=lambda: _('The most time the agent may ask for one command. Where it is below the time for a '
                               'command, the lower of the two holds.'),
-               group=FOLDER_COMMANDS, shown=True),
+               group=FOLDER_COMMANDS, shown=True, imports='confirm'),
     Descriptor(AGENT_PROMPT, 'text', DEFAULT_AGENT_PROMPT,
                label=lambda: _('Agent instructions'),
-               help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.')),
+               help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.'),
+               imports='confirm'),
 )
 
 

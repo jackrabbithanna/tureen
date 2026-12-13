@@ -43,6 +43,14 @@ as it asks. A question waits for as long as its run does (`questions.SAFETY_SECO
 question the call no longer waits on (stopped, ended, its run let go of: `Question.halt`) is answered `cancel`, two
 asked at once included.
 
+**A run's folders** (step 9, WP-232). A server whose switch is on (`roots`) and that asks for roots while a call
+waits (`client`'s `roots`) is told the folders of the call's run (`told`): only a run whose tools work in folders, a
+New Agent's or a recipe's for it (`ToolContext.works_in_folders`), and of it the folders its own tools may work in
+(`ToolContext.folders`, as `paths.run_folders` made them for the executor), the working folder first, one inside
+another told already left out, each as a `file://` URI of its real path (`paths.real`) with its last part as its name
+(`roots_of`). Any other run, a chat's, a typed call's, a Conductor's or a recipe's of steps, and a run with no folder,
+is told none.
+
 **Its result** (`result_of`): the text parts, joined, are a `text` artifact and what the model reads, cut to leave
 room for the rest within the executor's bound (`executor.CONTENT_BYTES`) with the handle to the whole; each image an
 `image` artifact, named to the model by its handle; an embedded text resource a `text` artifact, named by its handle;
@@ -62,16 +70,18 @@ import contextlib
 from gettext import gettext as _
 import json
 import logging
+import os
 import queue
 import re
 import threading
 import time
 from typing import Any, Callable, Iterator, Optional
+from urllib.parse import quote_from_bytes
 
 from ..cli.output import MARK, clean
 from ..mcp import client
 from ..settings_registry import MCP_CALL_SECONDS, MCP_IDLE_SECONDS
-from . import questions
+from . import paths, questions
 from .executor import CONTENT_BYTES
 from .registry import OUTSIDE_JOIN, TAKEN, UNFIT, ToolRegistry
 from .types import NETWORK, WRITE, Tool, ToolContext, ToolResult
@@ -121,6 +131,22 @@ def scrubbed(value: Any) -> Any:
 
 def _text(value: Any) -> str:
     return clean(scrubbed(value)) if isinstance(value, str) else ''
+
+
+def file_uri(path: str) -> str:
+    """A `file://` URI of an absolute path: its bytes percent-encoded but for `/` and what a URI leaves as it is."""
+    return 'file://' + quote_from_bytes(os.fsencode(path), safe='/')
+
+
+def roots_of(folders: Optional[paths.Folders]) -> list:
+    """What a server is told of a run's folders (see the module): each folder of `folders.granted` not inside one
+    told before it, in its order (the working folder first), as `{uri, name}` of its real path."""
+    told: list = []
+    for grant in folders.granted if folders is not None else ():
+        path = paths.real(grant.path)
+        if not any(paths.within(path, earlier) for earlier in told):
+            told.append(path)
+    return [{'uri': file_uri(path), 'name': os.path.basename(path) or path} for path in told]
 
 
 class OutsideTool(Tool):
@@ -424,7 +450,7 @@ class OutsideTools:
         return _Pending(self, servers, tool, row, args, ctx).begin(cancel)
 
     def _called(self, servers: client.Servers, tool: OutsideTool, row: dict, args: dict, ctx: ToolContext,
-                stop: threading.Event, asked) -> ToolResult:
+                stop: threading.Event, asked, roots: Optional[Callable[[], list]] = None) -> ToolResult:
         try:
             with self._using(tool.server_id) as use:
                 connection = self._connection(servers, row, use)
@@ -432,7 +458,7 @@ class OutsideTools:
                 if self.registry.get(tool.name) is not tool:
                     return ToolResult(error=self._gone(tool, self.store.get(tool.server_id)) or self._changed(tool))
                 result = connection.call(CALL, {'name': tool.real_name, 'arguments': args}, self._call_seconds(row),
-                                         progress=_progress(ctx), stop=stop, asked=asked)
+                                         progress=_progress(ctx), stop=stop, asked=asked, roots=roots)
         except client.RequestCancelled:
             return ToolResult(error=f'The call of {tool.name} was cancelled, and the server was told so.')
         except client.RemoteError as error:
@@ -487,7 +513,7 @@ class _Pending:
     def _work(self):
         try:
             outcome: Any = self.owner._called(self.servers, self.tool, self.row, self.args, self.ctx, self.stop,
-                                              self._asked)
+                                              self._asked, self.told)
         except Exception as error:  # noqa: BLE001 -- given as the call's failure, never lost on this thread
             log.exception('The call of %s failed', self.tool.name)
             outcome = ToolResult(error=f'The call of {self.tool.name} failed: {error}')
@@ -513,6 +539,11 @@ class _Pending:
         finally:
             with self._open_lock:
                 self.open.discard(question)
+
+    def told(self) -> list:
+        """The run's folders, as a server that asks for roots while the call waits is told them (see the module):
+        none but a run's whose tools work in folders."""
+        return roots_of(self.ctx.folders) if self.ctx.works_in_folders else []
 
     def _stopped(self):
         with self._open_lock:

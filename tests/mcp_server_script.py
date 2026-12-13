@@ -1,5 +1,5 @@
 """A scripted MCP server for the client's tests (step 6): reads JSON-RPC lines on standard input and answers from the
-script a test gives it. It starts no real server and reaches no network.
+script a test gives it. It starts no real server and reaches no network but a loopback port a test's `tries` gives.
 
     python3 tests/mcp_server_script.py SCRIPT
 
@@ -33,8 +33,8 @@ it starts ends by itself at its own deadline too. What the script may hold, each
   `elicitation/create` params, the call asks each in turn before it is answered (WP-159): in the first form as a
   request of its own (id `elicit-<call id>-<n>`) sent while the call is open, the next once the client responds; in
   the second form as an `input_required` result (`inputRequests` `q<n>`, the answers so far in `requestState`), the
-  next once the call comes again with `inputResponses` (an entry `{"request": {...}}` sent as that input request
-  instead). With `"together": true` (the first form) every question is
+  next once the call comes again with `inputResponses`. An entry `{"request": {...}}` is sent as that request in
+  either form instead (`roots/list`, say, WP-232). With `"together": true` (the first form) every question is
   sent at once, and the call answered once all are. The call's result then says every answer it got, in the order
   they came (an error response as `{"error": …}`): its text `answers: <JSON>` and `structuredContent`
   `{"answers": [...]}`.
@@ -49,14 +49,16 @@ it starts ends by itself at its own deadline too. What the script may hold, each
   holds this server's standard output and error open, as `npx`'s `node` does.
 - `environ`, `record`: files to which this server writes its environment (JSON) as it starts, and every line it
   reads, one to a line.
-- `tries`: `{"read": [paths], "write": [paths]}`, files it tries to read, and to make, as it starts (WP-188, from
-  inside a sandbox), each said on standard error as `TRY read|write PATH ok`, or the error's name in place of `ok`.
+- `tries`: `{"read": [paths], "write": [paths], "connect": [ports]}`, files it tries to read, and to make, and ports
+  on 127.0.0.1 it tries to connect to (a listener the test opened, WP-224), as it starts (WP-188, from inside a
+  sandbox), each said on standard error as `TRY read|write|connect PATH ok`, or the error's name in place of `ok`.
 
 `Script` is the answering alone, so that WP-153 can put it behind an HTTP listener.
 """
 import json
 import os
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -182,6 +184,12 @@ class Script:
         request other than a question), any other as the params of `elicitation/create`."""
         return asked['request'] if 'request' in asked else {'method': 'elicitation/create', 'params': asked}
 
+    def _asked_first(self, asked_id: str, asked: dict) -> dict:
+        """The first form's request for one of `elicit`, by `_input_request` (`roots/list` among them, WP-232)."""
+        request = self._input_request(asked)
+        return {'jsonrpc': '2.0', 'id': asked_id, 'method': request['method'],
+                **({'params': request['params']} if 'params' in request else {})}
+
     def _ask_first(self, call_id, spec: dict, answers: list, made: dict):
         """The first form: the next question as a request, or the call's answer once all are answered. `made['to']`
         names the call whose stream the messages belong to."""
@@ -190,16 +198,14 @@ class Script:
             if not answers:
                 for number, asked in enumerate(spec['elicit']):
                     self.eliciting[f'elicit-{call_id}-{number}'] = (call_id, spec, answers)
-                    made['send'].append({'jsonrpc': '2.0', 'id': f'elicit-{call_id}-{number}',
-                                         'method': 'elicitation/create', 'params': asked})
+                    made['send'].append(self._asked_first(f'elicit-{call_id}-{number}', asked))
             elif len(answers) == len(spec['elicit']):
                 made['send'].append({'jsonrpc': '2.0', 'id': call_id, 'result': self._told(spec, answers)})
             return
         if len(answers) < len(spec['elicit']):
             asked = f'elicit-{call_id}-{len(answers)}'
             self.eliciting[asked] = (call_id, spec, answers)
-            made['send'].append({'jsonrpc': '2.0', 'id': asked, 'method': 'elicitation/create',
-                                 'params': spec['elicit'][len(answers)]})
+            made['send'].append(self._asked_first(asked, spec['elicit'][len(answers)]))
         else:
             made['send'].append({'jsonrpc': '2.0', 'id': call_id, 'result': self._told(spec, answers)})
 
@@ -307,9 +313,12 @@ def _child(spec: dict):
                      stdin=subprocess.DEVNULL, stdout=out, stderr=out)
 
 
-def _tried(kind: str, path: str) -> str:
+def _tried(kind: str, path) -> str:
     try:
-        if kind == 'read':
+        if kind == 'connect':
+            with socket.create_connection(('127.0.0.1', int(path)), 3):
+                pass
+        elif kind == 'read':
             with open(path, encoding='utf-8') as file:
                 file.read()
         else:
@@ -330,7 +339,7 @@ def main(text: str):
     if 'environ' in script:
         with open(script['environ'], 'w', encoding='utf-8') as file:
             json.dump(dict(os.environ), file)
-    for kind in ('read', 'write'):
+    for kind in ('read', 'write', 'connect'):
         for path in (script.get('tries') or {}).get(kind, []):
             sys.stderr.write(f'TRY {kind} {path} {_tried(kind, path)}\n')
     if 'child' in script:

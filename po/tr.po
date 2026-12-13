@@ -1893,8 +1893,8 @@ msgid "Desktop Search"
 msgstr "Masaüstü Araması"
 
 #: src/settings_descriptors.py
-msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
-msgstr "Kenar çubuğundaki sohbetlerin başlıkları, siz yazarken Etkinlikler genel görünümünde görünür. İleti metni dahil edildiğinde, sizin ve modelin yazdıklarından satırlar da görünür. GNOME Ayarları, Arama altında, Tureen’i de kapatabilir."
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Kenar çubuklarındaki oturumların başlıkları, siz yazarken Etkinlikler genel görünümünde görünür. İleti metni dahil edildiğinde, sizin ve modelin yazdıklarından satırlar da görünür. GNOME Ayarları, Arama altında, Tureen’i de kapatabilir."
 
 #: src/settings_registry.py
 msgid "A run waits for an answer"
@@ -1921,20 +1921,20 @@ msgid "Notify when a chat, decision or image reply that took a while finishes wh
 msgstr "Biraz süren bir sohbet, karar ya da görsel yanıtı Tureen arka plandayken bittiğinde bildir."
 
 #: src/settings_registry.py
-msgid "Show chats in desktop search"
-msgstr "Sohbetleri masaüstü aramasında göster"
+msgid "Show sessions in desktop search"
+msgstr "Oturumları masaüstü aramasında göster"
 
 #: src/settings_registry.py
-msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
-msgstr "Etkinlikler genel görünümünde yazarken sohbetleri başlıklarına göre bul ve birini Tureen’de aç."
+msgid "Find sessions by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Etkinlikler genel görünümünde yazarken oturumları başlıklarına göre bul ve birini Tureen’de aç."
 
 #: src/settings_registry.py
 msgid "Include message text"
 msgstr "İleti metnini dahil et"
 
 #: src/settings_registry.py
-msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
-msgstr "Sohbetleri sizin ve modelin yazdıklarına göre de bul ve bulunan satırı göster. Araç sonuçları ve akıl yürütme asla aranmaz."
+msgid "Find sessions by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Oturumları sizin ve modelin yazdıklarına göre de bul ve bulunan satırı göster. Araç sonuçları ve akıl yürütme asla aranmaz."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -2633,6 +2633,14 @@ msgstr "{0} üzerinde zaten başka bir şey dinliyor."
 #, python-brace-format
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Tureen {0} güncellemesiyle kesintiye uğradı"
+
+#: src/daemon.py
+msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
+msgstr "Kesintiye uğradı: Tureen arka plan hizmeti, oturum kapatırken ya da sistem kapanırken olduğu gibi sonlandırıldı"
+
+#: src/settings_descriptors.py
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. In the Flatpak, Tureen must also be switched on in GNOME’s Settings, under Search, where it is off to begin with."
+msgstr "Kenar çubuklarındaki oturumların başlıkları, siz yazarken Etkinlikler genel görünümünde görünür. İleti metni dahil edildiğinde, sizin ve modelin yazdıklarından satırlar da görünür. Flatpak’te Tureen’in GNOME Ayarları’nda, Arama altında da açılması gerekir; orada başlangıçta kapalıdır."
 
 #: src/daemon.py
 msgid "No keyring could be reached, so a new token could not be kept."
@@ -5305,6 +5313,10 @@ msgid "Remove the saved key"
 msgstr "Kayıtlı anahtarı kaldır"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "Adresi artık başka bir sunucuyu gösteriyor; bu nedenle kayıtlı API anahtarı kaldırıldı ve oraya gönderilmiyor. Yeni adres için bir anahtar girmek üzere bu sunucuyu düzenleyin."
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "İsteğe bağlı. Masaüstü anahtarlığınızda güvenle saklanır."
 
@@ -6281,8 +6293,8 @@ msgid "Call a tool by its name"
 msgstr "Bir aracı adıyla çağır"
 
 #: src/cli/tools.py
-msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "Bir aracı, tureen tools list’in verdiği adıyla çağır ve sonucunu yazdır. Okuyan, ağa erişen ya da ücretli bir ana makine kullanan çağrı sorulmadan çalışır, dış bir MCP sunucusunun aracına yapılan her çağrı da öyle; bir şeyi değiştiren, bir program çalıştıran ya da bu bilgisayara veya yerel ağa erişen çağrı uçbirimde sorulur, uçbirim yoksa reddedilir; --yes sınıfına izin veriyorsa bu geçerli değildir."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. The call you type is not asked about, whatever it does, and --yes changes nothing for it; a call to an address on this computer or the local network is asked about all the same. Tureen’s refusals and limits hold."
+msgstr "Bir aracı, tureen tools list’in verdiği adıyla çağır ve sonucunu yazdır. Yazdığınız çağrı, ne yaparsa yapsın sorulmaz ve --yes onun için hiçbir şeyi değiştirmez; bu bilgisayardaki ya da yerel ağdaki bir adrese yapılan çağrı yine de sorulur. Tureen’in retleri ve sınırları geçerlidir."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -7714,8 +7726,8 @@ msgid "Stopped before the session was written out."
 msgstr "Oturum yazılmadan önce durduruldu."
 
 #: src/cli/settings.py
-msgid "List and read the settings"
-msgstr "Ayarları listele ve oku"
+msgid "List, read, export and import the settings"
+msgstr "Ayarları listele, oku, dışa ve içe aktar"
 
 #: src/cli/settings.py
 msgid "Tureen’s settings. They are changed in Tureen’s window."
@@ -8625,8 +8637,16 @@ msgid "Run in a Sandbox"
 msgstr "Korumalı Alanda Çalıştır"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "Ev klasörünüz ve Tureen’in verileri sunucudan gizlenir; sunucu yalnızca çalışma klasörünü ve aşağıdaki salt okunur olmayan klasörleri değiştirebilir. Ağa ve bu bilgisayardaki hizmetlere yine de erişilebilir."
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "Ev klasörünüz ve Tureen’in verileri sunucudan gizlenir; sunucu yalnızca çalışma klasörünü ve aşağıdaki salt okunur olmayan klasörleri değiştirebilir."
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "Açık: sunucu ağa ve bu bilgisayardaki hizmetlere ulaşabilir."
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "Kapalı: sunucu ne ağa ne de bu bilgisayardaki hizmetlere ulaşabilir."
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"
@@ -8713,6 +8733,14 @@ msgstr "Bir Ajanın Modelinin Sorularını Yanıtlamasına İzin Ver"
 #: src/widgets/mcp_servers.py
 msgid "In an agent run with nobody there, the run’s model may answer what this server asks. Off, the question waits for you."
 msgstr "Kimsenin olmadığı bir ajan çalıştırmasında, çalıştırmanın modeli bu sunucunun sorduklarını yanıtlayabilir. Kapalıyken soru sizi bekler."
+
+#: src/widgets/mcp_servers.py
+msgid "Tell This Server the Agent’s Folders"
+msgstr "Bu sunucuya ajanın klasörlerini bildir"
+
+#: src/widgets/mcp_servers.py
+msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "Yeni Ajan çalıştırmasının bir çağrısı beklerken sunucu, bu çalıştırmanın çalıştığı klasörleri sorabilir ve bunların gerçek yolları kendisine bildirilir. HTTP üzerinden ulaşılan bir sunucuya da bildirilir ve bu sunucu başka bir bilgisayarda olabilir. Bir değişiklik, sunucuya bir sonraki bağlanışta etkili olur."
 
 #: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
@@ -9355,8 +9383,8 @@ msgstr "Dosya sisteminin tamamına izin verilemez; içinde bir klasör seçin."
 
 #: src/agent_folders.py
 #, python-brace-format
-msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
-msgstr "{path}, Tureen’in kendi verilerini ya da ayarlarını içerir; bir ajan bunlara ulaşamaz."
+msgid "{path} holds Tureen’s own data or settings, which cannot be granted to an agent."
+msgstr "{path}, Tureen’in kendi verilerini ya da ayarlarını içerir; bunlar bir ajana verilemez."
 
 #: src/agent_folders.py
 #, python-brace-format
@@ -10886,12 +10914,12 @@ msgid "The agent can no longer work in it. Its files stay as they are."
 msgstr "Ajan artık içinde çalışamaz. Dosyaları olduğu gibi kalır."
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
-msgstr "İçindeki Tureen’in kendi verileri ve ayarları ajandan gizli kalır. Klasör salt okunur olmadığı sürece içinde hiçbir komut çalışmaz."
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them, and while the folder is not read only, the sandbox runs no command in it."
+msgstr "Ajanın dosya araçları, içindeki Tureen’in kendi verilerini ve ayarlarını okumadan önce her seferinde sorar ve onları asla değiştirmez. Korumalı alandaki komutlar onları görmez; klasör salt okunur olmadığı sürece korumalı alan içinde hiçbir komut çalıştırmaz."
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent."
-msgstr "İçindeki Tureen’in kendi verileri ve ayarları ajandan gizli kalır."
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them."
+msgstr "Ajanın dosya araçları, içindeki Tureen’in kendi verilerini ve ayarlarını okumadan önce her seferinde sorar ve onları asla değiştirmez. Korumalı alandaki komutlar onları görmez."
 
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
@@ -11018,8 +11046,8 @@ msgid "Never: refused without asking"
 msgstr "Asla: sormadan reddedilir"
 
 #: src/settings_descriptors.py
-msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
-msgstr "Ajan, izin verdiğiniz klasörlerde çalışır. Bunlarda dosya araçları dosyaları sormadan listeler, arar ve okur, dosyaları da her klasörün güven düzeyinin söylediği gibi değiştirir; bunların dışındaki her şey için her seferinde sorarlar. Tureen’in kendi verilerine ve ayarlarına asla ulaşmazlar ve bir deponun .git klasörünü, yalnızca git aracının değiştirdiği, asla değiştirmezler. Komutlarının çalışıp çalışmadığı ve nelere ulaşabildikleri bu bilgisayara ve ayarlarınıza bağlıdır; Tercihler’de Klasörler altında, Komutlar’ın başında yazdığı gibi."
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They ask every time before reading Tureen’s own data and settings, even inside a granted folder, and never change them, nor a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "Ajan, izin verdiğiniz klasörlerde çalışır. Bunlarda dosya araçları dosyaları sormadan listeler, arar ve okur, dosyaları da her klasörün güven düzeyinin söylediği gibi değiştirir; bunların dışındaki her şey için her seferinde sorarlar. Tureen’in kendi verilerini ve ayarlarını, izin verilen bir klasörün içinde bile, okumadan önce her seferinde sorarlar ve onları asla değiştirmezler; yalnızca git aracının değiştirdiği bir deponun .git klasörünü de asla değiştirmezler. Komutlarının çalışıp çalışmadığı ve nelere ulaşabildikleri bu bilgisayara ve ayarlarınıza bağlıdır; Tercihler’de Klasörler altında, Komutlar’ın başında yazdığı gibi."
 
 #: src/settings_descriptors.py
 msgid "Command Rules"
@@ -11080,8 +11108,8 @@ msgid "It lies inside {grant}, which is granted already. Granted on its own, it 
 msgstr "Zaten izin verilmiş olan {grant} içinde bulunuyor. Kendi başına izin verilirse kendi güven düzeyi olur."
 
 #: src/widgets/agent_folders.py
-msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
-msgstr "{path} salt okunur olmadığı sürece içinde komut çalışmaz, çünkü Tureen’in kendi klasörlerini içeriyor."
+msgid "The sandbox runs no command in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "Korumalı alan, {path} salt okunur olmadığı sürece içinde hiçbir komut çalıştırmaz, çünkü Tureen’in kendi klasörlerini içeriyor."
 
 #: src/widgets/agent_folders.py
 msgid "Stop Containing Commands?"
@@ -11587,3 +11615,636 @@ msgstr "Komutlar ve git aracı bu klasörde çalışamaz: klasör dosya penceres
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "Bu klasör için geri bağlandı, ancak Tureen bunları Flatpak’tan göremiyor, bu yüzden bu bilgisayardaki komutlar bunları almaz: {folders}."
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "{0} önceki sürüm"
+msgstr[1] "{0} önceki sürüm"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "Önceki Sürümler"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "Sorulma zamanı: {0}"
+
+#: src/chat_run.py
+msgid "A turn can be replaced only together with every turn after it: this request names messages that are not all those of the chat’s turns from one turn to the last."
+msgstr "Bir sıra yalnızca kendisinden sonraki her sırayla birlikte değiştirilebilir: bu istek, sohbetin bir sırasından sonuncusuna kadarki sıraların iletilerinin tümü olmayan iletileri adlandırıyor."
+
+#: src/widgets/chat_view.py
+msgid "Edit"
+msgstr "Düzenle"
+
+#: src/widgets/chat_view.py
+msgid "Editing a message. Send replaces its turn and every turn after it."
+msgstr "Bir ileti düzenleniyor. Gönder, iletinin sırasını ve ondan sonraki her sırayı değiştirir."
+
+#: src/widgets/chat_view.py
+msgid "Replace Turns?"
+msgstr "Sıralar Değiştirilsin mi?"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgid_plural "This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgstr[0] "Bu, {0} sırayı değiştirir: bunu ve ondan sonraki her sırayı. Değiştirilen sıralar önceki sürümler olarak okunmaya devam edebilir."
+msgstr[1] "Bu, {0} sırayı değiştirir: bunu ve ondan sonraki her sırayı. Değiştirilen sıralar önceki sürümler olarak okunmaya devam edebilir."
+
+#: src/widgets/chat_view.py
+msgid "The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. Cancel returns to the draft."
+msgstr "Düzenlenen ileti artık sohbetin geçerli sıralarından biri değil, bu yüzden düzenleme gönderilemez. İptal taslağa döner."
+
+#: src/widgets/chat_view.py
+msgid "This turn has images: select a vision model to run it again."
+msgstr "Bu sırada görüntüler var: yeniden çalıştırmak için görsel destekli bir model seçin."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Press Run Again once more."
+msgstr "Alınmadı. Yeniden Çalıştır'a bir kez daha basın."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this is not a Tureen settings file."
+msgstr "{field}: bu bir Tureen ayar dosyası değil."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
+msgstr "{field}: bu dosya Tureen’in daha yeni bir sürümüyle yapılmış (sürüm {version}). İçe aktarmak için Tureen’i güncelleyin."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be true or false."
+msgstr "{field}: doğru ya da yanlış olmalı."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be a number."
+msgstr "{field}: bir sayı olmalı."
+
+#: src/settings_changes.py src/engine/settings_import.py
+#, python-brace-format
+msgid "{field}: a settings file is at most 1 MiB; this one is larger."
+msgstr "{field}: bir ayarlar dosyası en çok 1 MiB olur; bu daha büyük."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not text in UTF-8."
+msgstr "{field}: bu UTF-8 biçiminde metin değil."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON (line {line}, column {column})."
+msgstr "{field}: bu JSON değil (satır {line}, sütun {column})."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: the same as {other}, earlier in the file."
+msgstr "{field}: dosyada daha önce gelen {other} ile aynı."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: only one host is the default, and {other} is too."
+msgstr "{field}: yalnızca bir sunucu varsayılan olur, {other} de öyle."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file holds no value for {names}, kept secret where it was exported: enter them once this is imported."
+msgstr "Dosyada, dışa aktarıldığı yerde gizli tutulan {names} için değer yok: içe aktarıldıktan sonra bunları girin."
+
+#: src/settings_changes.py
+msgid "Its address had a user and a password, which the file does not hold: edit the address to enter them."
+msgstr "Adresinde bir kullanıcı ve parola vardı, dosyada bunlar yok: girmek için adresi düzenleyin."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A role named {name} is here already, of another kind."
+msgstr "Burada {name} adlı başka türde bir rol zaten var."
+
+#: src/settings_changes.py
+msgid "Two hosts here have this name and type, so the file’s cannot be matched to one."
+msgstr "Buradaki iki sunucu bu ad ve türe sahip, bu yüzden dosyadaki biriyle eşleştirilemez."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one is given its own."
+msgstr "{name} kısa adı burada başka bir sunucunun, bu yüzden buna kendi adı verilir."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "Tureen has no host type {provider}."
+msgstr "Tureen’de {provider} sunucu türü yok."
+
+#: src/settings_changes.py
+msgid "A host of this type needs an API key, which a settings file never holds: add it in the host manager, with its key."
+msgstr "Bu türde bir sunucu, bir ayarlar dosyasının asla içermediği bir API anahtarı gerektirir: onu sunucu yöneticisinde anahtarıyla ekleyin."
+
+#: src/settings_changes.py
+msgid "Its API key is not in the file: edit the host to enter it."
+msgstr "API anahtarı dosyada yok: girmek için sunucuyu düzenleyin."
+
+#: src/settings_changes.py
+msgid "Its saved API key is removed, since the new address names another server."
+msgstr "Yeni adres başka bir sunucuyu gösterdiği için kayıtlı API anahtarı kaldırılır."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one keeps its own."
+msgstr "{name} kısa adı burada başka bir sunucunun, bu yüzden bu kendi adını korur."
+
+#: src/settings_changes.py
+msgid "In the Flatpak a folder is granted by choosing it in Preferences, where the file dialog gives Tureen access to it."
+msgstr "Flatpak’te bir klasöre, Tercihler’de seçilerek izin verilir; orada dosya penceresi Tureen’e ona erişim verir."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which is not here."
+msgstr "Burada olmayan {name} ({provider}) sunucusunu adlandırıyor."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the server {name}, which is not here."
+msgstr "Burada olmayan {name} MCP sunucusunu adlandırıyor."
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "{path} holds your whole home folder: only Preferences grants it, once you confirm it there."
+msgstr "{path}, ev klasörünüzün tamamını içerir: buna yalnızca Tercihler, siz orada onayladıktan sonra izin verir."
+
+#: src/engine/settings_import.py
+msgid "As many imports as Tureen keeps wait to be confirmed already: confirm or dismiss one in Tureen’s window first."
+msgstr "Tureen’in tuttuğu kadar içe aktarma zaten onay bekliyor: önce Tureen’in penceresinde birini onaylayın ya da reddedin."
+
+#: src/engine/settings_import.py
+msgid "This import no longer waits: it was confirmed or dismissed, or Tureen has stopped since."
+msgstr "Bu içe aktarma artık beklemiyor: onaylandı ya da reddedildi veya Tureen o zamandan beri durdu."
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "This import does not wait on {id}."
+msgstr "Bu içe aktarma {id} için beklemiyor."
+
+#: src/engine/settings_import.py
+msgid "A host or a server this rule names was removed."
+msgstr "Bu kuralın adlandırdığı bir sunucu veya MCP sunucusu kaldırıldı."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON: {constant} is no number JSON has."
+msgstr "{field}: bu JSON değil: {constant}, JSON’da olan bir sayı değil."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: more than {most}; a settings file holds at most {most} here."
+msgstr "{field}: {most} sayısından fazla; bir ayarlar dosyası burada en çok {most} tane içerir."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: holds a user or a password, which a settings file never holds."
+msgstr "{field}: bir kullanıcı ya da parola içeriyor; bir ayarlar dosyası bunları asla içermez."
+
+#: src/settings_changes.py
+msgid "A rule here refuses this: a settings file never makes it allowed. Remove that rule in Preferences first."
+msgstr "Buradaki bir kural bunu reddediyor: bir ayarlar dosyası buna asla izin vermez. Önce o kuralı Tercihler’de kaldırın."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A server named {name} is here already, reached another way: a settings file cannot make it another server. Change it in Preferences."
+msgstr "{name} adlı bir sunucu burada zaten var ve başka bir yolla erişiliyor: bir ayarlar dosyası onu başka bir sunucu yapamaz. Onu Tercihler’de değiştirin."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{server} keeps secret values ({names}), which a settings file cannot send to another address or give to another program: change its address or program in Preferences."
+msgstr "{server} gizli değerler ({names}) tutuyor; bir ayarlar dosyası bunları başka bir adrese gönderemez ya da başka bir programa veremez: adresini ya da programını Tercihler’de değiştirin."
+
+#: src/settings_changes.py
+msgid "It becomes another program, so what it earned is removed: its approval rules and its tools’ settings, and its tools are to be accepted again."
+msgstr "Başka bir program oluyor, bu yüzden kazandıkları kaldırılır: onay kuralları ve araçlarının ayarları; araçlarının yeniden kabul edilmesi gerekir."
+
+#: src/settings_changes.py
+msgid "It becomes another program, so its tools’ settings are removed and its tools are to be accepted again."
+msgstr "Başka bir program oluyor, bu yüzden araçlarının ayarları kaldırılır ve araçlarının yeniden kabul edilmesi gerekir."
+
+#: src/settings_changes.py
+msgid "The import switches this server off; switch it on again in Preferences."
+msgstr "İçe aktarma bu sunucuyu kapatır; onu Tercihler’de yeniden açın."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file names {path}, which leads here."
+msgstr "Dosya {path} yolunu adlandırıyor; bu yol buraya çıkıyor."
+
+#: src/engine/settings_import.py
+msgid "This changed in Tureen since the import was listed: import the file again to see what it would change now."
+msgstr "İçe aktarma listelendiğinden beri bu Tureen’de değişti: şimdi neyi değiştireceğini görmek için dosyayı yeniden içe aktarın."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: does not fit what a settings file holds here."
+msgstr "{field}: bir ayar dosyasının burada tuttuğu şeye uymuyor."
+
+#: src/cli/settings.py
+msgid "Write the settings out as a JSON file"
+msgstr "Ayarları bir JSON dosyası olarak yaz"
+
+#: src/cli/settings.py
+msgid "Write what you set of Tureen out as a JSON file, to carry to another computer: the settings, rules, allowed models, roles, hosts, servers and folders, with no key or other secret. To standard output, or to a new file with -o."
+msgstr "Tureen’de ayarladıklarınızı başka bir bilgisayara taşımak için bir JSON dosyası olarak yazar: ayarlar, kurallar, izin verilen modeller, roller, ana makineler, sunucular ve klasörler; hiçbir anahtar ya da başka bir gizli bilgi olmadan. Standart çıktıya ya da -o ile yeni bir dosyaya."
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "A new file, or a folder to write it to as {0}"
+msgstr "Yeni bir dosya ya da {0} olarak yazılacağı bir klasör"
+
+#: src/cli/settings.py
+msgid "Import settings from a file"
+msgstr "Bir dosyadan ayarları içe aktar"
+
+#: src/cli/settings.py
+msgid "Import a settings file: what notifies you is set at once; every other change waits to be confirmed in Tureen’s window."
+msgstr "Bir ayar dosyasını içe aktarın: size bildirim gönderenler hemen ayarlanır; diğer her değişiklik Tureen penceresinde onaylanmayı bekler."
+
+#: src/cli/settings.py
+msgid "The settings file"
+msgstr "Ayar dosyası"
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "The settings could not be written out: {0}"
+msgstr "Ayarlar yazılamadı: {0}"
+
+#: src/cli/settings.py
+msgid "Stopped before the settings were written out."
+msgstr "Ayarlar yazılmadan önce durduruldu."
+
+#: src/cli/settings.py src/widgets/import_confirm.py
+msgid "Applied"
+msgstr "Uygulandı"
+
+#: src/preferences.py
+msgid "Settings File"
+msgstr "Ayar dosyası"
+
+#: src/preferences.py
+msgid "Carries your settings, rules, allowed models, roles, hosts, servers and folders to another computer. Never a key or other secret."
+msgstr "Ayarlarınızı, kurallarınızı, izin verilen modelleri, rolleri, ana makineleri, sunucuları ve klasörleri başka bir bilgisayara taşır. Asla bir anahtar ya da başka bir gizli bilgi taşımaz."
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Export Settings"
+msgstr "Ayarları dışa aktar"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Import Settings"
+msgstr "Ayarları içe aktar"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Review…"
+msgstr "İncele…"
+
+#: src/import_words.py
+msgid "Settings"
+msgstr "Ayarlar"
+
+#: src/import_words.py
+msgid "Allowed Models"
+msgstr "İzin verilen modeller"
+
+#: src/import_words.py
+msgid "(kept secret)"
+msgstr "(gizli tutulur)"
+
+#: src/import_words.py
+msgid "Any model on any host"
+msgstr "Herhangi bir ana makinedeki herhangi bir model"
+
+#: src/import_words.py
+msgid "the window’s tabs"
+msgstr "pencerenin sekmeleri"
+
+#: src/import_words.py
+msgid "commands"
+msgstr "komutlar"
+
+#: src/import_words.py
+msgid "MCP clients"
+msgstr "MCP istemcileri"
+
+#: src/import_words.py
+msgid "agent runs"
+msgstr "ajan çalıştırmaları"
+
+#: src/import_words.py
+msgid "Switched on"
+msgstr "Açık"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{0}: {1} → {2}"
+msgstr "{0}: {1} → {2}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the host {name} ({provider})"
+msgstr "{name} ({provider}) ana makinesini ekle"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the host {name} ({provider})"
+msgstr "{name} ({provider}) ana makinesini değiştir"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the server {name}"
+msgstr "{name} sunucusunu ekle"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the server {name}"
+msgstr "{name} sunucusunu değiştir"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Grant the folder {path}"
+msgstr "{path} klasörüne izin ver"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the folder {path}"
+msgstr "{path} klasörünü değiştir"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key}) for {profile}"
+msgstr "{profile} için {label} ({key}) ayarla"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key})"
+msgstr "{label} ({key}) ayarla"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add a rule: {rule}"
+msgstr "Bir kural ekle: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change a rule: {rule}"
+msgstr "Bir kuralı değiştir: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Allow {count} more model for {profile}"
+msgid_plural "Allow {count} more models for {profile}"
+msgstr[0] "{profile} için {count} model daha izin ver"
+msgstr[1] "{profile} için {count} model daha izin ver"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the role {name}"
+msgstr "{name} rolünü ekle"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Bind the role {name}"
+msgstr "{name} rolünü ata"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which this file adds: accept that too."
+msgstr "Bu dosyanın eklediği {name} ({provider}) ana makinesini adlandırıyor: onu da kabul edin."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the server {name}, which this file adds: accept that too."
+msgstr "Bu dosyanın eklediği {name} sunucusunu adlandırıyor: onu da kabul edin."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{count} change waits for confirmation in Tureen’s window"
+msgid_plural "{count} changes wait for confirmation in Tureen’s window"
+msgstr[0] "{count} değişiklik Tureen penceresinde onay bekliyor"
+msgstr[1] "{count} değişiklik Tureen penceresinde onay bekliyor"
+
+#: src/import_words.py
+msgid "The file changes nothing here."
+msgstr "Dosya burada hiçbir şeyi değiştirmiyor."
+
+#: src/import_words.py
+msgid "No key or other secret is in the file."
+msgstr "Dosyada hiçbir anahtar ya da başka bir gizli bilgi yok."
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} import waits for confirmation"
+msgid_plural "{count} imports wait for confirmation"
+msgstr[0] "{count} içe aktarma onay bekliyor"
+msgstr[1] "{count} içe aktarma onay bekliyor"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} change waits for confirmation"
+msgid_plural "{filename}: {count} changes wait for confirmation"
+msgstr[0] "{filename}: {count} değişiklik onay bekliyor"
+msgstr[1] "{filename}: {count} değişiklik onay bekliyor"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} setting applied."
+msgid_plural "{filename}: {count} settings applied."
+msgstr[0] "{filename}: {count} ayar uygulandı."
+msgstr[1] "{filename}: {count} ayar uygulandı."
+
+#: src/widgets/import_confirm.py
+msgid "Settings File Not Imported"
+msgstr "Ayar dosyası içe aktarılmadı"
+
+#: src/widgets/import_confirm.py
+msgid "Switch on each change to apply. Dismiss applies none of them."
+msgstr "Uygulanacak her değişikliği açın. Yoksay hiçbirini uygulamaz."
+
+#: src/widgets/import_confirm.py
+msgid "Dismiss"
+msgstr "Yoksay"
+
+#: src/widgets/import_confirm.py
+msgid "Apply Selected"
+msgstr "Seçilenleri uygula"
+
+#: src/widgets/import_confirm.py
+msgid "Applying…"
+msgstr "Uygulanıyor…"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} change applied"
+msgid_plural "{count} changes applied"
+msgstr[0] "{count} değişiklik uygulandı"
+msgstr[1] "{count} değişiklik uygulandı"
+
+#: src/widgets/import_confirm.py
+msgid "Not Applied"
+msgstr "Uygulanmadı"
+
+#: src/agent/recipe.py
+msgid "Works in a folder you choose, with the agent’s file and command tools"
+msgstr "Seçtiğiniz bir klasörde, ajanın dosya ve komut araçlarıyla çalışır"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be conductor or agent."
+msgstr "{field}: conductor veya agent olmalı."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: Yeni Ajan için bir tarifin adımları değil bir istemi olur: bir tarifin sabit adımları dosya yazmaz ve komut çalıştırmaz."
+
+#: src/agent/player.py
+msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
+msgstr "Bu tarif bir Şef’e aittir ve hiçbir klasörde çalışmaz, bu yüzden çalıştırmasına klasör verilmez. Yalnızca Yeni Ajan için bir tarif bir klasörde çalışır."
+
+#: src/cli/recipe.py
+msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Yeni Ajan için bir tarif için: çalıştığı klasör, dosya ve komut araçlarıyla. Hiçbir iznin kapsamadığı bir klasör, yalnızca bu çalıştırma için terminalde sorulur"
+
+#: src/cli/recipe.py
+msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
+msgstr "Yeni Ajan için bir tarifin kullanabileceği ek bir klasör; birden çok kez verilebilir. --folder gerektirir"
+
+#: src/cli/recipe.py
+msgid "All of the New Agent’s tools"
+msgstr "Yeni Ajan’ın tüm araçları"
+
+#: src/cli/recipe.py
+msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
+msgstr "Bu tarif Yeni Ajan içindir ve bir klasörde çalışır, ancak hiçbiri verilmedi. --folder ile bir tane verin."
+
+#: src/cli/recipe.py
+msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
+msgstr "Bu tarif bir Şef’e aittir ve hiçbir klasörde çalışmaz: --folder ve --allow-folder, Yeni Ajan için bir tarif içindir."
+
+#: src/cli/recipe.py
+msgid "Working folder"
+msgstr "Çalışma klasörü"
+
+#: src/cli/recipe.py
+msgid "Further folder"
+msgstr "Ek klasör"
+
+#: src/widgets/agent_view.py
+msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
+msgstr "Yeni Ajan çalıştırması adımlar olarak kaydedilmez: bir tarifin sabit adımları dosya yazmaz ve komut çalıştırmaz. Görevi Tarif Olarak Kaydet, görevini Yeni Ajan için bir tarif olarak kaydeder."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
+msgstr "{field}: {tool}, Yeni Ajan’ın araçlarından biridir; onu yalnızca preset değeri agent olan bir tarif adlandırabilir."
+
+#: src/cli/recipe.py
+msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
+msgstr "İzin verilmiş bir klasör değil: çalıştırma, yalnızca bu çalıştırma için izin verilip verilmeyeceğini terminalde sorar; terminal yoksa başlatılmaz."
+
+#: src/cli/recipe.py
+msgid "It can run on a terminal, once each folder no grant holds is granted there for this run."
+msgstr "Hiçbir iznin kapsamadığı her klasöre orada bu çalıştırma için izin verildiğinde bir terminalde çalışabilir."
+
+#: src/widgets/import_confirm.py
+msgid "Already So Here"
+msgstr "Burada zaten böyle"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "signal {0}"
+msgstr "sinyal {0}"
+
+#: src/agent/player.py
+msgid "unknown"
+msgstr "bilinmiyor"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The recipe’s check did not run, so the run failed: {reason}"
+msgstr "Tarifin denetimi çalışmadı, bu yüzden çalıştırma başarısız oldu: {reason}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The recipe’s check failed: {command} ended with exit status {status}."
+msgstr "Tarifin denetimi başarısız oldu: {command}, {status} çıkış durumuyla sona erdi."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "When the run ends, runs this command in the folder: {command}"
+msgstr "Çalıştırma bittiğinde bu komutu klasörde çalıştırır: {command}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "If it fails, the model is told and may fix the work, {tries} time, before the run fails."
+msgid_plural "If it fails, the model is told and may fix the work, up to {tries} times, before the run fails."
+msgstr[0] "Başarısız olursa model bilgilendirilir ve çalıştırma başarısız olmadan önce işi {tries} kez düzeltebilir."
+msgstr[1] "Başarısız olursa model bilgilendirilir ve çalıştırma başarısız olmadan önce işi en fazla {tries} kez düzeltebilir."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
+msgstr "{field}: yalnızca Yeni Ajan için bir tarifin denetimi olur: çalıştırmasının çalıştığı klasörde bir komut çalıştırır."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number from 1 to {most}."
+msgstr "{field}: 1 ile {most} arasında bir tam sayı olmalı."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe’s tools leave out {tool}, which runs the check."
+msgstr "{field}: tarifin araçları, denetimi çalıştıran {tool} aracını dışarıda bırakıyor."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a check’s command is never filled, so it may not hold a placeholder: a value given when the recipe runs must not become part of a command line."
+msgstr "{field}: bir denetimin komutu hiçbir zaman doldurulmaz, bu yüzden yer tutucu içeremez: tarif çalıştırılırken verilen bir değer bir komut satırının parçası olmamalıdır."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the command is on Tureen’s blocked list ({found}), so it may not run, whatever is allowed."
+msgstr "{field}: komut Tureen’in engellenenler listesinde ({found}), bu yüzden neye izin verilirse verilsin çalıştırılamaz."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it runs {git}, and a command may run git only to read: a change to a repository is the git tool’s."
+msgstr "{field}: {git} çalıştırıyor ve bir komut git’i yalnızca okumak için çalıştırabilir: bir depoyu değiştirmek git aracının işidir."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+msgid "The recipe’s check: Tureen runs it in the working folder once the model has answered, and the run completes only when it passes."
+msgstr "Tarifin denetimi: Tureen, model yanıt verdikten sonra onu çalışma klasöründe çalıştırır ve çalıştırma yalnızca denetim geçerse tamamlanır."
+
+#: src/cli/runner.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "The recipe’s check, run {0}"
+msgstr "Tarifin denetimi, {0}. çalıştırma"
+
+#: src/widgets/approval_card.py
+msgid "The recipe’s check"
+msgstr "Tarifin denetimi"
+
+#: src/agent/player.py
+msgid "The run had reached a limit, so the model was not asked to fix the work."
+msgstr "Çalıştırma bir sınıra ulaşmıştı, bu yüzden modelden işi düzeltmesi istenmedi."
+
+#: src/agent/player.py
+msgid "The run could not go on, so the model was not asked to fix the work."
+msgstr "Çalıştırma devam edemedi, bu yüzden modelden işi düzeltmesi istenmedi."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0} before its recipe’s check could run, so the run failed."
+msgstr "Çalıştırma, tarifinin denetimi çalışamadan önce {0} sınırına ulaştı, bu yüzden çalıştırma başarısız oldu."
+
+#: src/rule_words.py
+msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
+msgstr "Bu değişikliğe bir kez ya da bu çalıştırma için izin vermek, bu çalıştırmanın bu klasördeki dosyalarda yapacağı sonraki değişikliklerin de sorulmadan geçmesini sağlar; bir commit de bunlara dahildir, ancak pull gibi ağa da erişen bir değişiklik dahil değildir."

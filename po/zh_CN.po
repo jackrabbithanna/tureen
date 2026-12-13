@@ -1818,8 +1818,8 @@ msgid "Desktop Search"
 msgstr "桌面搜索"
 
 #: src/settings_descriptors.py
-msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
-msgstr "侧边栏中聊天的标题会在您输入时出现在活动概览中。包含消息文本后，您和模型所写内容中的行也会出现。在 GNOME 设置的“搜索”中也可以关闭 Tureen。"
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "侧边栏中会话的标题会在您输入时出现在活动概览中。包含消息文本后，您和模型所写内容中的行也会出现。在 GNOME 设置的“搜索”中也可以关闭 Tureen。"
 
 #: src/settings_registry.py
 msgid "A run waits for an answer"
@@ -1846,20 +1846,20 @@ msgid "Notify when a chat, decision or image reply that took a while finishes wh
 msgstr "当耗时较长的聊天、决策或图像回复在 Tureen 处于后台时完成，发出通知。"
 
 #: src/settings_registry.py
-msgid "Show chats in desktop search"
-msgstr "在桌面搜索中显示聊天"
+msgid "Show sessions in desktop search"
+msgstr "在桌面搜索中显示会话"
 
 #: src/settings_registry.py
-msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
-msgstr "在活动概览中输入时按标题查找聊天，并在 Tureen 中打开。"
+msgid "Find sessions by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "在活动概览中输入时按标题查找会话，并在 Tureen 中打开。"
 
 #: src/settings_registry.py
 msgid "Include message text"
 msgstr "包含消息文本"
 
 #: src/settings_registry.py
-msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
-msgstr "也按您和模型所写的内容查找聊天，并显示找到的那一行。工具结果和思考永远不会被搜索。"
+msgid "Find sessions by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "也按您和模型所写的内容查找会话，并显示找到的那一行。工具结果和思考永远不会被搜索。"
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -2555,6 +2555,14 @@ msgstr "{0} 上已有其他程序在监听。"
 #, python-brace-format
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "因更新到 Tureen {0} 而中断"
+
+#: src/daemon.py
+msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
+msgstr "已中断：Tureen 后台服务被结束，如注销或关机时"
+
+#: src/settings_descriptors.py
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. In the Flatpak, Tureen must also be switched on in GNOME’s Settings, under Search, where it is off to begin with."
+msgstr "侧边栏中会话的标题会在您输入时出现在活动概览中。包含消息文本后，您和模型所写内容中的行也会出现。在 Flatpak 中，还必须在 GNOME 设置的“搜索”中打开 Tureen，它在那里一开始是关闭的。"
 
 #: src/daemon.py
 msgid "No keyring could be reached, so a new token could not be kept."
@@ -5161,6 +5169,10 @@ msgid "Remove the saved key"
 msgstr "移除已保存的密钥"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "其地址现在指向另一台服务器，因此已移除其保存的 API 密钥，也不会发送到那里。请编辑此服务器，为新地址输入密钥。"
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "可选。安全地保存在桌面密钥环中。"
 
@@ -6137,8 +6149,8 @@ msgid "Call a tool by its name"
 msgstr "按名称调用工具"
 
 #: src/cli/tools.py
-msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "按 tureen tools list 给出的名称调用一个工具，并输出其结果。读取、访问网络或使用付费主机的调用无需询问即可运行，外部 MCP 服务器工具的调用也是如此；更改内容、运行程序或访问本机或局域网的调用会在终端上询问，没有终端时则被拒绝，除非 --yes 允许其类别。"
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. The call you type is not asked about, whatever it does, and --yes changes nothing for it; a call to an address on this computer or the local network is asked about all the same. Tureen’s refusals and limits hold."
+msgstr "按 tureen tools list 给出的名称调用一个工具，并输出其结果。您输入的调用无论做什么都不会询问，--yes 对它也不起作用；但对本机或局域网上某个地址的调用仍会询问。Tureen 的拒绝和限制依然有效。"
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -7544,8 +7556,8 @@ msgid "Stopped before the session was written out."
 msgstr "在会话写出之前已停止。"
 
 #: src/cli/settings.py
-msgid "List and read the settings"
-msgstr "列出和读取设置"
+msgid "List, read, export and import the settings"
+msgstr "列出、读取、导出和导入设置"
 
 #: src/cli/settings.py
 msgid "Tureen’s settings. They are changed in Tureen’s window."
@@ -8452,8 +8464,16 @@ msgid "Run in a Sandbox"
 msgstr "在沙盒中运行"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "你的主文件夹和 Tureen 的数据对服务器隐藏，它只能更改自己的工作文件夹以及下方非只读的文件夹。网络和这台电脑上的服务仍然可以访问。"
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "你的主文件夹和 Tureen 的数据对服务器隐藏，它只能更改自己的工作文件夹以及下方非只读的文件夹。"
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "开启：服务器可以访问网络以及这台电脑上的服务。"
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "关闭：服务器无法访问网络，也无法访问这台电脑上的服务。"
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"
@@ -8540,6 +8560,14 @@ msgstr "让智能体的模型回答其问题"
 #: src/widgets/mcp_servers.py
 msgid "In an agent run with nobody there, the run’s model may answer what this server asks. Off, the question waits for you."
 msgstr "在无人值守的智能体运行中，运行的模型可以回答此服务器的提问。关闭时，问题将等待你回答。"
+
+#: src/widgets/mcp_servers.py
+msgid "Tell This Server the Agent’s Folders"
+msgstr "告知此服务器智能体的文件夹"
+
+#: src/widgets/mcp_servers.py
+msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "当新建智能体运行中的某个调用正在等待时，服务器可以询问该运行所使用的文件夹，并会被告知它们的真实路径。通过 HTTP 连接的服务器也会被告知，而它可能位于另一台计算机上。更改将在下次连接该服务器时生效。"
 
 #: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
@@ -9180,8 +9208,8 @@ msgstr "不能授予整个文件系统；请选择其中的一个文件夹。"
 
 #: src/agent_folders.py
 #, python-brace-format
-msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
-msgstr "{path} 包含 Tureen 自己的数据或设置，智能体不可触及。"
+msgid "{path} holds Tureen’s own data or settings, which cannot be granted to an agent."
+msgstr "{path} 包含 Tureen 自己的数据或设置，不能授予智能体。"
 
 #: src/agent_folders.py
 #, python-brace-format
@@ -10698,12 +10726,12 @@ msgid "The agent can no longer work in it. Its files stay as they are."
 msgstr "智能体将无法再在其中工作。其文件保持原样。"
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
-msgstr "其中 Tureen 自己的数据和设置仍对智能体隐藏。只要该文件夹不是只读的，就不会在其中运行命令。"
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them, and while the folder is not read only, the sandbox runs no command in it."
+msgstr "智能体的文件工具在读取其中 Tureen 自己的数据和设置之前每次都会询问，并且永远不会更改它们。沙盒中的命令看不到它们；只要该文件夹不是只读的，沙盒就不会在其中运行任何命令。"
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent."
-msgstr "其中 Tureen 自己的数据和设置仍对智能体隐藏。"
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them."
+msgstr "智能体的文件工具在读取其中 Tureen 自己的数据和设置之前每次都会询问，并且永远不会更改它们。沙盒中的命令看不到它们。"
 
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
@@ -10830,8 +10858,8 @@ msgid "Never: refused without asking"
 msgstr "从不：无需询问即拒绝"
 
 #: src/settings_descriptors.py
-msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
-msgstr "智能体在您授予它的文件夹中工作。在这些文件夹中，它的文件工具无需询问即可列出、搜索和读取文件，并按每个文件夹的信任级别更改文件；对于其外的任何内容，它们每次都会询问。它们永远不会触及 Tureen 自己的数据和设置，也永远不会更改仓库的 .git（只有 git 工具会更改）。它的命令是否运行、能触及什么，取决于这台计算机和您的设置，如首选项“文件夹”中“命令”开头所示。"
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They ask every time before reading Tureen’s own data and settings, even inside a granted folder, and never change them, nor a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "智能体在您授予它的文件夹中工作。在这些文件夹中，它的文件工具无需询问即可列出、搜索和读取文件，并按每个文件夹的信任级别更改文件；对于其外的任何内容，它们每次都会询问。读取 Tureen 自己的数据和设置之前，即使是在已授予的文件夹中，它们也每次都会询问，并且永远不会更改它们，也不会更改仓库的 .git（只有 git 工具会更改）。它的命令是否运行、能触及什么，取决于这台计算机和您的设置，如首选项“文件夹”中“命令”开头所示。"
 
 #: src/settings_descriptors.py
 msgid "Command Rules"
@@ -10892,8 +10920,8 @@ msgid "It lies inside {grant}, which is granted already. Granted on its own, it 
 msgstr "它位于已授予的 {grant} 中。单独授予后，它有自己的信任级别。"
 
 #: src/widgets/agent_folders.py
-msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
-msgstr "由于 {path} 包含 Tureen 自己的文件夹，在它不是只读时不会在其中运行命令。"
+msgid "The sandbox runs no command in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "由于 {path} 包含 Tureen 自己的文件夹，在它不是只读时，沙盒不会在其中运行任何命令。"
 
 #: src/widgets/agent_folders.py
 msgid "Stop Containing Commands?"
@@ -11397,3 +11425,627 @@ msgstr "命令和 git 工具无法在此文件夹中运行：它是在文件对�
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "为此文件夹绑定回来，但 Tureen 在 Flatpak 中看不到，因此这台计算机上的命令得不到它们：{folders}。"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "{0} 个早期版本"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "早期版本"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "提问于 {0}"
+
+#: src/chat_run.py
+msgid "A turn can be replaced only together with every turn after it: this request names messages that are not all those of the chat’s turns from one turn to the last."
+msgstr "回合只能与其后的每个回合一起被替换：此请求指定的消息并非聊天从某一回合到最后一个回合的全部消息。"
+
+#: src/widgets/chat_view.py
+msgid "Edit"
+msgstr "编辑"
+
+#: src/widgets/chat_view.py
+msgid "Editing a message. Send replaces its turn and every turn after it."
+msgstr "正在编辑一条消息。发送会替换它所在的回合及其后的每个回合。"
+
+#: src/widgets/chat_view.py
+msgid "Replace Turns?"
+msgstr "替换回合？"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgid_plural "This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgstr[0] "这将替换 {0} 个回合：此回合及其后的每个回合。被替换的回合仍可作为早期版本阅读。"
+
+#: src/widgets/chat_view.py
+msgid "The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. Cancel returns to the draft."
+msgstr "正在编辑的消息已不再是聊天的当前回合之一，因此无法发送此编辑。“取消”会回到草稿。"
+
+#: src/widgets/chat_view.py
+msgid "This turn has images: select a vision model to run it again."
+msgstr "此回合包含图片：请选择视觉模型以再次运行。"
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Press Run Again once more."
+msgstr "未收到。请再按一次“再次运行”。"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this is not a Tureen settings file."
+msgstr "{field}：这不是 Tureen 的设置文件。"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
+msgstr "{field}：此文件由更新版本的 Tureen 制作（版本 {version}）。请更新 Tureen 以导入它。"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be true or false."
+msgstr "{field}：必须是真或假。"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be a number."
+msgstr "{field}：必须是数字。"
+
+#: src/settings_changes.py src/engine/settings_import.py
+#, python-brace-format
+msgid "{field}: a settings file is at most 1 MiB; this one is larger."
+msgstr "{field}：设置文件最大为 1 MiB；此文件更大。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not text in UTF-8."
+msgstr "{field}：这不是 UTF-8 文本。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON (line {line}, column {column})."
+msgstr "{field}：这不是 JSON（第 {line} 行，第 {column} 列）。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: the same as {other}, earlier in the file."
+msgstr "{field}：与文件中靠前的 {other} 相同。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: only one host is the default, and {other} is too."
+msgstr "{field}：只能有一台默认服务器，而 {other} 也是默认的。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file holds no value for {names}, kept secret where it was exported: enter them once this is imported."
+msgstr "文件中没有 {names} 的值，它们在导出处被保密：导入后请输入。"
+
+#: src/settings_changes.py
+msgid "Its address had a user and a password, which the file does not hold: edit the address to enter them."
+msgstr "它的地址包含用户名和密码，而文件中没有：请编辑地址以输入它们。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A role named {name} is here already, of another kind."
+msgstr "这里已有一个名为 {name} 的其他类型角色。"
+
+#: src/settings_changes.py
+msgid "Two hosts here have this name and type, so the file’s cannot be matched to one."
+msgstr "这里有两台服务器使用此名称和类型，因此无法将文件中的服务器对应到其中一台。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one is given its own."
+msgstr "短名称 {name} 在这里属于另一台服务器，因此为这台分配它自己的短名称。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "Tureen has no host type {provider}."
+msgstr "Tureen 没有服务器类型 {provider}。"
+
+#: src/settings_changes.py
+msgid "A host of this type needs an API key, which a settings file never holds: add it in the host manager, with its key."
+msgstr "此类型的服务器需要 API 密钥，而设置文件从不包含密钥：请在服务器管理器中连同密钥一起添加。"
+
+#: src/settings_changes.py
+msgid "Its API key is not in the file: edit the host to enter it."
+msgstr "它的 API 密钥不在文件中：请编辑服务器以输入密钥。"
+
+#: src/settings_changes.py
+msgid "Its saved API key is removed, since the new address names another server."
+msgstr "由于新地址指向另一台服务器，已保存的 API 密钥将被移除。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one keeps its own."
+msgstr "短名称 {name} 在这里属于另一台服务器，因此这台保留自己的短名称。"
+
+#: src/settings_changes.py
+msgid "In the Flatpak a folder is granted by choosing it in Preferences, where the file dialog gives Tureen access to it."
+msgstr "在 Flatpak 中，需在首选项中选择文件夹来授予，文件对话框会让 Tureen 获得访问权限。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which is not here."
+msgstr "它指向服务器 {name}（{provider}），但这里没有。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the server {name}, which is not here."
+msgstr "它指向 MCP 服务器 {name}，但这里没有。"
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "{path} holds your whole home folder: only Preferences grants it, once you confirm it there."
+msgstr "{path} 包含你的整个主文件夹：只有在首选项中确认后才能授予。"
+
+#: src/engine/settings_import.py
+msgid "As many imports as Tureen keeps wait to be confirmed already: confirm or dismiss one in Tureen’s window first."
+msgstr "等待确认的导入已达到 Tureen 保留的上限：请先在 Tureen 窗口中确认或忽略其中一个。"
+
+#: src/engine/settings_import.py
+msgid "This import no longer waits: it was confirmed or dismissed, or Tureen has stopped since."
+msgstr "此导入不再等待：它已被确认或忽略，或者 Tureen 此后已停止。"
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "This import does not wait on {id}."
+msgstr "此导入不在等待 {id}。"
+
+#: src/engine/settings_import.py
+msgid "A host or a server this rule names was removed."
+msgstr "此规则指向的服务器或 MCP 服务器已被移除。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON: {constant} is no number JSON has."
+msgstr "{field}：这不是 JSON：{constant} 不是 JSON 中的数字。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: more than {most}; a settings file holds at most {most} here."
+msgstr "{field}：超过 {most} 个；此处设置文件最多包含 {most} 个。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: holds a user or a password, which a settings file never holds."
+msgstr "{field}：包含用户名或密码，而设置文件从不包含这些。"
+
+#: src/settings_changes.py
+msgid "A rule here refuses this: a settings file never makes it allowed. Remove that rule in Preferences first."
+msgstr "此处的一条规则拒绝了这一项：设置文件绝不会将其改为允许。请先在首选项中移除该规则。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A server named {name} is here already, reached another way: a settings file cannot make it another server. Change it in Preferences."
+msgstr "此处已有名为 {name} 的服务器，且以另一种方式连接：设置文件无法将其变为另一个服务器。请在首选项中更改。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{server} keeps secret values ({names}), which a settings file cannot send to another address or give to another program: change its address or program in Preferences."
+msgstr "{server} 保存着机密值（{names}），设置文件无法将其发送到另一个地址或交给另一个程序：请在首选项中更改其地址或程序。"
+
+#: src/settings_changes.py
+msgid "It becomes another program, so what it earned is removed: its approval rules and its tools’ settings, and its tools are to be accepted again."
+msgstr "它变成了另一个程序，因此它已获得的内容会被移除：它的批准规则和其工具的设置，且其工具需要重新接受。"
+
+#: src/settings_changes.py
+msgid "It becomes another program, so its tools’ settings are removed and its tools are to be accepted again."
+msgstr "它变成了另一个程序，因此其工具的设置会被移除，且其工具需要重新接受。"
+
+#: src/settings_changes.py
+msgid "The import switches this server off; switch it on again in Preferences."
+msgstr "导入会关闭此服务器；请在首选项中重新开启。"
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file names {path}, which leads here."
+msgstr "文件中写的是 {path}，它指向这里。"
+
+#: src/engine/settings_import.py
+msgid "This changed in Tureen since the import was listed: import the file again to see what it would change now."
+msgstr "自列出该导入以来，此项已在 Tureen 中更改：请重新导入文件以查看它现在会更改什么。"
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: does not fit what a settings file holds here."
+msgstr "{field}：与设置文件在此处应包含的内容不符。"
+
+#: src/cli/settings.py
+msgid "Write the settings out as a JSON file"
+msgstr "将设置写出为 JSON 文件"
+
+#: src/cli/settings.py
+msgid "Write what you set of Tureen out as a JSON file, to carry to another computer: the settings, rules, allowed models, roles, hosts, servers and folders, with no key or other secret. To standard output, or to a new file with -o."
+msgstr "将您在 Tureen 中的设置写出为 JSON 文件，以便带到另一台计算机：设置、规则、允许的模型、角色、主机、服务器和文件夹，不含任何密钥或其他机密。输出到标准输出，或用 -o 写入新文件。"
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "A new file, or a folder to write it to as {0}"
+msgstr "一个新文件，或一个将其写为 {0} 的文件夹"
+
+#: src/cli/settings.py
+msgid "Import settings from a file"
+msgstr "从文件导入设置"
+
+#: src/cli/settings.py
+msgid "Import a settings file: what notifies you is set at once; every other change waits to be confirmed in Tureen’s window."
+msgstr "导入设置文件：与通知有关的设置立即生效；其他所有更改都等待在 Tureen 窗口中确认。"
+
+#: src/cli/settings.py
+msgid "The settings file"
+msgstr "设置文件"
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "The settings could not be written out: {0}"
+msgstr "无法写出设置：{0}"
+
+#: src/cli/settings.py
+msgid "Stopped before the settings were written out."
+msgstr "在写出设置之前已停止。"
+
+#: src/cli/settings.py src/widgets/import_confirm.py
+msgid "Applied"
+msgstr "已应用"
+
+#: src/preferences.py
+msgid "Settings File"
+msgstr "设置文件"
+
+#: src/preferences.py
+msgid "Carries your settings, rules, allowed models, roles, hosts, servers and folders to another computer. Never a key or other secret."
+msgstr "将您的设置、规则、允许的模型、角色、主机、服务器和文件夹带到另一台计算机。绝不包含密钥或其他机密。"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Export Settings"
+msgstr "导出设置"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Import Settings"
+msgstr "导入设置"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Review…"
+msgstr "查看…"
+
+#: src/import_words.py
+msgid "Settings"
+msgstr "设置"
+
+#: src/import_words.py
+msgid "Allowed Models"
+msgstr "允许的模型"
+
+#: src/import_words.py
+msgid "(kept secret)"
+msgstr "（保密）"
+
+#: src/import_words.py
+msgid "Any model on any host"
+msgstr "任意主机上的任意模型"
+
+#: src/import_words.py
+msgid "the window’s tabs"
+msgstr "窗口的标签页"
+
+#: src/import_words.py
+msgid "commands"
+msgstr "命令"
+
+#: src/import_words.py
+msgid "MCP clients"
+msgstr "MCP 客户端"
+
+#: src/import_words.py
+msgid "agent runs"
+msgstr "代理运行"
+
+#: src/import_words.py
+msgid "Switched on"
+msgstr "已开启"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{0}: {1} → {2}"
+msgstr "{0}：{1} → {2}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the host {name} ({provider})"
+msgstr "添加主机 {name}（{provider}）"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the host {name} ({provider})"
+msgstr "更改主机 {name}（{provider}）"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the server {name}"
+msgstr "添加服务器 {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the server {name}"
+msgstr "更改服务器 {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Grant the folder {path}"
+msgstr "授权文件夹 {path}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the folder {path}"
+msgstr "更改文件夹 {path}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key}) for {profile}"
+msgstr "为{profile}设置 {label}（{key}）"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key})"
+msgstr "设置 {label}（{key}）"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add a rule: {rule}"
+msgstr "添加规则：{rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change a rule: {rule}"
+msgstr "更改规则：{rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Allow {count} more model for {profile}"
+msgid_plural "Allow {count} more models for {profile}"
+msgstr[0] "为{profile}再允许 {count} 个模型"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the role {name}"
+msgstr "添加角色 {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Bind the role {name}"
+msgstr "绑定角色 {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which this file adds: accept that too."
+msgstr "它指向此文件添加的主机 {name}（{provider}）：也请接受该项。"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the server {name}, which this file adds: accept that too."
+msgstr "它指向此文件添加的服务器 {name}：也请接受该项。"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{count} change waits for confirmation in Tureen’s window"
+msgid_plural "{count} changes wait for confirmation in Tureen’s window"
+msgstr[0] "{count} 项更改正在 Tureen 窗口中等待确认"
+
+#: src/import_words.py
+msgid "The file changes nothing here."
+msgstr "此文件在这里不会更改任何内容。"
+
+#: src/import_words.py
+msgid "No key or other secret is in the file."
+msgstr "文件中不含任何密钥或其他机密。"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} import waits for confirmation"
+msgid_plural "{count} imports wait for confirmation"
+msgstr[0] "{count} 项导入正在等待确认"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} change waits for confirmation"
+msgid_plural "{filename}: {count} changes wait for confirmation"
+msgstr[0] "{filename}：{count} 项更改正在等待确认"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} setting applied."
+msgid_plural "{filename}: {count} settings applied."
+msgstr[0] "{filename}：已应用 {count} 项设置。"
+
+#: src/widgets/import_confirm.py
+msgid "Settings File Not Imported"
+msgstr "设置文件未导入"
+
+#: src/widgets/import_confirm.py
+msgid "Switch on each change to apply. Dismiss applies none of them."
+msgstr "开启每一项要应用的更改。忽略则一项都不应用。"
+
+#: src/widgets/import_confirm.py
+msgid "Dismiss"
+msgstr "忽略"
+
+#: src/widgets/import_confirm.py
+msgid "Apply Selected"
+msgstr "应用所选"
+
+#: src/widgets/import_confirm.py
+msgid "Applying…"
+msgstr "正在应用…"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} change applied"
+msgid_plural "{count} changes applied"
+msgstr[0] "已应用 {count} 项更改"
+
+#: src/widgets/import_confirm.py
+msgid "Not Applied"
+msgstr "未应用"
+
+#: src/agent/recipe.py
+msgid "Works in a folder you choose, with the agent’s file and command tools"
+msgstr "在你选择的文件夹中工作，使用智能体的文件和命令工具"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be conductor or agent."
+msgstr "{field}：必须是 conductor 或 agent。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}：新智能体的配方只有提示词，没有步骤：配方的固定步骤不写入任何文件，也不运行任何命令。"
+
+#: src/agent/player.py
+msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
+msgstr "此配方属于指挥，不在任何文件夹中工作，因此其运行不会获得文件夹。只有新智能体的配方才在文件夹中工作。"
+
+#: src/cli/recipe.py
+msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "用于新智能体的配方：它工作的文件夹，带有文件和命令工具。任何授权都不包含的文件夹会在终端中询问，仅限本次运行"
+
+#: src/cli/recipe.py
+msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
+msgstr "新智能体的配方可以使用的另一个文件夹；可多次给出。需要 --folder"
+
+#: src/cli/recipe.py
+msgid "All of the New Agent’s tools"
+msgstr "新智能体的所有工具"
+
+#: src/cli/recipe.py
+msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
+msgstr "此配方用于新智能体，需要在文件夹中工作，但没有给出文件夹。请用 --folder 给出一个。"
+
+#: src/cli/recipe.py
+msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
+msgstr "此配方属于指挥，不在任何文件夹中工作：--folder 和 --allow-folder 用于新智能体的配方。"
+
+#: src/cli/recipe.py
+msgid "Working folder"
+msgstr "工作文件夹"
+
+#: src/cli/recipe.py
+msgid "Further folder"
+msgstr "其他文件夹"
+
+#: src/widgets/agent_view.py
+msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
+msgstr "新智能体的运行不会保存为步骤：配方的固定步骤不写入任何文件，也不运行任何命令。“将任务保存为配方”会把它的任务保存为新智能体的配方。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
+msgstr "{field}：{tool} 是新智能体的工具，只有 preset 为 agent 的配方才能指定它。"
+
+#: src/cli/recipe.py
+msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
+msgstr "不是已授予的文件夹：运行时会在终端中询问是否仅为本次运行授予它，没有终端则不会开始运行。"
+
+#: src/cli/recipe.py
+msgid "It can run on a terminal, once each folder no grant holds is granted there for this run."
+msgstr "在终端中为本次运行授予每个未被任何授权包含的文件夹后，即可在终端中运行。"
+
+#: src/widgets/import_confirm.py
+msgid "Already So Here"
+msgstr "此处已是如此"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "signal {0}"
+msgstr "信号 {0}"
+
+#: src/agent/player.py
+msgid "unknown"
+msgstr "未知"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The recipe’s check did not run, so the run failed: {reason}"
+msgstr "配方的检查未运行，因此运行失败：{reason}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The recipe’s check failed: {command} ended with exit status {status}."
+msgstr "配方的检查失败：{command} 以退出状态 {status} 结束。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "When the run ends, runs this command in the folder: {command}"
+msgstr "运行结束时，在文件夹中运行此命令：{command}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "If it fails, the model is told and may fix the work, {tries} time, before the run fails."
+msgid_plural "If it fails, the model is told and may fix the work, up to {tries} times, before the run fails."
+msgstr[0] "如果失败，模型会收到通知，并可在运行失败前最多修正工作 {tries} 次。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
+msgstr "{field}：只有新智能体的配方才有检查：它会在其运行工作的文件夹中运行一条命令。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number from 1 to {most}."
+msgstr "{field}：必须是 1 到 {most} 之间的整数。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe’s tools leave out {tool}, which runs the check."
+msgstr "{field}：配方的工具不包括运行检查的 {tool}。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a check’s command is never filled, so it may not hold a placeholder: a value given when the recipe runs must not become part of a command line."
+msgstr "{field}：检查的命令从不填充，因此不能包含占位符：运行配方时给出的值不得成为命令行的一部分。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the command is on Tureen’s blocked list ({found}), so it may not run, whatever is allowed."
+msgstr "{field}：该命令在 Tureen 的阻止列表中（{found}），因此无论允许什么都不能运行。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it runs {git}, and a command may run git only to read: a change to a repository is the git tool’s."
+msgstr "{field}：它运行 {git}，而命令只能为读取而运行 git：更改仓库是 git 工具的事。"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+msgid "The recipe’s check: Tureen runs it in the working folder once the model has answered, and the run completes only when it passes."
+msgstr "配方的检查：模型回答后，Tureen 在工作文件夹中运行它，只有通过时运行才会完成。"
+
+#: src/cli/runner.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "The recipe’s check, run {0}"
+msgstr "配方的检查，第 {0} 次运行"
+
+#: src/widgets/approval_card.py
+msgid "The recipe’s check"
+msgstr "配方的检查"
+
+#: src/agent/player.py
+msgid "The run had reached a limit, so the model was not asked to fix the work."
+msgstr "运行已达到限制，因此没有要求模型修正工作。"
+
+#: src/agent/player.py
+msgid "The run could not go on, so the model was not asked to fix the work."
+msgstr "运行无法继续，因此没有要求模型修正工作。"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0} before its recipe’s check could run, so the run failed."
+msgstr "在配方的检查能够运行之前，运行已达到限制 {0}，因此运行失败。"
+
+#: src/rule_words.py
+msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
+msgstr "允许此更改（仅一次或本次运行中）后，本次运行之后对此文件夹中文件的更改也会无需询问即可进行，包括提交，但不包括同时访问网络的更改，例如 pull。"

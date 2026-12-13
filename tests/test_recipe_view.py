@@ -10,17 +10,20 @@ from gettext import gettext as _
 import base64
 import json
 import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
+from src.agent import presets
 from src.agent import recipe as recipes
 from src.engine import records as rec
 from src.export import NAME_BYTES, READ_TIMES, recipe_file_name
 from src.settings_registry import default_registry
-from src.tools import READ, ToolResult
+from src.tools import READ, ToolResult, contain
 from src.widgets import timeline as tl
+from src.widgets.agent_view import FORM_LEAST, RUN_AREA_LEAST
 from test_agent_view import WAIT, AgentCase, made, pick
 from test_chat_view import GIF, OTHER, answer, calls, script
 from test_ui import pump_until
@@ -711,6 +714,430 @@ class RecipeViewTests(AgentCase):
         self.assertTrue(any('<b>odd</b>' in row.get_title() + (row.get_subtitle() or '')
                             for row in dialog.findings.rows))
         dialog.close()
+
+    # A recipe for the New Agent (step 9, WP-230): its folder chosen on its form, never kept in it.
+
+    def folders(self):
+        """A home folder and a working folder made under a temporary folder, the store's home the test's own; the
+        working folder holds notes.txt."""
+        temp = tempfile.TemporaryDirectory(prefix='tureen-recipe-view-')
+        self.addCleanup(temp.cleanup)
+        root = os.path.realpath(temp.name)
+        home, work = os.path.join(root, 'home'), os.path.join(root, 'work')
+        for folder in (home, work):
+            os.makedirs(folder)
+        self.storage.db.folders.environ = {'HOME': home}
+        with open(os.path.join(work, 'notes.txt'), 'w', encoding='utf-8') as stream:
+            stream.write('one\ntwo\nthree\n')
+        return work
+
+    def test_a_recipe_for_the_new_agent_runs_only_in_a_folder_chosen_on_its_form(self):
+        work = self.folders()
+        self.storage.db.folders.add(work, trust='trusted')
+        window, _first = self.window()
+        self.put({'format': 1, 'name': 'Tidy', 'preset': 'agent', 'prompt': 'Tidy notes.txt.',
+                  'roles': {'orchestrator': {'hostId': self.host['id'], 'model': 'test'}}})
+        tab = self.run_recipe(window, 'Tidy')
+        self.assertEqual(tab.preset, presets.AGENT)
+        # The New Agent's picker, on the form, and no folder chosen: Run does not start.
+        picker = tab.folders
+        pump_until(lambda: picker.loaded and picker.get_mapped() and self.context.services.idle, timeout=WAIT)
+        self.assertIs(picker.get_parent(), tab.form_box)
+        choose = _('Choose a working folder: a New Agent run works in one of the granted folders.')
+        pump_until(lambda: picker.note.get_mapped() and picker.note.get_text() == choose, timeout=WAIT)
+        self.assertFalse(tab.run_button.get_sensitive())
+        tab.start()
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        self.assertEqual((self.runtime.engine.list_tasks({})['tasks'], self.chat.call_count), ([], 0))
+        # A folder chosen through the stood-in dialog, granted already: used as it is, and Run runs there.
+        picker.granting.chooser = lambda widget, chosen: chosen(work)
+        picker.granting.choose()
+        pump_until(lambda: tab._folder == work and tab.run_button.get_sensitive(), timeout=WAIT)
+        self.chat.side_effect = script(calls(made('edit', path='notes.txt', old_text='two', new_text='TWO')),
+                                       answer('Tidied.'))
+        self.go(tab)
+        task = self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        with open(os.path.join(work, 'notes.txt'), encoding='utf-8') as stream:
+            self.assertEqual(stream.read(), 'one\nTWO\nthree\n')
+        record = self.storage.db.runs.get_run(task['id'])['request']
+        self.assertEqual((record['preset'], record['folder']), (presets.AGENT, work))
+        self.assertIn('edit', self.offered())
+        # The folder is the run's: the recipe is as it was.
+        self.assertNotIn('folder', json.dumps(self.document(self.stored()[0]['id'])))
+
+    def test_a_conductor_s_recipe_form_has_no_folder_picker(self):
+        window, _first = self.window()
+        self.put(steps(('kit_read', {'key': 'a'}), name='Plain'))
+        tab = self.run_recipe(window, 'Plain')
+        self.have(tab, 'kit_read')
+        pump_until(lambda: tab.run_button.get_sensitive(), timeout=WAIT)
+        self.assertEqual(tab.preset, 'conductor')
+        self.assertFalse(tab.folders.get_visible())
+        self.assertIs(tab.folders.get_parent(), tab.form_box)
+
+    def test_the_form_of_a_recipe_for_the_new_agent_names_its_tools_by_their_titles(self):
+        window, _first = self.window()
+        self.put({'format': 1, 'name': 'Tidy', 'preset': 'agent', 'prompt': 'Tidy the notes.',
+                  'tools': ['read', 'edit']})
+        tab = self.run_recipe(window, 'Tidy')
+        pump_until(lambda: [title for title, _sub in self.titles(tab.form.tools)] == ['Read File, Edit File'],
+                   timeout=WAIT)
+        # And a tool it names that the session has switched off, by its title too.
+        switch = tab.switches.switches['edit']
+        pump_until(lambda: switch.get_sensitive() and tab.tools_list.get_sensitive(), timeout=WAIT)
+        switch.set_active(False)
+        words = _('This recipe needs tools that are switched off: {0}').format('Edit File')
+        pump_until(lambda: tab.form.switched_off.get_text() == words, timeout=WAIT)
+
+    def test_a_recipe_changed_to_the_new_agent_s_and_back_under_an_open_tab(self):
+        work = self.folders()
+        self.storage.db.folders.add(work, trust='trusted')
+        window, _first = self.window()
+        conductor = {'format': 1, 'name': 'Switch', 'prompt': 'Say hi.',
+                     'roles': {'orchestrator': {'hostId': self.host['id'], 'model': 'test'}}}
+        stored = self.put(conductor)
+        tab = self.run_recipe(window, 'Switch')
+        pump_until(lambda: tab.run_button.get_sensitive(), timeout=WAIT)
+        self.assertFalse(tab.folders.get_visible())
+        # Made a recipe for the New Agent: shown again with the picker, which Run needs.
+        self.put(dict(conductor, preset='agent'), stored['id'])
+        self.go(tab)
+        pump_until(lambda: tab.preset == presets.AGENT and tab.sending is None and tab.folders.get_visible()
+                   and tab.folders.loaded and self.context.services.idle, timeout=WAIT)
+        self.assertFalse(tab.run_button.get_sensitive())
+        self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 10})['tasks'], [])
+        tab.folders.granting.chooser = lambda widget, chosen: chosen(work)
+        tab.folders.granting.choose()
+        pump_until(lambda: tab._folder == work and tab.run_button.get_sensitive(), timeout=WAIT)
+        # A Conductor's again: no picker, and the folder chosen before is not sent.
+        self.put(conductor, stored['id'])
+        self.go(tab)
+        pump_until(lambda: tab.preset == presets.CONDUCTOR and tab.sending is None and not tab.folders.get_visible()
+                   and tab.run_button.get_sensitive(), timeout=WAIT)
+        self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 10})['tasks'], [])
+        self.chat.side_effect = script(answer('Hi.'))
+        self.go(tab)
+        task = self.reach(tab, rec.COMPLETED)
+        record = self.storage.db.runs.get_run(task['id'])['request']
+        self.assertNotIn('folder', record)
+        self.assertNotIn('preset', record)
+        self.assertFalse({'read', 'edit'} & set(self.offered()))
+
+    def test_an_import_says_it_works_in_a_folder_and_a_conductor_s_does_not(self):
+        window, _first = self.window()
+        document = {'format': 1, 'name': 'Tidy', 'preset': 'agent', 'prompt': 'Tidy the notes.',
+                    'tools': ['read', 'edit']}
+        dialog = self.import_file(window, self.write('tidy.json', json.dumps(document)))
+        pump_until(lambda: dialog.clean and dialog.changes.get_visible(), timeout=WAIT)
+        self.assertEqual(self.titles(dialog.changes)[0][0], recipes.folder_words())
+        # Its tools by their titles, the OS tools' too, which Tureen's own list leaves out.
+        self.assertIn((_('Tools'), 'Read File, Edit File'), self.titles(dialog.summary))
+        self.assertEqual(recipes.folder_words(), _('Works in a folder you choose, with the agent’s file and command '
+                                                   'tools'))
+        dialog.close()
+        dialog = self.import_file(window, self.write('ask.json', json.dumps(dict(document, preset='conductor',
+                                                                                 tools=['kit_read']))))
+        pump_until(lambda: dialog.clean, timeout=WAIT)
+        self.assertNotIn(recipes.folder_words(), [title for title, _sub in self.titles(dialog.changes)])
+        dialog.close()
+
+    def test_a_check_is_shown_on_import_and_its_form_and_its_run_marks_its_step_and_card(self):
+        """WP-231: the Changes rows, the command whole and plain on its row, on the import dialog and the run form,
+        which shows it and edits nothing of it; the run's check in a step of its own, its card saying it is the
+        recipe's, the command run once in the folder chosen, "ask by rule", a script the test wrote there."""
+        work = self.folders()
+        self.storage.db.folders.add(work, trust='trusted')
+        self.runtime.engine.containment = contain.Check(contain.ASK_BY_RULE, contain.SWITCHED_OFF, 'Not contained.')
+        for name, content in (('check.sh', 'echo checking\ntest -f done.txt\n'), ('done.txt', 'ok\n')):
+            with open(os.path.join(work, name), 'w', encoding='utf-8') as stream:
+                stream.write(content)
+        command = "sh check.sh '<b>bold</b>'"
+        document = {'format': 1, 'name': 'Checked', 'preset': 'agent', 'prompt': 'Finish it.',
+                    'roles': {'orchestrator': {'hostId': self.host['id'], 'model': 'test'}},
+                    'check': {'command': command, 'tries': 2}}
+        expected = [recipes.folder_words(), *recipes.check_words({'command': command, 'tries': 2})]
+        self.assertEqual(expected[1:], [
+            f'When the run ends, runs this command in the folder: {command}',
+            'If it fails, the model is told and may fix the work, up to 2 times, before the run fails.'])
+        window, _first = self.window()
+        dialog = self.import_file(window, self.write('checked.json', json.dumps(document)))
+        pump_until(lambda: dialog.clean and dialog.changes.get_visible(), timeout=WAIT)
+        self.assertEqual([title for title, _sub in self.titles(dialog.changes)], expected)
+        self.assertFalse(any(row.get_use_markup() for row in dialog.changes.rows))
+        self.click(dialog.action_button)
+        pump_until(lambda: dialog.closed and window.recipes.dialog is None, timeout=WAIT)
+        tab = self.run_recipe(window, 'Checked')
+        pump_until(lambda: [title for title, _sub in self.titles(tab.form.changes)] == expected, timeout=WAIT)
+        self.assertFalse(any(row.get_use_markup() for row in tab.form.changes.rows))
+        self.assertFalse(any(isinstance(row, Adw.EntryRow) for row in tab.form.changes.rows))
+        tab.folders.granting.chooser = lambda widget, chosen: chosen(work)
+        tab.folders.granting.choose()
+        pump_until(lambda: tab._folder == work and tab.run_button.get_sensitive(), timeout=WAIT)
+        self.chat.side_effect = script(answer('Done.'))
+        self.go(tab)
+        self.reach(tab, *rec.WAITING)
+        asked = self.question(tab).large
+        pump_until(lambda: asked.facts.get_text().split('\n')[0] == _(
+            'The recipe’s check: Tureen runs it in the working folder once the model has answered, and the run '
+            'completes only when it passes.'), timeout=WAIT)
+        self.press(asked, _('Allow Once'))
+        task = self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(self.chat.call_count, 1)
+        pump_until(lambda: _('The recipe’s check, run {0}').format(1) in self.headings(tab), timeout=WAIT)
+        card = self.card(tab, 'shell')
+        pump_until(lambda: card.line.get_text().startswith(_('The recipe’s check'))
+                   and card.state.get_text() == _('Done'), timeout=WAIT)
+        self.assertEqual(self.storage.db.runs.get_run(task['id'])['request']['folder'], work)
+        # The recipe kept is the file's: nothing on the form changed it.
+        self.assertEqual(self.document(self.stored()[0]['id']), document)
+
+    def test_a_new_agent_s_task_saved_is_a_recipe_for_it_with_no_folder_and_its_run_is_not_saved_as_steps(self):
+        work = self.folders()
+        self.storage.db.folders.add(work, trust='trusted')
+        window, _first = self.window()
+        tab = window.new_agent_tab()
+        self.agents.append(tab)
+        pump_until(lambda: not tab.loading and not tab.tools_unread() and tab.folders.loaded
+                   and self.context.services.idle, timeout=WAIT)
+        tab.folders.working_choice.set_selected(1)
+        pump_until(lambda: tab._folder == work, timeout=WAIT)
+        self.assertFalse(tab.save_run_button.get_sensitive())
+        self.assertEqual(tab.save_run_button.get_tooltip_text(), _(
+            'A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save '
+            'Task as Recipe saves its task as a recipe for the New Agent.'))
+        tab.chat_input.entry.restore_draft('Tidy the notes.')
+        tab.draft.changed()
+        dialog = self.save_dialog(tab, tab.save_task_button)
+        dialog.name_row.set_text('Tidy')
+        pump_until(lambda: dialog.action_button.get_sensitive() and dialog.changes.get_visible(), timeout=WAIT)
+        self.assertEqual(self.titles(dialog.changes)[0][0], recipes.folder_words())
+        # Every tool by its title, the OS tools' as Tureen's.
+        titles = {tool['name']: tool['title'] for tool in self.runtime.engine.list_tools({'preset': 'agent'})['tools']}
+        (shown, _none), = self.titles(dialog.tools)
+        self.assertEqual(shown, ', '.join(titles[name] for name in tab._offered()))
+        self.assertIn('Read File', shown)
+        self.click(dialog.action_button)
+        pump_until(lambda: dialog.closed, timeout=WAIT)
+        stored, = self.stored()
+        document = self.document(stored['id'])
+        self.assertEqual((document['preset'], document['prompt']), ('agent', 'Tidy the notes.'))
+        self.assertIn('read', document['tools'])
+        self.assertNotIn(work, json.dumps(document))
+        self.assertNotIn('check', document)  # Save Task as Recipe writes no check (WP-231)
+        # Exported and imported, it is the same recipe.
+        path = os.path.join(self.temp.name, 'tidy.json')
+        saving, finishing = saved_to(path)
+        with saving, finishing:
+            window.activate_action('win.recipe_export', GLib.Variant('s', stored['id']))
+            pump_until(lambda: os.path.exists(path) and os.path.getsize(path) > 0 and self.context.services.idle,
+                       timeout=WAIT)
+        self.runtime.engine.delete_recipe({'id': stored['id']})
+        pump_until(lambda: not window.recipes.items, timeout=WAIT)
+        dialog = self.import_file(window, path)
+        pump_until(lambda: dialog.clean and dialog.action_button.get_visible(), timeout=WAIT)
+        self.click(dialog.action_button)
+        pump_until(lambda: dialog.closed and window.recipes.dialog is None, timeout=WAIT)
+        imported, = self.stored()
+        self.assertEqual(self.document(imported['id']), document)
+
+    # The tab's layout (WP-237): the run's area and the form split by a handle, the form scrolling by itself. Each
+    # waits for the allocation it reads; nothing depends on the monitor's size, only on the tab's and the window's.
+    # A recipe for the New Agent scrolls its folder picker with the form, so the half rule holds for it too.
+
+    def grant(self, count):
+        """`count` folders made and granted to the agent, the further folders' list as long."""
+        temp = tempfile.TemporaryDirectory(prefix='tureen-recipe-view-')
+        self.addCleanup(temp.cleanup)
+        for number in range(count):
+            path = os.path.join(os.path.realpath(temp.name), f'granted{number}')
+            os.makedirs(path)
+            self.runtime.engine.add_folder({'path': path})
+
+    def recipe(self, name, count, preset='conductor'):
+        """A prompt recipe `name` with `count` variables, its orchestrator bound; a recipe for the New Agent shows
+        the folder picker."""
+        names = [f'v{number}' for number in range(count)]
+        prompt = 'Say ' + ' '.join('{{' + each + '}}' for each in names) + '.'
+        document = {'format': 1, 'name': name, 'prompt': prompt,
+                    'variables': [{'name': each, 'type': 'text', 'label': f'Value {each}', 'default': 'x'}
+                                  for each in names],
+                    'roles': {'orchestrator': {'hostId': self.host['id'], 'model': 'test'}}}
+        if preset == 'agent':
+            document['preset'] = 'agent'
+        return self.put(document)
+
+    def laid(self, name, height=720):
+        """The recipe `name` run in a window of 900 by `height` pixels: its tab, once its handle is placed."""
+        window, _first = self.window()
+        window.set_default_size(900, height)
+        tab = self.run_recipe(window, name)
+        # Placed, and allocated as placed: the timeline, alone in the run's area here, has the handle's position.
+        pump_until(lambda: tab.split is not None and tab.split.placed and tab.get_height() > 0
+                   and tab.timeline.get_height() == tab.split.get_position(), timeout=WAIT)
+        return window, tab
+
+    def in_view(self, widget, window):
+        """Whether `widget` is mapped and lies whole within the height of `window` (or of another widget)."""
+        found, box = widget.compute_bounds(window)
+        return widget.get_mapped() and found and box.get_y() >= 0 \
+            and box.get_y() + box.get_height() <= window.get_height() + 1
+
+    def until_laid(self, tab, window, condition):
+        """`pump_until` the `condition`; when it times out, the heights it read, said."""
+        try:
+            pump_until(condition, timeout=WAIT)
+        except AssertionError:
+            def bounds(widget):
+                found, box = widget.compute_bounds(window)
+                return (round(box.get_y()), round(box.get_height())) if found else None
+            adjustment = tab.form_scroller.get_vadjustment()
+            raise AssertionError(
+                f'window {window.get_width()}x{window.get_height()}, tab {tab.get_height()}, position '
+                f'{tab.split.get_position()} of {tab.split.get_property("min-position")}..'
+                f'{tab.split.get_property("max-position")}, timeline {tab.timeline.get_height()}, editor '
+                f'{tab.editor.get_height()}, scroller {tab.form_scroller.get_height()} '
+                f'(upper {adjustment.get_upper()}, page {adjustment.get_page_size()}), run {bounds(tab.run_button)}, '
+                f'note {bounds(tab.folders.note)}, '
+                f'editor sizes {tab.editor.measure(Gtk.Orientation.VERTICAL, tab.split.get_width())}') from None
+
+    def half(self, tab):
+        """Whether the run's timeline has at least half of the tab's height."""
+        return tab.timeline.get_height() * 2 >= tab.get_height() - 1
+
+    def least(self, tab):
+        """Whether the editor has its least height (with its margins), the handle as far down as it goes."""
+        editor = tab.editor
+        given = editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
+        return given <= editor.measure(Gtk.Orientation.VERTICAL, tab.split.get_width())[0] + 1
+
+    def scrolls(self, tab):
+        adjustment = tab.form_scroller.get_vadjustment()
+        return adjustment.get_upper() > adjustment.get_page_size() + 1
+
+    def test_a_long_form_scrolls_by_itself_under_a_run_s_area_of_half_the_tab_run_in_view(self):
+        self.recipe('Long', 40)
+        window, tab = self.laid('Long')
+        self.until_laid(tab, window, lambda: self.half(tab) and self.scrolls(tab)
+                        and self.in_view(tab.run_button, window))
+        self.assertGreaterEqual(tab.timeline.get_height() * 2, tab.get_height() - 1)
+        self.assertLess(tab.form_scroller.get_height(), tab.form.get_height())
+        self.assertEqual(tab.form_scroller.get_policy()[1], Gtk.PolicyType.AUTOMATIC)
+        self.assertIs(tab.split.get_start_child().get_first_child(), tab.timeline)
+        self.assertIs(tab.split.get_end_child(), tab.editor)
+        self.assertIs(tab.form_scroller.get_parent(), tab.editor)
+        self.assertIs(tab.form.get_parent(), tab.form_box)
+        self.assertFalse(tab.folders.get_visible())
+
+    def test_a_long_form_for_the_new_agent_scrolls_with_the_folder_picker_under_half_the_tab_run_in_view(self):
+        self.grant(12)
+        self.recipe('Long', 40, preset='agent')
+        window, tab = self.laid('Long')
+        picker = tab.folders
+        self.until_laid(tab, window, lambda: picker.loaded and len(picker.checks) == 12 and self.half(tab)
+                        and self.scrolls(tab) and self.in_view(tab.run_button, window))
+        self.assertGreaterEqual(tab.timeline.get_height() * 2, tab.get_height() - 1)
+        self.assertGreaterEqual(tab.form_scroller.get_height(), FORM_LEAST)
+        # The picker scrolls with the form; Run alone, with the line on why it is off, is pinned under them.
+        self.assertIs(picker.get_parent(), tab.form_box)
+        self.assertIs(tab.form_box.get_first_child(), tab.form)
+        self.assertTrue(tab.form_box.is_ancestor(tab.form_scroller))
+        self.assertIs(picker.note.get_parent(), tab.editor)
+        self.assertIs(tab.run_button.get_parent().get_parent(), tab.editor)
+        # The handle dragged as far down as it goes: a few lines of the form and Run stay in view.
+        tab.split.set_position(tab.split.get_property('max-position'))
+        self.until_laid(tab, window, lambda: tab.split.get_position() == tab.split.get_property('max-position')
+                        and self.least(tab) and self.in_view(tab.run_button, window)
+                        and tab.form_scroller.get_height() >= FORM_LEAST)
+
+    def test_a_new_agent_s_recipe_keeps_half_in_a_window_as_low_as_it_goes(self):
+        self.grant(12)
+        self.recipe('Long', 40, preset='agent')
+        window, tab = self.laid('Long', height=1)  # the window held at its least height
+        # At its least height the window cuts off the foot of whatever its pages hold (its height request is less
+        # than its header and its pages' own least height), a recipe's tab or not: Run is held within the tab here.
+        self.until_laid(tab, window, lambda: tab.folders.loaded and len(tab.folders.checks) == 12
+                        and window.get_height() <= window.measure(Gtk.Orientation.VERTICAL, window.get_width())[0] + 1
+                        and self.half(tab) and self.in_view(tab.run_button, tab))
+        self.assertGreaterEqual(tab.form_scroller.get_height(), FORM_LEAST)
+
+    def test_why_run_is_off_is_in_view_by_run_whatever_the_form_s_length(self):
+        self.grant(1)
+        self.recipe('Long', 40, preset='agent')
+        window, tab = self.laid('Long')
+        words = _('Choose a working folder: a New Agent run works in one of the granted folders.')
+        note = tab.folders.note
+        self.until_laid(tab, window, lambda: note.get_text() == words and note.get_visible()
+                        and self.scrolls(tab) and self.in_view(note, window) and self.in_view(tab.run_button, window))
+        self.assertFalse(tab.run_button.get_sensitive())
+        self.assertFalse(note.is_ancestor(tab.form_scroller))
+        found, line = note.compute_bounds(window)
+        found_run, run = tab.run_button.compute_bounds(window)
+        self.assertTrue(found and found_run)
+        self.assertLessEqual(line.get_y() + line.get_height(), run.get_y() + 1)  # just above Run
+        self.assertGreater(line.get_y(), tab.form_scroller.compute_bounds(window)[1].get_y())
+
+    def test_a_short_form_has_its_natural_height_and_the_run_s_area_the_rest(self):
+        self.recipe('Short', 0, preset='conductor')
+        window, tab = self.laid('Short')
+        editor = tab.editor
+
+        def natural():
+            return editor.measure(Gtk.Orientation.VERTICAL, tab.split.get_width())[1]
+
+        def given():
+            return editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
+        pump_until(lambda: editor.get_height() > 0 and abs(given() - natural()) <= 1 and self.half(tab), timeout=WAIT)
+        self.assertLessEqual(abs(given() - natural()), 1)
+        self.assertFalse(self.scrolls(tab))
+        self.assertTrue(self.in_view(tab.run_button, window))
+
+    def test_the_handle_moved_gives_the_run_s_area_more_and_run_stays_in_view(self):
+        self.recipe('Long', 40)
+        window, tab = self.laid('Long')
+        self.until_laid(tab, window, lambda: self.half(tab) and self.in_view(tab.run_button, window))
+        before = tab.timeline.get_height()
+        step = min(120, tab.split.get_property('max-position') - tab.split.get_position())
+        self.assertGreaterEqual(step, 40)
+        tab.split.set_position(tab.split.get_position() + step)
+        self.until_laid(tab, window, lambda: tab.timeline.get_height() >= before + step - 1
+                        and self.in_view(tab.run_button, window))
+        # Dragged as far as it goes either way: neither side is made smaller than its least height.
+        tab.split.set_position(tab.split.get_property('max-position'))
+        self.until_laid(tab, window, lambda: tab.split.get_position() == tab.split.get_property('max-position')
+                        and self.in_view(tab.run_button, window) and tab.form_scroller.get_height() >= FORM_LEAST)
+        tab.split.set_position(tab.split.get_property('min-position'))
+        pump_until(lambda: tab.split.get_position() == tab.split.get_property('min-position')
+                   and tab.timeline.get_height() >= RUN_AREA_LEAST, timeout=WAIT)
+        self.assertTrue(self.in_view(tab.run_button, window))
+
+    def test_a_form_drawn_again_keeps_the_handle_where_it_is(self):
+        stored = self.recipe('Long', 40)
+        window, tab = self.laid('Long')
+        self.until_laid(tab, window, lambda: self.half(tab) and self.in_view(tab.run_button, window))
+        moved = tab.split.get_position() - 80  # the form given more of the height
+        tab.split.set_position(moved)
+        pump_until(lambda: tab.split.get_position() == moved, timeout=WAIT)
+        old = tab.form
+        tab._show_recipe(self.runtime.engine.get_recipe({'id': stored['id']}), None)
+        pump_until(lambda: tab.form is not old and tab.form.get_mapped() and tab.form.get_height() > 0
+                   and self.scrolls(tab) and self.in_view(tab.run_button, window), timeout=WAIT)
+        self.assertEqual(tab.split.get_position(), moved)
+
+    def test_the_new_agent_s_own_tab_has_no_handle(self):
+        window, _first = self.window()
+        tab = self.opened(window.new_agent_tab())
+        self.assertIsNone(tab.split)
+        pending = [tab]
+        while pending:
+            widget = pending.pop()
+            self.assertNotIsInstance(widget, Gtk.Paned)
+            child = widget.get_first_child()
+            while child is not None:
+                pending.append(child)
+                child = child.get_next_sibling()
+        self.assertIs(tab.editor.get_parent(), tab)
 
 
 if __name__ == '__main__':

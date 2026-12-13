@@ -30,6 +30,7 @@ from provider_fixture import LIMITED, limited_host, provider_patch
 from test_decision_run import crashed
 from test_openai import GIF, JPEG, WEBP
 from test_ui import pump_until
+import image_kit
 import store_reads
 import window_modes
 
@@ -668,6 +669,27 @@ class DecisionTests(unittest.TestCase):
         self.assertIsNone(picture.rect(400, 200))
         self.assertEqual(tuple(picture.measure(Gtk.Orientation.VERTICAL, 300))[:2], (0, 0))
         self.assertIn('Box: top 0.16, bottom 0.62, left 0.17, right 0.70', self.labels(view))
+
+    def test_a_box_answer_whose_image_is_over_the_bound_stands_as_numbers_and_is_never_decoded(self):
+        with image_kit.watched_decoding() as seen:
+            tab = self.make_tab(saved=self.boxed_run([base64.b64encode(image_kit.HUGE).decode('ascii')]))
+            view = tab.runs[self.boxed]
+            picture, = self.find(view, BoxPicture)
+            pump_until(lambda: self.context.services.idle)
+            pump_until(lambda: True)
+            self.assertFalse(picture.get_visible())
+            self.assertIsNone(picture.rect(400, 200))
+        self.assertIn('Box: top 0.16, bottom 0.62, left 0.17, right 0.70', self.labels(view))
+        self.assertFalse(image_kit.reached(seen))
+        # The tool's image itself, loaded at once: none, as for an image that cannot be read; a small one is seen.
+        loaded = []
+        with image_kit.watched_decoding() as seen:
+            decision_images._seen.clear()
+            decision_images.load(base64.b64encode(image_kit.HUGE).decode('ascii'), loaded.append)
+            decision_images.load(png(3, 2), loaded.append)
+        self.assertIsNone(loaded[0])
+        self.assertEqual((loaded[1].width, loaded[1].height), (3, 2))
+        self.assertFalse(image_kit.reached(seen))
 
     def test_a_host_with_no_decision_models_says_so(self):
         self.listed.return_value = []
@@ -1347,7 +1369,8 @@ class DecisionWindowTests(unittest.TestCase):
         self.assertTrue(page.get_loading())
         self.assertTrue(self.context.services.models.busy(self.host, 'blind'))
         release.set()
-        self.run_tab(tab)
+        # The run goes on to its end; a second click here was a Stop while it worked and a second run once it had ended.
+        pump_until(lambda: tab.request is None and store_reads.settled(self.storage) and not self.storage.pending_callbacks)
         self.assertFalse(page.get_loading())
         self.assertFalse(self.context.services.models.busy(self.host, 'blind'))
         session = tab.strategy.chat_id

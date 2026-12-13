@@ -280,6 +280,41 @@ class ServersPageTests(ServersPageCase):
         pump_until(lambda: self.store.get(server['id'])['model_answers'])
         self.assertEqual(self.keys.server_secret(server['id'], 'environment', 'API_TOKEN'), 'hush')
 
+    def switch(self, row):
+        """A switch row turned over as a person does: on screen and sensitive, then the row activated."""
+        pump_until(lambda: row.get_mapped() and row.get_sensitive(), timeout=WAIT)
+        was = row.get_active()
+        row.activate()
+        pump_until(lambda: row.get_active() is not was, timeout=WAIT)
+
+    def test_telling_the_server_a_run_s_folders_is_off_for_a_new_server_and_saved_as_switched(self):
+        """WP-232: the switch is in "Use" for a server of either transport, off for a new one, saying what is told and
+        when a change takes effect; turned on by its row and saved, the server keeps it, and its editor shows it."""
+        editor = self.editor()
+        self.assertEqual(editor.roots.get_title(), 'Tell This Server the Agent’s Folders')
+        self.assertEqual(editor.roots.get_subtitle(), 'While a call of a New Agent’s run waits, the server may ask for '
+                                                      'the folders that run works in, and is told their real paths. A '
+                                                      'server reached over HTTP is told them too, and may be on '
+                                                      'another computer. A change takes effect when the server is next '
+                                                      'connected.')
+        self.assertFalse(editor.roots.get_active())
+        self.fill(editor, 'scripted', self.script())
+        self.switch(editor.roots)
+        server = self.saved(editor, 'scripted')
+        self.assertIs(server['roots'], True)
+        editor = self.editor(server['id'])
+        self.assertTrue(editor.roots.get_active())
+        self.switch(editor.roots)
+        self.saved(editor, 'scripted')
+        pump_until(lambda: self.store.get(server['id'])['roots'] is False, timeout=WAIT)
+        # A server over HTTP has it too, off to begin with.
+        editor = self.editor()
+        editor.transport.set_selected(1)
+        pump_until(lambda: editor.url.get_visible() and not editor.command.get_visible())
+        self.assertTrue(editor.roots.get_visible())
+        self.assertFalse(editor.roots.get_active())
+        self.assertEqual(self.holder.made, [])  # nothing was started
+
     def test_a_changed_command_warns_before_its_rules_and_tools_are_removed(self):
         editor = self.editor()
         self.fill(editor, 'scripted', self.script())
@@ -435,9 +470,10 @@ class SandboxTests(ServersPageCase):
         self.assertEqual(editor.sandbox.get_title(), 'Run in a Sandbox')
         self.assertFalse(editor.sandbox.get_active())
         self.assertTrue(editor.sandbox.get_sensitive())
-        self.assertIn('Your home folder and Tureen’s data are hidden from the server', editor.sandbox.get_subtitle())
-        self.assertIn('The network, and services on this computer, can still be reached.',
-                      editor.sandbox.get_subtitle())
+        self.assertEqual(editor.sandbox.get_subtitle(), 'Your home folder and Tureen’s data are hidden from the '
+                         'server, and it can change only its working folder and the folders below that are not '
+                         'read-only.')
+        self.assertFalse(editor.network.get_visible())  # the network's row is the next test's (WP-224)
         self.assertEqual(editor.suggested_rows[self.cache][0].get_subtitle(),
                          'Suggested for the server’s command. Read and Write')
         self.assertEqual(self.folders(server['id']), [])  # a suggestion is not applied until it is added
@@ -475,6 +511,40 @@ class SandboxTests(ServersPageCase):
         editor.question.emit('response', 'unsandbox')
         pump_until(lambda: not self.store.get(server['id'])['contained'] and not editor.sandbox.get_active())
         self.assertEqual(self.folders(server['id']), [{'path': self.cache, 'write': True}])
+        self.assertEqual(self.holder.made, [])  # nothing was started
+
+    def test_the_network_row_is_shown_while_contained_starts_on_and_is_saved_as_switched(self):
+        """WP-224: "Network" is in the sandbox's group, shown only while the server runs contained, on to begin with;
+        turned off and on again, each is saved and asks nothing; with the sandbox off it is hidden and kept."""
+        server, editor = self.sandboxed(contain.Check(contain.CONTAINED))
+        pump_until(lambda: editor.sandbox_group.get_visible())
+        self.assertFalse(editor.network.get_visible())
+        self.assertIs(self.store.get(server['id'])['contained_network'], True)
+        editor.sandbox.set_active(True)
+        pump_until(lambda: editor.network.get_visible())
+        self.assertEqual(editor.network.get_title(), 'Network')
+        self.assertTrue(editor.network.get_active())
+        self.assertEqual(editor.network.get_subtitle(), 'On: the server can reach the network, and services on this '
+                                                        'computer.')
+        editor.network.set_active(False)
+        pump_until(lambda: not self.store.get(server['id'])['contained_network']
+                   and editor.server['containedNetwork'] is False
+                   and editor.network.get_subtitle() == 'Off: the server cannot reach the network, nor services on '
+                                                        'this computer.')
+        self.assertIsNone(editor.question)
+        self.assertFalse(editor.network.get_active())
+        editor.network.set_active(True)
+        pump_until(lambda: self.store.get(server['id'])['contained_network'] and editor.server['containedNetwork'])
+        self.assertIsNone(editor.question)
+        editor.network.set_active(False)
+        pump_until(lambda: not self.store.get(server['id'])['contained_network']
+                   and editor.server['containedNetwork'] is False)
+        # The sandbox off (asked first): the row is hidden, and the server keeps its network as it was set.
+        editor.sandbox.set_active(False)
+        pump_until(lambda: editor.question is not None)
+        editor.question.emit('response', 'unsandbox')
+        pump_until(lambda: not self.store.get(server['id'])['contained'] and not editor.network.get_visible())
+        self.assertIs(self.store.get(server['id'])['contained_network'], False)
         self.assertEqual(self.holder.made, [])  # nothing was started
 
     def test_where_servers_cannot_run_in_a_sandbox_the_switch_says_why_and_turns_only_off(self):
@@ -537,7 +607,7 @@ class FlatpakTests(ServersPageCase):
         pump_until(lambda: self.page.editor is None)
         # A stdio server that arrived otherwise (an import, WP-157) is listed, off, and cannot be turned on.
         server = self.storage.submit(self.store.add, {'name': 'imported', 'transport': 'stdio', 'command': 'npx',
-                                                      'is_enabled': False}).result(5)
+                                                      'is_enabled': False, 'contained': True}).result(5)
         self.engine.server_moved(server['id'])
         pump_until(lambda: server['id'] in self.page.rows)
         self.assertEqual(self.subtitle(server['id']).split('\n')[0], 'Off: the Flatpak does not start servers over '
@@ -548,6 +618,9 @@ class FlatpakTests(ServersPageCase):
         editor = self.editor(server['id'])
         self.assertFalse(editor.test_button.get_sensitive())
         self.assertEqual(editor.chosen_transport(), 'stdio')
+        # No sandbox, and so no network switch, is offered here, even for a server kept contained (WP-224 follows
+        # WP-188's rule).
+        self.assertFalse(editor.sandbox_group.get_visible() or editor.network.get_visible())
         editor.page.get_ancestor(Adw.PreferencesDialog).pop_subpage()
         pump_until(lambda: self.page.editor is None)
         # One that is on all the same says how it is, failed since none is started, and may be turned off only.

@@ -82,7 +82,7 @@ _tureen() {
         'rules:list the remembered answers to approvals'
         'run:give a model a task to work on with Tureen'\''s tools'
         'search:search a collection for passages'
-        'settings:list and read the settings'
+        'settings:list, read, export and import the settings'
         'tools:list and call tools'
       )
       _describe -t commands command commands
@@ -288,6 +288,8 @@ _tureen__recipe_run() {
     '(--file)--name[the argument is a recipe'\''s name]' \
     '*--var=[a variable'\''s value, NAME=VALUE or NAME=@PATH]:variable:_tureen_variables' \
     '--explain[print what would run, and run nothing]' \
+    '--folder=[for a recipe for the New Agent, the folder it works in]:folder:_files -/' \
+    '*--allow-folder=[a further folder the recipe may use]:folder:_files -/' \
     $_tureen_run \
     '1:recipe:{ if (( $+opt_args[--file] )); then _files; else _tureen_names recipes; fi }'
 }
@@ -349,7 +351,7 @@ _tureen__search() {
 }
 
 _tureen__settings() {
-  _tureen_group settings list get
+  _tureen_group settings list get export import
 }
 
 _tureen__settings_list() {
@@ -367,6 +369,22 @@ _tureen__settings_get() {
     '--profile=[the values a profile gets]:profile:(tab cli mcp agent)' \
     '--json[print the result as JSON]' \
     '1:key:_tureen_names settings'
+}
+
+_tureen__settings_export() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '(-o --output)-o+[a new file, or a folder]:path:_files' \
+    '(-o --output)--output=[a new file, or a folder]:path:_files'
+}
+
+_tureen__settings_import() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--json[print the result as JSON]' \
+    '1:file:_files'
 }
 
 _tureen__tools() {

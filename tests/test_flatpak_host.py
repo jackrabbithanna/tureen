@@ -438,6 +438,7 @@ class HostCommandTests(HostCase):
         self.assertEqual(sent['env'], host.environment(None, None, self.home)[0])
         self.assertEqual(sent['env']['PATH'], '/usr/local/bin:/usr/bin:/bin')
         self.assertEqual(sent['env']['HOME'], self.home)
+        self.assertEqual(sent['env']['PYTHONDONTWRITEBYTECODE'], '1')
         self.assertNotIn('DBUS_SESSION_BUS_ADDRESS', sent['env'])
         self.assertNotIn('FLATPAK_ID', sent['env'])
         self.assertEqual((ran.code, ran.tail.strip()), (0, 'done'))

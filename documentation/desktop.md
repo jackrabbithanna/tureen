@@ -16,10 +16,10 @@ With desktop search switched on, typing in the Activities overview shows Tureen'
 
 | Switch | What the overview shows |
 | --- | --- |
-| **Show chats in desktop search** (`search.enabled`) | Off: nothing from Tureen. On: sessions found by their titles |
+| **Show sessions in desktop search** (`search.enabled`) | Off: nothing from Tureen. On: sessions found by their titles |
 | **Include message text** (`search.message_text`) | On: sessions found by what you and the model wrote too, with the line found. Tool results and thinking are never searched. It can be changed only while the first switch is on |
 
-GNOME Settings, under **Search**, also has a switch of its own for Tureen. Either one off, and Tureen shows nothing in the overview.
+GNOME Settings, under **Search**, also has a switch of its own for Tureen. Either one off, and Tureen shows nothing in the overview. In the Flatpak, GNOME's switch for Tureen is off to begin with: switch Tureen on there as well as in Preferences. With a native install it is on to begin with.
 
 **Nothing is sent anywhere.** The desktop asks a small program of Tureen's, which opens Tureen's own database read-only, reads the two switches and the matching titles or messages, and answers. It never writes to the database, never starts Tureen's background service and never connects to a model. While the database is being upgraded, or is of another version than the program knows, it shows nothing. Where the database is, is in [Data and upgrades](data-and-upgrades.md#where-tureen-keeps-your-data).
 
@@ -28,7 +28,7 @@ GNOME Settings, under **Search**, also has a switch of its own for Tureen. Eithe
 - **With Tureen's window already open, a result may open in it without bringing it forward.** The session opens, but the desktop shows a notice that Tureen is ready instead, and clicking the notice brings the window forward. GNOME gives a search provider no activation token, only a time, and without one the desktop does not let a window that is already open take the focus. No way around it was found. With Tureen closed, the window that opens has the focus as usual.
 - **With two installs of Tureen, a native one and a Flatpak, one of them answers the desktop's search, not both,** and the desktop may start the other to open a result. Both use the same application id, and the desktop takes the files of whichever install comes first in its list of data folders. Keep one install, or expect search and the launcher to reach that one.
 
-Desktop search has been tried on GNOME 50 with a native install, not yet in the Flatpak.
+Desktop search has been tried on GNOME 50 with a native install, and in the Flatpak on 2026-12-13: once GNOME's switch for Tureen was on, sessions were found by their titles and by message text, and a result opened Tureen with Tureen closed.
 
 ## Open With
 
@@ -56,11 +56,13 @@ A bare path such as `tureen notes.md` is not a file to open: it is taken as a co
 - **Documents** get one question for all the documents opened together: **Open “ideas.md”?** for one, **Open Documents?** for several. **Cancel** is the default and does nothing.
   - **Attach to a New Chat** is offered when one of them is text. Each text file's text goes into the new chat's composer under a line with the file's name, as `tureen chat --file` puts it into a prompt, after anything the composer already holds, a blank line between. Images opened at the same time are in that same chat. A PDF cannot be attached; one among them is named in a notice and left out.
   - **Import into a Collection…** opens **Add Files** with the files already in it. Choose a collection or make one there, then **Import**: each file is extracted and shown for review before it is added, as an import from the library is (see [Importing](knowledge.md#importing)).
-- **The largest files:** an image 50 MiB, a text file 16 MiB, a PDF 50 MiB.
+- **The largest files:** an image 50 MiB, a text file 16 MiB, a PDF 50 MiB. An image is also refused, as one that cannot be read, when it declares more than 64 million pixels, its width times its height: Tureen reads the size from the file's header before anything decodes it, so a small file that declares a huge picture costs nothing. The same bound holds wherever Tureen shows or sends an image file.
+
+The header is read for PNG, JPEG, GIF, WebP, TIFF and BMP. An image of another format, which only a file attached by its path can bring (AVIF, HEIF, SVG and the like), is bounded by its size in bytes alone, and so is an image pasted from the clipboard, which the toolkit decodes before Tureen sees it.
 
 **Refused, in one notice that names each file:** a folder, a file that cannot be read, a file of a type Tureen does not open, a file larger than its limit, and a web address (`http`, `https`, `ftp`), which is never fetched. The files that were not refused open as above.
 
-Open With has been tried on GNOME 50 with a native install, every type above among them, not yet in the Flatpak.
+Open With has been tried on GNOME 50 with a native install, every type above among them, and in the Flatpak on 2026-12-13 with an image from a folder the Flatpak has no permission for, and a text file: each was attached to a new chat.
 
 ## Quick ask
 
@@ -89,7 +91,7 @@ With quick ask already open, each of these brings the same window forward.
 
 **Closing forgets.** Closing quick ask any other way (Escape, closing the window, quitting Tureen) deletes the exchange, a reply still coming included. It never appears in the history, the sidebar's search, desktop search, the Activity window or an export, no notification is sent for it, and no draft is kept. While quick ask is open, the exchange is kept in Tureen's database like any run; if Tureen stops before it can delete it, it is deleted the next time Tureen's background service starts.
 
-**When something fails,** the reason is said in words under the question, with **Retry**, which asks the same question again in its place. If you then **Continue in Tureen**, the chat shows both: the turn that failed, with its failure, and the turn asked again, with its answer. A lost connection to Tureen's background service is said too, and the next question connects again; if the background service had started again in the meantime, the earlier questions are gone, and quick ask says the new one starts afresh.
+**When something fails,** the reason is said in words under the question, with **Retry**, which asks the same question again in its place. If you then **Continue in Tureen**, the chat shows the turn asked again, with its answer, and under it a line, "1 earlier version", that opens the turn that failed, with its failure, to read. A lost connection to Tureen's background service is said too, and the next question connects again; if the background service had started again in the meantime, the earlier questions are gone, and quick ask says the new one starts afresh.
 
 ## Binding a key
 
@@ -135,13 +137,13 @@ Where the desktop offers it, through its Global Shortcuts portal, Preferences ha
 - **The key itself is the desktop's.** It is changed or removed in the desktop's settings, not in Tureen. If you remove it there, the next start of Tureen shows the desktop's dialog again; cancelling it turns **Quick ask shortcut** off.
 - Pressing the key opens quick ask, or brings it forward if it is open. The desktop sends an activation token with the key, and Tureen gives it to the window, so that the window can take the focus from another application.
 
-**What was tried.** On GNOME 50 with a native install, a trial of the calls Tureen makes showed the desktop's dialog, the key bound, the key arriving with another application's window focused, and, at a second start, the desktop answering without a dialog. Tureen's own row, the focus of the window the key opens, and a key removed in the desktop's settings are still to be seen there. In the Flatpak it has not been tried yet: it is expected to behave the same, and is untested.
+**What was tried.** On GNOME 50 with a native install, a trial of the calls Tureen makes showed the desktop's dialog, the key bound, the key arriving with another application's window focused, and, at a second start, the desktop answering without a dialog. Tureen's own row, the focus of the window the key opens, and a key removed in the desktop's settings are still to be seen there. In the Flatpak on 2026-12-13, **Quick Ask** from the launcher, `flatpak run io.github.jackrabbithanna.Tureen quick-ask` and the shortcut set with **Set Shortcut…** in Preferences, through the desktop's portal, each opened quick ask; a key bound in GNOME's Custom Shortcuts was not tried there.
 
 ## Settings
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| **Show chats in desktop search** (`search.enabled`) | Off | Shows the history's sessions in the Activities overview, found by their titles |
+| **Show sessions in desktop search** (`search.enabled`) | Off | Shows the history's sessions in the Activities overview, found by their titles |
 | **Include message text** (`search.message_text`) | Off | Finds them by what you and the model wrote too, and shows the line found |
 | **Quick ask model** (`quick_ask.model`) | None | The model quick ask asks, on any host; none, and it asks the default model |
 | **Default model** (`default_model`) | None | The model commands and quick ask use on the default host |

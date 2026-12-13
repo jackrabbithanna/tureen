@@ -12,6 +12,16 @@ fit, and, as its settings are resolved with the recipe as their recipe layer (`r
 the layers below it give, a session's own lower limits among them. Its roles and allowed models are that layer too,
 for every call the run makes (`executor.recipe_layer`). Its session is an agent's.
 
+**A recipe for the New Agent** (its `preset` `agent`, step 9, WP-230) is a prompt whose run has the New Agent's
+preset, written into the record as the run starts (`preset`): its tools are the New Agent's (a New Agent session's
+own, else the preset's default), the OS tools among them, narrowed by the recipe's as any; the system prompt holds the
+folder's rules, then the recipe's `system` in place of the editable part; containment, the folders' trust levels,
+the approvals and the command rules are the New Agent's, untouched. Its folders are the request's alone, given when
+it is run and never by the recipe: `folder`, `allowedFolders` and, from a command, `runGrants`, checked as an agent's
+are (`engine.folders.FolderCalls._run_grants`), and the run is refused in the New Agent's own words without a
+working folder a granted folder holds (`loop.AgentKind.refuse`). A Conductor's recipe is given no folder: a request
+that names one is refused.
+
 A file variable's value is `attachment#k`: the k-th file sent with the request, counted from 1 in the message's
 order. In the steps form it is put in as that file's handle, `{"ref": "attachment#k"}`, which the executor reads
 (`executor.attachments_named`); in text, as that ref's JSON. In the prompt form the files go with the task, as a
@@ -40,6 +50,26 @@ else what a model reads of it. With `result`, the answer of a plain ending is ch
 `validation`); one that fits completes it with `resultChecked: true`. A run that ends with no final answer (at a limit,
 stuck, its context full, an approval unanswered) is not checked: it completes with `resultChecked: false`.
 
+**The check** (WP-231): a recipe for the New Agent with a `check` (`recipe.check_of`) runs its command once the model
+has answered and the answer fits `result` where there is one: one call of `shell`, which the player writes as the
+answer's and marks `check` (`Executor.write_calls(check=True)`), in a step of its own (`check N`), and the executor
+settles as it settles the model's own calls: the same policy, rules, containment, question (whose card says it is the
+recipe's check), log and limits; a typed call it never is, and `--yes` never answers a command. Exit status 0
+completes the run. A command that ran and ended otherwise is given back to the model as a turn, the user's words after
+its answer (`chat_run.context_of`), at most `tries` times; the loop goes on, and at its next answer the result and the
+check come again. One more failure fails the run with the code `CHECK`, the command, its status and the output the
+tool gave in its words. A check refused, declined, not answered or that could not run or finish fails the run with
+`CHECK` at once and is never given back: the model cannot fix a refusal.
+
+A run with a check never completes unless its last check passed. Every ending that would complete it without an
+answer of its own (`AgentKind._completing`: a limit nobody raised or one finished on its question, the limit of the
+calls, stuck, its context full, a question unanswered with `refuse`) runs the check once first, through the same path
+(the same asking, card and mark, its own step), for the answer the run would complete with, the ending kept on the call
+(`closing`) for the stretch that takes its answer up. Exit status 0: the run completes as that ending completes it.
+Anything else fails it with `CHECK`, its usual words and that the model was not asked to fix the work: no turn is given
+past such an ending. A limit reached at the check itself fails the run with `CHECK` too. An ending that is a failure
+(with `fail`, `limit`) stays one; a result that does not fit fails with `RESULT` first; a stopped run runs nothing.
+
 **With nobody to ask** (`whenUnattended`): a call the policy refused for want of somebody to ask (`nobody`), or whose
 question was closed at once with nobody there to be told (its resume entry `unattended`, `engine`), is refused and the
 run carries on (`refuse`): the loop's model reads the refusal, and a steps recipe ends failed at that step, a refused
@@ -55,7 +85,7 @@ import re
 from typing import Any, Optional
 
 from ..artifact_ids import URL_PREFIX, parse_artifact_url
-from ..chat_run import Spent, chat_title, close
+from ..chat_run import CHECK_RAN, Spent, chat_title, close
 from ..engine import events as ev
 from ..engine import names
 from ..engine import records as rec
@@ -64,20 +94,30 @@ from ..structured import validate_response
 from ..tool_run import code_of
 from ..tools import handles, starting
 from ..tools.executor import ATTACHMENT, can_ask, lookup, released, spent_by
+from ..tools.types import Caller
 from . import presets
 from . import recipe as recipes
-from .loop import AgentKind, abandoned
+from .loop import AgentKind, _said_last, abandoned
 from .request import KIND as AGENT, RECIPE
 
 KIND = RECIPE
 # The name of a step's step: `step N: <title>`.
 STEP = 'step'
 # What only the daemon writes into a recipe's record.
-FILLED = ('recipe', 'tools', 'thinking', 'system', 'recipeLayer', 'namesAttachments')
+FILLED = ('recipe', 'tools', 'thinking', 'system', 'recipeLayer', 'namesAttachments', 'preset')
+# The folders a request gives a recipe for the New Agent's run (an agent's own, `agent.request.request_record`).
+FOLDERS = ('folder', 'allowedFolders', 'runGrants')
 # The most the variables' values may hold, as JSON: the record is written again with every stretch.
 MOST_VALUES = 64 * 1024
 # The `RUN_ERROR.code` of an answer that does not fit the recipe's `result`.
 RESULT = 'result'
+# The `RUN_ERROR.code` of a run whose recipe's check failed past its tries, or did not run (WP-231); the name of the
+# step its call is made in (`check N`, N counting its runs); the mark its call carries (`Executor.write_calls`). The
+# one failure given back to the model is a `shell` result whose command ran and did not end with exit status 0
+# (`chat_run.CHECK_RAN`).
+CHECK = 'check'
+CHECK_STEP = 'check'
+CHECK_MARK = 'check'
 UNATTENDED = 'unattended'
 FILE = re.compile(r'attachment#([1-9][0-9]{0,8})')
 
@@ -129,6 +169,91 @@ def _unfit(context, text: str, checked: dict, spent: Spent):
     with context.keeping():
         return context.fail(_('The answer does not fit the recipe’s result: {0}').format(reason), RESULT,
                             usage=spent.usage(), metadata=spent.metadata(answer=text, validation=checked))
+
+
+def _check_calls(context) -> list:
+    """The ids of the run's calls of its recipe's check, in the order they were written."""
+    return [event['toolCallId'] for _s, event in context.history()
+            if event['type'] == ev.TOOL_CALL_START and not event.get('subagentRunId')
+            and _ours(event).get(CHECK_MARK) is True]
+
+
+def _check_waits(context) -> Optional[str]:
+    """The id of the recipe's check's call the stretch before ended asking about (its approval, or a limit of the
+    calls it waits on); None when that question was about no check."""
+    ids = set(_check_calls(context))
+    for item in context.asked():
+        for call_id in (item.get('toolCallId'), *(_ours(item).get('calls') or ())):
+            if call_id in ids:
+                return call_id
+    return None
+
+
+def _last_check(context) -> tuple:
+    """The run's last call of its check: (its start, its result), each None where there is none."""
+    ids = _check_calls(context)
+    if not ids:
+        return None, None
+    start = result = None
+    for _s, event in context.history():
+        if event.get('toolCallId') == ids[-1]:
+            if event['type'] == ev.TOOL_CALL_START:
+                start = event
+            elif event['type'] == ev.TOOL_CALL_RESULT:
+                result = event
+    return start, result
+
+
+def _check_passed(context) -> bool:
+    """Whether the run's last check ran and ended with exit status 0."""
+    _start, result = _last_check(context)
+    return result is not None and _ours(result).get('ending') == ev.ENDED_OK
+
+
+def _closing_of(context) -> Optional[dict]:
+    """What the run completes with should its last check pass, where that check was run as the run would otherwise
+    have completed (`_PromptLoop._completing`): `{answer, figures}`; None for a check after an answer."""
+    start, _result = _last_check(context)
+    found = _ours(start).get('closing') if start is not None else None
+    return found if isinstance(found, dict) else None
+
+
+def _last_reply(context) -> Optional[str]:
+    """The message id of the run's last reply of its own model, which a check run at an ending is written as."""
+    found = None
+    for _s, event in context.history():
+        if event['type'] == ev.TEXT_MESSAGE_START and event.get('role', 'assistant') == 'assistant' \
+                and not event.get('subagentRunId'):
+            found = event.get('messageId')
+    return found
+
+
+def _ended_words(figures: Any) -> str:
+    """Why a check run at an ending was not given back to the model: the run reached a limit, or could not go on
+    (stuck, its context full, a question unanswered)."""
+    if isinstance(figures, dict) and figures.get('limit') is not None:
+        return _('The run had reached a limit, so the model was not asked to fix the work.')
+    return _('The run could not go on, so the model was not asked to fix the work.')
+
+
+def _failed_checks(context) -> int:
+    """How many of the run's checks ran and did not end with exit status 0 (`CHECK_RAN`): each one before the last
+    was given back to the model."""
+    ids = set(_check_calls(context))
+    return sum(1 for _s, event in context.history()
+               if event['type'] == ev.TOOL_CALL_RESULT and event.get('toolCallId') in ids
+               and _ours(event).get('ending') == ev.ENDED_ERROR and _ours(event).get('code') == CHECK_RAN)
+
+
+def _status_words(facts: dict) -> str:
+    """A command's exit status as the closing of a failed check says it: its exit code, or the signal that ended
+    it."""
+    code, signal = facts.get('exitCode'), facts.get('signal')
+    if type(code) is int:
+        return str(code)
+    if type(signal) is int:
+        return _('signal {0}').format(signal)
+    return _('unknown')
 
 
 def checked_figure(document: dict) -> dict:
@@ -197,13 +322,109 @@ class _PromptLoop(AgentKind):
                               'then.').format(limit.get('key')), names.LIMIT, usage=spent.usage(),
                             metadata=spent.metadata(limit=limit))
 
-    def _answered(self, context, text, spent):
+    def _answered(self, context, answer, stretch):
+        """The answer checked against the recipe's `result` first, an answer that does not fit failing the run as
+        before; then, for a recipe with a check, its command run (`_check`)."""
         document = context.request['document']
-        checked = _fits(document, text)
+        checked = _fits(document, answer.text)
         if checked is not None:
-            return _unfit(context, text, checked, spent)
+            return _unfit(context, answer.text, checked, stretch.spent)
+        check = recipes.check_of(document)
+        if check is not None:
+            return self._check(context, answer.text, answer.message_id, stretch.spent, stretch.caller,
+                               check['command'])
         with context.keeping():
-            return close(context, text, spent, **checked_figure(document))
+            return close(context, answer.text, stretch.spent, **checked_figure(document))
+
+    # The recipe's check (WP-231).
+
+    def _completing(self, context, text, spent, **figures):
+        """An ending that would complete the run without an answer of its own (see the module): with a check whose
+        last run did not pass, the check runs once first, for `text`, its ending kept on the call (`_checked`
+        completes the run with it only if it passes); else as the loop completes it."""
+        check = recipes.check_of(context.request['document'])
+        if check is None or _check_passed(context):
+            return super()._completing(context, text, spent, **figures)
+        target = self._target(context)
+        caller = Caller(target['hostId'], target['model'], None) if isinstance(target, dict) else None
+        closing = {'answer': text, 'figures': {key: value for key, value in figures.items() if value is not None}}
+        return self._check(context, text, _last_reply(context), spent, caller, check['command'], closing)
+
+    def _check(self, context, text, parent, spent, caller, command: str, closing: Optional[dict] = None):
+        """The recipe's check: one call of `shell` with its `command`, written as the reply's whose answer `text` is
+        (`parent`) and marked `check`, in a step of its own (`check N`), settled by the executor as the model's own
+        call of it would be: the same policy, rules, containment, question, log and limits, and the model that made
+        the answer as its caller. `closing`: the ending the run would have completed with (`_completing`), kept on
+        the call. Then `_checked`."""
+        tools = self.tool_set(context.request)
+        executor = self.app.executor
+        with context.step(f'{CHECK_STEP} {len(_check_calls(context)) + 1}'):
+            written = executor.write_calls(context, [{'function': {'name': recipes.SHELL,
+                                                                   'arguments': {'command': command}}}],
+                                           parent=parent, tools=tools, check=True, closing=closing)
+            made = executor.settle(context, tools, written, caller=caller)
+        return self._checked(context, made, spent, text)
+
+    def _waiting(self, context, tools, target, spent, wire, turn):
+        """A check that waited on a question (its approval, or a limit of the calls), taken up in its own step, then
+        `_checked`; whatever else waited, as the loop takes it up."""
+        waiting = _check_waits(context)
+        if waiting is None:
+            return super()._waiting(context, tools, target, spent, wire, turn)
+        with context.step(f'{CHECK_STEP} {len(_check_calls(context))}'):
+            made = self.app.executor.resume(context, self.tool_set(context.request),
+                                            caller=Caller(target['hostId'], target['model'], None))
+        if made is None:
+            return None
+        return self._checked(context, made, spent, _said_last(context))
+
+    def _checked(self, context, made, spent, text):
+        """What the check's round `made` comes to. It ended `ok` (exit status 0): the run completes with the answer,
+        or, for a check run at an ending (`closing`, `_completing`), as that ending completes it. Its command ran and
+        did not end with 0, after an answer: while the model has been told of fewer such failures than the recipe's
+        `tries`, None, and the model is asked again, its request holding the failure as the user's words after its
+        answer (`chat_run.context_of`, `recipe.fix_note`); past them, the run fails with the code `CHECK`, the
+        command, its status and the output the tool gave in the closing's words. At an ending no turn is given: the
+        run fails with `CHECK` at once, saying the model was not asked to fix the work. Anything else fails the run
+        with `CHECK` at once, never taken as passed and never given back to the model, which cannot fix a refusal:
+        refused by the policy (blocked, denied, nobody to ask whatever `whenUnattended` says), declined on its card,
+        not answered, switched off or unknown, a command that could not start, ran out of time or was stopped. A
+        question ends the stretch to wait. A limit of the calls reached at the check, nobody raising it or finished
+        on its question, fails the run with `CHECK` (with `fail` and nobody to raise it, as the recipe's limits fail):
+        the check did not pass, so the run does not complete."""
+        spent.ran(spent_by(made))
+        context.spent(spent.usage(), spent.metadata())
+        if made.ask is not None:
+            return made.ask
+        closing = _closing_of(context)
+        text = closing['answer'] if closing is not None and isinstance(closing.get('answer'), str) else text
+        if made.limit is not None:
+            if recipes.when_unattended(context.request['document']) == 'fail' and nobody_raises(context):
+                return self._limit_failed(context, made.limit, spent)
+            return context.fail(_('The run reached the limit {0} before its recipe’s check could run, so the run '
+                                  'failed.').format(made.limit.get('key')), CHECK, usage=spent.usage(),
+                                metadata=spent.metadata(answer=text, limit=made.limit))
+        document = context.request['document']
+        check = recipes.check_of(document)
+        if check is None or not made.settled:  # neither can be: the record's document was checked as the run began
+            return context.fail(_('The recipe’s check did not run, so the run failed: {reason}').format(
+                reason=_('Error occurred.')), CHECK, usage=spent.usage(), metadata=spent.metadata(answer=text))
+        settled = made.settled[-1]
+        if settled.ending == ev.ENDED_OK:
+            figures = closing.get('figures') if closing is not None else None
+            with context.keeping():
+                return close(context, text, spent, **(figures if isinstance(figures, dict) else
+                                                      checked_figure(document)))
+        ended = (' ' + _ended_words(closing['figures'])) if closing is not None else ''
+        if settled.ending == ev.ENDED_ERROR and settled.code == CHECK_RAN:
+            if closing is None and _failed_checks(context) <= check['tries']:
+                return None
+            facts = (settled.metadata or {}).get('facts') or {}
+            return context.fail(_('The recipe’s check failed: {command} ended with exit status {status}.').format(
+                command=check['command'], status=_status_words(facts)) + ended + '\n\n' + settled.content, CHECK,
+                usage=spent.usage(), metadata=spent.metadata(answer=text))
+        return context.fail(_('The recipe’s check did not run, so the run failed: {reason}').format(
+            reason=settled.content) + ended, CHECK, usage=spent.usage(), metadata=spent.metadata(answer=text))
 
 
 class RecipeKind(RunKind):
@@ -238,7 +459,8 @@ class RecipeKind(RunKind):
 
     def fill(self, record, session):
         """A stored recipe's document and what names it, read as the run starts; and the tools of the session it
-        starts in (an agent's session's own, else its preset's), which `begin` narrows to the recipe's."""
+        starts in (an agent's session of the recipe's preset: its own, else the preset's), which `begin` narrows to
+        the recipe's."""
         store = self.app.engine.recipe_store
         found = (store.get(record['recipeId']) if 'recipeId' in record
                  else store.named(record['recipeName']) if 'recipeName' in record else None)
@@ -247,11 +469,12 @@ class RecipeKind(RunKind):
             filled['document'] = found['document']
             filled['recipe'] = {'id': found['id'], 'name': found['name'], 'format': found['format'],
                                 'updatedAt': rec.timestamp(found['updated_at'])}
+        name = recipes.preset_of(filled.get('document'))
         given = presets.requested(session['settings']) if session is not None and session['kind'] == AGENT else {}
-        if given.get('preset', presets.CONDUCTOR) != presets.CONDUCTOR:
+        if given.get('preset', presets.CONDUCTOR) != name:
             given = {}  # as the loop's: another preset's session gives its own tools to its own runs
         filled['tools'] = given['tools'] if 'tools' in given else presets.default_tools(
-            presets.preset(presets.CONDUCTOR), self.app.tools)
+            presets.preset(name), self.app.tools, containment=self.loop._mode())
         return filled
 
     def begin(self, record, message, profile):
@@ -262,6 +485,9 @@ class RecipeKind(RunKind):
         found = recipes.check(document, self.app.tools, self.app.engine.settings_store, profile)
         if found:
             return Begun(record, message, refusal=_('This recipe cannot run: {0}').format(found[0]['message']))
+        if not recipes.works_in_folder(document) and any(key in record for key in FOLDERS):
+            return Begun(record, message, refusal=_('This recipe is a Conductor’s and works in no folder, so its run '
+                                                    'is given none. Only a recipe for the New Agent works in one.'))
         try:
             values = recipes.values(document, record.get('values') or {})
         except recipes.RecipeError as exc:
@@ -278,6 +504,8 @@ class RecipeKind(RunKind):
                                                         'attachment#1 for the first.').format(field=field))
         made = {**record, 'values': values, 'thinking': False,
                 'recipe': record.get('recipe') or {'name': document['name'], 'format': document['format']}}
+        if recipes.works_in_folder(document):
+            made['preset'] = presets.AGENT  # the New Agent's tools, prompt and folders (`loop.AgentKind`)
         if 'tools' in document:
             made['tools'] = [name for name in record.get('tools') or () if name in document['tools']]
         layer = recipes.layer(document)
@@ -300,6 +528,14 @@ class RecipeKind(RunKind):
         """A file variable as a prompt reads it: its file's name, else its handle."""
         name = files[int(value.split('#')[1]) - 1].get('filename')
         return name if isinstance(name, str) and name.strip() else value
+
+    def refuse(self, record, settings):
+        """A recipe for the New Agent's run, refused as a New Agent's is (`loop.AgentKind.refuse`, in its words): with
+        no working folder, or one no granted folder holds and none granted for the run alone. None for a
+        Conductor's."""
+        if record.get('preset') == presets.AGENT:
+            return self.loop.refuse(record, settings)
+        return None
 
     def steers(self, record):
         document = record.get('document')
@@ -517,4 +753,5 @@ class _Steps:
         return content if isinstance(content, str) else ''
 
 
-__all__ = ['KIND', 'MOST_VALUES', 'RecipeKind', 'STEP', 'nobody_raises', 'step_name', 'unattended']
+__all__ = ['CHECK', 'CHECK_STEP', 'KIND', 'MOST_VALUES', 'RecipeKind', 'STEP', 'nobody_raises', 'step_name',
+           'unattended']

@@ -888,6 +888,16 @@ class RunDatabase(Repository):
                 (session_id, except_run))}
         return stretches, messages
 
+    def current_turns(self, session_id):
+        """The session's runs that hold a current message, in the session's order, each as (its id, the ids of its
+        current messages): what a request that replaces turns may name (`RunKind.check_replaced`)."""
+        turns: dict = {}
+        with self._get_conn() as conn:
+            for row in conn.execute("""SELECT r.id, m.uid FROM messages m JOIN runs r ON r.id=m.run_id
+                    WHERE m.session_id=? AND m.is_current ORDER BY r.ordinal, m.position""", (session_id,)):
+                turns.setdefault(row[0], set()).add(row[1])
+        return [(run_id, frozenset(uids)) for run_id, uids in turns.items()]
+
     def known_messages(self, uids):
         """Which of these message ids the database already holds, in any session."""
         uids = list(dict.fromkeys(uids))

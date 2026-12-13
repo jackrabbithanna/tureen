@@ -119,11 +119,13 @@ anything when that setting is off.
 (`server_arguments`), built from the same `arguments` with no walk: the system read-only; `/dev`, `/proc`, `/tmp` and
 `/run` fresh, `/etc/resolv.conf`'s target bound back; the home folder hidden, and inside it, as everywhere, the
 server's working folder bound writable and its further folders as the user set each, read-only or writable; Tureen's
-own folders and `/var/snap` hidden; the network on, every other namespace its own, a new session, ended with its parent,
-no capabilities. A server with no working folder starts in `SERVER_CWD`, `/tmp`, the sandbox's own empty one. No `.git`
-rule, no covering of files that may hold secrets (those are the agent's), no Landlock (the server keeps the network
-and, with it, services on this computer). A folder that may not be given (`server_folder_fault`: missing, `/`, the home
-folder or one that holds it, one of Tureen's own, what the profile hides, a `.git`) is refused, in words, as it is
+own folders and `/var/snap` hidden; the network on unless the server's switch turns it off (WP-224: then its
+namespace too is its own, as a command's is by default), every other namespace its own, a new session, ended with its
+parent, no capabilities. A server with no working folder starts in `SERVER_CWD`, `/tmp`, the sandbox's own empty
+one. No `.git` rule, no covering of files that may hold secrets (those are the agent's), no Landlock (the server
+keeps the network and, with it, services on this computer, unless its switch is off). A folder that may not be given
+(`server_folder_fault`: missing, `/`, the home folder or one that holds it, one of Tureen's own, what the profile
+hides, a `.git`) is refused, in words, as it is
 saved and again as the server starts; so is a command that would not be seen inside, under a hidden folder that no
 folder of the server's shows, before anything is started. `server_suggestions` offers, for the user to confirm, the
 folder a command under the home folder lies in and the folders its toolchain keeps in the home folder
@@ -649,10 +651,11 @@ def server_suggestions(command: str, search: str, home: str, folders: Iterable[s
 
 
 def server_arguments(working: Optional[str], folders: Iterable[dict], home: str, own: Iterable[str],
-                     program: str, system: Optional[System] = None) -> list:
+                     program: str, system: Optional[System] = None, network: bool = True) -> list:
     """The arguments that start a stdio MCP server contained (see the module), its program and arguments to follow:
     its `working` folder (resolved; None for none, then it starts in `SERVER_CWD`) writable, its further `folders`
-    (`{"path", "write"}`, resolved) as each says, `home` hidden, Tureen's `own` folders hidden, the network on.
+    (`{"path", "write"}`, resolved) as each says, `home` hidden, Tureen's `own` folders hidden, the network on unless
+    `network` is off (the server's switch, WP-224: then `--unshare-net`, and `/etc/resolv.conf`'s target is not bound).
     Refused, in words for a person (`Refused.sentence`), for a folder that may not be given (`server_folder_fault`,
     then `fit`), a folder that a link now stands in place of, or a `program` (as it is found, and as its links lead)
     that the sandbox would hide, before anything is started."""
@@ -664,7 +667,7 @@ def server_arguments(working: Optional[str], folders: Iterable[dict], home: str,
         fault = server_folder_fault(grant.path, home, own)
         if fault is not None:
             raise Refused(fault, HIDES, fault)
-    call = Call(paths.Folders(working, tuple(grants), own), home, cwd=working or SERVER_CWD, network=True)
+    call = Call(paths.Folders(working, tuple(grants), own), home, cwd=working or SERVER_CWD, network=network)
     try:
         fit(call, system)
     except Refused as refused:

@@ -1,6 +1,6 @@
 """A remembered answer to approvals (`rules/list`'s rule) in the words a person reads, for Preferences' list and for
 `tureen rules list`, and a call's class of risk as a question about it says it, for the terminal's and the window's
-approval; no widgets."""
+approval, with what allowing a file change in an Ask Before Writing folder covers; no widgets."""
 import shlex
 from gettext import gettext as _
 from typing import Callable, Optional
@@ -14,6 +14,33 @@ def risk_words(risk) -> Optional[str]:
     """What a class of risk (`tools.RISKS`) means, in words; None for a class these do not know."""
     words = _CLASSES.get(risk)
     return words() if words is not None else None
+
+
+# The two allowing options of a question about a file change in an Ask Before Writing folder (`tools.policy`'s
+# `ALLOW_ONCE` and `ALLOW_RUN`, written out so that this module loads nothing of the policy).
+_ALLOWING_HERE = ('allow_once', 'allow_run')
+
+
+def covers_folder(facts: dict, risk, options) -> bool:
+    """Whether an approval asks about a file change at the step where its folder's trust level, Ask Before Writing,
+    asks (`policy.check`, `FOLDER_ASK`), read from the facts the executor keeps (`executor._work`): a `write` with a
+    path inside the run's folders at `ask`, no command, not asked every time, not reaching the network, and offered
+    both "once" and "for this run" (`options`, the interrupt's, each `{optionId}` or an id). An allowing answer to
+    it covers the run's later writes in that folder of the same source and scope, whatever the tool (`policy._once`,
+    `_scope`): the file tools and the git tool share their source, so a commit is among them; a write that also
+    reaches the network, such as a pull, is a scope of its own."""
+    offered = {option.get('optionId') if isinstance(option, dict) else option for option in options or ()}
+    return (risk == 'write' and facts.get('trust') == 'ask' and facts.get('outside') is False
+            and isinstance(facts.get('folder'), str) and facts.get('command') is None
+            and not facts.get('askEvery') and not facts.get('alwaysAsk') and not facts.get('reaches')
+            and all(option in offered for option in _ALLOWING_HERE))
+
+
+def covers_folder_words() -> str:
+    """What allowing such a change covers (`covers_folder`), as the window's card and the terminal say it."""
+    return _('Allowing this change, once or for this run, also lets this run’s later changes of files in this folder '
+             'go through without asking, a commit among them, but not one that also reaches the network, such as a '
+             'pull.')
 
 
 def rule_words(rule: dict, tool_title: Callable, host_name: Callable, shown: Callable = str,

@@ -7,6 +7,7 @@ import uuid
 from pathlib import Path
 
 from src.artifact_ids import artifact_url
+from src.chat_run import message_order
 from src.database import DatabaseManager
 from src.run_store import RunChange
 from src.engine.schema import validate_event
@@ -398,6 +399,27 @@ class DerivedRowsTests(unittest.TestCase):
         texts = [e['content'] for r in self.runs.read_session(session)[0] for e in r['events']
                  if e['type'] == 'TEXT_MESSAGE_START']
         self.assertEqual(texts, ['Hello from A', 'Hello from B', 'A cut', 'A retried', 'A again', 'B answers'])
+
+    def test_a_middle_turn_replaced_by_more_messages_reads_back_where_it_stood_before_the_later_turn(self):
+        # The store's rule for any run that names messages, whatever its kind asks of a request (a chat's asks for a
+        # whole tail of its turns, `chat_run.whole_tail`): the replacement's messages take the places of those it
+        # replaces, then the places after the last; a context reads each run's messages together where its first
+        # stands (`message_order`), so the longer replacement comes whole before the turn after it.
+        session = self.session()
+        for question, answer in (('q1', 'a1'), ('q2', 'a2')):
+            run = Run(self, session)
+            run.start(user(question, question.upper()))
+            run.text(answer, answer.upper(), role='assistant')
+            run.finish()
+        again = Run(self, session, request={'kind': 'chat', 'supersedes': ['q1', 'a1']})
+        again.start(user('q1b', 'Q1 again'))
+        again.text('b1', 'Again.', role='assistant')
+        again.text('b2', 'And more.', role='assistant')
+        again.finish()
+        self.assertEqual([(uid, position, current) for uid, position, current, *_ in self.rows(session)], [
+            ('q1b', 1, 1), ('q1', 1, 0), ('b1', 2, 1), ('a1', 2, 0), ('q2', 3, 1), ('a2', 4, 1), ('b2', 5, 1)])
+        self.assertEqual([row['uid'] for row in message_order(self.runs.context_details(session))],
+                         ['q1b', 'b1', 'b2', 'q2', 'a2'])
 
     def test_a_superseding_run_that_writes_nothing_replaces_nothing(self):
         session = self.session()

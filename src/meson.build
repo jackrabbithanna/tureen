@@ -100,6 +100,7 @@ tureen_sources = [
   'decision_run.py',
   'tool_run.py',
   'image_run.py',
+  'image_bounds.py',
   'image_convert.py',
   'image_files.py',
   'image_generation.py',
@@ -137,6 +138,9 @@ tureen_sources = [
   'file_changes.py',
   'rule_words.py',
   'settings_registry.py',
+  'settings_file.py',
+  'settings_changes.py',
+  'import_words.py',
   'markdown_view.py',
   'math_render.py',
   'bubbles.py',
@@ -172,6 +176,8 @@ tureen_widget_sources = [
   'widgets/reverting.py',
   'widgets/role_picker.py',
   'widgets/server_question.py',
+  'widgets/earlier_versions.py',
+  'widgets/import_confirm.py',
   'widgets/session_guards.py',
   'widgets/mcp_clients.py',
   'widgets/mcp_servers.py',
@@ -244,6 +250,7 @@ tureen_engine_sources = [
   'engine/server.py',
   'engine/sessions.py',
   'engine/settings.py',
+  'engine/settings_import.py',
   'engine/recipes.py',
   'engine/roles.py',
   'engine/rules.py',
@@ -349,12 +356,14 @@ tureen_mcp_sources = [
 
 install_data(tureen_mcp_sources, install_dir: moduledir / 'mcp')
 
-# AG-UI's schema, vendored with its licence, beside the module that loads it.
+# AG-UI's schema, vendored with its licence, beside the module that loads it; and the settings file's own
+# (`settings_file`, WP-227), Tureen's.
 tureen_engine_schema = [
   'engine/schema/__init__.py',
   'engine/schema/schema.json',
   'engine/schema/LICENSE',
   'engine/schema/SOURCE',
+  'engine/schema/settings-file.schema.json',
 ]
 
 install_data(tureen_engine_schema, install_dir: moduledir / 'engine' / 'schema')

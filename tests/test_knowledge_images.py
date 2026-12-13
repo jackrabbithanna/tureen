@@ -2,8 +2,11 @@
 import base64
 import tempfile
 import unittest
+from types import SimpleNamespace
 
-from gi.repository import Gdk, GLib
+from gi.repository import Gdk, GLib, Gtk
+
+import image_kit
 
 from src.providers import OllamaProvider, ProviderError
 from src.providers.lmstudio import LMStudioProvider
@@ -85,6 +88,55 @@ class ExtractionTests(unittest.TestCase):
         self.assertEqual(image_mime(document['media']['data']), 'image/png')
         with self.assertRaisesRegex(ValueError, 'cannot be read'):
             extract_document('broken.png', PIXEL[:20])
+
+
+class BoundTests(unittest.TestCase):
+    """An image over the bound on pixels, at each place of the library that decodes one: refused where an image that
+    cannot be read is, and never handed to a decoder (`image_kit`)."""
+
+    def test_an_import_refuses_it_as_an_image_that_cannot_be_read(self):
+        self.assertEqual(image_mime(image_kit.HUGE), 'image/png')
+        with image_kit.watched_decoding() as seen:
+            with self.assertRaisesRegex(ValueError, 'cannot be read'):
+                extract_document('huge.png', image_kit.HUGE)
+            document, _warnings = extract_document('pixel.png', PIXEL)
+        self.assertFalse(image_kit.reached(seen))
+        self.assertEqual((document['media']['width'], document['media']['height']), (1, 1))
+
+    def test_a_search_hit_s_picture_says_it_is_no_longer_there(self):
+        from src.widgets.source_views import hit_picture
+        for data, shown in ((image_kit.HUGE, False), (PIXEL, True)):
+            media = {'mediaType': 'image/png', 'data': base64.b64encode(data).decode('ascii'), 'width': 1, 'height': 1}
+            context = SimpleNamespace(engine=SimpleNamespace(document_media=lambda params, media=media: media),
+                                      services=SimpleNamespace(control=SimpleNamespace(submit=lambda work: work())))
+            with self.subTest(shown=shown), image_kit.watched_decoding() as seen:
+                box = hit_picture(context, {'title': 'Photo', 'media': {'document_id': 'd'}})
+                picture, missing = box.get_first_child(), box.get_last_child()
+                pump_until(lambda: picture.get_visible() or missing.get_visible())
+                self.assertEqual((picture.get_visible(), missing.get_visible()), (shown, not shown))
+                self.assertFalse(image_kit.reached(seen))
+
+    def test_a_document_s_picture_is_hidden(self):
+        from src.widgets.knowledge_view import KnowledgeView
+        for data, shown in ((image_kit.HUGE, False), (PIXEL, True)):
+            view = SimpleNamespace(detail=Gtk.Box())
+            document = {'title': 'Photo', 'text': '', 'media': {'data': data, 'width': 1, 'height': 1}}
+            with self.subTest(shown=shown), image_kit.watched_decoding() as seen:
+                KnowledgeView._show_image(view, document)
+                self.assertEqual(view.detail.get_first_child().get_visible(), shown)
+                self.assertFalse(image_kit.reached(seen))
+
+    def test_add_files_preview_raises_as_for_an_image_that_cannot_be_read(self):
+        # The preview is of the PNG the engine made, never larger than IMAGE_SIDE; it has no way of its own for an
+        # image that cannot be read, and the decoder's error is raised as it was before the bound.
+        from src.widgets.knowledge_import import FileImportDialog
+        dialog = SimpleNamespace(picture=Gtk.Picture(), editor=Gtk.TextView(), content_label=Gtk.Label())
+        with image_kit.watched_decoding() as seen:
+            with self.assertRaises(GLib.Error):
+                FileImportDialog.show_image(dialog, {'data': image_kit.HUGE})
+            FileImportDialog.show_image(dialog, {'data': PIXEL})
+        self.assertFalse(image_kit.reached(seen))
+        self.assertEqual(dialog.picture.get_paintable().get_width(), 1)
 
 
 class ImageKnowledgeTests(unittest.TestCase):

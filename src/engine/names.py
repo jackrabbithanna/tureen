@@ -68,9 +68,13 @@ TOOLS_CHANGED = 'notifications/tools/list_changed'
 # Told to every connection that may write when the engine's store could not make a write (`{message}`): every later
 # write waits until `storage/retry`, as the window's Retry asks; a client attaching later reads it in `notices/get`.
 STORAGE_FAILED = 'notifications/storage/failed'
+# Told to a window's connections when an import of the settings file leaves changes waiting for a window to confirm
+# them (`{importId, filename, waiting}`, the count: `settings/imports` gives them), as a command's import may (step 9,
+# WP-228). A connection of another kind is not told.
+IMPORT_WAITING = 'notifications/settings/import_waiting'
 # The notices `Engine.listen_changes` delivers, each as `{method, params}`.
 CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED,
-           RECIPES_CHANGED, SERVERS_CHANGED, TOOLS_CHANGED, STORAGE_FAILED, FOLDERS_CHANGED)
+           RECIPES_CHANGED, SERVERS_CHANGED, TOOLS_CHANGED, STORAGE_FAILED, FOLDERS_CHANGED, IMPORT_WAITING)
 
 # How long a client waits for `sessions/deleteAll`: each session's working runs are given the time one session's
 # delete gives them (the engine's STOP_SECONDS each); a session with none is deleted in a few milliseconds.

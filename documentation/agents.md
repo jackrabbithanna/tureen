@@ -155,6 +155,12 @@ A question's notification, **A Run Waits for an Answer**, goes away once the que
 
 While a window is open, the window sends the notifications. With no window open, Tureen's background service sends them, and keeps running while a question waits, until it expires. With no notification service on the desktop and no window open, a question nobody can see is closed unanswered at once.
 
+In the Flatpak on GNOME 50, a reply that finished with nobody attached and a run waiting for an answer each gave a notification with the window closed, and clicking each opened Tureen at that session.
+
+### With the window closed
+
+Quitting with runs working asks first: **Quit** leaves them working in Tureen's background service after the window closes, and **Stop and Quit** stops them; closing a tab stops its working run, as above. A run working when the background service is ended, as at a logout or a shutdown, is closed as interrupted, and says so. In the Flatpak, `flatpak kill` ends it with no chance to close its runs: a run it cut off shows as failed, interrupted, at the next start. An install of another build over a running Flatpak left the run going: the two builds had one version number, and only a later version takes the background service over. When a window of a later version opens, it does, and a run working then is closed as interrupted by the update; a command of a later version asks it to make way only when nothing is using it ([Another version running](command-line.md#another-version-running)). In the Flatpak, GNOME's Background Apps list did not show Tureen while its background service worked with the window closed (GNOME 50 with xdg-desktop-portal 1.21.1).
+
 ## Who may answer
 
 A run's question is answered by Tureen's window, or by the command that started the run. Another command, or another program connected to Tureen, is refused, and the question stays open. After the background service restarts, only the window may answer. Stopping, steering and pausing are not limited this way.

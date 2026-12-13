@@ -29,7 +29,9 @@ one git start per repository, one after another on the thread of the call, each 
 the folder is looked at again). A record shows them as `remotes` (`tools.git.remotes_shown`): for each repository
 with remotes, its `repository`, its `remotes` as recorded (`name`, `address` with no user part), whether they were
 `unread`, and `now`, the remotes as they are now where they differ (read again with one git start only where the
-repository's config file changed since), for the window's Look Again question.
+repository's config file changed since), for the window's Look Again question. `folders/list` reads again at most
+`tools.git.LOOK_MOST` (8) such repositories in all, at once, each bounded by `LOOK_SECONDS` (5 s); one past the bound,
+or that did not answer in time, has `notLooked`.
 
 **For the window's page** (WP-183) a record also shows `suggestedBinds`, the bind-backs Tureen suggests for the folder
 and the user has not confirmed (`tools.contain.suggest`, made again at each read: a suggestion is no row),
@@ -198,7 +200,8 @@ class FolderCalls(own.Part):
         and `why`, `tools.contain.Rules.record`)."""
         own.params('folders/list', self._in(params or {}))
         rows = self.folder_store.folders()
-        found: dict = {'folders': [self._folder_record(row) for row in rows]}
+        looked = git_tool.looked_again(git_tool.changed_configs(rows), self._unsafe())
+        found: dict = {'folders': [self._folder_record(row, looked) for row in rows]}
         place = self.folder_store.workspace()
         if place is not None:
             found['workspace'] = place
@@ -218,7 +221,11 @@ class FolderCalls(own.Part):
     def add_folder(self, params: Any) -> dict:
         """`folders/add`: grant a folder, resolved; the folder. Refused, in words, where it may not be granted;
         the home folder, or one that holds it, only with `homeConfirmed`."""
-        params = own.params('folders/add', self._in(params))
+        return self._add_folder(own.params('folders/add', self._in(params)))
+
+    def _add_folder(self, params: dict, added_by: str = 'preferences', added_ref: Optional[str] = None) -> dict:
+        """`folders/add` of checked params, recorded as added by `added_by` with `added_ref` (an import of the
+        settings file, `import` and the file's name, WP-228)."""
         fields = {column: params[name] for name, column in FIELDS.items() if name in params}
         given = _secrets_given(fields, None)
         store = self.folder_store
@@ -231,7 +238,8 @@ class FolderCalls(own.Part):
                     error=error.strerror or error), {'reason': 'missing'}) from None
         try:
             row = self.write(lambda: store.add(params['path'], home_confirmed=params.get('homeConfirmed') is True,
-                                               shown=params.get('shown'), **fields))
+                                               shown=params.get('shown'), added_by=added_by, added_ref=added_ref,
+                                               **fields))
         except FolderRefused as exc:
             raise _refused(exc) from None
         try:
@@ -266,14 +274,15 @@ class FolderCalls(own.Part):
             except FolderRefused as exc:
                 raise _refused(exc) from None
 
-    def _folder_record(self, row: dict) -> dict:
-        """A folder's record, with what the window's page shows of it beside its row (see the module)."""
+    def _folder_record(self, row: dict, looked: Optional[dict] = None) -> dict:
+        """A folder's record, with what the window's page shows of it beside its row (see the module); `looked`,
+        the repositories `folders/list` read again for its records (`tools.git.looked_again`)."""
         store = self.folder_store
         held = any(within(own, row['path']) and os.path.isdir(own) for own in store.own())
         mode = self.containment
         flat = mode is not None and mode.kind == contain.FLATPAK_SANDBOX
         made = folder(row, contain.suggest(row['path'], home_folder(store.environ), row['binds']), held,
-                      git_tool.remotes_shown(row, self._unsafe()), self._network_rules([row['path']]),
+                      git_tool.remotes_shown(row, self._unsafe(), looked), self._network_rules([row['path']]),
                       portal.network_words() if flat else None)
         place = store.workspace()
         if place is not None:

@@ -125,6 +125,8 @@ class HistorySidebar:
         self.invalidate()
         if self.closed or self.window._allow_close or self.window._shutting_down:
             return False
+        if getattr(self.context.services.control, 'closed', False):
+            return False  # a reload at the window's teardown, its workers already shut down
         generation = self.generation
         query, expanded = self.search.get_text(), set(self.expanded)
         self.pending = True

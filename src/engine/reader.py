@@ -980,12 +980,58 @@ def _subagent_fields(subagent, parent, state, name=None, tool_call=None, message
             'code': None, 'metadata': metadata}
 
 
+def _message_uids(reader: 'RunReader') -> list:
+    """The ids of the messages a run's reader holds: its user's and its replies, a subagent's too."""
+    marker = f'/{MESSAGE}:'
+    return [item.id.rpartition(marker)[2] for item in reader.items.values() if item.kind == MESSAGE]
+
+
+def replaced_runs(readers: Iterable['RunReader']) -> dict:
+    """Which runs of a session were replaced, and by which: {task id: the task id of the run that replaced it
+    directly}, from `readers`, the session's runs' readers in their order. A run missing from it is current.
+
+    The store's rule (`RunStore._replaced`), read from what the log holds: a run that names messages in its request's
+    `supersedes` (`records.supersedes`) and that began, so that it holds a message of its own, replaces the earlier run
+    that holds any of them, unless an earlier such run had replaced that message already. Nothing is deleted: a
+    replaced run is still read whole, and its messages are no longer sent to a model. A run replaced twice names the
+    run that replaced it first; that one names the next."""
+    owner: dict = {}  # a message id -> the run that holds it, while it is current
+    found: dict = {}
+    for reader in readers:
+        uids = _message_uids(reader)
+        named = rec.supersedes(reader.root.fields.get('request')) if uids else []
+        for uid in named:
+            task_id = owner.pop(uid, None)
+            if task_id is not None and task_id != reader.task_id:
+                found.setdefault(task_id, reader.task_id)
+        for uid in uids:
+            owner.setdefault(uid, reader.task_id)
+    return found
+
+
+def earlier_runs(replaced: dict, task_id: str, order: Iterable[str]) -> list:
+    """The runs `task_id` stands in place of, directly or through runs that stood in place of others, newest first
+    in the session's `order` (its task ids, oldest first); `replaced` as `replaced_runs` gives it."""
+    standing = {task_id}
+    changed = True
+    while changed:
+        changed = False
+        for replaced_id, by in replaced.items():
+            if by in standing and replaced_id not in standing:
+                standing.add(replaced_id)
+                changed = True
+    standing.discard(task_id)
+    return [each for each in reversed(list(order)) if each in standing]
+
+
 class SessionReader:
     """A session's runs in order, each a `RunReader`, under one item: what a timeline of the session draws.
 
     Filled backwards: `add_page` puts a page of older runs, as `read_session` gives them, before the runs held,
     each read whole and added as one item. `add_run` puts a new run at the end, to be fed (or followed) live.
     A run's own changes come from its reader; every id is unique in the session, so they apply to one tree.
+    `replaced()` says which runs another run took the place of (`replaced_runs`), and `earlier(task_id)` the runs
+    a current one stands in place of.
     """
 
     def __init__(self, session_id: str):
@@ -994,6 +1040,31 @@ class SessionReader:
                                                              'complete': False})
         self.runs: dict = {}
         self._announced = False
+        self._replaced: Optional[tuple] = None  # (what it was read from, `replaced_runs`)
+
+    def ordered(self) -> list:
+        """The readers of the runs held, in the session's order."""
+        return [self.runs[child.fields['taskId']] for child in self.root.children
+                if child.fields.get('taskId') in self.runs]
+
+    def replaced(self) -> dict:
+        """`replaced_runs` of the runs held, read again only once a run is added or one begins."""
+        readers = self.ordered()
+        key = tuple((reader.task_id, bool(reader.root.children)) for reader in readers)
+        if self._replaced is None or self._replaced[0] != key:
+            self._replaced = (key, replaced_runs(readers))
+        return self._replaced[1]
+
+    def replaced_by(self, task_id: str) -> Optional[str]:
+        """The run that took the place of `task_id`, or None for a current run."""
+        return self.replaced().get(task_id)
+
+    def earlier(self, task_id: str) -> list:
+        """The runs a run stands in place of (`earlier_runs`), newest first."""
+        replaced = self.replaced()
+        if task_id not in replaced.values():
+            return []
+        return earlier_runs(replaced, task_id, [reader.task_id for reader in self.ordered()])
 
     def _announce(self) -> list:
         # The session's own item, as it is before the first change to it.

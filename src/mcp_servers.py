@@ -11,7 +11,13 @@ as its own when it is still what was accepted. Version 29 gives a server started
 WP-188): whether it runs contained (`contained`, off) and the further folders its sandbox shows (`contained_folders`, a
 list of `{"path", "write"}`, read-only unless `write`); a server reached over HTTP has neither. Each folder is a full
 path, given once, at most `MOST_CONTAINED`; whether it exists and may be given (`tools.contain.server_folder_fault`)
-is the engine's to ask as it is given, since that reads the file system.
+is the engine's to ask as it is given, since that reads the file system. Version 32 gives that sandbox a switch for
+the network (step 9, WP-224): `contained_network`, on, for every server kept before as for a new one; off, a contained
+server's sandbox has no network. A server over HTTP keeps the switch but nothing reads it, so that one moved from stdio
+to HTTP is not refused for a switch the window no longer shows. Version 33 gives every server a switch for telling it
+the folders of a New Agent's run that asks while one of its calls waits (step 9, WP-232): `roots`, off, for every
+server kept before as for a new one; read as a connection opens, where the client declares it (`mcp.client`). It is
+not part of what makes a server another program.
 
 **Registered names.** A tool is registered as `server__part` (`tools.mcp`). Its part is given when the tool is first
 kept in the list and stays with it while its row lives, so a tool listed later never takes an earlier one's name:
@@ -78,13 +84,15 @@ ENVIRONMENT_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 # What a server's row holds that a caller gives, and those of them that belong to one transport alone.
 FIELDS = ('name', 'transport', 'command', 'arguments', 'working_folder', 'environment', 'url', 'headers', 'is_enabled',
-          'is_required', 'model_answers', 'trust', 'start_seconds', 'call_seconds', 'contained', 'contained_folders')
+          'is_required', 'model_answers', 'trust', 'start_seconds', 'call_seconds', 'contained', 'contained_folders',
+          'contained_network', 'roots')
 STDIO_ONLY = ('command', 'arguments', 'working_folder', 'environment')
 HTTP_ONLY = ('url', 'headers')
-FLAGS = ('is_enabled', 'is_required', 'model_answers', 'contained')
+FLAGS = ('is_enabled', 'is_required', 'model_answers', 'contained', 'contained_network', 'roots')
 DEFAULTS: dict = {'command': None, 'arguments': [], 'working_folder': None, 'environment': {}, 'url': None, 'headers': {},
             'is_enabled': True, 'is_required': False, 'model_answers': False, 'trust': 'ask', 'start_seconds': None,
-            'call_seconds': None, 'contained': False, 'contained_folders': []}
+            'call_seconds': None, 'contained': False, 'contained_folders': [], 'contained_network': True,
+            'roots': False}
 # What a row keeps as JSON text.
 JSON_FIELDS = ('arguments', 'environment', 'headers', 'contained_folders')
 # The most further folders a server's sandbox shows.
@@ -150,6 +158,24 @@ def migrate_server_sandbox(conn, progress=None):
     """Version 29: whether each server runs in a sandbox, off for every one kept before, and its further folders."""
     for statement in SANDBOX:
         conn.execute(statement)
+
+
+# Version 32: whether a contained server's sandbox has the network (WP-224); every server kept before keeps it.
+SANDBOX_NETWORK = 'ALTER TABLE mcp_servers ADD COLUMN contained_network INTEGER NOT NULL DEFAULT 1'
+
+
+def migrate_server_network(conn, progress=None):
+    """Version 32: whether each server's sandbox has the network, on for every one kept before."""
+    conn.execute(SANDBOX_NETWORK)
+
+
+# Version 33: whether a server is told the folders of a New Agent's run (WP-232); off for every server kept before.
+ROOTS = 'ALTER TABLE mcp_servers ADD COLUMN roots INTEGER NOT NULL DEFAULT 0'
+
+
+def migrate_server_roots(conn, progress=None):
+    """Version 33: whether each server is told a New Agent's folders, off for every one kept before."""
+    conn.execute(ROOTS)
 
 
 def outside_part(tool: str) -> str:
@@ -304,6 +330,12 @@ def _contained_folders(folders) -> list:
     return [{'path': item['path'], 'write': item['write']} for item in folders]
 
 
+def resets(old: dict, made: dict) -> bool:
+    """Whether a server whose row is `old`, changed to `made` (as `check` makes it), becomes another program (S21):
+    `update` then removes what it earned. Asked beforehand by an import of the settings file, which says so."""
+    return any(made[field] != old[field] for field in PROGRAM)
+
+
 def secret_names(row: dict, part: str) -> set:
     """The names of a row's environment values or headers (`part`) whose value is in the keyring."""
     return {name for name, value in row[part].items() if value == SECRET}
@@ -409,7 +441,7 @@ class McpServerDatabase(Repository):
                 raise ServerNotFound(server_id)
             old = _row(old)
             made = self.check(dict({field: old[field] for field in FIELDS}, **changes), server_id)
-            reset = any(made[field] != old[field] for field in PROGRAM)
+            reset = resets(old, made)
             assignments = ', '.join(f'{field}=?' for field in FIELDS)
             try:
                 conn.execute(f'UPDATE mcp_servers SET {assignments}, updated_at=? WHERE id=?',

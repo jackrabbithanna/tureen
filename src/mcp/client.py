@@ -15,8 +15,9 @@ a value the row marks secret is read from the keyring, and a server whose secret
 
 **Contained** (step 7, WP-188): a server whose row has `contained` on runs in a sandbox of its own
 (`tools.contain.server_arguments`): bubblewrap's arguments, then its program and arguments after `--`, started the same
-way, its pipes passed through. It is started so only where the daemon's start-up check for servers found the sandbox
-works (`sandbox`, which gives that `tools.contain.Check`); elsewhere, and for a folder or a program the sandbox could not
+way, its pipes passed through; with the row's `contained_network` off (WP-224), its sandbox has no network. It is
+started so only where the daemon's start-up check for servers found the sandbox works (`sandbox`, which gives that
+`tools.contain.Check`); elsewhere, and for a folder or a program the sandbox could not
 show, it is not started at all and says why (it never starts uncontained). One that fails to start in the sandbox says
 it was started there, and its log has bubblewrap's or its own words. Its ending is the same one signal, to
 bubblewrap's PID, which takes the server and every child of its own with it (`--die-with-parent`, its PID namespace);
@@ -26,9 +27,9 @@ Its standard error goes to its log (`ServerLog`), one file for each server in th
 own log, bounded; never parsed, never shown to a model. A reader thread takes its standard output: a line over the
 limit or one that is not JSON-RPC is counted (`bad_lines`) and noted in the log, and a server that sends only such
 lines fails its start. From launch to the end of the handshake it has `start_seconds` (S23). Each request has a
-time limit of its own. The server's own requests go to `requested` (`ping` alone answered, by default; sampling and
-roots, which Tureen does not declare, refused as a method not found) and its notifications to `noticed`; progress
-reaches the request that asked for it.
+time limit of its own. The server's own requests go to `requested` (`ping` alone answered, by default; sampling, and
+roots where the server's switch is off, which Tureen then does not declare, refused as a method not found) and its
+notifications to `noticed`; progress reaches the request that asked for it.
 
 **A server's question** (WP-159). The client declares form elicitation alone (`CAPABILITIES`), never URL, in both
 forms. A question belongs to the request that is running: a request made with `asked` (a `tools/call` of a run) has
@@ -39,15 +40,25 @@ question that would open a web address is refused (invalid params). In the secon
 result is answered by `asked` and the call sent again with `inputResponses` and the `requestState` it gave, at most
 `ASKED_MOST` times. While a question waits its time is not counted against the request's own limit.
 
+**A run's folders** (step 9, WP-232). Where the server's row has `roots` on, the client declares `roots` too, with
+`listChanged` false (`capabilities`), in both forms, as the connection opens: a change of the switch reaches a server
+at its next connection. A `roots/list` is tied to a request as a question is, and answered by that request's `roots`
+(a `tools/call` of a run: what `tools.mcp` gives of the run's folders, often none); with no request to tie it to, or
+more than one, it is answered with no folder. In the second form a request for roots among a result's input requests
+is answered the same way, and the call sent again as for a question. `notifications/roots/list_changed` is never
+sent: a run's folders are the run's for its whole life, and one connection serves every run. The log says how many
+folders were told, never which. Where the switch is off nothing of this is: the request is refused as before.
+
 **The handshake, in both forms** (2026-07-28, basic/transports/stdio, "Backward Compatibility"). The probe,
 `server/discover` in the second form, has `PROBE_SECONDS` of the start's time: a `DiscoverResult`, or an error that
 revision defines (`jsonrpc.DEFINED`: an unsupported revision names those the server has), makes the connection the
 second form's, each request then carrying its revision, capabilities and client in `_meta` (`call`); any other error,
-or no answer in time, is an older server's, which is sent `initialize` (revision `jsonrpc.LATEST`, any revision of
-`jsonrpc.FIRST_FORM` it answers with taken) and `notifications/initialized`. The revision found is remembered with the
-server's entry (`remember`, C57) and used without a probe for `FORM_SECONDS`: the first form's `initialize` sent at
-once, the second's first request sent as it is. When the remembered form fails (`initialize` refused; the second
-form's first request refused or not answered) the server is probed again, once, and the form found remembered.
+an answer with no list of `supportedVersions` (`{}`), or no answer in time, is an older server's, which is sent
+`initialize` (revision `jsonrpc.LATEST`, any revision of `jsonrpc.FIRST_FORM` it answers with taken) and
+`notifications/initialized`. The revision found is remembered with the server's entry (`remember`, C57) and used
+without a probe for `FORM_SECONDS`: the first form's `initialize` sent at once, the second's first request sent as it
+is. When the remembered form fails (`initialize` refused; the second form's first request refused or not answered) the
+server is probed again, once, and the form found remembered.
 
 **The tool list** (`tools`): `tools/list` read page by page, at most `PAGES_MOST` pages and `LIST_BYTES` of tools in
 all, failing in words past either; each definition kept by its name with its `fingerprint` (`keep`), and read again
@@ -113,10 +124,12 @@ NOTES_MOST = 100
 EXCERPT = 200
 CLIENT_NAME = 'tureen'
 DISCOVER, INITIALIZE, LIST = 'server/discover', 'initialize', 'tools/list'
-# What the client declares it answers: form questions alone (WP-159).
+# What the client declares it answers: form questions (WP-159), and a run's folders to a server whose switch is on
+# (`ROOTS_CAPABILITY`, WP-232), whose list it never announces as changed.
 ELICIT = 'elicitation/create'
 SAMPLING, ROOTS = 'sampling/createMessage', 'roots/list'
 CAPABILITIES: dict = {'elicitation': {'form': {}}}
+ROOTS_CAPABILITY: dict = {'roots': {'listChanged': False}}
 INPUT_REQUIRED = 'input_required'
 # The most times one call is answered and sent again in the second form.
 ASKED_MOST = 16
@@ -272,10 +285,11 @@ class _Asking:
     """A request's questions (`asked`): each answered by the function given, on the thread it came on; the time spent
     with at least one question waiting is kept, so that the request's own limit does not count it. Questions may wait
     at once: the transport holds the request's time from the first (`_pause`) until the last is answered (`_go_on`).
-    `asked_any`: whether any question was put."""
+    `asked_any`: whether any question was put. `roots`, where given, says the request's folders (`told`)."""
 
-    def __init__(self, asked: Callable[[Any], dict]):
+    def __init__(self, asked: Optional[Callable[[Any], dict]], roots: Optional[Callable[[], list]] = None):
         self.asked = asked
+        self.roots = roots
         self.held = 0.0
         self.asked_any = False
         self._since: Optional[float] = None
@@ -285,7 +299,21 @@ class _Asking:
         self.connection: Optional['BaseConnection'] = None
         self.request_id: Any = None
 
+    def told(self) -> list:
+        """The request's folders as `roots/list` gives them (WP-232): what `roots` says, none without it or where it
+        fails."""
+        if self.roots is None:
+            return []
+        try:
+            found = self.roots()
+        except Exception:
+            log.exception('The folders of a call could not be told')
+            return []
+        return [dict(root) for root in found if isinstance(root, dict)] if isinstance(found, list) else []
+
     def ask(self, params: Any) -> dict:
+        if self.asked is None:
+            return {'action': 'decline'}
         with self._lock:
             self.asked_any = True
             self._active += 1
@@ -504,6 +532,9 @@ class BaseConnection:
         else:
             if not isinstance(result, dict):
                 raise StartFailed(self._not_taken(DISCOVER))
+            if not isinstance(result.get('supportedVersions'), list):
+                self._initialize(deadline)  # an older server that answers what it does not know with `{}`
+                return self._remember()
             versions = result.get('supportedVersions')
             self.result = result
             self.capabilities = _object(result.get('capabilities'))
@@ -520,7 +551,7 @@ class BaseConnection:
 
     def _initialize(self, deadline: float):
         """The first form's opening: `initialize`, then `notifications/initialized`."""
-        params = {'protocolVersion': jsonrpc.LATEST, 'capabilities': CAPABILITIES, 'clientInfo': self._client()}
+        params = {'protocolVersion': jsonrpc.LATEST, 'capabilities': self.declared(), 'clientInfo': self._client()}
         result = self.request(INITIALIZE, params, max(0.0, deadline - time.monotonic()), cancel=False)
         revision = result.get('protocolVersion') if isinstance(result, dict) else None
         if revision not in jsonrpc.FIRST_FORM:
@@ -541,11 +572,20 @@ class BaseConnection:
     def _client(self) -> dict:
         return {'name': CLIENT_NAME, 'version': self.version or '0'}
 
+    @property
+    def tells_roots(self) -> bool:
+        """Whether this server is told a run's folders (WP-232): its row's switch, as the connection was made."""
+        return self.server.get('roots') is True
+
+    def declared(self) -> dict:
+        """What the client declares to this server, in either form: form questions, and roots where it is told them."""
+        return dict(CAPABILITIES, **ROOTS_CAPABILITY) if self.tells_roots else CAPABILITIES
+
     def _meta(self, params: Any, revision: str) -> dict:
         """A second-form request's params: its own, and in `_meta` its revision, what it answers, and the client."""
         made = dict(params or {})
         made['_meta'] = dict(made.get('_meta') or {}, **{jsonrpc.META_VERSION: revision,
-                                                        jsonrpc.META_CAPABILITIES: CAPABILITIES,
+                                                        jsonrpc.META_CAPABILITIES: self.declared(),
                                                         jsonrpc.META_CLIENT: self._client()})
         return made
 
@@ -561,12 +601,13 @@ class BaseConnection:
 
     def call(self, method: str, params: Any = None, seconds: float = CALL_SECONDS,
              progress: Optional[Callable[[dict], None]] = None, cancel: bool = True,
-             stop: Optional[threading.Event] = None, asked: Optional[Callable[[Any], dict]] = None) -> dict:
+             stop: Optional[threading.Event] = None, asked: Optional[Callable[[Any], dict]] = None,
+             roots: Optional[Callable[[], list]] = None) -> dict:
         """A request in the connection's form (`request`): in the second, with its `_meta`, and its result one that
         is complete. A form remembered and not yet answered in that fails here is probed again, once; a request
         refused by an older server is then sent again in the first form. With `asked`, the server's questions while
-        it runs are answered by it (see the module)."""
-        asking = _Asking(asked) if asked is not None else None
+        it runs are answered by it; with `roots`, its requests for roots (see the module)."""
+        asking = _Asking(asked, roots) if asked is not None or roots is not None else None
         if not self.modern:
             result = self.request(method, params, seconds, progress, cancel, stop, asking)
             if not isinstance(result, dict):
@@ -579,7 +620,7 @@ class BaseConnection:
         except (RemoteError, RequestTimedOut):
             if self._proven or not self._probe_again():
                 raise
-            return self.call(method, params, seconds, progress, cancel, stop, asked)
+            return self.call(method, params, seconds, progress, cancel, stop, asked, roots)
         self._proven = True
         for _round in range(ASKED_MOST):
             if not (asking is not None and isinstance(result, dict) and result.get('resultType') == INPUT_REQUIRED):
@@ -593,14 +634,18 @@ class BaseConnection:
 
     def _answered(self, method: str, params: Any, result: dict, asking: _Asking) -> dict:
         """The second form's `input_required` result answered (2026-07-28, basic/patterns/mrtr): each input request
-        put to `asking`, and the request's params again with `inputResponses` and the `requestState` it gave.
-        ClientError for anything but form questions, or a result that is not one."""
+        put to `asking` (a request for roots answered by it, where this server is told them), and the request's params
+        again with `inputResponses` and the `requestState` it gave. ClientError for anything else, or a result that is
+        not one."""
         requests, state = result.get('inputRequests'), result.get('requestState')
         if requests is None and state is None or requests is not None and not isinstance(requests, dict) \
                 or state is not None and not isinstance(state, str):
             raise ClientError(self._not_taken(method))
-        responses = {}
+        responses: dict = {}
         for key, item in (requests or {}).items():
+            if isinstance(item, dict) and item.get('method') == ROOTS and self.tells_roots:
+                responses[key] = {'roots': self._told(asking)}
+                continue
             if not isinstance(item, dict) or item.get('method') != ELICIT:
                 raise ClientError(self._unanswered(item.get('method') if isinstance(item, dict) else None))
             given = item.get('params')
@@ -871,6 +916,8 @@ class BaseConnection:
             params = jsonrpc.params_of(message)
             if message.method == ELICIT:
                 reply = jsonrpc.response(message.id, self._elicited(params, related))
+            elif message.method == ROOTS and self.tells_roots:
+                reply = jsonrpc.response(message.id, {'roots': self._told(self._tied(related))})
             else:
                 reply = jsonrpc.response(message.id, self.requested(message.method or '', params))
         except EngineError as error:
@@ -891,16 +938,38 @@ class BaseConnection:
         if isinstance(params, dict) and params.get('mode', 'form') != 'form':
             self._note('a question that would open a web address was refused')
             raise InvalidParamsError('Tureen does not take questions that open a web address')
-        with self._ask_lock:
-            asking = self._askers.get(related) if related is not None else None
-            if asking is None and related is None and len(self._askers) == 1:
-                asking = next(iter(self._askers.values()))
-            many = related is None and len(self._askers) > 1
+        asking, many = self._belongs(related)
         if asking is None:
             self._note('a question that belongs to none of Tureen\'s calls was declined' if not many else
                        'a question was declined: several calls were running, and it did not say whose it is')
             return {'action': 'decline'}
         return asking.ask(params)
+
+    def _belongs(self, related) -> tuple:
+        """(the request a server's own request belongs to, or None; whether several might have been it): the one
+        whose stream carried it (HTTP), else the one request of the connection that takes them (stdio)."""
+        with self._ask_lock:
+            asking = self._askers.get(related) if related is not None else None
+            if asking is None and related is None and len(self._askers) == 1:
+                asking = next(iter(self._askers.values()))
+            return asking, related is None and len(self._askers) > 1
+
+    def _tied(self, related) -> Optional[_Asking]:
+        """The request a first-form `roots/list` belongs to (`_belongs`), or None, which is noted."""
+        asking, many = self._belongs(related)
+        if asking is None:
+            self._note('a request for roots that belongs to none of Tureen\'s calls was told no folder' if not many
+                       else 'a request for roots was told no folder: several calls were running, and it did not say '
+                            'whose it is')
+        return asking
+
+    def _told(self, asking: Optional[_Asking]) -> list:
+        """The folders a request for roots is told: those of the request it belongs to (`_Asking.told`), none for
+        none. The log says how many, never which (see the module)."""
+        told = asking.told() if asking is not None else []
+        self._note(f'the server asked for roots; {len(told)} folders were told')
+        log.info('The server %s asked for roots; %d folders were told', self.name, len(told))
+        return told
 
     def _reply(self, reply: dict):
         try:
@@ -988,7 +1057,8 @@ class Connection(BaseConnection):
                                                                                  executable)
             return contain.server_arguments(working, self.server.get('contained_folders') or [],
                                             paths.home_folder(self.environ),
-                                            paths.own_folders(self.environ, self.folder), program)
+                                            paths.own_folders(self.environ, self.folder), program,
+                                            network=bool(self.server.get('contained_network', True)))
         except contain.Refused as refused:
             raise StartFailed(_('The server {name} is set to run in a sandbox, so it was not started. {reason}')
                               .format(name=self.name, reason=refused.sentence)) from None

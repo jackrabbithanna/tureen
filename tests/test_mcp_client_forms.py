@@ -70,10 +70,12 @@ def _as_specified(line: dict) -> dict:
     return made
 
 
-def check_written(lines: list):
+def check_written(lines: list, capabilities=None):
     """Every message Tureen wrote, valid by the schema of the revision its shape says: a request of the second form
     carries its revision in `_meta` (`server/discover` always does); every other is the first form's. An answer to a
-    server's question may hold a fraction (`_as_specified`)."""
+    server's question may hold a fraction (`_as_specified`); one to its request for roots is a list of them (WP-232).
+    The capabilities declared are `capabilities`, Tureen's own where none are given."""
+    capabilities = client.CAPABILITIES if capabilities is None else capabilities
     for line in map(_as_specified, lines):
         params = line.get('params') if isinstance(line.get('params'), dict) else {}
         revision = SECOND if jsonrpc.META_VERSION in (params.get('_meta') or {}) else FIRST
@@ -83,13 +85,15 @@ def check_written(lines: list):
         elif 'method' in line:
             mcp_schema.check(line, 'ClientNotification', revision)
         if 'result' in line and str(line.get('id')).startswith('elicit-'):
-            mcp_schema.check(line['result'], 'ElicitResult', revision)  # an answer to the server's question
+            # An answer to the server's question, or to its request for roots.
+            mcp_schema.check(line['result'], 'ListRootsResult' if 'roots' in line['result'] else 'ElicitResult',
+                             revision)
         if revision == SECOND:
             meta = params['_meta']
-            assert meta[jsonrpc.META_CAPABILITIES] == client.CAPABILITIES, meta
+            assert meta[jsonrpc.META_CAPABILITIES] == capabilities, meta
             assert meta[jsonrpc.META_CLIENT] == {'name': 'tureen', 'version': '0.0-test'}, meta
         elif line.get('method') == 'initialize':
-            assert line['params']['capabilities'] == client.CAPABILITIES, line
+            assert line['params']['capabilities'] == capabilities, line
 
 
 class FormCase(unittest.TestCase):
@@ -293,6 +297,14 @@ class FormTests(FormCase):
         made = self.start(server_id)
         self.assertEqual(made.revision, FIRST)
         self.assertEqual(self.methods_once(3), ['server/discover', 'initialize', 'notifications/initialized'])
+
+    def test_a_probe_answered_with_no_supported_versions_falls_back_to_initialize(self):
+        server_id = self.add({'form': 'first', 'answers': {'server/discover': {'result': {}}}})
+        made = self.start(server_id)
+        self.assertTrue(made.probed)
+        self.assertEqual(made.revision, FIRST)
+        self.assertEqual(self.methods_once(3), ['server/discover', 'initialize', 'notifications/initialized'])
+        self.assertEqual(self.form(server_id)[0], FIRST)
 
     def test_a_server_whose_start_is_refused_says_so(self):
         server_id = self.add({'answers': {'initialize': {'error': {'code': -32603, 'message': 'No config file'}}}})

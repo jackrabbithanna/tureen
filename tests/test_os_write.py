@@ -7,7 +7,9 @@ the executor: a new file in new folders, a replaced file, a shrink and a delete-
 file that is not UTF-8; `.git`, Tureen's own folder and a `read_only` folder refused, typed or not; an `ask` folder
 asked once a run, a `trusted` one not, a path outside and a link out asked every time, with the change in the
 question; a hard-linked file; a folder swapped for a link between the check and the write; two edits of one file in one
-reply, in order; three failed edits stop the run and ask. Then what is kept: put back one change and all of a run's
+reply, in order; which calls of one reply wait for which, a change and a search, listing or find of its folder, a
+command and a git call that changes the repository keeping their place, shown with calls held at a gate; three
+failed edits stop the run and ask. Then what is kept: put back one change and all of a run's
 (the last first), a file changed since (not without `force`), a file made (removed), Tureen's own folder re-checked,
 and the kept content swept with its session; `changes/list` and `changes/revert` in both modes, and over the socket a
 command and a marked connection refused the revert. Where they are: a New Agent's run and its preset's list (WP-180),
@@ -34,15 +36,16 @@ from src.engine.connection import Connection, hello
 from src.engine.errors import ClientNotPermittedError, InvalidParamsError
 from src.engine.server import Server
 from src.file_changes import KEPT, MOVED, PROTECTED
-from src.tools import files, os_write
+from src.tools import EXECUTE, READ, WRITE, Risk, Tool, ToolResult, files, os_write
 from src.tools.executor import LIMIT_RAISE
 from src.tools.os_write import BLANK_ENDS, EXACT, INDENT, MISSING, TWICE, EditFailed, matched
 from src.writer import OrderedWriter, WriteRefused, write_guarded
-from engine_kind import until
+from engine_kind import WAIT, until
 from test_mcp_server import McpCase
 from test_os_read import HOST_NAME, MODEL, OsCase, lines
 from test_socket import Checker
 from test_tool_executor import call, ours
+from tool_kit import _object
 
 NAMES = ['ls', 'find', 'grep', 'read', 'write', 'edit']
 PATH_OPTIONS = ['allow_once', 'allow_run', 'reject_once']
@@ -241,10 +244,28 @@ class WriteTests(WriteCase):
         said, = self.content(write('a/b/new.txt', 'one\ntwo\n'))
         self.assertEqual(self.read_file('a/b/new.txt'), b'one\ntwo\n')
         self.assertIn('a new file of 2 lines', said)
-        self.assertIn('+++ b/' + os.path.join(self.work, 'a/b/new.txt'), said)
+        self.assertIn('--- /dev/null\n+++ b/a/b/new.txt\n', said)
         change, = [row for row in self.all_changes()]
         self.assertEqual((change['path'], change['before_mode'], change['before_artifact']),
                          (os.path.join(self.work, 'a/b/new.txt'), None, None))
+
+    def test_the_diff_names_a_file_from_the_working_folder_and_one_elsewhere_whole_each_with_one_slash(self):
+        self.write('sub/a.txt', 'one\n')
+        other = self.place('other')
+        self.db.folders.add(other, trust='trusted')
+        self.write('b.txt', 'one\n', folder=other)
+        record = dict(self.record(), allowedFolders=[other])
+        settled, _stored, _items = self.one([write(os.path.join(self.work, 'sub/a.txt'), 'two\n'),
+                                             write(os.path.join(other, 'b.txt'), 'two\n')], record)
+        inside, elsewhere = [one.content for one in settled]
+        self.assertIn('\n\n--- a/sub/a.txt\n+++ b/sub/a.txt\n', inside)
+        whole = os.path.join(other, 'b.txt').lstrip('/')
+        self.assertIn(f'\n\n--- a/{whole}\n+++ b/{whole}\n', elsewhere)
+        self.assertNotIn('a//', inside + elsewhere)
+        self.assertEqual(os_write.header('/w/x/y.txt', '/w'), 'x/y.txt')
+        self.assertEqual(os_write.header('/v/y.txt', '/w'), 'v/y.txt')
+        self.assertEqual(os_write.header('/wx/y.txt', '/w'), 'wx/y.txt')
+        self.assertEqual(os_write.header('/v/y.txt', None), 'v/y.txt')
 
     def test_a_replaced_file_gives_its_diff_and_keeps_what_it_held(self):
         self.write('a.txt', 'one\ntwo\nthree\n')
@@ -391,6 +412,231 @@ class WriteTests(WriteCase):
         self.assertEqual(kept_files() - before, set())
         said, = self.content(edit('a.txt', 'one', 'two'))  # and the next change is made
         self.assertEqual(self.read_file('a.txt'), b'two\n')
+
+
+class Gate:
+    """Where the calls of the order tests start: each records its start under its key, and a key the test holds
+    waits there until the test releases it (or the call is stopped), so the test sees which call is in flight
+    while another is held. A fresh gate for each reply."""
+
+    def __init__(self, held=()):
+        self.lock = threading.Lock()
+        self.held = set(held)
+        self.journal: list = []
+        self.started: dict = {}
+        self.released: dict = {}
+
+    def _event(self, events, key):
+        with self.lock:
+            return events.setdefault(key, threading.Event())
+
+    def enter(self, key, cancel):
+        with self.lock:
+            self.journal.append(('enter', key))
+        self._event(self.started, key).set()
+        if key in self.held:
+            released, deadline = self._event(self.released, key), time.monotonic() + WAIT
+            while not released.wait(0.02):
+                if cancel.is_cancelled():
+                    return
+                if time.monotonic() > deadline:
+                    raise AssertionError(f'{key} was never released')
+        with self.lock:
+            self.journal.append(('leave', key))
+
+    def release(self, key):
+        self._event(self.released, key).set()
+
+    def began(self, key, seconds):
+        return self._event(self.started, key).wait(seconds)
+
+
+class Placed(Tool):
+    """A call whose risk is what its arguments say, run at the test's gate under its `key`: a file tool's of `risk`
+    naming `paths` as checked (the first as `where`, each in `names`, as `grep` gives them), a `command` contained
+    with the network off (as `shell` gives it, in the working folder), or with neither no OS call at all."""
+    name, title, description, kind = 'kit_placed', 'Placed', 'Wait at the gate.', None
+    input_schema = _object({'key': {'type': 'string'}, 'risk': {'type': 'string', 'enum': [READ, WRITE]},
+                            'paths': {'type': 'array', 'items': {'type': 'string'}},
+                            'command': {'type': 'string'}}, ['key'])
+
+    def __init__(self, case):
+        self.case = case
+
+    def risk(self, args, ctx):
+        if args.get('command'):
+            return Risk(EXECUTE, where=ctx.folders.where(ctx.folders.working), command=args['command'],
+                        contained=True)
+        wheres = [ctx.folders.where(path) for path in args.get('paths', ())]
+        return Risk(args.get('risk', READ), where=wheres[0] if wheres else None,
+                    names=tuple(where.path for where in wheres))
+
+    def run(self, args, ctx, cancel):
+        self.case.gate.enter(args['key'], cancel)
+        return ToolResult(summary=f'done {args["key"]}')
+
+
+class FakeGit(Placed):
+    """The git tool of the source `os` as the executor sees it: `status` and `log` read the working folder (`where`
+    and `names`, as `Git.risk` gives them), any other operation changes the repository there."""
+    name, title, description = 'git', 'Git', 'Wait at the gate as git.'
+    input_schema = _object({'key': {'type': 'string'}, 'operation': {'type': 'string'}}, ['key', 'operation'])
+
+    def risk(self, args, ctx):
+        where = ctx.folders.where(ctx.folders.working)
+        if args['operation'] in ('status', 'log'):
+            return Risk(READ, where=where, names=(where.path,))
+        return Risk(WRITE, where=where)
+
+
+def placed(key, *paths, risk=READ, command=None):
+    return call('kit_placed', {'key': key, 'risk': risk, 'paths': list(paths),
+                               **({'command': command} if command else {})})
+
+
+def git(key, operation):
+    return call('git', {'key': key, 'operation': operation})
+
+
+class OrderTests(WriteCase):
+    """Which calls of one reply wait for which (`executor._waits_for`): the first call is held at the gate, and the
+    second is seen to start beside it, or not to start until it is released. The real file tools are watched at the
+    gate under their own names, held there when the test says so, so the paths they name are theirs."""
+    WATCHED = ('ls', 'find', 'grep', 'read', 'write', 'edit')
+    HELD_SECONDS = 0.5  # how long a call that must wait is seen not to start
+
+    def setUp(self):
+        super().setUp()
+        self.trusted()
+        self.gate = Gate()
+        for name in self.WATCHED:
+            tool = self.runtime.context.tools.get(name)
+            patcher = patch.object(tool, 'run', side_effect=self.watched(name, tool.run))
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.write('notes.txt', 'one\ntwo\n')
+        self.write('a/one.txt', 'one\n')
+        self.write('b/two.txt', 'two\n')
+
+    def open(self):
+        runtime = super().open()
+        registry = runtime.context.tools
+        registry.replace('os', [registry.get(name) for name in registry.names('os') if name != 'git']
+                         + [FakeGit(self)])
+        registry.register('placed', [Placed(self)])
+        return runtime
+
+    def watched(self, name, ran):
+        def run(args, ctx, cancel):
+            self.gate.enter(name, cancel)
+            return ran(args, ctx, cancel)
+        return run
+
+    def tools(self):
+        return self.runtime.context.tools.tool_set([*NAMES, 'kit_placed', 'git'])
+
+    def in_call_order(self, task_id, results):
+        """The results are written in the order of the calls, whichever ran first."""
+        self.assertEqual([call_id for call_id, _c, _m in results],
+                         [event['toolCallId'] for event in self.starts(task_id)])
+
+    def order(self, first, second, keys, together):
+        """Run `first` and `second` as one reply, the first (its key `keys[0]`) held at the gate: the second (its key
+        `keys[1]`) starts beside it when `together`, else only once it is released. Every call ends ok, and the
+        results are written in the order of the calls."""
+        held, then = keys
+        gate = self.gate = Gate([held])
+        self.addCleanup(gate.release, held)  # a failed test leaves no call held
+        task_id = self.run_script([[self.calling([first, second])]], self.record(), state=rec.WORKING)
+        self.assertTrue(self.gate.began(held, WAIT), f'{held} never started')
+        if together:
+            self.assertTrue(self.gate.began(then, WAIT), f'{then} did not start beside {held}')
+        else:
+            self.assertFalse(self.gate.began(then, self.HELD_SECONDS), f'{then} started while {held} was held')
+        self.gate.release(held)
+        self.assertTrue(self.gate.began(then, WAIT), f'{then} never started')
+        self.reach(task_id, rec.COMPLETED)
+        results = self.results(task_id)
+        self.assertEqual([metadata['ending'] for _id, _content, metadata in results], ['ok', 'ok'],
+                         [content for _id, content, _metadata in results])
+        self.in_call_order(task_id, results)
+        if not together:
+            self.assertLess(self.gate.journal.index(('leave', held)), self.gate.journal.index(('enter', then)))
+        return results
+
+    def test_a_search_listing_or_find_of_a_folder_waits_for_a_change_of_a_file_in_it(self):
+        for changed, keys in ((write('notes.txt', 'one\nTWO\n'), 'write'), (edit('notes.txt', 'two', 'TWO'), 'edit')):
+            for looking, name in ((call('grep', {'pattern': 'TWO', 'paths': [self.work]}), 'grep'),
+                                  (call('ls', {'path': '.'}), 'ls'),
+                                  (call('find', {'path': '.', 'name': '*.txt'}), 'find')):
+                with self.subTest(changed=keys, looking=name):
+                    self.write('notes.txt', 'one\ntwo\n')
+                    _changed, found = self.order(changed, looking, (keys, name), together=False)
+                    if name == 'grep':
+                        self.assertIn('1 matching line', found[1])
+                        self.assertIn('notes.txt:2: TWO', found[1])
+
+    def test_a_change_of_a_file_waits_for_a_listing_of_its_folder(self):
+        self.order(call('ls', {'path': 'a'}), write('a/one.txt', 'ONE\n'), ('ls', 'write'), together=False)
+
+    def test_a_search_whose_second_path_holds_the_changed_file_waits(self):
+        self.order(write('b/two.txt', 'TWO\n'), call('grep', {'pattern': 'TWO', 'paths': ['a', 'b']}),
+                   ('write', 'grep'), together=False)
+
+    def test_a_command_keeps_its_place_among_the_file_calls_and_the_commands(self):
+        for first, second, keys in (
+                (write('a/one.txt', 'ONE\n'), placed('cmd', command='cat a/one.txt'), ('write', 'cmd')),
+                (placed('cmd', command='echo x > b/new.txt'), read_call('notes.txt'), ('cmd', 'read')),
+                (placed('cmd1', command='true'), placed('cmd2', command='echo two'), ('cmd1', 'cmd2'))):
+            with self.subTest(keys=keys):
+                self.order(first, second, keys, together=False)
+
+    def test_a_git_call_that_changes_the_repository_keeps_its_place_either_way_round(self):
+        for first, second, keys in ((git('commit', 'commit'), read_call('b/two.txt'), ('commit', 'read')),
+                                    (write('a/one.txt', 'ONE\n'), git('add', 'add'), ('write', 'add')),
+                                    (git('switch', 'switch'), git('status', 'status'), ('switch', 'status')),
+                                    (placed('cmd', command='true'), git('log', 'log'), ('cmd', 'log'))):
+            with self.subTest(keys=keys):
+                self.order(first, second, keys, together=False)
+
+    def test_a_read_only_git_call_is_a_read_of_its_working_folder(self):
+        self.order(git('status', 'status'), write('a/one.txt', 'ONE\n'), ('status', 'write'), together=False)
+        self.order(write('a/one.txt', 'one\n'), git('log', 'log'), ('write', 'log'), together=False)
+        self.order(git('status', 'status'), read_call('a/one.txt'), ('status', 'read'), together=True)
+        self.order(git('status', 'status'), git('log', 'log'), ('status', 'log'), together=True)
+
+    def test_calls_that_do_not_meet_run_at_once(self):
+        for first, second, keys in (
+                (placed('r1', self.work), placed('r2', self.work), ('r1', 'r2')),  # two reads of one folder
+                (call('grep', {'pattern': 'o', 'paths': ['.']}), call('ls', {'path': '.'}), ('grep', 'ls')),
+                (read_call('a/one.txt'), write('b/two.txt', 'TWO\n'), ('read', 'write')),  # unrelated files
+                (write('a/one.txt', 'ONE\n'), call('ls', {'path': 'b'}), ('write', 'ls')),  # another folder
+                (write('a/one.txt', 'one\n'), placed('web'), ('write', 'web')),  # no OS call
+                (placed('cmd', command='true'), placed('own'), ('cmd', 'own')),
+                (git('commit', 'commit'), placed('mcp'), ('commit', 'mcp'))):
+            with self.subTest(keys=keys):
+                self.order(first, second, keys, together=True)
+
+    def test_with_one_call_at_a_time_every_call_waits_its_turn(self):
+        self.db.settings.set('limits.parallel_tool_calls', 1)
+        self.order(placed('r1', self.work), placed('r2', self.work), ('r1', 'r2'), together=False)
+        self.order(write('a/one.txt', 'ONE\n'), placed('web'), ('write', 'web'), together=False)
+
+    def test_three_calls_settle_in_their_order_whatever_runs_first(self):
+        gate = self.gate = Gate(['write'])
+        self.addCleanup(gate.release, 'write')
+        calls = [write('a/one.txt', 'ONE\n'), call('ls', {'path': 'b'}),
+                 call('grep', {'pattern': 'ONE', 'paths': ['a']})]
+        task_id = self.run_script([[self.calling(calls)]], self.record(), state=rec.WORKING)
+        self.assertTrue(self.gate.began('ls', WAIT))  # beside the write, which is held
+        self.assertFalse(self.gate.began('grep', self.HELD_SECONDS))  # it searches the folder written
+        self.gate.release('write')
+        self.reach(task_id, rec.COMPLETED)
+        results = self.results(task_id)
+        self.in_call_order(task_id, results)
+        self.assertIn('two.txt', results[1][1])
+        self.assertIn('one.txt:1: ONE', results[2][1])
+        self.assertLess(self.gate.journal.index(('enter', 'ls')), self.gate.journal.index(('leave', 'write')))
 
 
 def read_call(path):

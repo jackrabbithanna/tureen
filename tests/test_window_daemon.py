@@ -10,6 +10,7 @@ ended by its exact process id, or the window's socket shut under it with the dae
 The pieces with no daemon are tested at the end: the records the daemon writes for a client, the daemon's life
 while its store holds writes, the notice of a failed write to a marked connection, the launcher, and the question
 of a quit while runs wait."""
+import json
 import logging
 import os
 import shutil
@@ -30,6 +31,7 @@ from src import daemon as daemons
 from src import window as windows
 from src.chat_run import send_params
 from src.engine import attach as attaching
+from src.engine.artifacts import read_whole, write_whole
 from src.engine import reader as rd
 from src.engine import records as rec
 from src.engine.calls import _change
@@ -39,6 +41,7 @@ from src.engine.own import STORAGE_FAILED, HOSTS_CHANGED
 from src.engine.server import Caller
 from src import window_link
 from src.main import TureenApplication
+from src.preferences import RulesList
 from src.records import ModelTarget, RequestSettings
 from src.window_context import OtherVersion
 from test_daemon import cmdline, gone, ours, signal_exactly
@@ -263,6 +266,45 @@ class WindowDaemonTests(DaemonCase):
                    and window.chat_rows[session].get_title() == 'Renamed elsewhere', timeout=WAIT)
         tab = next(tab for tab in window.tabs() if tab.strategy.chat_id == session)
         pump_until(lambda: tab.title == 'Renamed elsewhere', timeout=WAIT)
+        window.request_shutdown()
+        pump_until(lambda: window._allow_close, timeout=WAIT)
+
+    def test_attached_again_preferences_reads_what_changed_meanwhile_and_an_import_that_waits_is_offered(self):
+        # Step 2's row 20 and WP-229: what changed while the window had no connection was told to no one.
+        window = self.window(self.start())
+        toasts: list = []
+        added = Adw.ToastOverlay.add_toast
+        self.addCleanup(patch.stopall)
+        patch.object(Adw.ToastOverlay, 'add_toast',
+                     lambda overlay, toast: (toasts.append(toast.get_title()), added(overlay, toast))[1]).start()
+        dialog = window.show_preferences()
+        rules = next(row for row in dialog.column_rows if isinstance(row, RulesList))
+        pump_until(lambda: dialog.loaded and rules.loaded, timeout=WAIT)
+        turns = dialog.setting_rows['limits.max_turns']
+        self.assertNotEqual(turns.row.get_value(), 7)
+        other = self.other_client()
+        document = json.loads(read_whole(other, other.export_settings()['artifactId'])[0])
+
+        def imported(name, **members):
+            data = json.dumps(dict(document, **members)).encode('utf-8')
+            artifact = write_whole(other, data, 'application/json')['artifactId']
+            return other.import_settings({'artifactId': artifact, 'filename': name})
+        with patch.object(window_link, 'ATTEMPTS', (2.0, 0.5, 1.0)):
+            self.drop(window)
+            pump_until(lambda: window.link.banner.get_revealed(), timeout=WAIT)
+            other.set_setting({'key': 'limits.max_turns', 'value': 7})
+            made = imported('rule.json', rules=[{'kind': 'command', 'effect': 'allow', 'profile': '',
+                                                 'prefix': ['ls']}])
+            other.confirm_import({'importId': made['importId'], 'accept': ['rules[1]']})
+            waiting = imported('meanwhile.json', settings=[{'key': 'limits.max_tool_calls', 'profile': '',
+                                                            'value': 9}])
+        pump_until(lambda: not window.link.banner.get_revealed(), timeout=WAIT)
+        pump_until(lambda: turns.row.get_value() == 7, timeout=WAIT)
+        pump_until(lambda: 'Always allow commands starting with ls' in [row.get_title() for row in rules.rows.values()],
+                   timeout=WAIT)
+        pump_until(lambda: 'meanwhile.json: 1 change waits for confirmation' in toasts, timeout=WAIT)
+        self.assertIn(waiting['importId'], window.imports.offered)
+        dialog.force_close()
         window.request_shutdown()
         pump_until(lambda: window._allow_close, timeout=WAIT)
 

@@ -51,6 +51,7 @@ from .settings_policy import CHAT_TOOL_ROUNDS, DESCRIPTORS
 from .structured import schema_validator, validate_response
 from .tool_calling import InvalidTools, inspect_calls, parse_tools, valid_call
 from .agent.blocks import result_note
+from .agent.recipe import fix_note
 from .tools.executor import released
 from .tools.tureen import GENERATE_TEXT, search
 from .tools.types import Caller
@@ -91,6 +92,9 @@ UNANSWERED = 'unanswered'
 MALFORMED = 'malformed'
 # What a model reads for a call of its reply that has no result in the log (`context_of`).
 NO_RESULT = 'This call has no result.'
+# The code of a `shell` result whose command ran and did not end with exit status 0 (`tools.os_shell`): a recipe's
+# check that the model may fix (WP-231, `agent.player`).
+CHECK_RAN = 'exit'
 # The mark on a failed reply's end whose host refused the request as too long for the model's context (`ask_model`).
 TOO_LONG = 'tooLong'
 
@@ -295,7 +299,7 @@ def search_answer_params(task_id, interrupt_id, choice, generation=None, message
 
 def turn_of(tree):
     """What one run's tree says of its turn: (prompt, attachments as (id, media type), the uids of every message
-    it added to the session). Not used by any view yet: for a regenerate or an edit."""
+    it added to the session): what Run Again, Edit and quick ask's Retry replace and ask again."""
     asked = (rd.find(tree, rd.MESSAGE, role='user') or {}).get('fields', {})
     sources = [part.get('source') for part in asked.get('parts') or [] if isinstance(part, dict)]
     attachments = [(source['value'][len(URL_PREFIX):], source.get('mimeType')) for source in sources
@@ -314,20 +318,36 @@ def turn_of(tree):
 
 def regenerate_params(settings, turns, context_id, tool_names=None):
     """A new run asking the first of `turns` (the trees of the current runs from that one on, every one of
-    them) again: it repeats the prompt and its attachments and replaces their messages. Not used by any view
-    yet: today's chat has no regenerate. Tureen's tools are those `tool_names` names, else the first turn's."""
+    them) again: it repeats the prompt and its attachments and replaces their messages (a chat's Run Again).
+    Tureen's tools are those `tool_names` names, else the first turn's."""
     prompt, attachments, _uids = turn_of(turns[0])
     return edit_params(settings, turns, prompt, attachments, context_id, tool_names)
 
 
 def edit_params(settings, turns, prompt, attachments, context_id, tool_names=None):
-    """A new run asking `prompt` with `attachments` in place of the first of `turns` and all after it. Not used by
-    any view yet: today's chat has no edit. Tureen's tools switched on are those `tool_names` names, else those the
-    first of `turns` had."""
+    """A new run asking `prompt` with `attachments` in place of the first of `turns` and all after it (a chat's
+    Edit). Tureen's tools switched on are those `tool_names` names, else those the first of `turns` had."""
     supersedes = [uid for tree in turns for uid in turn_of(tree)[2]]
     if tool_names is None:
         tool_names = tool_names_of(turns[0]['fields'].get('request') or {})
     return send_params(settings, prompt, attachments, context_id, supersedes=supersedes, tool_names=tool_names)
+
+
+def whole_tail(named, turns):
+    """Whether the message ids a request names in `supersedes` (`named`) replace a whole tail of a session's current
+    turns: `turns` as `RunStore.current_turns` gives them, (a run's id, the ids of its current messages) in order.
+    An id that names no current message (another session's, one unknown, one replaced already) is left out, as the
+    store skips it; what is left must be every current message of the runs from the first it touches to the last,
+    or nothing."""
+    named = set(named)
+    tail = set()
+    found = False
+    for _run_id, uids in turns:
+        found = found or bool(uids & named)
+        if found:
+            tail |= uids
+    held = set().union(*(uids for _run_id, uids in turns)) & named
+    return held == tail
 
 
 def tool_names_in(trees):
@@ -478,7 +498,10 @@ def context_of(details, run_id=None, origins=None):
     again from its artifact. Such added messages carry `NOTE` (`_sendable` joins them to a user message beside
     them). A call Tureen made for a search/replace block of a reply's text (marked `block`, WP-181) is not sent as a
     call: the reply is its text, and each block's result follows its results as the user's words
-    (`agent.blocks.result_note`), its number and path, in the order the results were written."""
+    (`agent.blocks.result_note`), its number and path, in the order the results were written. A recipe's check
+    (marked `check`, WP-231), the call Tureen makes after a reply that answered, is not sent as a call either: where
+    its command ran and failed, its result follows the reply as the user's words (`agent.recipe.fix_note`), the turn
+    that tells the model to fix the work; one that passed or was refused ended the run, and is not sent."""
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
     for event in details['events']:
         kind, owner = event['type'], event['owner']
@@ -513,6 +536,7 @@ def context_of(details, run_id=None, origins=None):
     made, children, notes, order, holder, sent_ids, answered = {}, {}, {}, [], {}, {}, set()
     blocked = {}  # a block's call (WP-181): its (number, path); and the replies whose block results began
     began = set()
+    checked = {}  # a recipe's check's call (WP-231): its command
     origin = {}
     retrieval = None
     for row in ordered:
@@ -535,6 +559,9 @@ def context_of(details, run_id=None, origins=None):
                 if number is not None:
                     blocked[call['id']] = (number, _block_path(call))
                     continue  # Tureen's call for a block of the reply's text: its result is the user's words
+                if (started['ours'] or {}).get('check') is True:
+                    checked[call['id']] = _arguments_of(call).get('command')
+                    continue  # a recipe's check, made after the answer: a failure is the user's words
                 if _malformed(results.get(call['id'])):
                     continue
                 made_call = _sent_call(call, started)
@@ -573,6 +600,10 @@ def context_of(details, run_id=None, origins=None):
                 message = {'role': 'user', NOTE: True, 'content': result_note(
                     number, path, content, result.get('ending') == ev.ENDED_OK, parent not in began)}
                 began.add(parent)
+            elif call_id in checked:
+                if result.get('ending') != ev.ENDED_ERROR or result.get('code') != CHECK_RAN:
+                    continue  # one that passed ends the run, and one refused fails it: no model reads either
+                message = {'role': 'user', NOTE: True, 'content': fix_note(checked[call_id], content)}
             elif call_id in sent_ids:
                 answered.add(call_id)
                 message = _tool_message(content, started['name'], sent_ids[call_id])
@@ -618,13 +649,18 @@ def context_of(details, run_id=None, origins=None):
     return messages, retrieval
 
 
-def _block_path(call):
-    """The path a block's call names, from its arguments as the log keeps them; None where it names none."""
+def _arguments_of(call):
+    """A call's arguments as the log keeps them, an object; the empty one where they are not."""
     try:
         arguments = json.loads(call['function'].get('arguments') or '{}')
     except (TypeError, ValueError, RecursionError):
-        return None
-    path = arguments.get('path') if isinstance(arguments, dict) else None
+        return {}
+    return arguments if isinstance(arguments, dict) else {}
+
+
+def _block_path(call):
+    """The path a block's call names, from its arguments as the log keeps them; None where it names none."""
+    path = _arguments_of(call).get('path')
     return path if isinstance(path, str) else None
 
 
@@ -754,7 +790,12 @@ _LEGACY = {'status': 'status', 'error': 'error', 'metrics': 'metrics', 'elapsedS
 
 def exported_runs(runs):
     """The trees of the runs export writes, as `read_session` gives them: each whose host was asked."""
-    for reader in rd.SessionReader.fold(runs):
+    return _asked_trees(rd.SessionReader.fold(runs))
+
+
+def _asked_trees(readers):
+    """The trees of those of `readers` whose host was asked, in order."""
+    for reader in readers:
         tree = reader.tree()
         if asked(tree['fields'], lambda: any(item['fields'].get('role') != 'user'
                                              for item in rd.find_all(tree, rd.MESSAGE))
@@ -833,10 +874,14 @@ def transcript(tree, encoded, reply, custom=lambda fields: None) -> list:
 def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
     """What export writes of a chat session: its title, its system prompt and options as its last turn sent
     them, and each turn whose host was asked as the messages the chat kept, its images as base64. `runs` are
-    the session's runs as `read_session` gives them."""
+    the session's runs as `read_session` gives them. A turn another took the place of (`reader.replaced_runs`) is
+    written too, each of its messages marked `replacedBy` with the id of the run that replaced it; the Markdown file
+    leaves such messages out (`export.export_markdown`)."""
     encoded = encoder(read_artifact)
     messages, record = [], {}
-    for tree in exported_runs(runs):
+    readers = rd.SessionReader.fold(runs)
+    replaced = rd.replaced_runs(readers)
+    for tree in _asked_trees(readers):
         record = tree['fields'].get('request') or {}
         settings = settings_from_record(record)
         target = settings.target or ModelTarget()
@@ -844,9 +889,14 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
         details = RequestSettings(ModelTarget(target.host_id, target.url, target.model,
                                               target.host_name if target.host_name is not None
                                               else host_name(target.host_id)), settings.wire).api_details()
-        messages += transcript(tree, encoded, lambda text, thinking, metadata, model=target.model, details=details: dict(
+        made = transcript(tree, encoded, lambda text, thinking, metadata, model=target.model, details=details: dict(
             role='assistant', model=model, content=text, thinking_content=thinking, api_details=details,
             response_metadata=metadata))
+        by = replaced.get(tree['fields'].get('taskId'))
+        if by is not None:
+            for message in made:
+                message['replacedBy'] = by
+        messages += made
     settings = settings_from_record(record)
     return dict(id=session['id'], title=session['title'], kind='chat', created_at=session['created_at'],
                 updated_at=session['updated_at'], system=settings.wire.system,
@@ -1260,6 +1310,14 @@ class ChatKind(RunKind):
 
     def check(self, record):
         self.check_record(record)
+
+    def check_replaced(self, record, turns):
+        """A chat replaces a turn with every turn after it, as Run Again, Edit and quick ask's Retry send it
+        (`whole_tail`): what names any other part of the session's current turns is refused, and nothing stored."""
+        if not whole_tail(rec.supersedes(record), turns):
+            raise rec.InvalidRequest(_('A turn can be replaced only together with every turn after it: this request '
+                                       'names messages that are not all those of the chat’s turns from one turn to '
+                                       'the last.'), ('metadata', rec.EXT, 'supersedes'))
 
     def refuse(self, record, settings):
         # A schema the reply is to fit is checked as a schema before any host is asked, as the window checks it

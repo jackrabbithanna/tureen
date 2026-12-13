@@ -234,7 +234,8 @@ class StartTests(OutsideViewCase):
         self.group(chat.options_panel.tool_switches, alpha)
         self.turn(chat, 'Look into it.', answer('Found it.'), names=('alpha__find',))
         pump_until(lambda: chat.task_id is not None and self.task(chat)['status']['state'] == rec.INPUT_REQUIRED
-                   and chat._ready(chat.task_id), timeout=WAIT)
+                   and chat.answers.may_answer(chat.task_id) and chat.task_id in chat.answers.generations,
+                   timeout=WAIT)
         pump_until(lambda: self.shown(chat, tl.INTERRUPT), timeout=WAIT)
         card, = self.drawn(chat, tl.INTERRUPT)
         pump_until(lambda: [button.get_label() for button in card.buttons] ==

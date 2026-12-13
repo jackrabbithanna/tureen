@@ -16,7 +16,8 @@ calls (`folders/...`, `rules/...`) on a worker; the window holds no store and bu
   (`Directory`'s signal `folders`), from this window or any other client.
 - **The picker** (`FolderPicker`): the working folder and the further allowed folders, each with its trust level,
   chosen among the granted folders or from the dialog; with no folder granted it says what the agent can and cannot
-  reach (`settings_descriptors.reach_words`). The tab says why Run is off (`set_note`) and keeps a session's folders
+  reach (`settings_descriptors.reach_words`). The tab says why Run is off (`set_note`; the line `note`, which a
+  recipe's tab moves by Run, the picker scrolling with the form there) and keeps a session's folders
   read-only while one of its runs is under way (`set_read_only`). A working folder whose grant holds Tureen's own
   folders has a line that says commands do not run there. **In the Flatpak** (WP-185) the drop-down also offers
   "Workspace", the folder `folders/list` names (`workspace`), granted at `ask` as it is first chosen (`folders/add`,
@@ -59,13 +60,14 @@ from gi.repository import Adw, GLib, GObject, Gtk
 
 from .. import flatpak
 from ..engine.errors import EngineError
+# A trust level's words are the settings file's import's too (`import_words`).
+from ..import_words import FOLDER_TRUST as TRUST, folder_trust_titles as trust_titles
 from ..settings_descriptors import reach_words
 from ..settings_registry import CONTAIN, HIDE_HOME, NETWORK_PORTS
 from .timeline import visible, visible_line
 
 log = logging.getLogger(__name__)
 
-TRUST = ('read_only', 'ask', 'trusted')
 CONTAINED, ASK_BY_RULE, NO_SHELL = 'contained', 'ask_by_rule', 'no_shell'
 SECRET = {'secret': True}
 # After `agent.contain` changes, how often and how long the page reads the mode again: the daemon decides it anew,
@@ -73,11 +75,6 @@ SECRET = {'secret': True}
 MODE_FOLLOW_MS, MODE_FOLLOW_TIMES = 1000, 12
 
 Chooser = Callable[[Gtk.Widget, Callable[[Optional[str]], None]], None]
-
-
-def trust_titles() -> list:
-    """`TRUST` in words, in its order."""
-    return [_('Read Only'), _('Ask Before Writing'), _('Write Without Asking')]
 
 
 def trust_meaning(trust: str) -> str:
@@ -122,7 +119,7 @@ def inside_words(grant: str) -> str:
 
 def holds_own_words(path: str) -> str:
     """Said of a folder that holds Tureen's own folders and is not read only."""
-    return _('Commands do not run in {path} while it is not read only, because it holds Tureen’s own '
+    return _('The sandbox runs no command in {path} while it is not read only, because it holds Tureen’s own '
              'folders.').format(path=visible_line(path))
 
 
@@ -1045,9 +1042,11 @@ class FolderEditor:
         self.path_row.set_subtitle(visible_line(folder['path']))
         self.own_row.set_visible(folder['holdsOwn'])
         self.own_row.set_subtitle(
-            _('Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read '
-              'only, no command runs in it.') if folder['trust'] != 'read_only'
-            else _('Tureen’s own data and settings inside it stay hidden from the agent.'))
+            _('The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and '
+              'never change them. Commands in the sandbox do not see them, and while the folder is not read only, '
+              'the sandbox runs no command in it.') if folder['trust'] != 'read_only'
+            else _('The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, '
+                   'and never change them. Commands in the sandbox do not see them.'))
         self.trust.handler_block(self._trust_handler)
         self.trust.set_selected(TRUST.index(folder['trust']) if folder['trust'] in TRUST else 1)
         self.trust.handler_unblock(self._trust_handler)
@@ -1269,7 +1268,9 @@ class FolderEditor:
         are now where they changed since the last look), which looking again takes as the ones fetch, pull and push
         may use (WP-179)."""
         held = self.folder['gitHeld']
-        remotes = self.folder.get('remotes') or []
+        # A repository with nothing to list (one only not looked at again, `notLooked`) is left out.
+        remotes = [found for found in self.folder.get('remotes') or ()
+                   if found.get('remotes') or found.get('unread') or found.get('now') is not None]
         if not held and not remotes:
             self._update({'repositories': 'rescan'})
             return

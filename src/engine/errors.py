@@ -198,6 +198,19 @@ class FolderNotFoundError(EngineError):
     code, name = -32071, 'FolderNotFoundError'
 
 
+class ImportRefusedError(EngineError):
+    """Tureen: a settings file not imported, nothing of it applied (step 9, WP-228): one that is not a settings file
+    this version reads, `data.field` naming where, or one whose changes would wait while `data.reason` `waiting`: as many
+    imports as are kept wait already. The message says why, in words."""
+    code, name = -32072, 'ImportRefusedError'
+
+
+class ImportNotFoundError(EngineError):
+    """Tureen: no import of that id waits: it was confirmed or dismissed, or the daemon has stopped since; `data`
+    names it."""
+    code, name = -32073, 'ImportNotFoundError'
+
+
 ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
                                           InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
                                           PushNotificationNotSupportedError, UnsupportedOperationError,
@@ -211,7 +224,7 @@ ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidReques
                                           JobNotFoundError, SettingRefusedError, KnowledgeNotFoundError,
                                           KnowledgeBusyError, KnowledgeRefusedError, RecipeNotFoundError,
                                           RecipeRefusedError, ServerNotFoundError, FolderRefusedError,
-                                          FolderNotFoundError)}
+                                          FolderNotFoundError, ImportRefusedError, ImportNotFoundError)}
 
 
 def from_error(error: dict) -> EngineError:

@@ -43,11 +43,14 @@ def send_params(prompt: str, target: Optional[dict] = None, system: Optional[str
 
 
 def recipe_record(recipe_id: Optional[str] = None, name: Optional[str] = None, document: Optional[dict] = None,
-                  values: Optional[dict] = None) -> dict:
+                  values: Optional[dict] = None, folder: Optional[str] = None,
+                  allowed_folders: Optional[Iterable[str]] = None) -> dict:
     """The request record of a recipe's run (`agent.player`): a stored recipe by its id or its name, or a `document`
     carried whole (exactly one), and its variables' `values`; a file variable's is `attachment#k`, the k-th file of
-    the message (`recipe_message`)."""
-    return rec.request_record(RECIPE, recipe_id=recipe_id, recipe_name=name, document=document, values=values)
+    the message (`recipe_message`). A recipe for the New Agent's run is given its working `folder` and its further
+    `allowed_folders` here, never by the recipe."""
+    return rec.request_record(RECIPE, recipe_id=recipe_id, recipe_name=name, document=document, values=values,
+                              folder=folder, allowed_folders=None if allowed_folders is None else list(allowed_folders))
 
 
 def recipe_message(files: Iterable[dict] = (), context_id=None, message_id=None,
@@ -61,10 +64,12 @@ def recipe_message(files: Iterable[dict] = (), context_id=None, message_id=None,
 
 def recipe_params(recipe_id: Optional[str] = None, name: Optional[str] = None, document: Optional[dict] = None,
                   values: Optional[dict] = None, files: Iterable[dict] = (), context_id=None,
-                  session_settings: Optional[dict] = None) -> dict:
-    """`SendMessage` params that run a recipe in the session `context_id`, or in a new agent's session."""
+                  session_settings: Optional[dict] = None, folder: Optional[str] = None,
+                  allowed_folders: Optional[Iterable[str]] = None) -> dict:
+    """`SendMessage` params that run a recipe in the session `context_id`, or in a new agent's session; a recipe for
+    the New Agent in `folder`, with `allowed_folders` beside it."""
     return rec.send_params(recipe_message(files, context_id, session_settings=session_settings),
-                           recipe_record(recipe_id, name, document, values))
+                           recipe_record(recipe_id, name, document, values, folder, allowed_folders))
 
 
 def steer_params(task_id: str, context_id: str, text: str) -> dict:

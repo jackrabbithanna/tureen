@@ -27,8 +27,8 @@ from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
 from .names import (CHANGES, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
-                    RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED, SETTINGS_CHANGED, STORAGE_FAILED,
-                    TOOLS_CHANGED)
+                    IMPORT_WAITING, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED, SETTINGS_CHANGED,
+                    STORAGE_FAILED, TOOLS_CHANGED)
 
 # Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
 # must not load a store; a test holds the two together).
@@ -183,13 +183,12 @@ DEFS: dict = {
 HOST_FIELDS = {'name': {'type': 'string', 'minLength': 1}, 'url': {'type': 'string', 'minLength': 1}, 'provider': ID}
 HOST_OPTIONS = {'apiKey': TEXT, 'sessionOnly': FLAG, 'isDefault': FLAG, 'shortName': TEXT,
                 'paid': {'type': ['boolean', 'null']}}
+HOST_RECORD = {'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}, 'provider': ID, 'url': TEXT,
+               'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'hasKey': FLAG, 'keyForSessionOnly': FLAG}
 DEFS.update({
     # Records.
     'Capabilities': _capabilities_schema(),
-    'Host': _object({'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}, 'provider': ID, 'url': TEXT,
-                     'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'hasKey': FLAG,
-                     'keyForSessionOnly': FLAG},
-                    {'capabilities': _ref('Capabilities')}),
+    'Host': _object(HOST_RECORD, {'capabilities': _ref('Capabilities')}),
     'HostType': _object({'provider': ID, 'label': TEXT, 'defaultUrl': TEXT, 'defaultName': TEXT, 'keyUrl': TEXT,
                          'nameExample': TEXT, 'urlExample': TEXT, 'optionalSuffix': TEXT, 'emptyNotice': TEXT,
                          'openNotice': TEXT, 'fixedUrl': {'type': ['string', 'null']}, 'requiresKey': FLAG,
@@ -217,7 +216,8 @@ DEFS.update({
     'hosts/add#result': _ref('Host'),
     'hosts/update#params': {**_object({'id': ID}, {**HOST_FIELDS, **HOST_OPTIONS, 'clearKey': FLAG}),
                             'minProperties': 2},
-    'hosts/update#result': _ref('Host'),
+    # The host, and whether its key was removed because its address moved to another origin (step 9, WP-223).
+    'hosts/update#result': _object({**HOST_RECORD, 'keyRemoved': FLAG}, {'capabilities': _ref('Capabilities')}),
     'hosts/delete#params': _object({'id': ID}),
     'hosts/delete#result': _object({'deleted': FLAG}),
     # Models.
@@ -261,6 +261,9 @@ DEFS.update({
     'settings/set#result': _object({'changed': FLAG}),
     'settings/clear#params': _object({'key': ID}, {'profile': TEXT}),
     'settings/clear#result': _object({'changed': FLAG}),
+    # The settings file (step 9, WP-227, `settings_file`), stored as an artifact as `sessions/export`'s text is.
+    'settings/export#params': _object({}),
+    'settings/export#result': _object({'artifactId': ID, 'mediaType': ID, 'size': {'type': 'integer', 'minimum': 0}}),
     # A model's own settings (`model_settings`): its edit format (step 7, WP-181), `tool` unless set apart.
     'modelSettings/get#params': _object({'hostId': ID, 'model': ID}),
     'modelSettings/get#result': _object({'editFormat': {'enum': ['tool', 'block']},
@@ -477,7 +480,9 @@ DEFS.update({
 # Recipes (`engine.recipes`): a recipe as a list shows it and whole; what a recipe's checks found, each `{field,
 # message}`; and what a recipe that passed them would change for a run: its settings, each with the value the layers
 # below give and whether it tightens (a setting with no direction is only replaced), the models it lets the run use
-# and the tools it switches on (null where it narrows none).
+# and the tools it switches on (null where it narrows none); and, for a recipe for the New Agent alone, `worksInFolder`
+# (step 9, WP-230): its run works in a folder chosen when it runs, with the OS tools; and its `check` where it has one
+# (WP-231): the command run in that folder as the run ends, and how many times a failure is given back to the model.
 FINDINGS = {'type': 'array', 'items': _object({'field': NAME, 'message': TEXT})}
 DOCUMENT = {'type': 'object'}
 DEFS.update({
@@ -487,7 +492,9 @@ DEFS.update({
                        'updatedAt': TIME}),
     'Tightens': _object({'settings': {'type': 'array', 'items': _object({'key': ID, 'value': {}, 'was': {}, 'tightens': FLAG})},
                          'allowedModels': {'oneOf': [{'type': 'null'}, {'type': 'array', 'items': _ref('Allowed')}]},
-                         'tools': {'oneOf': [{'type': 'null'}, {'type': 'array', 'items': NAME}]}}),
+                         'tools': {'oneOf': [{'type': 'null'}, {'type': 'array', 'items': NAME}]}},
+                        {'worksInFolder': {'const': True},
+                         'check': _object({'command': TEXT, 'tries': {'type': 'integer', 'minimum': 1, 'maximum': 3}})}),
     'recipes/list#params': _object({}),
     'recipes/list#result': _object({'recipes': {'type': 'array', 'items': _ref('RecipeRow')}}),
     'recipes/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
@@ -513,14 +520,15 @@ SERVER_TRUST = ('ask', 'ask_writes', 'never_ask')
 SERVER_SECONDS = {'type': ['number', 'null'], 'exclusiveMinimum': 0}
 SECRET_KEPT = _object({'secret': {'const': True}})
 # `contained`: whether a server over stdio runs in a sandbox (WP-188), `containedFolders` the further folders its
-# sandbox shows, each read-only unless `write`; `suggestedFolders` (a record's alone) those Tureen suggests for its
-# command and the user has not added.
+# sandbox shows, each read-only unless `write`; `containedNetwork` whether that sandbox has the network (WP-224, on);
+# `suggestedFolders` (a record's alone) those Tureen suggests for its command and the user has not added. `roots`:
+# whether the server is told the folders of a New Agent's run while one of its calls waits (WP-232, off).
 SERVER_FOLDERS = {'type': 'array', 'items': _object({'path': {'type': 'string', 'minLength': 1, 'pattern': '^/'},
                                                      'write': FLAG})}
 SERVER_FIELDS = {'command': NULL_TEXT, 'arguments': {'type': 'array', 'items': TEXT}, 'workingFolder': NULL_TEXT,
                  'url': NULL_TEXT, 'isEnabled': FLAG, 'isRequired': FLAG, 'modelAnswers': FLAG,
                  'trust': {'enum': list(SERVER_TRUST)}, 'startSeconds': SERVER_SECONDS, 'callSeconds': SERVER_SECONDS,
-                 'contained': FLAG, 'containedFolders': SERVER_FOLDERS}
+                 'contained': FLAG, 'containedFolders': SERVER_FOLDERS, 'containedNetwork': FLAG, 'roots': FLAG}
 SERVER_VALUES_IN = {'type': 'object', 'additionalProperties': {'oneOf': [
     TEXT, SECRET_KEPT, _object({'secret': {'type': 'string', 'minLength': 1}})]}}
 SERVER_VALUES = {'type': 'object', 'additionalProperties': {'oneOf': [TEXT, SECRET_KEPT]}}
@@ -602,14 +610,16 @@ FOLDER_GIVEN = {'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
 # person is told of the folder's network when it is on (`tools.contain.local_services`) (WP-183), by the Landlock
 # rules a command there would have (WP-192). `remotes`: each
 # repository with remotes, its remotes as recorded at the last look (name and address with no user part), whether
-# they could not be read then, and as they are now where they differ (`tools.git.remotes_shown`, WP-179). In the
+# they could not be read then, and as they are now where they differ (`tools.git.remotes_shown`, WP-179), or
+# `notLooked` where its configuration changed and it was not read again (past `folders/list`'s bound, WP-221). In the
 # Flatpak alone (WP-186): `seen`, the path the folder is opened at where it is not its real one (`path`), a folder of
 # the file dialog; `place`, where it lies (`flatpak.place`); `placeSentence`, that place's words.
 FOLDER_REMOTE = _object({'name': TEXT, 'address': TEXT})
 FOLDER_REMOTES = {'type': 'array', 'items': _object({'repository': FOLDER_PATH,
                                                      'remotes': {'type': 'array', 'items': FOLDER_REMOTE},
                                                      'unread': FLAG},
-                                                    {'now': {'type': 'array', 'items': FOLDER_REMOTE}})}
+                                                    {'now': {'type': 'array', 'items': FOLDER_REMOTE},
+                                                     'notLooked': FLAG})}
 DEFS.update({
     'Folder': _object({'id': ID, 'path': FOLDER_PATH, 'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
                        'environment': SERVER_VALUES, 'binds': FOLDER_BINDS, 'showSecrets': FLAG,
@@ -654,6 +664,79 @@ DEFS.update({
                                         'leftOut': {'type': 'array', 'items': TEXT}, 'bytes': COUNT,
                                         'cut': {'type': 'array', 'items': TEXT}, 'words': TEXT}),
     FOLDERS_CHANGED: _object({}),
+})
+
+# Importing the settings file (step 9, WP-228, `settings_changes`, `engine.settings_import`). `filename` is the file's
+# name alone, recorded as what set or added each thing (`set_ref`, `added_ref`), never opened. `applied`: the settings
+# set at once, as the file has them. A change that waits: its `id` (its place in the file, `hosts[2]`), its `kind`,
+# `action` (`add` or `change`), what it `named`, how it is `now` (null for an add) and what it `becomes`, in the
+# file's own fields and forms (a secret only as `{"secret": true}`), for a change only the fields that differ;
+# whether it is `importable` here and, if not, the `reason`; `notes` a person should read; what it `needs` that is not
+# here (`inFile`: the file adds it, if that change is accepted too). A server's `isEnabled` is only ever true `now` and
+# false as it `becomes`: an import switches a server it changes off, and never on. A folder is named by its real path
+# here. The kinds in the order a confirmation applies
+# them (`settings_changes.KINDS`, written out: the window's process loads this module; a test holds the two together).
+IMPORT_KINDS = ('host', 'server', 'folder', 'setting', 'rule', 'allowedModels', 'role')
+# A file's name: no `/`, and none of the controls that would break a line or turn the text around where it is shown
+# (C0, DEL, C1, the line and paragraph separators, the bidirectional marks, embeddings, overrides and isolates).
+NOT_IN_A_NAME = ((0x00, 0x1f), (0x7f, 0x9f), (0x2028, 0x2029), (0x202a, 0x202e), (0x2066, 0x2069), (0x200e, 0x200f),
+                 (0x061c, 0x061c))
+IMPORT_FILE = {'type': 'string', 'minLength': 1, 'maxLength': 255,
+               'pattern': '^[^/' + ''.join(f'{chr(92)}u{low:04x}-{chr(92)}u{high:04x}' for low, high in NOT_IN_A_NAME)
+               + ']+$'}
+SETTING_PROFILE = {'enum': ['', 'tab', 'cli', 'mcp', 'agent']}
+HOST_NAMED = _object({'name': NAME, 'provider': NAME})
+# What a change names, and the fields its `now` and `becomes` may hold, by kind.
+IMPORT_NAMED = {
+    'host': HOST_NAMED, 'server': _object({'name': NAME}), 'folder': _object({'path': FOLDER_PATH}),
+    'setting': _object({'key': ID, 'profile': SETTING_PROFILE}),
+    'rule': _object({'kind': {'enum': list(RULE_KINDS)}, 'profile': {'enum': list(RULE_PROFILES)}},
+                    {'tool': NAME, 'host': {'oneOf': [{'type': 'null'}, HOST_NAMED]}, 'model': NULL_TEXT,
+                     'server': NAME, 'prefix': {'type': 'array', 'items': NAME, 'minItems': 1}, 'site': NAME}),
+    'allowedModels': _object({'profile': PROFILE}),
+    'role': _object({'name': NAME, 'kind': {'enum': list(ALL_ROLE_KINDS)}})}
+IMPORT_FIELDS = {
+    'host': ('name', 'shortName', 'provider', 'url', 'isDefault', 'paid'),
+    'server': ('name', 'transport', *SERVER_FIELDS, 'environment', 'headers'),
+    'folder': ('path', *FOLDER_GIVEN),
+    'setting': ('value',),
+    'rule': ('kind', 'effect', 'profile', 'tool', 'host', 'model', 'server', 'prefix', 'site'),
+    'allowedModels': ('models',),
+    'role': ('binding',)}
+IMPORT_NEEDS = {'type': 'array', 'items': {'oneOf': [_object({'host': HOST_NAMED, 'inFile': FLAG}),
+                                                     _object({'server': NAME, 'inFile': FLAG})]}}
+
+
+def _import_change(kind: str) -> dict:
+    shape = {'type': 'object', 'propertyNames': {'enum': list(IMPORT_FIELDS[kind])}}
+    return _object({'id': ID, 'kind': {'const': kind}, 'action': {'enum': ['add', 'change']},
+                    'named': IMPORT_NAMED[kind], 'now': {'oneOf': [{'type': 'null'}, shape]}, 'becomes': shape,
+                    'importable': FLAG},
+                   {'reason': TEXT, 'notes': {'type': 'array', 'items': TEXT}, 'needs': IMPORT_NEEDS})
+
+
+DEFS.update({
+    'ImportChange': {'oneOf': [_import_change(kind) for kind in IMPORT_KINDS]},
+    'ImportApplied': _object({'key': ID, 'profile': SETTING_PROFILE, 'value': {}}),
+    'settings/import#params': _object({'artifactId': ID, 'filename': IMPORT_FILE}),
+    'settings/import#result': _object({'applied': {'type': 'array', 'items': _ref('ImportApplied')},
+                                       'waiting': {'type': 'array', 'items': _ref('ImportChange')},
+                                       'importId': {'type': ['string', 'null'], 'minLength': 1}}),
+    # The imports that wait, each as `settings/import` answered it, its changes worked out against the stores now.
+    'settings/imports#params': _object({}),
+    'settings/imports#result': _object({'imports': {'type': 'array', 'items': _object(
+        {'importId': ID, 'filename': IMPORT_FILE, 'at': TIME,
+         'applied': {'type': 'array', 'items': _ref('ImportApplied')},
+         'waiting': {'type': 'array', 'items': _ref('ImportChange'), 'minItems': 1}})}}),
+    # `accept`: the changes to apply, by id, each one the import waits on; none dismisses it. `unchanged`: those that
+    # were no change by then; `refused`: each with why, in words.
+    'settings/confirmImport#params': _object({'importId': ID, 'accept': {'type': 'array', 'items': ID,
+                                                                         'uniqueItems': True}}),
+    'settings/confirmImport#result': _object({'applied': {'type': 'array', 'items': ID},
+                                              'refused': {'type': 'array', 'items': _object({'id': ID,
+                                                                                             'reason': TEXT})},
+                                              'unchanged': {'type': 'array', 'items': ID}}),
+    IMPORT_WAITING: _object({'importId': ID, 'filename': IMPORT_FILE, 'waiting': {'type': 'integer', 'minimum': 1}}),
 })
 
 # What the file tools changed (`engine.changes`): a change as a record shows it, with what its file holds now, and
@@ -751,6 +834,8 @@ CALLS = {
     'models/unload': 'unload_model', 'models/pull': 'pull_model', 'models/delete': 'delete_model',
     'jobs/list': 'list_jobs', 'jobs/get': 'get_job', 'jobs/cancel': 'cancel_job',
     'settings/get': 'get_settings', 'settings/set': 'set_setting', 'settings/clear': 'clear_setting',
+    'settings/export': 'export_settings', 'settings/import': 'import_settings',
+    'settings/imports': 'waiting_imports', 'settings/confirmImport': 'confirm_import',
     'modelSettings/get': 'get_model_settings', 'modelSettings/set': 'set_model_settings',
     'collections/list': 'list_collections', 'collections/get': 'get_collection',
     'collections/create': 'create_collection', 'collections/update': 'update_collection',

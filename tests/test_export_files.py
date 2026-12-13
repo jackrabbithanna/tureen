@@ -8,10 +8,15 @@ from unittest.mock import patch
 
 from src.app_context import AppContext
 from src.artifact_ids import artifact_url
+from src.chat_run import turn_of
 from src.engine import events as ev
+from src.engine import reader as rd
 from src.engine import records as rec
+from src.engine.reader import SessionReader
 from src.export import export_json, export_markdown
+from src.providers import ProviderError
 from src.run_store import RunChange
+import test_chat_run
 import walkthroughs as walks
 import store_reads
 
@@ -77,6 +82,54 @@ def exports():
                 context.services.shutdown()
                 context.knowledge.shutdown()
     return made
+
+
+class ReplacedTurnTests(test_chat_run.ChatCase):
+    """A chat turn asked again twice, through the chat kind and the run store (WP-225): the Markdown file has the
+    turn that stands, the JSON file every run, each replaced one's messages naming the run that replaced it."""
+
+    def chain(self):
+        """Q asked, asked again (and failing), asked a third time; then a later turn. The four tasks."""
+        def failing(kwargs):
+            raise ProviderError('The host did not answer.')
+            yield  # a generator
+        self.script += [test_chat_run.answering(test_chat_run.piece('First answer.'), test_chat_run.done()), failing,
+                        test_chat_run.answering(test_chat_run.piece('Third answer.'), test_chat_run.done()),
+                        test_chat_run.answering(test_chat_run.piece('Later answer.'), test_chat_run.done())]
+        first = self.made('Which way?')
+        session = first['contextId']
+        second = self.made('Which way?', session, supersedes=turn_of(self.tree(first['id']))[2])
+        self.assertEqual(self.task(second['id'])['status']['state'], rec.FAILED)
+        third = self.made('Which way?', session, supersedes=turn_of(self.tree(second['id']))[2])
+        later = self.made('And then?', session)
+        return session, [task['id'] for task in (first, second, third, later)]
+
+    def test_markdown_has_the_turn_that_stands_and_json_every_run_marking_the_replaced(self):
+        session, (first, second, third, later) = self.chain()
+        # The reader's answer is the store's: the replaced runs' messages are the ones no longer current.
+        runs, _before = self.db.runs.read_session(session)
+        replaced = rd.replaced_runs(SessionReader.fold(runs))
+        self.assertEqual(replaced, {first: second, second: third})
+        with self.db.connections.connection() as conn:
+            current = {row[0]: bool(row[1]) for row in conn.execute(
+                'SELECT run_id, max(is_current) FROM messages WHERE session_id=? GROUP BY run_id', (session,))}
+        self.assertEqual(current, {first: False, second: False, third: True, later: True})
+        snapshot = store_reads.export_snapshot(self.storage, session)
+        markdown = export_markdown(snapshot)
+        self.assertEqual(markdown.count('## User'), 2)
+        self.assertEqual(markdown.count('Which way?'), 2)  # the title, and the turn that stands
+        self.assertIn('Third answer.', markdown)
+        self.assertNotIn('First answer.', markdown)
+        self.assertNotIn('The host did not answer.', markdown)
+        self.assertNotIn('replacedBy', markdown)
+        written = json.loads(export_json(snapshot))['conversation']['messages']
+        asked = [message for message in written if message['role'] == 'user']
+        self.assertEqual([message['content'] for message in asked], ['Which way?'] * 3 + ['And then?'])
+        self.assertEqual([message.get('replacedBy') for message in asked], [second, third, None, None])
+        self.assertEqual([(message['content'], message.get('replacedBy')) for message in written
+                          if message['role'] == 'assistant'],
+                         [('First answer.', second), ('', third), ('Third answer.', None), ('Later answer.', None)])
+        self.assertEqual(written[3]['response_metadata']['status'], 'failed')  # the failed turn's own end
 
 
 class ExportFileTests(unittest.TestCase):

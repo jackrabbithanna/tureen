@@ -29,8 +29,9 @@ from src.engine import records as rec
 from src.engine.client import attached
 from src.engine.schema import validate_event
 from src.export import recipe_json
-from src.tools import policy
+from src.tools import contain, policy
 from test_chat_run import GIF, call, done, piece
+from test_cli_agent import Workspace
 from test_cli_approval import Screen
 from test_cli_chat import BASES, CHILD, VERSION, WAIT, Piped, reply_begun, setUpModule, tearDownModule  # noqa: F401
 from test_cli_run import RUN_ID
@@ -441,6 +442,7 @@ class EndingTests(Case):
         made.options = options.Options()
         made.printer = runner.Printer(Output(io.StringIO(), io.StringIO()), made.options, False)
         for code, status in (('error', statuses.FAILED), ('invalid', statuses.FAILED), ('result', statuses.FAILED),
+                             ('check', statuses.FAILED),
                              ('rejected', statuses.REFUSED), ('refused', statuses.REFUSED),
                              ('nobody', statuses.REFUSED), ('unanswered', statuses.REFUSED),
                              ('limit', statuses.LIMIT)):
@@ -562,6 +564,366 @@ class ImportExportTests(Case):
         self.assertEqual(self.command_client.get_recipe({'name': 'Replay'})['document'], kept)
 
 
+class AgentRecipeTests(Case):
+    """`tureen recipe run --folder` (step 9, WP-230): a recipe for the New Agent, in folders the test made under a
+    temporary folder, the folder store's home folder the test's own; commands in "ask by rule" and none run."""
+
+    def setUp(self):
+        super().setUp()
+        self.root = os.path.realpath(tempfile.mkdtemp(dir=BASES[0]))
+        self.home, self.work, self.other = (os.path.join(self.root, name) for name in ('home', 'work', 'other'))
+        for path in (self.home, self.work, self.other):
+            os.makedirs(path)
+        self.db.folders.environ = {'HOME': self.home}
+        self.runtime.engine.containment = contain.Check(contain.ASK_BY_RULE, contain.SWITCHED_OFF, 'Not contained.')
+        self.notes = os.path.join(self.work, 'notes.txt')
+        with open(self.notes, 'w', encoding='utf-8') as stream:
+            stream.write('one\ntwo\nthree\n')
+        self.keep(prompted('Tidy notes.txt.', name='Tidy', preset='agent', roles=ORCHESTRATOR))
+
+    def edit(self):
+        self.replies([piece(calls=[call('edit', path='notes.txt', old_text='two', new_text='TWO')]), done()],
+                     [piece('Tidied.'), done()])
+
+    def content(self):
+        with open(self.notes, encoding='utf-8') as stream:
+            return stream.read()
+
+    def offered(self, index=0) -> list:
+        return [tool['function']['name'] for tool in self.calls[index]['tools'] or []]
+
+    def test_in_a_granted_folder_a_scripted_model_edits_a_file_there(self):
+        self.db.folders.add(self.work, trust='trusted')
+        self.edit()
+        status, out, err = self.tureen('recipe', 'run', 'Tidy', '--folder', self.work)
+        self.assertEqual((status, out), (statuses.OK, 'Tidied.\n'), err)
+        self.assertEqual(err, 'tureen: Turn 1\ntureen: Turn 1: Edit File: done · '
+                              f'{self.notes}: 1 line added, 1 line removed\ntureen: Turn 2\n')
+        self.assertEqual(self.content(), 'one\nTWO\nthree\n')
+        request = self.request()
+        self.assertEqual((request['preset'], request['folder']), ('agent', self.work))
+        self.assertNotIn('runGrants', request)
+        self.assertIn('read', self.offered())
+
+    def test_a_folder_no_grant_holds_is_asked_about_for_this_run_alone(self):
+        self.edit()
+        screen = Screen(self)
+        status, out, err = self.tureen('recipe', 'run', 'Tidy', '--folder', self.work, screen=screen,
+                                       steps=(b'y\n', b'y\n'))
+        self.assertEqual((status, out), (statuses.OK, 'Tidied.\n'), err)
+        self.assertIn('tureen: Grant this folder for this run only?', screen.text())
+        self.assertEqual(self.content(), 'one\nTWO\nthree\n')
+        self.assertEqual(self.request()['runGrants'], [{'path': self.work}])
+        self.assertEqual(self.db.folders.folders(), [])
+        # Answered no: nothing is granted and nothing starts.
+        count = len(self.tasks())
+        status, out, err = self.tureen('recipe', 'run', 'Tidy', '--folder', self.work, screen=Screen(self),
+                                       steps=(b'\n',))
+        self.assertEqual((status, out), (statuses.REFUSED, ''))
+        self.assertIn('tureen: Nothing was granted, so the run was not started.', err)
+        self.assertEqual(len(self.tasks()), count)
+
+    def test_the_home_folder_is_asked_about_a_second_time(self):
+        self.replies([piece('Hello.'), done()])
+        screen = Screen(self)
+        status, out, err = self.tureen('recipe', 'run', 'Tidy', '--folder', self.home, screen=screen,
+                                       steps=(b'y\n', b'y\n'))
+        self.assertEqual((status, out), (statuses.OK, 'Hello.\n'), err)
+        self.assertIn('holds your whole home folder', screen.text().replace('\n    ', ' '))
+        self.assertEqual(self.request()['runGrants'], [{'path': self.home, 'homeConfirmed': True}])
+        self.assertEqual(self.db.folders.folders(), [])
+
+    def test_unattended_a_folder_no_grant_holds_is_refused_with_3_and_a_granted_one_runs(self):
+        for extra in ((), ('--yes', 'write')):
+            with self.subTest(extra=extra):
+                status, out, err = self.tureen('recipe', 'run', 'Tidy', *extra, '--folder', self.work)
+                self.assertEqual((status, out), (statuses.REFUSED, ''))
+                self.assertIn(f'{self.work} is not a granted folder, and there is no terminal here', err)
+                self.assertIn('Grant it in Tureen’s window, under Folders in Preferences.', err)
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+        # Granted, it starts; a question has nobody to answer it and is refused, as whenUnattended says.
+        self.db.folders.add(self.work, trust='ask')
+        # refuse: the model is told and carries on, and the run ends as it does; fail: the run fails, with 3.
+        for when, ending in (('refuse', statuses.OK), ('fail', statuses.REFUSED)):
+            with self.subTest(whenUnattended=when):
+                self.keep(prompted('Tidy notes.txt.', name=f'Tidy {when}', preset='agent', roles=ORCHESTRATOR,
+                                   whenUnattended=when))
+                self.edit()
+                status, out, err = self.tureen('recipe', 'run', f'Tidy {when}', '--folder', self.work)
+                self.assertEqual(status, ending, err)
+                self.assertIn('tureen: Turn 1: Edit File: refused', err)
+                self.assertIn('edit needs to be asked about, and there is no terminal here to ask on.', err)
+                self.assertEqual(self.content(), 'one\ntwo\nthree\n')
+        self.script.clear()
+
+    def test_without_a_folder_gone_or_for_a_conductor_s_recipe_it_is_bad_arguments(self):
+        for argv, words in (
+                ((), recipe.no_folder_words()),
+                (('--folder', os.path.join(self.root, 'gone')), f'There is no folder at {self.root}/gone.'),
+                (('--allow-folder', self.other), '--allow-folder needs --folder: the folder the run works in comes '
+                                                 'first.')):
+            with self.subTest(argv=argv):
+                status, out, err = self.tureen('recipe', 'run', 'Tidy', *argv)
+                self.assertEqual((status, out, err), (statuses.USAGE, '', f'tureen: {words}\n'))
+        self.keep(prompted('Say hi.', roles=ORCHESTRATOR))
+        for argv in (('--folder', self.work), ('--folder', self.work, '--allow-folder', self.other)):
+            with self.subTest(argv=argv):
+                status, out, err = self.tureen('recipe', 'run', 'Asked', *argv)
+                self.assertEqual((status, out, err),
+                                 (statuses.USAGE, '', f'tureen: {recipe.conductor_folder_words()}\n'))
+        self.assertEqual(recipe.conductor_folder_words(), 'This recipe is a Conductor’s and works in no folder: '
+                                                          '--folder and --allow-folder are for a recipe for the New '
+                                                          'Agent.')
+        self.assertEqual(recipe.no_folder_words(), 'This recipe is for the New Agent and works in a folder, and none '
+                                                   'was given. Give one with --folder.')
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+
+    def test_explain_show_and_import_say_it_works_in_a_folder(self):
+        folder_words = '  Works in a folder you choose, with the agent’s file and command tools'
+        status, out, _err = self.tureen('recipe', 'run', 'Tidy', '--explain')
+        self.assertEqual(status, statuses.USAGE)
+        lines = out.splitlines()
+        for words in ('Changes', folder_words, 'It cannot run:', f'  {recipe.no_folder_words()}'):
+            self.assertIn(words, lines)
+        self.assertIn('Read File, Write File, Edit File', out)
+        status, out, _err = self.tureen('recipe', 'run', 'Tidy', '--explain', '--folder', self.work,
+                                        '--allow-folder', self.other)
+        self.assertEqual(status, statuses.OK)
+        for words in (folder_words, f'  Working folder: {self.work}', f'  Further folder: {self.other}'):
+            self.assertIn(words, out.splitlines())
+        status, out, _err = self.tureen('recipe', 'run', 'Tidy', '--explain', '--json', '--folder', self.work)
+        made = json.loads(out)
+        self.assertEqual((made['preset'], made['folder'], made['allowedFolders'], made['tightens']['worksInFolder'],
+                          made['canRun']), ('agent', self.work, [], True, True))
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+        status, out, _err = self.tureen('recipe', 'show', 'Tidy')
+        self.assertEqual(status, statuses.OK)
+        self.assertIn(folder_words, out.splitlines())
+        self.assertIn('Tools: All of the New Agent’s tools', out.splitlines())
+        path = self.written(prompted('Tidy notes.txt.', name='Again', preset='agent', tools=['read', 'edit']))
+        status, out, err = self.tureen('recipe', 'import', path, '--dry-run')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertIn(folder_words, out.splitlines())
+        self.assertIn('  Tools: Read File, Edit File', out.splitlines())
+        # Imported, it says so too.
+        status, out, err = self.tureen('recipe', 'import', path)
+        self.assertEqual((status, err), (statuses.OK, ''))
+        lines = out.splitlines()
+        self.assertEqual(lines[0], 'Imported Again.')
+        self.assertEqual(lines[lines.index('Changes') + 1], folder_words)
+        # A Conductor's recipe says nothing of the kind.
+        self.keep(prompted('Say hi.', roles=ORCHESTRATOR))
+        status, out, _err = self.tureen('recipe', 'show', 'Asked')
+        self.assertNotIn(folder_words, out.splitlines())
+
+    def test_explain_says_a_folder_no_grant_holds_would_be_asked_about_and_asks_nothing(self):
+        self.db.folders.add(self.other, trust='ask')
+        status, out, _err = self.tureen('recipe', 'run', 'Tidy', '--explain', '--folder', self.work,
+                                        '--allow-folder', self.other)
+        self.assertEqual(status, statuses.OK)
+        lines = out.splitlines()
+        working = lines.index(f'  Working folder: {self.work}')
+        self.assertEqual(lines[working + 1], f'    {recipe.not_granted_words()}')
+        self.assertEqual(lines[working + 2], f'  Further folder: {self.other}')
+        self.assertEqual(lines[-1], 'It can run on a terminal, once each folder no grant holds is granted there for '
+                                    'this run.')
+        self.assertNotIn('It can run.', lines)
+        self.assertEqual(recipe.not_granted_words(), 'Not a granted folder: a run asks on a terminal whether to grant '
+                                                     'it for this run only, and with no terminal it is not started.')
+        status, out, _err = self.tureen('recipe', 'run', 'Tidy', '--explain', '--json', '--folder', self.work,
+                                        '--allow-folder', self.other)
+        made = json.loads(out)
+        self.assertEqual((made['folderGranted'], made['notGranted'], made['canRun']), (False, [self.work], True))
+        # Granted, it can run, and says nothing more.
+        self.db.folders.add(self.work, trust='ask')
+        status, out, _err = self.tureen('recipe', 'run', 'Tidy', '--explain', '--folder', self.work)
+        lines = out.splitlines()
+        self.assertEqual((status, lines[-1]), (statuses.OK, 'It can run.'))
+        self.assertNotIn(f'    {recipe.not_granted_words()}', lines)
+        status, out, _err = self.tureen('recipe', 'run', 'Tidy', '--explain', '--json', '--folder', self.work)
+        made = json.loads(out)
+        self.assertEqual((made['folderGranted'], made['notGranted']), (True, []))
+        # Nothing was asked, granted or sent.
+        self.assertEqual(sorted(row['path'] for row in self.db.folders.folders()), sorted([self.work, self.other]))
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+
+    def test_yes_answers_a_write_and_never_a_command(self):
+        self.db.folders.add(self.work, trust='ask')
+        with open(os.path.join(self.work, 'check.sh'), 'w', encoding='utf-8') as stream:
+            stream.write('touch ran\n')
+        self.keep(prompted('Write it and check.', name='Write', preset='agent', roles=ORCHESTRATOR,
+                           tools=['write', 'shell']))
+        self.replies([piece(calls=[call('write', path='out.txt', content='made\n')]), done()],
+                     [piece(calls=[call('shell', command='sh check.sh')]), done()],
+                     [piece('Done.'), done()])
+        status, out, err = self.tureen('recipe', 'run', 'Write', '--yes', 'write', '--folder', self.work)
+        self.assertEqual((status, out), (statuses.OK, 'Done.\n'), err)
+        self.assertEqual(self.request()['yes'], ['write'])
+        with open(os.path.join(self.work, 'out.txt'), encoding='utf-8') as stream:
+            self.assertEqual(stream.read(), 'made\n')
+        self.assertIn('tureen: Turn 1: Write File: done', err)
+        self.assertIn('tureen: Turn 2: Run Command: refused', err)
+        self.assertFalse(os.path.exists(os.path.join(self.work, 'ran')))
+        # A command's execution is never answered by --yes: refused before anything is sent.
+        count = len(self.tasks())
+        status, out, err = self.tureen('recipe', 'run', 'Write', '--yes', 'execute', '--folder', self.work)
+        self.assertEqual((status, out), (statuses.USAGE, ''))
+        self.assertIn('--yes execute is not allowed: a call that runs a program is always asked about.', err)
+        self.assertEqual(len(self.tasks()), count)
+
+    def test_a_command_an_agent_started_is_refused_the_run_with_3(self):
+        self.db.folders.add(self.work, trust='trusted')
+        status, out, err = self.marked('recipe', 'run', 'Tidy', '--folder', self.work)
+        self.assertEqual((status, out, err), (statuses.REFUSED, '', f'tureen: {marked_words()}\n'))
+        self.assertEqual((self.tasks(), self.chat.call_count, self.content()), ([], 0, 'one\ntwo\nthree\n'))
+        # --explain reads only, and it may.
+        status, out, err = self.marked('recipe', 'run', 'Tidy', '--folder', self.work, '--explain')
+        self.assertEqual((status, err), (statuses.OK, ''))
+
+    def checked(self, tries=None, name='Checked'):
+        """A recipe for the New Agent whose check is a script the test wrote in the working folder: it echoes, and
+        passes only where done.txt is there."""
+        with open(os.path.join(self.work, 'check.sh'), 'w', encoding='utf-8') as stream:
+            stream.write('echo checking\ntest -f done.txt\n')
+        check = {'command': 'sh check.sh', **({'tries': tries} if tries is not None else {})}
+        document = prompted('Finish it.', name=name, preset='agent', roles=ORCHESTRATOR, check=check)
+        self.keep(document)
+        return document
+
+    def test_explain_show_and_import_say_what_its_check_runs(self):
+        """WP-231: the Changes lines, the command whole on its line, and how many times the model may fix the work
+        where it is more than once; in words and as JSON; nothing asked, run or sent."""
+        runs = '  When the run ends, runs this command in the folder: sh check.sh'
+        tries = '  If it fails, the model is told and may fix the work, up to 2 times, before the run fails.'
+        self.checked(tries=2)
+        status, out, _err = self.tureen('recipe', 'run', 'Checked', '--explain', '--folder', self.work)
+        self.assertEqual(status, statuses.OK)
+        lines = out.splitlines()
+        changes = lines.index('Changes')
+        self.assertEqual(lines[changes + 1:changes + 4],
+                         ['  Works in a folder you choose, with the agent’s file and command tools', runs, tries])
+        status, out, _err = self.tureen('recipe', 'run', 'Checked', '--explain', '--json', '--folder', self.work)
+        self.assertEqual(json.loads(out)['tightens']['check'], {'command': 'sh check.sh', 'tries': 2})
+        status, out, _err = self.tureen('recipe', 'show', 'Checked')
+        self.assertEqual(status, statuses.OK)
+        lines = out.splitlines()
+        self.assertEqual(lines[lines.index(runs) + 1], tries)
+        status, out, _err = self.tureen('recipe', 'show', 'Checked', '--json')
+        self.assertEqual(json.loads(out)['document']['check'], {'command': 'sh check.sh', 'tries': 2})
+        # One try: the command's line alone. Imported, tried and kept, it says so.
+        document = prompted('Finish it.', name='Once', preset='agent', check={'command': 'make check'})
+        path = self.written(document)
+        status, out, _err = self.tureen('recipe', 'import', path, '--dry-run', '--json')
+        self.assertEqual(json.loads(out)['tightens']['check'], {'command': 'make check', 'tries': 1})
+        for argv in (('--dry-run',), ()):
+            with self.subTest(argv=argv):
+                status, out, err = self.tureen('recipe', 'import', path, *argv)
+                self.assertEqual((status, err), (statuses.OK, ''))
+                lines = out.splitlines()
+                once = lines.index('  When the run ends, runs this command in the folder: make check')
+                self.assertFalse(lines[once + 1:] and lines[once + 1].startswith('  If it fails'), lines)
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+        self.assertEqual(recipe.check_lines({'command': 'a\tb', 'tries': 1}),
+                         ['  When the run ends, runs this command in the folder: a⟨U+0009⟩b'])
+
+    def test_a_check_that_fails_past_its_tries_ends_with_1_and_says_why(self):
+        self.db.folders.add(self.work, trust='trusted')
+        self.db.rules.add('command', prefix=['sh', 'check.sh'])
+        self.checked()
+        self.replies([piece('Done.'), done()], [piece('Done again.'), done()])
+        status, out, err = self.tureen('recipe', 'run', 'Checked', '--folder', self.work)
+        self.assertEqual((status, out), (statuses.FAILED, ''), err)
+        lines = err.splitlines()
+        self.assertEqual(lines[:8], [
+            'tureen: Turn 1', 'tureen: The recipe’s check, run 1',
+            'tureen: The recipe’s check, run 1: Run Command: failed · sh check.sh · Exit code 1',
+            'tureen: Turn 2', 'tureen: The recipe’s check, run 2',
+            'tureen: The recipe’s check, run 2: Run Command: failed · sh check.sh · Exit code 1',
+            'tureen: The recipe’s check failed: sh check.sh ended with exit status 1.', '  '])
+        self.assertTrue(lines[8].startswith('  Exit code 1. It ran on this computer, not contained, in '), lines[8])
+        self.assertEqual(lines[9:11], ['  Its output:', '  checking'])
+        status, out, err = self.tureen('recipe', 'run', 'Checked', '--folder', self.work, '--json')
+        self.assertEqual(status, statuses.FAILED, err)
+        closing = json.loads(out.splitlines()[-1])
+        self.assertEqual((closing['type'], closing['code']), (ev.RUN_ERROR, 'check'))
+        self.assertTrue(closing['message'].startswith('The recipe’s check failed: sh check.sh ended with exit '
+                                                      'status 1.\n\n'))
+
+    def test_its_question_on_the_terminal_says_it_is_the_check_and_yes_never_answers_it(self):
+        self.db.folders.add(self.work, trust='trusted')
+        self.checked()
+        with open(os.path.join(self.work, 'done.txt'), 'w', encoding='utf-8') as stream:
+            stream.write('ok\n')
+        self.replies([piece('Done.'), done()])
+        screen = Screen(self)
+        status, out, err = self.tureen('recipe', 'run', 'Checked', '--folder', self.work, screen=screen,
+                                       steps=(b'y\n',))
+        self.assertEqual((status, out), (statuses.OK, 'Done.\n'), err)
+        shown = ' '.join(screen.text().split())
+        self.assertIn(' '.join(approver.check_fact_words().split()), shown)
+        self.assertIn('sh check.sh', shown)
+        # With no terminal, --yes write answers nothing of it: refused, and the run fails on its check.
+        self.replies([piece('Done.'), done()])
+        status, out, err = self.tureen('recipe', 'run', 'Checked', '--folder', self.work, '--yes', 'write')
+        self.assertEqual((status, out), (statuses.FAILED, ''), err)
+        self.assertIn('tureen: The recipe’s check did not run, so the run failed: ', err)
+
+    def test_export_then_import_gives_the_same_recipe_with_a_check(self):
+        document = self.checked(tries=3)
+        status, out, err = self.tureen('recipe', 'export', 'Checked')
+        self.assertEqual((status, err, json.loads(out)), (statuses.OK, '', document))
+        kept = self.command_client.get_recipe({'name': 'Checked'})
+        path = self.file('checked.json', out)
+        self.engine.delete_recipe({'id': kept['id']})
+        status, _out, err = self.tureen('recipe', 'import', path)
+        self.assertEqual(status, statuses.OK, err)
+        self.assertEqual(self.command_client.get_recipe({'name': 'Checked'})['document'], document)
+
+    def test_export_then_import_gives_the_same_recipe_for_the_new_agent(self):
+        status, out, err = self.tureen('recipe', 'export', 'Tidy')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        kept = self.command_client.get_recipe({'name': 'Tidy'})
+        self.assertEqual(json.loads(out), kept['document'])
+        self.assertEqual(json.loads(out)['preset'], 'agent')
+        path = self.file('tidy.json', out)
+        self.engine.delete_recipe({'id': kept['id']})
+        status, _out, err = self.tureen('recipe', 'import', path)
+        self.assertEqual(status, statuses.OK, err)
+        self.assertEqual(self.command_client.get_recipe({'name': 'Tidy'})['document'], kept['document'])
+
+
+class WorkspaceTests(Workspace, Case):
+    """WP-237: `tureen recipe run --folder` naming the Flatpak's workspace before the window has granted it makes it,
+    as `tureen run` does (`test_cli_agent.WorkspaceTests`), and asks about it for this run alone."""
+
+    def setUp(self):
+        super().setUp()
+        self.flatpak()
+        self.keep(prompted('Say hello.', name='Hello', preset='agent', roles=ORCHESTRATOR))
+
+    def test_the_workspace_is_made_asked_about_and_granted_for_this_run_alone(self):
+        self.replies([piece('Hello.'), done()])
+        screen = Screen(self)
+        status, out, err = self.tureen('recipe', 'run', 'Hello', '--folder', self.space, screen=screen,
+                                       steps=(b'y\n',))
+        self.assertEqual((status, out), (statuses.OK, 'Hello.\n'), err)
+        self.assertEqual(os.stat(self.space).st_mode & 0o777, 0o700)
+        self.assertIn('tureen: Grant this folder for this run only?', screen.text())
+        request = self.request()
+        self.assertEqual((request['preset'], request['folder']), ('agent', self.space))
+        self.assertEqual(request['runGrants'], [{'path': self.space}])
+        self.assertEqual(self.db.folders.folders(), [])
+
+    def test_with_no_terminal_it_is_refused_and_another_missing_folder_as_before(self):
+        status, out, err = self.tureen('recipe', 'run', 'Hello', '--folder', self.space)
+        self.assertEqual((status, out), (statuses.REFUSED, ''))
+        self.assertIn(f'{self.space} is not a granted folder, and there is no terminal here', err)
+        gone = os.path.join(self.space, 'gone')
+        status, out, err = self.tureen('recipe', 'run', 'Hello', '--folder', gone)
+        self.assertEqual((status, out, err), (statuses.USAGE, '', f'tureen: There is no folder at {gone}.\n'))
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+
+
 class MarkedTests(Case):
     def test_a_marked_command_may_list_show_export_and_explain(self):
         self.keep(steps(('kit_read', {'key': '{{topic}}'}), variables=TYPED[:1]))
@@ -593,6 +955,9 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(runner.step_lead('step 2: Look'), 'Step 2')
         self.assertEqual(runner.step_words('step 2: Look'), 'Step 2: Look')
         self.assertEqual(runner.step_lead('turn 3'), 'Turn 3')
+        self.assertEqual(runner.step_lead('check 2'), 'The recipe’s check, run 2')
+        self.assertEqual(runner.step_words('check 1'), 'The recipe’s check, run 1')
+        self.assertEqual(runner.step_words('check x'), 'check x')
 
     def test_the_send_limit_is_the_chat_s(self):
         self.assertEqual(recipe._send_limit(), chat.send_limit())

@@ -35,6 +35,7 @@ from src.settings_descriptors import reach_words
 from src.settings_registry import (COMMAND_SECONDS, COMMAND_SECONDS_MAX, CONTAIN, HIDE_HOME, NETWORK_PORTS,
                                    SECRET_PATTERNS)
 from src.tools import contain
+from src.tools import git as git_tool
 from src.widgets import agent_folders
 from src.widgets.agent_folders import AgentFolders, FolderEditor, FolderMode
 from test_ui import pump_until
@@ -177,6 +178,9 @@ class GrantTests(FoldersPageCase):
         for claim in ('sandbox', 'hidden', 'network', 'each command asks'):
             self.assertNotIn(claim, reach_words())
         self.assertIn('as Preferences says under Folders, at the head of Commands', reach_words())
+        # A read of Tureen's own folders asks every time (`paths.Folders.where`, `policy.check`): it is reached.
+        self.assertNotIn('never reach', reach_words())
+        self.assertIn('They ask every time before reading Tureen’s own data and settings', reach_words())
         self.assertEqual(groups(page), ['Commands', 'Granted Folders', 'Command Rules', 'Files'])
 
     def test_add_folder_grants_after_saying_what_that_allows_and_cancel_grants_nothing(self):
@@ -326,8 +330,8 @@ class GrantTests(FoldersPageCase):
         inside = os.path.join(self.data, 'inside')
         os.makedirs(inside)
         for path, words in (('/', 'The whole file system cannot be granted; choose a folder inside it.'),
-                            (inside, f'{os.path.realpath(inside)} holds Tureen’s own data or settings, which an '
-                                     'agent may not reach.')):
+                            (inside, f'{os.path.realpath(inside)} holds Tureen’s own data or settings, which '
+                                     'cannot be granted to an agent.')):
             with self.subTest(path=path):
                 self.choose(self.page.granting, path)
                 self.page.granting.question.emit('response', 'grant')
@@ -629,6 +633,39 @@ class EditorTests(FoldersPageCase):
         editor.question.emit('response', 'cancel')
         pump_until(lambda: editor.question is None and not editor.busy, timeout=WAIT)
 
+    def test_a_repository_only_not_looked_at_again_is_not_asked_about_and_one_with_remotes_is(self):
+        folder = self.granted(self.work)
+        dot = os.path.join(self.work, '.git')
+        os.makedirs(dot)
+        with open(os.path.join(dot, 'config'), 'w', encoding='utf-8') as stream:
+            stream.write('[core]\n')
+        # Its configuration changed since the last look, and git gives no answer: `notLooked`, nothing to list.
+        self.written(self.store.set_repositories, int(folder['id']), [dot],
+                     {dot: {'keys': [], 'shown': [], 'config': 'as it was'}})
+        with patch.object(git_tool, '_remote_record', return_value=None):
+            self.page.refresh()
+            editor = self.editor(folder)
+            alone = [{'repository': dot, 'remotes': [], 'unread': False, 'notLooked': True}]
+            pump_until(lambda: editor.folder.get('remotes') == alone, timeout=WAIT)
+            editor.look_again.emit('clicked')
+            self.assertIsNone(editor.question)
+            pump_until(lambda: not editor.busy, timeout=WAIT)
+            # With recorded remotes it is asked about, and they are listed as recorded.
+            shown = [['origin', 'https://example.invalid/x.git']]
+            self.written(self.store.set_repositories, int(folder['id']), [dot],
+                         {dot: {'keys': [['remote.origin.url', 'h']], 'shown': shown, 'config': 'as it was'}})
+            self.page.refresh()
+            editor = self.page.editor
+            pump_until(lambda: editor.folder.get('remotes') == [
+                {'repository': dot, 'remotes': [{'name': 'origin', 'address': 'https://example.invalid/x.git'}],
+                 'unread': False, 'notLooked': True}], timeout=WAIT)
+            editor.look_again.emit('clicked')
+            pump_until(lambda: editor.question is not None, timeout=WAIT)
+            self.assertTrue(editor.question.get_body().startswith(
+                f'The remotes of {dot}:\n  origin  https://example.invalid/x.git\n\n'), editor.question.get_body())
+            editor.question.emit('response', 'cancel')
+            pump_until(lambda: editor.question is None and not editor.busy, timeout=WAIT)
+
     def test_a_folder_that_holds_tureen_s_own_says_no_command_runs_there_while_writable(self):
         share = self.place('home', '.local', 'share')
         self.place('home', '.local', 'share', 'tureen')
@@ -636,10 +673,15 @@ class EditorTests(FoldersPageCase):
         self.page.refresh()
         editor = self.editor(folder)
         self.assertTrue(editor.own_row.get_visible())
-        self.assertIn('no command runs in it', editor.own_row.get_subtitle())
+        # It says what the policy does there (step 9, WP-233): a read asks every time, and nothing is "hidden".
+        reads = 'The agent’s file tools ask every time before reading Tureen’s own data and settings inside it'
+        self.assertIn('the sandbox runs no command in it', editor.own_row.get_subtitle())
+        self.assertIn(reads, editor.own_row.get_subtitle())
+        self.assertNotIn('hidden', editor.own_row.get_subtitle())
         editor.trust.set_selected(0)
         pump_until(lambda: self.stored(folder['id'])['trust'] == 'read_only'
-                   and 'no command runs' not in editor.own_row.get_subtitle(), timeout=WAIT)
+                   and 'runs no command' not in editor.own_row.get_subtitle(), timeout=WAIT)
+        self.assertIn(reads, editor.own_row.get_subtitle())
         other = self.granted(self.other)
         editor.page.get_ancestor(Adw.PreferencesDialog).pop_subpage()
         pump_until(lambda: self.page.editor is None and other['id'] in self.page.rows, timeout=WAIT)
@@ -652,7 +694,7 @@ class EditorTests(FoldersPageCase):
         self.page.granting.question.emit('response', 'grant')
         words = agent_folders.holds_own_words(share)
         pump_until(lambda: self.page.warning.get_visible() and self.page.warning.get_text() == words, timeout=WAIT)
-        self.assertEqual(words, f'Commands do not run in {share} while it is not read only, because it holds '
+        self.assertEqual(words, f'The sandbox runs no command in {share} while it is not read only, because it holds '
                                 'Tureen’s own folders.')
         self.choose(self.page.granting, self.work)
         self.assertFalse(self.page.warning.get_visible())

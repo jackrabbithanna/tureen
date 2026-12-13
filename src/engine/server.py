@@ -71,6 +71,9 @@ SLOT_SECONDS = 0.1
 # most, before it tries again.
 RETRY_SECONDS, MOST_RETRY_SECONDS = 0.05, 1.0
 STOP_SECONDS = 5.0
+# The most a stop waits, within its deadline, for each connection to write what it has queued (a stream's last
+# answer among it) before it is cut: a client that reads nothing holds the stop no longer.
+DRAIN_SECONDS = 2.0
 READ_SIZE = 65536
 # How often the listener of a socket handed to this process looks whether the server is stopping.
 PASSED_POLL_SECONDS = 0.2
@@ -792,6 +795,10 @@ class Server:
     def stop(self, deadline: float = STOP_SECONDS) -> list:
         """Take no more connections, close every one, its streams ended, and remove the socket file.
 
+        Each connection first writes what it has queued: a stream the engine ended as it stopped has its last answer
+        there, and a close that cleared the queue would cut it off. One whose socket has not taken it all within
+        `DRAIN_SECONDS` (or the deadline) is cut then.
+
         Returns the names of this server's threads still alive at the deadline (a call still in the engine).
         """
         end = time.monotonic() + deadline
@@ -814,7 +821,13 @@ class Server:
                 if not isinstance(error, FileNotFoundError):
                     log.warning('The socket file could not be removed: %s', error)
         for connection in connections:
-            connection.close('stopped')
+            connection.close('stopped', drain=True)
+        drained = min(end, time.monotonic() + DRAIN_SECONDS)
+        for connection in connections:
+            connection.writer.join(max(0.0, drained - time.monotonic()))
+            if connection.writer.is_alive():
+                connection.outgoing.close()
+                connection._shutdown()
         threads = [self._listener] if self._listener is not None else []
         for connection in connections:
             with connection.lock:

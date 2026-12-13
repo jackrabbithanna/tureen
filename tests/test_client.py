@@ -447,6 +447,8 @@ class DeadlineTests(ClientCase):
             self.assertEqual(found.pop(method), hosts.HOST_SECONDS + models.WRITE_SECONDS + CALL_SECONDS)
         for method in ('hosts/add', 'hosts/update', 'hosts/delete', 'servers/add', 'servers/update', 'servers/remove'):
             self.assertEqual(found.pop(method), client_module.KEYRING_SECONDS)
+        # A confirmation of an import: the keyring's prompt once, and many small writes.
+        self.assertEqual(found.pop('settings/confirmImport'), client_module.KEYRING_SECONDS + 600.0)
         # The library's: a search and a check of models in a host's lane, and its writes behind the storage writer.
         for method in ('collections/search', 'indexes/check'):
             self.assertEqual(found.pop(method), library.SEARCH_SECONDS + hosts.HOST_SECONDS + 10.0)
@@ -458,10 +460,11 @@ class DeadlineTests(ClientCase):
         # An export of the Flatpak's workspace copies up to half a gigabyte into a folder of the document portal.
         self.assertEqual(found.pop('workspace/export'), client_module.EXPORT_SECONDS)
         self.assertEqual(set(found.values()), {CALL_SECONDS})
-        self.assertEqual(len(found), 83)  # with hosts/address, the library's 20 others, the store's 3, the rules' 2,
+        self.assertEqual(len(found), 86)  # with hosts/address, the library's 20 others, the store's 3, the rules' 2,
         # tools/list, models/resolve, the roles' 3, the allowed models' 2, the recipes' 6, the servers' 2 reads, and
         # their test (a job: the call returns at once), accept, setTool and log, the granted folders' 4, the workspace's
-        # list, and the file changes' 2, and a model's own settings' 2
+        # list, and the file changes' 2, and a model's own settings' 2, and the settings file's export, its import and
+        # the list of imports that wait
 
 
 class LostTests(ClientCase):

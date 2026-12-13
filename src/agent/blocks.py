@@ -38,7 +38,9 @@ FORMAT = Descriptor(KEY, 'choice', default=TOOL, choices=FORMS, label=lambda: _(
                     help=lambda: _('How this model states a change to a file in a New Agent run: by calling the edit '
                                    'tool, or by writing search/replace blocks in its reply. Some small models do better '
                                    'with blocks.'),
-                    choice_labels=lambda: (_('Edit tool'), _('Search/replace blocks')))
+                    choice_labels=lambda: (_('Edit tool'), _('Search/replace blocks')),
+                    # A model's own setting, which the settings file does not carry; were it carried, it would wait.
+                    imports='confirm')
 # After this many edits in a run that did not match in the form the run uses, Tureen suggests the other form, once.
 SUGGEST_AFTER = 3
 

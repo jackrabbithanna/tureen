@@ -1926,8 +1926,8 @@ msgid "Desktop Search"
 msgstr "Αναζήτηση επιφάνειας εργασίας"
 
 #: src/settings_descriptors.py
-msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
-msgstr "Οι τίτλοι των συνομιλιών της πλευρικής στήλης εμφανίζονται στην επισκόπηση δραστηριοτήτων καθώς πληκτρολογείτε. Με το κείμενο των μηνυμάτων εμφανίζονται και γραμμές από όσα γράψατε εσείς και το μοντέλο. Οι Ρυθμίσεις του GNOME, στην Αναζήτηση, μπορούν επίσης να απενεργοποιήσουν το Tureen."
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Οι τίτλοι των συνεδριών των πλευρικών στηλών εμφανίζονται στην επισκόπηση δραστηριοτήτων καθώς πληκτρολογείτε. Με το κείμενο των μηνυμάτων εμφανίζονται και γραμμές από όσα γράψατε εσείς και το μοντέλο. Οι Ρυθμίσεις του GNOME, στην Αναζήτηση, μπορούν επίσης να απενεργοποιήσουν το Tureen."
 
 #: src/settings_registry.py
 msgid "A run waits for an answer"
@@ -1954,20 +1954,20 @@ msgid "Notify when a chat, decision or image reply that took a while finishes wh
 msgstr "Ειδοποίηση όταν μια απάντηση συνομιλίας, απόφασης ή εικόνας που διήρκεσε αρκετά ολοκληρώνεται ενώ το Tureen είναι στο παρασκήνιο."
 
 #: src/settings_registry.py
-msgid "Show chats in desktop search"
-msgstr "Εμφάνιση συνομιλιών στην αναζήτηση επιφάνειας εργασίας"
+msgid "Show sessions in desktop search"
+msgstr "Εμφάνιση συνεδριών στην αναζήτηση επιφάνειας εργασίας"
 
 #: src/settings_registry.py
-msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
-msgstr "Εύρεση συνομιλιών από τον τίτλο τους καθώς πληκτρολογείτε στην επισκόπηση δραστηριοτήτων, και άνοιγμα μίας στο Tureen."
+msgid "Find sessions by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Εύρεση συνεδριών από τον τίτλο τους καθώς πληκτρολογείτε στην επισκόπηση δραστηριοτήτων, και άνοιγμα μίας στο Tureen."
 
 #: src/settings_registry.py
 msgid "Include message text"
 msgstr "Συμπερίληψη κειμένου μηνυμάτων"
 
 #: src/settings_registry.py
-msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
-msgstr "Εύρεση συνομιλιών και από όσα γράψατε εσείς και το μοντέλο, με εμφάνιση της γραμμής που βρέθηκε. Τα αποτελέσματα εργαλείων και ο συλλογισμός δεν αναζητούνται ποτέ."
+msgid "Find sessions by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Εύρεση συνεδριών και από όσα γράψατε εσείς και το μοντέλο, με εμφάνιση της γραμμής που βρέθηκε. Τα αποτελέσματα εργαλείων και ο συλλογισμός δεν αναζητούνται ποτέ."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -2666,6 +2666,14 @@ msgstr "Κάτι άλλο ακούει ήδη στο {0}."
 #, python-brace-format
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Διακόπηκε από την ενημέρωση στο Tureen {0}"
+
+#: src/daemon.py
+msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
+msgstr "Διακόπηκε: η υπηρεσία παρασκηνίου του Tureen τερματίστηκε, όπως σε μια αποσύνδεση ή έναν τερματισμό λειτουργίας"
+
+#: src/settings_descriptors.py
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. In the Flatpak, Tureen must also be switched on in GNOME’s Settings, under Search, where it is off to begin with."
+msgstr "Οι τίτλοι των συνεδριών των πλευρικών στηλών εμφανίζονται στην επισκόπηση δραστηριοτήτων καθώς πληκτρολογείτε. Με το κείμενο των μηνυμάτων εμφανίζονται και γραμμές από όσα γράψατε εσείς και το μοντέλο. Στο Flatpak, το Tureen πρέπει επίσης να ενεργοποιηθεί στις Ρυθμίσεις του GNOME, στην Αναζήτηση, όπου είναι αρχικά απενεργοποιημένο."
 
 #: src/daemon.py
 msgid "No keyring could be reached, so a new token could not be kept."
@@ -5366,6 +5374,10 @@ msgid "Remove the saved key"
 msgstr "Αφαίρεση του αποθηκευμένου κλειδιού"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "Η διεύθυνσή του δείχνει πλέον άλλον διακομιστή, οπότε το αποθηκευμένο κλειδί API του αφαιρέθηκε και δεν αποστέλλεται εκεί. Επεξεργαστείτε αυτόν τον διακομιστή για να εισαγάγετε κλειδί για τη νέα διεύθυνση."
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "Προαιρετικό. Αποθηκεύεται με ασφάλεια στην κλειδοθήκη της επιφάνειας εργασίας σας."
 
@@ -6342,8 +6354,8 @@ msgid "Call a tool by its name"
 msgstr "Κλήση ενός εργαλείου με το όνομά του"
 
 #: src/cli/tools.py
-msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "Κλήση ενός εργαλείου με το όνομά του, όπως το δίνει το tureen tools list, και εκτύπωση του αποτελέσματός του. Μια κλήση που διαβάζει, φτάνει στο δίκτυο ή χρησιμοποιεί πληρωμένο host εκτελείται χωρίς ερώτηση, όπως και κάθε κλήση εργαλείου εξωτερικού διακομιστή MCP· μια κλήση που αλλάζει κάτι, εκτελεί πρόγραμμα ή φτάνει σε αυτόν τον υπολογιστή ή στο τοπικό δίκτυο ερωτάται στο τερματικό, ή απορρίπτεται όταν δεν υπάρχει τερματικό, εκτός αν το --yes επιτρέπει την κατηγορία της."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. The call you type is not asked about, whatever it does, and --yes changes nothing for it; a call to an address on this computer or the local network is asked about all the same. Tureen’s refusals and limits hold."
+msgstr "Κλήση ενός εργαλείου με το όνομά του, όπως το δίνει το tureen tools list, και εκτύπωση του αποτελέσματός του. Για την κλήση που πληκτρολογείτε δεν γίνεται ερώτηση, ό,τι κι αν κάνει, και το --yes δεν αλλάζει τίποτα σε αυτήν· μια κλήση προς διεύθυνση σε αυτόν τον υπολογιστή ή στο τοπικό δίκτυο ερωτάται παρ’ όλα αυτά. Οι απορρίψεις και τα όρια του Tureen ισχύουν."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -7790,8 +7802,8 @@ msgid "Stopped before the session was written out."
 msgstr "Σταμάτησε πριν γραφτεί η συνεδρία."
 
 #: src/cli/settings.py
-msgid "List and read the settings"
-msgstr "Λίστα και ανάγνωση των ρυθμίσεων"
+msgid "List, read, export and import the settings"
+msgstr "Λίστα, ανάγνωση, εξαγωγή και εισαγωγή των ρυθμίσεων"
 
 #: src/cli/settings.py
 msgid "Tureen’s settings. They are changed in Tureen’s window."
@@ -8701,8 +8713,16 @@ msgid "Run in a Sandbox"
 msgstr "Εκτέλεση σε sandbox"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "Ο προσωπικός σας φάκελος και τα δεδομένα του Tureen κρύβονται από τον διακομιστή, και μπορεί να αλλάζει μόνο τον φάκελο εργασίας του και τους παρακάτω φακέλους που δεν είναι μόνο για ανάγνωση. Το δίκτυο και οι υπηρεσίες σε αυτόν τον υπολογιστή παραμένουν προσβάσιμα."
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "Ο προσωπικός σας φάκελος και τα δεδομένα του Tureen κρύβονται από τον διακομιστή, και μπορεί να αλλάζει μόνο τον φάκελο εργασίας του και τους παρακάτω φακέλους που δεν είναι μόνο για ανάγνωση."
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "Ανοιχτό: ο διακομιστής έχει πρόσβαση στο δίκτυο και στις υπηρεσίες σε αυτόν τον υπολογιστή."
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "Κλειστό: ο διακομιστής δεν έχει πρόσβαση ούτε στο δίκτυο ούτε στις υπηρεσίες σε αυτόν τον υπολογιστή."
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"
@@ -8789,6 +8809,14 @@ msgstr "Το μοντέλο ενός πράκτορα να απαντά στις
 #: src/widgets/mcp_servers.py
 msgid "In an agent run with nobody there, the run’s model may answer what this server asks. Off, the question waits for you."
 msgstr "Σε μια εκτέλεση πράκτορα χωρίς κανέναν παρόντα, το μοντέλο της εκτέλεσης μπορεί να απαντά σε ό,τι ρωτά αυτός ο διακομιστής. Όταν είναι ανενεργό, η ερώτηση σας περιμένει."
+
+#: src/widgets/mcp_servers.py
+msgid "Tell This Server the Agent’s Folders"
+msgstr "Ενημέρωση αυτού του διακομιστή για τους φακέλους του πράκτορα"
+
+#: src/widgets/mcp_servers.py
+msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "Όσο μια κλήση μιας εκτέλεσης του Νέου πράκτορα περιμένει, ο διακομιστής μπορεί να ρωτήσει για τους φακέλους στους οποίους εργάζεται αυτή η εκτέλεση και ενημερώνεται για τις πραγματικές διαδρομές τους. Ένας διακομιστής που προσεγγίζεται μέσω HTTP ενημερώνεται επίσης και μπορεί να βρίσκεται σε άλλον υπολογιστή. Μια αλλαγή ισχύει την επόμενη φορά που θα συνδεθεί ο διακομιστής."
 
 #: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
@@ -9431,8 +9459,8 @@ msgstr "Δεν μπορεί να παραχωρηθεί ολόκληρο το σ
 
 #: src/agent_folders.py
 #, python-brace-format
-msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
-msgstr "Το {path} περιέχει τα δεδομένα ή τις ρυθμίσεις του ίδιου του Tureen, στα οποία ένας πράκτορας δεν επιτρέπεται να φτάσει."
+msgid "{path} holds Tureen’s own data or settings, which cannot be granted to an agent."
+msgstr "Το {path} περιέχει τα δεδομένα ή τις ρυθμίσεις του ίδιου του Tureen, τα οποία δεν μπορούν να παραχωρηθούν σε πράκτορα."
 
 #: src/agent_folders.py
 #, python-brace-format
@@ -10962,12 +10990,12 @@ msgid "The agent can no longer work in it. Its files stay as they are."
 msgstr "Ο πράκτορας δεν μπορεί πλέον να εργαστεί σε αυτόν. Τα αρχεία του μένουν ως έχουν."
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
-msgstr "Τα δεδομένα και οι ρυθμίσεις του Tureen μέσα του μένουν κρυφά από τον πράκτορα. Όσο ο φάκελος δεν είναι μόνο για ανάγνωση, καμία εντολή δεν εκτελείται σε αυτόν."
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them, and while the folder is not read only, the sandbox runs no command in it."
+msgstr "Τα εργαλεία αρχείων του πράκτορα ρωτούν κάθε φορά πριν διαβάσουν τα δεδομένα και τις ρυθμίσεις του Tureen μέσα του, και δεν τα αλλάζουν ποτέ. Οι εντολές στο απομονωμένο περιβάλλον δεν τα βλέπουν, και όσο ο φάκελος δεν είναι μόνο για ανάγνωση, το απομονωμένο περιβάλλον δεν εκτελεί καμία εντολή σε αυτόν."
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent."
-msgstr "Τα δεδομένα και οι ρυθμίσεις του Tureen μέσα του μένουν κρυφά από τον πράκτορα."
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them."
+msgstr "Τα εργαλεία αρχείων του πράκτορα ρωτούν κάθε φορά πριν διαβάσουν τα δεδομένα και τις ρυθμίσεις του Tureen μέσα του, και δεν τα αλλάζουν ποτέ. Οι εντολές στο απομονωμένο περιβάλλον δεν τα βλέπουν."
 
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
@@ -11094,8 +11122,8 @@ msgid "Never: refused without asking"
 msgstr "Ποτέ: απορρίπτεται χωρίς ερώτηση"
 
 #: src/settings_descriptors.py
-msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
-msgstr "Ο πράκτορας εργάζεται στους φακέλους που του παραχωρείτε. Σε αυτούς τα εργαλεία αρχείων του απαριθμούν, αναζητούν και διαβάζουν αρχεία χωρίς ερώτηση, και αλλάζουν αρχεία όπως ορίζει το επίπεδο εμπιστοσύνης κάθε φακέλου· για οτιδήποτε έξω από αυτούς ρωτούν κάθε φορά. Δεν φτάνουν ποτέ στα δεδομένα και τις ρυθμίσεις του Tureen και δεν αλλάζουν ποτέ το .git ενός αποθετηρίου, που το αλλάζει μόνο το εργαλείο git. Το αν εκτελούνται οι εντολές του, και τι μπορούν να φτάσουν, εξαρτάται από αυτόν τον υπολογιστή και τις ρυθμίσεις σας, όπως λένε οι Προτιμήσεις στους Φακέλους, στην αρχή των Εντολών."
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They ask every time before reading Tureen’s own data and settings, even inside a granted folder, and never change them, nor a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "Ο πράκτορας εργάζεται στους φακέλους που του παραχωρείτε. Σε αυτούς τα εργαλεία αρχείων του απαριθμούν, αναζητούν και διαβάζουν αρχεία χωρίς ερώτηση, και αλλάζουν αρχεία όπως ορίζει το επίπεδο εμπιστοσύνης κάθε φακέλου· για οτιδήποτε έξω από αυτούς ρωτούν κάθε φορά. Ρωτούν κάθε φορά πριν διαβάσουν τα δεδομένα και τις ρυθμίσεις του Tureen, ακόμη και μέσα σε φάκελο που έχει παραχωρηθεί, και δεν τα αλλάζουν ποτέ, ούτε το .git ενός αποθετηρίου, που το αλλάζει μόνο το εργαλείο git. Το αν εκτελούνται οι εντολές του, και τι μπορούν να φτάσουν, εξαρτάται από αυτόν τον υπολογιστή και τις ρυθμίσεις σας, όπως λένε οι Προτιμήσεις στους Φακέλους, στην αρχή των Εντολών."
 
 #: src/settings_descriptors.py
 msgid "Command Rules"
@@ -11156,8 +11184,8 @@ msgid "It lies inside {grant}, which is granted already. Granted on its own, it 
 msgstr "Βρίσκεται μέσα στο {grant}, που είναι ήδη παραχωρημένο. Αν παραχωρηθεί χωριστά, έχει δικό του επίπεδο εμπιστοσύνης."
 
 #: src/widgets/agent_folders.py
-msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
-msgstr "Στο {path} δεν εκτελούνται εντολές όσο δεν είναι μόνο για ανάγνωση, επειδή περιέχει τους φακέλους του Tureen."
+msgid "The sandbox runs no command in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "Το απομονωμένο περιβάλλον δεν εκτελεί καμία εντολή στο {path} όσο δεν είναι μόνο για ανάγνωση, επειδή περιέχει τους φακέλους του Tureen."
 
 #: src/widgets/agent_folders.py
 msgid "Stop Containing Commands?"
@@ -11663,3 +11691,636 @@ msgstr "Οι εντολές και το εργαλείο git δεν μπορού
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "Συνδέονται πίσω για αυτόν τον φάκελο, αλλά το Tureen δεν τους βλέπει από το Flatpak, οπότε οι εντολές σε αυτόν τον υπολογιστή δεν τους παίρνουν: {folders}."
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "{0} προηγούμενη εκδοχή"
+msgstr[1] "{0} προηγούμενες εκδοχές"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "Προηγούμενες εκδοχές"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "Ερωτήθηκε στις {0}"
+
+#: src/chat_run.py
+msgid "A turn can be replaced only together with every turn after it: this request names messages that are not all those of the chat’s turns from one turn to the last."
+msgstr "Μια σειρά μπορεί να αντικατασταθεί μόνο μαζί με κάθε σειρά μετά από αυτήν: αυτό το αίτημα κατονομάζει μηνύματα που δεν είναι όλα τα μηνύματα των σειρών της συνομιλίας από μία σειρά έως την τελευταία."
+
+#: src/widgets/chat_view.py
+msgid "Edit"
+msgstr "Επεξεργασία"
+
+#: src/widgets/chat_view.py
+msgid "Editing a message. Send replaces its turn and every turn after it."
+msgstr "Επεξεργάζεστε ένα μήνυμα. Η αποστολή αντικαθιστά τη σειρά του και κάθε σειρά μετά από αυτήν."
+
+#: src/widgets/chat_view.py
+msgid "Replace Turns?"
+msgstr "Αντικατάσταση σειρών;"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgid_plural "This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgstr[0] "Αυτό αντικαθιστά {0} σειρά: αυτήν και κάθε σειρά μετά από αυτήν. Οι σειρές που αντικαθίστανται μπορούν ακόμη να διαβαστούν ως προηγούμενες εκδοχές."
+msgstr[1] "Αυτό αντικαθιστά {0} σειρές: αυτήν και κάθε σειρά μετά από αυτήν. Οι σειρές που αντικαθίστανται μπορούν ακόμη να διαβαστούν ως προηγούμενες εκδοχές."
+
+#: src/widgets/chat_view.py
+msgid "The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. Cancel returns to the draft."
+msgstr "Το μήνυμα που επεξεργάζεστε δεν είναι πλέον μία από τις τρέχουσες σειρές της συνομιλίας, οπότε η επεξεργασία δεν μπορεί να σταλεί. Η Ακύρωση επαναφέρει το πρόχειρο."
+
+#: src/widgets/chat_view.py
+msgid "This turn has images: select a vision model to run it again."
+msgstr "Αυτή η σειρά έχει εικόνες: επιλέξτε μοντέλο όρασης για να την εκτελέσετε ξανά."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Press Run Again once more."
+msgstr "Δεν παραλήφθηκε. Πατήστε ξανά «Εκτέλεση ξανά»."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this is not a Tureen settings file."
+msgstr "{field}: αυτό δεν είναι αρχείο ρυθμίσεων του Tureen."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
+msgstr "{field}: αυτό το αρχείο φτιάχτηκε από νεότερη έκδοση του Tureen (έκδοση {version}). Ενημερώστε το Tureen για να το εισαγάγετε."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be true or false."
+msgstr "{field}: πρέπει να είναι αληθές ή ψευδές."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be a number."
+msgstr "{field}: πρέπει να είναι αριθμός."
+
+#: src/settings_changes.py src/engine/settings_import.py
+#, python-brace-format
+msgid "{field}: a settings file is at most 1 MiB; this one is larger."
+msgstr "{field}: ένα αρχείο ρυθμίσεων είναι το πολύ 1 MiB· αυτό είναι μεγαλύτερο."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not text in UTF-8."
+msgstr "{field}: αυτό δεν είναι κείμενο σε UTF-8."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON (line {line}, column {column})."
+msgstr "{field}: αυτό δεν είναι JSON (γραμμή {line}, στήλη {column})."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: the same as {other}, earlier in the file."
+msgstr "{field}: το ίδιο με το {other}, νωρίτερα στο αρχείο."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: only one host is the default, and {other} is too."
+msgstr "{field}: μόνο ένας διακομιστής είναι ο προεπιλεγμένος, και ο {other} είναι επίσης."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file holds no value for {names}, kept secret where it was exported: enter them once this is imported."
+msgstr "Το αρχείο δεν περιέχει τιμή για τα {names}, που κρατήθηκαν μυστικά εκεί όπου εξήχθη: εισαγάγετέ τα μόλις γίνει η εισαγωγή."
+
+#: src/settings_changes.py
+msgid "Its address had a user and a password, which the file does not hold: edit the address to enter them."
+msgstr "Η διεύθυνσή του είχε χρήστη και κωδικό πρόσβασης, που το αρχείο δεν περιέχει: επεξεργαστείτε τη διεύθυνση για να τα εισαγάγετε."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A role named {name} is here already, of another kind."
+msgstr "Υπάρχει ήδη εδώ ρόλος με το όνομα {name}, άλλου είδους."
+
+#: src/settings_changes.py
+msgid "Two hosts here have this name and type, so the file’s cannot be matched to one."
+msgstr "Δύο διακομιστές εδώ έχουν αυτό το όνομα και τύπο, οπότε αυτός του αρχείου δεν μπορεί να αντιστοιχιστεί σε έναν."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one is given its own."
+msgstr "Το σύντομο όνομα {name} ανήκει εδώ σε άλλον διακομιστή, οπότε αυτός παίρνει δικό του."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "Tureen has no host type {provider}."
+msgstr "Το Tureen δεν έχει τύπο διακομιστή {provider}."
+
+#: src/settings_changes.py
+msgid "A host of this type needs an API key, which a settings file never holds: add it in the host manager, with its key."
+msgstr "Ένας διακομιστής αυτού του τύπου χρειάζεται κλειδί API, που ένα αρχείο ρυθμίσεων δεν περιέχει ποτέ: προσθέστε τον στη διαχείριση διακομιστών, με το κλειδί του."
+
+#: src/settings_changes.py
+msgid "Its API key is not in the file: edit the host to enter it."
+msgstr "Το κλειδί API του δεν είναι στο αρχείο: επεξεργαστείτε τον διακομιστή για να το εισαγάγετε."
+
+#: src/settings_changes.py
+msgid "Its saved API key is removed, since the new address names another server."
+msgstr "Το αποθηκευμένο κλειδί API του αφαιρείται, αφού η νέα διεύθυνση δείχνει άλλον διακομιστή."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one keeps its own."
+msgstr "Το σύντομο όνομα {name} ανήκει εδώ σε άλλον διακομιστή, οπότε αυτός κρατά το δικό του."
+
+#: src/settings_changes.py
+msgid "In the Flatpak a folder is granted by choosing it in Preferences, where the file dialog gives Tureen access to it."
+msgstr "Στο Flatpak ένας φάκελος παραχωρείται επιλέγοντάς τον στις Προτιμήσεις, όπου ο διάλογος αρχείων δίνει στο Tureen πρόσβαση σε αυτόν."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which is not here."
+msgstr "Αναφέρει τον διακομιστή {name} ({provider}), που δεν υπάρχει εδώ."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the server {name}, which is not here."
+msgstr "Αναφέρει τον διακομιστή MCP {name}, που δεν υπάρχει εδώ."
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "{path} holds your whole home folder: only Preferences grants it, once you confirm it there."
+msgstr "Το {path} περιέχει ολόκληρο τον προσωπικό σας φάκελο: μόνο οι Προτιμήσεις τον παραχωρούν, μόλις το επιβεβαιώσετε εκεί."
+
+#: src/engine/settings_import.py
+msgid "As many imports as Tureen keeps wait to be confirmed already: confirm or dismiss one in Tureen’s window first."
+msgstr "Όσες εισαγωγές κρατά το Tureen περιμένουν ήδη επιβεβαίωση: επιβεβαιώστε ή απορρίψτε πρώτα μία στο παράθυρο του Tureen."
+
+#: src/engine/settings_import.py
+msgid "This import no longer waits: it was confirmed or dismissed, or Tureen has stopped since."
+msgstr "Αυτή η εισαγωγή δεν περιμένει πια: επιβεβαιώθηκε ή απορρίφθηκε, ή το Tureen σταμάτησε στο μεταξύ."
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "This import does not wait on {id}."
+msgstr "Αυτή η εισαγωγή δεν περιμένει το {id}."
+
+#: src/engine/settings_import.py
+msgid "A host or a server this rule names was removed."
+msgstr "Ένας διακομιστής ή διακομιστής MCP που αναφέρει αυτός ο κανόνας αφαιρέθηκε."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON: {constant} is no number JSON has."
+msgstr "{field}: αυτό δεν είναι JSON: το {constant} δεν είναι αριθμός που έχει το JSON."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: more than {most}; a settings file holds at most {most} here."
+msgstr "{field}: περισσότερα από {most}· ένα αρχείο ρυθμίσεων περιέχει εδώ το πολύ {most}."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: holds a user or a password, which a settings file never holds."
+msgstr "{field}: περιέχει χρήστη ή κωδικό πρόσβασης, που ένα αρχείο ρυθμίσεων δεν περιέχει ποτέ."
+
+#: src/settings_changes.py
+msgid "A rule here refuses this: a settings file never makes it allowed. Remove that rule in Preferences first."
+msgstr "Ένας κανόνας εδώ το αρνείται: ένα αρχείο ρυθμίσεων δεν το επιτρέπει ποτέ. Αφαιρέστε πρώτα αυτόν τον κανόνα στις Προτιμήσεις."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A server named {name} is here already, reached another way: a settings file cannot make it another server. Change it in Preferences."
+msgstr "Ένας διακομιστής με όνομα {name} υπάρχει ήδη εδώ, προσβάσιμος με άλλο τρόπο: ένα αρχείο ρυθμίσεων δεν μπορεί να τον κάνει άλλο διακομιστή. Αλλάξτε τον στις Προτιμήσεις."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{server} keeps secret values ({names}), which a settings file cannot send to another address or give to another program: change its address or program in Preferences."
+msgstr "Ο {server} κρατά μυστικές τιμές ({names}), που ένα αρχείο ρυθμίσεων δεν μπορεί να στείλει σε άλλη διεύθυνση ούτε να δώσει σε άλλο πρόγραμμα: αλλάξτε τη διεύθυνση ή το πρόγραμμά του στις Προτιμήσεις."
+
+#: src/settings_changes.py
+msgid "It becomes another program, so what it earned is removed: its approval rules and its tools’ settings, and its tools are to be accepted again."
+msgstr "Γίνεται άλλο πρόγραμμα, οπότε αφαιρείται ό,τι είχε κερδίσει: οι κανόνες έγκρισής του και οι ρυθμίσεις των εργαλείων του, και τα εργαλεία του πρέπει να γίνουν ξανά αποδεκτά."
+
+#: src/settings_changes.py
+msgid "It becomes another program, so its tools’ settings are removed and its tools are to be accepted again."
+msgstr "Γίνεται άλλο πρόγραμμα, οπότε αφαιρούνται οι ρυθμίσεις των εργαλείων του και τα εργαλεία του πρέπει να γίνουν ξανά αποδεκτά."
+
+#: src/settings_changes.py
+msgid "The import switches this server off; switch it on again in Preferences."
+msgstr "Η εισαγωγή απενεργοποιεί αυτόν τον διακομιστή· ενεργοποιήστε τον ξανά στις Προτιμήσεις."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file names {path}, which leads here."
+msgstr "Το αρχείο αναφέρει το {path}, που οδηγεί εδώ."
+
+#: src/engine/settings_import.py
+msgid "This changed in Tureen since the import was listed: import the file again to see what it would change now."
+msgstr "Αυτό άλλαξε στο Tureen από τότε που εμφανίστηκε η εισαγωγή: εισαγάγετε ξανά το αρχείο για να δείτε τι θα άλλαζε τώρα."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: does not fit what a settings file holds here."
+msgstr "{field}: δεν ταιριάζει με ό,τι περιέχει εδώ ένα αρχείο ρυθμίσεων."
+
+#: src/cli/settings.py
+msgid "Write the settings out as a JSON file"
+msgstr "Εγγραφή των ρυθμίσεων σε αρχείο JSON"
+
+#: src/cli/settings.py
+msgid "Write what you set of Tureen out as a JSON file, to carry to another computer: the settings, rules, allowed models, roles, hosts, servers and folders, with no key or other secret. To standard output, or to a new file with -o."
+msgstr "Γράφει ό,τι ρυθμίσατε στο Tureen σε αρχείο JSON, για να το μεταφέρετε σε άλλον υπολογιστή: τις ρυθμίσεις, τους κανόνες, τα επιτρεπόμενα μοντέλα, τους ρόλους, τους κεντρικούς υπολογιστές, τους διακομιστές και τους φακέλους, χωρίς κανένα κλειδί ή άλλο μυστικό. Στην τυπική έξοδο ή σε νέο αρχείο με -o."
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "A new file, or a folder to write it to as {0}"
+msgstr "Ένα νέο αρχείο ή ένας φάκελος όπου θα γραφτεί ως {0}"
+
+#: src/cli/settings.py
+msgid "Import settings from a file"
+msgstr "Εισαγωγή ρυθμίσεων από αρχείο"
+
+#: src/cli/settings.py
+msgid "Import a settings file: what notifies you is set at once; every other change waits to be confirmed in Tureen’s window."
+msgstr "Εισαγωγή αρχείου ρυθμίσεων: ό,τι σας ειδοποιεί ορίζεται αμέσως· κάθε άλλη αλλαγή περιμένει επιβεβαίωση στο παράθυρο του Tureen."
+
+#: src/cli/settings.py
+msgid "The settings file"
+msgstr "Το αρχείο ρυθμίσεων"
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "The settings could not be written out: {0}"
+msgstr "Δεν ήταν δυνατή η εγγραφή των ρυθμίσεων: {0}"
+
+#: src/cli/settings.py
+msgid "Stopped before the settings were written out."
+msgstr "Διακόπηκε πριν γραφτούν οι ρυθμίσεις."
+
+#: src/cli/settings.py src/widgets/import_confirm.py
+msgid "Applied"
+msgstr "Εφαρμόστηκαν"
+
+#: src/preferences.py
+msgid "Settings File"
+msgstr "Αρχείο ρυθμίσεων"
+
+#: src/preferences.py
+msgid "Carries your settings, rules, allowed models, roles, hosts, servers and folders to another computer. Never a key or other secret."
+msgstr "Μεταφέρει τις ρυθμίσεις, τους κανόνες, τα επιτρεπόμενα μοντέλα, τους ρόλους, τους κεντρικούς υπολογιστές, τους διακομιστές και τους φακέλους σας σε άλλον υπολογιστή. Ποτέ κλειδί ή άλλο μυστικό."
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Export Settings"
+msgstr "Εξαγωγή ρυθμίσεων"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Import Settings"
+msgstr "Εισαγωγή ρυθμίσεων"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Review…"
+msgstr "Έλεγχος…"
+
+#: src/import_words.py
+msgid "Settings"
+msgstr "Ρυθμίσεις"
+
+#: src/import_words.py
+msgid "Allowed Models"
+msgstr "Επιτρεπόμενα μοντέλα"
+
+#: src/import_words.py
+msgid "(kept secret)"
+msgstr "(κρατιέται μυστικό)"
+
+#: src/import_words.py
+msgid "Any model on any host"
+msgstr "Οποιοδήποτε μοντέλο σε οποιονδήποτε κεντρικό υπολογιστή"
+
+#: src/import_words.py
+msgid "the window’s tabs"
+msgstr "τις καρτέλες του παραθύρου"
+
+#: src/import_words.py
+msgid "commands"
+msgstr "τις εντολές"
+
+#: src/import_words.py
+msgid "MCP clients"
+msgstr "τους πελάτες MCP"
+
+#: src/import_words.py
+msgid "agent runs"
+msgstr "τις εκτελέσεις πρακτόρων"
+
+#: src/import_words.py
+msgid "Switched on"
+msgstr "Ενεργό"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{0}: {1} → {2}"
+msgstr "{0}: {1} → {2}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the host {name} ({provider})"
+msgstr "Προσθήκη του κεντρικού υπολογιστή {name} ({provider})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the host {name} ({provider})"
+msgstr "Αλλαγή του κεντρικού υπολογιστή {name} ({provider})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the server {name}"
+msgstr "Προσθήκη του διακομιστή {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the server {name}"
+msgstr "Αλλαγή του διακομιστή {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Grant the folder {path}"
+msgstr "Παραχώρηση του φακέλου {path}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the folder {path}"
+msgstr "Αλλαγή του φακέλου {path}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key}) for {profile}"
+msgstr "Ορισμός {label} ({key}) για {profile}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key})"
+msgstr "Ορισμός {label} ({key})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add a rule: {rule}"
+msgstr "Προσθήκη κανόνα: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change a rule: {rule}"
+msgstr "Αλλαγή κανόνα: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Allow {count} more model for {profile}"
+msgid_plural "Allow {count} more models for {profile}"
+msgstr[0] "Να επιτρέπεται {count} ακόμη μοντέλο για {profile}"
+msgstr[1] "Να επιτρέπονται {count} ακόμη μοντέλα για {profile}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the role {name}"
+msgstr "Προσθήκη του ρόλου {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Bind the role {name}"
+msgstr "Ανάθεση του ρόλου {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which this file adds: accept that too."
+msgstr "Αναφέρει τον κεντρικό υπολογιστή {name} ({provider}), που προσθέτει αυτό το αρχείο: αποδεχτείτε και αυτόν."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the server {name}, which this file adds: accept that too."
+msgstr "Αναφέρει τον διακομιστή {name}, που προσθέτει αυτό το αρχείο: αποδεχτείτε και αυτόν."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{count} change waits for confirmation in Tureen’s window"
+msgid_plural "{count} changes wait for confirmation in Tureen’s window"
+msgstr[0] "{count} αλλαγή περιμένει επιβεβαίωση στο παράθυρο του Tureen"
+msgstr[1] "{count} αλλαγές περιμένουν επιβεβαίωση στο παράθυρο του Tureen"
+
+#: src/import_words.py
+msgid "The file changes nothing here."
+msgstr "Το αρχείο δεν αλλάζει τίποτα εδώ."
+
+#: src/import_words.py
+msgid "No key or other secret is in the file."
+msgstr "Το αρχείο δεν περιέχει κανένα κλειδί ή άλλο μυστικό."
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} import waits for confirmation"
+msgid_plural "{count} imports wait for confirmation"
+msgstr[0] "{count} εισαγωγή περιμένει επιβεβαίωση"
+msgstr[1] "{count} εισαγωγές περιμένουν επιβεβαίωση"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} change waits for confirmation"
+msgid_plural "{filename}: {count} changes wait for confirmation"
+msgstr[0] "{filename}: {count} αλλαγή περιμένει επιβεβαίωση"
+msgstr[1] "{filename}: {count} αλλαγές περιμένουν επιβεβαίωση"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} setting applied."
+msgid_plural "{filename}: {count} settings applied."
+msgstr[0] "{filename}: εφαρμόστηκε {count} ρύθμιση."
+msgstr[1] "{filename}: εφαρμόστηκαν {count} ρυθμίσεις."
+
+#: src/widgets/import_confirm.py
+msgid "Settings File Not Imported"
+msgstr "Το αρχείο ρυθμίσεων δεν εισήχθη"
+
+#: src/widgets/import_confirm.py
+msgid "Switch on each change to apply. Dismiss applies none of them."
+msgstr "Ενεργοποιήστε κάθε αλλαγή που θα εφαρμοστεί. Η Απόρριψη δεν εφαρμόζει καμία."
+
+#: src/widgets/import_confirm.py
+msgid "Dismiss"
+msgstr "Απόρριψη"
+
+#: src/widgets/import_confirm.py
+msgid "Apply Selected"
+msgstr "Εφαρμογή επιλεγμένων"
+
+#: src/widgets/import_confirm.py
+msgid "Applying…"
+msgstr "Εφαρμογή…"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} change applied"
+msgid_plural "{count} changes applied"
+msgstr[0] "Εφαρμόστηκε {count} αλλαγή"
+msgstr[1] "Εφαρμόστηκαν {count} αλλαγές"
+
+#: src/widgets/import_confirm.py
+msgid "Not Applied"
+msgstr "Δεν εφαρμόστηκαν"
+
+#: src/agent/recipe.py
+msgid "Works in a folder you choose, with the agent’s file and command tools"
+msgstr "Δουλεύει σε φάκελο που επιλέγετε, με τα εργαλεία αρχείων και εντολών του πράκτορα"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be conductor or agent."
+msgstr "{field}: πρέπει να είναι conductor ή agent."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: μια συνταγή για τον Νέο πράκτορα έχει προτροπή, όχι βήματα: τα σταθερά βήματα μιας συνταγής δεν γράφουν κανένα αρχείο και δεν εκτελούν καμία εντολή."
+
+#: src/agent/player.py
+msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
+msgstr "Αυτή η συνταγή είναι μαέστρου και δεν δουλεύει σε κανέναν φάκελο, οπότε η εκτέλεσή της δεν παίρνει κανέναν. Μόνο μια συνταγή για τον Νέο πράκτορα δουλεύει σε φάκελο."
+
+#: src/cli/recipe.py
+msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Για συνταγή για τον Νέο πράκτορα: ο φάκελος όπου δουλεύει, με τα εργαλεία για αρχεία και εντολές. Για φάκελο που δεν καλύπτει καμία παραχώρηση γίνεται ερώτηση στο τερματικό, μόνο για αυτή την εκτέλεση"
+
+#: src/cli/recipe.py
+msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
+msgstr "Ένας επιπλέον φάκελος που μπορεί να χρησιμοποιήσει μια συνταγή για τον Νέο πράκτορα· μπορεί να δοθεί περισσότερες από μία φορές. Χρειάζεται --folder"
+
+#: src/cli/recipe.py
+msgid "All of the New Agent’s tools"
+msgstr "Όλα τα εργαλεία του Νέου πράκτορα"
+
+#: src/cli/recipe.py
+msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
+msgstr "Αυτή η συνταγή είναι για τον Νέο πράκτορα και δουλεύει σε φάκελο, αλλά δεν δόθηκε κανένας. Δώστε έναν με --folder."
+
+#: src/cli/recipe.py
+msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
+msgstr "Αυτή η συνταγή είναι μαέστρου και δεν δουλεύει σε κανέναν φάκελο: τα --folder και --allow-folder είναι για συνταγή για τον Νέο πράκτορα."
+
+#: src/cli/recipe.py
+msgid "Working folder"
+msgstr "Φάκελος εργασίας"
+
+#: src/cli/recipe.py
+msgid "Further folder"
+msgstr "Επιπλέον φάκελος"
+
+#: src/widgets/agent_view.py
+msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
+msgstr "Μια εκτέλεση Νέου πράκτορα δεν αποθηκεύεται ως βήματα: τα σταθερά βήματα μιας συνταγής δεν γράφουν κανένα αρχείο και δεν εκτελούν καμία εντολή. Η Αποθήκευση εργασίας ως συνταγής αποθηκεύει την εργασία της ως συνταγή για τον Νέο πράκτορα."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
+msgstr "{field}: το {tool} είναι ένα από τα εργαλεία του Νέου πράκτορα, που μόνο μια συνταγή με preset agent μπορεί να ονομάσει."
+
+#: src/cli/recipe.py
+msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
+msgstr "Δεν είναι παραχωρημένος φάκελος: μια εκτέλεση ρωτά σε τερματικό αν θα τον παραχωρήσει μόνο για αυτή την εκτέλεση, και χωρίς τερματικό δεν ξεκινά."
+
+#: src/cli/recipe.py
+msgid "It can run on a terminal, once each folder no grant holds is granted there for this run."
+msgstr "Μπορεί να εκτελεστεί σε τερματικό, αφού κάθε φάκελος που δεν καλύπτει καμία παραχώρηση παραχωρηθεί εκεί για αυτή την εκτέλεση."
+
+#: src/widgets/import_confirm.py
+msgid "Already So Here"
+msgstr "Ήδη έτσι εδώ"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "signal {0}"
+msgstr "σήμα {0}"
+
+#: src/agent/player.py
+msgid "unknown"
+msgstr "άγνωστο"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The recipe’s check did not run, so the run failed: {reason}"
+msgstr "Ο έλεγχος της συνταγής δεν εκτελέστηκε, οπότε η εκτέλεση απέτυχε: {reason}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The recipe’s check failed: {command} ended with exit status {status}."
+msgstr "Ο έλεγχος της συνταγής απέτυχε: το {command} τερμάτισε με κατάσταση εξόδου {status}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "When the run ends, runs this command in the folder: {command}"
+msgstr "Όταν τελειώνει η εκτέλεση, εκτελεί αυτή την εντολή στον φάκελο: {command}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "If it fails, the model is told and may fix the work, {tries} time, before the run fails."
+msgid_plural "If it fails, the model is told and may fix the work, up to {tries} times, before the run fails."
+msgstr[0] "Αν αποτύχει, το μοντέλο ενημερώνεται και μπορεί να διορθώσει τη δουλειά {tries} φορά πριν αποτύχει η εκτέλεση."
+msgstr[1] "Αν αποτύχει, το μοντέλο ενημερώνεται και μπορεί να διορθώσει τη δουλειά έως {tries} φορές πριν αποτύχει η εκτέλεση."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
+msgstr "{field}: μόνο μια συνταγή για τον Νέο πράκτορα έχει έλεγχο: εκτελεί μια εντολή στον φάκελο όπου δουλεύει η εκτέλεσή της."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number from 1 to {most}."
+msgstr "{field}: πρέπει να είναι ακέραιος αριθμός από 1 έως {most}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe’s tools leave out {tool}, which runs the check."
+msgstr "{field}: τα εργαλεία της συνταγής παραλείπουν το {tool}, που εκτελεί τον έλεγχο."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a check’s command is never filled, so it may not hold a placeholder: a value given when the recipe runs must not become part of a command line."
+msgstr "{field}: η εντολή ενός ελέγχου δεν συμπληρώνεται ποτέ, οπότε δεν μπορεί να περιέχει σύμβολο κράτησης θέσης: μια τιμή που δίνεται όταν εκτελείται η συνταγή δεν πρέπει να γίνει μέρος μιας γραμμής εντολών."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the command is on Tureen’s blocked list ({found}), so it may not run, whatever is allowed."
+msgstr "{field}: η εντολή είναι στη λίστα αποκλεισμού του Tureen ({found}), οπότε δεν μπορεί να εκτελεστεί, ό,τι κι αν επιτρέπεται."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it runs {git}, and a command may run git only to read: a change to a repository is the git tool’s."
+msgstr "{field}: εκτελεί {git}, και μια εντολή μπορεί να εκτελεί το git μόνο για ανάγνωση: μια αλλαγή σε αποθετήριο είναι δουλειά του εργαλείου git."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+msgid "The recipe’s check: Tureen runs it in the working folder once the model has answered, and the run completes only when it passes."
+msgstr "Ο έλεγχος της συνταγής: το Tureen τον εκτελεί στον φάκελο εργασίας μόλις απαντήσει το μοντέλο, και η εκτέλεση ολοκληρώνεται μόνο αν περάσει."
+
+#: src/cli/runner.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "The recipe’s check, run {0}"
+msgstr "Ο έλεγχος της συνταγής, εκτέλεση {0}"
+
+#: src/widgets/approval_card.py
+msgid "The recipe’s check"
+msgstr "Ο έλεγχος της συνταγής"
+
+#: src/agent/player.py
+msgid "The run had reached a limit, so the model was not asked to fix the work."
+msgstr "Η εκτέλεση είχε φτάσει σε ένα όριο, οπότε δεν ζητήθηκε από το μοντέλο να διορθώσει τη δουλειά."
+
+#: src/agent/player.py
+msgid "The run could not go on, so the model was not asked to fix the work."
+msgstr "Η εκτέλεση δεν μπορούσε να συνεχιστεί, οπότε δεν ζητήθηκε από το μοντέλο να διορθώσει τη δουλειά."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0} before its recipe’s check could run, so the run failed."
+msgstr "Η εκτέλεση έφτασε στο όριο {0} πριν μπορέσει να εκτελεστεί ο έλεγχος της συνταγής της, οπότε η εκτέλεση απέτυχε."
+
+#: src/rule_words.py
+msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
+msgstr "Αν επιτρέψετε αυτή την αλλαγή, μία φορά ή για αυτή την εκτέλεση, περνούν χωρίς ερώτηση και οι επόμενες αλλαγές αρχείων αυτής της εκτέλεσης σε αυτόν τον φάκελο, μαζί και ένα commit, αλλά όχι μια αλλαγή που φτάνει και στο δίκτυο, όπως ένα pull."

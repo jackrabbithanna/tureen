@@ -1883,8 +1883,8 @@ msgid "Desktop Search"
 msgstr "بحث سطح المكتب"
 
 #: src/settings_descriptors.py
-msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
-msgstr "تظهر عناوين الدردشات في الشريط الجانبي في نظرة الأنشطة العامة أثناء الكتابة. ومع تضمين نص الرسائل، تظهر أيضًا أسطر مما كتبته أنت والنموذج. ويمكن لإعدادات GNOME، ضمن البحث، أن توقف Tureen أيضًا."
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "تظهر عناوين الجلسات في الأشرطة الجانبية في نظرة الأنشطة العامة أثناء الكتابة. ومع تضمين نص الرسائل، تظهر أيضًا أسطر مما كتبته أنت والنموذج. ويمكن لإعدادات GNOME، ضمن البحث، أن توقف Tureen أيضًا."
 
 #: src/settings_registry.py
 msgid "A run waits for an answer"
@@ -1911,20 +1911,20 @@ msgid "Notify when a chat, decision or image reply that took a while finishes wh
 msgstr "أرسل إشعارًا عندما ينتهي رد محادثة أو قرار أو صورة استغرق وقتًا بينما Tureen في الخلفية."
 
 #: src/settings_registry.py
-msgid "Show chats in desktop search"
-msgstr "إظهار الدردشات في بحث سطح المكتب"
+msgid "Show sessions in desktop search"
+msgstr "إظهار الجلسات في بحث سطح المكتب"
 
 #: src/settings_registry.py
-msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
-msgstr "ابحث عن الدردشات بعناوينها أثناء الكتابة في نظرة الأنشطة العامة، وافتح إحداها في Tureen."
+msgid "Find sessions by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "ابحث عن الجلسات بعناوينها أثناء الكتابة في نظرة الأنشطة العامة، وافتح إحداها في Tureen."
 
 #: src/settings_registry.py
 msgid "Include message text"
 msgstr "تضمين نص الرسائل"
 
 #: src/settings_registry.py
-msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
-msgstr "ابحث عن الدردشات أيضًا بما كتبته أنت والنموذج، وأظهر السطر الذي وُجد. لا يُبحث أبدًا في نتائج الأدوات ولا في التفكير."
+msgid "Find sessions by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "ابحث عن الجلسات أيضًا بما كتبته أنت والنموذج، وأظهر السطر الذي وُجد. لا يُبحث أبدًا في نتائج الأدوات ولا في التفكير."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -2635,6 +2635,14 @@ msgstr "هناك شيء آخر يستمع بالفعل على {0}."
 #, python-brace-format
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "انقطعت بسبب التحديث إلى Tureen {0}"
+
+#: src/daemon.py
+msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
+msgstr "انقطعت: أُنهيت خدمة Tureen الخلفية، كما عند تسجيل الخروج أو إيقاف التشغيل"
+
+#: src/settings_descriptors.py
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. In the Flatpak, Tureen must also be switched on in GNOME’s Settings, under Search, where it is off to begin with."
+msgstr "تظهر عناوين الجلسات في الأشرطة الجانبية في نظرة الأنشطة العامة أثناء الكتابة. ومع تضمين نص الرسائل، تظهر أيضًا أسطر مما كتبته أنت والنموذج. وفي Flatpak، يجب أيضًا تشغيل Tureen في إعدادات GNOME، ضمن البحث، حيث يكون متوقفًا في البداية."
 
 #: src/daemon.py
 msgid "No keyring could be reached, so a new token could not be kept."
@@ -5280,6 +5288,10 @@ msgid "Remove the saved key"
 msgstr "إزالة المفتاح المحفوظ"
 
 #: src/host_manager.py
+msgid "Its address now names another server, so its saved API key was removed and is not sent there. Edit this host to enter a key for the new address."
+msgstr "عنوانه يشير الآن إلى خادم آخر، لذا أُزيل مفتاح API المحفوظ له ولا يُرسَل إلى هناك. عدّل هذا الخادم لإدخال مفتاح للعنوان الجديد."
+
+#: src/host_manager.py
 msgid "Optional. Stored securely in your desktop keyring."
 msgstr "اختياري. يُحفظ بأمان في حلقة مفاتيح سطح المكتب."
 
@@ -6256,8 +6268,8 @@ msgid "Call a tool by its name"
 msgstr "استدعِ أداة باسمها"
 
 #: src/cli/tools.py
-msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "استدعِ أداة باسمها، كما يعرضه tureen tools list، واطبع نتيجتها. الاستدعاء الذي يقرأ أو يصل إلى الشبكة أو يستخدم خادمًا مدفوعًا يعمل دون سؤال، وكذلك أي استدعاء لأداة خادم MCP خارجي؛ أما الذي يغيّر شيئًا أو يشغّل برنامجًا أو يصل إلى هذا الحاسوب أو إلى الشبكة المحلية فيُسأل عنه على الطرفية، أو يُرفض إن لم تكن هناك طرفية، ما لم يسمح --yes بفئته."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. The call you type is not asked about, whatever it does, and --yes changes nothing for it; a call to an address on this computer or the local network is asked about all the same. Tureen’s refusals and limits hold."
+msgstr "استدعِ أداة باسمها، كما يعرضه tureen tools list، واطبع نتيجتها. لا يُسأل عن الاستدعاء الذي تكتبه، أيًّا كان ما يفعله، ولا يغيّر --yes فيه شيئًا؛ أما الاستدعاء إلى عنوان على هذا الحاسوب أو على الشبكة المحلية فيُسأل عنه رغم ذلك. وتبقى حالات الرفض والحدود في Tureen سارية."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -7681,8 +7693,8 @@ msgid "Stopped before the session was written out."
 msgstr "توقف قبل كتابة الجلسة."
 
 #: src/cli/settings.py
-msgid "List and read the settings"
-msgstr "اعرض الإعدادات واقرأها"
+msgid "List, read, export and import the settings"
+msgstr "اعرض الإعدادات واقرأها وصدّرها واستوردها"
 
 #: src/cli/settings.py
 msgid "Tureen’s settings. They are changed in Tureen’s window."
@@ -8604,8 +8616,16 @@ msgid "Run in a Sandbox"
 msgstr "التشغيل داخل صندوق عزل"
 
 #: src/widgets/mcp_servers.py
-msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only. The network, and services on this computer, can still be reached."
-msgstr "يُخفى مجلد المنزل وبيانات Tureen عن الخادم، ولا يستطيع تغيير شيء إلا مجلد عمله والمجلدات أدناه التي ليست للقراءة فقط. لا يزال بإمكانه الوصول إلى الشبكة والخدمات على هذا الحاسوب."
+msgid "Your home folder and Tureen’s data are hidden from the server, and it can change only its working folder and the folders below that are not read-only."
+msgstr "يُخفى مجلد المنزل وبيانات Tureen عن الخادم، ولا يستطيع تغيير شيء إلا مجلد عمله والمجلدات أدناه التي ليست للقراءة فقط."
+
+#: src/widgets/mcp_servers.py
+msgid "On: the server can reach the network, and services on this computer."
+msgstr "مشغّلة: يستطيع الخادم الوصول إلى الشبكة وإلى الخدمات على هذا الحاسوب."
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the server cannot reach the network, nor services on this computer."
+msgstr "مطفأة: لا يستطيع الخادم الوصول إلى الشبكة ولا إلى الخدمات على هذا الحاسوب."
 
 #: src/widgets/mcp_servers.py
 msgid "Read and Write"
@@ -8692,6 +8712,14 @@ msgstr "السماح لنموذج الوكيل بالإجابة عن أسئلت�
 #: src/widgets/mcp_servers.py
 msgid "In an agent run with nobody there, the run’s model may answer what this server asks. Off, the question waits for you."
 msgstr "في تشغيل وكيل لا يحضره أحد، يمكن لنموذج التشغيل أن يجيب عما يسأله هذا الخادم. عند التعطيل ينتظرك السؤال."
+
+#: src/widgets/mcp_servers.py
+msgid "Tell This Server the Agent’s Folders"
+msgstr "إخبار هذا الخادم بمجلدات الوكيل"
+
+#: src/widgets/mcp_servers.py
+msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "بينما ينتظر استدعاءٌ من تشغيل للوكيل الجديد، يمكن للخادم أن يسأل عن المجلدات التي يعمل فيها ذلك التشغيل، فيُخبَر بمساراتها الحقيقية. والخادم الذي يُوصَل إليه عبر HTTP يُخبَر بها أيضًا، وقد يكون على حاسوب آخر. يسري التغيير عند الاتصال بالخادم في المرة القادمة."
 
 #: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
@@ -9342,8 +9370,8 @@ msgstr "لا يمكن منح نظام الملفات كله؛ اختر مجلد�
 
 #: src/agent_folders.py
 #, python-brace-format
-msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
-msgstr "يحتوي {path} على بيانات Tureen أو إعداداته الخاصة، ولا يجوز لوكيل الوصول إليها."
+msgid "{path} holds Tureen’s own data or settings, which cannot be granted to an agent."
+msgstr "يحتوي {path} على بيانات Tureen أو إعداداته الخاصة، ولا يمكن منحها لوكيل."
 
 #: src/agent_folders.py
 #, python-brace-format
@@ -10925,12 +10953,12 @@ msgid "The agent can no longer work in it. Its files stay as they are."
 msgstr "لن يعود الوكيل قادرًا على العمل فيه. تبقى ملفاته كما هي."
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
-msgstr "تبقى بيانات Tureen وإعداداته داخله مخفية عن الوكيل. وما دام المجلد ليس للقراءة فقط، لا يعمل فيه أي أمر."
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them, and while the folder is not read only, the sandbox runs no command in it."
+msgstr "تسأل أدوات الملفات لدى الوكيل في كل مرة قبل قراءة بيانات Tureen وإعداداته داخله، ولا تغيّرها أبدًا. ولا تراها الأوامر داخل بيئة العزل، وما دام المجلد ليس للقراءة فقط، لا تشغّل بيئة العزل فيه أي أمر."
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent."
-msgstr "تبقى بيانات Tureen وإعداداته داخله مخفية عن الوكيل."
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them."
+msgstr "تسأل أدوات الملفات لدى الوكيل في كل مرة قبل قراءة بيانات Tureen وإعداداته داخله، ولا تغيّرها أبدًا. ولا تراها الأوامر داخل بيئة العزل."
 
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
@@ -11057,8 +11085,8 @@ msgid "Never: refused without asking"
 msgstr "أبدًا: يُرفض دون سؤال"
 
 #: src/settings_descriptors.py
-msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
-msgstr "يعمل الوكيل في المجلدات التي تمنحها له. فيها تسرد أدوات الملفات الخاصة به الملفات وتبحث فيها وتقرأها دون سؤال، وتغيّر الملفات كما يقول مستوى ثقة كل مجلد؛ وكل ما هو خارجها تسأل عنه في كل مرة. لا تصل أبدًا إلى بيانات Tureen وإعداداته، ولا تغيّر أبدًا ‎.git الخاص بالمستودع، الذي لا تغيّره إلا أداة git. أما هل تعمل أوامره، وما الذي يمكنها الوصول إليه، فيعتمد على هذا الحاسوب وإعداداتك، كما تقول التفضيلات تحت المجلدات، في أعلى الأوامر."
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They ask every time before reading Tureen’s own data and settings, even inside a granted folder, and never change them, nor a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "يعمل الوكيل في المجلدات التي تمنحها له. فيها تسرد أدوات الملفات الخاصة به الملفات وتبحث فيها وتقرأها دون سؤال، وتغيّر الملفات كما يقول مستوى ثقة كل مجلد؛ وكل ما هو خارجها تسأل عنه في كل مرة. وتسأل في كل مرة قبل قراءة بيانات Tureen وإعداداته، حتى داخل مجلد ممنوح، ولا تغيّرها أبدًا، ولا ‎.git الخاص بالمستودع، الذي لا تغيّره إلا أداة git. أما هل تعمل أوامره، وما الذي يمكنها الوصول إليه، فيعتمد على هذا الحاسوب وإعداداتك، كما تقول التفضيلات تحت المجلدات، في أعلى الأوامر."
 
 #: src/settings_descriptors.py
 msgid "Command Rules"
@@ -11119,8 +11147,8 @@ msgid "It lies inside {grant}, which is granted already. Granted on its own, it 
 msgstr "يقع داخل {grant}، وهو ممنوح بالفعل. إذا مُنح وحده، فله مستوى ثقة خاص به."
 
 #: src/widgets/agent_folders.py
-msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
-msgstr "لا تعمل الأوامر في {path} ما دام ليس للقراءة فقط، لأنه يحتوي مجلدات Tureen الخاصة."
+msgid "The sandbox runs no command in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "لا تشغّل بيئة العزل أي أمر في {path} ما دام ليس للقراءة فقط، لأنه يحتوي مجلدات Tureen الخاصة."
 
 #: src/widgets/agent_folders.py
 msgid "Stop Containing Commands?"
@@ -11634,3 +11662,672 @@ msgstr "لا يمكن تشغيل الأوامر وأداة git في هذا ال�
 #, python-brace-format
 msgid "Bound back for this folder, but not seen by Tureen from the Flatpak, so commands on this computer do not get them: {folders}."
 msgstr "مربوطة لهذا المجلد، لكن Tureen لا يراها من Flatpak، لذا لا تحصل عليها الأوامر على هذا الحاسوب: {folders}."
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "{0} earlier version"
+msgid_plural "{0} earlier versions"
+msgstr[0] "لا نسخ سابقة ({0})"
+msgstr[1] "نسخة سابقة واحدة ({0})"
+msgstr[2] "نسختان سابقتان ({0})"
+msgstr[3] "{0} نسخ سابقة"
+msgstr[4] "{0} نسخةً سابقة"
+msgstr[5] "{0} نسخة سابقة"
+
+#: src/widgets/earlier_versions.py
+msgid "Earlier Versions"
+msgstr "النسخ السابقة"
+
+#: src/widgets/earlier_versions.py
+#, python-brace-format
+msgid "Asked at {0}"
+msgstr "سُئل في {0}"
+
+#: src/chat_run.py
+msgid "A turn can be replaced only together with every turn after it: this request names messages that are not all those of the chat’s turns from one turn to the last."
+msgstr "لا يمكن استبدال دور إلا مع كل دور بعده: يسمّي هذا الطلب رسائل ليست كل رسائل أدوار المحادثة من دور ما حتى الأخير."
+
+#: src/widgets/chat_view.py
+msgid "Edit"
+msgstr "تحرير"
+
+#: src/widgets/chat_view.py
+msgid "Editing a message. Send replaces its turn and every turn after it."
+msgstr "تُحرَّر رسالة. الإرسال يستبدل دورها وكل دور بعده."
+
+#: src/widgets/chat_view.py
+msgid "Replace Turns?"
+msgstr "استبدال الأدوار؟"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "This replaces {0} turn: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgid_plural "This replaces {0} turns: this one and every turn after it. The turns replaced can still be read as earlier versions."
+msgstr[0] "لا يستبدل هذا أي دور ({0}): هذا الدور وكل دور بعده. تبقى الأدوار المستبدلة مقروءة بوصفها نسخًا سابقة."
+msgstr[1] "يستبدل هذا دورًا واحدًا ({0}): هذا الدور وكل دور بعده. تبقى الأدوار المستبدلة مقروءة بوصفها نسخًا سابقة."
+msgstr[2] "يستبدل هذا دورين ({0}): هذا الدور وكل دور بعده. تبقى الأدوار المستبدلة مقروءة بوصفها نسخًا سابقة."
+msgstr[3] "يستبدل هذا {0} أدوار: هذا الدور وكل دور بعده. تبقى الأدوار المستبدلة مقروءة بوصفها نسخًا سابقة."
+msgstr[4] "يستبدل هذا {0} دورًا: هذا الدور وكل دور بعده. تبقى الأدوار المستبدلة مقروءة بوصفها نسخًا سابقة."
+msgstr[5] "يستبدل هذا {0} دور: هذا الدور وكل دور بعده. تبقى الأدوار المستبدلة مقروءة بوصفها نسخًا سابقة."
+
+#: src/widgets/chat_view.py
+msgid "The message being edited is no longer one of the chat’s current turns, so the edit cannot be sent. Cancel returns to the draft."
+msgstr "لم تعد الرسالة التي تُحرَّر من الأدوار الحالية للمحادثة، لذا لا يمكن إرسال التحرير. يعيد «إلغاء» المسودة."
+
+#: src/widgets/chat_view.py
+msgid "This turn has images: select a vision model to run it again."
+msgstr "لهذا الدور صور: اختر نموذجًا يدعم الرؤية لتشغيله مجددًا."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Press Run Again once more."
+msgstr "لم تُستلم. اضغط «تشغيل مجددًا» مرة أخرى."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this is not a Tureen settings file."
+msgstr "{field}: هذا ليس ملف إعدادات لـ Tureen."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
+msgstr "{field}: صُنع هذا الملف بإصدار أحدث من Tureen (الإصدار {version}). حدّث Tureen لاستيراده."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be true or false."
+msgstr "{field}: يجب أن يكون صحيحًا أو خطأً."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: must be a number."
+msgstr "{field}: يجب أن يكون رقمًا."
+
+#: src/settings_changes.py src/engine/settings_import.py
+#, python-brace-format
+msgid "{field}: a settings file is at most 1 MiB; this one is larger."
+msgstr "{field}: لا يتجاوز ملف الإعدادات 1 MiB؛ وهذا الملف أكبر."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not text in UTF-8."
+msgstr "{field}: هذا ليس نصًا بترميز UTF-8."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON (line {line}, column {column})."
+msgstr "{field}: هذا ليس JSON (السطر {line}، العمود {column})."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: the same as {other}, earlier in the file."
+msgstr "{field}: مطابق لـ {other}، الوارد قبله في الملف."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: only one host is the default, and {other} is too."
+msgstr "{field}: خادم واحد فقط هو الافتراضي، و{other} كذلك أيضًا."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file holds no value for {names}, kept secret where it was exported: enter them once this is imported."
+msgstr "لا يحتوي الملف على قيمة لـ {names}، إذ أُبقيت سرية حيث صُدِّر: أدخلها بعد استيراده."
+
+#: src/settings_changes.py
+msgid "Its address had a user and a password, which the file does not hold: edit the address to enter them."
+msgstr "كان عنوانه يحتوي على مستخدم وكلمة مرور لا يحتويهما الملف: عدّل العنوان لإدخالهما."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A role named {name} is here already, of another kind."
+msgstr "يوجد هنا بالفعل دور باسم {name}، من نوع آخر."
+
+#: src/settings_changes.py
+msgid "Two hosts here have this name and type, so the file’s cannot be matched to one."
+msgstr "يحمل خادمان هنا هذا الاسم والنوع، فلا يمكن مطابقة خادم الملف مع أحدهما."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one is given its own."
+msgstr "الاسم المختصر {name} لخادم آخر هنا، لذا يُعطى هذا الخادم اسمًا خاصًا به."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "Tureen has no host type {provider}."
+msgstr "لا يوجد في Tureen نوع الخادم {provider}."
+
+#: src/settings_changes.py
+msgid "A host of this type needs an API key, which a settings file never holds: add it in the host manager, with its key."
+msgstr "يحتاج خادم من هذا النوع إلى مفتاح API، ولا يحتوي ملف الإعدادات عليه أبدًا: أضفه في مدير الخوادم مع مفتاحه."
+
+#: src/settings_changes.py
+msgid "Its API key is not in the file: edit the host to enter it."
+msgstr "مفتاح API الخاص به ليس في الملف: عدّل الخادم لإدخاله."
+
+#: src/settings_changes.py
+msgid "Its saved API key is removed, since the new address names another server."
+msgstr "يُزال مفتاح API المحفوظ له، لأن العنوان الجديد يشير إلى خادم آخر."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The short name {name} is another host’s here, so this one keeps its own."
+msgstr "الاسم المختصر {name} لخادم آخر هنا، لذا يحتفظ هذا الخادم باسمه."
+
+#: src/settings_changes.py
+msgid "In the Flatpak a folder is granted by choosing it in Preferences, where the file dialog gives Tureen access to it."
+msgstr "في Flatpak يُمنح المجلد باختياره في التفضيلات، حيث يمنح مربع حوار الملفات Tureen الوصول إليه."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which is not here."
+msgstr "يشير إلى الخادم {name} ({provider})، وهو غير موجود هنا."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "It names the server {name}, which is not here."
+msgstr "يشير إلى خادم MCP المسمى {name}، وهو غير موجود هنا."
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "{path} holds your whole home folder: only Preferences grants it, once you confirm it there."
+msgstr "يحتوي {path} على مجلد المنزل كاملًا: لا تمنحه إلا التفضيلات، بعد أن تؤكد ذلك هناك."
+
+#: src/engine/settings_import.py
+msgid "As many imports as Tureen keeps wait to be confirmed already: confirm or dismiss one in Tureen’s window first."
+msgstr "ينتظر التأكيدَ بالفعل عددُ عمليات الاستيراد الذي يحتفظ به Tureen كله: أكّد واحدة أو تجاهلها أولًا في نافذة Tureen."
+
+#: src/engine/settings_import.py
+msgid "This import no longer waits: it was confirmed or dismissed, or Tureen has stopped since."
+msgstr "لم يعد هذا الاستيراد ينتظر: فقد أُكّد أو تُجوهل، أو توقف Tureen منذ ذلك الحين."
+
+#: src/engine/settings_import.py
+#, python-brace-format
+msgid "This import does not wait on {id}."
+msgstr "لا ينتظر هذا الاستيراد {id}."
+
+#: src/engine/settings_import.py
+msgid "A host or a server this rule names was removed."
+msgstr "أُزيل خادم أو خادم MCP تشير إليه هذه القاعدة."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: this is not JSON: {constant} is no number JSON has."
+msgstr "{field}: هذا ليس JSON: ‏{constant} ليس رقمًا يعرفه JSON."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: more than {most}; a settings file holds at most {most} here."
+msgstr "{field}: أكثر من {most}؛ يحمل ملف الإعدادات هنا {most} على الأكثر."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{field}: holds a user or a password, which a settings file never holds."
+msgstr "{field}: يحمل اسم مستخدم أو كلمة مرور، وهو ما لا يحمله ملف الإعدادات أبدًا."
+
+#: src/settings_changes.py
+msgid "A rule here refuses this: a settings file never makes it allowed. Remove that rule in Preferences first."
+msgstr "قاعدة هنا ترفض هذا: ملف الإعدادات لا يجعله مسموحًا أبدًا. أزل تلك القاعدة في التفضيلات أولًا."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "A server named {name} is here already, reached another way: a settings file cannot make it another server. Change it in Preferences."
+msgstr "يوجد هنا خادم باسم {name} بالفعل، يُوصَل إليه بطريقة أخرى: لا يستطيع ملف الإعدادات جعله خادمًا آخر. غيّره في التفضيلات."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "{server} keeps secret values ({names}), which a settings file cannot send to another address or give to another program: change its address or program in Preferences."
+msgstr "يحتفظ {server} بقيم سرية ({names})، لا يستطيع ملف الإعدادات إرسالها إلى عنوان آخر أو إعطاءها لبرنامج آخر: غيّر عنوانه أو برنامجه في التفضيلات."
+
+#: src/settings_changes.py
+msgid "It becomes another program, so what it earned is removed: its approval rules and its tools’ settings, and its tools are to be accepted again."
+msgstr "يصبح برنامجًا آخر، لذا يُزال ما اكتسبه: قواعد الموافقة الخاصة به وإعدادات أدواته، ويجب قبول أدواته من جديد."
+
+#: src/settings_changes.py
+msgid "It becomes another program, so its tools’ settings are removed and its tools are to be accepted again."
+msgstr "يصبح برنامجًا آخر، لذا تُزال إعدادات أدواته ويجب قبول أدواته من جديد."
+
+#: src/settings_changes.py
+msgid "The import switches this server off; switch it on again in Preferences."
+msgstr "يوقف الاستيراد هذا الخادم؛ شغّله من جديد في التفضيلات."
+
+#: src/settings_changes.py
+#, python-brace-format
+msgid "The file names {path}, which leads here."
+msgstr "يذكر الملف {path}، الذي يؤدي إلى هنا."
+
+#: src/engine/settings_import.py
+msgid "This changed in Tureen since the import was listed: import the file again to see what it would change now."
+msgstr "تغيّر هذا في Tureen منذ عرض الاستيراد: استورد الملف مرة أخرى لترى ما الذي سيغيّره الآن."
+
+#: src/settings_file.py
+#, python-brace-format
+msgid "{field}: does not fit what a settings file holds here."
+msgstr "{field}: لا يناسب ما يحمله ملف الإعدادات هنا."
+
+#: src/cli/settings.py
+msgid "Write the settings out as a JSON file"
+msgstr "اكتب الإعدادات في ملف JSON"
+
+#: src/cli/settings.py
+msgid "Write what you set of Tureen out as a JSON file, to carry to another computer: the settings, rules, allowed models, roles, hosts, servers and folders, with no key or other secret. To standard output, or to a new file with -o."
+msgstr "يكتب ما ضبطته في Tureen في ملف JSON لتنقله إلى حاسوب آخر: الإعدادات والقواعد والنماذج المسموح بها والأدوار والمضيفين والخوادم والمجلدات، دون أي مفتاح أو سر آخر. إلى المخرج القياسي، أو إلى ملف جديد باستخدام ‎-o."
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "A new file, or a folder to write it to as {0}"
+msgstr "ملف جديد، أو مجلد يُكتب فيه باسم {0}"
+
+#: src/cli/settings.py
+msgid "Import settings from a file"
+msgstr "استورد الإعدادات من ملف"
+
+#: src/cli/settings.py
+msgid "Import a settings file: what notifies you is set at once; every other change waits to be confirmed in Tureen’s window."
+msgstr "استورد ملف إعدادات: ما يرسل إليك الإشعارات يُضبط فورًا؛ وكل تغيير آخر ينتظر التأكيد في نافذة Tureen."
+
+#: src/cli/settings.py
+msgid "The settings file"
+msgstr "ملف الإعدادات"
+
+#: src/cli/settings.py
+#, python-brace-format
+msgid "The settings could not be written out: {0}"
+msgstr "تعذّرت كتابة الإعدادات: {0}"
+
+#: src/cli/settings.py
+msgid "Stopped before the settings were written out."
+msgstr "توقّف قبل كتابة الإعدادات."
+
+#: src/cli/settings.py src/widgets/import_confirm.py
+msgid "Applied"
+msgstr "طُبِّق"
+
+#: src/preferences.py
+msgid "Settings File"
+msgstr "ملف الإعدادات"
+
+#: src/preferences.py
+msgid "Carries your settings, rules, allowed models, roles, hosts, servers and folders to another computer. Never a key or other secret."
+msgstr "ينقل إعداداتك وقواعدك والنماذج المسموح بها والأدوار والمضيفين والخوادم والمجلدات إلى حاسوب آخر. لا ينقل أبدًا مفتاحًا أو سرًّا آخر."
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Export Settings"
+msgstr "صدّر الإعدادات"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Import Settings"
+msgstr "استورد الإعدادات"
+
+#: src/preferences.py src/widgets/import_confirm.py
+msgid "Review…"
+msgstr "راجِع…"
+
+#: src/import_words.py
+msgid "Settings"
+msgstr "الإعدادات"
+
+#: src/import_words.py
+msgid "Allowed Models"
+msgstr "النماذج المسموح بها"
+
+#: src/import_words.py
+msgid "(kept secret)"
+msgstr "(محفوظ سرًّا)"
+
+#: src/import_words.py
+msgid "Any model on any host"
+msgstr "أي نموذج على أي مضيف"
+
+#: src/import_words.py
+msgid "the window’s tabs"
+msgstr "ألسنة النافذة"
+
+#: src/import_words.py
+msgid "commands"
+msgstr "الأوامر"
+
+#: src/import_words.py
+msgid "MCP clients"
+msgstr "عملاء MCP"
+
+#: src/import_words.py
+msgid "agent runs"
+msgstr "تشغيلات الوكلاء"
+
+#: src/import_words.py
+msgid "Switched on"
+msgstr "مُشغَّل"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{0}: {1} → {2}"
+msgstr "{0}: {1} ← {2}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the host {name} ({provider})"
+msgstr "أضف المضيف {name} ({provider})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the host {name} ({provider})"
+msgstr "غيّر المضيف {name} ({provider})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the server {name}"
+msgstr "أضف الخادم {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the server {name}"
+msgstr "غيّر الخادم {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Grant the folder {path}"
+msgstr "امنح المجلد {path}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change the folder {path}"
+msgstr "غيّر المجلد {path}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key}) for {profile}"
+msgstr "اضبط {label} ({key}) لـ{profile}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Set {label} ({key})"
+msgstr "اضبط {label} ({key})"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add a rule: {rule}"
+msgstr "أضف قاعدة: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Change a rule: {rule}"
+msgstr "غيّر قاعدة: {rule}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Allow {count} more model for {profile}"
+msgid_plural "Allow {count} more models for {profile}"
+msgstr[0] "اسمح بـ{count} نماذج إضافية لـ{profile}"
+msgstr[1] "اسمح بنموذج إضافي واحد ({count}) لـ{profile}"
+msgstr[2] "اسمح بنموذجين إضافيين ({count}) لـ{profile}"
+msgstr[3] "اسمح بـ{count} نماذج إضافية لـ{profile}"
+msgstr[4] "اسمح بـ{count} نموذجًا إضافيًا لـ{profile}"
+msgstr[5] "اسمح بـ{count} نموذج إضافي لـ{profile}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Add the role {name}"
+msgstr "أضف الدور {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "Bind the role {name}"
+msgstr "اربط الدور {name}"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the host {name} ({provider}), which this file adds: accept that too."
+msgstr "يسمّي المضيف {name} ({provider})، الذي يضيفه هذا الملف: اقبل ذلك أيضًا."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "It names the server {name}, which this file adds: accept that too."
+msgstr "يسمّي الخادم {name}، الذي يضيفه هذا الملف: اقبل ذلك أيضًا."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{count} change waits for confirmation in Tureen’s window"
+msgid_plural "{count} changes wait for confirmation in Tureen’s window"
+msgstr[0] "لا تغييرات ({count}) تنتظر التأكيد في نافذة Tureen"
+msgstr[1] "تغيير واحد ({count}) ينتظر التأكيد في نافذة Tureen"
+msgstr[2] "تغييران ({count}) ينتظران التأكيد في نافذة Tureen"
+msgstr[3] "{count} تغييرات تنتظر التأكيد في نافذة Tureen"
+msgstr[4] "{count} تغييرًا ينتظر التأكيد في نافذة Tureen"
+msgstr[5] "{count} تغيير ينتظر التأكيد في نافذة Tureen"
+
+#: src/import_words.py
+msgid "The file changes nothing here."
+msgstr "لا يغيّر الملف شيئًا هنا."
+
+#: src/import_words.py
+msgid "No key or other secret is in the file."
+msgstr "لا يحتوي الملف على أي مفتاح أو سر آخر."
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} import waits for confirmation"
+msgid_plural "{count} imports wait for confirmation"
+msgstr[0] "لا عمليات استيراد ({count}) تنتظر التأكيد"
+msgstr[1] "عملية استيراد واحدة ({count}) تنتظر التأكيد"
+msgstr[2] "عمليتا استيراد ({count}) تنتظران التأكيد"
+msgstr[3] "{count} عمليات استيراد تنتظر التأكيد"
+msgstr[4] "{count} عملية استيراد تنتظر التأكيد"
+msgstr[5] "{count} عملية استيراد تنتظر التأكيد"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} change waits for confirmation"
+msgid_plural "{filename}: {count} changes wait for confirmation"
+msgstr[0] "{filename}: لا تغييرات ({count}) تنتظر التأكيد"
+msgstr[1] "{filename}: تغيير واحد ({count}) ينتظر التأكيد"
+msgstr[2] "{filename}: تغييران ({count}) ينتظران التأكيد"
+msgstr[3] "{filename}: {count} تغييرات تنتظر التأكيد"
+msgstr[4] "{filename}: {count} تغييرًا ينتظر التأكيد"
+msgstr[5] "{filename}: {count} تغيير ينتظر التأكيد"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{filename}: {count} setting applied."
+msgid_plural "{filename}: {count} settings applied."
+msgstr[0] "{filename}: لم يُطبَّق أي إعداد ({count})."
+msgstr[1] "{filename}: طُبِّق إعداد واحد ({count})."
+msgstr[2] "{filename}: طُبِّق إعدادان ({count})."
+msgstr[3] "{filename}: طُبِّقت {count} إعدادات."
+msgstr[4] "{filename}: طُبِّق {count} إعدادًا."
+msgstr[5] "{filename}: طُبِّق {count} إعداد."
+
+#: src/widgets/import_confirm.py
+msgid "Settings File Not Imported"
+msgstr "لم يُستورد ملف الإعدادات"
+
+#: src/widgets/import_confirm.py
+msgid "Switch on each change to apply. Dismiss applies none of them."
+msgstr "شغّل كل تغيير تريد تطبيقه. التجاهل لا يطبّق أيًّا منها."
+
+#: src/widgets/import_confirm.py
+msgid "Dismiss"
+msgstr "تجاهل"
+
+#: src/widgets/import_confirm.py
+msgid "Apply Selected"
+msgstr "طبّق المحدد"
+
+#: src/widgets/import_confirm.py
+msgid "Applying…"
+msgstr "يجري التطبيق…"
+
+#: src/widgets/import_confirm.py
+#, python-brace-format
+msgid "{count} change applied"
+msgid_plural "{count} changes applied"
+msgstr[0] "لم يُطبَّق أي تغيير ({count})"
+msgstr[1] "طُبِّق تغيير واحد ({count})"
+msgstr[2] "طُبِّق تغييران ({count})"
+msgstr[3] "طُبِّقت {count} تغييرات"
+msgstr[4] "طُبِّق {count} تغييرًا"
+msgstr[5] "طُبِّق {count} تغيير"
+
+#: src/widgets/import_confirm.py
+msgid "Not Applied"
+msgstr "لم يُطبَّق"
+
+#: src/agent/recipe.py
+msgid "Works in a folder you choose, with the agent’s file and command tools"
+msgstr "يعمل في مجلد تختاره، بأدوات الوكيل للملفات والأوامر"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be conductor or agent."
+msgstr "{field}: يجب أن يكون conductor أو agent."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: لوصفة الوكيل الجديد موجّه، لا خطوات: الخطوات الثابتة للوصفة لا تكتب أي ملف ولا تشغّل أي أمر."
+
+#: src/agent/player.py
+msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
+msgstr "هذه الوصفة للقائد ولا تعمل في أي مجلد، لذا لا يُعطى تشغيلها أي مجلد. وصفة الوكيل الجديد وحدها تعمل في مجلد."
+
+#: src/cli/recipe.py
+msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "لوصفة الوكيل الجديد: المجلد الذي تعمل فيه، مع أدوات الملفات والأوامر. يُسأل في الطرفية عن مجلد لا تشمله أي منحة، لهذا التشغيل فقط"
+
+#: src/cli/recipe.py
+msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
+msgstr "مجلد إضافي قد تستخدمه وصفة الوكيل الجديد؛ يمكن إعطاؤه أكثر من مرة. يحتاج إلى --folder"
+
+#: src/cli/recipe.py
+msgid "All of the New Agent’s tools"
+msgstr "كل أدوات الوكيل الجديد"
+
+#: src/cli/recipe.py
+msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
+msgstr "هذه الوصفة للوكيل الجديد وتعمل في مجلد، ولم يُعطَ أي مجلد. أعطِ واحدًا باستخدام --folder."
+
+#: src/cli/recipe.py
+msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
+msgstr "هذه الوصفة للقائد ولا تعمل في أي مجلد: الخياران --folder و--allow-folder لوصفة الوكيل الجديد."
+
+#: src/cli/recipe.py
+msgid "Working folder"
+msgstr "مجلد العمل"
+
+#: src/cli/recipe.py
+msgid "Further folder"
+msgstr "مجلد إضافي"
+
+#: src/widgets/agent_view.py
+msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
+msgstr "لا يُحفظ تشغيل الوكيل الجديد كخطوات: الخطوات الثابتة للوصفة لا تكتب أي ملف ولا تشغّل أي أمر. «حفظ المهمة كوصفة» يحفظ مهمته كوصفة للوكيل الجديد."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
+msgstr "{field}: {tool} من أدوات الوكيل الجديد، ولا تسمّيها إلا وصفة قيمة preset فيها agent."
+
+#: src/cli/recipe.py
+msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
+msgstr "ليس مجلدًا ممنوحًا: يسأل التشغيل في الطرفية هل يمنحه لهذا التشغيل فقط، ومن دون طرفية لا يبدأ."
+
+#: src/cli/recipe.py
+msgid "It can run on a terminal, once each folder no grant holds is granted there for this run."
+msgstr "يمكن تشغيلها في طرفية، بعد أن يُمنح هناك كل مجلد لا تشمله أي منحة لهذا التشغيل."
+
+#: src/widgets/import_confirm.py
+msgid "Already So Here"
+msgstr "هكذا هنا بالفعل"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "signal {0}"
+msgstr "إشارة {0}"
+
+#: src/agent/player.py
+msgid "unknown"
+msgstr "غير معروف"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The recipe’s check did not run, so the run failed: {reason}"
+msgstr "لم يُشغَّل فحص الوصفة، لذا فشل التشغيل: {reason}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The recipe’s check failed: {command} ended with exit status {status}."
+msgstr "فشل فحص الوصفة: انتهى {command} بحالة خروج {status}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "When the run ends, runs this command in the folder: {command}"
+msgstr "عند انتهاء التشغيل، يشغّل هذا الأمر في المجلد: {command}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "If it fails, the model is told and may fix the work, {tries} time, before the run fails."
+msgid_plural "If it fails, the model is told and may fix the work, up to {tries} times, before the run fails."
+msgstr[0] "إذا فشل، يُبلَّغ النموذج ويمكنه إصلاح العمل عددًا من المرات أقصاه {tries} قبل أن يفشل التشغيل."
+msgstr[1] "إذا فشل، يُبلَّغ النموذج ويمكنه إصلاح العمل عددًا من المرات أقصاه {tries} قبل أن يفشل التشغيل."
+msgstr[2] "إذا فشل، يُبلَّغ النموذج ويمكنه إصلاح العمل عددًا من المرات أقصاه {tries} قبل أن يفشل التشغيل."
+msgstr[3] "إذا فشل، يُبلَّغ النموذج ويمكنه إصلاح العمل عددًا من المرات أقصاه {tries} قبل أن يفشل التشغيل."
+msgstr[4] "إذا فشل، يُبلَّغ النموذج ويمكنه إصلاح العمل عددًا من المرات أقصاه {tries} قبل أن يفشل التشغيل."
+msgstr[5] "إذا فشل، يُبلَّغ النموذج ويمكنه إصلاح العمل عددًا من المرات أقصاه {tries} قبل أن يفشل التشغيل."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
+msgstr "{field}: وصفة الوكيل الجديد وحدها لها فحص: فهو يشغّل أمرًا في المجلد الذي يعمل فيه تشغيلها."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number from 1 to {most}."
+msgstr "{field}: يجب أن يكون عددًا صحيحًا من 1 إلى {most}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe’s tools leave out {tool}, which runs the check."
+msgstr "{field}: أدوات الوصفة تستبعد {tool}، الذي يشغّل الفحص."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a check’s command is never filled, so it may not hold a placeholder: a value given when the recipe runs must not become part of a command line."
+msgstr "{field}: أمر الفحص لا يُملأ أبدًا، لذا لا يجوز أن يحتوي على عنصر نائب: يجب ألا تصبح قيمة تُعطى عند تشغيل الوصفة جزءًا من سطر أوامر."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the command is on Tureen’s blocked list ({found}), so it may not run, whatever is allowed."
+msgstr "{field}: الأمر في قائمة Tureen المحظورة ({found})، لذا لا يجوز تشغيله مهما كان المسموح به."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it runs {git}, and a command may run git only to read: a change to a repository is the git tool’s."
+msgstr "{field}: إنه يشغّل {git}، ولا يجوز لأمر أن يشغّل git إلا للقراءة: تغيير المستودع من شأن أداة git."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+msgid "The recipe’s check: Tureen runs it in the working folder once the model has answered, and the run completes only when it passes."
+msgstr "فحص الوصفة: يشغّله Tureen في مجلد العمل بعد أن يجيب النموذج، ولا يكتمل التشغيل إلا إذا نجح."
+
+#: src/cli/runner.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "The recipe’s check, run {0}"
+msgstr "فحص الوصفة، التشغيل {0}"
+
+#: src/widgets/approval_card.py
+msgid "The recipe’s check"
+msgstr "فحص الوصفة"
+
+#: src/agent/player.py
+msgid "The run had reached a limit, so the model was not asked to fix the work."
+msgstr "كان التشغيل قد بلغ حدًا، لذا لم يُطلب من النموذج إصلاح العمل."
+
+#: src/agent/player.py
+msgid "The run could not go on, so the model was not asked to fix the work."
+msgstr "لم يتمكن التشغيل من المتابعة، لذا لم يُطلب من النموذج إصلاح العمل."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0} before its recipe’s check could run, so the run failed."
+msgstr "بلغ التشغيل الحد {0} قبل أن يتمكن فحص وصفته من العمل، لذا فشل التشغيل."
+
+#: src/rule_words.py
+msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
+msgstr "السماح بهذا التغيير، مرة واحدة أو لهذا التشغيل، يتيح أيضًا لتغييرات هذا التشغيل اللاحقة على الملفات في هذا المجلد أن تمر دون سؤال، ومنها الإيداع (commit)، لكن ليس تغييرًا يصل إلى الشبكة أيضًا، مثل السحب (pull)."
