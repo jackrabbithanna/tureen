@@ -117,7 +117,7 @@ def _checked(path, home_confirmed: bool = False, environ: Optional[Mapping[str, 
         raise FolderRefused(_('The whole file system cannot be granted; choose a folder inside it.'), ROOT)
     own = own_folders(environ, data)
     if (owned(found, own) or opened is not None and owned(opened, own)) and found != workspace:
-        raise FolderRefused(_('{path} holds Tureen’s own data or settings, which an agent may not reach.')
+        raise FolderRefused(_('{path} holds Tureen’s own data or settings, which cannot be granted to an agent.')
                             .format(path=found), OWN)
     if not home_confirmed and within(home_folder(environ), found):
         raise FolderRefused(_('{path} holds your whole home folder, so an agent could reach every file of yours. '

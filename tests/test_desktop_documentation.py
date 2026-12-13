@@ -26,7 +26,7 @@ CHANGED = ('desktop.md', 'README.md', 'command-line.md', 'agents.md', 'data-and-
 # The settings the page must name.
 NAMED = (SEARCH_ENABLED, SEARCH_MESSAGE_TEXT, QUICK_ASK_MODEL, DEFAULT_MODEL.key, QUICK_ASK_SHORTCUT)
 # The words the page quotes in bold from the window, Preferences and the desktop file.
-QUOTED = ('Show chats in desktop search', 'Include message text', 'Desktop Search', 'Models', 'Quick ask model',
+QUOTED = ('Show sessions in desktop search', 'Include message text', 'Desktop Search', 'Models', 'Quick ask model',
           'Default model', 'Quick ask shortcut', 'Set Shortcut…', 'Turn Off', 'Quick Ask', 'Continue in Tureen',
           'Open Preferences', 'Retry', 'Stop', 'Open Documents?', 'Cancel', 'Attach to a New Chat',
           'Import into a Collection…', 'Add Files', 'Import', 'Chat', 'Comparison', 'Model to Model Conversation',

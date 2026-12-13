@@ -1926,8 +1926,8 @@ msgid "Desktop Search"
 msgstr "Αναζήτηση επιφάνειας εργασίας"
 
 #: src/settings_descriptors.py
-msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
-msgstr "Οι τίτλοι των συνομιλιών της πλευρικής στήλης εμφανίζονται στην επισκόπηση δραστηριοτήτων καθώς πληκτρολογείτε. Με το κείμενο των μηνυμάτων εμφανίζονται και γραμμές από όσα γράψατε εσείς και το μοντέλο. Οι Ρυθμίσεις του GNOME, στην Αναζήτηση, μπορούν επίσης να απενεργοποιήσουν το Tureen."
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Οι τίτλοι των συνεδριών των πλευρικών στηλών εμφανίζονται στην επισκόπηση δραστηριοτήτων καθώς πληκτρολογείτε. Με το κείμενο των μηνυμάτων εμφανίζονται και γραμμές από όσα γράψατε εσείς και το μοντέλο. Οι Ρυθμίσεις του GNOME, στην Αναζήτηση, μπορούν επίσης να απενεργοποιήσουν το Tureen."
 
 #: src/settings_registry.py
 msgid "A run waits for an answer"
@@ -1954,20 +1954,20 @@ msgid "Notify when a chat, decision or image reply that took a while finishes wh
 msgstr "Ειδοποίηση όταν μια απάντηση συνομιλίας, απόφασης ή εικόνας που διήρκεσε αρκετά ολοκληρώνεται ενώ το Tureen είναι στο παρασκήνιο."
 
 #: src/settings_registry.py
-msgid "Show chats in desktop search"
-msgstr "Εμφάνιση συνομιλιών στην αναζήτηση επιφάνειας εργασίας"
+msgid "Show sessions in desktop search"
+msgstr "Εμφάνιση συνεδριών στην αναζήτηση επιφάνειας εργασίας"
 
 #: src/settings_registry.py
-msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
-msgstr "Εύρεση συνομιλιών από τον τίτλο τους καθώς πληκτρολογείτε στην επισκόπηση δραστηριοτήτων, και άνοιγμα μίας στο Tureen."
+msgid "Find sessions by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Εύρεση συνεδριών από τον τίτλο τους καθώς πληκτρολογείτε στην επισκόπηση δραστηριοτήτων, και άνοιγμα μίας στο Tureen."
 
 #: src/settings_registry.py
 msgid "Include message text"
 msgstr "Συμπερίληψη κειμένου μηνυμάτων"
 
 #: src/settings_registry.py
-msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
-msgstr "Εύρεση συνομιλιών και από όσα γράψατε εσείς και το μοντέλο, με εμφάνιση της γραμμής που βρέθηκε. Τα αποτελέσματα εργαλείων και ο συλλογισμός δεν αναζητούνται ποτέ."
+msgid "Find sessions by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Εύρεση συνεδριών και από όσα γράψατε εσείς και το μοντέλο, με εμφάνιση της γραμμής που βρέθηκε. Τα αποτελέσματα εργαλείων και ο συλλογισμός δεν αναζητούνται ποτέ."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -6346,8 +6346,8 @@ msgid "Call a tool by its name"
 msgstr "Κλήση ενός εργαλείου με το όνομά του"
 
 #: src/cli/tools.py
-msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "Κλήση ενός εργαλείου με το όνομά του, όπως το δίνει το tureen tools list, και εκτύπωση του αποτελέσματός του. Μια κλήση που διαβάζει, φτάνει στο δίκτυο ή χρησιμοποιεί πληρωμένο host εκτελείται χωρίς ερώτηση, όπως και κάθε κλήση εργαλείου εξωτερικού διακομιστή MCP· μια κλήση που αλλάζει κάτι, εκτελεί πρόγραμμα ή φτάνει σε αυτόν τον υπολογιστή ή στο τοπικό δίκτυο ερωτάται στο τερματικό, ή απορρίπτεται όταν δεν υπάρχει τερματικό, εκτός αν το --yes επιτρέπει την κατηγορία της."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. The call you type is not asked about, whatever it does, and --yes changes nothing for it; a call to an address on this computer or the local network is asked about all the same. Tureen’s refusals and limits hold."
+msgstr "Κλήση ενός εργαλείου με το όνομά του, όπως το δίνει το tureen tools list, και εκτύπωση του αποτελέσματός του. Για την κλήση που πληκτρολογείτε δεν γίνεται ερώτηση, ό,τι κι αν κάνει, και το --yes δεν αλλάζει τίποτα σε αυτήν· μια κλήση προς διεύθυνση σε αυτόν τον υπολογιστή ή στο τοπικό δίκτυο ερωτάται παρ’ όλα αυτά. Οι απορρίψεις και τα όρια του Tureen ισχύουν."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -9451,8 +9451,8 @@ msgstr "Δεν μπορεί να παραχωρηθεί ολόκληρο το σ
 
 #: src/agent_folders.py
 #, python-brace-format
-msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
-msgstr "Το {path} περιέχει τα δεδομένα ή τις ρυθμίσεις του ίδιου του Tureen, στα οποία ένας πράκτορας δεν επιτρέπεται να φτάσει."
+msgid "{path} holds Tureen’s own data or settings, which cannot be granted to an agent."
+msgstr "Το {path} περιέχει τα δεδομένα ή τις ρυθμίσεις του ίδιου του Tureen, τα οποία δεν μπορούν να παραχωρηθούν σε πράκτορα."
 
 #: src/agent_folders.py
 #, python-brace-format
@@ -10982,12 +10982,12 @@ msgid "The agent can no longer work in it. Its files stay as they are."
 msgstr "Ο πράκτορας δεν μπορεί πλέον να εργαστεί σε αυτόν. Τα αρχεία του μένουν ως έχουν."
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
-msgstr "Τα δεδομένα και οι ρυθμίσεις του Tureen μέσα του μένουν κρυφά από τον πράκτορα. Όσο ο φάκελος δεν είναι μόνο για ανάγνωση, καμία εντολή δεν εκτελείται σε αυτόν."
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them, and while the folder is not read only, the sandbox runs no command in it."
+msgstr "Τα εργαλεία αρχείων του πράκτορα ρωτούν κάθε φορά πριν διαβάσουν τα δεδομένα και τις ρυθμίσεις του Tureen μέσα του, και δεν τα αλλάζουν ποτέ. Οι εντολές στο απομονωμένο περιβάλλον δεν τα βλέπουν, και όσο ο φάκελος δεν είναι μόνο για ανάγνωση, το απομονωμένο περιβάλλον δεν εκτελεί καμία εντολή σε αυτόν."
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent."
-msgstr "Τα δεδομένα και οι ρυθμίσεις του Tureen μέσα του μένουν κρυφά από τον πράκτορα."
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them."
+msgstr "Τα εργαλεία αρχείων του πράκτορα ρωτούν κάθε φορά πριν διαβάσουν τα δεδομένα και τις ρυθμίσεις του Tureen μέσα του, και δεν τα αλλάζουν ποτέ. Οι εντολές στο απομονωμένο περιβάλλον δεν τα βλέπουν."
 
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
@@ -11114,8 +11114,8 @@ msgid "Never: refused without asking"
 msgstr "Ποτέ: απορρίπτεται χωρίς ερώτηση"
 
 #: src/settings_descriptors.py
-msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
-msgstr "Ο πράκτορας εργάζεται στους φακέλους που του παραχωρείτε. Σε αυτούς τα εργαλεία αρχείων του απαριθμούν, αναζητούν και διαβάζουν αρχεία χωρίς ερώτηση, και αλλάζουν αρχεία όπως ορίζει το επίπεδο εμπιστοσύνης κάθε φακέλου· για οτιδήποτε έξω από αυτούς ρωτούν κάθε φορά. Δεν φτάνουν ποτέ στα δεδομένα και τις ρυθμίσεις του Tureen και δεν αλλάζουν ποτέ το .git ενός αποθετηρίου, που το αλλάζει μόνο το εργαλείο git. Το αν εκτελούνται οι εντολές του, και τι μπορούν να φτάσουν, εξαρτάται από αυτόν τον υπολογιστή και τις ρυθμίσεις σας, όπως λένε οι Προτιμήσεις στους Φακέλους, στην αρχή των Εντολών."
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They ask every time before reading Tureen’s own data and settings, even inside a granted folder, and never change them, nor a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "Ο πράκτορας εργάζεται στους φακέλους που του παραχωρείτε. Σε αυτούς τα εργαλεία αρχείων του απαριθμούν, αναζητούν και διαβάζουν αρχεία χωρίς ερώτηση, και αλλάζουν αρχεία όπως ορίζει το επίπεδο εμπιστοσύνης κάθε φακέλου· για οτιδήποτε έξω από αυτούς ρωτούν κάθε φορά. Ρωτούν κάθε φορά πριν διαβάσουν τα δεδομένα και τις ρυθμίσεις του Tureen, ακόμη και μέσα σε φάκελο που έχει παραχωρηθεί, και δεν τα αλλάζουν ποτέ, ούτε το .git ενός αποθετηρίου, που το αλλάζει μόνο το εργαλείο git. Το αν εκτελούνται οι εντολές του, και τι μπορούν να φτάσουν, εξαρτάται από αυτόν τον υπολογιστή και τις ρυθμίσεις σας, όπως λένε οι Προτιμήσεις στους Φακέλους, στην αρχή των Εντολών."
 
 #: src/settings_descriptors.py
 msgid "Command Rules"
@@ -11176,8 +11176,8 @@ msgid "It lies inside {grant}, which is granted already. Granted on its own, it 
 msgstr "Βρίσκεται μέσα στο {grant}, που είναι ήδη παραχωρημένο. Αν παραχωρηθεί χωριστά, έχει δικό του επίπεδο εμπιστοσύνης."
 
 #: src/widgets/agent_folders.py
-msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
-msgstr "Στο {path} δεν εκτελούνται εντολές όσο δεν είναι μόνο για ανάγνωση, επειδή περιέχει τους φακέλους του Tureen."
+msgid "The sandbox runs no command in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "Το απομονωμένο περιβάλλον δεν εκτελεί καμία εντολή στο {path} όσο δεν είναι μόνο για ανάγνωση, επειδή περιέχει τους φακέλους του Tureen."
 
 #: src/widgets/agent_folders.py
 msgid "Stop Containing Commands?"
@@ -12312,3 +12312,7 @@ msgstr "Η εκτέλεση δεν μπορούσε να συνεχιστεί, �
 #, python-brace-format
 msgid "The run reached the limit {0} before its recipe’s check could run, so the run failed."
 msgstr "Η εκτέλεση έφτασε στο όριο {0} πριν μπορέσει να εκτελεστεί ο έλεγχος της συνταγής της, οπότε η εκτέλεση απέτυχε."
+
+#: src/rule_words.py
+msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
+msgstr "Αν επιτρέψετε αυτή την αλλαγή, μία φορά ή για αυτή την εκτέλεση, περνούν χωρίς ερώτηση και οι επόμενες αλλαγές αρχείων αυτής της εκτέλεσης σε αυτόν τον φάκελο, μαζί και ένα commit, αλλά όχι μια αλλαγή που φτάνει και στο δίκτυο, όπως ένα pull."

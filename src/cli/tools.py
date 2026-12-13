@@ -45,11 +45,10 @@ def add(commands):
     listing.set_defaults(run=list_tools)
     call = actions.add_parser('call', help=_('Call a tool by its name'),
                               description=_('Call a tool by its name, as tureen tools list gives it, and print its '
-                                            'result. A call that reads, reaches the network or uses a paid host runs '
-                                            'without being asked about, as does any call of an outside MCP server’s '
-                                            'tool; one that changes something, runs a program or reaches this '
-                                            'computer or the local network is asked about on the terminal, or '
-                                            'refused when there is none, unless --yes allows its class.'))
+                                            'result. The call you type is not asked about, whatever it does, and '
+                                            '--yes changes nothing for it; a call to an address on this computer or '
+                                            'the local network is asked about all the same. Tureen’s refusals and '
+                                            'limits hold.'))
     call.add_argument('name', metavar=_('NAME'), help=_('The tool’s name'))
     call.add_argument('--args', dest='arguments', metavar=_('JSON'), action=_Once,
                       help=_('The arguments, a JSON object; @FILE reads them from a file, and - from standard input. '

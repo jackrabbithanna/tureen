@@ -634,6 +634,27 @@ class OperationTests(GitCase):
         listed, = self.ran(git('status'))
         self.assertEqual(listed.ending, 'ok', listed.content)
 
+    def test_allow_once_on_a_file_change_in_an_ask_folder_lets_the_run_s_later_changes_and_commit_through(self):
+        # What the card's line says (step 9, WP-233; `rule_words.covers_folder`): the yes to the first change covers
+        # the run's later changes of files in the folder, the git tool's add and commit among them. That another
+        # folder at ask is asked again is `test_path_policy`'s
+        # `test_a_folder_at_ask_is_asked_once_and_its_yes_covers_that_folder_by_that_source_alone`.
+        self.tools = lambda: self.runtime.context.tools.tool_set(['write', 'git'])  # type: ignore[method-assign]
+        task_id = self.run_script(
+            [[self.calling([call('write', {'path': 'b.txt', 'content': 'b\n'})])],
+             [self.resuming(), self.calling([call('write', {'path': 'c.txt', 'content': 'c\n'}),
+                                             git('add', paths=['b.txt', 'c.txt']), git('commit', message='Both')])],
+             [self.resuming()]], self.record(), state=rec.AUTH_REQUIRED)
+        item, = self.asked(task_id)
+        self.assertEqual((ours(item)['tool'], ours(item)['trust'], [o['optionId'] for o in ours(item)['options']]),
+                         ('write', 'ask', ['allow_once', 'allow_run', 'reject_once']))
+        self.respond(task_id, 'allow_once')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual([(found['ending'], found.get('allowedBy')) for _id, _content, found in self.results(task_id)],
+                         [('ok', 'answer')] * 4)
+        self.assertEqual(self.setup('log', '--format=%s').split(), ['Both', 'first'])
+        self.assertEqual(self.setup('show', '--name-only', '--format=', 'HEAD').split(), ['b.txt', 'c.txt'])
+
 
 class HardeningTests(GitCase):
     """D15's plants against the tool: what the hardening switches off never runs; what it cannot, refuses."""

@@ -457,6 +457,62 @@ class GitCardTests(unittest.TestCase):
         self.assertNotIn('It would stage: a.txt.', texts(card.details))
 
 
+# What a yes covers in an Ask Before Writing folder (step 9, WP-233; `policy._once`, `rule_words.covers_folder`).
+COVERS = ('Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go '
+          'through without asking, a commit among them, but not one that also reaches the network, such as a pull.')
+# The options of a question asked every time (`policy._ask`, `every`).
+EVERY = [option for option in OPTIONS if option['optionId'] in ('allow_once', 'reject_once')]
+
+
+@unittest.skipUnless(DISPLAY, 'GTK tests require a display')
+class FolderCoverTests(unittest.TestCase):
+    """The line that says what allowing a file change covers, only on the question its folder's Ask Before Writing
+    asks, by the card's real labels."""
+
+    def card(self, fields, name):
+        card = ApprovalCard(lambda *args: None, lambda: None)
+        shown(self, card, width=700, height=900)
+        card.draw(fields, {'name': name, 'arguments': '{}'}, {'title': name.title(), 'ready': True})
+        pump_until(lambda: card.facts.get_mapped() and card.facts.get_text() != '', WAIT)
+        return card
+
+    def test_a_change_in_an_ask_folder_says_what_a_yes_covers_and_keeps_both_buttons(self):
+        for fields, name in ((write_question(), 'write'),
+                             (git_question({'operation': 'commit', 'paths': [], 'message': 'm'}, ()), 'git')):
+            with self.subTest(tool=name):
+                card = self.card(fields, name)
+                pump_until(lambda: COVERS in card.facts.get_text().split('\n'), WAIT)
+                self.assertEqual(card.facts.get_text().split('\n').count(COVERS), 1)
+                self.assertEqual([button.get_label() for button in card.buttons][:2],
+                                 ['Allow Once', 'Allow for This Run'])
+
+    def test_no_other_question_says_it(self):
+        pull = {'operation': 'pull', 'remote': 'origin', 'address': '/srv/remote.git', 'transport': 'file'}
+        others = {
+            'a trusted folder’s network question': (git_question(pull, ()), 'git', {'trust': 'trusted',
+                                                                                  'reaches': True}),
+            'a pull in an ask folder': (git_question(pull, ()), 'git', {'reaches': True}),
+            'a read-only folder': (write_question(), 'write', {'trust': 'read_only'}),
+            'a path outside the folders': (write_question(), 'write', {'outside': True, 'folder': None,
+                                                                       'trust': None}),
+            'a file asked every time': (write_question(), 'write', {'askEvery': True}),
+            'a command': (command_question(), 'shell', {}),
+        }
+        for label, (fields, name, facts) in others.items():
+            with self.subTest(label):
+                fields['metadata'].update(facts)
+                if facts.get('outside') or facts.get('askEvery'):
+                    fields['options'] = EVERY
+                card = self.card(fields, name)
+                self.assertNotIn(COVERS, card.facts.get_text())
+        # A web tool's question, which names no folder.
+        site = write_question()
+        site.update(risk='network', metadata={'asker': 'executor', 'tool': 'fetch', 'alwaysAsk': False,
+                                              'site': 'example.org', 'hostId': None, 'model': None})
+        card = self.card(site, 'fetch')
+        self.assertNotIn(COVERS, card.facts.get_text())
+
+
 @unittest.skipUnless(DISPLAY, 'GTK tests require a display')
 class OutputTests(unittest.TestCase):
     def note(self):

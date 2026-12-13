@@ -1893,8 +1893,8 @@ msgid "Desktop Search"
 msgstr "Masaüstü Araması"
 
 #: src/settings_descriptors.py
-msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
-msgstr "Kenar çubuğundaki sohbetlerin başlıkları, siz yazarken Etkinlikler genel görünümünde görünür. İleti metni dahil edildiğinde, sizin ve modelin yazdıklarından satırlar da görünür. GNOME Ayarları, Arama altında, Tureen’i de kapatabilir."
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Kenar çubuklarındaki oturumların başlıkları, siz yazarken Etkinlikler genel görünümünde görünür. İleti metni dahil edildiğinde, sizin ve modelin yazdıklarından satırlar da görünür. GNOME Ayarları, Arama altında, Tureen’i de kapatabilir."
 
 #: src/settings_registry.py
 msgid "A run waits for an answer"
@@ -1921,20 +1921,20 @@ msgid "Notify when a chat, decision or image reply that took a while finishes wh
 msgstr "Biraz süren bir sohbet, karar ya da görsel yanıtı Tureen arka plandayken bittiğinde bildir."
 
 #: src/settings_registry.py
-msgid "Show chats in desktop search"
-msgstr "Sohbetleri masaüstü aramasında göster"
+msgid "Show sessions in desktop search"
+msgstr "Oturumları masaüstü aramasında göster"
 
 #: src/settings_registry.py
-msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
-msgstr "Etkinlikler genel görünümünde yazarken sohbetleri başlıklarına göre bul ve birini Tureen’de aç."
+msgid "Find sessions by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Etkinlikler genel görünümünde yazarken oturumları başlıklarına göre bul ve birini Tureen’de aç."
 
 #: src/settings_registry.py
 msgid "Include message text"
 msgstr "İleti metnini dahil et"
 
 #: src/settings_registry.py
-msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
-msgstr "Sohbetleri sizin ve modelin yazdıklarına göre de bul ve bulunan satırı göster. Araç sonuçları ve akıl yürütme asla aranmaz."
+msgid "Find sessions by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Oturumları sizin ve modelin yazdıklarına göre de bul ve bulunan satırı göster. Araç sonuçları ve akıl yürütme asla aranmaz."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -6285,8 +6285,8 @@ msgid "Call a tool by its name"
 msgstr "Bir aracı adıyla çağır"
 
 #: src/cli/tools.py
-msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "Bir aracı, tureen tools list’in verdiği adıyla çağır ve sonucunu yazdır. Okuyan, ağa erişen ya da ücretli bir ana makine kullanan çağrı sorulmadan çalışır, dış bir MCP sunucusunun aracına yapılan her çağrı da öyle; bir şeyi değiştiren, bir program çalıştıran ya da bu bilgisayara veya yerel ağa erişen çağrı uçbirimde sorulur, uçbirim yoksa reddedilir; --yes sınıfına izin veriyorsa bu geçerli değildir."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. The call you type is not asked about, whatever it does, and --yes changes nothing for it; a call to an address on this computer or the local network is asked about all the same. Tureen’s refusals and limits hold."
+msgstr "Bir aracı, tureen tools list’in verdiği adıyla çağır ve sonucunu yazdır. Yazdığınız çağrı, ne yaparsa yapsın sorulmaz ve --yes onun için hiçbir şeyi değiştirmez; bu bilgisayardaki ya da yerel ağdaki bir adrese yapılan çağrı yine de sorulur. Tureen’in retleri ve sınırları geçerlidir."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -9375,8 +9375,8 @@ msgstr "Dosya sisteminin tamamına izin verilemez; içinde bir klasör seçin."
 
 #: src/agent_folders.py
 #, python-brace-format
-msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
-msgstr "{path}, Tureen’in kendi verilerini ya da ayarlarını içerir; bir ajan bunlara ulaşamaz."
+msgid "{path} holds Tureen’s own data or settings, which cannot be granted to an agent."
+msgstr "{path}, Tureen’in kendi verilerini ya da ayarlarını içerir; bunlar bir ajana verilemez."
 
 #: src/agent_folders.py
 #, python-brace-format
@@ -10906,12 +10906,12 @@ msgid "The agent can no longer work in it. Its files stay as they are."
 msgstr "Ajan artık içinde çalışamaz. Dosyaları olduğu gibi kalır."
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
-msgstr "İçindeki Tureen’in kendi verileri ve ayarları ajandan gizli kalır. Klasör salt okunur olmadığı sürece içinde hiçbir komut çalışmaz."
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them, and while the folder is not read only, the sandbox runs no command in it."
+msgstr "Ajanın dosya araçları, içindeki Tureen’in kendi verilerini ve ayarlarını okumadan önce her seferinde sorar ve onları asla değiştirmez. Korumalı alandaki komutlar onları görmez; klasör salt okunur olmadığı sürece korumalı alan içinde hiçbir komut çalıştırmaz."
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent."
-msgstr "İçindeki Tureen’in kendi verileri ve ayarları ajandan gizli kalır."
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them."
+msgstr "Ajanın dosya araçları, içindeki Tureen’in kendi verilerini ve ayarlarını okumadan önce her seferinde sorar ve onları asla değiştirmez. Korumalı alandaki komutlar onları görmez."
 
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
@@ -11038,8 +11038,8 @@ msgid "Never: refused without asking"
 msgstr "Asla: sormadan reddedilir"
 
 #: src/settings_descriptors.py
-msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
-msgstr "Ajan, izin verdiğiniz klasörlerde çalışır. Bunlarda dosya araçları dosyaları sormadan listeler, arar ve okur, dosyaları da her klasörün güven düzeyinin söylediği gibi değiştirir; bunların dışındaki her şey için her seferinde sorarlar. Tureen’in kendi verilerine ve ayarlarına asla ulaşmazlar ve bir deponun .git klasörünü, yalnızca git aracının değiştirdiği, asla değiştirmezler. Komutlarının çalışıp çalışmadığı ve nelere ulaşabildikleri bu bilgisayara ve ayarlarınıza bağlıdır; Tercihler’de Klasörler altında, Komutlar’ın başında yazdığı gibi."
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They ask every time before reading Tureen’s own data and settings, even inside a granted folder, and never change them, nor a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "Ajan, izin verdiğiniz klasörlerde çalışır. Bunlarda dosya araçları dosyaları sormadan listeler, arar ve okur, dosyaları da her klasörün güven düzeyinin söylediği gibi değiştirir; bunların dışındaki her şey için her seferinde sorarlar. Tureen’in kendi verilerini ve ayarlarını, izin verilen bir klasörün içinde bile, okumadan önce her seferinde sorarlar ve onları asla değiştirmezler; yalnızca git aracının değiştirdiği bir deponun .git klasörünü de asla değiştirmezler. Komutlarının çalışıp çalışmadığı ve nelere ulaşabildikleri bu bilgisayara ve ayarlarınıza bağlıdır; Tercihler’de Klasörler altında, Komutlar’ın başında yazdığı gibi."
 
 #: src/settings_descriptors.py
 msgid "Command Rules"
@@ -11100,8 +11100,8 @@ msgid "It lies inside {grant}, which is granted already. Granted on its own, it 
 msgstr "Zaten izin verilmiş olan {grant} içinde bulunuyor. Kendi başına izin verilirse kendi güven düzeyi olur."
 
 #: src/widgets/agent_folders.py
-msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
-msgstr "{path} salt okunur olmadığı sürece içinde komut çalışmaz, çünkü Tureen’in kendi klasörlerini içeriyor."
+msgid "The sandbox runs no command in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "Korumalı alan, {path} salt okunur olmadığı sürece içinde hiçbir komut çalıştırmaz, çünkü Tureen’in kendi klasörlerini içeriyor."
 
 #: src/widgets/agent_folders.py
 msgid "Stop Containing Commands?"
@@ -12236,3 +12236,7 @@ msgstr "Çalıştırma devam edemedi, bu yüzden modelden işi düzeltmesi isten
 #, python-brace-format
 msgid "The run reached the limit {0} before its recipe’s check could run, so the run failed."
 msgstr "Çalıştırma, tarifinin denetimi çalışamadan önce {0} sınırına ulaştı, bu yüzden çalıştırma başarısız oldu."
+
+#: src/rule_words.py
+msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
+msgstr "Bu değişikliğe bir kez ya da bu çalıştırma için izin vermek, bu çalıştırmanın bu klasördeki dosyalarda yapacağı sonraki değişikliklerin de sorulmadan geçmesini sağlar; bir commit de bunlara dahildir, ancak pull gibi ağa da erişen bir değişiklik dahil değildir."

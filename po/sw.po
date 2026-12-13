@@ -1912,8 +1912,8 @@ msgid "Desktop Search"
 msgstr "Utafutaji wa Eneo-kazi"
 
 #: src/settings_descriptors.py
-msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
-msgstr "Vichwa vya mazungumzo yaliyo kwenye utepe wa pembeni huonekana katika muhtasari wa Shughuli unapoandika. Maandishi ya ujumbe yakijumuishwa, mistari ya kile wewe na modeli mlichoandika huonekana pia. Mipangilio ya GNOME, chini ya Utafutaji, inaweza pia kuzima Tureen."
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Vichwa vya vipindi vilivyo kwenye tepe za pembeni huonekana katika muhtasari wa Shughuli unapoandika. Maandishi ya ujumbe yakijumuishwa, mistari ya kile wewe na modeli mlichoandika huonekana pia. Mipangilio ya GNOME, chini ya Utafutaji, inaweza pia kuzima Tureen."
 
 #: src/settings_registry.py
 msgid "A run waits for an answer"
@@ -1940,20 +1940,20 @@ msgid "Notify when a chat, decision or image reply that took a while finishes wh
 msgstr "Arifu jibu la gumzo, uamuzi au picha lililochukua muda linapokamilika Tureen ikiwa chinichini."
 
 #: src/settings_registry.py
-msgid "Show chats in desktop search"
-msgstr "Onyesha mazungumzo katika utafutaji wa eneo-kazi"
+msgid "Show sessions in desktop search"
+msgstr "Onyesha vipindi katika utafutaji wa eneo-kazi"
 
 #: src/settings_registry.py
-msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
-msgstr "Pata mazungumzo kwa vichwa vyake unapoandika katika muhtasari wa Shughuli, na ufungue mojawapo katika Tureen."
+msgid "Find sessions by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Pata vipindi kwa vichwa vyake unapoandika katika muhtasari wa Shughuli, na ufungue kimojawapo katika Tureen."
 
 #: src/settings_registry.py
 msgid "Include message text"
 msgstr "Jumuisha maandishi ya ujumbe"
 
 #: src/settings_registry.py
-msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
-msgstr "Pata mazungumzo pia kwa kile wewe na modeli mlichoandika, na uonyeshe mstari uliopatikana. Matokeo ya zana na ufikiri hayatafutwi kamwe."
+msgid "Find sessions by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Pata vipindi pia kwa kile wewe na modeli mlichoandika, na uonyeshe mstari uliopatikana. Matokeo ya zana na ufikiri hayatafutwi kamwe."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -6319,8 +6319,8 @@ msgid "Call a tool by its name"
 msgstr "Ita zana kwa jina lake"
 
 #: src/cli/tools.py
-msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "Ita zana kwa jina lake, kama tureen tools list inavyolitoa, na uchapishe matokeo yake. Mwito unaosoma, unaofikia mtandao au unaotumia mwenyeji wa kulipia huendeshwa bila kuulizwa, kama ilivyo kwa mwito wowote wa zana ya seva ya MCP ya nje; ule unaobadilisha kitu, unaoendesha programu au unaofikia kompyuta hii au mtandao wa karibu huulizwa kwenye terminali, au hukataliwa kusipokuwa na terminali, isipokuwa --yes iruhusu aina yake."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. The call you type is not asked about, whatever it does, and --yes changes nothing for it; a call to an address on this computer or the local network is asked about all the same. Tureen’s refusals and limits hold."
+msgstr "Ita zana kwa jina lake, kama tureen tools list inavyolitoa, na uchapishe matokeo yake. Mwito unaouandika hauulizwi, chochote unachofanya, na --yes haibadilishi chochote kwake; mwito kwa anwani kwenye kompyuta hii au mtandao wa karibu huulizwa hata hivyo. Makatazo na mipaka ya Tureen hubaki."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -9414,8 +9414,8 @@ msgstr "Mfumo mzima wa faili hauwezi kutolewa; chagua folda iliyo ndani yake."
 
 #: src/agent_folders.py
 #, python-brace-format
-msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
-msgstr "{path} ina data au mipangilio ya Tureen yenyewe, ambayo wakala hawezi kuifikia."
+msgid "{path} holds Tureen’s own data or settings, which cannot be granted to an agent."
+msgstr "{path} ina data au mipangilio ya Tureen yenyewe, ambayo haiwezi kuruhusiwa kwa wakala."
 
 #: src/agent_folders.py
 #, python-brace-format
@@ -10945,12 +10945,12 @@ msgid "The agent can no longer work in it. Its files stay as they are."
 msgstr "Wakala hawezi tena kufanya kazi ndani yake. Faili zake hubaki kama zilivyo."
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
-msgstr "Data na mipangilio ya Tureen yenyewe ndani yake hubaki imefichwa kwa wakala. Maadamu folda si ya kusoma tu, hakuna amri inayoendeshwa ndani yake."
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them, and while the folder is not read only, the sandbox runs no command in it."
+msgstr "Zana za faili za wakala huuliza kila mara kabla ya kusoma data na mipangilio ya Tureen yenyewe ndani yake, na hazibadilishi kamwe. Amri katika sanduku la mchanga hazioni data hiyo wala mipangilio hiyo, na maadamu folda si ya kusoma tu, sanduku la mchanga haliendeshi amri yoyote ndani yake."
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent."
-msgstr "Data na mipangilio ya Tureen yenyewe ndani yake hubaki imefichwa kwa wakala."
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them."
+msgstr "Zana za faili za wakala huuliza kila mara kabla ya kusoma data na mipangilio ya Tureen yenyewe ndani yake, na hazibadilishi kamwe. Amri katika sanduku la mchanga hazioni data hiyo wala mipangilio hiyo."
 
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
@@ -11077,8 +11077,8 @@ msgid "Never: refused without asking"
 msgstr "Kamwe: hukataliwa bila kuuliza"
 
 #: src/settings_descriptors.py
-msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
-msgstr "Wakala hufanya kazi katika folda unazomruhusu. Ndani yake zana zake za faili huorodhesha, kutafuta na kusoma faili bila kuuliza, na kubadilisha faili kama kiwango cha uaminifu cha kila folda kinavyosema; chochote nje yake huuliza kila mara. Hazifikii kamwe data na mipangilio ya Tureen yenyewe, na hazibadilishi kamwe .git ya hazina, ambayo zana ya git pekee huibadilisha. Kama amri zake zinaendeshwa, na zinachoweza kufikia, hutegemea kompyuta hii na mipangilio yako, kama Mapendeleo yanavyosema chini ya Folda, mwanzoni mwa Amri."
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They ask every time before reading Tureen’s own data and settings, even inside a granted folder, and never change them, nor a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "Wakala hufanya kazi katika folda unazomruhusu. Ndani yake zana zake za faili huorodhesha, kutafuta na kusoma faili bila kuuliza, na kubadilisha faili kama kiwango cha uaminifu cha kila folda kinavyosema; chochote nje yake huuliza kila mara. Huuliza kila mara kabla ya kusoma data na mipangilio ya Tureen yenyewe, hata ndani ya folda iliyoruhusiwa, na hazibadilishi kamwe, wala .git ya hazina, ambayo zana ya git pekee huibadilisha. Kama amri zake zinaendeshwa, na zinachoweza kufikia, hutegemea kompyuta hii na mipangilio yako, kama Mapendeleo yanavyosema chini ya Folda, mwanzoni mwa Amri."
 
 #: src/settings_descriptors.py
 msgid "Command Rules"
@@ -11139,8 +11139,8 @@ msgid "It lies inside {grant}, which is granted already. Granted on its own, it 
 msgstr "Iko ndani ya {grant}, ambayo tayari imeruhusiwa. Ikiruhusiwa peke yake, ina kiwango chake cha uaminifu."
 
 #: src/widgets/agent_folders.py
-msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
-msgstr "Amri haziendeshwi katika {path} maadamu si ya kusoma tu, kwa sababu ina folda za Tureen yenyewe."
+msgid "The sandbox runs no command in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "Sanduku la mchanga haliendeshi amri yoyote katika {path} maadamu si ya kusoma tu, kwa sababu ina folda za Tureen yenyewe."
 
 #: src/widgets/agent_folders.py
 msgid "Stop Containing Commands?"
@@ -12275,3 +12275,7 @@ msgstr "Uendeshaji haukuweza kuendelea, kwa hiyo modeli haikuombwa kurekebisha k
 #, python-brace-format
 msgid "The run reached the limit {0} before its recipe’s check could run, so the run failed."
 msgstr "Uendeshaji ulifikia kikomo {0} kabla ukaguzi wa mapishi yake haujaweza kuendeshwa, kwa hiyo uendeshaji umeshindwa."
+
+#: src/rule_words.py
+msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
+msgstr "Kuruhusu badiliko hili, mara moja au kwa uendeshaji huu, pia huruhusu mabadiliko ya baadaye ya faili katika folda hii wakati wa uendeshaji huu kupita bila kuulizwa, ikiwemo commit, lakini si badiliko linalofikia pia mtandao, kama pull."

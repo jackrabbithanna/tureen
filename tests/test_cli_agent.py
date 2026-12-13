@@ -617,7 +617,7 @@ class FolderTests(Case):
         own = os.path.join(self.home, '.config', 'tureen')
         os.makedirs(own)
         for path, words in (('/', 'The whole file system cannot be granted; choose a folder inside it.'),
-                            (own, f'{own} holds Tureen’s own data or settings, which an agent may not reach.')):
+                            (own, f'{own} holds Tureen’s own data or settings, which cannot be granted to an agent.')):
             with self.subTest(path=path):
                 screen = Screen(self)
                 status, out, err = self.ask(*MODEL, '--folder', path, 'Hi.', screen=screen, steps=(b'y\n',))

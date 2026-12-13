@@ -191,6 +191,17 @@ class ParserTests(unittest.TestCase):
         self.assertIn('waits to be confirmed in Tureen’s window', ' '.join(out.split()))
         self.assertIn('--json', out)
 
+    def test_tools_call_s_help_says_a_typed_call_is_not_asked_about(self):
+        # The call typed runs unasked whatever its class (`policy.check`, `BY_TYPED`); only an always-ask call, an
+        # address on this computer or the local network, is asked; `--yes` is read after the typed call's allow.
+        status, out, err = run(['tools', 'call', '--help'])
+        self.assertEqual((status, err), (statuses.OK, ''))
+        said = ' '.join(out.split())
+        self.assertIn('The call you type is not asked about, whatever it does, and --yes changes nothing for it; a '
+                      'call to an address on this computer or the local network is asked about all the same.', said)
+        for gone in ('is asked about on the terminal', 'unless --yes allows its class'):
+            self.assertNotIn(gone, said)
+
     def test_an_unknown_command_is_a_usage_error_naming_help(self):
         for argv in (['tols'], ['ask', 'why is the sky blue'], ['tols', 'list']):
             with self.subTest(argv=argv):

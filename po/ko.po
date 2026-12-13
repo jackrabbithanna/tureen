@@ -1822,8 +1822,8 @@ msgid "Desktop Search"
 msgstr "데스크톱 검색"
 
 #: src/settings_descriptors.py
-msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
-msgstr "사이드바에 있는 채팅의 제목이 입력하는 동안 현재 활동 화면에 나타납니다. 메시지 텍스트를 포함하면 사용자와 모델이 쓴 내용의 줄도 나타납니다. GNOME 설정의 검색에서도 Tureen을 끌 수 있습니다."
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "사이드바에 있는 세션의 제목이 입력하는 동안 현재 활동 화면에 나타납니다. 메시지 텍스트를 포함하면 사용자와 모델이 쓴 내용의 줄도 나타납니다. GNOME 설정의 검색에서도 Tureen을 끌 수 있습니다."
 
 #: src/settings_registry.py
 msgid "A run waits for an answer"
@@ -1850,20 +1850,20 @@ msgid "Notify when a chat, decision or image reply that took a while finishes wh
 msgstr "시간이 걸린 채팅, 결정 또는 이미지 응답이 Tureen이 백그라운드에 있는 동안 끝나면 알립니다."
 
 #: src/settings_registry.py
-msgid "Show chats in desktop search"
-msgstr "데스크톱 검색에 채팅 표시"
+msgid "Show sessions in desktop search"
+msgstr "데스크톱 검색에 세션 표시"
 
 #: src/settings_registry.py
-msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
-msgstr "현재 활동 화면에서 입력하는 동안 제목으로 채팅을 찾고, Tureen에서 엽니다."
+msgid "Find sessions by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "현재 활동 화면에서 입력하는 동안 제목으로 세션을 찾고, Tureen에서 엽니다."
 
 #: src/settings_registry.py
 msgid "Include message text"
 msgstr "메시지 텍스트 포함"
 
 #: src/settings_registry.py
-msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
-msgstr "사용자와 모델이 쓴 내용으로도 채팅을 찾고, 찾은 줄을 표시합니다. 도구 결과와 추론은 검색하지 않습니다."
+msgid "Find sessions by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "사용자와 모델이 쓴 내용으로도 세션을 찾고, 찾은 줄을 표시합니다. 도구 결과와 추론은 검색하지 않습니다."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -6149,8 +6149,8 @@ msgid "Call a tool by its name"
 msgstr "이름으로 도구 호출"
 
 #: src/cli/tools.py
-msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "tureen tools list가 보여 주는 이름으로 도구 하나를 호출하고 그 결과를 출력합니다. 읽기, 네트워크 접근, 유료 호스트 사용을 하는 호출은 묻지 않고 실행되며, 외부 MCP 서버 도구의 호출도 마찬가지입니다. 무언가를 바꾸거나, 프로그램을 실행하거나, 이 컴퓨터나 로컬 네트워크에 접근하는 호출은 터미널에서 묻고, 터미널이 없으면 거부합니다. 단, --yes가 그 종류를 허용하면 예외입니다."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. The call you type is not asked about, whatever it does, and --yes changes nothing for it; a call to an address on this computer or the local network is asked about all the same. Tureen’s refusals and limits hold."
+msgstr "tureen tools list가 보여 주는 이름으로 도구 하나를 호출하고 그 결과를 출력합니다. 직접 입력한 호출은 무엇을 하든 묻지 않으며, --yes는 그 호출에 아무것도 바꾸지 않습니다. 다만 이 컴퓨터나 로컬 네트워크의 주소로 가는 호출은 그래도 묻습니다. Tureen의 거부와 제한은 그대로 적용됩니다."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -9215,8 +9215,8 @@ msgstr "파일 시스템 전체는 허용할 수 없습니다. 그 안의 폴더
 
 #: src/agent_folders.py
 #, python-brace-format
-msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
-msgstr "{path}에는 Tureen 자체의 데이터나 설정이 있어 에이전트가 접근할 수 없습니다."
+msgid "{path} holds Tureen’s own data or settings, which cannot be granted to an agent."
+msgstr "{path}에는 Tureen 자체의 데이터나 설정이 있어 에이전트에게 허용할 수 없습니다."
 
 #: src/agent_folders.py
 #, python-brace-format
@@ -10733,12 +10733,12 @@ msgid "The agent can no longer work in it. Its files stay as they are."
 msgstr "에이전트는 더 이상 그 안에서 작업할 수 없습니다. 파일은 그대로 남습니다."
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
-msgstr "그 안의 Tureen 자체 데이터와 설정은 에이전트에게 계속 숨겨집니다. 폴더가 읽기 전용이 아닌 동안에는 그 안에서 명령이 실행되지 않습니다."
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them, and while the folder is not read only, the sandbox runs no command in it."
+msgstr "에이전트의 파일 도구는 그 안의 Tureen 자체 데이터와 설정을 읽기 전에 매번 묻고, 절대 변경하지 않습니다. 샌드박스의 명령은 그것을 보지 못합니다. 폴더가 읽기 전용이 아닌 동안에는 샌드박스가 그 안에서 명령을 실행하지 않습니다."
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent."
-msgstr "그 안의 Tureen 자체 데이터와 설정은 에이전트에게 계속 숨겨집니다."
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them."
+msgstr "에이전트의 파일 도구는 그 안의 Tureen 자체 데이터와 설정을 읽기 전에 매번 묻고, 절대 변경하지 않습니다. 샌드박스의 명령은 그것을 보지 못합니다."
 
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
@@ -10865,8 +10865,8 @@ msgid "Never: refused without asking"
 msgstr "안 함: 묻지 않고 거부"
 
 #: src/settings_descriptors.py
-msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
-msgstr "에이전트는 허용한 폴더에서 작업합니다. 그 안에서 파일 도구는 묻지 않고 파일을 나열, 검색, 읽으며, 각 폴더의 신뢰 수준에 따라 파일을 변경합니다. 그 밖의 모든 것은 매번 묻습니다. Tureen 자체 데이터와 설정에는 절대 닿지 않으며, 저장소의 .git은 절대 변경하지 않습니다(git 도구만 변경합니다). 명령이 실행되는지, 무엇에 닿을 수 있는지는 이 컴퓨터와 설정에 따라 다르며, 기본 설정의 폴더에서 명령 맨 위에 나와 있습니다."
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They ask every time before reading Tureen’s own data and settings, even inside a granted folder, and never change them, nor a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "에이전트는 허용한 폴더에서 작업합니다. 그 안에서 파일 도구는 묻지 않고 파일을 나열, 검색, 읽으며, 각 폴더의 신뢰 수준에 따라 파일을 변경합니다. 그 밖의 모든 것은 매번 묻습니다. Tureen 자체 데이터와 설정은 허용한 폴더 안에 있더라도 읽기 전에 매번 묻고 절대 변경하지 않으며, 저장소의 .git도 절대 변경하지 않습니다(git 도구만 변경합니다). 명령이 실행되는지, 무엇에 닿을 수 있는지는 이 컴퓨터와 설정에 따라 다르며, 기본 설정의 폴더에서 명령 맨 위에 나와 있습니다."
 
 #: src/settings_descriptors.py
 msgid "Command Rules"
@@ -10927,8 +10927,8 @@ msgid "It lies inside {grant}, which is granted already. Granted on its own, it 
 msgstr "이미 허용된 {grant} 안에 있습니다. 따로 허용하면 자체 신뢰 수준을 갖습니다."
 
 #: src/widgets/agent_folders.py
-msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
-msgstr "{path}에는 Tureen 자체 폴더가 들어 있으므로 읽기 전용이 아닌 동안에는 명령이 실행되지 않습니다."
+msgid "The sandbox runs no command in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "{path}에는 Tureen 자체 폴더가 들어 있으므로 읽기 전용이 아닌 동안에는 샌드박스가 그 안에서 명령을 실행하지 않습니다."
 
 #: src/widgets/agent_folders.py
 msgid "Stop Containing Commands?"
@@ -12052,3 +12052,7 @@ msgstr "실행을 계속할 수 없었으므로 모델에게 작업을 고치라
 #, python-brace-format
 msgid "The run reached the limit {0} before its recipe’s check could run, so the run failed."
 msgstr "레시피의 검사가 실행되기 전에 실행이 한도 {0}에 도달하여 실행이 실패했습니다."
+
+#: src/rule_words.py
+msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
+msgstr "이 변경을 한 번 또는 이번 실행에서 허용하면, 이번 실행에서 이 폴더의 파일에 대한 이후 변경도 묻지 않고 진행됩니다. 커밋도 포함되지만, pull처럼 네트워크에도 접근하는 변경은 포함되지 않습니다."

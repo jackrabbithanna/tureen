@@ -1937,8 +1937,8 @@ msgid "Desktop Search"
 msgstr "Recherche du bureau"
 
 #: src/settings_descriptors.py
-msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
-msgstr "Les titres des discussions du panneau latéral apparaissent dans la vue d’ensemble des activités pendant la saisie. Avec le texte des messages, des lignes de ce que vous et le modèle avez écrit apparaissent aussi. Les Paramètres de GNOME, sous Recherche, peuvent aussi désactiver Tureen."
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "Les titres des sessions des panneaux latéraux apparaissent dans la vue d’ensemble des activités pendant la saisie. Avec le texte des messages, des lignes de ce que vous et le modèle avez écrit apparaissent aussi. Les Paramètres de GNOME, sous Recherche, peuvent aussi désactiver Tureen."
 
 #: src/settings_registry.py
 msgid "A run waits for an answer"
@@ -1965,20 +1965,20 @@ msgid "Notify when a chat, decision or image reply that took a while finishes wh
 msgstr "Notifier lorsqu’une réponse de discussion, de décision ou d’image qui a pris un certain temps se termine pendant que Tureen est en arrière-plan."
 
 #: src/settings_registry.py
-msgid "Show chats in desktop search"
-msgstr "Afficher les discussions dans la recherche du bureau"
+msgid "Show sessions in desktop search"
+msgstr "Afficher les sessions dans la recherche du bureau"
 
 #: src/settings_registry.py
-msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
-msgstr "Trouver les discussions par leur titre pendant la saisie dans la vue d’ensemble des activités, et en ouvrir une dans Tureen."
+msgid "Find sessions by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "Trouver les sessions par leur titre pendant la saisie dans la vue d’ensemble des activités, et en ouvrir une dans Tureen."
 
 #: src/settings_registry.py
 msgid "Include message text"
 msgstr "Inclure le texte des messages"
 
 #: src/settings_registry.py
-msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
-msgstr "Trouver aussi les discussions par ce que vous et le modèle avez écrit, et afficher la ligne trouvée. Les résultats des outils et la réflexion ne sont jamais recherchés."
+msgid "Find sessions by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "Trouver aussi les sessions par ce que vous et le modèle avez écrit, et afficher la ligne trouvée. Les résultats des outils et la réflexion ne sont jamais recherchés."
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -6365,8 +6365,8 @@ msgid "Call a tool by its name"
 msgstr "Appeler un outil par son nom"
 
 #: src/cli/tools.py
-msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "Appeler un outil par son nom, tel que tureen tools list le donne, et afficher son résultat. Un appel qui lit, atteint le réseau ou utilise un hôte payant s’exécute sans confirmation, comme tout appel d’un outil d’un serveur MCP externe ; un appel qui modifie quelque chose, exécute un programme ou atteint cet ordinateur ou le réseau local est soumis à confirmation dans le terminal, ou refusé s’il n’y en a pas, sauf si --yes autorise sa classe."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. The call you type is not asked about, whatever it does, and --yes changes nothing for it; a call to an address on this computer or the local network is asked about all the same. Tureen’s refusals and limits hold."
+msgstr "Appeler un outil par son nom, tel que tureen tools list le donne, et afficher son résultat. L’appel que vous tapez n’est pas soumis à confirmation, quoi qu’il fasse, et --yes n’y change rien ; un appel vers une adresse de cet ordinateur ou du réseau local est tout de même soumis à confirmation. Les refus et les limites de Tureen s’appliquent."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -9459,8 +9459,8 @@ msgstr "Le système de fichiers entier ne peut pas être accordé ; choisissez u
 
 #: src/agent_folders.py
 #, python-brace-format
-msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
-msgstr "{path} contient les données ou les paramètres propres à Tureen, qu’un agent ne doit pas atteindre."
+msgid "{path} holds Tureen’s own data or settings, which cannot be granted to an agent."
+msgstr "{path} contient les données ou les paramètres propres à Tureen, qui ne peuvent pas être accordés à un agent."
 
 #: src/agent_folders.py
 #, python-brace-format
@@ -10990,12 +10990,12 @@ msgid "The agent can no longer work in it. Its files stay as they are."
 msgstr "L’agent ne peut plus y travailler. Ses fichiers restent tels quels."
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
-msgstr "Les données et réglages de Tureen qu’il contient restent masqués à l’agent. Tant que le dossier n’est pas en lecture seule, aucune commande ne s’y exécute."
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them, and while the folder is not read only, the sandbox runs no command in it."
+msgstr "Les outils de fichiers de l’agent demandent à chaque fois avant de lire les données et réglages de Tureen qu’il contient, et ne les modifient jamais. Les commandes dans le bac à sable ne les voient pas, et tant que le dossier n’est pas en lecture seule, le bac à sable n’y exécute aucune commande."
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent."
-msgstr "Les données et réglages de Tureen qu’il contient restent masqués à l’agent."
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them."
+msgstr "Les outils de fichiers de l’agent demandent à chaque fois avant de lire les données et réglages de Tureen qu’il contient, et ne les modifient jamais. Les commandes dans le bac à sable ne les voient pas."
 
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
@@ -11122,8 +11122,8 @@ msgid "Never: refused without asking"
 msgstr "Jamais : refusée sans demander"
 
 #: src/settings_descriptors.py
-msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
-msgstr "L’agent travaille dans les dossiers que vous lui accordez. Ses outils de fichiers y listent, recherchent et lisent les fichiers sans demander, et y modifient les fichiers selon le niveau de confiance de chaque dossier ; pour tout ce qui est en dehors, ils demandent à chaque fois. Ils n’atteignent jamais les données et réglages de Tureen et ne modifient jamais le .git d’un dépôt, que seul l’outil git modifie. L’exécution de ses commandes, et ce qu’elles peuvent atteindre, dépendent de cet ordinateur et de vos réglages, comme l’indiquent les Préférences sous Dossiers, en tête de Commandes."
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They ask every time before reading Tureen’s own data and settings, even inside a granted folder, and never change them, nor a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "L’agent travaille dans les dossiers que vous lui accordez. Ses outils de fichiers y listent, recherchent et lisent les fichiers sans demander, et y modifient les fichiers selon le niveau de confiance de chaque dossier ; pour tout ce qui est en dehors, ils demandent à chaque fois. Ils demandent à chaque fois avant de lire les données et réglages de Tureen, même dans un dossier accordé, et ne les modifient jamais, pas plus que le .git d’un dépôt, que seul l’outil git modifie. L’exécution de ses commandes, et ce qu’elles peuvent atteindre, dépendent de cet ordinateur et de vos réglages, comme l’indiquent les Préférences sous Dossiers, en tête de Commandes."
 
 #: src/settings_descriptors.py
 msgid "Command Rules"
@@ -11184,8 +11184,8 @@ msgid "It lies inside {grant}, which is granted already. Granted on its own, it 
 msgstr "Il se trouve dans {grant}, qui est déjà accordé. Accordé à part, il a son propre niveau de confiance."
 
 #: src/widgets/agent_folders.py
-msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
-msgstr "Aucune commande ne s’exécute dans {path} tant qu’il n’est pas en lecture seule, car il contient les dossiers de Tureen."
+msgid "The sandbox runs no command in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "Le bac à sable n’exécute aucune commande dans {path} tant qu’il n’est pas en lecture seule, car il contient les dossiers de Tureen."
 
 #: src/widgets/agent_folders.py
 msgid "Stop Containing Commands?"
@@ -12320,3 +12320,7 @@ msgstr "L’exécution ne pouvait pas continuer, donc le modèle n’a pas été
 #, python-brace-format
 msgid "The run reached the limit {0} before its recipe’s check could run, so the run failed."
 msgstr "L’exécution a atteint la limite {0} avant que la vérification de sa recette puisse être exécutée, donc l’exécution a échoué."
+
+#: src/rule_words.py
+msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
+msgstr "Autoriser cette modification, une fois ou pour cette exécution, laisse aussi passer sans confirmation les modifications de fichiers suivantes de cette exécution dans ce dossier, un commit compris, mais pas une qui atteint aussi le réseau, comme un pull."

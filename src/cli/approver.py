@@ -92,7 +92,7 @@ from typing import Optional
 
 from ..engine import events as ev
 from ..engine import names
-from ..rule_words import risk_words
+from ..rule_words import covers_folder, covers_folder_words, risk_words
 from ..tools import questions
 from . import form, statuses
 from .output import INDENT, MARK, PROGRAM, clean, visible, visible_line, width_of, wrap
@@ -709,6 +709,8 @@ def _os_question(interrupt, call: Optional[dict], number: int, total: int, width
         first += fitted(INDENT, _('Asked about every time: it can be allowed for this call only.'), width)
     keys = [line for key, _option, said in choices(interrupt) for line in fitted(INDENT, f'{key} = {said}', width)]
     after = note_lines(notes, width)
+    if covers_folder(facts, facts.get('risk'), facts.get('options')):  # as the window's card says it
+        after += fitted(INDENT, covers_folder_words(), width)
     head, _body, tail = os_lines(facts, call, width, None, colour)
     room = None
     if height is not None:  # the prompt's own line, the line that says how many more, and one to spare

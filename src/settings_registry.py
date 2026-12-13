@@ -141,14 +141,14 @@ DESCRIPTORS = (
                               'is in the background.'),
                group=NOTIFICATIONS, shown=True, imports='apply'),
     Descriptor(SEARCH_ENABLED, 'switch', False,
-               label=lambda: _('Show chats in desktop search'),
-               help=lambda: _('Find chats by their titles as you type in the Activities overview, and open one in '
+               label=lambda: _('Show sessions in desktop search'),
+               help=lambda: _('Find sessions by their titles as you type in the Activities overview, and open one in '
                               'Tureen.'),
                group=DESKTOP_SEARCH, shown=True, imports='confirm'),
     Descriptor(SEARCH_MESSAGE_TEXT, 'switch', False,
                label=lambda: _('Include message text'),
-               help=lambda: _('Find chats by what you and the model wrote too, and show the line found. Tool results '
-                              'and thinking are never searched.'),
+               help=lambda: _('Find sessions by what you and the model wrote too, and show the line found. Tool '
+                              'results and thinking are never searched.'),
                group=DESKTOP_SEARCH, shown=True, imports='confirm'),
     Descriptor(RECORD_COMMANDS, 'switch', True,
                label=lambda: _('Record commands'),

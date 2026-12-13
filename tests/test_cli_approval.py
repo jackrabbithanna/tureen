@@ -1252,6 +1252,33 @@ class OsCardTests(unittest.TestCase):
         self.assertIn('  The new content is 3 bytes.', write)
         self.assertEqual(write[write.index('  New Content') + 1], '    abc')
 
+    def test_a_change_in_an_ask_folder_says_what_a_yes_covers_once_before_the_keys_and_no_other_says_it(self):
+        # What a yes covers there (step 9, WP-233; `policy._once`), as the window's card says it.
+        covers = ('Allowing this change, once or for this run, also lets this run’s later changes of files in this '
+                  'folder go through without asking, a commit among them, but not one that also reaches the '
+                  'network, such as a pull.')
+        here = {'folder': '/w', 'trust': 'ask', 'outside': False, 'alwaysAsk': False}
+        change = {'diff': DIFF, 'cut': False, 'lines': 7, 'added': 1, 'removed': 1, 'warnings': []}
+        lines = approver.question_lines(os_question(tool='edit', risk='write', path='/w/notes.txt', change=change,
+                                                    **here), None, width=1000)
+        self.assertEqual(lines.count('  ' + covers), 1)
+        self.assertLess(lines.index('  ' + covers), lines.index('  y = yes, once'))
+        self.assertEqual(lines[-3:], ['  y = yes, once', '  a = yes, for the rest of this run', '  n = no'])
+        others = {'trusted': {'trust': 'trusted', 'reaches': True}, 'pull': {'reaches': True},
+                  'outside': {'outside': True, 'folder': None, 'trust': None}, 'every': {'askEvery': True},
+                  'command': {'command': 'make', 'contained': True, 'network': False}, 'read': {'risk': 'read'}}
+        for label, facts in others.items():
+            with self.subTest(label):
+                made = os_question(tool='edit', path='/w/notes.txt', change=change, **{'risk': 'write', **here,
+                                                                                         **facts})
+                self.assertFalse(any('Allowing this change' in line
+                                     for line in approver.question_lines(made, None, width=1000)))
+        # Offered "once" or no alone (a question asked every time), it is not said either.
+        made = interrupt((policy.ALLOW_ONCE, policy.REJECT_ONCE), tool='edit', risk='write', path='/w/notes.txt',
+                         change=change, **here)
+        self.assertFalse(any('Allowing this change' in line for line in approver.question_lines(made, None, width=1000)))
+        self.assertEqual((policy.ALLOW_ONCE, policy.ALLOW_RUN), ('allow_once', 'allow_run'))  # as rule_words names them
+
     def test_an_edit_that_would_fail_shows_why_and_what_it_asks(self):
         lines = self.edit({'failed': 'The old text is not in the file.', 'warnings': []})
         self.assertIn('! The edit would fail: The old text is not in the file.', lines)

@@ -1823,8 +1823,8 @@ msgid "Desktop Search"
 msgstr "デスクトップ検索"
 
 #: src/settings_descriptors.py
-msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
-msgstr "サイドバーにあるチャットのタイトルが、入力中にアクティビティ画面に表示されます。メッセージのテキストを含めると、あなたとモデルが書いた内容の行も表示されます。GNOME の設定の「検索」でも Tureen をオフにできます。"
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "サイドバーにあるセッションのタイトルが、入力中にアクティビティ画面に表示されます。メッセージのテキストを含めると、あなたとモデルが書いた内容の行も表示されます。GNOME の設定の「検索」でも Tureen をオフにできます。"
 
 #: src/settings_registry.py
 msgid "A run waits for an answer"
@@ -1851,20 +1851,20 @@ msgid "Notify when a chat, decision or image reply that took a while finishes wh
 msgstr "しばらくかかったチャット、判定、画像の返答が Tureen がバックグラウンドにある間に終了したときに通知します。"
 
 #: src/settings_registry.py
-msgid "Show chats in desktop search"
-msgstr "デスクトップ検索にチャットを表示"
+msgid "Show sessions in desktop search"
+msgstr "デスクトップ検索にセッションを表示"
 
 #: src/settings_registry.py
-msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
-msgstr "アクティビティ画面での入力中にタイトルでチャットを検索し、Tureen で開きます。"
+msgid "Find sessions by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "アクティビティ画面での入力中にタイトルでセッションを検索し、Tureen で開きます。"
 
 #: src/settings_registry.py
 msgid "Include message text"
 msgstr "メッセージのテキストを含める"
 
 #: src/settings_registry.py
-msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
-msgstr "あなたとモデルが書いた内容でもチャットを検索し、見つかった行を表示します。ツールの結果と思考は検索されません。"
+msgid "Find sessions by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "あなたとモデルが書いた内容でもセッションを検索し、見つかった行を表示します。ツールの結果と思考は検索されません。"
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -6148,8 +6148,8 @@ msgid "Call a tool by its name"
 msgstr "ツールを名前で呼び出す"
 
 #: src/cli/tools.py
-msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "tureen tools list が示す名前でツールを呼び出し、その結果を出力します。読み取り、ネットワークへのアクセス、有料ホストの利用を行う呼び出しは確認なしで実行され、外部 MCP サーバーのツールの呼び出しも同様です。何かを変更する、プログラムを実行する、このコンピューターやローカルネットワークにアクセスする呼び出しは端末で確認され、端末がなければ拒否されます。ただし --yes でその種類が許可されている場合は除きます。"
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. The call you type is not asked about, whatever it does, and --yes changes nothing for it; a call to an address on this computer or the local network is asked about all the same. Tureen’s refusals and limits hold."
+msgstr "tureen tools list が示す名前でツールを呼び出し、その結果を出力します。入力した呼び出しは、何をするものであっても確認されず、--yes も何も変えません。ただし、このコンピューターやローカルネットワーク上のアドレスへの呼び出しは確認されます。Tureen の拒否と制限は適用されます。"
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -9214,8 +9214,8 @@ msgstr "ファイルシステム全体は許可できません。その中のフ
 
 #: src/agent_folders.py
 #, python-brace-format
-msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
-msgstr "{path} には Tureen 自身のデータまたは設定があり、エージェントはそこに届いてはいけません。"
+msgid "{path} holds Tureen’s own data or settings, which cannot be granted to an agent."
+msgstr "{path} には Tureen 自身のデータまたは設定があり、エージェントに許可することはできません。"
 
 #: src/agent_folders.py
 #, python-brace-format
@@ -10732,12 +10732,12 @@ msgid "The agent can no longer work in it. Its files stay as they are."
 msgstr "エージェントはそこで作業できなくなります。ファイルはそのまま残ります。"
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
-msgstr "その中の Tureen 自身のデータと設定はエージェントから隠されたままです。フォルダーが読み取り専用でない間は、そこでコマンドは実行されません。"
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them, and while the folder is not read only, the sandbox runs no command in it."
+msgstr "エージェントのファイルツールは、その中の Tureen 自身のデータと設定を読み取る前に毎回確認し、決して変更しません。サンドボックス内のコマンドからは見えません。また、フォルダーが読み取り専用でない間、サンドボックスはそこでコマンドを実行しません。"
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent."
-msgstr "その中の Tureen 自身のデータと設定はエージェントから隠されたままです。"
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them."
+msgstr "エージェントのファイルツールは、その中の Tureen 自身のデータと設定を読み取る前に毎回確認し、決して変更しません。サンドボックス内のコマンドからは見えません。"
 
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
@@ -10864,8 +10864,8 @@ msgid "Never: refused without asking"
 msgstr "拒否: 確認せずに拒否"
 
 #: src/settings_descriptors.py
-msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
-msgstr "エージェントは、あなたが許可したフォルダーで作業します。その中ではファイルツールが確認せずにファイルを一覧、検索、読み取りし、各フォルダーの信頼レベルに従ってファイルを変更します。その外のものについては毎回確認します。Tureen 自身のデータと設定には決して触れず、リポジトリの .git も決して変更しません (変更するのは git ツールだけです)。コマンドが実行されるかどうか、何に触れられるかは、このコンピューターと設定によります。設定の「フォルダー」の「コマンド」の先頭に示されています。"
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They ask every time before reading Tureen’s own data and settings, even inside a granted folder, and never change them, nor a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "エージェントは、あなたが許可したフォルダーで作業します。その中ではファイルツールが確認せずにファイルを一覧、検索、読み取りし、各フォルダーの信頼レベルに従ってファイルを変更します。その外のものについては毎回確認します。Tureen 自身のデータと設定は、許可したフォルダー内にあっても、読み取る前に毎回確認し、決して変更しません。リポジトリの .git も決して変更しません (変更するのは git ツールだけです)。コマンドが実行されるかどうか、何に触れられるかは、このコンピューターと設定によります。設定の「フォルダー」の「コマンド」の先頭に示されています。"
 
 #: src/settings_descriptors.py
 msgid "Command Rules"
@@ -10926,8 +10926,8 @@ msgid "It lies inside {grant}, which is granted already. Granted on its own, it 
 msgstr "すでに許可されている {grant} の中にあります。単独で許可すると、独自の信頼レベルを持ちます。"
 
 #: src/widgets/agent_folders.py
-msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
-msgstr "{path} は Tureen 自身のフォルダーを含むため、読み取り専用でない間はそこでコマンドは実行されません。"
+msgid "The sandbox runs no command in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "{path} は Tureen 自身のフォルダーを含むため、読み取り専用でない間、サンドボックスはそこでコマンドを実行しません。"
 
 #: src/widgets/agent_folders.py
 msgid "Stop Containing Commands?"
@@ -12051,3 +12051,7 @@ msgstr "実行を続けられなかったため、モデルに作業の修正は
 #, python-brace-format
 msgid "The run reached the limit {0} before its recipe’s check could run, so the run failed."
 msgstr "レシピのチェックを実行できる前に実行が上限 {0} に達したため、実行は失敗しました。"
+
+#: src/rule_words.py
+msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
+msgstr "この変更を 1 回だけ、またはこの実行中は許可すると、この実行でのこのフォルダー内のファイルへの以降の変更も確認なしで行われます。コミットも含まれますが、pull のようにネットワークにもアクセスする変更は含まれません。"

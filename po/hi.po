@@ -1881,8 +1881,8 @@ msgid "Desktop Search"
 msgstr "डेस्कटॉप खोज"
 
 #: src/settings_descriptors.py
-msgid "The titles of the chats in the sidebar appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
-msgstr "साइडबार की चैट के शीर्षक लिखते समय गतिविधियाँ अवलोकन में दिखते हैं। संदेश पाठ शामिल करने पर, आपने और मॉडल ने जो लिखा उसकी पंक्तियाँ भी दिखती हैं। GNOME की सेटिंग्स में, खोज के अंतर्गत, Tureen को बंद भी किया जा सकता है।"
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can also switch Tureen off."
+msgstr "साइडबारों के सत्रों के शीर्षक लिखते समय गतिविधियाँ अवलोकन में दिखते हैं। संदेश पाठ शामिल करने पर, आपने और मॉडल ने जो लिखा उसकी पंक्तियाँ भी दिखती हैं। GNOME की सेटिंग्स में, खोज के अंतर्गत, Tureen को बंद भी किया जा सकता है।"
 
 #: src/settings_registry.py
 msgid "A run waits for an answer"
@@ -1909,20 +1909,20 @@ msgid "Notify when a chat, decision or image reply that took a while finishes wh
 msgstr "जब किसी चैट, निर्णय या छवि का कुछ समय लेने वाला उत्तर Tureen के पृष्ठभूमि में रहते पूरा हो, तब सूचित करें।"
 
 #: src/settings_registry.py
-msgid "Show chats in desktop search"
-msgstr "डेस्कटॉप खोज में चैट दिखाएँ"
+msgid "Show sessions in desktop search"
+msgstr "डेस्कटॉप खोज में सत्र दिखाएँ"
 
 #: src/settings_registry.py
-msgid "Find chats by their titles as you type in the Activities overview, and open one in Tureen."
-msgstr "गतिविधियाँ अवलोकन में लिखते समय चैट को उनके शीर्षक से खोजें, और किसी एक को Tureen में खोलें।"
+msgid "Find sessions by their titles as you type in the Activities overview, and open one in Tureen."
+msgstr "गतिविधियाँ अवलोकन में लिखते समय सत्रों को उनके शीर्षक से खोजें, और किसी एक को Tureen में खोलें।"
 
 #: src/settings_registry.py
 msgid "Include message text"
 msgstr "संदेश पाठ शामिल करें"
 
 #: src/settings_registry.py
-msgid "Find chats by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
-msgstr "आपने और मॉडल ने जो लिखा, उससे भी चैट खोजें, और मिली हुई पंक्ति दिखाएँ। टूल परिणाम और विचार कभी नहीं खोजे जाते।"
+msgid "Find sessions by what you and the model wrote too, and show the line found. Tool results and thinking are never searched."
+msgstr "आपने और मॉडल ने जो लिखा, उससे भी सत्र खोजें, और मिली हुई पंक्ति दिखाएँ। टूल परिणाम और विचार कभी नहीं खोजे जाते।"
 
 #: src/notifications.py
 msgid "A Run Waits for an Answer"
@@ -6266,8 +6266,8 @@ msgid "Call a tool by its name"
 msgstr "किसी टूल को उसके नाम से कॉल करें"
 
 #: src/cli/tools.py
-msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "किसी टूल को उसके नाम से कॉल करें, जैसा tureen tools list बताता है, और उसका परिणाम प्रिंट करें। जो कॉल पढ़ता है, नेटवर्क तक पहुँचता है या सशुल्क होस्ट का उपयोग करता है, वह बिना पूछे चलता है, और बाहरी MCP सर्वर के टूल का हर कॉल भी; जो कुछ बदलता है, कोई प्रोग्राम चलाता है या इस कंप्यूटर या लोकल नेटवर्क तक पहुँचता है, उसके बारे में टर्मिनल पर पूछा जाता है, या टर्मिनल न होने पर उसे अस्वीकार किया जाता है, जब तक --yes उसकी श्रेणी की अनुमति न दे।"
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. The call you type is not asked about, whatever it does, and --yes changes nothing for it; a call to an address on this computer or the local network is asked about all the same. Tureen’s refusals and limits hold."
+msgstr "किसी टूल को उसके नाम से कॉल करें, जैसा tureen tools list बताता है, और उसका परिणाम प्रिंट करें। आप जो कॉल टाइप करते हैं, उसके बारे में नहीं पूछा जाता, चाहे वह कुछ भी करे, और --yes उसके लिए कुछ नहीं बदलता; फिर भी इस कंप्यूटर या लोकल नेटवर्क के किसी पते पर कॉल के बारे में पूछा जाता है। Tureen के इनकार और सीमाएँ लागू रहती हैं।"
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -9356,8 +9356,8 @@ msgstr "पूरा फ़ाइल सिस्टम नहीं दिय�
 
 #: src/agent_folders.py
 #, python-brace-format
-msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
-msgstr "{path} में Tureen का अपना डेटा या सेटिंग्स हैं, जिन तक कोई एजेंट नहीं पहुँच सकता।"
+msgid "{path} holds Tureen’s own data or settings, which cannot be granted to an agent."
+msgstr "{path} में Tureen का अपना डेटा या सेटिंग्स हैं, जिन्हें किसी एजेंट को नहीं दिया जा सकता।"
 
 #: src/agent_folders.py
 #, python-brace-format
@@ -10887,12 +10887,12 @@ msgid "The agent can no longer work in it. Its files stay as they are."
 msgstr "एजेंट अब इसमें काम नहीं कर सकता। इसकी फ़ाइलें जैसी हैं वैसी रहती हैं।"
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read only, no command runs in it."
-msgstr "इसके भीतर Tureen का अपना डेटा और सेटिंग्स एजेंट से छिपे रहते हैं। जब तक फ़ोल्डर केवल पढ़ने के लिए नहीं है, इसमें कोई कमांड नहीं चलती।"
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them, and while the folder is not read only, the sandbox runs no command in it."
+msgstr "एजेंट के फ़ाइल टूल इसके भीतर Tureen के अपने डेटा और सेटिंग्स को पढ़ने से पहले हर बार पूछते हैं, और उन्हें कभी नहीं बदलते। सैंडबॉक्स की कमांड उन्हें नहीं देखतीं, और जब तक फ़ोल्डर केवल पढ़ने के लिए नहीं है, सैंडबॉक्स इसमें कोई कमांड नहीं चलाता।"
 
 #: src/widgets/agent_folders.py
-msgid "Tureen’s own data and settings inside it stay hidden from the agent."
-msgstr "इसके भीतर Tureen का अपना डेटा और सेटिंग्स एजेंट से छिपे रहते हैं।"
+msgid "The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and never change them. Commands in the sandbox do not see them."
+msgstr "एजेंट के फ़ाइल टूल इसके भीतर Tureen के अपने डेटा और सेटिंग्स को पढ़ने से पहले हर बार पूछते हैं, और उन्हें कभी नहीं बदलते। सैंडबॉक्स की कमांड उन्हें नहीं देखतीं।"
 
 #: src/widgets/agent_folders.py
 msgid "Off: commands in this folder cannot reach the network."
@@ -11019,8 +11019,8 @@ msgid "Never: refused without asking"
 msgstr "कभी नहीं: बिना पूछे अस्वीकार"
 
 #: src/settings_descriptors.py
-msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
-msgstr "एजेंट उन फ़ोल्डरों में काम करता है जो आप उसे देते हैं। उनमें उसके फ़ाइल टूल बिना पूछे फ़ाइलें सूचीबद्ध करते, खोजते और पढ़ते हैं, और हर फ़ोल्डर के भरोसे के स्तर के अनुसार फ़ाइलें बदलते हैं; उनके बाहर की किसी भी चीज़ के बारे में वे हर बार पूछते हैं। वे कभी Tureen के अपने डेटा और सेटिंग्स तक नहीं पहुँचते, और किसी रिपॉज़िटरी का .git कभी नहीं बदलते, जिसे केवल git टूल बदलता है। उसकी कमांड चलती हैं या नहीं, और वे किन चीज़ों तक पहुँच सकती हैं, यह इस कंप्यूटर और आपकी सेटिंग्स पर निर्भर है, जैसा वरीयताओं में फ़ोल्डर के अंतर्गत, कमांड के शीर्ष पर लिखा है।"
+msgid "The agent works in the folders you grant it. In them its file tools list, search and read files without asking, and change files as each folder’s trust level says; anything outside them they ask about every time. They ask every time before reading Tureen’s own data and settings, even inside a granted folder, and never change them, nor a repository’s .git, which only the git tool changes. Whether its commands run, and what they can reach, depends on this computer and your settings, as Preferences says under Folders, at the head of Commands."
+msgstr "एजेंट उन फ़ोल्डरों में काम करता है जो आप उसे देते हैं। उनमें उसके फ़ाइल टूल बिना पूछे फ़ाइलें सूचीबद्ध करते, खोजते और पढ़ते हैं, और हर फ़ोल्डर के भरोसे के स्तर के अनुसार फ़ाइलें बदलते हैं; उनके बाहर की किसी भी चीज़ के बारे में वे हर बार पूछते हैं। Tureen के अपने डेटा और सेटिंग्स को पढ़ने से पहले वे हर बार पूछते हैं, किसी दिए गए फ़ोल्डर के भीतर भी, और उन्हें कभी नहीं बदलते, न ही किसी रिपॉज़िटरी का .git, जिसे केवल git टूल बदलता है। उसकी कमांड चलती हैं या नहीं, और वे किन चीज़ों तक पहुँच सकती हैं, यह इस कंप्यूटर और आपकी सेटिंग्स पर निर्भर है, जैसा वरीयताओं में फ़ोल्डर के अंतर्गत, कमांड के शीर्ष पर लिखा है।"
 
 #: src/settings_descriptors.py
 msgid "Command Rules"
@@ -11081,8 +11081,8 @@ msgid "It lies inside {grant}, which is granted already. Granted on its own, it 
 msgstr "यह {grant} के भीतर है, जो पहले से दिया हुआ है। अलग से देने पर इसका अपना भरोसे का स्तर होता है।"
 
 #: src/widgets/agent_folders.py
-msgid "Commands do not run in {path} while it is not read only, because it holds Tureen’s own folders."
-msgstr "{path} में Tureen के अपने फ़ोल्डर हैं, इसलिए जब तक यह केवल पढ़ने के लिए नहीं है, इसमें कोई कमांड नहीं चलती।"
+msgid "The sandbox runs no command in {path} while it is not read only, because it holds Tureen’s own folders."
+msgstr "{path} में Tureen के अपने फ़ोल्डर हैं, इसलिए जब तक यह केवल पढ़ने के लिए नहीं है, सैंडबॉक्स इसमें कोई कमांड नहीं चलाता।"
 
 #: src/widgets/agent_folders.py
 msgid "Stop Containing Commands?"
@@ -12217,3 +12217,7 @@ msgstr "रन आगे नहीं चल सका, इसलिए मॉ�
 #, python-brace-format
 msgid "The run reached the limit {0} before its recipe’s check could run, so the run failed."
 msgstr "रेसिपी की जाँच चल पाने से पहले रन सीमा {0} तक पहुँच गया, इसलिए रन विफल हुआ।"
+
+#: src/rule_words.py
+msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
+msgstr "इस बदलाव की अनुमति देना, एक बार या इस रन के लिए, इस रन में इस फ़ोल्डर की फ़ाइलों के बाद के बदलावों को भी बिना पूछे होने देता है, जिनमें एक commit भी है, पर ऐसे बदलाव को नहीं जो नेटवर्क तक भी पहुँचता है, जैसे pull।"

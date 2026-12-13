@@ -85,9 +85,9 @@ ACTIVITY = Group('activity', GENERAL, lambda: _('Command Line'),
 NOTIFICATIONS = Group('notifications', GENERAL, lambda: _('Notifications'))
 # What the Activities overview finds (`search.*`, step 8, WP-203): the sidebar's sessions, by title or by text.
 DESKTOP_SEARCH = Group('desktop_search', GENERAL, lambda: _('Desktop Search'),
-                       lambda: _('The titles of the chats in the sidebar appear in the Activities overview as you '
-                                 'type. With message text included, lines of what you and the model wrote appear too. '
-                                 'GNOME’s Settings, under Search, can also switch Tureen off.'))
+                       lambda: _('The titles of the sessions in the sidebars appear in the Activities overview as '
+                                 'you type. With message text included, lines of what you and the model wrote appear '
+                                 'too. GNOME’s Settings, under Search, can also switch Tureen off.'))
 # The policy's page: when to ask (`approval.*`), the limits on a run, and the remembered answers (`preferences`).
 TOOLS = Page('tools', lambda: _('Tools'), 'applications-engineering-symbolic')
 APPROVALS = Group('approvals', TOOLS, lambda: _('When to Ask'))
@@ -101,9 +101,10 @@ def reach_words() -> str:
     page's description, and the New Agent's tab until a folder is granted."""
     return _('The agent works in the folders you grant it. In them its file tools list, search and read files without '
              'asking, and change files as each folder’s trust level says; anything outside them they ask about every '
-             'time. They never reach Tureen’s own data and settings, and never change a repository’s .git, which only '
-             'the git tool changes. Whether its commands run, and what they can reach, depends on this computer and '
-             'your settings, as Preferences says under Folders, at the head of Commands.')
+             'time. They ask every time before reading Tureen’s own data and settings, even inside a granted folder, '
+             'and never change them, nor a repository’s .git, which only the git tool changes. Whether its commands '
+             'run, and what they can reach, depends on this computer and your settings, as Preferences says under '
+             'Folders, at the head of Commands.')
 
 
 # The agent's folders (step 7, WP-183): where its commands run and why (CF6), with the settings of commands; the

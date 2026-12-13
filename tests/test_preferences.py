@@ -515,7 +515,7 @@ class PreferencesWindowTests(unittest.TestCase):
                                           'under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with '
                                           'this command:', 'Quick ask shortcut',
                                           'A run waits for an answer', 'A run finished',
-                                          'A reply finished', 'Show chats in desktop search', 'Include message text',
+                                          'A reply finished', 'Show sessions in desktop search', 'Include message text',
                                           'Record commands', 'Keep activity for (days)',
                                           # The settings file (WP-229): its export, its import, and the imports
                                           # that wait, a row hidden while none does.

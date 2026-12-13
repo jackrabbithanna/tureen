@@ -178,6 +178,9 @@ class GrantTests(FoldersPageCase):
         for claim in ('sandbox', 'hidden', 'network', 'each command asks'):
             self.assertNotIn(claim, reach_words())
         self.assertIn('as Preferences says under Folders, at the head of Commands', reach_words())
+        # A read of Tureen's own folders asks every time (`paths.Folders.where`, `policy.check`): it is reached.
+        self.assertNotIn('never reach', reach_words())
+        self.assertIn('They ask every time before reading Tureen’s own data and settings', reach_words())
         self.assertEqual(groups(page), ['Commands', 'Granted Folders', 'Command Rules', 'Files'])
 
     def test_add_folder_grants_after_saying_what_that_allows_and_cancel_grants_nothing(self):
@@ -327,8 +330,8 @@ class GrantTests(FoldersPageCase):
         inside = os.path.join(self.data, 'inside')
         os.makedirs(inside)
         for path, words in (('/', 'The whole file system cannot be granted; choose a folder inside it.'),
-                            (inside, f'{os.path.realpath(inside)} holds Tureen’s own data or settings, which an '
-                                     'agent may not reach.')):
+                            (inside, f'{os.path.realpath(inside)} holds Tureen’s own data or settings, which '
+                                     'cannot be granted to an agent.')):
             with self.subTest(path=path):
                 self.choose(self.page.granting, path)
                 self.page.granting.question.emit('response', 'grant')
@@ -670,10 +673,15 @@ class EditorTests(FoldersPageCase):
         self.page.refresh()
         editor = self.editor(folder)
         self.assertTrue(editor.own_row.get_visible())
-        self.assertIn('no command runs in it', editor.own_row.get_subtitle())
+        # It says what the policy does there (step 9, WP-233): a read asks every time, and nothing is "hidden".
+        reads = 'The agent’s file tools ask every time before reading Tureen’s own data and settings inside it'
+        self.assertIn('the sandbox runs no command in it', editor.own_row.get_subtitle())
+        self.assertIn(reads, editor.own_row.get_subtitle())
+        self.assertNotIn('hidden', editor.own_row.get_subtitle())
         editor.trust.set_selected(0)
         pump_until(lambda: self.stored(folder['id'])['trust'] == 'read_only'
-                   and 'no command runs' not in editor.own_row.get_subtitle(), timeout=WAIT)
+                   and 'runs no command' not in editor.own_row.get_subtitle(), timeout=WAIT)
+        self.assertIn(reads, editor.own_row.get_subtitle())
         other = self.granted(self.other)
         editor.page.get_ancestor(Adw.PreferencesDialog).pop_subpage()
         pump_until(lambda: self.page.editor is None and other['id'] in self.page.rows, timeout=WAIT)
@@ -686,7 +694,7 @@ class EditorTests(FoldersPageCase):
         self.page.granting.question.emit('response', 'grant')
         words = agent_folders.holds_own_words(share)
         pump_until(lambda: self.page.warning.get_visible() and self.page.warning.get_text() == words, timeout=WAIT)
-        self.assertEqual(words, f'Commands do not run in {share} while it is not read only, because it holds '
+        self.assertEqual(words, f'The sandbox runs no command in {share} while it is not read only, because it holds '
                                 'Tureen’s own folders.')
         self.choose(self.page.granting, self.work)
         self.assertFalse(self.page.warning.get_visible())

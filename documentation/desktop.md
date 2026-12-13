@@ -16,7 +16,7 @@ With desktop search switched on, typing in the Activities overview shows Tureen'
 
 | Switch | What the overview shows |
 | --- | --- |
-| **Show chats in desktop search** (`search.enabled`) | Off: nothing from Tureen. On: sessions found by their titles |
+| **Show sessions in desktop search** (`search.enabled`) | Off: nothing from Tureen. On: sessions found by their titles |
 | **Include message text** (`search.message_text`) | On: sessions found by what you and the model wrote too, with the line found. Tool results and thinking are never searched. It can be changed only while the first switch is on |
 
 GNOME Settings, under **Search**, also has a switch of its own for Tureen. Either one off, and Tureen shows nothing in the overview.
@@ -141,7 +141,7 @@ Where the desktop offers it, through its Global Shortcuts portal, Preferences ha
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| **Show chats in desktop search** (`search.enabled`) | Off | Shows the history's sessions in the Activities overview, found by their titles |
+| **Show sessions in desktop search** (`search.enabled`) | Off | Shows the history's sessions in the Activities overview, found by their titles |
 | **Include message text** (`search.message_text`) | Off | Finds them by what you and the model wrote too, and shows the line found |
 | **Quick ask model** (`quick_ask.model`) | None | The model quick ask asks, on any host; none, and it asks the default model |
 | **Default model** (`default_model`) | None | The model commands and quick ask use on the default host |

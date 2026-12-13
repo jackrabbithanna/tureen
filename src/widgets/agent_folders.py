@@ -118,7 +118,7 @@ def inside_words(grant: str) -> str:
 
 def holds_own_words(path: str) -> str:
     """Said of a folder that holds Tureen's own folders and is not read only."""
-    return _('Commands do not run in {path} while it is not read only, because it holds Tureen’s own '
+    return _('The sandbox runs no command in {path} while it is not read only, because it holds Tureen’s own '
              'folders.').format(path=visible_line(path))
 
 
@@ -1041,9 +1041,11 @@ class FolderEditor:
         self.path_row.set_subtitle(visible_line(folder['path']))
         self.own_row.set_visible(folder['holdsOwn'])
         self.own_row.set_subtitle(
-            _('Tureen’s own data and settings inside it stay hidden from the agent. While the folder is not read '
-              'only, no command runs in it.') if folder['trust'] != 'read_only'
-            else _('Tureen’s own data and settings inside it stay hidden from the agent.'))
+            _('The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, and '
+              'never change them. Commands in the sandbox do not see them, and while the folder is not read only, '
+              'the sandbox runs no command in it.') if folder['trust'] != 'read_only'
+            else _('The agent’s file tools ask every time before reading Tureen’s own data and settings inside it, '
+                   'and never change them. Commands in the sandbox do not see them.'))
         self.trust.handler_block(self._trust_handler)
         self.trust.set_selected(TRUST.index(folder['trust']) if folder['trust'] in TRUST else 1)
         self.trust.handler_unblock(self._trust_handler)
