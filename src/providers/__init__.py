@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING, Any
 
 from .base import (LOCAL_SERVER, Capabilities, Provider, carried_for, decision_capabilities, generates, keeps_key,
                    on_this_machine, supports, thinking_values)
-from .transport import ProviderError, RequestCancelled, Transport, public_url, too_long, validate_url
+from .transport import (REFUSAL, Declined, ProviderError, RequestCancelled, Transport, failure_code, public_url,
+                        too_long, validate_url)
 
 if TYPE_CHECKING:
     from .anthropic import AnthropicProvider
@@ -29,11 +30,12 @@ LAZY = {'AnthropicProvider': 'anthropic', 'InferenceManagerProvider': 'inference
         'capabilities': 'registry', 'provider_class': 'registry', 'VercelProvider': 'vercel'}
 
 __all__ = [
-    'AnthropicProvider', 'CLOUD_URL', 'Capabilities', 'InferenceManagerProvider', 'LMStudioProvider', 'LOCAL_SERVER',
-    'OllamaCloudProvider', 'OllamaProvider', 'OpenAICompatibleProvider', 'OpenAIProvider', 'OpenRouterProvider',
-    'PROVIDERS', 'Provider', 'ProviderError', 'ProviderRegistry', 'RequestCancelled', 'Transport', 'VercelProvider',
-    'capabilities', 'carried_for', 'decision_capabilities', 'generates', 'keeps_key', 'on_this_machine',
-    'provider_class', 'public_url', 'supports', 'thinking_values', 'too_long', 'validate_url',
+    'AnthropicProvider', 'CLOUD_URL', 'Capabilities', 'Declined', 'InferenceManagerProvider', 'LMStudioProvider',
+    'LOCAL_SERVER', 'OllamaCloudProvider', 'OllamaProvider', 'OpenAICompatibleProvider', 'OpenAIProvider',
+    'OpenRouterProvider', 'PROVIDERS', 'Provider', 'ProviderError', 'ProviderRegistry', 'REFUSAL', 'RequestCancelled',
+    'Transport', 'VercelProvider', 'capabilities', 'carried_for', 'decision_capabilities', 'failure_code', 'generates',
+    'keeps_key', 'on_this_machine', 'provider_class', 'public_url', 'supports', 'thinking_values', 'too_long',
+    'validate_url',
 ]
 
 

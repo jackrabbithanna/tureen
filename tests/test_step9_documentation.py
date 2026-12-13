@@ -385,8 +385,9 @@ class NumberTests(unittest.TestCase):
         self.assertIn(f'`tureen.db.pre-v{version}-<timestamp>.bak`', text)
         rows = table(section('data-and-upgrades.md', 'Schema history'))
         self.assertEqual(int(rows[-1][0]), version)
-        self.assertIn('telling an outside MCP server the folders', rows[-1][1])
-        self.assertIn('network switch of an outside MCP server', rows[-2][1])
+        self.assertIn("each host's switch for letting another model answer a request its model declines", rows[-1][1])
+        self.assertIn('on for every host kept before', rows[-1][1])
+        self.assertIn('telling an outside MCP server the folders', rows[-2][1])
         self.assertEqual(int(rows[-2][0]), version - 1)
 
 

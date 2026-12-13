@@ -220,4 +220,7 @@ def format_statistics(stats, elapsed=None, first_token=None):
             fields.append(_('Tokens/s (measured locally): {0}').format(f'{tokens / span:.2f}'))
     if stats.get('done_reason'):
         fields.append(_('Finish: {0}').format(stats['done_reason']))
+    # Another model than the one asked answered: the host let it, when the one asked declined.
+    if isinstance(stats.get('answered_by'), str) and stats['answered_by']:
+        fields.append(_('Answered by: {0}').format(stats['answered_by']))
     return ' | '.join(fields)

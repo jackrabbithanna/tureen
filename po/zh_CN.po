@@ -296,6 +296,11 @@ msgstr "词元/秒：{0}"
 msgid "Finish: {0}"
 msgstr "结束原因：{0}"
 
+#: src/bubbles.py:225
+#, python-brace-format
+msgid "Answered by: {0}"
+msgstr "回答模型：{0}"
+
 #: src/collections_store.py:96 src/collections_store.py:144
 msgid "A document was deleted. Choose documents again."
 msgstr "文档已被删除。请重新选择文档。"
@@ -613,6 +618,14 @@ msgstr "服务器地址"
 #: src/host_edit_dialog.ui:71
 msgid "Set as default host"
 msgstr "设为默认主机"
+
+#: src/host_manager.py:13 src/import_words.py:144
+msgid "Let another model answer a declined request"
+msgstr "允许另一个模型回答被拒绝的请求"
+
+#: src/host_manager.py:17
+msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
+msgstr "如果模型有备用模型，它拒绝的请求会转给此主机的另一个模型，回复会注明回答的模型。"
 
 #: src/host_manager.py:24
 msgid "Edit Host"

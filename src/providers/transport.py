@@ -34,6 +34,21 @@ class RequestCancelled(ProviderError):
     """An operation was deliberately stopped."""
 
 
+# The failure code of a request the model declined to answer (`Declined`), whatever the host's type.
+REFUSAL = 'refusal'
+
+
+class Declined(ProviderError):
+    """The model declined to answer: the request fails with the code `REFUSAL`, in the provider's words. Not asked
+    again."""
+
+
+def failure_code(error):
+    """The code a run fails with for a provider's error `error`: `REFUSAL` for a request the model declined, else
+    None."""
+    return REFUSAL if isinstance(error, Declined) else None
+
+
 def validate_url(url):
     try:
         parts = urlsplit(url)

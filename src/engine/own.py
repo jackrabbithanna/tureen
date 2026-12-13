@@ -181,10 +181,13 @@ DEFS: dict = {
 }
 
 HOST_FIELDS = {'name': {'type': 'string', 'minLength': 1}, 'url': {'type': 'string', 'minLength': 1}, 'provider': ID}
+# `refusalFallback`: whether another of the host's models may answer a request its model declines, where its type
+# can (`Capabilities.refusal_fallback`; WP-245, on to begin with).
 HOST_OPTIONS = {'apiKey': TEXT, 'sessionOnly': FLAG, 'isDefault': FLAG, 'shortName': TEXT,
-                'paid': {'type': ['boolean', 'null']}}
+                'paid': {'type': ['boolean', 'null']}, 'refusalFallback': FLAG}
 HOST_RECORD = {'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}, 'provider': ID, 'url': TEXT,
-               'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'hasKey': FLAG, 'keyForSessionOnly': FLAG}
+               'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'refusalFallback': FLAG, 'hasKey': FLAG,
+               'keyForSessionOnly': FLAG}
 DEFS.update({
     # Records.
     'Capabilities': _capabilities_schema(),
@@ -696,7 +699,7 @@ IMPORT_NAMED = {
     'allowedModels': _object({'profile': PROFILE}),
     'role': _object({'name': NAME, 'kind': {'enum': list(ALL_ROLE_KINDS)}})}
 IMPORT_FIELDS = {
-    'host': ('name', 'shortName', 'provider', 'url', 'isDefault', 'paid'),
+    'host': ('name', 'shortName', 'provider', 'url', 'isDefault', 'paid', 'refusalFallback'),
     'server': ('name', 'transport', *SERVER_FIELDS, 'environment', 'headers'),
     'folder': ('path', *FOLDER_GIVEN),
     'setting': ('value',),

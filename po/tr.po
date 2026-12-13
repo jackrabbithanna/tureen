@@ -340,6 +340,11 @@ msgstr "Token/sn: {0}"
 msgid "Finish: {0}"
 msgstr "Bitiş nedeni: {0}"
 
+#: src/bubbles.py:225
+#, python-brace-format
+msgid "Answered by: {0}"
+msgstr "Yanıtlayan: {0}"
+
 #: src/collections_store.py:96 src/collections_store.py:144
 msgid "A document was deleted. Choose documents again."
 msgstr "Bir belge silindi. Belgeleri yeniden seçin."
@@ -668,6 +673,14 @@ msgstr "Sunucu adresi"
 #: src/host_edit_dialog.ui:71
 msgid "Set as default host"
 msgstr "Varsayılan sunucu olarak ayarla"
+
+#: src/host_manager.py:13 src/import_words.py:144
+msgid "Let another model answer a declined request"
+msgstr "Reddedilen bir isteği başka bir modelin yanıtlamasına izin ver"
+
+#: src/host_manager.py:17
+msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
+msgstr "Modelin bir yedeği varsa, reddettiği istek bu sunucudaki başka bir modele aktarılır ve yanıt, yanıtlayan modeli belirtir."
 
 #: src/host_manager.py:24
 msgid "Edit Host"

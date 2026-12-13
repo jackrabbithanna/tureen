@@ -24,7 +24,7 @@ from .chat_run import (COMPLETE, EDITOR, FAILED, HANDLE, STOPPED, _editor_of, _p
 from .engine import events as ev
 from .engine import records as rec
 from .engine.run import RunKind
-from .providers import ProviderError, RequestCancelled
+from .providers import ProviderError, RequestCancelled, failure_code
 from .records import METRIC_KEYS, RequestSettings, ViewState, WireOptions
 from .sending import unavailable
 from .structured import validate_response
@@ -150,7 +150,7 @@ class GenerateKind(RunKind):
             context.check()
             error = str(exc) or _('Error occurred.')
             reply.end(FAILED, error=error)
-            return context.fail(error)
+            return context.fail(error, failure_code(exc))
         metrics = {key: done[key] for key in METRIC_KEYS if key in done}
         usage = _usage(connection.kind, model, metrics)
         figures = ev.figures(first_token_seconds=reply.first, elapsed_seconds=time.monotonic() - reply.started,

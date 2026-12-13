@@ -33,7 +33,7 @@ from src.engine.schema import validate_event
 from src.settings_registry import MAX_OUTPUT
 from src.tools import contain, policy
 from test_agent_cost import CAPABLE, MOST, CostCase, cut
-from test_chat_run import REPLAYED, bare, call, done, piece
+from test_chat_run import DECLINED, REPLAYED, bare, call, declined, done, piece
 from test_cli_approval import AT_PROMPT, Screen, resumed
 from test_cli_chat import BASES, CHILD, MODEL, VERSION, WAIT, Piped, reply_begun, setUpModule, tearDownModule  # noqa: F401
 from test_cli_run import RUN_ID, Terminal, expanded, merged
@@ -302,6 +302,16 @@ class TurnTests(Case):
         self.assertIn(f'of {OUT} tokens', closing['message'])
         self.assertEqual(err, f'tureen: Turn 1\ntureen: Turn 2\ntureen: {closing["message"]}\n')
         self.assertEqual(len(self.calls), 2)
+
+    def test_a_request_the_model_declined_fails_with_1_and_its_words_and_is_not_asked_again(self):
+        # WP-245.
+        self.script.append(declined())
+        status, out, err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual((status, out), (statuses.FAILED, ''))
+        closing = self.closing(self.task_of()['id'])
+        self.assertEqual((closing['code'], closing['message']), ('refusal', DECLINED))
+        self.assertEqual(err, f'tureen: Turn 1\ntureen: {DECLINED}\n')
+        self.assertEqual(len(self.calls), 1)
 
     def test_a_summary_of_earlier_work_is_a_step_said_in_words(self):
         self.db.settings.set(MAX_OUTPUT, OUT)

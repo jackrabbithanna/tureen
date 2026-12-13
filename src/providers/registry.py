@@ -32,9 +32,11 @@ class ProviderRegistry:
         self.transport, self.credentials = transport, credentials
 
     def connection(self, host):
-        """Snapshot a host's destination without retrieving its secret."""
+        """Snapshot a host's destination without retrieving its secret, with its own switches (a record that names
+        none has them as a new host has)."""
         return provider_class(host.get('provider'))(host['hostname'], host['id'], host.get('credential_id'),
-                                                    credentials=self.credentials, transport=self.transport)
+                                                    credentials=self.credentials, transport=self.transport,
+                                                    refusal_fallback=bool(host.get('refusal_fallback', True)))
 
     def ollama_at(self, url):
         """An Ollama server known only by its URL, such as a stored embedding host."""

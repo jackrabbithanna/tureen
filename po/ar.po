@@ -334,6 +334,11 @@ msgstr "وحدات النص/ثانية: {0}"
 msgid "Finish: {0}"
 msgstr "سبب الانتهاء: {0}"
 
+#: src/bubbles.py:225
+#, python-brace-format
+msgid "Answered by: {0}"
+msgstr "أجاب: {0}"
+
 #: src/collections_store.py:96 src/collections_store.py:144
 msgid "A document was deleted. Choose documents again."
 msgstr "حُذف أحد المستندات. اختر المستندات مجددًا."
@@ -662,6 +667,14 @@ msgstr "عنوان الخادم"
 #: src/host_edit_dialog.ui:71
 msgid "Set as default host"
 msgstr "تعيين كمضيف افتراضي"
+
+#: src/host_manager.py:13 src/import_words.py:144
+msgid "Let another model answer a declined request"
+msgstr "السماح لنموذج آخر بالإجابة عن طلب مرفوض"
+
+#: src/host_manager.py:17
+msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
+msgstr "إذا كان للنموذج بديل، يُمرَّر الطلب الذي يرفضه إلى نموذج آخر على هذا المضيف، ويذكر الرد اسم النموذج الذي أجاب."
 
 #: src/host_manager.py:24
 msgid "Edit Host"

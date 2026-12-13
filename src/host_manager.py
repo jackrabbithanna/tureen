@@ -8,6 +8,15 @@ from .keys import CredentialError, check_key
 from .providers import ProviderError, on_this_machine, validate_url
 from .widgets.feedback import ViewRequests
 
+def fallback_title():
+    return _('Let another model answer a declined request')
+
+
+def fallback_words():
+    return _('Where the model has one, a request it declines is passed to another model of this host, and the reply '
+             'names the model that answered.')
+
+
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/host_edit_dialog.ui')
 class HostEditDialog(Adw.Dialog):
     """Dialog for adding or editing a host of any provider type."""
@@ -53,6 +62,12 @@ class HostEditDialog(Adw.Dialog):
         self.hostname_entry.set_direction(Gtk.TextDirection.LTR)
         self.validation_error = Gtk.Label(xalign=0, wrap=True, visible=False)
         self.validation_error.add_css_class('error')
+        # Where the type can let another of its models answer a request the model declines: the host's switch.
+        self.fallback_row = Adw.SwitchRow(title=fallback_title(), subtitle=fallback_words(), subtitle_lines=0,
+                                          active=bool(host.get('refusal_fallback', True)) if host else True)
+        self.fallback_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
+        self.fallback_list.append(self.fallback_row)
+        self.fields_box.insert_child_after(self.fallback_list, self.default_check)
         self.fields_box.append(self.validation_error)
         self.session_button = Gtk.Button(label=_('Use for This Session'), visible=False)
         self.fields_box.append(self.session_button)
@@ -92,6 +107,15 @@ class HostEditDialog(Adw.Dialog):
                     self.kind.keeps_key(self.host, self.hostname_entry.get_text().strip()))
 
     @property
+    def offers_fallback(self):
+        """Whether the type chosen can let another model answer a declined request: the switch is shown, and saved."""
+        return self.kind.capabilities.refusal_fallback
+
+    @property
+    def refusal_fallback(self):
+        return self.fallback_row.get_active()
+
+    @property
     def clear_key(self):
         return self.remove_key_check.get_visible() and self.remove_key_check.get_active()
 
@@ -113,6 +137,7 @@ class HostEditDialog(Adw.Dialog):
         self.name_entry.set_placeholder_text(_(kind.name_example) if kind.name_example else None)
         self.hostname_entry.set_placeholder_text(kind.url_example or None)
         self.key_box.set_visible(self.takes_key)
+        self.fallback_list.set_visible(self.offers_fallback)
         self._show_address_notice()
         self.remove_key_check.set_active(False)
         self._show_key_state()
@@ -320,6 +345,8 @@ class HostManagerDialog(Adw.Dialog):
                           apiKey=dialog.api_key, sessionOnly=dialog.session_only)
             if host:
                 values.update(id=host['id'], clearKey=dialog.clear_key)
+            if dialog.offers_fallback:
+                values['refusalFallback'] = dialog.refusal_fallback
             dialog.set_busy(True)
 
             def completed(error, listing, saved):

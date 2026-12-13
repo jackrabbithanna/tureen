@@ -140,7 +140,8 @@ def _contained(folders) -> str:
 
 def _host_fields() -> dict:
     return {'shortName': (_('Short name'), _plain), 'url': (_('Server address'), _plain),
-            'isDefault': (_('Default Host'), _plain), 'paid': (_('Paid'), _plain)}
+            'isDefault': (_('Default Host'), _plain), 'paid': (_('Paid'), _plain),
+            'refusalFallback': (_('Let another model answer a declined request'), _plain)}
 
 
 def _server_fields() -> dict:

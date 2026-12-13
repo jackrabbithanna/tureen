@@ -15,11 +15,12 @@ from unittest.mock import patch
 
 from gi.repository import Gio
 from src import chat_run
-from src.providers import (PROVIDERS, AnthropicProvider, ProviderError, RequestCancelled, carried_for, supports,
-                           thinking_values)
+from src.providers import (PROVIDERS, REFUSAL, AnthropicProvider, Declined, ProviderError, RequestCancelled,
+                           carried_for, failure_code, supports, thinking_values)
 from src.providers import anthropic
-from src.providers.anthropic import (BINDING_BETA, NOT_RUN, URL, VERSION, describe, fit_schema, history,
-                                     messages_body, thinking_field)
+from src.providers.anthropic import (BINDING_BETA, FALLBACK_BETA, NOT_RUN, URL, VERSION, describe, fit_schema,
+                                     history, messages_body, thinking_field)
+from src.providers.registry import ProviderRegistry
 from src.providers.transport import ANSWER, STATUS, too_long
 from src.records import WireOptions
 
@@ -38,6 +39,12 @@ TOOLS = [{'type': 'function', 'function': {'name': 'get_weather', 'description':
 BINDING = {'prefix_mismatch_behavior': 'drop_block'}
 SECRET = 'sk-ant-secret'
 HOLD = 'hold'  # In a stream the server sends: wait here until the test lets it go on.
+# What each model's entry names as the models that may answer for it, given only with the fallback's beta (measured,
+# WP-242: `out/anthropic-models-with-fallback-header.json`).
+FALLBACKS = {'claude-fable-5-2': ['claude-fable-5-1', 'claude-opus-4-8', 'claude-opus-5'],
+             'claude-sonnet-5-5': ['claude-sonnet-5'], 'claude-opus-5-5': ['claude-opus-4-8', 'claude-opus-5'],
+             'claude-fable-5-1': ['claude-opus-4-8', 'claude-opus-5'], 'claude-opus-5': ['claude-opus-4-8'],
+             'claude-fable-5': ['claude-opus-4-8', 'claude-opus-5']}
 
 
 def event(kind, **fields):
@@ -94,7 +101,8 @@ class Handler(BaseHTTPRequestHandler):
             status, payload = 200, self.page()
         elif path.startswith('/v1/models/'):
             found = BY_ID.get(path.rsplit('/', 1)[1]) or server.extra.get(path.rsplit('/', 1)[1])
-            status, payload = (200, found) if found else (404, error_body('not_found_error', 'model: gone'))
+            status, payload = (200, self.fallbacks(found)) if found else (404, error_body('not_found_error',
+                                                                                          'model: gone'))
         elif server.replies:
             status, payload = server.replies.pop(0)
         else:
@@ -122,9 +130,16 @@ class Handler(BaseHTTPRequestHandler):
         after = query.get('after_id')
         begin = next(index for index, model in enumerate(models) if model['id'] == after) + 1 if after else 0
         size = self.server.page_size
-        page = models[begin:begin + size]
+        page = [self.fallbacks(model) for model in models[begin:begin + size]]
         return self.server.paged({'data': page, 'has_more': begin + size < len(models), 'first_id': page[0]['id'],
                                   'last_id': page[-1]['id']})
+
+    def fallbacks(self, model):
+        """A model's entry as the list gives it: with the models that may answer for it where the request sent the
+        fallback's beta, as measured, and where the server says it does (`listed_fallbacks`)."""
+        if FALLBACK_BETA not in (self.headers.get('anthropic-beta') or '').split(',') or not self.server.listed_fallbacks:
+            return model
+        return dict(model, allowed_fallback_models=list(FALLBACKS.get(model['id'], [])))
 
 
 class Keys:
@@ -145,7 +160,7 @@ class Loopback(unittest.TestCase):
     def setUp(self):
         self.server = server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         server.received, server.replies, server.lines, server.page_size, server.extra = [], [], said(), 100, {}
-        server.hold, server.paged = threading.Event(), lambda page: page
+        server.hold, server.paged, server.listed_fallbacks = threading.Event(), lambda page: page, True
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
 
@@ -162,13 +177,13 @@ class Loopback(unittest.TestCase):
         anthropic.forget_models()
         self.addCleanup(anthropic.forget_models)
 
-    def provider(self, key=SECRET):
-        return AnthropicProvider(self.url, 'host', 'reference', credentials=Keys(key))
+    def provider(self, key=SECRET, fallback=False):
+        return AnthropicProvider(self.url, 'host', 'reference', credentials=Keys(key), refusal_fallback=fallback)
 
-    def chat(self, lines=None, model=HAIKU, messages=USER, **kwargs):
+    def chat(self, lines=None, model=HAIKU, messages=USER, fallback=False, **kwargs):
         if lines is not None:
             self.server.lines = lines
-        return list(self.provider().chat(model, messages, **kwargs))
+        return list(self.provider(fallback=fallback).chat(model, messages, **kwargs))
 
     def sent(self):
         """The last request to the Messages API: (its body, its headers)."""
@@ -186,7 +201,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(cls.key_url, 'https://platform.claude.com/settings/keys')
         offered = {name for name, value in vars(caps).items() if value is True}
         self.assertEqual(offered, {'thinking_levels', 'structured_output', 'tools', 'thinking_text',
-                                   'carries_reasoning'})
+                                   'carries_reasoning', 'refusal_fallback'})
         # No Knowledge, Images or Decisions on this type, and nothing carried past a summary.
         self.assertFalse(caps.embeddings or caps.image_generation or caps.decisions or caps.carries_past_summary)
         self.assertEqual(caps.left_out, ('temperature', 'top_p', 'seed'))
@@ -211,9 +226,10 @@ class ModelTests(Loopback):
         self.assertEqual(paths[:3], ['/v1/models?limit=100', '/v1/models?limit=100&after_id=claude-haiku-5-5',
                                      '/v1/models?limit=100&after_id=claude-opus-5-5'])
         self.assertEqual(len(paths), 7)
+        # The fallback's beta on every list request: with it alone the list says which models have one.
         for _method, _path, _body, headers in self.server.received:
-            self.assertEqual(headers, {'x-api-key': SECRET, 'anthropic-version': VERSION, 'anthropic-beta': None,
-                                       'Authorization': None})
+            self.assertEqual(headers, {'x-api-key': SECRET, 'anthropic-version': VERSION,
+                                       'anthropic-beta': FALLBACK_BETA, 'Authorization': None})
         self.assertEqual(models[0], {'name': FABLE, 'digest': anthropic.fingerprint(FABLE, '2026-11-09T18:30:00Z')})
         self.assertNotIn(SECRET, repr(self.provider()))
         self.assertEqual(self.provider().probe(), 'Connected\nAvailable models: 13')
@@ -945,6 +961,206 @@ class EndTests(Loopback):
             self.chat()
         self.assertEqual(caught.exception.status, 307)
         self.assertNotIn('/v1/elsewhere', [request[1] for request in self.server.received])
+
+
+SONNET5 = 'claude-sonnet-5'  # The model the list names as answering for Sonnet 5.5.
+
+
+def switch(index, asked=SONNET, answering=SONNET5):
+    """A `fallback` block: the model asked declined at this place, and `answering` goes on (the reference's shape)."""
+    return [block(index, type='fallback', **{'from': {'model': asked}, 'to': {'model': answering}}), stop(index)]
+
+
+def attempts(*kinds, model=SONNET5):
+    """`usage.iterations`, one entry for each model that ran: `message` for the one asked, `fallback_message` for one
+    that answered for it, as measured (`model` null with no fallback) and as the reference has it."""
+    return [{'type': kind, 'model': model if kind == 'fallback_message' else None, 'input_tokens': 9,
+             'output_tokens': 4} for kind in kinds]
+
+
+def served(*middle, iterations=('message', 'fallback_message'), reason='end_turn', model=SONNET5):
+    """A reply whose message `model` made, its blocks `middle`, with the usage's attempts."""
+    usage = {'input_tokens': 9, 'output_tokens': 12, 'iterations': attempts(*iterations, model=model)}
+    return [start(model=model)] + list(middle) + end(reason, usage=usage)
+
+
+def text_block(index, words):
+    return [block(index, type='text', text=''), delta(index, type='text_delta', text=words), stop(index)]
+
+
+def thinking_block(index, words, signature):
+    return [block_start(index, 'thinking'), delta(index, type='thinking_delta', thinking=words),
+            delta(index, type='signature_delta', signature=signature), stop(index)]
+
+
+def call_block(index, call_id, city):
+    return [block(index, type='tool_use', id=call_id, name='get_weather', input={}),
+            delta(index, type='input_json_delta', partial_json=json.dumps({'city': city})), stop(index)]
+
+
+class FallbackRequestTests(Loopback):
+    """The host's switch, and the model's entry: what a request asks for."""
+
+    def test_on_a_model_with_a_fallback_asks_for_it_by_its_beta_and_nothing_otherwise(self):
+        for model, on, asked in ((SONNET, True, True), (FABLE, True, True), (OPUS55, True, True),
+                                 (HAIKU, True, False), (OPUS46, True, False), (SONNET, False, False),
+                                 (FABLE, False, False)):
+            with self.subTest(model=model, on=on):
+                anthropic.forget_models()
+                self.chat(said(), model=model, fallback=on, thinking=True)
+                body, headers = self.sent()
+                betas = headers['anthropic-beta'].split(',')
+                self.assertEqual(body.get('fallbacks'), 'default' if asked else None)
+                self.assertEqual(betas, [BINDING_BETA, FALLBACK_BETA] if asked else [BINDING_BETA])
+        # Thinking off: the binding's beta goes, the fallback's stays.
+        self.chat(said(), model=SONNET, fallback=True, thinking=False)
+        body, headers = self.sent()
+        self.assertEqual((body['fallbacks'], headers['anthropic-beta']), ('default', FALLBACK_BETA))
+        self.chat(said(), model=HAIKU, fallback=True, thinking=False)
+        body, headers = self.sent()
+        self.assertEqual((body.get('fallbacks'), headers['anthropic-beta']), (None, None))
+
+    def test_the_entry_is_read_with_the_beta_and_one_that_names_none_asks_for_none(self):
+        self.chat(said(), model=SONNET, fallback=True)
+        entry, message = self.server.received
+        self.assertEqual((entry[1], entry[3]['anthropic-beta']), ('/v1/models/' + SONNET, FALLBACK_BETA))
+        self.assertEqual(message[2]['fallbacks'], 'default')
+        # A list that does not say which models have one: none is asked.
+        anthropic.forget_models()
+        self.server.listed_fallbacks = False
+        self.provider().list_models()
+        self.chat(said(), model=SONNET, fallback=True)
+        self.assertNotIn('fallbacks', self.sent()[0])
+        for entry, names in (({'allowed_fallback_models': []}, []), ({'allowed_fallback_models': None}, []),
+                             ({'allowed_fallback_models': ['x', '', 3]}, ['x']), ({}, [])):
+            with self.subTest(entry=entry):
+                self.assertEqual(anthropic.fallback_models(entry), names)
+
+    def test_a_request_sent_again_without_what_it_carried_still_asks_for_it(self):
+        refused = (400, error_body('invalid_request_error', 'messages.1.content.0: Invalid `signature` in `thinking` '
+                                                            'block.'))
+        self.server.replies = [refused]
+        self.chat(said('Again.'), model=SONNET, fallback=True, messages=carried_history())
+        first, second = [request for request in self.server.received if request[1] == '/v1/messages']
+        self.assertEqual((first[2]['fallbacks'], first[3]['anthropic-beta']),
+                         ('default', f'{BINDING_BETA},{FALLBACK_BETA}'))
+        self.assertEqual((second[2]['fallbacks'], second[3]['anthropic-beta']), ('default', FALLBACK_BETA))
+
+    def test_the_provider_is_given_the_host_s_switch_as_a_host_s_other_values(self):
+        registry = ProviderRegistry(None, Keys())
+        host = {'provider': 'anthropic', 'hostname': URL, 'id': 'h', 'credential_id': 'c'}
+        for given, found in ((True, True), (False, False), (None, True)):
+            with self.subTest(given=given):
+                record = host if given is None else dict(host, refusal_fallback=given)
+                self.assertIs(registry.connection(record).refusal_fallback, found)
+        # The type says it can; one that cannot is never asked, whatever its host's switch.
+        self.assertTrue(AnthropicProvider.capabilities.refusal_fallback)
+        self.assertEqual([kind for kind, cls in PROVIDERS.items() if cls.capabilities.refusal_fallback], ['anthropic'])
+        self.assertFalse(AnthropicProvider(URL).refusal_fallback)
+
+
+class RefusalTests(Loopback):
+    """A reply the model declined: `stop_reason: refusal`, read by the reason alone."""
+
+    def stream(self, lines, fallback=False):
+        """(the chunks that came, the error the request ended with)."""
+        self.server.lines = lines
+        chunks = []
+        with self.assertRaises(Declined) as caught:
+            for chunk in self.provider(fallback=fallback).chat(SONNET, USER):
+                chunks.append(chunk)
+        return chunks, caught.exception
+
+    def test_before_any_output_and_mid_stream_with_and_without_a_category(self):
+        named = 'The model declined to answer (category: cyber).'
+        plain = 'The model declined to answer.'
+        for details, words in (({'type': 'refusal', 'category': 'cyber', 'explanation': 'Not this.'}, named),
+                               ({'type': 'refusal', 'category': None}, plain), ({'type': 'refusal'}, plain),
+                               (None, plain), ({'category': ''}, plain), ('odd', plain)):
+            for name, middle in (('before any output', []),
+                                 ('mid-stream', thinking_block(0, 'Hmm.', 's0') + text_block(1, 'Part of it')
+                                  + call_block(2, 'toolu_1', 'Oslo'))):
+                with self.subTest(name, details=details):
+                    usage = {'input_tokens': 9, 'output_tokens': 3}
+                    chunks, error = self.stream([start()] + middle + end('refusal', usage=usage,
+                                                                         stop_details=details))
+                    self.assertEqual((str(error), error.kind, failure_code(error)), (words, ANSWER, REFUSAL))
+                    self.assertIsInstance(error, ProviderError)
+                    # What streamed came as it was: text and thinking, and no last chunk, so nothing carried and no
+                    # call.
+                    self.assertEqual(''.join(chunk['message']['content'] for chunk in chunks),
+                                     'Part of it' if middle else '')
+                    self.assertEqual(''.join(chunk['message']['thinking'] for chunk in chunks),
+                                     'Hmm.' if middle else '')
+                    self.assertFalse(any('done' in chunk or 'carried' in chunk['message'] or
+                                         'tool_calls' in chunk['message'] for chunk in chunks))
+        # Read by the stop reason alone, never by `stop_details`: details beside another reason change nothing.
+        last = self.chat(said()[:-2] + end('end_turn', stop_details={'type': 'refusal', 'category': 'bio'}))[-1]
+        self.assertEqual(last['done_reason'], 'stop')
+        # The code is the transport's, for every type; no other error has it.
+        self.assertEqual(REFUSAL, 'refusal')
+        for error in (ProviderError('x'), RequestCancelled(), ValueError('x'), ProviderError('x', code='refusal')):
+            self.assertIsNone(failure_code(error))
+
+    def test_a_chain_that_refused_whole_is_a_refusal(self):
+        # The model that answered for it declined too: a refusal still, after the switch.
+        lines = served(*text_block(0, 'Part'), *switch(1), *text_block(2, ' and more'), reason='refusal')
+        chunks, error = self.stream(lines, fallback=True)
+        self.assertEqual((str(error), failure_code(error)), ('The model declined to answer.', REFUSAL))
+        self.assertEqual(''.join(chunk['message']['content'] for chunk in chunks), 'Part and more')
+        # It is not asked again: one request.
+        self.assertEqual(len([request for request in self.server.received if request[1] == '/v1/messages']), 1)
+
+
+class ServedTests(Loopback):
+    """A reply another model answered: named on its last chunk, its earlier calls gone, nothing carried."""
+
+    def test_a_switch_before_any_output(self):
+        lines = served(*switch(0), *thinking_block(1, 'Hmm.', 's1'), *text_block(2, 'Hello.'))
+        chunks = self.chat(lines, model=SONNET, fallback=True, thinking=True)
+        last = chunks[-1]
+        self.assertEqual(last['answered_by'], SONNET5)
+        self.assertNotIn('carried', last['message'])
+        self.assertEqual(''.join(chunk['message']['content'] for chunk in chunks), 'Hello.')
+        self.assertEqual(''.join(chunk['message']['thinking'] for chunk in chunks), 'Hmm.')
+        # The usage is the message's own, the attempt that made it, not the sum of the attempts.
+        self.assertEqual((last['prompt_eval_count'], last['eval_count'], last['done_reason']), (9, 12, 'stop'))
+
+    def test_a_switch_mid_stream_after_text_a_call_and_thinking_keeps_the_text_and_drops_the_rest(self):
+        before = thinking_block(0, 'Declined thought.', 's0') + text_block(1, 'Checking. ') + call_block(
+            2, 'toolu_1', 'Oslo') + thinking_block(3, 'Again.', 's3')
+        after = thinking_block(5, 'Answering.', 's5') + text_block(6, 'It is cold.') + call_block(7, 'toolu_2', 'Lima')
+        lines = served(*before, *switch(4), *after, reason='tool_use', model=SONNET)  # message_start named the asked
+        chunks = self.chat(lines, model=SONNET, fallback=True, thinking=True, tools=TOOLS)
+        last = chunks[-1]
+        self.assertEqual([call['id'] for call in last['message']['tool_calls']], ['toolu_2'])
+        self.assertEqual(last['message']['tool_calls'][0]['function']['arguments'], {'city': 'Lima'})
+        self.assertNotIn('carried', last['message'])
+        self.assertEqual(''.join(chunk['message']['content'] for chunk in chunks), 'Checking. It is cold.')
+        # The model that went on, from the block, over the message's own model as the stream began.
+        self.assertEqual((last['answered_by'], last['done_reason']), (SONNET5, 'tool_calls'))
+
+    def test_a_sticky_turn_has_no_block_and_is_known_by_its_attempt(self):
+        lines = served(*thinking_block(0, 'Hmm.', 's0'), *text_block(1, 'Hello.'), iterations=('fallback_message',))
+        last = self.chat(lines, model=SONNET, fallback=True, thinking=True)[-1]
+        self.assertEqual(last['answered_by'], SONNET5)
+        self.assertNotIn('carried', last['message'])
+
+    def test_a_reply_the_model_asked_made_names_no_other_and_carries_as_before(self):
+        # Asked for the fallback and not used (`model` null in its one attempt, as measured), and a message whose model
+        # is named otherwise than it was asked (a dated name) with no fallback: neither names another.
+        for model, iterations in ((SONNET, ('message',)), ('claude-sonnet-5-5-20261101', ('message',)),
+                                  (SONNET, ())):
+            with self.subTest(model=model, iterations=iterations):
+                lines = served(*thinking_block(0, 'Hmm.', 's0'), *text_block(1, 'Hello.'), iterations=iterations,
+                               model=model)
+                last = self.chat(lines, model=SONNET, fallback=True, thinking=True)[-1]
+                self.assertNotIn('answered_by', last)
+                self.assertEqual([json.loads(part['value'])['signature'] for part in last['message']['carried']],
+                                 ['s0'])
+        # Served by the model asked itself, by the host's word: nothing to name.
+        lines = served(*text_block(0, 'Hello.'), iterations=('fallback_message',), model=SONNET)
+        self.assertNotIn('answered_by', self.chat(lines, model=SONNET, fallback=True)[-1])
 
 
 class FixtureTests(unittest.TestCase):

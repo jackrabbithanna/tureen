@@ -35,7 +35,7 @@ from src.engine.errors import InvalidParamsError, UnsupportedOperationError
 from src.engine.feed import PIECES, key_of
 from src.engine.reader import Follower, SessionReader
 from src.knowledge import DEFAULT_RAG, SOURCE_INSTRUCTIONS
-from src.providers import ProviderError, RequestCancelled
+from src.providers import REFUSAL, Declined, ProviderError, RequestCancelled
 from src.records import ModelTarget, RequestSettings, ViewState, WireOptions
 from src.runtime import APP_KINDS, Runtime
 from src.sending import ComposerInput
@@ -106,6 +106,27 @@ def broken(*before, message='The model stopped answering.'):
         yield from before
         raise ProviderError(message)
     return chat
+
+
+# A refusal in the provider's words, with a category and without (WP-245).
+DECLINED, DECLINED_PLAIN = 'The model declined to answer (category: cyber).', 'The model declined to answer.'
+# A part a reply carried as it streamed, which a reply that is declined never keeps.
+CARRIED = {'value': 'opaque-block', 'type': 'thinking'}
+
+
+def declined(*before, message=DECLINED):
+    """A host that yields `before` and whose model then declines (WP-245): the provider's `Declined`."""
+    def chat(kwargs):
+        yield from before
+        raise Declined(message, kind='answer')
+    return chat
+
+
+def carrying(content='', thinking=''):
+    """A piece of a reply that carries a part for its provider."""
+    chunk = piece(content, thinking)
+    chunk['message']['carried'] = [dict(CARRIED)]
+    return chunk
 
 
 def spoken(events) -> list:
@@ -899,6 +920,43 @@ class ExportTests(ChatCase):
         self.assertEqual(made['messages'][3]['tool_calls'][0]['function']['name'], 'get_weather')
         self.assertEqual(made['messages'][4]['tool_name'], 'get_weather')
         self.assertEqual(json.loads(json.dumps(made)), made)
+
+
+class RefusalTests(ChatCase):
+    """A request the model declined (WP-245): the turn fails with the code `refusal` in the provider's words, what had
+    come kept as it was written, nothing carried, and the model not asked again."""
+
+    def test_a_turn_declined_before_any_output_and_mid_stream(self):
+        for name, before, text, words in (
+                ('before any output', (), '', DECLINED),
+                ('before any output, no category', (), '', DECLINED_PLAIN),
+                ('mid-stream', (carrying('', 'Hmm.'), carrying('Part of')), 'Part of', DECLINED),
+                ('mid-stream, no category', (piece('Part of'),), 'Part of', DECLINED_PLAIN)):
+            with self.subTest(name):
+                asked = len(self.calls)
+                self.script.append(declined(*before, message=words))
+                task = self.made(settings=self.settings(thinking=True))
+                self.assertEqual(task['status']['state'], rec.FAILED)
+                self.assertEqual(len(self.calls), asked + 1)
+                closing = self.stored(task['id'])[-1][1]
+                self.assertEqual((closing['type'], closing['code'], closing['message']), (ev.RUN_ERROR, REFUSAL, words))
+                end = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[-1]['metadata'][ev.TUREEN]
+                self.assertEqual((end['status'], end['error']), ('failed', words))
+                self.assertEqual(self.messages(task['id'])[-1]['text'], text)
+                self.assertEqual(self.stored_of(task['id'], ev.REASONING_ENCRYPTED_VALUE), [])
+                self.assertWellFormed(task['id'])
+        # Any other failure has no code, as before.
+        self.script.append(broken(piece('Half')))
+        task = self.made()
+        self.assertEqual(self.stored(task['id'])[-1][1].get('code'), None)
+
+    def test_a_reply_another_model_answered_is_named_in_its_figures(self):
+        self.script.append(answering(piece('Hello.'), dict(done(9, 4), answered_by='claude-sonnet-5')))
+        task = self.made()
+        end = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[-1]['metadata'][ev.TUREEN]
+        self.assertEqual(end['metrics'], {'prompt_eval_count': 9, 'eval_count': 4, 'done_reason': 'stop',
+                                          'answered_by': 'claude-sonnet-5'})
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
 
 
 class FixTests(ChatCase):

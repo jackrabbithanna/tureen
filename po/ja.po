@@ -297,6 +297,11 @@ msgstr "トークン/秒: {0}"
 msgid "Finish: {0}"
 msgstr "終了理由: {0}"
 
+#: src/bubbles.py:225
+#, python-brace-format
+msgid "Answered by: {0}"
+msgstr "回答したモデル: {0}"
+
 #: src/collections_store.py:96 src/collections_store.py:144
 msgid "A document was deleted. Choose documents again."
 msgstr "ドキュメントが削除されました。ドキュメントを選択し直してください。"
@@ -614,6 +619,14 @@ msgstr "サーバーアドレス"
 #: src/host_edit_dialog.ui:71
 msgid "Set as default host"
 msgstr "既定のホストに設定"
+
+#: src/host_manager.py:13 src/import_words.py:144
+msgid "Let another model answer a declined request"
+msgstr "拒否されたリクエストに別のモデルが答えるようにする"
+
+#: src/host_manager.py:17
+msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
+msgstr "モデルに代替がある場合、拒否したリクエストはこのホストの別のモデルに渡され、応答には答えたモデルの名前が示されます。"
 
 #: src/host_manager.py:24
 msgid "Edit Host"

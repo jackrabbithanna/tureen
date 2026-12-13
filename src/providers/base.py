@@ -42,6 +42,9 @@ class Capabilities:
     # Takes it back also with a reply kept word for word after an agent's summary; else nothing made before the latest
     # summary is sent after it.
     carries_past_summary: bool = False
+    # The host may let another of its models answer a request the model asked declines, where the host's switch for
+    # it is on (`Provider.refusal_fallback`).
+    refusal_fallback: bool = False
     # Sampling options one model does not take, by the names in a WireOptions. No provider lacks them.
     left_out: tuple = ()
     # Untranslated; shown beside the options this provider lacks.
@@ -328,6 +331,9 @@ class Provider:
     credential_id: str | None = None
     credentials: Any = field(default=None, repr=False, compare=False)
     transport: Transport = field(default_factory=Transport, repr=False, compare=False)
+    # The host's switch: a type whose capabilities say `refusal_fallback` asks for another model to answer a request
+    # the model declines (`hosts.refusal_fallback`, on to begin with).
+    refusal_fallback: bool = field(default=False, compare=False)
 
     kind = ''
     capabilities = Capabilities()

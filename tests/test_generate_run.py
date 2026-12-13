@@ -13,10 +13,10 @@ from src import generate_run
 from src.engine import events as ev
 from src.engine import reader as rd
 from src.engine import records as rec
-from src.providers import RequestCancelled
+from src.providers import REFUSAL, Declined, RequestCancelled
 from src.providers.registry import PROVIDERS
 from src.records import ModelTarget, RequestSettings, ViewState, WireOptions
-from test_chat_run import AS_TEXT, CUT_WORDS, HOST_CUT_WORDS, REPLAYED, ChatCase
+from test_chat_run import AS_TEXT, CUT_WORDS, DECLINED, DECLINED_PLAIN, HOST_CUT_WORDS, REPLAYED, ChatCase
 import store_reads
 
 PNG = base64.b64encode(b'\x89PNG\r\n\x1a\n' + b'a lantern').decode('ascii')
@@ -169,6 +169,25 @@ class RunTests(GenerateCase):
                                  (ev.RUN_ERROR, 'length', words))
                 end = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[-1]['metadata'][ev.TUREEN]
                 self.assertEqual((end['status'], end['error'], end['doneReason']), ('failed', words, 'length'))
+                self.assertEqual(len(self.generated), 1)  # not asked again
+                self.generated.clear()
+                self.assertWellFormed(task['id'])
+
+    def test_a_response_the_model_declined_fails_with_its_code_and_keeps_what_came(self):
+        # WP-245: by a type whose single responses may be declined; before any output and mid-stream.
+        for before, text, words in (((), '', DECLINED), ((dict(response='Part', done=False),), 'Part', DECLINED_PLAIN)):
+            with self.subTest(text=text):
+                def refused(kwargs, before=before, words=words):
+                    yield from before
+                    raise Declined(words, kind='answer')
+                self.script_generate.append(refused)
+                task = self.single()
+                self.reach(task['id'], rec.FAILED)
+                closing = self.stored(task['id'])[-1][1]
+                self.assertEqual((closing['type'], closing['code'], closing['message']), (ev.RUN_ERROR, REFUSAL, words))
+                end = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[-1]['metadata'][ev.TUREEN]
+                self.assertEqual((end['status'], end['error']), ('failed', words))
+                self.assertEqual(self.messages(task['id'])[-1]['text'], text)
                 self.assertEqual(len(self.generated), 1)  # not asked again
                 self.generated.clear()
                 self.assertWellFormed(task['id'])

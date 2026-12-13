@@ -22,7 +22,7 @@ from .engine import records as rec
 from .engine.run import RunKind, Stopped
 from .knowledge import augmented_messages
 from .engine.errors import EngineError
-from .providers import ProviderError, RequestCancelled, supports, validate_url
+from .providers import ProviderError, RequestCancelled, failure_code, supports, validate_url
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .structured import validate_response
 from .tools.tureen import search
@@ -436,7 +436,7 @@ class ComparisonKind(RunKind):
             except Exception as exc:
                 self._close(context, column)
                 column.ended = FAILED
-                column.subagent.fail(str(exc) or _('Error occurred.'))
+                column.subagent.fail(str(exc) or _('Error occurred.'), failure_code(exc))
                 return
             # The host's own reason it stopped is said once, as `doneReason`.
             metrics = {key: done[key] for key in METRIC_KEYS if key in done and key != 'done_reason'}

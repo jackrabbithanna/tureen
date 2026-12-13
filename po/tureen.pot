@@ -1435,6 +1435,11 @@ msgstr ""
 msgid "Finish: {0}"
 msgstr ""
 
+#: src/bubbles.py:225
+#, python-brace-format
+msgid "Answered by: {0}"
+msgstr ""
+
 #: src/chat_run.py:285 src/chat_run.py:594 src/tool_calling.py:199
 msgid "Tool result not provided: tool round cancelled by user."
 msgstr ""
@@ -5668,6 +5673,14 @@ msgstr ""
 
 #: src/host_edit_dialog.ui:67
 msgid "Set as default host"
+msgstr ""
+
+#: src/host_manager.py:13 src/import_words.py:144
+msgid "Let another model answer a declined request"
+msgstr ""
+
+#: src/host_manager.py:17
+msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
 msgstr ""
 
 #: src/host_manager.py:27

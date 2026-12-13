@@ -154,9 +154,10 @@ class CloudStorageTests(CloudStorageFixture, unittest.TestCase):
         self.contexts.append(context)
         upgraded = context.storage
         self.assertEqual(upgraded.get_all_hosts(), [dict(id='old-host', name='Desk', hostname='http://localhost:11434',
-                                                         provider='ollama', credential_id=None, default=True)])
+                                                         provider='ollama', credential_id=None, default=True,
+                                                         refusal_fallback=True)])
         with upgraded.db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 33)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 34)
         self.assertIsNotNone(upgraded.db.backup_path)
 
 
@@ -952,6 +953,52 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
         cloud = HostEditDialog(host_types(), host=shown(self.cloud()))
         self.assertEqual(cloud.name_entry.get_placeholder_text(), 'Ollama Cloud')
         self.assertFalse(cloud.hostname_entry.get_placeholder_text())
+
+    def test_the_switch_for_a_declined_request_is_shown_for_a_type_that_can_and_saved_with_its_host(self):
+        # WP-245: the row is read from the type's capabilities alone; on for a new host; saved and shown again.
+        dialog = HostEditDialog(host_types())
+        offered = [kind for kind in PROVIDERS if PROVIDERS[kind].capabilities.refusal_fallback]
+        self.assertEqual(offered, ['anthropic'])
+        for kind in PROVIDERS:
+            with self.subTest(kind=kind):
+                self.select(dialog, kind)
+                self.assertIs(dialog.fallback_list.get_visible(), kind in offered)
+        self.select(dialog, 'anthropic')
+        self.assertEqual((dialog.fallback_row.get_title(), dialog.fallback_row.get_subtitle()),
+                         ('Let another model answer a declined request',
+                          'Where the model has one, a request it declines is passed to another model of this host, '
+                          'and the reply names the model that answered.'))
+        self.assertIs(dialog.refusal_fallback, True)
+
+        manager = HostManagerDialog(self.context)
+        manager.present(self.window)
+        dialog = self.edit(manager)
+        self.select(dialog, 'anthropic')
+        dialog.name_entry.set_text('Claude')
+        dialog.api_key_entry.set_text('test-secret')
+        dialog.fallback_row.set_active(False)
+        dialog.save_button.emit('clicked')
+        pump_until(lambda: any(h['name'] == 'Claude' for h in self.storage.get_all_hosts()) and not dialog.busy)
+        host = next(h for h in self.storage.get_all_hosts() if h['name'] == 'Claude')
+        self.assertEqual((host['provider'], host['refusal_fallback']), ('anthropic', False))
+
+        dialog = self.edit(manager, host)
+        pump_until(lambda: dialog.fallback_list.get_visible())
+        self.assertIs(dialog.fallback_row.get_active(), False)
+        dialog.fallback_row.set_active(True)
+        dialog.save_button.emit('clicked')
+        pump_until(lambda: self.storage.get_host(host['id'])['refusal_fallback'] is True and not dialog.busy)
+
+        # A host of a type that cannot is not sent the switch: its own stays as it was.
+        local = self.storage.get_all_hosts()[0]
+        self.context.storage.db.settings.set_refusal_fallback(local['id'], False)
+        dialog = self.edit(manager, self.storage.get_host(local['id']))
+        self.assertFalse(dialog.fallback_list.get_visible())
+        dialog.name_entry.set_text('Desk')
+        dialog.save_button.emit('clicked')
+        pump_until(lambda: self.storage.get_host(local['id'])['name'] == 'Desk' and not dialog.busy)
+        self.assertIs(self.storage.get_host(local['id'])['refusal_fallback'], False)
+        manager.force_close()
 
     def test_optional_key_is_saved_kept_and_removed_through_the_editor(self):
         manager = HostManagerDialog(self.context)

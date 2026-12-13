@@ -100,7 +100,7 @@ from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.run import Fail, Paused, RunKind
-from ..providers import ProviderError, RequestCancelled, carried_for, thinking_values, too_long
+from ..providers import REFUSAL, ProviderError, RequestCancelled, carried_for, thinking_values, too_long
 from ..records import WireOptions
 from ..settings_registry import DEFAULT_AGENT_PROMPT, MAX_OUTPUT
 from ..settings_store import ORCHESTRATOR
@@ -1178,6 +1178,9 @@ class AgentKind(RunKind):
             found = replies(context)
             if found and found[-1][1].get(TOO_LONG):
                 return _TooLong(given.message)
+            # A request the model declined is not asked again: the run fails with its code.
+            if given.code == REFUSAL:
+                return given
             # Its figures are what `asking` told: what the stretch spent before, and how long the host was asked.
             return given if failed + 1 >= TRIES else None
         if not isinstance(given, tuple):

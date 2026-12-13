@@ -19,15 +19,22 @@ from gi.repository import Soup
 from ..keys import CredentialError
 from .base import Capabilities, Provider, supports
 from .openai import fingerprint, table, text, whole_calls, wire_messages
-from .transport import ANSWER, STATUS, ProviderError, RequestCancelled, error_text, too_long, validate_url
+from .transport import (ANSWER, STATUS, Declined, ProviderError, RequestCancelled, error_text, too_long,
+                        validate_url)
 
 URL = 'https://api.anthropic.com'
 VERSION = '2026-10-21'  # The API's version, sent as `anthropic-version` on every request.
 # The beta that lets a request ask the host to drop a thinking block bound to a history that changed before it.
 BINDING_BETA = 'thinking-binding-controls-2026-08-01'
 DROP_BLOCK = {'prefix_mismatch_behavior': 'drop_block'}
+# The beta that lets a request ask the host to have another of its models answer what the model declines
+# (`fallbacks`), and has the model list say which models have such a model (`allowed_fallback_models`, given only with
+# it): sent with every list request, and with a request that asks for one.
+FALLBACK_BETA = 'server-side-fallback-2026-07-01'
 PAGE = 100  # Models asked for in one page of the list.
 PAGES = 50  # Pages read at most, so a list that never ends cannot hold a request.
+# The betas of a list request and of a look at one model: the fallback's, for the models that have one.
+LISTED = (FALLBACK_BETA,)
 
 # Tureen's thinking levels, each offered where the model's tree has its effort; Tureen has no xhigh.
 EFFORTS = ('low', 'medium', 'high', 'max')
@@ -356,15 +363,23 @@ def tool_definitions(tools):
     return result
 
 
+def fallback_models(entry):
+    """The models the list says may answer for a model that declines, by its entry; none where it names none."""
+    found = entry.get('allowed_fallback_models')
+    return [name for name in found if isinstance(name, str) and name] if isinstance(found, list) else []
+
+
 def json_refused(host):
     return _('{host} takes structured output only with a JSON schema: it has no JSON mode.').format(host=host)
 
 
 def messages_body(model, entry, messages, options=None, thinking=None, logprobs=False, top_logprobs=None,
-                  images=None, format=None, keep_alive=None, tools=None, *, carry=True):
+                  images=None, format=None, keep_alive=None, tools=None, *, carry=True, fallback=False):
     """(a streamed Messages API request, its betas) for `model`, whose list entry is `entry`. Where thinking is on,
     `drop_block` is asked for and what a reply carried is sent; never beside thinking that is off, where the API
-    refuses the binding and takes every block left out, nor where not `carry`, a request sent again without them."""
+    refuses the binding and takes every block left out, nor where not `carry`, a request sent again without them.
+    Where `fallback` (the host's switch) and the entry names a model that may answer for it, the host is asked to
+    let that model answer a request this one declines (`fallbacks: "default"`, by its beta)."""
     refused = sorted(set(options or {}) - set(OPTION_NAMES)) + (['keep_alive'] if keep_alive is not None else [])
     refused += ['logprobs'] if logprobs or top_logprobs is not None else []
     if refused:
@@ -400,6 +415,9 @@ def messages_body(model, entry, messages, options=None, thinking=None, logprobs=
         data['stop_sequences'] = [stop] if isinstance(stop, str) else copy.deepcopy(stop)
     if tools:
         data['tools'] = tool_definitions(tools)
+    if fallback and fallback_models(entry):
+        data['fallbacks'] = 'default'
+        betas.append(FALLBACK_BETA)
     return data, betas
 
 
@@ -439,6 +457,13 @@ def decode_event(line):
     if event.get('type') == 'error':
         raise ProviderError(explain(None, event.get('error')) or _('The response failed.'), kind=ANSWER)
     return event
+
+
+def served_by_fallback(usage):
+    """Whether another model than the one asked answered, by the usage's attempts: one of them is a
+    `fallback_message`, on a turn that switched and on one sent straight to the model that answered before."""
+    attempts = usage.get('iterations')
+    return isinstance(attempts, list) and any(table(attempt).get('type') == 'fallback_message' for attempt in attempts)
 
 
 def refusal(details):
@@ -481,7 +506,7 @@ class AnthropicProvider(Provider):
     key_optional = False
     # Sampling is refused at this version of the API, and it has no seed; stop words are sent.
     capabilities = Capabilities(thinking_levels=True, structured_output=True, tools=True, thinking_text=True,
-                                carries_reasoning=True, carries_past_summary=False,
+                                carries_reasoning=True, carries_past_summary=False, refusal_fallback=True,
                                 left_out=('temperature', 'top_p', 'seed'))
 
     @classmethod
@@ -523,7 +548,7 @@ class AnthropicProvider(Provider):
         for _page in range(PAGES):
             query = f'/models?limit={PAGE}' + (f'&after_id={quote(after, safe="")}' if after else '')
             result = self.transport.request(lambda: self._address(query), None, 'GET', timeout, cancellable,
-                                            **self._hooks())
+                                            **self._hooks(LISTED))
             page = result.get('data')
             if not isinstance(page, list):
                 raise ProviderError(_('The server did not return a model list.'))
@@ -540,7 +565,7 @@ class AnthropicProvider(Provider):
     def _model(self, name, timeout, cancellable):
         """The list's entry for one model."""
         found = self.transport.request(lambda: self._address('/models/' + quote(name, safe='')), None, 'GET',
-                                       timeout, cancellable, **self._hooks())
+                                       timeout, cancellable, **self._hooks(LISTED))
         if not isinstance(found.get('id'), str):
             raise ProviderError(_('Selected model is no longer available.'))
         self._keep([(name, found)])
@@ -597,7 +622,8 @@ class AnthropicProvider(Provider):
         return describe(self._model(name, timeout, cancellable))
 
     def request_body(self, model, messages, *settings, entry=None, carry=True, **named):
-        return messages_body(model, entry if entry is not None else {}, messages, *settings, carry=carry, **named)
+        return messages_body(model, entry if entry is not None else {}, messages, *settings, carry=carry,
+                             fallback=self.refusal_fallback, **named)
 
     def _stream(self, data, betas, timeout, cancellable):
         """(the event lines of a request, its first event): an HTTP error is raised before anything streamed."""
@@ -632,11 +658,13 @@ class AnthropicProvider(Provider):
             resent = 1
             lines, first = self._stream(data, betas, timeout, cancellable)
             keep_refused(messages)  # Taken without them: from now on they are not sent, and nothing is sent twice.
-        yield from self._read(lines, first, resent)
+        yield from self._read(lines, first, resent, model)
 
-    def _read(self, lines, first, resent):
-        """Tureen's chunks from the events of a reply: text, thinking's summary, calls whole at the end of their
-        blocks, and a last chunk with the stop reason, the figures, the calls and what the reply carried."""
+    def _read(self, lines, first, resent, asked):
+        """Tureen's chunks from the events of a reply to the model `asked`: text, thinking's summary, calls whole at
+        the end of their blocks, and a last chunk with the stop reason, the figures, the calls and what the reply
+        carried. A reply another model answered (`fallback`) keeps the text before the switch, has only the calls
+        made after it, carries nothing, and names that model on its last chunk (`answered_by`)."""
         blocks: dict = {}  # The reply's blocks by their index, as they are made.
         calls: dict = {}  # The calls by their place among the reply's calls: id, name and arguments.
         carried: list = []  # What the reply carried, each with its call's place where it came before one.
@@ -647,6 +675,8 @@ class AnthropicProvider(Provider):
         finish: str | None = None
         refused = None
         thought = ''
+        answered = None  # The model that made the message, as the host names it.
+        switched = False  # A `fallback` block came: another model went on from there.
         try:
             for event in _chain(first, lines):
                 if event is None:
@@ -656,13 +686,20 @@ class AnthropicProvider(Provider):
                 if kind == 'message_start':
                     message = table(event.get('message'))
                     usage.update(table(message.get('usage')))
+                    answered = text(message.get('model')) or answered
                     dropped += sum(1 for change in message.get('input_transformations') or []
                                    if table(change).get('type') == 'thinking_dropped')
                 elif kind == 'content_block_start':
                     block = copy.deepcopy(table(event.get('content_block')))
                     index = event.get('index')
                     blocks[index] = block
-                    if block.get('type') == 'tool_use':
+                    if block.get('type') == 'fallback':
+                        # The model asked declined, and another goes on. Its calls and blocks are not the reply's:
+                        # what it said stays, as the host passes it on to the model that answers.
+                        switched = True
+                        answered = text(table(block.get('to')).get('model')) or answered
+                        calls, carried, waiting = {}, [], []
+                    elif block.get('type') == 'tool_use':
                         place = len(calls)
                         given = block.get('input')
                         calls[place] = {'id': text(block.get('id')), 'name': text(block.get('name')),
@@ -709,7 +746,7 @@ class AnthropicProvider(Provider):
         finally:
             lines.close()
         if refused is not None:
-            raise ProviderError(refused, kind=ANSWER)
+            raise Declined(refused, kind=ANSWER)
         last: dict = {'message': {'content': '', 'thinking': ''}}
         if calls:
             for call in calls.values():
@@ -723,9 +760,13 @@ class AnthropicProvider(Provider):
             return
         if not wrote:
             carried += waiting  # A reply with no text: its blocks last are sent first.
-        # A block after the text began and before no call is not carried: it has no place the API takes back.
-        if carried:
+        served = switched or served_by_fallback(usage)
+        # A block after the text began and before no call is not carried: it has no place the API takes back. Nor
+        # is any of a reply another model answered: a block's place beside the switch cannot be kept.
+        if carried and not served:
             last['message']['carried'] = carried
+        if served and answered and answered != asked:
+            last['answered_by'] = answered
         last.update(done=True, done_reason=finish)
         last.update(counts(usage, dropped, resent))
         yield last

@@ -336,6 +336,11 @@ msgstr "टोकन/सेकंड: {0}"
 msgid "Finish: {0}"
 msgstr "समाप्ति का कारण: {0}"
 
+#: src/bubbles.py:225
+#, python-brace-format
+msgid "Answered by: {0}"
+msgstr "उत्तर देने वाला: {0}"
+
 #: src/collections_store.py:96 src/collections_store.py:144
 msgid "A document was deleted. Choose documents again."
 msgstr "एक दस्तावेज़ हटा दिया गया है। दस्तावेज़ फिर से चुनें।"
@@ -664,6 +669,14 @@ msgstr "सर्वर का पता"
 #: src/host_edit_dialog.ui:71
 msgid "Set as default host"
 msgstr "डिफ़ॉल्ट होस्ट बनाएँ"
+
+#: src/host_manager.py:13 src/import_words.py:144
+msgid "Let another model answer a declined request"
+msgstr "अस्वीकार किए गए अनुरोध का उत्तर किसी दूसरे मॉडल को देने दें"
+
+#: src/host_manager.py:17
+msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
+msgstr "जहाँ मॉडल के पास कोई विकल्प है, वहाँ उसके द्वारा अस्वीकार किया गया अनुरोध इस होस्ट के किसी दूसरे मॉडल को भेजा जाता है, और उत्तर में उत्तर देने वाले मॉडल का नाम होता है।"
 
 #: src/host_manager.py:24
 msgid "Edit Host"

@@ -44,7 +44,8 @@ from .engine import reader as rd
 from .engine import records as rec
 from .engine.run import RunKind
 from .knowledge import augmented_messages, validate_rag
-from .providers import ProviderError, RequestCancelled, carried_for, supports, too_long, validate_url
+from .providers import (ProviderError, RequestCancelled, carried_for, failure_code, supports, too_long,
+                        validate_url)
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .run_derived import call_uid
 from .lanes import model_key
@@ -1250,9 +1251,10 @@ def ask_model(app, context, connection, model, messages, sending, cancel, base):
         context.check()
         error = str(exc) or _('Error occurred.')
         # A host that refused the request as too long for the model's context says so on the reply's end
-        # (`providers.too_long`), for the agent's loop to summarise and try again (`agent.summary`).
+        # (`providers.too_long`), for the agent's loop to summarise and try again (`agent.summary`). What had come
+        # stays as it was written; a request the model declined fails with its code (`providers.failure_code`).
         reply.end(FAILED, error=error, **{TOO_LONG: True if too_long(exc, connection.kind) else None})
-        return context.fail(error)
+        return context.fail(error, failure_code(exc))
     reply.whole = True
     return reply, piece, done
 

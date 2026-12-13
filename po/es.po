@@ -343,6 +343,11 @@ msgstr "Tokens/s: {0}"
 msgid "Finish: {0}"
 msgstr "Motivo de finalización: {0}"
 
+#: src/bubbles.py:225
+#, python-brace-format
+msgid "Answered by: {0}"
+msgstr "Respondido por: {0}"
+
 #: src/collections_store.py:96 src/collections_store.py:144
 msgid "A document was deleted. Choose documents again."
 msgstr "Se eliminó un documento. Vuelva a seleccionar los documentos."
@@ -679,6 +684,14 @@ msgstr "Dirección del servidor"
 #: src/host_edit_dialog.ui:71
 msgid "Set as default host"
 msgstr "Establecer como servidor predeterminado"
+
+#: src/host_manager.py:13 src/import_words.py:144
+msgid "Let another model answer a declined request"
+msgstr "Permitir que otro modelo responda una solicitud rechazada"
+
+#: src/host_manager.py:17
+msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
+msgstr "Si el modelo tiene uno, una solicitud que rechaza pasa a otro modelo de este servidor, y la respuesta indica el modelo que respondió."
 
 #: src/host_manager.py:24
 msgid "Edit Host"

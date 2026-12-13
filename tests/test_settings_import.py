@@ -312,7 +312,7 @@ class TableTests(ImportCase):
             with self.subTest(member=member):
                 self.assertEqual([entry for entry in after[member] if entry not in before[member]],
                                  {'hosts': [{**studio, 'shortName': 'studio', 'url': 'http://127.0.0.1:8',
-                                             'isDefault': False, 'paid': False}],
+                                             'isDefault': False, 'paid': False, 'refusalFallback': True}],
                                   'rules': [document['rules'][0]]}.get(member, []))
                 self.assertEqual([entry for entry in before[member] if entry not in after[member]], [])
         allowed = {entry['profile']: entry['models'] for entry in after['allowedModels']}
@@ -321,6 +321,45 @@ class TableTests(ImportCase):
         self.assertEqual(allowed['cli'], {entry['profile']: entry['models']
                                           for entry in before['allowedModels']}['cli'])
         self.assertEqual(self.db.settings.role('writer')['host_id'], ids['Router'])
+
+
+class RefusalFallbackTests(ImportCase):
+    """A host's switch for another model answering a declined request (WP-245) travels as its other values do."""
+
+    def test_the_switch_is_exported_imported_as_a_change_and_a_file_without_it_changes_nothing(self):
+        ids = self.base()
+        document = self.document()
+        entry = next(host for host in document['hosts'] if host['name'] == 'Plain')
+        self.assertIs(entry['refusalFallback'], True)
+        entry['refusalFallback'] = False
+        made = self.imported(document)
+        change, = made['waiting']
+        self.assertEqual((change['kind'], change['action'], change['named'], change['now'], change['becomes']),
+                         ('host', 'change', {'name': 'Plain', 'provider': 'ollama'}, {'refusalFallback': True},
+                          {'refusalFallback': False}))
+        done = self.confirmed(made['importId'], [change['id']])
+        self.assertEqual(done['applied'], [change['id']])
+        self.assertIs(self.engine.get_host({'id': ids['Plain']})['refusalFallback'], False)
+        self.assertIs(next(host for host in self.members()['hosts'] if host['name'] == 'Plain')['refusalFallback'],
+                      False)
+        # A file made before the switch was kept says nothing of it: the host keeps its own, and nothing waits.
+        document = self.document()
+        for host in document['hosts']:
+            del host['refusalFallback']
+        settings_file.check(document)
+        self.assertEqual(self.imported(document)['waiting'], [])
+        self.assertIs(self.engine.get_host({'id': ids['Plain']})['refusalFallback'], False)
+        # A host the file adds takes it as it is written.
+        document = self.document()
+        document['hosts'].append({'name': 'Studio', 'provider': 'lmstudio', 'shortName': None,
+                                  'url': 'http://127.0.0.1:8', 'isDefault': False, 'paid': False,
+                                  'refusalFallback': False})
+        made = self.imported(document)
+        added, = made['waiting']
+        self.assertEqual(added['becomes']['refusalFallback'], False)
+        self.confirmed(made['importId'], [added['id']])
+        studio = next(host for host in self.engine.list_hosts()['hosts'] if host['name'] == 'Studio')
+        self.assertIs(studio['refusalFallback'], False)
 
 
 class SecretTests(ImportCase):

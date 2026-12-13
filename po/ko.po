@@ -297,6 +297,11 @@ msgstr "토큰/초: {0}"
 msgid "Finish: {0}"
 msgstr "종료 사유: {0}"
 
+#: src/bubbles.py:225
+#, python-brace-format
+msgid "Answered by: {0}"
+msgstr "답한 모델: {0}"
+
 #: src/collections_store.py:96 src/collections_store.py:144
 msgid "A document was deleted. Choose documents again."
 msgstr "문서가 삭제되었습니다. 문서를 다시 선택하세요."
@@ -614,6 +619,14 @@ msgstr "서버 주소"
 #: src/host_edit_dialog.ui:71
 msgid "Set as default host"
 msgstr "기본 호스트로 설정"
+
+#: src/host_manager.py:13 src/import_words.py:144
+msgid "Let another model answer a declined request"
+msgstr "거절된 요청에 다른 모델이 답하도록 허용"
+
+#: src/host_manager.py:17
+msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
+msgstr "모델에 대체 모델이 있으면 거절한 요청이 이 호스트의 다른 모델로 넘어가며, 응답에 답한 모델의 이름이 표시됩니다."
 
 #: src/host_manager.py:24
 msgid "Edit Host"

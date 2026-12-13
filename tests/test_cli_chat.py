@@ -261,6 +261,15 @@ class AnswerTests(Case):
         self.assertEqual(len(self.calls), 1)
         self.assertEqual(self.last()['status']['state'], rec.FAILED)
 
+    def test_a_request_the_model_declined_is_said_and_ends_with_1(self):
+        # WP-245: what it said before is printed as it came; the words on standard error; not asked again.
+        self.script.append(test_chat_run.declined(piece('Part of it')))
+        status, out, err = self.tureen('chat', *MODEL, 'Tell me.')
+        self.assertEqual((status, out, err),
+                         (statuses.FAILED, 'Part of it\n', f'tureen: {test_chat_run.DECLINED}\n'))
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(self.last()['status']['state'], rec.FAILED)
+
 
 class PromptTests(Case):
     def test_piped_text_comes_first_then_a_blank_line_then_the_argument(self):

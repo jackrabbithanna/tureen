@@ -21,7 +21,9 @@ from src.engine import records as rec
 from src.engine.errors import InvalidParamsError
 from src.runtime import APP_KINDS
 from src.settings_registry import AGENT_PROMPT, DEFAULT_AGENT_PROMPT
-from test_chat_run import LoopCase, answering, bare, broken, call, done, piece, waiting, wire_checked
+from test_chat_run import (DECLINED, DECLINED_PLAIN, LoopCase, answering, bare, broken, call, carrying, declined, done,
+                           piece, waiting, wire_checked)
+from src.providers import REFUSAL
 from src.tools import READ, Risk, RoleUnbound
 from tool_kit import Roled
 
@@ -293,6 +295,29 @@ class FailureTests(AgentCase):
         self.assertEqual([name for kind, name in self.steps(task['id']) if kind == ev.STEP_STARTED],
                          ['turn 1', 'turn 2', 'turn 3'])
         self.assertWellFormed(task['id'])
+
+    def test_a_request_the_model_declined_fails_the_run_at_once_with_its_code(self):
+        # WP-245: not asked again, as a failed request is, and nothing told the model; before any output and after a
+        # round of calls, mid-stream, what it said kept and nothing carried.
+        for first, before, text, words in (
+                ([], (), '', DECLINED),
+                ([[piece('Reading.', calls=[call('kit_read', key='a')]), done(10, 2)]],
+                 (carrying('', 'Hmm.'), carrying('Part')), 'Part', DECLINED_PLAIN)):
+            with self.subTest(words=words):
+                asked = len(self.calls)
+                self.script += [answering(*chunks) for chunks in first] + [declined(*before, message=words)]
+                task = self.reach(self.sent(send_params('Do it.', TARGET))['id'], *rec.TERMINAL)
+                self.assertEqual(task['status']['state'], rec.FAILED)
+                self.assertEqual(len(self.calls), asked + len(first) + 1)
+                closing = self.closing(task['id'])
+                self.assertEqual((closing['type'], closing['code'], closing['message']), (ev.RUN_ERROR, REFUSAL, words))
+                self.assertEqual(self.messages(task['id'])[-1]['text'], text)
+                self.assertEqual([event for _s, event in self.stored(task['id'])
+                                  if event['type'] == ev.REASONING_ENCRYPTED_VALUE], [])
+                self.assertEqual([name for kind, name in self.steps(task['id']) if kind == ev.STEP_STARTED],
+                                 [f'turn {number}' for number in range(1, len(first) + 2)])
+                self.assertWellFormed(task['id'])
+        self.assertEqual(self.script, [])
 
     def test_a_failed_request_is_asked_again_as_a_turn_of_its_own_and_its_half_reply_never_sent(self):
         self.script.append(broken(piece('Half')))

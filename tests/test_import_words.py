@@ -59,6 +59,10 @@ class WordsTests(unittest.TestCase):
                          {'url': 'http://b:11434', 'paid': True})
         self.assertEqual(self.said(changed), ('Change the host Home (ollama)',
                                               ['Server address: http://a:11434 → http://b:11434', 'Paid: No → Yes']))
+        # WP-245: the host's switch for another model answering a declined request.
+        switched = change('hosts[3]', 'host', 'change', HOME, {'refusalFallback': True}, {'refusalFallback': False})
+        self.assertEqual(self.said(switched), ('Change the host Home (ollama)',
+                                               ['Let another model answer a declined request: Yes → No']))
 
     def test_a_server_added_and_changed_its_secret_kept_secret(self):
         added = change('mcpServers[1]', 'server', 'add', {'name': 'files'}, None,

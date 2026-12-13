@@ -270,6 +270,11 @@ class UITests(unittest.TestCase):
                                      'eval_duration': 2_000_000_000, 'done_reason': 'stop'})
         self.assertEqual(present, 'Cached: 0 tokens | Generated: 20 tokens | Generation: 2.00s | '
                                   'Tokens/s: 10.00 | Finish: stop')
+        # WP-245: another model than the one asked answered; said last, and never for what is no name.
+        self.assertEqual(format_statistics({'eval_count': 4, 'done_reason': 'stop', 'answered_by': 'claude-opus-5'}),
+                         'Generated: 4 tokens | Finish: stop | Answered by: claude-opus-5')
+        for odd in ('', None, 5):
+            self.assertEqual(format_statistics({'answered_by': odd}), '')
 
     def test_statistics_show_what_was_reported_and_local_timing_otherwise(self):
         full = dict(total_duration=5_000_000_000, load_duration=1_000_000_000, prompt_eval_count=12,

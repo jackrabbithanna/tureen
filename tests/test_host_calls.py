@@ -134,6 +134,7 @@ class HostCase(test_engine.EngineCase):
         runtime = Runtime(self.folder, kinds=self.kinds.values(), credentials=self.keys).start()
         self.addCleanup(runtime.stop)
         self.engine = runtime.engine
+        self.context = runtime.context
         self.db = runtime.context.storage.db
         return runtime
 
@@ -196,6 +197,38 @@ class HostCallTests(HostCase):
         until(lambda: len(found) >= 5)
         self.assertEqual({notice['method'] for notice in found}, {own.HOSTS_CHANGED})
         self.assertNoKey(added, listed, got, renamed, session, refusals, found)
+
+    def test_a_host_s_switch_for_a_declined_request_is_taken_and_given_and_reaches_its_provider(self):
+        # WP-245: on to begin with, for every host; set by add and update, alone or beside other values; given by
+        # list, get and update; refused where it is no boolean; the provider made for the host is given it.
+        plain = self.call('add_host', {'name': 'Plain', 'url': 'http://127.0.0.1:9', 'provider': 'ollama'})
+        claude = self.call('add_host', {'name': 'Claude', 'url': 'https://api.anthropic.com', 'provider': 'anthropic',
+                                        'apiKey': KEY, 'refusalFallback': False})
+        self.assertEqual((plain['refusalFallback'], claude['refusalFallback']), (True, False))
+        self.assertTrue(claude['capabilities']['refusal_fallback'])
+        self.assertFalse(plain['capabilities']['refusal_fallback'])
+        anthropic, = [kind for kind in self.call('list_hosts')['types'] if kind['provider'] == 'anthropic']
+        self.assertTrue(anthropic['capabilities']['refusal_fallback'])
+
+        def connection():
+            return self.context.connection(self.db.hosts.get_host(claude['id']))
+        self.assertIs(connection().refusal_fallback, False)
+        found = self.notices()  # from here on: the switch alone is a change of the host
+        changed = self.call('update_host', {'id': claude['id'], 'refusalFallback': True})
+        self.assertEqual((changed['refusalFallback'], changed['hasKey'], changed['keyRemoved']), (True, True, False))
+        until(lambda: {'method': own.HOSTS_CHANGED, 'params': {'hostIds': [claude['id']]}} in found)
+        self.assertIs(connection().refusal_fallback, True)
+        both = self.call('update_host', {'id': claude['id'], 'name': 'Claude 2', 'refusalFallback': False})
+        self.assertEqual((both['name'], both['refusalFallback']), ('Claude 2', False))
+        listed = {host['id']: host['refusalFallback'] for host in self.call('list_hosts')['hosts']}
+        self.assertEqual((listed[plain['id']], listed[claude['id']]), (True, False))
+        self.assertIs(self.call('get_host', {'id': claude['id']})['refusalFallback'], False)
+        self.assertIs(self.call('update_host', {'id': claude['id'], 'name': 'Claude'})['refusalFallback'], False)
+        for value in (None, 1, 'yes'):
+            with self.subTest(value=value), self.assertRaises(InvalidParamsError):
+                self.engine.update_host({'id': claude['id'], 'refusalFallback': value})
+        self.assertIs(connection().refusal_fallback, False)
+        self.assertNoKey(plain, claude, changed, both)
 
     def test_a_key_the_keyring_refuses_leaves_no_host_and_is_kept_for_the_session_when_asked(self):
         self.keys.unavailable = True

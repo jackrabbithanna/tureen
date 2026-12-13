@@ -891,7 +891,7 @@ class MigrationTests(Fixture):
             return conn.execute('PRAGMA user_version').fetchone()[0]
 
     def test_a_new_database_has_the_table_as_written(self):
-        self.assertEqual(self.version(self.path), 33)
+        self.assertEqual(self.version(self.path), 34)
         with self.db._get_conn() as conn:
             sql = conn.execute("SELECT sql FROM sqlite_master WHERE name='recipes'").fetchone()[0]
             index = conn.execute("SELECT sql FROM sqlite_master WHERE name='recipes_folded_name'").fetchone()[0]
@@ -911,18 +911,21 @@ class MigrationTests(Fixture):
         old.runs.create_session('s1', 'agent', 'Kept', settings={'overrides': {'approval.read': 'always'}})
         with old._get_conn() as conn:
             self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='recipes'").fetchone())
-            before = {table: conn.execute(f'SELECT * FROM {table} ORDER BY 1').fetchall()
-                      for table in ('hosts', 'settings', 'roles', 'sessions', 'allowed_models')}
+            # Over the columns each had then: a later version adds one to `hosts` (34).
+            columns = {table: ', '.join(row[1] for row in conn.execute(f'PRAGMA table_info({table})'))
+                       for table in ('hosts', 'settings', 'roles', 'sessions', 'allowed_models')}
+            before = {table: conn.execute(f'SELECT {names} FROM {table} ORDER BY 1').fetchall()
+                      for table, names in columns.items()}
             before = {table: [tuple(row) for row in rows] for table, rows in before.items()}
         old.close()
         self.assertEqual(self.version(self.path), 21)
         upgraded = self.open()
-        self.assertIn('.pre-v33-', upgraded.backup_path)
+        self.assertIn('.pre-v34-', upgraded.backup_path)
         self.assertEqual((self.version(self.path), self.version(upgraded.backup_path), upgraded.upgraded_from),
-                         (33, 21, 21))
+                         (34, 21, 21))
         with upgraded._get_conn() as conn:
-            after = {table: [tuple(row) for row in conn.execute(f'SELECT * FROM {table} ORDER BY 1')]
-                     for table in before}
+            after = {table: [tuple(row) for row in conn.execute(f'SELECT {names} FROM {table} ORDER BY 1')]
+                     for table, names in columns.items()}
         self.assertEqual(after, before)
         self.assertEqual(upgraded.recipes.recipes(), [])
         made, _created = upgraded.recipes.put(STEPS)

@@ -510,7 +510,8 @@ def _host(here: _Here, index: int, entry: dict) -> Optional[Change]:
     notes: list = []
     if not found:
         becomes = {name: copy.deepcopy(entry[name]) for name in entry if name not in ('apiKey', 'urlCredentials')}
-        given = {name: entry[name] for name in ('name', 'url', 'provider', 'isDefault', 'paid')}
+        given = {name: entry[name] for name in ('name', 'url', 'provider', 'isDefault', 'paid', 'refusalFallback')
+                 if name in entry}
         if short:
             if short in taken:
                 notes.append(_('The short name {name} is another host’s here, so this one is given its own.')
@@ -547,6 +548,9 @@ def _host(here: _Here, index: int, entry: dict) -> Optional[Change]:
             now['shortName'], becomes['shortName'] = record['shortName'], short
     if entry['paid'] != record['paid']:
         now['paid'], becomes['paid'] = record['paid'], entry['paid']
+    # A file made before the switch was kept says nothing of it: the host keeps its own.
+    if 'refusalFallback' in entry and entry['refusalFallback'] != record['refusalFallback']:
+        now['refusalFallback'], becomes['refusalFallback'] = record['refusalFallback'], entry['refusalFallback']
     if entry['isDefault'] and not record['isDefault']:
         now['isDefault'], becomes['isDefault'] = False, True
     if not becomes:

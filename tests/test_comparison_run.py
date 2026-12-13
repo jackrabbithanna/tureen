@@ -25,14 +25,14 @@ from src.engine.feed import key_of
 from src.engine.reader import Follower, SessionReader
 from src.engine.run import RunContext
 from src.export import export_json, export_markdown
-from src.providers import ProviderError, RequestCancelled
+from src.providers import REFUSAL, ProviderError, RequestCancelled
 from src.records import RequestSettings, ViewState, WireOptions
 from src.run_derived import derive_run
 from src.run_store import replay
 from src.runtime import APP_KINDS, Runtime
 from provider_fixture import provider_patch
 import store_reads
-from test_chat_run import AS_TEXT, CUT_WORDS, REPLAYED
+from test_chat_run import AS_TEXT, CUT_WORDS, DECLINED, DECLINED_PLAIN, REPLAYED, carrying, declined
 
 ROOT = Path(__file__).resolve().parents[1]
 GIF = base64.b64encode(b'GIF89a' + b'a picture').decode('ascii')
@@ -404,6 +404,33 @@ class ComparisonRunTests(ComparisonCase):
         self.assertEqual([artifact['parts'] for artifact in task['artifacts']], [[rec.text_part('answer two')]])
         self.assertEqual(len(self.calls), 2)
         self.assertWellFormed(task['id'])
+
+    def test_a_column_the_model_declined_fails_with_its_code_and_the_other_answers(self):
+        # WP-245: before any output and mid-stream, its text kept as written; not asked again, nothing carried.
+        for before, text, words in (((), '', DECLINED), ((carrying('', 'Hmm.'), carrying('Part')), 'Part',
+                                                        DECLINED_PLAIN)):
+            with self.subTest(text=text):
+                asked = len(self.calls)
+                self.answers['one'] = declined(*before, message=words)
+                task = self.made()
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                self.assertEqual(self.column_texts(task['id']), [('one', 'failed', text),
+                                                                 ('two', 'complete', 'answer two')])
+                error, = self.stored_of(task['id'], ev.SUBAGENT_ERROR)
+                self.assertEqual((error['message'], error['code']), (words, REFUSAL))
+                one, _two = self.run_of(task['id'])['columns']
+                self.assertEqual(one['response_metadata']['error'], words)
+                self.assertEqual(self.stored_of(task['id'], ev.REASONING_ENCRYPTED_VALUE), [])
+                self.assertEqual(len(self.calls), asked + 2)
+                self.assertWellFormed(task['id'])
+
+    def test_a_column_another_model_answered_names_it_in_its_figures(self):
+        self.answers['one'] = lambda kwargs: iter([piece('Hello.'), dict(done(9, 4), answered_by='claude-sonnet-5')])
+        task = self.made()
+        one, two = self.run_of(task['id'])['columns']
+        self.assertEqual(one['response_metadata']['metrics'],
+                         {'prompt_eval_count': 9, 'eval_count': 4, 'answered_by': 'claude-sonnet-5'})
+        self.assertNotIn('answered_by', two['response_metadata'].get('metrics') or {})
 
     def test_a_host_that_refuses_at_the_start_fails_its_column_only(self):
         def refused(kwargs):

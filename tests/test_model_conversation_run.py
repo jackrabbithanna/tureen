@@ -32,7 +32,8 @@ from src.providers import ProviderError
 from src.records import ModelTarget, RequestSettings, WireOptions
 from src.runtime import APP_KINDS, Runtime
 import store_reads
-from test_chat_run import AS_TEXT, HOST_CUT_WORDS, REPLAYED
+from test_chat_run import AS_TEXT, DECLINED, DECLINED_PLAIN, HOST_CUT_WORDS, REPLAYED, carrying, declined
+from src.bubbles import format_statistics
 
 ROOT = Path(__file__).resolve().parents[1]
 PROMPT = 'Discuss the best season.'
@@ -486,6 +487,33 @@ class ConversationRunTests(ConversationCase):
         self.assertEqual([e['stepName'] for _s, e in self.stored(task['id']) if e['type'] == ev.STEP_STARTED],
                          ['turn-1', 'turn-2', 'turn-2', 'turn-2'])
         self.assertWellFormed(task['id'])
+
+    def test_a_turn_the_model_declined_fails_in_its_words_and_is_retried_by_hand(self):
+        # WP-245: a turn has no code; it fails as any turn does, in the provider's words, what it said kept.
+        for before, text, words in (((), '', DECLINED), ((carrying('', 'Hmm.'), carrying('Part')), 'Part',
+                                                        DECLINED_PLAIN)):
+            with self.subTest(text=text):
+                asked = len(self.calls)
+                attempts = iter([declined(*before, message=words), lambda kwargs: iter([piece('B.'), done()])])
+                self.answers['two'] = lambda kwargs: next(attempts)(kwargs)
+                task = self.reach(self.send(rounds=1)['id'], rec.INPUT_REQUIRED)
+                self.assertEqual(task['status']['message']['parts'][0]['text'], words)
+                self.assertEqual(len(self.calls), asked + 2)  # not asked again by itself
+                failed = self.run_of(task['id'])['turns'][1]
+                self.assertEqual((failed['status'], failed['error'], failed['text']), ('failed', words, text))
+                self.assertEqual(self.stored_of(task['id'], ev.REASONING_ENCRYPTED_VALUE), [])
+                self.go_on(task['id'], {'optionId': 'retry'})
+                task = self.reach(task['id'], rec.COMPLETED)
+                self.assertEqual(self.turns(task['id'])[1:], [(1, 1, 1, 'failed', text), (1, 1, 2, 'complete', 'B.')])
+                self.assertWellFormed(task['id'])
+
+    def test_a_turn_another_model_answered_names_it_in_its_figures(self):
+        self.answers['two'] = lambda kwargs: iter([piece('B.'), dict(done(9, 4), answered_by='claude-sonnet-5')])
+        task = self.reach(self.send(rounds=1)['id'], rec.COMPLETED)
+        one, two = self.run_of(task['id'])['turns']
+        self.assertEqual(two['metrics'], {'prompt_eval_count': 9, 'eval_count': 4, 'answered_by': 'claude-sonnet-5'})
+        self.assertNotIn('answered_by', one['metrics'] or {})
+        self.assertIn('Answered by: claude-sonnet-5', format_statistics(two['metrics']))
 
     def test_a_turn_cut_off_as_it_reasoned_fails_with_words_that_say_why(self):
         # WP-241: the stored run's second turn, replayed; the turn fails as any with no answer, and is retried by hand.
@@ -1027,7 +1055,7 @@ class UpgradeTests(unittest.TestCase):
         self.addCleanup(upgraded.close)
         self.assertIn('Upgrading the database to version 12…', progress)
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 33)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 34)
             for table in ('model_conversation_runs', 'model_conversation_attempts'):
                 self.assertIsNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (table,)).fetchone())
         with sqlite3.connect(upgraded.backup_path) as backup:
