@@ -2503,6 +2503,19 @@ msgid "{0} sent an empty reply, though it counted {1} output tokens."
 msgstr "{0} envió una respuesta vacía, aunque contó {1} tokens de salida."
 
 #: src/chat_run.py
+msgid "The model wrote its tool calls as text in its reasoning, which Tureen does not run."
+msgstr "El modelo escribió sus llamadas a herramientas como texto en su razonamiento, y Tureen no las ejecuta."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The reply was cut off at its length limit of {0} tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off."
+msgstr "La respuesta se cortó en su límite de longitud de {0} tokens mientras el modelo aún razonaba, así que no dio ninguna respuesta. Aumente Máximo de tokens de salida o desactive el razonamiento."
+
+#: src/chat_run.py
+msgid "The host cut the reply off at its length limit while the model was still reasoning, so it gave no answer. Turn thinking off, or use a model with more room for a reply."
+msgstr "El host cortó la respuesta en su límite de longitud mientras el modelo aún razonaba, así que no dio ninguna respuesta. Desactive el razonamiento o use un modelo con más espacio para una respuesta."
+
+#: src/chat_run.py
 msgid "Stopped: a question about a tool call was not answered."
 msgstr "Detenido: no se respondió a una pregunta sobre una llamada a herramienta."
 
@@ -8922,6 +8935,15 @@ msgstr "La siguiente solicitud no se envió: necesitaría unos {0} tokens, y el 
 msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
 msgstr "La respuesta del modelo se cortó en su límite de longitud mientras escribía una llamada a una herramienta, incluso tras avisarle."
 
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The model’s reply was cut off at its length limit of {0} tokens while it was still reasoning, even when told so. Raise Maximum reply length, or turn thinking off for this model."
+msgstr "La respuesta del modelo se cortó en su límite de longitud de {0} tokens mientras aún razonaba, incluso tras avisarle. Aumente Longitud máxima de respuesta o desactive el razonamiento para este modelo."
+
+#: src/agent/loop.py
+msgid "The host cut the model’s reply off at its length limit while it was still reasoning, even when told so. Turn thinking off for this model, or use a model with more room for a reply."
+msgstr "El host cortó la respuesta del modelo en su límite de longitud mientras aún razonaba, incluso tras avisarle. Desactive el razonamiento para este modelo o use un modelo con más espacio para una respuesta."
+
 #: src/settings_registry.py
 msgid "Maximum reply length (tokens)"
 msgstr "Longitud máxima de respuesta (tokens)"
@@ -8951,6 +8973,10 @@ msgstr "Parte de lo que usó la ejecución no tiene un coste conocido: su host n
 #: src/widgets/agent_view.py
 msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
 msgstr "La respuesta se cortó en su límite de longitud mientras escribía una llamada a una herramienta, así que no se ejecutó ninguna de sus llamadas."
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off as the model reasoned. The model was told."
+msgstr "La respuesta se cortó mientras el modelo razonaba. Se le avisó al modelo."
 
 #: src/widgets/agent_view.py
 #, python-brace-format

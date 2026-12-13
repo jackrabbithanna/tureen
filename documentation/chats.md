@@ -66,6 +66,7 @@ Empty numeric fields keep the server defaults. Invalid values show an explanatio
 - **Thinking**: models that think show their reasoning separately from the answer, with thinking controls that depend on the model.
 - **Statistics**: expand the details below an answer for generation statistics, including cached prompt tokens, the finish reason, tokens per second, and logprobs when requested.
 - **Stop**: stop a response at any time. The partial answer is kept in the chat history. Pending history writes finish before the application quits.
+- **A reply cut off as the model reasoned**: a reply that is only reasoning, cut off at its length limit before the model said anything, fails the turn at once and says why: **The reply was cut off at its length limit of 300 tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off.** The number is the chat's **Maximum output tokens**; where the chat set none, the words say the host cut it off. Where the reasoning held tool calls written as text, the words add that Tureen does not run them. The model is not asked again by itself. A single response ends the same way, quick ask says it with **Retry**, and `tureen chat` prints it and ends with status 1. A reply cut off after it said something is kept as an answer cut short, its finish reason `length`.
 - **Long answers**: chat bubbles resize with the window. API details wrap, while code keeps its formatting and scrolls horizontally only when a line is wider than the window.
 
 ### Math

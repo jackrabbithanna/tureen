@@ -14,6 +14,7 @@ import jsonschema
 from gi.repository import Gio
 
 from .artifact_ids import ArtifactError, artifact_url, parse_artifact_url
+from .chat_run import cut_reasoning, cut_reasoning_words
 from .context import estimate_context
 from .engine import events as ev
 from .engine import reader as rd
@@ -262,11 +263,13 @@ ANSWERED, STOPPED, FAILED = 'answered', 'stopped', 'failed'
 
 class _Column:
     """One target being asked, on a thread of its own, as one subagent of the run."""
+    calls = ()  # a comparison offers no tools: what `chat_run.cut_reasoning` reads of a reply
 
     def __init__(self, target, host, connection, sees, claim):
         self.target, self.host, self.connection, self.sees, self.claim = target, host, connection, sees, claim
         self.subagent = None
         self.text = ''
+        self.thought = ''
         self.usage = None
         self.ended = None
         # What it has open, and its times: when it was asked, and how long its first piece took.
@@ -278,7 +281,8 @@ class _Column:
 
 class ComparisonKind(RunKind):
     """One prompt sent to every target at once, each answering as a subagent that streams its text and its
-    reasoning; one that fails or is stopped leaves the others answering. The run ends done when one answered,
+    reasoning; one that fails or is stopped leaves the others answering, as does one whose reply was reasoning alone
+    cut off at its length, which fails in words (`chat_run.cut_reasoning`). The run ends done when one answered,
     stopped when each was stopped by itself, and failed otherwise.
 
     Constructed with the application's context, for its hosts, providers, model claims, catalogue and sources.
@@ -438,6 +442,13 @@ class ComparisonKind(RunKind):
                 context.spent([one.usage for one in columns if one.usage] or None)
             with context.holding():
                 self._write(context, column, *piece)
+                cutting = cut_reasoning(column, done)
+                if cutting is not None:
+                    self._close(context, column)
+                    column.ended = FAILED
+                    column.subagent.fail(cut_reasoning_words((wire.options or {}).get('num_predict'), cutting),
+                                         'length')
+                    return
                 try:
                     validation = (validate_response(column.text, wire.format, 'complete')
                                   if wire.format is not None else None)
@@ -471,6 +482,7 @@ class ComparisonKind(RunKind):
         if thinking:
             column.reasoning = column.reasoning or context.reasoning(column.subagent.id)
             column.reasoning.write(thinking)
+            column.thought += thinking
         if content:
             if column.reasoning is not None:
                 column.reasoning.end()

@@ -38,7 +38,8 @@ from src.widgets.approval_card import ApprovalCard
 from src.widgets.decision_view import DecisionTab
 from src.widgets.chat_view import ChatTab
 from src.widgets.image_view import ImageTab
-from test_chat_view import (ALLOW, GIF, ToolCase, answer, calls, done, find, piece, reasoning_alone, script,
+from test_chat_view import (ALLOW, GIF, ToolCase, answer, calls, cut_reasoning, done, find, piece, reasoning_alone,
+                            script,
                             silent, texts)
 from provider_fixture import provider_patch
 from test_ui import pump_until
@@ -383,6 +384,27 @@ class AgentViewTests(AgentCase):
         first = self.widget(tab, self.rows(tab, tl.STEP)[0])
         self.note(first, _('The reply held only reasoning, so the model was asked again.'))
         self.assertTrue(self.rows(tab, tl.REASONING))
+
+    def test_a_reply_cut_off_as_it_reasoned_is_told_and_a_second_fails_the_run_in_words(self):
+        # WP-241: the turn's line says the model was told; the run then reads as ended, failed, with the words.
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Make it executable.', cut_reasoning, cut_reasoning)
+        task = self.reach(tab, rec.FAILED)
+        self.settled(tab)
+        pump_until(lambda: tab.progress.get_text() == _('Failed'), timeout=WAIT)
+        words = task['status']['message']['parts'][0]['text']
+        self.assertTrue(words.endswith(_('The model wrote its tool calls as text in its reasoning, which Tureen does '
+                                         'not run.')), words)
+        first, second = [self.widget(tab, row) for row in self.rows(tab, tl.STEP)]
+        self.note(first, _('The reply was cut off as the model reasoned. The model was told.'))
+        self.note(second, _('The request failed: {0}').format(words))
+        self.assertFalse(self.rows(tab, tl.ASSISTANT))
+        self.assertFalse(self.rows(tab, tl.TOOL))
+        self.assertEqual(self.chat.call_count, 2)
+        from src.agent import loop
+        from src.widgets import agent_view
+        self.assertEqual(agent_view.CUT_REASONED, loop.CUT_REASONED)
 
     def test_a_closed_and_reopened_session_draws_the_same_rows(self):
         window, _first = self.window()

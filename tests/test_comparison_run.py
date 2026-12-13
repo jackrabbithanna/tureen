@@ -32,6 +32,7 @@ from src.run_store import replay
 from src.runtime import APP_KINDS, Runtime
 from provider_fixture import provider_patch
 import store_reads
+from test_chat_run import AS_TEXT, CUT_WORDS, REPLAYED
 
 ROOT = Path(__file__).resolve().parents[1]
 GIF = base64.b64encode(b'GIF89a' + b'a picture').decode('ascii')
@@ -388,6 +389,21 @@ class ComparisonRunTests(ComparisonCase):
                          [('one', 'failed', 'Half an '), ('two', 'complete', 'A whole answer.')])
         self.assertEqual(run['columns'][0]['response_metadata']['error'], 'The model stopped answering.')
         self.assertEqual([artifact['parts'] for artifact in task['artifacts']], [[rec.text_part('A whole answer.')]])
+
+    def test_a_column_cut_off_as_it_reasoned_fails_in_words_and_the_other_answers(self):
+        # WP-241: the stored run's second turn, replayed in one column; not asked again.
+        self.answers['one'] = lambda kwargs: iter([piece('', REPLAYED), dict(done(4, 512), done_reason='length')])
+        task = self.made(settings=self.settings(thinking=True, options={'num_predict': 512}))
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.column_texts(task['id']), [('one', 'failed', ''), ('two', 'complete', 'answer two')])
+        words = CUT_WORDS.format(512) + AS_TEXT
+        error, = self.stored_of(task['id'], ev.SUBAGENT_ERROR)
+        self.assertEqual((error['message'], error['code']), (words, 'length'))
+        one, _two = self.run_of(task['id'])['columns']
+        self.assertEqual((one['response_metadata']['error'], one['thinking']), (words, REPLAYED))
+        self.assertEqual([artifact['parts'] for artifact in task['artifacts']], [[rec.text_part('answer two')]])
+        self.assertEqual(len(self.calls), 2)
+        self.assertWellFormed(task['id'])
 
     def test_a_host_that_refuses_at_the_start_fails_its_column_only(self):
         def refused(kwargs):

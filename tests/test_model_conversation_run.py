@@ -32,6 +32,7 @@ from src.providers import ProviderError
 from src.records import ModelTarget, RequestSettings, WireOptions
 from src.runtime import APP_KINDS, Runtime
 import store_reads
+from test_chat_run import AS_TEXT, HOST_CUT_WORDS, REPLAYED
 
 ROOT = Path(__file__).resolve().parents[1]
 PROMPT = 'Discuss the best season.'
@@ -484,6 +485,29 @@ class ConversationRunTests(ConversationCase):
         self.assertEqual(failed['error'], 'Connection refused')
         self.assertEqual([e['stepName'] for _s, e in self.stored(task['id']) if e['type'] == ev.STEP_STARTED],
                          ['turn-1', 'turn-2', 'turn-2', 'turn-2'])
+        self.assertWellFormed(task['id'])
+
+    def test_a_turn_cut_off_as_it_reasoned_fails_with_words_that_say_why(self):
+        # WP-241: the stored run's second turn, replayed; the turn fails as any with no answer, and is retried by hand.
+        attempts = iter([[piece('', REPLAYED), dict(done(4, 900), done_reason='length')], [piece('B.'), done()]])
+        self.answers['two'] = lambda kwargs: iter(next(attempts))
+        task = self.reach(self.send(rounds=1, people=self.people(thinking=True))['id'], rec.INPUT_REQUIRED)
+        words = HOST_CUT_WORDS + AS_TEXT
+        self.assertEqual(task['status']['message']['parts'][0]['text'], words)
+        self.assertEqual(len(self.calls), 2)  # not asked again by itself
+        failed = self.run_of(task['id'])['turns'][1]
+        self.assertEqual((failed['status'], failed['error'], failed['done_reason']), ('failed', words, 'length'))
+        self.go_on(task['id'], {'optionId': 'retry'})
+        task = self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.turns(task['id']), [(0, 0, 1, 'complete', 'answer one'), (1, 1, 1, 'failed', ''),
+                                                   (1, 1, 2, 'complete', 'B.')])
+        # With the cap the tab named, the words name it.
+        self.answers['two'] = lambda kwargs: iter([piece('', 'Hmm.'), dict(done(4, 64), done_reason='length')])
+        task = self.reach(self.send(rounds=1, people=self.people(options={'num_predict': 64}))['id'],
+                          rec.INPUT_REQUIRED)
+        self.assertEqual(task['status']['message']['parts'][0]['text'],
+                         'The reply was cut off at its length limit of 64 tokens while the model was still reasoning, '
+                         'so it gave no answer. Raise Maximum output tokens, or turn thinking off.')
         self.assertWellFormed(task['id'])
 
     def test_a_stop_mid_stream_keeps_the_text_and_what_was_spent(self):

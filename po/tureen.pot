@@ -479,6 +479,21 @@ msgid ""
 "call, even when told so."
 msgstr ""
 
+#: src/agent/loop.py
+#, python-brace-format
+msgid ""
+"The model’s reply was cut off at its length limit of {0} tokens while it was"
+" still reasoning, even when told so. Raise Maximum reply length, or turn "
+"thinking off for this model."
+msgstr ""
+
+#: src/agent/loop.py
+msgid ""
+"The host cut the model’s reply off at its length limit while it was still "
+"reasoning, even when told so. Turn thinking off for this model, or use a "
+"model with more room for a reply."
+msgstr ""
+
 #: src/agent/loop.py:1173 src/agent/player.py:725 src/chat_run.py:1248
 #: src/widgets/chat_view.py:433 src/widgets/chat_view.py:1434
 #: src/widgets/timeline.py:816 src/widgets/approval_card.py:606
@@ -1462,6 +1477,27 @@ msgstr ""
 #: src/chat_run.py:1232
 #, python-brace-format
 msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr ""
+
+#: src/chat_run.py
+msgid ""
+"The model wrote its tool calls as text in its reasoning, which Tureen does "
+"not run."
+msgstr ""
+
+#: src/chat_run.py
+#, python-brace-format
+msgid ""
+"The reply was cut off at its length limit of {0} tokens while the model was "
+"still reasoning, so it gave no answer. Raise Maximum output tokens, or turn "
+"thinking off."
+msgstr ""
+
+#: src/chat_run.py
+msgid ""
+"The host cut the reply off at its length limit while the model was still "
+"reasoning, so it gave no answer. Turn thinking off, or use a model with more"
+" room for a reply."
 msgstr ""
 
 #: src/chat_run.py:1248
@@ -11953,6 +11989,10 @@ msgstr ""
 msgid ""
 "The reply was cut off at its length limit while it wrote a tool call, so no "
 "call of it was run."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off as the model reasoned. The model was told."
 msgstr ""
 
 #: src/widgets/agent_view.py:351

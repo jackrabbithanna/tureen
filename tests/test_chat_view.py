@@ -40,6 +40,7 @@ from src.window import TureenWindow
 from test_ui import pump_until
 import store_reads
 import window_modes
+from test_chat_run import REPLAYED
 from src.engine.feed import LOST
 from src.engine.connection import ConnectionClosed
 from test_timeline import Log, shown
@@ -850,6 +851,17 @@ class ChatViewTests(ViewCase):
         self.assertEqual(self.task(tab)['status']['state'], rec.FAILED)
         # Its ending is the reply's, not a second card.
         self.assertEqual(self.shown(tab, tl.ENDING), [])
+
+    def test_a_reply_cut_off_as_it_reasoned_shows_its_failure_in_words(self):
+        # WP-241: failed at once, in words, and not asked again.
+        _window, tab = self.window()
+        self.chat.side_effect = cut_reasoning
+        self.send(tab, 'Make it executable')
+        self.settled(tab)
+        words = chat_run.cut_reasoning_words(None, True)
+        pump_until(lambda: f'Failed: {words}' in texts(tab.timeline), timeout=WAIT)
+        self.assertEqual(self.task(tab)['status']['state'], rec.FAILED)
+        self.assertEqual(self.chat.call_count, 1)
 
     def test_validation_the_context_estimate_and_omitted_images_are_noted(self):
         _window, tab = self.window()
@@ -2491,6 +2503,22 @@ class GenerateViewTests(ViewCase):
         self.settled(tab)
         self.assertIsNone(store_reads.get_draft(self.storage, tab.draft.id))
 
+    def test_a_response_cut_off_as_it_reasoned_shows_its_failure_in_words(self):
+        # WP-241: the cap the tab named, in the words.
+        window, _chat = self.window()
+        tab = self.single(window)
+        generate = self.stack.enter_context(provider_patch('generate', side_effect=lambda **kwargs: iter([
+            {'response': '', 'thinking': REPLAYED, 'done': False},
+            {'response': '', 'done': True, 'done_reason': 'length', 'eval_count': 300}])))
+        tab.options_panel.num_predict_entry.set_text('300')
+        self.send(tab, 'Make it executable')
+        self.settled(tab)
+        self.assertEqual(generate.call_args.kwargs['options'], {'num_predict': 300})
+        words = chat_run.cut_reasoning_words(300, True)
+        pump_until(lambda: f'Failed: {words}' in texts(tab.timeline), timeout=WAIT)
+        self.assertEqual(self.task(tab)['status']['state'], rec.FAILED)
+        self.assertEqual(generate.call_count, 1)
+
     def test_a_host_without_single_responses_refuses_in_today_s_words(self):
         with patch.dict(PROVIDERS, LIMITED):
             window, _chat = self.window()
@@ -2677,6 +2705,12 @@ def reasoning_alone(**kwargs):
     """A host that thinks and says nothing."""
     yield piece(thinking='Thinking it over.')
     yield done(eval_count=4)
+
+
+def cut_reasoning(**kwargs):
+    """A host that thinks until its length cuts it off, its calls written as text in its reasoning (WP-241)."""
+    yield piece(thinking=REPLAYED)
+    yield dict(done(eval_count=4096), done_reason='length')
 
 
 class ToolCase(ViewCase):

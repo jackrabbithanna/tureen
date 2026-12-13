@@ -31,6 +31,7 @@ import logging
 import math
 import time
 import uuid
+from typing import Optional
 
 import jsonschema
 from gi.repository import Gio
@@ -1233,6 +1234,43 @@ def said_nothing(reply, done, retried, host_name):
     return unsaid, reasoned, failure
 
 
+# A model's own markers of a tool call, which a reasoning may hold as text: never parsed, never run (architecture.md,
+# "Small local models"); a reasoning that holds one is said to.
+CALL_MARKERS = ('<tool_call>', '<function=')
+
+
+def cut_reasoning(reply, done) -> Optional[bool]:
+    """Whether a reply that ended (its `text`, `thought` and `calls`; its host's last chunk `done`) was cut off at its
+    length while the model was still reasoning: no text (a reply of spaces is a reply), no call, reasoning, and
+    `done_reason` `length`. None where it is not that reply; else whether its reasoning holds a model's own tool-call
+    markers as text (`CALL_MARKERS`). Every kind that asks a chat model reads it; `said_nothing` gives such a reply
+    neither as reasoned nor as a failure."""
+    if reply.calls or reply.text != '' or not reply.thought or done.get('done_reason') != 'length':
+        return None
+    return any(marker in reply.thought for marker in CALL_MARKERS)
+
+
+def calls_as_text(words, marked) -> str:
+    """`words` of a reply cut off as it reasoned, with the sentence that says its reasoning held tool calls as text
+    where it did (`marked`, as `cut_reasoning` gave it)."""
+    if not marked:
+        return words
+    return words + ' ' + _('The model wrote its tool calls as text in its reasoning, which Tureen does not run.')
+
+
+def cut_reasoning_words(cap, marked) -> str:
+    """What a person reads of a reply cut off as the model reasoned (`cut_reasoning`) in a chat's turn, a single
+    response, a comparison's column and a model-to-model turn, which each fail at once: the request's maximum output
+    tokens `cap` (the tab's option) where it named a positive one, else that the host cut it."""
+    if type(cap) is int and cap > 0:
+        words = _('The reply was cut off at its length limit of {0} tokens while the model was still reasoning, so it '
+                  'gave no answer. Raise Maximum output tokens, or turn thinking off.').format(cap)
+    else:
+        words = _('The host cut the reply off at its length limit while the model was still reasoning, so it gave no '
+                  'answer. Turn thinking off, or use a model with more room for a reply.')
+    return calls_as_text(words, marked)
+
+
 def round_end(context, made, spent, spent_by):
     """(the ask, the ending) of the executor's round `made`, what its tools spent added to the stretch's first: the
     outcome that ends the stretch to ask, or None; and, when the run ends here, the figures its close names (an
@@ -1558,9 +1596,14 @@ class ChatKind(RunKind):
                 except Exception as exc:
                     validation = {'status': 'incomplete', 'error': str(exc)}
             invalid = round_ is not None and round_['state'] != 'pending'
-            # Nothing said, it may be asked again once; else it may be an error (`said_nothing`). A reply cut short
-            # at its length ends as a reply cut short always did.
+            # Nothing said, it may be asked again once; else it may be an error (`said_nothing`). A reply cut off at
+            # its length as the model reasoned fails at once, in words (`cut_reasoning`); one cut short after it said
+            # something ends as a reply cut short always did.
             _unsaid, reasoned, failure = said_nothing(reply, done, retried, host_name)
+            code = 'empty'
+            cutting = cut_reasoning(reply, done)
+            if cutting is not None:
+                failure, code = cut_reasoning_words((wire.options or {}).get('num_predict'), cutting), 'length'
             kept = [(call, check) for call, check in zip(manual, round_['validation'])] if ours and manual else []
             reply.end(FAILED if failure else COMPLETE, error=failure, metrics=metrics or None,
                       doneReason=done.get('done_reason'), validation=validation,
@@ -1572,7 +1615,7 @@ class ChatKind(RunKind):
                 for call, check in zip(manual, round_['validation']):
                     pending.append(self._call(context, reply.message.id, call, check))
         if failure:
-            return 'done', context.fail(failure, 'empty', usage=spent.usage(), metadata=spent.metadata())
+            return 'done', context.fail(failure, code, usage=spent.usage(), metadata=spent.metadata())
         if pending:
             return 'done', context.pending(pending)
         if ours:

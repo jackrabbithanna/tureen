@@ -2490,6 +2490,19 @@ msgid "{0} sent an empty reply, though it counted {1} output tokens."
 msgstr "{0} ilituma jibu tupu, ingawa ilihesabu tokeni {1} za matokeo."
 
 #: src/chat_run.py
+msgid "The model wrote its tool calls as text in its reasoning, which Tureen does not run."
+msgstr "Modeli iliandika miito yake ya zana kama maandishi ndani ya hoja zake, ambayo Tureen haiiendeshi."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The reply was cut off at its length limit of {0} tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off."
+msgstr "Jibu lilikatika kwenye kikomo chake cha urefu cha tokeni {0} modeli ilipokuwa bado ikifikiri, kwa hivyo haikutoa jibu. Ongeza Idadi ya juu zaidi ya tokeni za matokeo, au zima ufikiri."
+
+#: src/chat_run.py
+msgid "The host cut the reply off at its length limit while the model was still reasoning, so it gave no answer. Turn thinking off, or use a model with more room for a reply."
+msgstr "Seva pangishi ilikata jibu kwenye kikomo chake cha urefu modeli ilipokuwa bado ikifikiri, kwa hivyo haikutoa jibu. Zima ufikiri, au tumia modeli yenye nafasi zaidi ya jibu."
+
+#: src/chat_run.py
 msgid "Stopped: a question about a tool call was not answered."
 msgstr "Imesimamishwa: swali kuhusu mwito wa zana halikujibiwa."
 
@@ -8908,6 +8921,15 @@ msgstr "Ombi linalofuata halikutumwa: lingehitaji takriban tokeni {0}, na muktad
 msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
 msgstr "Jibu la modeli lilikatika kwenye kikomo chake cha urefu ilipokuwa ikiandika mwito wa zana, hata baada ya kuambiwa."
 
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The model’s reply was cut off at its length limit of {0} tokens while it was still reasoning, even when told so. Raise Maximum reply length, or turn thinking off for this model."
+msgstr "Jibu la modeli lilikatika kwenye kikomo chake cha urefu cha tokeni {0} ilipokuwa bado ikifikiri, hata baada ya kuambiwa. Ongeza Urefu wa juu wa jibu, au zima ufikiri kwa modeli hii."
+
+#: src/agent/loop.py
+msgid "The host cut the model’s reply off at its length limit while it was still reasoning, even when told so. Turn thinking off for this model, or use a model with more room for a reply."
+msgstr "Seva pangishi ilikata jibu la modeli kwenye kikomo chake cha urefu ilipokuwa bado ikifikiri, hata baada ya kuambiwa. Zima ufikiri kwa modeli hii, au tumia modeli yenye nafasi zaidi ya jibu."
+
 #: src/settings_registry.py
 msgid "Maximum reply length (tokens)"
 msgstr "Urefu wa juu wa jibu (tokeni)"
@@ -8937,6 +8959,10 @@ msgstr "Baadhi ya kile ambacho uendeshaji ulitumia hakina gharama inayojulikana:
 #: src/widgets/agent_view.py
 msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
 msgstr "Jibu lilikatika kwenye kikomo chake cha urefu likiandika mwito wa zana, kwa hivyo hakuna mwito wake ulioendeshwa."
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off as the model reasoned. The model was told."
+msgstr "Jibu lilikatika modeli ilipokuwa ikifikiri. Modeli iliambiwa."
 
 #: src/widgets/agent_view.py
 #, python-brace-format

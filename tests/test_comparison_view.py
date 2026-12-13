@@ -23,6 +23,8 @@ from src.widgets.comparison_view import ComparisonTab
 from test_ui import pump_until
 import store_reads
 import window_modes
+from src import chat_run
+from test_chat_run import REPLAYED
 
 # A 1x1 PNG, as an attachment is held.
 PNG = base64.b64encode(Gdk.MemoryTexture.new(1, 1, Gdk.MemoryFormat.R8G8B8A8, GLib.Bytes.new(bytes([255, 0, 0, 255])),
@@ -324,6 +326,27 @@ class ComparisonViewTests(unittest.TestCase):
                     self.assertFalse(drawn.notice.get_visible())
                     self.assertTrue(drawn.again_button.get_visible())
                 pump_until(lambda: self.context.services.models.active == {})
+
+    def test_a_column_cut_off_as_it_reasoned_is_drawn_failed_in_words_and_the_other_answers(self):
+        # WP-241: that column alone fails, in words; the run is answered by the other.
+        tab = self.comparison_tab()
+
+        def chat(**kwargs):
+            if kwargs['model'] == 'two':
+                return iter([dict(message={'content': '', 'thinking': REPLAYED}, done=False),
+                             dict(message={'content': ''}, done=True, done_reason='length', eval_count=4096)])
+            return iter([dict(message={'content': 'Blue.'}, done=False),
+                         dict(message={'content': ''}, done=True, done_reason='stop')])
+        failed = 'Failed: ' + chat_run.cut_reasoning_words(None, True)
+        with provider_patch('chat', side_effect=chat):
+            tab.chat_input.send_button.emit('clicked')
+            pump_until(lambda: tab.request is None and store_reads.settled(self.storage) and len(tab.results) == 2
+                       and [ending(view[1]) for view in tab.results.values()] == [[], [failed]], timeout=8)
+        pump_until(lambda: self.state(tab) == rec.COMPLETED, timeout=8)
+        pump_until(lambda: list(tab.results.values())[0][1].full_text == 'Blue.', timeout=8)
+        drawn = self.reopen(tab.strategy.chat_id)
+        pump_until(lambda: [ending(view[1]) for view in drawn.results.values()] == [[], [failed]], timeout=8)
+        pump_until(lambda: self.context.services.models.active == {})
 
     def test_a_reopened_session_saves_no_draft_until_a_target_is_chosen(self):
         self.stack.enter_context(provider_patch('list_models', return_value=['test', 'two']))

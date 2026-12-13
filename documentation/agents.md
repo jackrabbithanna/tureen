@@ -31,7 +31,7 @@ It can also use the tools of outside MCP servers you added in Preferences, chose
 3. Open **Tools** to switch tools off or on for this session. All of Tureen's tools are on in a new session, and no outside server's tool is: each server's tools are in a group of their own (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)).
 4. Click **Run**, or press Enter in the task.
 
-The run's turns appear above the task as they happen. Each turn is a heading, **Turn 1**, **Turn 2** and so on, with the orchestrator's text and a card for each tool call: its title, the role, host and model it used, its arguments (collapsed), and its result drawn as the tool's own result, such as a decision's answers, an image, a list of passages or text. A turn that showed nothing says under its heading what happened instead: the reply held only reasoning and the model was asked again, the reply was empty and the model was nudged, or the request failed.
+The run's turns appear above the task as they happen. Each turn is a heading, **Turn 1**, **Turn 2** and so on, with the orchestrator's text and a card for each tool call: its title, the role, host and model it used, its arguments (collapsed), and its result drawn as the tool's own result, such as a decision's answers, an image, a list of passages or text. A turn that showed nothing says under its heading what happened instead: the reply held only reasoning and the model was asked again, the reply was empty and the model was nudged, the reply was cut off as the model reasoned and the model was told, or the request failed.
 
 A call to **Generate Text**, **Decide** or **Generate Image** has a button to open what it asked in a tab of its own: **Open as Chat**, **Open as Decision** or **Open as Image**. The new tab holds a draft with the prompt (or the text and questions) and the model; nothing is sent.
 
@@ -81,7 +81,7 @@ When a call needs a role that has no model, the run asks on a **Model needed** c
 
 | Setting | Default | What it limits |
 | --- | --- | --- |
-| **Maximum turns** (`limits.max_turns`) | 12 | Requests to the orchestrator in one run. A retry after a failed request, the re-ask after a reply of reasoning alone and the nudge after an empty reply each count as a turn |
+| **Maximum turns** (`limits.max_turns`) | 12 | Requests to the orchestrator in one run. A retry after a failed request, the re-ask after a reply of reasoning alone, the nudge after an empty reply and the note after a reply cut off as the model reasoned each count as a turn |
 | **Maximum tool calls** (`limits.max_tool_calls`) | 20 | Tool calls in one run |
 | **Cost budget** (`limits.cost_budget`) | None | What a run may spend on paid hosts, in US dollars |
 | **Tool calls at once** (`limits.parallel_tool_calls`) | 2 | Approved calls of one turn that run at the same time |
@@ -100,6 +100,8 @@ A host or model that takes no cap is sent none, whatever the setting. The cap co
 At the turn or call limit, or when the budget is spent, the run asks on a **Limit reached** card, for example **This run has reached its limit of turns: 12. Allow 12 more?** **Allow More** grants as many again, or for the budget as much again; **Finish Here** ends the run, completed, with the last reply that said something as its answer. Not answered in time, the run ends at the limit the same way.
 
 A reply cut off at its length limit while the model was writing a tool call has no call run, and the model is told so; cut off a second time, the run fails.
+
+After a reply that is only reasoning, cut off at its length limit before the model answered or called a tool, the model is told the same way, and asked to reason briefly, then answer or call a tool. A second such reply in a row fails the run, and the turn and the run say why, for example **The model’s reply was cut off at its length limit of 8192 tokens while it was still reasoning, even when told so. Raise Maximum reply length, or turn thinking off for this model.** The number is the cap that was sent; where none was sent, the words say the host cut it off. Where the reasoning held tool calls written as text, the words add that Tureen does not run them: nothing written in a model's reasoning is ever run. `tureen run` prints the same words and ends with status 1.
 
 ## Cost and context
 

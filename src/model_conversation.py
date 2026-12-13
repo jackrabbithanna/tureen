@@ -17,6 +17,7 @@ from typing import Optional
 import jsonschema
 from gi.repository import Gio
 
+from .chat_run import cut_reasoning, cut_reasoning_words
 from .context import estimate_context
 from .engine import events as ev
 from .engine import reader as rd
@@ -306,6 +307,8 @@ class _Turn:
         self.step = f'turn-{number + 1}'
         self.message = self.reasoning = None
         self.text = ''
+        self.thought = ''
+        self.calls: list = []  # the host's calls on its last chunk: a turn that made any gave no usable answer
         self.logprobs: list = []
         self.started = time.monotonic()
         self.first = None
@@ -318,6 +321,7 @@ class _Turn:
         if thinking:
             self.reasoning = self.reasoning or context.reasoning()
             self.reasoning.write(thinking)
+            self.thought += thinking
         if content:
             if self.reasoning is not None:
                 self.reasoning.end()
@@ -471,8 +475,13 @@ class ConversationKind(RunKind):
         context.spent(total_usage([*usages, usage]))
         with context.holding():
             turn.write(*piece)
+            turn.calls = (done.get('message') or {}).get('tool_calls') or []
             refused: Optional[str] = None
-            if not turn.text.strip() or (done.get('message') or {}).get('tool_calls'):
+            # Reasoning alone, cut off at its length, fails as any turn with no answer, its words saying why.
+            cutting = cut_reasoning(turn, done)
+            if cutting is not None:
+                refused = cut_reasoning_words((wire.options or {}).get('num_predict'), cutting)
+            elif not turn.text.strip() or turn.calls:
                 refused = _('The model returned no usable text answer. Retry this turn.')
             turn.end('failed' if refused else 'complete', error=refused, metrics=metrics or None, usage=usage,
                      doneReason=done.get('done_reason'), contextEstimate=estimate)

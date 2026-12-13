@@ -2393,6 +2393,19 @@ msgid "{0} sent an empty reply, though it counted {1} output tokens."
 msgstr "{0} 发送了空回复，但计入了 {1} 个输出令牌。"
 
 #: src/chat_run.py
+msgid "The model wrote its tool calls as text in its reasoning, which Tureen does not run."
+msgstr "模型把它的工具调用以文本形式写在了推理中，Tureen 不会运行这些调用。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The reply was cut off at its length limit of {0} tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off."
+msgstr "模型仍在推理时，回复在 {0} 个令牌的长度上限处被截断，因此没有给出回答。请提高最大输出词元数，或关闭思考。"
+
+#: src/chat_run.py
+msgid "The host cut the reply off at its length limit while the model was still reasoning, so it gave no answer. Turn thinking off, or use a model with more room for a reply."
+msgstr "模型仍在推理时，主机在长度上限处截断了回复，因此没有给出回答。请关闭思考，或使用回复空间更大的模型。"
+
+#: src/chat_run.py
 msgid "Stopped: a question about a tool call was not answered."
 msgstr "已停止：有关工具调用的问题未得到回答。"
 
@@ -8696,6 +8709,15 @@ msgstr "下一个请求未发送：它约需 {0} 个令牌，而模型的上下�
 msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
 msgstr "模型的回复在编写工具调用时于长度上限处被截断，即使已告知它也是如此。"
 
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The model’s reply was cut off at its length limit of {0} tokens while it was still reasoning, even when told so. Raise Maximum reply length, or turn thinking off for this model."
+msgstr "模型仍在推理时，其回复在 {0} 个令牌的长度上限处被截断，即使已告知它也是如此。请提高最大回复长度，或为此模型关闭思考。"
+
+#: src/agent/loop.py
+msgid "The host cut the model’s reply off at its length limit while it was still reasoning, even when told so. Turn thinking off for this model, or use a model with more room for a reply."
+msgstr "模型仍在推理时，主机在长度上限处截断了模型的回复，即使已告知它也是如此。请为此模型关闭思考，或使用回复空间更大的模型。"
+
 #: src/settings_registry.py
 msgid "Maximum reply length (tokens)"
 msgstr "最大回复长度（令牌）"
@@ -8725,6 +8747,10 @@ msgstr "此次运行所用的部分内容费用未知：其主机没有说明，
 #: src/widgets/agent_view.py
 msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
 msgstr "回复在编写工具调用时于长度上限处被截断，因此其中的调用均未运行。"
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off as the model reasoned. The model was told."
+msgstr "模型推理时回复被截断。已告知模型。"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

@@ -12,7 +12,7 @@ import window_modes
 COUNTS = {'test_history_sidebar': 14, 'test_chat_view': 10, 'test_comparison_view': 2, 'test_decision_view': 10,
           'test_image_view': 10, 'test_model_conversation': 2, 'test_cloud': 10, 'test_ui': 11, 'test_preferences': 59,
           'test_knowledge': 1, 'test_collections': 5, 'test_knowledge_hosts': 2, 'test_usability': 2, 'test_web_import': 2,
-          'test_agent_view': 9, 'test_quick_ask': 30}
+          'test_agent_view': 9, 'test_quick_ask': 31}
 
 
 class TableTests(unittest.TestCase):

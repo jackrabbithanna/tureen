@@ -78,6 +78,24 @@ def call(name='get_weather', **arguments):
     return {'function': {'name': name, 'arguments': arguments or {'city': 'Leeds'}}}
 
 
+# A reply of reasoning alone cut off at its length, as a stored run's second turn was (WP-241): the model wrote its
+# calls as its own markers in its reasoning, made up here, and ran to the output cap. Nothing of them is ever run.
+REPLAYED = ("Good, I've created the script. Now let me make it executable and test it.\n\n"
+            + "<tool_call>\n<function=shell>\n<parameter=command>\nchmod +x check.sh && git status --short\n"
+              "</parameter>\n</function>\n</tool_call>\n\nWait, let me check git first.\n" * 3)
+# The words a person reads of it, with the cap the request named and with none (`chat_run.cut_reasoning_words`).
+CUT_WORDS = ('The reply was cut off at its length limit of {0} tokens while the model was still reasoning, so it gave '
+             'no answer. Raise Maximum output tokens, or turn thinking off.')
+HOST_CUT_WORDS = ('The host cut the reply off at its length limit while the model was still reasoning, so it gave no '
+                  'answer. Turn thinking off, or use a model with more room for a reply.')
+AS_TEXT = ' The model wrote its tool calls as text in its reasoning, which Tureen does not run.'
+
+
+def cut_reply(thinking=REPLAYED, output=4096):
+    """A reply of reasoning alone its host cut off at its length: its chunks."""
+    return [piece('', thinking), dict(done(10, output), done_reason='length')]
+
+
 def answering(*chunks):
     return lambda kwargs: iter(chunks)
 
@@ -1849,6 +1867,44 @@ class LoopRecordTests(LoopCase):
         self.assertWellFormed(task['id'])
 
 
+class CutReasoningTests(unittest.TestCase):
+    """The one rule every kind that asks a chat model reads (WP-241): a reply of reasoning alone cut off at its
+    length, and whether its reasoning holds a model's own tool-call markers as text."""
+
+    def test_the_rule_as_a_table(self):
+        def reply(text='', thought='', calls=()):
+            return types.SimpleNamespace(text=text, thought=thought, calls=list(calls))
+        cut, stop = {'done_reason': 'length'}, {'done_reason': 'stop'}
+        for name, given, last, found in (
+                ('text', reply('Blue.'), stop, None),
+                ('text, cut', reply('Blue'), cut, None),
+                ('calls', reply(calls=[call()]), cut, None),
+                ('calls and reasoning, cut', reply(thought='Hmm.', calls=[call()]), cut, None),
+                ('reasoning alone, not cut', reply(thought='Hmm.'), stop, None),
+                ('reasoning alone, no reason given', reply(thought='Hmm.'), {}, None),
+                ('reasoning alone, cut', reply(thought='Hmm.'), cut, False),
+                ('the same with <tool_call>', reply(thought='Then <tool_call>{"name": "shell"}</tool_call>'), cut,
+                 True),
+                ('the same with <function=', reply(thought='Then <function=shell>ls</function>'), cut, True),
+                ('the stored run\'s second turn', reply(thought=REPLAYED), cut, True),
+                ('nothing at all, cut', reply(), cut, None),
+                ('reasoning and text, cut', reply('Blue', 'Hmm.'), cut, None),
+                ('reasoning and spaces, cut', reply('  ', 'Hmm.'), cut, None)):
+            with self.subTest(name):
+                self.assertIs(chat_run.cut_reasoning(given, last), found)
+        # `said_nothing` keeps its three answers for it: unsaid, not reasoned, no failure.
+        self.assertEqual(chat_run.said_nothing(reply(thought='Hmm.'), dict(cut, eval_count=9), False, 'Local'),
+                         (True, False, None))
+
+    def test_the_words_of_the_four_kinds(self):
+        self.assertEqual(chat_run.cut_reasoning_words(300, False), CUT_WORDS.format(300))
+        self.assertEqual(chat_run.cut_reasoning_words(300, True), CUT_WORDS.format(300) + AS_TEXT)
+        for cap in (None, 0, -1, -2, '300'):
+            with self.subTest(cap=cap):
+                self.assertEqual(chat_run.cut_reasoning_words(cap, False), HOST_CUT_WORDS)
+        self.assertEqual(chat_run.cut_reasoning_words(None, True), HOST_CUT_WORDS + AS_TEXT)
+
+
 class SmallModelTests(LoopCase):
     """What the loop takes from small local models (architecture.md): reasoning alone is asked again once, and an
     empty reply after output tokens is a failure that names the host."""
@@ -1886,15 +1942,30 @@ class SmallModelTests(LoopCase):
                 task = self.turn([piece('  '), done(5, 3)], names=names)
                 self.assertEqual(task['status']['state'], rec.COMPLETED)
 
-    def test_reasoning_cut_short_at_its_length_is_not_asked_again(self):
-        for names in ((), ('kit_read',)):
-            with self.subTest(names=names):
+    def test_reasoning_cut_off_at_its_length_fails_at_once_in_words_and_is_not_asked_again(self):
+        # WP-241: the cap the request named in the words, or the host where it named none; the calls written as text
+        # in the reasoning said, and none run.
+        for names, options, thinking, words in (
+                ((), None, 'Thinking on and', HOST_CUT_WORDS),
+                (('kit_read',), {'num_predict': 300}, 'Thinking on and', CUT_WORDS.format(300)),
+                (('kit_read',), {'num_predict': -1}, REPLAYED, HOST_CUT_WORDS + AS_TEXT),
+                ((), {'num_predict': 4096}, REPLAYED, CUT_WORDS.format(4096) + AS_TEXT)):
+            with self.subTest(names=names, options=options):
                 asked = len(self.calls)
-                task = self.turn([piece('', 'Thinking on and'), dict(done(5, 64), done_reason='length')], names=names)
-                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                settings = self.settings(options=options) if options else None
+                task = self.turn(cut_reply(thinking, 64), names=names, settings=settings)
+                self.assertEqual(task['status']['state'], rec.FAILED)
                 self.assertEqual(len(self.calls), asked + 1)
+                closing = self.closing(task['id'])
+                self.assertEqual((closing['code'], closing['message']), ('length', words))
                 end, = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)
-                self.assertEqual(self.ours(end)['doneReason'], 'length')
+                self.assertEqual((self.ours(end)['status'], self.ours(end)['error'], self.ours(end)['doneReason']),
+                                 ('failed', words, 'length'))
+                self.assertEqual(self.stored_of(task['id'], ev.TOOL_CALL_START), [])
+                self.assertEqual(self.kit['kit_read'].calls, [])
+        # Reasoning and text, cut at its length, is an answer cut short, as it always was.
+        task = self.turn([piece('Blue', 'Thinking'), dict(done(5, 64), done_reason='length')], names=())
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
 
     def test_a_reply_of_calls_alone_is_never_empty(self):
         task = self.turn([piece(calls=[call()]), done(5, 8)], names=(), settings=self.settings(tools=[WEATHER]))

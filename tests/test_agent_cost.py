@@ -1,7 +1,7 @@
 """An agent's run against what it costs and what fits (WP-106), without widgets: the orchestrator's own spending under
 the cost budget with the tools', a host that reports no price, the request measured against the model's context and
-refused before it is sent, the warning near it, the output cap, a reply cut off as it wrote a call, and thinking off
-unless switched on. A scripted host whose model lists may carry prices and a context length."""
+refused before it is sent, the warning near it, the output cap, a reply cut off as it wrote a call or as it reasoned,
+and thinking off unless switched on. A scripted host whose model lists may carry prices and a context length."""
 import json
 import unittest
 from dataclasses import replace
@@ -17,7 +17,7 @@ from src.engine import records as rec
 from src.providers import LOCAL_SERVER, OllamaProvider, thinking_values
 from src.settings_registry import MAX_OUTPUT
 from test_agent_loop import AgentCase
-from test_chat_run import answering, bare, call, done, piece
+from test_chat_run import REPLAYED, answering, bare, broken, call, done, piece
 
 BUDGET = 'limits.cost_budget'
 # A dollar per thousand input tokens, two per thousand output: a reply of done(1000, 500) costs 0.002.
@@ -375,6 +375,94 @@ class RequestTests(CostCase):
         self.assertEqual(task['status']['state'], rec.FAILED)
         self.assertEqual(self.kit['kit_read'].calls, [])
         self.assertEqual(self.closing(task['id'])['code'], 'length')
+
+    def test_a_reply_of_reasoning_alone_cut_off_is_told_once_and_then_fails_in_words_naming_the_cap(self):
+        # WP-241, the stored run replayed: turn 1 reads, turn 2 is reasoning alone with its calls written as text in it,
+        # cut at the cap; told once, cut so again, the run fails in words. Nothing of the reasoning is run.
+        self.db.settings.set(MAX_OUTPUT, 4096)
+        task = self.agent('small', [piece('Reading.', calls=[call('kit_read', key='a')]), done()],
+                          [piece(thinking=REPLAYED), cut(10, 4096)], [piece(thinking=REPLAYED), cut(10, 4096)])
+        task = self.reach(task['id'], *rec.TERMINAL)
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        self.assertEqual(len(self.calls), 3)
+        self.assertEqual([options['num_predict'] for options in (sent['options'] for sent in self.calls)],
+                         [4096] * 3)
+        self.assertEqual(self.calls[2]['messages'][-1], {
+            'role': 'user', 'content': f'{loop.CUT_REASONING} You wrote tool calls as text in your reasoning. Those '
+                                       'are never run.'})
+        self.assertNotIn(loop.CUT_REASONING, json.dumps(self.calls[1]['messages']))
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}])
+        self.assertEqual(len(self.stored_of(task['id'], ev.TOOL_CALL_START)), 1)
+        ends = self.ends(task['id'])
+        self.assertEqual([(end.get('again'), end.get(loop.CALLS_AS_TEXT), end['status']) for end in ends],
+                         [(None, None, 'complete'), (loop.CUT_REASONED, True, 'complete'), (None, True, 'failed')])
+        words = ('The model’s reply was cut off at its length limit of 4096 tokens while it was still reasoning, even '
+                 'when told so. Raise Maximum reply length, or turn thinking off for this model. The model wrote its '
+                 'tool calls as text in its reasoning, which Tureen does not run.')
+        closing = self.closing(task['id'])
+        self.assertEqual((closing['code'], closing['message']), ('length', words))
+        self.assertEqual(ends[2]['error'], words)
+        self.assertWellFormed(task['id'])
+
+    def test_with_no_cap_sent_the_words_say_the_host_cut_it(self):
+        self.db.settings.set(MAX_OUTPUT, 0)
+        task = self.agent('small', [piece(thinking='Hmm, let me think.'), cut()],
+                          [piece(thinking='Hmm, still.'), cut()])
+        task = self.reach(task['id'], *rec.TERMINAL)
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        self.assertEqual(self.calls[0]['options'], {})
+        self.assertEqual(self.calls[1]['messages'][-1], {'role': 'user', 'content': f'Do it.\n\n{loop.CUT_REASONING}'})
+        closing = self.closing(task['id'])
+        self.assertEqual((closing['code'], closing['message']), (
+            'length', 'The host cut the model’s reply off at its length limit while it was still reasoning, even when '
+                      'told so. Turn thinking off for this model, or use a model with more room for a reply.'))
+
+    def test_told_once_a_model_that_then_answers_completes(self):
+        task = self.agent('small', [piece(thinking='Hmm.'), cut()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.answer_text(task['id']), [rec.text_part('Done.')])
+        self.assertEqual(self.ends(task['id'])[0]['again'], loop.CUT_REASONED)
+        # A reply cut off as it wrote a call, after one cut off as it reasoned, is told of its own cut, as before.
+        task = self.agent('small', [piece(thinking='Hmm.'), cut()], [piece(calls=[call('kit_read', key='a')]), cut()],
+                          [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertTrue(self.calls[-1]['messages'][-1]['content'].endswith(loop.CUT_OFF))
+        self.assertNotIn(loop.CUT_REASONING, self.calls[-1]['messages'][-1]['content'])
+        self.assertEqual(self.kit['kit_read'].calls, [])
+
+    def test_a_reply_cut_off_with_reasoning_and_a_call_is_a_cut_call(self):
+        # Read before its calls are dropped, it is no reply of reasoning alone.
+        task = self.agent('small', [piece(thinking='Hmm, <tool_call>', calls=[call('kit_read', key='a')]), cut()],
+                          [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_read'].calls, [])
+        self.assertTrue(self.calls[1]['messages'][-1]['content'].endswith(loop.CUT_OFF))
+        self.assertNotIn(loop.CUT_REASONING, self.calls[1]['messages'][-1]['content'])
+        first = self.ends(task['id'])[0]
+        self.assertEqual((first['again'], first['cutCalls'], first.get(loop.CALLS_AS_TEXT)), (loop.CUT, 1, None))
+
+    def test_a_cut_call_then_cut_reasoning_is_told_and_a_second_cut_reasoning_fails(self):
+        task = self.agent('small', [piece(calls=[call('kit_read', key='a')]), cut()],
+                          [piece(thinking='Hmm.'), cut()], [piece(thinking='Hmm again.'), cut()])
+        task = self.reach(task['id'], *rec.TERMINAL)
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        self.assertEqual(len(self.calls), 3)
+        self.assertTrue(self.calls[1]['messages'][-1]['content'].endswith(loop.CUT_OFF))
+        self.assertTrue(self.calls[2]['messages'][-1]['content'].endswith(loop.CUT_REASONING))
+        self.assertEqual([end.get('again') for end in self.ends(task['id'])], [loop.CUT, loop.CUT_REASONED, None])
+        self.assertEqual(self.closing(task['id'])['code'], 'length')
+
+    def test_a_failed_request_between_two_cut_reasonings_keeps_the_note_and_the_second_fails(self):
+        self.db.settings.set(MAX_OUTPUT, 300)
+        self.script += [answering(piece(thinking='Hmm.'), cut()), broken(), answering(piece(thinking='Hmm.'), cut())]
+        task = self.reach(self.agent('small')['id'], *rec.TERMINAL)
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        self.assertEqual(len(self.calls), 3)
+        for sent in self.calls[1:]:
+            self.assertTrue(sent['messages'][-1]['content'].endswith(loop.CUT_REASONING))
+        closing = self.closing(task['id'])
+        self.assertEqual((closing['code'], closing['message']), ('length', loop.reasoning_cut_off(300, False)))
+        self.assertIn('of 300 tokens', closing['message'])
 
     def test_thinking_is_off_unless_the_request_or_the_session_switches_it_on(self):
         first = self.agent('small', [piece('Done.'), done()])

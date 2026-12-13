@@ -2398,6 +2398,19 @@ msgid "{0} sent an empty reply, though it counted {1} output tokens."
 msgstr "{0} は空の応答を送りましたが、出力トークンを {1} 個と数えています。"
 
 #: src/chat_run.py
+msgid "The model wrote its tool calls as text in its reasoning, which Tureen does not run."
+msgstr "モデルはツール呼び出しを推論の中にテキストとして書きました。Tureen はそれを実行しません。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The reply was cut off at its length limit of {0} tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off."
+msgstr "モデルがまだ推論している途中で、返信が長さの上限 {0} トークンで切れたため、回答はありませんでした。出力トークンの最大数を増やすか、思考をオフにしてください。"
+
+#: src/chat_run.py
+msgid "The host cut the reply off at its length limit while the model was still reasoning, so it gave no answer. Turn thinking off, or use a model with more room for a reply."
+msgstr "モデルがまだ推論している途中で、ホストが返信を長さの上限で切ったため、回答はありませんでした。思考をオフにするか、返信の余裕がもっとあるモデルを使ってください。"
+
+#: src/chat_run.py
 msgid "Stopped: a question about a tool call was not answered."
 msgstr "停止しました: ツール呼び出しについての質問に回答がありませんでした。"
 
@@ -8710,6 +8723,15 @@ msgstr "次のリクエストは送信されませんでした: 約 {0} トー�
 msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
 msgstr "モデルの返信は、ツール呼び出しを書いている途中で長さの上限で切れました。そのことを伝えた後も同じでした。"
 
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The model’s reply was cut off at its length limit of {0} tokens while it was still reasoning, even when told so. Raise Maximum reply length, or turn thinking off for this model."
+msgstr "モデルの返信は、まだ推論している途中で長さの上限 {0} トークンで切れました。そのことを伝えた後も同じでした。返信の最大長を増やすか、このモデルの思考をオフにしてください。"
+
+#: src/agent/loop.py
+msgid "The host cut the model’s reply off at its length limit while it was still reasoning, even when told so. Turn thinking off for this model, or use a model with more room for a reply."
+msgstr "ホストは、モデルがまだ推論している途中で返信を長さの上限で切りました。そのことを伝えた後も同じでした。このモデルの思考をオフにするか、返信の余裕がもっとあるモデルを使ってください。"
+
 #: src/settings_registry.py
 msgid "Maximum reply length (tokens)"
 msgstr "返信の最大長 (トークン)"
@@ -8739,6 +8761,10 @@ msgstr "この実行が使ったものの一部は費用が不明です: ホス�
 #: src/widgets/agent_view.py
 msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
 msgstr "返信はツール呼び出しを書いている途中で長さの上限で切れたため、その呼び出しはどれも実行されませんでした。"
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off as the model reasoned. The model was told."
+msgstr "モデルの推論中に返信が切れました。モデルにはそのことを伝えました。"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

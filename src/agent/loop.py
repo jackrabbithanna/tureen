@@ -44,11 +44,15 @@ ask, or no answer, the run completes with the limit named.
 
 What the next request is to do is read from the log, so a question between two requests changes nothing: how many
 requests in a row have failed (a failed reply's end), and what the last reply that did not fail asks of the next (its
-end's `again`: `reasoned`, asked again once, or `empty`, nudged once). A reply of this run that ended failed is never
-sent back to the model, though it is kept in the log.
+end's `again`: `reasoned`, asked again once; `empty`, nudged once; `cut`, its calls cut off at the output cap; or
+`cutReasoning`, cut off there as the model reasoned). A reply of this run that ended failed is never sent back to the
+model, though it is kept in the log.
 
 Small models (architecture.md, "Small local models"): a reply of reasoning alone is asked again once, and one with
-nothing at all is nudged once, told to use a tool or answer, before either is a failure.
+nothing at all is nudged once, told to use a tool or answer, before either is a failure. A reply of reasoning alone
+cut off at the output cap (`chat_run.cut_reasoning`) is told so once (`CUT_REASONING`), and a second fails the run
+with the code `length`, in words that name the cap sent; where its reasoning holds tool calls as text, the note and
+the failure say that Tureen does not run them, and nothing of them is parsed.
 
 Before each request (WP-106): the turn limit, then the cost budget (`Executor.request_limit`): what the run spent,
 its replies' and its tools', where known; each reply's cost is what its host said, else its tokens at the prices its
@@ -87,9 +91,9 @@ from typing import Any, Optional
 from gi.repository import Gio
 
 from .. import flatpak
-from ..chat_run import (COMPLETE, FAILED, NOTE, TOO_LONG, Spent, agui_tools, ask_model, asking, chat_title,
-                        check_target, close, context_of, encoder, exported_runs, prepare, reply_cost, reply_figures,
-                        round_end, said_nothing, stream_model, transcript, usage_of)
+from ..chat_run import (COMPLETE, FAILED, NOTE, TOO_LONG, Spent, agui_tools, ask_model, asking, calls_as_text,
+                        chat_title, check_target, close, context_of, cut_reasoning, encoder, exported_runs, prepare,
+                        reply_cost, reply_figures, round_end, said_nothing, stream_model, transcript, usage_of)
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
@@ -120,12 +124,19 @@ TURN = 'turn'
 NUDGE = 'Your last reply was empty. Use a tool, or answer.'
 # How many requests in a row may fail before the run does.
 TRIES = 2
-# What a reply's end says the next request is to do (`again`): ask again after reasoning alone, nudge, or say that
-# the reply's calls were cut off at the output cap and not run.
-AGAIN, REASONED, EMPTY, CUT = 'again', 'reasoned', 'empty', 'cut'
+# What a reply's end says the next request is to do (`again`): ask again after reasoning alone, nudge, say that the
+# reply's calls were cut off at the output cap and not run, or that it was cut off there as the model reasoned.
+AGAIN, REASONED, EMPTY, CUT, CUT_REASONED = 'again', 'reasoned', 'empty', 'cut', 'cutReasoning'
 # What a model reads after a reply cut off at the output cap while it wrote a call.
 CUT_OFF = ('Your last reply was cut off at its length limit while you wrote a tool call, so no call of it was run. '
            'Make the call again, shorter, or answer.')
+# What a model reads after a reply cut off at the output cap while it was still reasoning (`chat_run.cut_reasoning`).
+CUT_REASONING = ('Your last reply was cut off at its length limit while you were still reasoning, so it gave no answer '
+                 'and no tool call. Reason briefly, then answer or call a tool. Tool calls go in the tool-call channel, '
+                 'never as text in your reasoning.')
+# Added to it where that reasoning held tool calls as text, which a reply's end marks (`CALLS_AS_TEXT`).
+CALLS_AS_TEXT_NOTE = 'You wrote tool calls as text in your reasoning. Those are never run.'
+CALLS_AS_TEXT = 'callsAsText'
 # What a request's reply end keeps of its size against the context (`agent.context.Fullness.figures`), and the mark
 # of the one that crossed into its last part (`agent.context.NEAR`).
 CONTEXT, NEAR_FULL = 'context', 'nearFull'
@@ -339,6 +350,25 @@ def state(context) -> tuple:
             failed += 1
     again = next((ours.get(AGAIN) for _id, ours in reversed(found) if ours.get('status') != FAILED), None)
     return failed, again, {message_id for message_id, ours in found if ours.get('status') == FAILED}
+
+
+def _calls_as_text(context) -> bool:
+    """Whether the last reply that did not fail held tool calls as text in its reasoning (`CALLS_AS_TEXT`)."""
+    return bool(next((ours.get(CALLS_AS_TEXT) for _id, ours in reversed(replies(context))
+                      if ours.get('status') != FAILED), None))
+
+
+def reasoning_cut_off(cap: int, marked: bool) -> str:
+    """What a person reads of a run failed on a second reply cut off as the model reasoned: the output cap `cap` that
+    was sent, or that the host cut it where none was (0); with the sentence on calls written as text where the
+    reasoning held them (`marked`)."""
+    if cap:
+        words = _('The model’s reply was cut off at its length limit of {0} tokens while it was still reasoning, even '
+                  'when told so. Raise Maximum reply length, or turn thinking off for this model.').format(cap)
+    else:
+        words = _('The host cut the model’s reply off at its length limit while it was still reasoning, even when '
+                  'told so. Turn thinking off for this model, or use a model with more room for a reply.')
+    return calls_as_text(words, marked)
 
 
 def _said_last(context) -> str:
@@ -972,6 +1002,9 @@ class AgentKind(RunKind):
             said.append({'role': 'user', 'content': NUDGE, NOTE: True})
         elif again == CUT:
             said.append({'role': 'user', 'content': CUT_OFF, NOTE: True})
+        elif again == CUT_REASONED:
+            note = CUT_REASONING + (' ' + CALLS_AS_TEXT_NOTE if _calls_as_text(context) else '')
+            said.append({'role': 'user', 'content': note, NOTE: True})
         if stretch.window.limit is None and stretch.lists_running and not stretch.first and not stretch.asked_loaded:
             # The context learned after the run's first request: the cap is worked out again for it, and the wire
             # and the measure follow, before the request is estimated.
@@ -1106,7 +1139,8 @@ class AgentKind(RunKind):
     def _turn(self, context, stretch, cancel, warn, request):
         """One turn: the request `request` of the model, and the round of calls its reply made; the run's outcome,
         an `_Answer`, or None for the next turn. A reply cut off at the output cap while it wrote a call (`length`)
-        has none of its calls run: the next request says so, once; cut off so again, the run fails."""
+        has none of its calls run: the next request says so, once; cut off so again, the run fails. So does a reply cut
+        off there as the model reasoned (`chat_run.cut_reasoning`), with the cap sent in its words."""
         app = self.app
         failed, again, base = request.failed, request.again, request.base
         stretch.asked_at = stretch.asked_at or time.monotonic()
@@ -1138,6 +1172,8 @@ class AgentKind(RunKind):
                 failure = None
             elif empty and failure is None:
                 failure = _('The model gave no answer and called no tool, even when told to.')
+            # Reasoning alone, cut off at its length: told once, then a failure. Nothing in the reasoning is run.
+            cutting = cut_reasoning(reply, done)
             # Calls of a reply cut off at its length are never run: the last may be half written.
             cut = len(reply.calls) if reply.calls and done.get('done_reason') == 'length' else 0
             if cut:
@@ -1145,13 +1181,17 @@ class AgentKind(RunKind):
                 if again == CUT:
                     failure = _('The model’s reply was cut off at its length limit while it wrote a tool call, even '
                                 'when told so.')
-            mark = None if failure else CUT if cut else REASONED if reasoned else EMPTY if nudge else None
+            if cutting is not None and again == CUT_REASONED:
+                failure = reasoning_cut_off(stretch.output, cutting)
+            mark = (None if failure else CUT if cut else CUT_REASONED if cutting is not None else REASONED if reasoned
+                    else EMPTY if nudge else None)
             reply.end(FAILED if failure else COMPLETE, error=failure, metrics=metrics or None,
                       doneReason=done.get('done_reason'), cost=ev.cost(cost) if cost is not None else None,
-                      cutCalls=cut or None, **{AGAIN: mark, stuck_loops.WARNED: warn})
+                      cutCalls=cut or None, **{AGAIN: mark, CALLS_AS_TEXT: True if cutting else None,
+                                               stuck_loops.WARNED: warn})
         if failure:
-            return context.fail(failure, 'length' if cut else 'empty', usage=stretch.spent.usage(),
-                                metadata=stretch.spent.metadata())
+            return context.fail(failure, 'length' if cut or cutting is not None else 'empty',
+                                usage=stretch.spent.usage(), metadata=stretch.spent.metadata())
         if mark is not None:
             return None
         # In the block form, the reply's search/replace blocks are its edits, applied before its calls in one round.
@@ -1202,6 +1242,7 @@ class AgentKind(RunKind):
             return close(context, answer.text, stretch.spent)
 
 
-__all__ = ['AgentKind', 'CONTEXT', 'CONTEXT_FULL', 'CUT_OFF', 'KIND', 'NEAR_FULL', 'NUDGE', 'RULES', 'TURN', 'abandoned',
-           'fullness', 'replies', 'request_message', 'request_record', 'send_params', 'sent_thinking', 'snapshot',
-           'state', 'summarised', 'system_prompt', 'too_large', 'turn_of', 'turns']
+__all__ = ['AgentKind', 'CALLS_AS_TEXT', 'CALLS_AS_TEXT_NOTE', 'CONTEXT', 'CONTEXT_FULL', 'CUT_OFF', 'CUT_REASONED',
+           'CUT_REASONING', 'KIND', 'NEAR_FULL', 'NUDGE', 'RULES', 'TURN', 'abandoned', 'fullness', 'reasoning_cut_off',
+           'replies', 'request_message', 'request_record', 'send_params', 'sent_thinking', 'snapshot', 'state',
+           'summarised', 'system_prompt', 'too_large', 'turn_of', 'turns']

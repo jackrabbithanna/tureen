@@ -2504,6 +2504,19 @@ msgid "{0} sent an empty reply, though it counted {1} output tokens."
 msgstr "Το {0} έστειλε κενή απάντηση, αν και μέτρησε {1} διακριτικά εξόδου."
 
 #: src/chat_run.py
+msgid "The model wrote its tool calls as text in its reasoning, which Tureen does not run."
+msgstr "Το μοντέλο έγραψε τις κλήσεις εργαλείων του ως κείμενο στη συλλογιστική του, και το Tureen δεν τις εκτελεί."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The reply was cut off at its length limit of {0} tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off."
+msgstr "Η απάντηση κόπηκε στο όριο μήκους της, {0} διακριτικά, ενώ το μοντέλο ακόμη συλλογιζόταν, οπότε δεν έδωσε απάντηση. Αυξήστε το Μέγιστο πλήθος token εξόδου ή απενεργοποιήστε τον συλλογισμό."
+
+#: src/chat_run.py
+msgid "The host cut the reply off at its length limit while the model was still reasoning, so it gave no answer. Turn thinking off, or use a model with more room for a reply."
+msgstr "Ο διακομιστής έκοψε την απάντηση στο όριο μήκους της ενώ το μοντέλο ακόμη συλλογιζόταν, οπότε δεν έδωσε απάντηση. Απενεργοποιήστε τον συλλογισμό ή χρησιμοποιήστε ένα μοντέλο με περισσότερο χώρο για απάντηση."
+
+#: src/chat_run.py
 msgid "Stopped: a question about a tool call was not answered."
 msgstr "Διακόπηκε: μια ερώτηση για μια κλήση εργαλείου δεν απαντήθηκε."
 
@@ -8945,6 +8958,15 @@ msgstr "Το επόμενο αίτημα δεν στάλθηκε: θα χρει�
 msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
 msgstr "Η απάντηση του μοντέλου κόπηκε στο όριο μήκους της ενώ έγραφε μια κλήση εργαλείου, ακόμη και αφού ενημερώθηκε."
 
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The model’s reply was cut off at its length limit of {0} tokens while it was still reasoning, even when told so. Raise Maximum reply length, or turn thinking off for this model."
+msgstr "Η απάντηση του μοντέλου κόπηκε στο όριο μήκους της, {0} διακριτικά, ενώ ακόμη συλλογιζόταν, ακόμη και αφού ενημερώθηκε. Αυξήστε το Μέγιστο μήκος απάντησης ή απενεργοποιήστε τον συλλογισμό για αυτό το μοντέλο."
+
+#: src/agent/loop.py
+msgid "The host cut the model’s reply off at its length limit while it was still reasoning, even when told so. Turn thinking off for this model, or use a model with more room for a reply."
+msgstr "Ο διακομιστής έκοψε την απάντηση του μοντέλου στο όριο μήκους της ενώ ακόμη συλλογιζόταν, ακόμη και αφού ενημερώθηκε. Απενεργοποιήστε τον συλλογισμό για αυτό το μοντέλο ή χρησιμοποιήστε ένα μοντέλο με περισσότερο χώρο για απάντηση."
+
 #: src/settings_registry.py
 msgid "Maximum reply length (tokens)"
 msgstr "Μέγιστο μήκος απάντησης (διακριτικά)"
@@ -8974,6 +8996,10 @@ msgstr "Μέρος όσων χρησιμοποίησε η εκτέλεση δε�
 #: src/widgets/agent_view.py
 msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
 msgstr "Η απάντηση κόπηκε στο όριο μήκους της ενώ έγραφε μια κλήση εργαλείου, οπότε καμία κλήση της δεν εκτελέστηκε."
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off as the model reasoned. The model was told."
+msgstr "Η απάντηση κόπηκε ενώ το μοντέλο συλλογιζόταν. Το μοντέλο ενημερώθηκε."
 
 #: src/widgets/agent_view.py
 #, python-brace-format

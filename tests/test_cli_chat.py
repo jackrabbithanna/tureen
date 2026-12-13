@@ -252,6 +252,16 @@ class AnswerTests(Case):
         self.assertEqual(self.calls[-1]['messages'][0]['content'], 'Be brief.')
 
 
+    def test_a_reply_cut_off_as_it_reasoned_is_said_and_ends_with_1(self):
+        # WP-241: the chat fails at once, in words, with nothing on standard output; not asked again.
+        self.replies(test_chat_run.cut_reply())
+        status, out, err = self.tureen('chat', *MODEL, 'Make it executable.')
+        words = test_chat_run.HOST_CUT_WORDS + test_chat_run.AS_TEXT
+        self.assertEqual((status, out, err), (statuses.FAILED, '', f'tureen: {words}\n'))
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(self.last()['status']['state'], rec.FAILED)
+
+
 class PromptTests(Case):
     def test_piped_text_comes_first_then_a_blank_line_then_the_argument(self):
         self.replies([piece('Done.'), done()])

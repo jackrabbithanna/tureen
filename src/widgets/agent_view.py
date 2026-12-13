@@ -66,10 +66,10 @@ from .session_guards import GuardPanel
 from .tool_switches import ToolSwitches
 from .tool_view import figures, text_result, tool_renderers
 
-# How a reply's end says what the next turn is to do (`agent.loop.AGAIN`, `REASONED`, `EMPTY`, `CUT`), that a stuck
-# loop's warning went with its request (`agent.stuck.WARNED`), and its request's size against the model's context
-# (`agent.loop.CONTEXT`, `NEAR_FULL`): the loop's names, kept here so the view stays light.
-AGAIN, REASONED, EMPTY, CUT, WARNED = 'again', 'reasoned', 'empty', 'cut', 'warned'
+# How a reply's end says what the next turn is to do (`agent.loop.AGAIN`, `REASONED`, `EMPTY`, `CUT`, `CUT_REASONED`),
+# that a stuck loop's warning went with its request (`agent.stuck.WARNED`), and its request's size against the model's
+# context (`agent.loop.CONTEXT`, `NEAR_FULL`): the loop's names, kept here so the view stays light.
+AGAIN, REASONED, EMPTY, CUT, CUT_REASONED, WARNED = 'again', 'reasoned', 'empty', 'cut', 'cutReasoning', 'warned'
 CONTEXT, NEAR_FULL = 'context', 'nearFull'
 # The setting a run's spending is checked against (`settings_policy`).
 COST_BUDGET = 'limits.cost_budget'
@@ -335,7 +335,8 @@ def unplaced_note(reader):
 
 def turn_note(step):
     """What a turn that said nothing did, read from its replies' ends: asked again after reasoning alone, nudged
-    after an empty reply, a request that failed; and a stuck loop's warning sent with it."""
+    after an empty reply, told of a reply cut off as it wrote a call or as it reasoned, a request that failed; and a
+    stuck loop's warning sent with it."""
     lines = []
     for item in step.children:
         if item.kind != rd.MESSAGE or item.fields.get('role') != 'assistant':
@@ -350,6 +351,8 @@ def turn_note(step):
         elif ours.get(AGAIN) == CUT:
             lines.append(_('The reply was cut off at its length limit while it wrote a tool call, so no call of it '
                            'was run.'))
+        elif ours.get(AGAIN) == CUT_REASONED:
+            lines.append(_('The reply was cut off as the model reasoned. The model was told.'))
         if ours.get(WARNED):
             lines.append(_('The model was warned that it was repeating a call.'))
         size = ours.get(CONTEXT)

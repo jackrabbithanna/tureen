@@ -2459,6 +2459,19 @@ msgid "{0} sent an empty reply, though it counted {1} output tokens."
 msgstr "{0} ने खाली उत्तर भेजा, हालाँकि उसने {1} आउटपुट टोकन गिने।"
 
 #: src/chat_run.py
+msgid "The model wrote its tool calls as text in its reasoning, which Tureen does not run."
+msgstr "मॉडल ने अपने टूल कॉल अपने तर्क में टेक्स्ट के रूप में लिखे, जिन्हें Tureen नहीं चलाता।"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The reply was cut off at its length limit of {0} tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off."
+msgstr "मॉडल के तर्क करते समय ही उत्तर अपनी {0} टोकन की लंबाई सीमा पर कट गया, इसलिए उसने कोई उत्तर नहीं दिया। अधिकतम आउटपुट टोकन बढ़ाएँ, या विचार बंद करें।"
+
+#: src/chat_run.py
+msgid "The host cut the reply off at its length limit while the model was still reasoning, so it gave no answer. Turn thinking off, or use a model with more room for a reply."
+msgstr "मॉडल के तर्क करते समय ही होस्ट ने उत्तर को उसकी लंबाई सीमा पर काट दिया, इसलिए उसने कोई उत्तर नहीं दिया। विचार बंद करें, या ऐसा मॉडल इस्तेमाल करें जिसमें उत्तर के लिए अधिक जगह हो।"
+
+#: src/chat_run.py
 msgid "Stopped: a question about a tool call was not answered."
 msgstr "रोका गया: किसी टूल कॉल के बारे में पूछे गए प्रश्न का उत्तर नहीं दिया गया।"
 
@@ -8850,6 +8863,15 @@ msgstr "अगला अनुरोध नहीं भेजा गया: इ
 msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
 msgstr "मॉडल का उत्तर टूल कॉल लिखते समय अपनी लंबाई सीमा पर कट गया, बताए जाने के बाद भी।"
 
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The model’s reply was cut off at its length limit of {0} tokens while it was still reasoning, even when told so. Raise Maximum reply length, or turn thinking off for this model."
+msgstr "तर्क करते समय ही मॉडल का उत्तर अपनी {0} टोकन की लंबाई सीमा पर कट गया, बताए जाने के बाद भी। अधिकतम उत्तर लंबाई बढ़ाएँ, या इस मॉडल के लिए विचार बंद करें।"
+
+#: src/agent/loop.py
+msgid "The host cut the model’s reply off at its length limit while it was still reasoning, even when told so. Turn thinking off for this model, or use a model with more room for a reply."
+msgstr "तर्क करते समय ही होस्ट ने मॉडल का उत्तर उसकी लंबाई सीमा पर काट दिया, बताए जाने के बाद भी। इस मॉडल के लिए विचार बंद करें, या ऐसा मॉडल इस्तेमाल करें जिसमें उत्तर के लिए अधिक जगह हो।"
+
 #: src/settings_registry.py
 msgid "Maximum reply length (tokens)"
 msgstr "अधिकतम उत्तर लंबाई (टोकन)"
@@ -8879,6 +8901,10 @@ msgstr "रन ने जो उपयोग किया उसमें से
 #: src/widgets/agent_view.py
 msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
 msgstr "उत्तर टूल कॉल लिखते समय अपनी लंबाई सीमा पर कट गया, इसलिए उसका कोई कॉल नहीं चलाया गया।"
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off as the model reasoned. The model was told."
+msgstr "मॉडल के तर्क करते समय उत्तर कट गया। मॉडल को यह बताया गया।"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

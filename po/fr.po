@@ -2515,6 +2515,19 @@ msgid "{0} sent an empty reply, though it counted {1} output tokens."
 msgstr "{0} a envoyé une réponse vide, bien qu’il ait compté {1} jetons de sortie."
 
 #: src/chat_run.py
+msgid "The model wrote its tool calls as text in its reasoning, which Tureen does not run."
+msgstr "Le modèle a écrit ses appels d’outil sous forme de texte dans son raisonnement, que Tureen n’exécute pas."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The reply was cut off at its length limit of {0} tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off."
+msgstr "La réponse a été coupée à sa limite de longueur de {0} jetons alors que le modèle raisonnait encore : il n’a donné aucune réponse. Augmentez Nombre maximal de jetons de sortie, ou désactivez la réflexion."
+
+#: src/chat_run.py
+msgid "The host cut the reply off at its length limit while the model was still reasoning, so it gave no answer. Turn thinking off, or use a model with more room for a reply."
+msgstr "L’hôte a coupé la réponse à sa limite de longueur alors que le modèle raisonnait encore : il n’a donné aucune réponse. Désactivez la réflexion, ou utilisez un modèle qui a plus de place pour une réponse."
+
+#: src/chat_run.py
 msgid "Stopped: a question about a tool call was not answered."
 msgstr "Arrêté : une question sur un appel d’outil est restée sans réponse."
 
@@ -8953,6 +8966,15 @@ msgstr "La requête suivante n’a pas été envoyée : elle demanderait environ
 msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
 msgstr "La réponse du modèle a été coupée à sa limite de longueur pendant qu’il écrivait un appel d’outil, même après en avoir été averti."
 
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The model’s reply was cut off at its length limit of {0} tokens while it was still reasoning, even when told so. Raise Maximum reply length, or turn thinking off for this model."
+msgstr "La réponse du modèle a été coupée à sa limite de longueur de {0} jetons alors qu’il raisonnait encore, même après en avoir été averti. Augmentez Longueur maximale de réponse, ou désactivez la réflexion pour ce modèle."
+
+#: src/agent/loop.py
+msgid "The host cut the model’s reply off at its length limit while it was still reasoning, even when told so. Turn thinking off for this model, or use a model with more room for a reply."
+msgstr "L’hôte a coupé la réponse du modèle à sa limite de longueur alors qu’il raisonnait encore, même après en avoir été averti. Désactivez la réflexion pour ce modèle, ou utilisez un modèle qui a plus de place pour une réponse."
+
 #: src/settings_registry.py
 msgid "Maximum reply length (tokens)"
 msgstr "Longueur maximale de réponse (jetons)"
@@ -8982,6 +9004,10 @@ msgstr "Une partie de ce que l’exécution a utilisé n’a pas de coût connu 
 #: src/widgets/agent_view.py
 msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
 msgstr "La réponse a été coupée à sa limite de longueur pendant l’écriture d’un appel d’outil : aucun de ses appels n’a été exécuté."
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off as the model reasoned. The model was told."
+msgstr "La réponse a été coupée pendant que le modèle raisonnait. Le modèle en a été averti."
 
 #: src/widgets/agent_view.py
 #, python-brace-format
