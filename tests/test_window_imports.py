@@ -23,7 +23,8 @@ ROOT = architecture.ROOT
 # What the window's process must never import: the engine's side.
 FORBIDDEN = ('src.storage', 'src.database', 'src.connections', 'src.writer', 'src.legacy_tables',
              'src.library_repository', 'src.credentials', 'src.knowledge_service', 'src.services', 'src.runtime',
-             'src.app_context', 'src.engine.engine', 'src.daemon', 'src.providers.inference_manager',
+             'src.app_context', 'src.engine.engine', 'src.daemon', 'src.providers.anthropic',
+             'src.providers.inference_manager',
              'src.providers.lmstudio', 'src.providers.ollama', 'src.providers.openai', 'src.providers.openai_platform',
              'src.providers.openrouter', 'src.providers.registry', 'src.providers.vercel')
 # Imports inside a function of the window's side that do reach a forbidden module, each with why.

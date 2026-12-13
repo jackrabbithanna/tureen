@@ -118,12 +118,14 @@ _TOO_LONG = {
 }
 # The HTTP statuses such a refusal comes with, where the host gave one.
 _TOO_LONG_STATUSES = (400, 413, 422)
+# The statuses that are such a refusal whatever their words, by kind: Anthropic's 413 (`request_too_large`).
+_TOO_LONG_ALWAYS = {'anthropic': (413,)}
 
 
 def too_long(error, kind=None) -> bool:
     """Whether `error`, a `ProviderError` from a chat request to a host of `kind` (`Provider.kind`), says the host
-    refused the request as too long for the model's context. Conservative: only the wordings and codes above, with no
-    status or one a refusal comes with, from an error status (`STATUS`) or an error the host said in its answer
+    refused the request as too long for the model's context. Conservative: only the wordings, codes and statuses above,
+    with no status or one a refusal comes with, from an error status (`STATUS`) or an error the host said in its answer
     (`ANSWER`, or none given); never a broken connection (`CONNECTION`), a timeout (`TIMEOUT`) or a body that could
     not be read (`PROTOCOL`)."""
     if not isinstance(error, ProviderError) or isinstance(error, RequestCancelled):
@@ -133,6 +135,8 @@ def too_long(error, kind=None) -> bool:
     if error.status is not None and error.status not in _TOO_LONG_STATUSES:
         return False
     if getattr(error, 'code', None) in _TOO_LONG_CODES:
+        return True
+    if error.kind == STATUS and error.status in _TOO_LONG_ALWAYS.get(kind or '', ()):
         return True
     text = str(error).lower()
     return any(re.search(pattern, text) for pattern in (*_TOO_LONG_COMMON, *_TOO_LONG.get(kind or '', ())))

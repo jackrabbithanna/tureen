@@ -1318,14 +1318,15 @@ def said_nothing(reply, done, retried, host_name):
     reasoned, failure). Unsaid: no text at all (a reply of spaces is a reply) and no call. Reasoned: unsaid, with
     reasoning, which is asked again once, unless the host cut it short at its length (`done_reason` `length`, as
     every provider reports it). The failure, in words, when it was asked again already (`retried`), or when it is
-    unsaid with no reasoning and output tokens counted: an error that names the host."""
+    unsaid with no reasoning and output tokens counted, and not a reply cut off as it reasoned (`cut_reasoning`): an
+    error that names the host."""
     unsaid = not reply.calls and reply.text == ''
     reasoned = unsaid and bool(reply.thought) and done.get('done_reason') != 'length'
     counted = done.get('eval_count')
     failure = None
     if reasoned and retried:
         failure = _('The model gave only its reasoning, and no answer when asked again.')
-    elif unsaid and not reply.thought and type(counted) is int and counted > 0:
+    elif unsaid and not reply.thought and type(counted) is int and counted > 0 and cut_reasoning(reply, done) is None:
         failure = _('{0} sent an empty reply, though it counted {1} output tokens.').format(host_name, counted)
     return unsaid, reasoned, failure
 
@@ -1337,11 +1338,15 @@ CALL_MARKERS = ('<tool_call>', '<function=')
 
 def cut_reasoning(reply, done) -> Optional[bool]:
     """Whether a reply that ended (its `text`, `thought` and `calls`; its host's last chunk `done`) was cut off at its
-    length while the model was still reasoning: no text (a reply of spaces is a reply), no call, reasoning, and
-    `done_reason` `length`. None where it is not that reply; else whether its reasoning holds a model's own tool-call
-    markers as text (`CALL_MARKERS`). Every kind that asks a chat model reads it; `said_nothing` gives such a reply
-    neither as reasoned nor as a failure."""
-    if reply.calls or reply.text != '' or not reply.thought or done.get('done_reason') != 'length':
+    length while the model was still reasoning: no text (a reply of spaces is a reply), no call, `done_reason`
+    `length`, and reasoning: its text, or a count of the tokens it reasoned with above zero (`eval_reasoning_count`),
+    for a host that may give its reasoning's summary empty. None where it is not that reply; else whether its
+    reasoning holds a model's own tool-call markers as text (`CALL_MARKERS`). Every kind that asks a chat model reads
+    it; `said_nothing` gives such a reply neither as reasoned nor as a failure."""
+    if reply.calls or reply.text != '' or done.get('done_reason') != 'length':
+        return None
+    counted = done.get('eval_reasoning_count')
+    if not reply.thought and not (type(counted) is int and counted > 0):
         return None
     return any(marker in reply.thought for marker in CALL_MARKERS)
 

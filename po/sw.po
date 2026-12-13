@@ -5491,6 +5491,34 @@ msgstr "OpenAI inahitaji {0}."
 msgid "{host} takes Temperature, Top P, and logprobs only with thinking Off."
 msgstr "{host} inakubali Halijoto, Top P na logprobs tu wakati kufikiri kumezimwa."
 
+#: src/providers/anthropic.py
+msgid "Anthropic"
+msgstr "Anthropic"
+
+#: src/providers/anthropic.py
+msgid "Anthropic requires {0}."
+msgstr "Anthropic inahitaji {0}."
+
+#: src/providers/anthropic.py
+msgid "The host has no such model, or this key may not use it: {0}"
+msgstr "Mwenyeji hana modeli hiyo, au ufunguo huu hauruhusiwi kuitumia: {0}"
+
+#: src/providers/anthropic.py
+msgid "The host is busy or could not answer. Try again later."
+msgstr "Mwenyeji ana shughuli nyingi au hakuweza kujibu. Jaribu tena baadaye."
+
+#: src/providers/anthropic.py
+msgid "{host} takes structured output only with a JSON schema: it has no JSON mode."
+msgstr "{host} inakubali matokeo yenye muundo tu kwa schema ya JSON: haina hali ya JSON."
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer (category: {0})."
+msgstr "Modeli imekataa kujibu (aina: {0})."
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer."
+msgstr "Modeli imekataa kujibu."
+
 #: src/providers/openai_platform.py
 msgid "The response failed."
 msgstr "Jibu limeshindwa."

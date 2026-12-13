@@ -5321,6 +5321,34 @@ msgstr "OpenAI에는 {0}이(가) 필요합니다."
 msgid "{host} takes Temperature, Top P, and logprobs only with thinking Off."
 msgstr "{host}은(는) 생각이 끄기일 때만 온도, Top P, logprobs를 받습니다."
 
+#: src/providers/anthropic.py
+msgid "Anthropic"
+msgstr "Anthropic"
+
+#: src/providers/anthropic.py
+msgid "Anthropic requires {0}."
+msgstr "Anthropic에는 {0}이(가) 필요합니다."
+
+#: src/providers/anthropic.py
+msgid "The host has no such model, or this key may not use it: {0}"
+msgstr "호스트에 해당 모델이 없거나 이 키로는 사용할 수 없습니다: {0}"
+
+#: src/providers/anthropic.py
+msgid "The host is busy or could not answer. Try again later."
+msgstr "호스트가 바쁘거나 응답할 수 없습니다. 나중에 다시 시도하세요."
+
+#: src/providers/anthropic.py
+msgid "{host} takes structured output only with a JSON schema: it has no JSON mode."
+msgstr "{host}은(는) JSON 스키마가 있을 때만 구조화된 출력을 받습니다. JSON 모드는 없습니다."
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer (category: {0})."
+msgstr "모델이 답변을 거부했습니다(범주: {0})."
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer."
+msgstr "모델이 답변을 거부했습니다."
+
 #: src/providers/openai_platform.py
 msgid "The response failed."
 msgstr "응답에 실패했습니다."

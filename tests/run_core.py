@@ -6,7 +6,7 @@ import unittest
 root = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(root), str(root / 'tests')]
 suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name)
-    for name in ('test_storage', 'test_vectors', 'test_transport', 'test_retrieval_reference', 'test_decision',
+    for name in ('test_storage', 'test_vectors', 'test_transport', 'test_anthropic', 'test_retrieval_reference', 'test_decision',
                  'test_decision_run', 'test_decision_store', 'test_image_generation',
                  'test_image_store', 'test_image_providers', 'test_image_run', 'test_image_bounds',
                  'test_comparison_run', 'test_chat_run', 'test_agent_loop', 'test_agent_stuck', 'test_agent_session', 'test_agent_cost', 'test_agent_summary', 'test_recipe_run', 'test_recipe_agent', 'test_generate_run', 'test_model_conversation_run', 'test_carried', 'test_run_schema', 'test_run_store', 'test_run_derived', 'test_search_reader', 'test_search_provider', 'test_quick_session',

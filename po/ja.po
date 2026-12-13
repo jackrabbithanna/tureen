@@ -5320,6 +5320,34 @@ msgstr "OpenAI には {0} が必要です。"
 msgid "{host} takes Temperature, Top P, and logprobs only with thinking Off."
 msgstr "{host} は思考がオフのときのみ温度、Top P、logprobs を受け付けます。"
 
+#: src/providers/anthropic.py
+msgid "Anthropic"
+msgstr "Anthropic"
+
+#: src/providers/anthropic.py
+msgid "Anthropic requires {0}."
+msgstr "Anthropic には {0} が必要です。"
+
+#: src/providers/anthropic.py
+msgid "The host has no such model, or this key may not use it: {0}"
+msgstr "ホストにそのモデルがないか、このキーではそのモデルを使用できません: {0}"
+
+#: src/providers/anthropic.py
+msgid "The host is busy or could not answer. Try again later."
+msgstr "ホストが混雑しているか、応答できませんでした。しばらくしてからもう一度お試しください。"
+
+#: src/providers/anthropic.py
+msgid "{host} takes structured output only with a JSON schema: it has no JSON mode."
+msgstr "{host} は JSON スキーマがある場合のみ構造化出力を受け付けます。JSON モードはありません。"
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer (category: {0})."
+msgstr "モデルが回答を拒否しました (カテゴリ: {0})。"
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer."
+msgstr "モデルが回答を拒否しました。"
+
 #: src/providers/openai_platform.py
 msgid "The response failed."
 msgstr "応答に失敗しました。"

@@ -3,10 +3,13 @@ import copy
 from dataclasses import dataclass, field, fields
 
 
-# The figures a host's last chunk may carry, as a reply's end keeps them (`metrics`).
+# The figures a host's last chunk may carry, as a reply's end keeps them (`metrics`). Of the output, the tokens the
+# model reasoned with (`eval_reasoning_count`); of what a reply carried, the blocks the host dropped
+# (`reasoning_dropped_count`) and a request sent again without them (`reasoning_resent_count`).
 METRIC_KEYS = ('total_duration', 'load_duration', 'prompt_eval_count',
                'prompt_eval_cached_count', 'prompt_eval_duration', 'eval_count',
-               'eval_duration', 'done_reason')
+               'eval_duration', 'done_reason', 'eval_reasoning_count', 'reasoning_dropped_count',
+               'reasoning_resent_count')
 
 
 def _values(record):

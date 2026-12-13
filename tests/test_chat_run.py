@@ -1889,12 +1889,27 @@ class CutReasoningTests(unittest.TestCase):
                 ('the stored run\'s second turn', reply(thought=REPLAYED), cut, True),
                 ('nothing at all, cut', reply(), cut, None),
                 ('reasoning and text, cut', reply('Blue', 'Hmm.'), cut, None),
-                ('reasoning and spaces, cut', reply('  ', 'Hmm.'), cut, None)):
+                ('reasoning and spaces, cut', reply('  ', 'Hmm.'), cut, None),
+                # A host that may give its reasoning's summary empty counts the tokens it reasoned with (WP-244).
+                ('no reasoning text, its tokens counted, cut', reply(), dict(cut, eval_reasoning_count=40), False),
+                ('no reasoning text, none counted, cut', reply(), dict(cut, eval_reasoning_count=0), None),
+                ('a count that is no number', reply(), dict(cut, eval_reasoning_count='40'), None),
+                ('reasoning tokens counted, not cut', reply(), dict(stop, eval_reasoning_count=40), None),
+                ('reasoning tokens counted and text, cut', reply('Blue'), dict(cut, eval_reasoning_count=40), None),
+                ('reasoning tokens counted and a call, cut', reply(calls=[call()]), dict(cut, eval_reasoning_count=40),
+                 None),
+                ('reasoning text and tokens counted, cut', reply(thought='Then <function=shell>'),
+                 dict(cut, eval_reasoning_count=40), True)):
             with self.subTest(name):
                 self.assertIs(chat_run.cut_reasoning(given, last), found)
         # `said_nothing` keeps its three answers for it: unsaid, not reasoned, no failure.
         self.assertEqual(chat_run.said_nothing(reply(thought='Hmm.'), dict(cut, eval_count=9), False, 'Local'),
                          (True, False, None))
+        self.assertEqual(chat_run.said_nothing(reply(), dict(cut, eval_count=9, eval_reasoning_count=9), False, 'Local'),
+                         (True, False, None))
+        # Nothing at all and nothing reasoned is still an empty reply.
+        self.assertEqual(chat_run.said_nothing(reply(), dict(cut, eval_count=9, eval_reasoning_count=0), False,
+                                               'Local')[2], 'Local sent an empty reply, though it counted 9 output tokens.')
 
     def test_the_words_of_the_four_kinds(self):
         self.assertEqual(chat_run.cut_reasoning_words(300, False), CUT_WORDS.format(300))

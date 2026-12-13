@@ -5509,6 +5509,34 @@ msgstr "OpenAI requiere {0}."
 msgid "{host} takes Temperature, Top P, and logprobs only with thinking Off."
 msgstr "{host} solo acepta Temperatura, Top P y logprobs con el razonamiento Desactivado."
 
+#: src/providers/anthropic.py
+msgid "Anthropic"
+msgstr "Anthropic"
+
+#: src/providers/anthropic.py
+msgid "Anthropic requires {0}."
+msgstr "Anthropic requiere {0}."
+
+#: src/providers/anthropic.py
+msgid "The host has no such model, or this key may not use it: {0}"
+msgstr "El host no tiene ese modelo, o esta clave no puede usarlo: {0}"
+
+#: src/providers/anthropic.py
+msgid "The host is busy or could not answer. Try again later."
+msgstr "El host está ocupado o no pudo responder. Inténtelo de nuevo más tarde."
+
+#: src/providers/anthropic.py
+msgid "{host} takes structured output only with a JSON schema: it has no JSON mode."
+msgstr "{host} solo acepta salida estructurada con un esquema JSON: no tiene modo JSON."
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer (category: {0})."
+msgstr "El modelo se negó a responder (categoría: {0})."
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer."
+msgstr "El modelo se negó a responder."
+
 #: src/providers/openai_platform.py
 msgid "The response failed."
 msgstr "La respuesta ha fallado."

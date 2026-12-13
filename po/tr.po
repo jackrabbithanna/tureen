@@ -5457,6 +5457,34 @@ msgstr "OpenAI için {0} gerekir."
 msgid "{host} takes Temperature, Top P, and logprobs only with thinking Off."
 msgstr "{host}, Sıcaklık, Top P ve logprobs değerlerini yalnızca düşünme Kapalı iken kabul eder."
 
+#: src/providers/anthropic.py
+msgid "Anthropic"
+msgstr "Anthropic"
+
+#: src/providers/anthropic.py
+msgid "Anthropic requires {0}."
+msgstr "Anthropic için {0} gerekir."
+
+#: src/providers/anthropic.py
+msgid "The host has no such model, or this key may not use it: {0}"
+msgstr "Ana makinede böyle bir model yok veya bu anahtar onu kullanamaz: {0}"
+
+#: src/providers/anthropic.py
+msgid "The host is busy or could not answer. Try again later."
+msgstr "Ana makine meşgul veya yanıt veremedi. Daha sonra yeniden deneyin."
+
+#: src/providers/anthropic.py
+msgid "{host} takes structured output only with a JSON schema: it has no JSON mode."
+msgstr "{host}, yapılandırılmış çıktıyı yalnızca bir JSON şemasıyla kabul eder: JSON modu yoktur."
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer (category: {0})."
+msgstr "Model yanıt vermeyi reddetti (kategori: {0})."
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer."
+msgstr "Model yanıt vermeyi reddetti."
+
 #: src/providers/openai_platform.py
 msgid "The response failed."
 msgstr "Yanıt başarısız oldu."

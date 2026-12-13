@@ -1,6 +1,7 @@
 """Builds the provider for a host record."""
 from gettext import gettext as _
 
+from .anthropic import AnthropicProvider
 from .ollama import OllamaCloudProvider, OllamaProvider
 from .inference_manager import InferenceManagerProvider
 from .lmstudio import LMStudioProvider
@@ -11,7 +12,7 @@ from .vercel import VercelProvider
 
 PROVIDERS = {cls.kind: cls for cls in (OllamaProvider, OllamaCloudProvider, OpenAICompatibleProvider,
                                        LMStudioProvider, InferenceManagerProvider, OpenRouterProvider, VercelProvider,
-                                       OpenAIProvider)}
+                                       OpenAIProvider, AnthropicProvider)}
 
 
 def provider_class(kind):

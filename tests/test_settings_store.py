@@ -204,7 +204,8 @@ IMPORTS = {
     'agent.system_prompt': 'confirm',
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,
-        'ollama_cloud': True, 'openrouter': True, 'vercel': True, 'openai_official': True}
+        'ollama_cloud': True, 'openrouter': True, 'vercel': True, 'openai_official': True,
+        'anthropic': True}
 
 
 def statements(sql):

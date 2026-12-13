@@ -11,6 +11,7 @@ from .base import (LOCAL_SERVER, Capabilities, Provider, carried_for, decision_c
 from .transport import ProviderError, RequestCancelled, Transport, public_url, too_long, validate_url
 
 if TYPE_CHECKING:
+    from .anthropic import AnthropicProvider
     from .inference_manager import InferenceManagerProvider
     from .lmstudio import LMStudioProvider
     from .ollama import CLOUD_URL, OllamaCloudProvider, OllamaProvider
@@ -21,18 +22,18 @@ if TYPE_CHECKING:
     from .vercel import VercelProvider
 
 # Each name loaded when first asked, and the module it is in.
-LAZY = {'InferenceManagerProvider': 'inference_manager', 'LMStudioProvider': 'lmstudio', 'CLOUD_URL': 'ollama',
-        'OllamaCloudProvider': 'ollama', 'OllamaProvider': 'ollama', 'OpenAICompatibleProvider': 'openai',
-        'OpenAIProvider': 'openai_platform', 'OpenRouterProvider': 'openrouter', 'PROVIDERS': 'registry',
-        'ProviderRegistry': 'registry', 'capabilities': 'registry', 'provider_class': 'registry',
-        'VercelProvider': 'vercel'}
+LAZY = {'AnthropicProvider': 'anthropic', 'InferenceManagerProvider': 'inference_manager',
+        'LMStudioProvider': 'lmstudio', 'CLOUD_URL': 'ollama', 'OllamaCloudProvider': 'ollama',
+        'OllamaProvider': 'ollama', 'OpenAICompatibleProvider': 'openai', 'OpenAIProvider': 'openai_platform',
+        'OpenRouterProvider': 'openrouter', 'PROVIDERS': 'registry', 'ProviderRegistry': 'registry',
+        'capabilities': 'registry', 'provider_class': 'registry', 'VercelProvider': 'vercel'}
 
 __all__ = [
-    'CLOUD_URL', 'Capabilities', 'InferenceManagerProvider', 'LMStudioProvider', 'LOCAL_SERVER', 'OllamaCloudProvider',
-    'OllamaProvider', 'OpenAICompatibleProvider', 'OpenAIProvider', 'OpenRouterProvider', 'PROVIDERS', 'Provider',
-    'ProviderError', 'ProviderRegistry', 'RequestCancelled', 'Transport', 'VercelProvider', 'capabilities',
-    'carried_for', 'decision_capabilities', 'generates', 'keeps_key', 'on_this_machine', 'provider_class', 'public_url',
-    'supports', 'thinking_values', 'too_long', 'validate_url',
+    'AnthropicProvider', 'CLOUD_URL', 'Capabilities', 'InferenceManagerProvider', 'LMStudioProvider', 'LOCAL_SERVER',
+    'OllamaCloudProvider', 'OllamaProvider', 'OpenAICompatibleProvider', 'OpenAIProvider', 'OpenRouterProvider',
+    'PROVIDERS', 'Provider', 'ProviderError', 'ProviderRegistry', 'RequestCancelled', 'Transport', 'VercelProvider',
+    'capabilities', 'carried_for', 'decision_capabilities', 'generates', 'keeps_key', 'on_this_machine',
+    'provider_class', 'public_url', 'supports', 'thinking_values', 'too_long', 'validate_url',
 ]
 
 

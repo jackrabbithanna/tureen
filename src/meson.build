@@ -204,6 +204,7 @@ install_data(tureen_widget_sources, install_dir: moduledir / 'widgets')
 
 tureen_provider_sources = [
   'providers/__init__.py',
+  'providers/anthropic.py',
   'providers/base.py',
   'providers/imaging.py',
   'providers/inference_manager.py',

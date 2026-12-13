@@ -6684,6 +6684,38 @@ msgstr ""
 msgid "{host} takes Temperature, Top P, and logprobs only with thinking Off."
 msgstr ""
 
+#: src/providers/anthropic.py
+msgid "Anthropic"
+msgstr ""
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "Anthropic requires {0}."
+msgstr ""
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The host has no such model, or this key may not use it: {0}"
+msgstr ""
+
+#: src/providers/anthropic.py
+msgid "The host is busy or could not answer. Try again later."
+msgstr ""
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "{host} takes structured output only with a JSON schema: it has no JSON mode."
+msgstr ""
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The model declined to answer (category: {0})."
+msgstr ""
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer."
+msgstr ""
+
 #: src/providers/inference_manager.py:37
 msgid "Ubuntu Inference Manager"
 msgstr ""

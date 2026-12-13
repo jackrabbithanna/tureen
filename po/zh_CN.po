@@ -5313,6 +5313,34 @@ msgstr "OpenAI 需要 {0}。"
 msgid "{host} takes Temperature, Top P, and logprobs only with thinking Off."
 msgstr "{host} 仅在思考设为关闭时接受温度、Top P 和对数概率。"
 
+#: src/providers/anthropic.py
+msgid "Anthropic"
+msgstr "Anthropic"
+
+#: src/providers/anthropic.py
+msgid "Anthropic requires {0}."
+msgstr "Anthropic 需要 {0}。"
+
+#: src/providers/anthropic.py
+msgid "The host has no such model, or this key may not use it: {0}"
+msgstr "主机没有此模型，或此密钥无权使用它：{0}"
+
+#: src/providers/anthropic.py
+msgid "The host is busy or could not answer. Try again later."
+msgstr "主机繁忙或无法应答。请稍后重试。"
+
+#: src/providers/anthropic.py
+msgid "{host} takes structured output only with a JSON schema: it has no JSON mode."
+msgstr "{host} 仅在提供 JSON 架构时接受结构化输出：它没有 JSON 模式。"
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer (category: {0})."
+msgstr "模型拒绝回答（类别：{0}）。"
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer."
+msgstr "模型拒绝回答。"
+
 #: src/providers/openai_platform.py
 msgid "The response failed."
 msgstr "响应失败。"

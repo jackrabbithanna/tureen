@@ -157,6 +157,9 @@ class PureTests(unittest.TestCase):
             ('ollama', 'the input length exceeds the context length', None),
             ('ollama', 'prompt too long; exceeded max context length by 1220 tokens', 400),
             ('ollama_cloud', 'prompt too long; exceeded max context length by 12 tokens', None),
+            ('anthropic', 'prompt is too long: 2200057 tokens > 1000000 maximum', 400),
+            # Anthropic's request_too_large, whatever its words.
+            ('anthropic', 'Request exceeds the maximum size', 413),
         )
         for kind, words, status in refused:
             with self.subTest(kind=kind, words=words):
@@ -173,6 +176,8 @@ class PureTests(unittest.TestCase):
             ('openai', "This model's maximum context length is 8192 tokens.", None, PROTOCOL),
             ('ollama', 'The model stopped answering.', None, None),
             ('openai', 'Request Entity Too Large', 413, STATUS),
+            ('anthropic', 'Request exceeds the maximum size', 413, CONNECTION),
+            ('anthropic', 'The host is busy or could not answer. Try again later.', 529, STATUS),
             ('ollama', 'context length of only 4096 tokens', None, None),  # LM Studio's words, from another kind
         )
         for kind, words, status, how in not_refused:

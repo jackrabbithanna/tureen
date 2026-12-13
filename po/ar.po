@@ -5432,6 +5432,34 @@ msgstr "يتطلب OpenAI العنوان {0}."
 msgid "{host} takes Temperature, Top P, and logprobs only with thinking Off."
 msgstr "لا يقبل {host} درجة الحرارة وTop P والاحتمالات اللوغاريتمية إلا عندما يكون التفكير معطلًا."
 
+#: src/providers/anthropic.py
+msgid "Anthropic"
+msgstr "Anthropic"
+
+#: src/providers/anthropic.py
+msgid "Anthropic requires {0}."
+msgstr "يتطلب Anthropic العنوان {0}."
+
+#: src/providers/anthropic.py
+msgid "The host has no such model, or this key may not use it: {0}"
+msgstr "ليس لدى المضيف هذا النموذج، أو لا يجوز لهذا المفتاح استخدامه: {0}"
+
+#: src/providers/anthropic.py
+msgid "The host is busy or could not answer. Try again later."
+msgstr "المضيف مشغول أو تعذّر عليه الرد. حاول مرة أخرى لاحقًا."
+
+#: src/providers/anthropic.py
+msgid "{host} takes structured output only with a JSON schema: it has no JSON mode."
+msgstr "لا يقبل {host} المخرجات المنظَّمة إلا مع مخطط JSON: ليس لديه وضع JSON."
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer (category: {0})."
+msgstr "رفض النموذج الإجابة (الفئة: {0})."
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer."
+msgstr "رفض النموذج الإجابة."
+
 #: src/providers/openai_platform.py
 msgid "The response failed."
 msgstr "فشلت الاستجابة."
