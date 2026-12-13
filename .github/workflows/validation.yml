@@ -64,10 +64,15 @@ jobs:
             conformance-results/
             conformance-client-results/
   flatpak:
+    # The regression tests run as two jobs on each kind of runner, half of the test files each (tests/suite_parts.py):
+    # as one job the suite took 60 to 76 minutes on 2026-12-13, by the runner's speed, against meson's limit of 90.
+    # The numbers of `part` are 1 to the number after the stroke in TUREEN_TEST_PART; tests/test_suite_parts.py holds
+    # the two together. What is recorded but for the tests is recorded by part 1.
     strategy:
       fail-fast: false
       matrix:
         runner: [ubuntu-26.04, ubuntu-26.04-arm]
+        part: [1, 2]
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -83,17 +88,20 @@ jobs:
       - name: Build and test
         run: |
           flatpak-builder --user --force-clean --disable-rofiles-fuse _flatpak io.github.jackrabbithanna.Tureen.json
-          xvfb-run -a flatpak build --readonly --share=network --socket=x11 --filesystem="$PWD" --build-dir="$PWD" --env=TUREEN_REQUIRE_DISPLAY=1 --env=GDK_BACKEND=x11 --env=GSK_RENDERER=cairo _flatpak sh -c 'python3 tools/check_dependencies.py && meson setup _build --prefix=/app && meson compile -C _build && meson test -C _build --print-errorlogs'
+          xvfb-run -a flatpak build --readonly --share=network --socket=x11 --filesystem="$PWD" --build-dir="$PWD" --env=TUREEN_REQUIRE_DISPLAY=1 --env=TUREEN_TEST_PART=${{ matrix.part }}/2 --env=GDK_BACKEND=x11 --env=GSK_RENDERER=cairo _flatpak sh -c 'python3 tools/check_dependencies.py && meson setup _build --prefix=/app && meson compile -C _build && meson test -C _build --print-errorlogs'
       - name: Capture GTK layouts
+        if: matrix.part == 1
         run: xvfb-run -a flatpak build --readonly --share=network --socket=x11 --filesystem="$PWD" --build-dir="$PWD" --env=GDK_BACKEND=x11 --env=GSK_RENDERER=cairo _flatpak python3 tools/review_layout.py --resource _build/src/tureen.gresource --output validation-screenshots
       - name: Record rendering benchmark
+        if: matrix.part == 1
         run: xvfb-run -a flatpak build --readonly --share=network --socket=x11 --filesystem="$PWD" --build-dir="$PWD" --env=GDK_BACKEND=x11 --env=GSK_RENDERER=cairo _flatpak python3 tools/benchmark_rendering.py --resource _build/src/tureen.gresource --output rendering-benchmark.json
       - name: Record performance and retrieval artifacts
+        if: matrix.part == 1
         run: flatpak build --readonly --share=network --socket=x11 --filesystem="$PWD" --build-dir="$PWD" _flatpak sh -c 'python3 tools/benchmark_workspace.py --output workspace-benchmark.json && python3 tools/evaluate_retrieval.py --output retrieval-evaluation.json'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: validation-${{ matrix.runner }}
+          name: validation-${{ matrix.runner }}-part${{ matrix.part }}
           path: |
             .flatpak-builder/build/tureen-*/_flatpak_build/meson-logs/
             _build/meson-logs/

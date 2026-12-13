@@ -56,6 +56,15 @@ with tempfile.TemporaryDirectory(prefix='tureen-tests-') as temp:
             mark[0] = now
 
     suite = unittest.defaultTestLoader.discover(str(root / 'tests'), pattern=os.environ.get('TUREEN_TEST_PATTERN', 'test*.py'))
+    # One part of the suite, where CI runs it as several jobs; every file is in exactly one part (`suite_parts`).
+    if os.environ.get('TUREEN_TEST_PART'):
+        import suite_parts
+        try:
+            part, parts = suite_parts.parse(os.environ['TUREEN_TEST_PART'])
+        except ValueError as error:
+            sys.exit(str(error))
+        suite, kept, names = suite_parts.select(suite, part, parts)
+        sys.stderr.write(f'Part {part} of {parts}: {len(kept)} of {len(names)} test files\n')
     mark[0] = time.monotonic()
     result = unittest.TextTestRunner(verbosity=2, resultclass=Result).run(suite)
     slowest = sorted(spent.items(), key=lambda item: item[1], reverse=True)[:40]
