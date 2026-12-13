@@ -11,7 +11,7 @@ API keys are not in the database; they are in the desktop keyring (see [API keys
 
 Desktop search reads this database read-only and never writes to it (see [Desktop search](desktop.md#desktop-search)).
 
-The New Agent's commands never see this folder, and its file tools neither change nor search it; a model's read of a file in it is asked about every time, as a read outside the agent's folders is. In the Flatpak, the one exception is the agent's workspace, `workspaces/default` inside it (see [In the Flatpak](os-agent.md#in-the-flatpak)).
+A command the New Agent runs in a sandbox does not see this folder; a command that is not contained ([Ask by Rule](os-agent.md#ask-by-rule)) can read every file you can, this folder among them, and asks before it runs, by your rules. The agent's file tools neither change nor search it; a model's read of a file in it is asked about every time, as a read outside the agent's folders is. In the Flatpak, the one exception is the agent's workspace, `workspaces/default` inside it (see [In the Flatpak](os-agent.md#in-the-flatpak)).
 
 Tureen does not read data from Gnollama, its former name. Gnollama's database and saved keys are left where they were.
 
