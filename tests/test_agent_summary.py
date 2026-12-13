@@ -181,11 +181,13 @@ class PureTests(unittest.TestCase):
         self.assertFalse(too_long(ProviderError('Bad.', 429, STATUS, 'context_length_exceeded'), 'openai'))
         self.assertFalse(too_long(ValueError('maximum context length is 10'), 'openai'))
 
-    def test_the_summary_s_cap_is_the_smaller_of_the_setting_and_a_quarter_of_the_context(self):
-        for setting, limit, cap in ((4096, 8192, 2048), (100, 8192, 100), (None, None, summaries.CAP),
-                                    (0, 2000, 500), (None, 2000, 500), (300, None, 300)):
-            with self.subTest(setting=setting, limit=limit):
-                self.assertEqual(summaries.cap(setting, limit), cap)
+    def test_the_summary_s_cap_is_the_smaller_of_the_run_s_and_an_eighth_of_the_context(self):
+        # The run's cap as its requests are sent it (`agent.context.output_cap`), 0 where they are sent none; an
+        # eighth of the context, below the quarter an automatic cap may be (WP-240).
+        for output, limit, cap in ((4096, 8192, 1024), (100, 8192, 100), (0, None, summaries.CAP),
+                                   (0, 2000, 250), (300, None, 300), (8192 // 4, 8192, 1024)):
+            with self.subTest(output=output, limit=limit):
+                self.assertEqual(summaries.cap(output, limit), cap)
 
     def test_the_note_is_fenced_as_a_record_and_nothing_in_it_leaves_the_fence(self):
         self.assertEqual(noted(), {'role': 'user', 'content': '\n'.join([
@@ -429,6 +431,82 @@ class FullTests(SummaryCase):
         self.assertEqual(len(self.stored_of(task_id, ev.TOOL_CALL_RESULT)), 3)
         self.assertEqual(self.answer_text(task_id), [rec.text_part('Done.')])
         self.assertWellFormed(task_id)
+
+    def caps(self, task_id, made):
+        """What each reader of the output cap had in the run `task_id`, whose requests were `made`: for each turn,
+        (the cap its request was sent, `output` in its reply's `context`, the estimate's `output_allowance`); and the
+        caps the summary's requests were sent."""
+        turns = [asked for asked in made if asked['tools']]
+        ends = self.ends(task_id)
+        self.assertEqual(len(turns), len(ends))
+        return ([(asked['options'].get('num_predict'), ours[loop.CONTEXT]['output'],
+                  ours['contextEstimate']['output_allowance']) for asked, ours in zip(turns, ends)],
+                [asked['options'].get('num_predict') for asked in made if not asked['tools']])
+
+    def test_the_cap_sent_the_measure_the_estimate_and_the_summary_s_cap_agree(self):
+        # WP-240: automatic (a stored null), the model's own most for a reply is below a quarter of its context: the
+        # request is sent it, the measure and the estimate keep it for the reply, and the summary is capped at it.
+        self.db.settings.set(MAX_OUTPUT, None)
+        sizes, _sent = self.sizes(reading(1), reading(2), reading(3), [piece('Done.'), done()])
+        limit = self.between(sizes, 3)
+        self.kept(limit)
+        self.extra['small']['max_completion_tokens'] = OUT
+        self.assertLess(OUT, limit // 4)
+        first = len(self.calls)
+        task = self.go(reading(1), reading(2), reading(3), summary(), [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.summaries(task['id'])), 1)
+        turns, summarised = self.caps(task['id'], self.calls[first:])
+        self.assertEqual(turns, [(OUT, OUT, OUT)] * 4)
+        self.assertEqual(summarised, [OUT])
+
+    def automatic(self, count):
+        """`count` reading rounds of a size, then an answer, and the context they fill with the automatic cap: the
+        `count`-th request and a quarter of the context kept for its reply fit, the next does not. (the replies, the
+        context)."""
+        self.db.settings.clear(MAX_OUTPUT)
+        replies = [*[reading(number) for number in range(1, count + 1)], [piece('Done.'), done()]]
+        sizes, _sent = self.sizes(*replies)
+        limit = (sizes[count - 1] + sizes[count]) // 2 * 4 // 3
+        self.assertLessEqual(sizes[count - 1] + limit // 4, limit)
+        self.assertGreater(sizes[count] + limit // 4, limit)
+        return replies, limit
+
+    def test_a_run_on_the_automatic_cap_that_fills_its_context_is_summarised_and_completes(self):
+        # WP-240's regression guard: with a quarter of the context kept for the reply and half of the rest kept word
+        # for word, the older part of rounds of a size is under half the context; a summary capped at a quarter was
+        # never worth making and the run ended with `contextFull`. Capped at an eighth, it is made.
+        replies, limit = self.automatic(5)
+        self.kept(limit)
+        first = len(self.calls)
+        task = self.go(*replies[:5], summary(), replies[5])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.summaries(task['id'])), 1)
+        self.assertNotIn(loop.CONTEXT_FULL, self.ours(self.closing(task['id'])))
+        self.assertEqual(self.answer_text(task['id']), [rec.text_part('Done.')])
+        turns, summarised = self.caps(task['id'], self.calls[first:])
+        self.assertEqual(turns, [(limit // 4,) * 3] * 6)
+        self.assertEqual(summarised, [limit // 8])
+
+    def test_a_context_learned_after_the_first_request_has_the_cap_worked_out_again(self):
+        # WP-240: Ollama says what the model is loaded with only once the first request has loaded it. The first
+        # request goes with the flat cap, nothing of the model known; from the second on, every reader has a quarter
+        # of the context learned, and the summary's request the smaller of that and an eighth of it.
+        replies, limit = self.automatic(5)
+        self.extra['small'] = {'capabilities': CAPABLE, 'context_length': MOST}
+        self.running.return_value = [{'name': 'small:latest', 'model': 'small:latest', 'context_length': limit,
+                                      'size': 1}]
+        self.running.reset_mock()
+        first = len(self.calls)
+        task = self.go(*replies[:5], summary(), replies[5])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.running.call_count, 1)
+        self.assertEqual(len(self.summaries(task['id'])), 1)
+        turns, summarised = self.caps(task['id'], self.calls[first:])
+        flat, learned = contexts.FLAT_OUTPUT, limit // 4
+        self.assertEqual(turns, [(flat, flat, flat)] + [(learned, learned, learned)] * 5)
+        self.assertEqual(summarised, [min(learned, limit // 8)])
+        self.assertEqual(self.ends(task['id'])[1][loop.CONTEXT]['limit'], limit)
 
     def test_a_summary_cut_off_at_its_length_is_marked_and_the_model_told(self):
         task, fourth = self.filled([piece('Done.'), done()],

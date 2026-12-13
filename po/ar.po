@@ -8853,8 +8853,12 @@ msgid "Maximum reply length (tokens)"
 msgstr "أقصى طول للرد (رموز)"
 
 #: src/settings_registry.py
-msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
-msgstr "عدد الرموز التي قد يحملها كل رد من منسق الوكيل. 0 أو الفراغ يترك ذلك للمضيف."
+msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty is automatic, worked out for each model from its context and the most it writes. 0 leaves it to the host. A number above the model’s own most is brought down to it."
+msgstr "عدد الرموز التي قد يحملها كل رد من منسق الوكيل. الفراغ يعني تلقائيًا، فيُحسب لكل نموذج من سياقه وأقصى ما يكتبه. 0 يترك ذلك للمضيف. والعدد الذي يتجاوز أقصى ما يكتبه النموذج يُخفَّض إليه."
+
+#: src/settings_registry.py
+msgid "Automatic"
+msgstr "تلقائي"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

@@ -8855,8 +8855,12 @@ msgid "Maximum reply length (tokens)"
 msgstr "अधिकतम उत्तर लंबाई (टोकन)"
 
 #: src/settings_registry.py
-msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
-msgstr "किसी एजेंट के ऑर्केस्ट्रेटर का हर उत्तर कितने टोकन रख सकता है। 0 या खाली होने पर होस्ट तय करता है।"
+msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty is automatic, worked out for each model from its context and the most it writes. 0 leaves it to the host. A number above the model’s own most is brought down to it."
+msgstr "किसी एजेंट के ऑर्केस्ट्रेटर का हर उत्तर कितने टोकन रख सकता है। खाली होने पर यह स्वचालित है: हर मॉडल के लिए उसके संदर्भ और उसके अधिकतम लेखन से तय होता है। 0 होने पर होस्ट तय करता है। मॉडल की अपनी अधिकतम सीमा से बड़ी संख्या उस सीमा तक घटा दी जाती है।"
+
+#: src/settings_registry.py
+msgid "Automatic"
+msgstr "स्वचालित"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

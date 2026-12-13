@@ -63,8 +63,9 @@ reply that said something its answer, with `contextFull` and words saying why. A
 (`providers.too_long`, marked on the failed reply's end) is summarised for once and tried again in the same turn; refused
 so again, the run ends the same way. A summary is no turn: its request is made in a step of its own (`summary`), and
 what it cost is the run's, counted against the budget. The first request that reaches the last part of the context
-is marked on its reply's end (`nearFull`), which the timeline shows on its turn. Each request asks for at most
-`agent.max_output_tokens` (where the model takes a cap), and for the thinking the record asks for, off unless the
+is marked on its reply's end (`nearFull`), which the timeline shows on its turn. Each request asks for at most the
+output cap worked out from `agent.max_output_tokens` for the model and its context (`capped`), worked out again where
+the context is learned after the run's first request, and for the thinking the record asks for, off unless the
 request or the session switched it on (`sent_thinking`).
 
 Between turns, after a round's results and before the next request, is the run's safe point. There the messages sent
@@ -95,7 +96,7 @@ from ..engine import records as rec
 from ..engine.run import Fail, Paused, RunKind
 from ..providers import ProviderError, RequestCancelled, thinking_values, too_long
 from ..records import WireOptions
-from ..settings_registry import DEFAULT_AGENT_PROMPT, DEFAULT_MAX_OUTPUT, MAX_OUTPUT
+from ..settings_registry import DEFAULT_AGENT_PROMPT, MAX_OUTPUT
 from ..settings_store import ORCHESTRATOR
 from ..tools import contain, finding, paths, starting
 from ..tools import git as git_tool
@@ -454,6 +455,18 @@ def _summarised_in(context, number: int) -> bool:
     return False
 
 
+def capped(context, connection, wire, details, window) -> WireOptions:
+    """`wire` with the output cap (`agent.context.output_cap`) of the run's `agent.max_output_tokens`, for the model
+    of `details` loaded with `window`, as its maximum output tokens (`num_predict`); with none where there is no
+    cap."""
+    takes = 'num_predict' not in connection.model_capabilities(details).left_out
+    cap = contexts.output_cap(context.settings.get(MAX_OUTPUT), window, details, takes)
+    options = {key: value for key, value in (wire.options or {}).items() if key != 'num_predict'}
+    if cap is not None:
+        options['num_predict'] = cap
+    return replace(wire, options=options)
+
+
 def _fixed(stretch) -> int:
     """The tokens every request of the stretch holds, by estimate: its system prompt and its tools."""
     return contexts.estimate([{'role': 'system', 'content': stretch.wire.system or ''}], stretch.wire.tools)
@@ -752,13 +765,11 @@ class AgentKind(RunKind):
     @staticmethod
     def _sending(context, connection, wire, details):
         """The wire every request of the stretch is sent with, once the model's details are known: the output cap
-        (`agent.max_output_tokens`) as the request's maximum output tokens, where the setting names one and the model
-        takes it; and the thinking the record asks for (`sent_thinking`)."""
-        cap = context.settings.get(MAX_OUTPUT, DEFAULT_MAX_OUTPUT)
-        options = dict(wire.options or {})
-        if type(cap) is int and cap > 0 and 'num_predict' not in connection.model_capabilities(details).left_out:
-            options['num_predict'] = cap
-        return replace(wire, options=options, thinking=sent_thinking(context.request.get('thinking'), details))
+        (`capped`) as the request's maximum output tokens, and the thinking the record asks for (`sent_thinking`)."""
+        per_request = bool(connection.model_capabilities(details).context_size)
+        window = contexts.window(details, wire.options, per_request)
+        return replace(capped(context, connection, wire, details, window),
+                       thinking=sent_thinking(context.request.get('thinking'), details))
 
     def _host_names(self):
         return {host['id']: host.get('name') or host['id'] for host in self.app.storage.get_all_hosts()}
@@ -961,14 +972,18 @@ class AgentKind(RunKind):
             said.append({'role': 'user', 'content': NUDGE, NOTE: True})
         elif again == CUT:
             said.append({'role': 'user', 'content': CUT_OFF, NOTE: True})
+        if stretch.window.limit is None and stretch.lists_running and not stretch.first and not stretch.asked_loaded:
+            # The context learned after the run's first request: the cap is worked out again for it, and the wire
+            # and the measure follow, before the request is estimated.
+            stretch.asked_loaded = True
+            stretch.window = contexts.window(stretch.details, stretch.wire.options, stretch.per_request,
+                                             _loaded(stretch.connection, stretch.model, cancel))
+            stretch.wire = capped(context, stretch.connection, stretch.wire, stretch.details, stretch.window)
+            stretch.output = (stretch.wire.options or {}).get('num_predict') or 0
         prepared = prepare(self.app, context, said, stretch.wire, None, stretch.sees, stretch.first)
         if not isinstance(prepared, tuple):
             return prepared
         messages, base = prepared
-        if stretch.window.limit is None and stretch.lists_running and not stretch.first and not stretch.asked_loaded:
-            stretch.asked_loaded = True
-            stretch.window = contexts.window(stretch.details, stretch.wire.options, stretch.per_request,
-                                             _loaded(stretch.connection, stretch.model, cancel))
         size = fullness(context, messages, stretch.wire.tools, stretch.window.limit, stretch.output,
                         stretch.window.most)
         near = size.near and not _near_before(context)
@@ -1027,7 +1042,7 @@ class AgentKind(RunKind):
         scale = max(1.0, (request.size.used - fixed) / said) if said > 0 else 1.0
         made = summaries.cut(summaries.without(details, found), found, context.task_id,
                              summaries.keep(limit, stretch.output, fixed), scale)
-        size = summaries.cap(context.settings.get(MAX_OUTPUT, DEFAULT_MAX_OUTPUT), limit)
+        size = summaries.cap(stretch.output, limit)
         if made is None or not summaries.worth(made, found, size, scale):
             return helpless()
         messages, fitted = summaries.request(found, made.older, limit - size, scale)

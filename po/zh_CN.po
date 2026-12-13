@@ -8701,8 +8701,12 @@ msgid "Maximum reply length (tokens)"
 msgstr "最大回复长度（令牌）"
 
 #: src/settings_registry.py
-msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
-msgstr "代理的编排器每次回复最多可包含的令牌数。0 或留空则由主机决定。"
+msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty is automatic, worked out for each model from its context and the most it writes. 0 leaves it to the host. A number above the model’s own most is brought down to it."
+msgstr "代理的编排器每次回复最多可包含的令牌数。留空为自动：按每个模型的上下文及其最多可写的量计算。0 则由主机决定。超过模型自身上限的数值会降到该上限。"
+
+#: src/settings_registry.py
+msgid "Automatic"
+msgstr "自动"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

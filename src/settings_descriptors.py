@@ -159,6 +159,8 @@ class Descriptor:
     shown: bool = False
     # The most items a `numbers` list may hold.
     most: Optional[int] = None
+    # A word for a nullable setting left empty, called when shown, which Preferences draws on its empty row.
+    empty: Optional[Callable[[], str]] = None
     # Named by keyword, and never left out: a setting declared without it is refused as it is made.
     imports: str = field(kw_only=True)
 
@@ -179,6 +181,8 @@ class Descriptor:
             raise ValueError(f'{self.key}: labels for choices on a {self.kind}')
         if self.kind == 'numbers' and None in (self.minimum, self.maximum, self.most):
             raise ValueError(f'{self.key}: a list of numbers needs its bounds and its most')
+        if self.empty is not None and not self.nullable:
+            raise ValueError(f'{self.key}: a word for an empty value on a setting that needs one')
         if self.shown and self.group is None:
             raise ValueError(f'{self.key}: shown in Preferences with no group to be shown in')
 

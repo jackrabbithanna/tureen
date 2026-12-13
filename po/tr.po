@@ -8874,8 +8874,12 @@ msgid "Maximum reply length (tokens)"
 msgstr "En uzun yanıt (belirteç)"
 
 #: src/settings_registry.py
-msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
-msgstr "Bir ajanın düzenleyicisinin her yanıtının en fazla kaç belirteç içerebileceği. 0 ya da boş bırakmak bunu sunucuya bırakır."
+msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty is automatic, worked out for each model from its context and the most it writes. 0 leaves it to the host. A number above the model’s own most is brought down to it."
+msgstr "Bir ajanın düzenleyicisinin her yanıtının en fazla kaç belirteç içerebileceği. Boş, otomatik demektir: her model için bağlamından ve en fazla ne kadar yazdığından hesaplanır. 0 bunu sunucuya bırakır. Modelin kendi üst sınırının üzerindeki bir sayı bu sınıra indirilir."
+
+#: src/settings_registry.py
+msgid "Automatic"
+msgstr "Otomatik"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

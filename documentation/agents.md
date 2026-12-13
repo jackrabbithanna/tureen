@@ -85,9 +85,17 @@ When a call needs a role that has no model, the run asks on a **Model needed** c
 | **Maximum tool calls** (`limits.max_tool_calls`) | 20 | Tool calls in one run |
 | **Cost budget** (`limits.cost_budget`) | None | What a run may spend on paid hosts, in US dollars |
 | **Tool calls at once** (`limits.parallel_tool_calls`) | 2 | Approved calls of one turn that run at the same time |
-| **Maximum reply length (tokens)** (`agent.max_output_tokens`) | 4096 | Each reply of the orchestrator. 0 or empty leaves it to the host |
+| **Maximum reply length (tokens)** (`agent.max_output_tokens`) | Automatic | Each reply of the orchestrator. Empty is automatic, 0 leaves it to the host, a number is a fixed cap |
 
 They are on the **Tools** page of Preferences under **Limits**. A [recipe](recipes.md) may lower them for its own runs.
+
+**Maximum reply length** has three meanings:
+
+- **Empty, Automatic** (the default, which the row shows as **Automatic**): worked out for each model, as the least of the most the model writes in a reply (where its details say: OpenRouter, the Vercel AI Gateway and the OpenAI platform give it), a quarter of the context it is loaded with, and 32,768 tokens. Where neither the model's most nor its context is known, the cap is 8192. On Ollama, where the context is learned after the run's first request, the cap is worked out again then.
+- **0:** no cap is sent, and the host decides. An empty field does not do this: it is automatic.
+- **A number:** a fixed cap, brought down to the most the model writes where that is lower, so that the host does not refuse the request. It is not brought down to fit the context: a request that does not fit with it is not sent.
+
+A host or model that takes no cap is sent none, whatever the setting. The cap counts in the context's size, so a larger one leaves less room for the run's history.
 
 At the turn or call limit, or when the budget is spent, the run asks on a **Limit reached** card, for example **This run has reached its limit of turns: 12. Allow 12 more?** **Allow More** grants as many again, or for the budget as much again; **Finish Here** ends the run, completed, with the last reply that said something as its answer. Not answered in time, the run ends at the limit the same way.
 
@@ -110,7 +118,7 @@ The first request that reaches 80% of the context says so under its turn: **This
 
 ### Summarising
 
-When the next request would not fit, or a host refuses one as too long, the older part of the run is summarised by the orchestrator's own model, and the request is built again from the summary. The run's own task and the most recent work, about half the context, are kept word for word, and a tool call is never parted from its result.
+When the next request would not fit, or a host refuses one as too long, the older part of the run is summarised by the orchestrator's own model, and the request is built again from the summary. The run's own task and the most recent work are kept word for word: about half of what the context has left once the room kept for the reply, the system prompt and the tools are set aside. A tool call is never parted from its result. The summary is kept short: no longer than the run's reply length, and never more than an eighth of the context.
 
 The summary shows as a step, **Summarising earlier work**, with a note of how much it shortened (**Earlier work was summarised to fit the model's context: about … tokens became about ….**) and **Show the summary**. Nothing is removed: the timeline, the log and an export keep everything the run did. A summary is not a turn, and its cost counts toward the budget.
 

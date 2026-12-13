@@ -8913,8 +8913,12 @@ msgid "Maximum reply length (tokens)"
 msgstr "Urefu wa juu wa jibu (tokeni)"
 
 #: src/settings_registry.py
-msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
-msgstr "Idadi ya tokeni ambazo kila jibu la mratibu wa wakala linaweza kubeba. 0 au tupu huachia seva pangishi."
+msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty is automatic, worked out for each model from its context and the most it writes. 0 leaves it to the host. A number above the model’s own most is brought down to it."
+msgstr "Idadi ya tokeni ambazo kila jibu la mratibu wa wakala linaweza kubeba. Tupu ni kiotomatiki: hukokotolewa kwa kila modeli kutokana na muktadha wake na kiwango cha juu inachoandika. 0 huachia seva pangishi. Nambari iliyo juu ya kiwango cha juu cha modeli hupunguzwa hadi hicho."
+
+#: src/settings_registry.py
+msgid "Automatic"
+msgstr "Kiotomatiki"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

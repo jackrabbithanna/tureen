@@ -63,9 +63,10 @@ def kind_title(kind: str) -> str:
 # Values.
 
 def value_words(descriptor, value) -> str:
-    """A setting's value in words, as its descriptor shows it: a switch on or off, a choice by its label."""
+    """A setting's value in words, as its descriptor shows it: a switch on or off, a choice by its label, an empty
+    value by the descriptor's word for it (`Descriptor.empty`) where it has one."""
     if value is None:
-        return _('Not set')
+        return descriptor.empty() if descriptor is not None and descriptor.empty is not None else _('Not set')
     if descriptor is not None and descriptor.kind == 'switch' and isinstance(value, bool):
         return _('On') if value else _('Off')
     if descriptor is not None and descriptor.choice_labels is not None and value in descriptor.choices:

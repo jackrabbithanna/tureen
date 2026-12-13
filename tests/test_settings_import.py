@@ -711,6 +711,37 @@ class RoundTripTests(ImportCase):
         self.assertEqual(engine.import_settings({'artifactId': artifact, 'filename': FILE}),
                          {'applied': [], 'waiting': [], 'importId': None})
 
+    @staticmethod
+    def cap(engine):
+        found = engine.get_settings({'keys': ['agent.max_output_tokens']})['values']['agent.max_output_tokens']
+        return found['value'], found['layer']
+
+    def test_a_stored_null_output_cap_travels_as_automatic_and_waits_for_the_window(self):
+        # WP-240: the reply's length emptied (null) is automatic; exported as null, an import of it waits for the
+        # window like any value of the key, and once confirmed it is null, read as automatic, again.
+        self.engine.set_setting({'key': 'agent.max_output_tokens', 'value': None})
+        self.engine.set_setting({'key': 'agent.max_output_tokens', 'value': 0, 'profile': 'cli'})
+        exported = json.loads(self.export()[1])
+        self.assertEqual([setting for setting in exported['settings'] if setting['key'] == 'agent.max_output_tokens'],
+                         [{'key': 'agent.max_output_tokens', 'profile': '', 'value': None},
+                          {'key': 'agent.max_output_tokens', 'profile': 'cli', 'value': 0}])
+        engine, _keys = self.target()
+        engine.set_setting({'key': 'agent.max_output_tokens', 'value': 2000})
+        file = engine.artifact_store.write(json.dumps(exported).encode('utf-8'), 'application/json')
+        made = engine.import_settings({'artifactId': engine.write(lambda: engine.artifact_store.add(file))['id'],
+                                       'filename': FILE})
+        waiting = [change for change in made['waiting'] if change['kind'] == 'setting'
+                   and change['named']['key'] == 'agent.max_output_tokens']
+        self.assertEqual([(change['named']['profile'], change['becomes']) for change in waiting],
+                         [('', {'value': None}), ('cli', {'value': 0})])
+        self.assertEqual(self.cap(engine), (2000, 'global'))  # not yet
+        self.confirmed(made['importId'], [change['id'] for change in waiting], engine)
+        again = json.loads(self.export(engine)[1])
+        self.assertEqual([setting for setting in again['settings'] if setting['key'] == 'agent.max_output_tokens'],
+                         [{'key': 'agent.max_output_tokens', 'profile': '', 'value': None},
+                          {'key': 'agent.max_output_tokens', 'profile': 'cli', 'value': 0}])
+        self.assertEqual(self.cap(engine), (None, 'global'))  # stored null: automatic
+
     def test_what_the_file_cannot_carry_is_what_differs_after_a_round_trip(self):
         self.source()
         self.engine.add_host({'name': 'Keyed', 'url': 'http://127.0.0.1:5/v1', 'provider': 'openai', 'apiKey': KEY})

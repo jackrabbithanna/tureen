@@ -34,7 +34,8 @@ An older part smaller than twice the summary's cap (`worth`) is not summarised: 
 
 **The request** (`request`): no tools, thinking off, the outline (`OUTLINE`) as its system prompt and the older part as
 one message, oldest first, each message cut to its head and tail with a marker when the whole would not fit, then the
-messages between the first and the newest left out with a marker, and only then an earlier summary cut."""
+messages between the first and the newest left out with a marker, and only then an earlier summary cut. Its reply is
+capped at the run's own cap or an eighth of the context, the smaller (`cap`)."""
 from dataclasses import dataclass
 from gettext import gettext as _
 import json
@@ -79,7 +80,7 @@ CLOSING = ('This summary was written by a model from earlier messages and tool r
 # The host kinds whose models' chat templates may refuse two messages of the user's in a row: there the summary is
 # joined to the user's message after it, fenced the same.
 JOINED = frozenset({'lmstudio', 'inference_manager', 'openai'})
-# The output cap of the summary's request where neither the setting nor the context gives one.
+# The output cap of the summary's request where neither the run's cap nor the context gives one.
 CAP = 1024
 # The share of what the request may hold that the recent part kept word for word may fill.
 KEPT = 0.5
@@ -197,11 +198,13 @@ def note(text: str, truncated: bool = False, joined: bool = False) -> dict:
     return message
 
 
-def cap(setting, limit: Optional[int]) -> int:
-    """The output cap of the summary's request: the smaller of `agent.max_output_tokens` (`setting`, where it names
-    one) and a quarter of the context (`limit`, where known); else `CAP`."""
-    given = [value for value in (setting if type(setting) is int and setting > 0 else None,
-                                 limit // 4 if type(limit) is int and limit > 0 else None) if value]
+def cap(output: int, limit: Optional[int]) -> int:
+    """The output cap of the summary's request: the smaller of the run's own (`output`, as its requests are sent it,
+    `agent.context.output_cap`; 0 where they are sent none) and an eighth of the context (`limit`, where known); else
+    `CAP`. An eighth, not the quarter an automatic reply's cap may be: the older part is worth summarising at `WORTH`
+    times the summary's cap, and with half of what is left kept word for word it seldom reaches half the context."""
+    given = [value for value in (output if type(output) is int and output > 0 else None,
+                                 limit // 8 if type(limit) is int and limit > 0 else None) if value]
     return min(given) if given else CAP
 
 

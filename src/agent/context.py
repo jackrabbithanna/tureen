@@ -16,7 +16,12 @@ not fit without a word; so there the context is the size the host says the model
 neither is known it is not known: nothing is refused or warned of, and the figures say the most, not that it fits.
 Elsewhere it is what the details say: as loaded where the host says (LM Studio's loaded instance), else the most the
 model takes (`context_length`, `max_context_length`); None where they say nothing. A request whose estimate and the
-reply's cap pass it is not sent; one that reaches `NEAR` of it is warned of, once each time it crosses."""
+reply's cap pass it is not sent; one that reaches `NEAR` of it is warned of, once each time it crosses.
+
+The reply's cap (`output_cap`) is worked out from `agent.max_output_tokens` for each model: a number is the person's,
+brought down to the most the model writes in a reply (its details' `max_completion_tokens`); 0 sends none; empty is
+automatic, the least of that most, a quarter of the context it is loaded with and `AUTO_MOST`, with `FLAT_OUTPUT`
+where neither of the first two is known. A host or model that takes no cap is sent none."""
 import json
 import math
 import re
@@ -31,6 +36,9 @@ IMAGE_TOKENS = 1024
 FRAME_TOKENS = 8
 # The share of the context from which a request is warned of.
 NEAR = 0.8
+# The automatic output cap where neither the model's most for a reply nor its context is known, and the most it is.
+FLAT_OUTPUT = 8192
+AUTO_MOST = 32768
 
 
 @dataclass(frozen=True)
@@ -102,6 +110,19 @@ def window(details: Any, options: Optional[dict] = None, per_request: bool = Fal
     return Window(min(known, most) if known and most else known, most)
 
 
+def output_cap(setting: Any, window: Window, details: Any, takes: bool) -> Optional[int]:
+    """The output cap a request is sent with (see the module), None for none: `setting` is `agent.max_output_tokens`,
+    `window` the context the model is loaded with, `details` its details, `takes` whether the host and the model take
+    a cap at all."""
+    if not takes or setting == 0:
+        return None
+    most = _size(details.get('max_completion_tokens')) if isinstance(details, dict) else None
+    if type(setting) is int and setting > 0:
+        return min(setting, most) if most else setting
+    known = [size for size in (most, window.limit // 4 if window.limit else None) if size]
+    return min(known + [AUTO_MOST]) if known else FLAT_OUTPUT
+
+
 def estimate(messages: Iterable[dict], tools: Optional[list] = None) -> int:
     """The tokens a request of `messages` (as a host is sent them) and `tools` (their definitions) is reckoned to
     hold, rounded up."""
@@ -161,5 +182,5 @@ def measure(messages: Iterable[dict], tools: Optional[list], limit: Optional[int
     return Fullness(used, limit, max(0, output or 0), plain, most)
 
 
-__all__ = ['FRAME_TOKENS', 'Fullness', 'IMAGE_TOKENS', 'NEAR', 'Window', 'before', 'estimate', 'measure', 'ratio',
-           'was_near', 'window']
+__all__ = ['AUTO_MOST', 'FLAT_OUTPUT', 'FRAME_TOKENS', 'Fullness', 'IMAGE_TOKENS', 'NEAR', 'Window', 'before',
+           'estimate', 'measure', 'output_cap', 'ratio', 'was_near', 'window']

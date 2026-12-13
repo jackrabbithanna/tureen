@@ -8958,8 +8958,12 @@ msgid "Maximum reply length (tokens)"
 msgstr "Longueur maximale de réponse (jetons)"
 
 #: src/settings_registry.py
-msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
-msgstr "Combien de jetons chaque réponse de l’orchestrateur d’un agent peut contenir. 0 ou vide laisse l’hôte en décider."
+msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty is automatic, worked out for each model from its context and the most it writes. 0 leaves it to the host. A number above the model’s own most is brought down to it."
+msgstr "Combien de jetons chaque réponse de l’orchestrateur d’un agent peut contenir. Vide signifie automatique : calculé pour chaque modèle d’après son contexte et le maximum qu’il écrit. 0 laisse l’hôte en décider. Un nombre au-delà du maximum du modèle est ramené à ce maximum."
+
+#: src/settings_registry.py
+msgid "Automatic"
+msgstr "Automatique"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

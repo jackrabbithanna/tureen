@@ -18,6 +18,9 @@ Given `question`, `question(key, value)` gives (heading, body, answer) for a val
 or None: the row then shows its stored value and cannot be changed until the question, with Cancel its default, is
 answered; the value is written only on that answer (the Folders page turning `agent.contain` or `agent.hide_home` off).
 
+A nullable setting whose descriptor names its empty state (`Descriptor.empty`: "Automatic" for the agent's reply
+length) shows that word, dim, at the row's end while the field is empty: emptied and applied, or reset, it is back.
+
 A row may also be made unavailable from outside (`set_available`): it cannot be changed then, and keeps its value
 (Preferences' `FOLLOWS`: `search.message_text` while `search.enabled` is off).
 """
@@ -60,6 +63,14 @@ class SettingRow:
                                 valign=Gtk.Align.CENTER, visible=False)
         self.reset.add_css_class('flat')
         self.reset.connect('clicked', self._reset)
+        # The descriptor's word for an empty value, dim at the row's end while its field is empty, once the value has
+        # come and while no error shows; None for a descriptor with no such word.
+        self.empty = None
+        if descriptor.empty is not None and isinstance(self.row, Adw.EntryRow):
+            self.empty = Gtk.Label(label=descriptor.empty(), valign=Gtk.Align.CENTER, visible=False)
+            self.empty.add_css_class('dim-label')
+            self.row.add_suffix(self.empty)
+            self.row.connect('changed', self._emptied)
         self.row.add_suffix(self.warning)
         self.row.add_suffix(self.reset)
         self._sensitive(False)
@@ -91,6 +102,10 @@ class SettingRow:
                 row.set_input_purpose(Gtk.InputPurpose.NUMBER)
             self._handler = row.connect('apply', lambda *args: self._write(self._entered()))
         return row
+
+    def _emptied(self, *args):
+        if self.empty is not None:
+            self.empty.set_visible(self.loaded and not self.warning.get_visible() and not self.row.get_text())
 
     def _chosen(self, value):
         """A switch or a choice changed: written at once, or after its question (see the module)."""
@@ -233,12 +248,14 @@ class SettingRow:
         self.row.add_css_class('error')
         self.warning.set_tooltip_text(str(refusal))
         self.warning.set_visible(True)
+        self._emptied()
         if isinstance(self.row, Adw.ActionRow):
             self.row.set_subtitle(str(refusal))
 
     def _show_help(self):
         self.row.remove_css_class('error')
         self.warning.set_visible(False)
+        self._emptied()
         if isinstance(self.row, Adw.ActionRow):
             self.row.set_subtitle(self.descriptor.help())
         else:

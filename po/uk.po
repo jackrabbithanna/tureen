@@ -8913,8 +8913,12 @@ msgid "Maximum reply length (tokens)"
 msgstr "Максимальна довжина відповіді (токени)"
 
 #: src/settings_registry.py
-msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
-msgstr "Скільки токенів може містити кожна відповідь оркестратора агента. 0 або порожнє поле залишає це хосту."
+msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty is automatic, worked out for each model from its context and the most it writes. 0 leaves it to the host. A number above the model’s own most is brought down to it."
+msgstr "Скільки токенів може містити кожна відповідь оркестратора агента. Порожнє поле означає автоматично: обчислюється для кожної моделі з її контексту та найбільшого, що вона пише. 0 залишає це хосту. Число, більше за власний максимум моделі, зменшується до нього."
+
+#: src/settings_registry.py
+msgid "Automatic"
+msgstr "Автоматично"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

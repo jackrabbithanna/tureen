@@ -841,24 +841,60 @@ class ToolsPageTests(PageCase):
         self.settle()
         pump_until(lambda: self.settings.resolve('limits.cost_budget', 'tab').value is None)
 
-    def test_the_output_cap_is_written_and_zero_or_empty_leave_it_to_the_host(self):
-        # WP-106: beside the limits, a number of tokens; 4096 until changed.
+    def test_the_output_cap_reads_automatic_while_empty_and_returns_to_it(self):
+        # WP-106, WP-240: beside the limits, a number of tokens; empty, automatic, until changed, and the empty row
+        # says so, dim at its end. Emptied and applied, or reset, it is automatic again; 0 is kept, and sends none.
         key = settings_registry.MAX_OUTPUT
-        self.assertEqual(self.settings.registry.get(key).group.id, 'limits')
-        self.assertEqual(self.settings.resolve(key, 'tab').value, settings_registry.DEFAULT_MAX_OUTPUT)
-        row = self.row(key).row
+        descriptor = self.settings.registry.get(key)
+        self.assertEqual(descriptor.group.id, 'limits')
+        self.assertIsNone(self.settings.resolve(key, 'tab').value)
+        # The word waits for the value, and is not shown beside an error; a row whose descriptor has no word has none.
+        alone = SettingRow(None, lambda work: None, descriptor)
+        self.assertTrue(alone.empty.is_ancestor(alone.row))
+        self.assertFalse(alone.empty.get_visible())
+        alone.failed('Not read.')
+        self.assertFalse(alone.empty.get_visible())
+        alone = SettingRow(None, lambda work: None, descriptor)
+        alone.refresh(None, 'default')
+        self.assertTrue(alone.empty.get_visible())
+        self.assertIsNone(SettingRow(None, lambda work: None, self.settings.registry.get('limits.cost_budget')).empty)
+        setting = self.row(key)
+        row = setting.row
         self.assertIsInstance(row, Adw.EntryRow)
+        self.assertEqual(setting.empty.get_label(), 'Automatic')
+        self.assertTrue(setting.empty.has_css_class('dim-label'))
+        self.assertTrue(setting.empty.is_ancestor(row))
+
+        def automatic():
+            """The word drawn at the row's end, the field empty and nothing stored to reset."""
+            return (row.get_text() == '' and setting.empty.get_visible() and setting.empty.is_ancestor(row)
+                    and setting.empty.get_child_visible() and not setting.reset.get_visible())
+        pump_until(automatic)
         for text, kept in (('2000', 2000), ('0', 0)):
             row.grab_focus()
             row.set_text(text)
             row.get_delegate().emit('activate')
             self.settle()
             self.assertEqual(self.stored(key), {'': kept})
+            pump_until(lambda: setting.reset.get_visible() and not setting.empty.get_visible())
         row.grab_focus()
         row.set_text('')
         row.get_delegate().emit('activate')
+        # The 0 stored is gone (null, automatic) before the row is read: emptying the field shows the word at once.
+        pump_until(lambda: self.stored(key) == {'': None} and self.settings.resolve(key, 'tab').value is None)
         self.settle()
-        pump_until(lambda: self.settings.resolve(key, 'tab').value is None)
+        pump_until(lambda: row.get_text() == '' and setting.empty.get_visible() and setting.empty.is_ancestor(row))
+        row.grab_focus()
+        row.set_text('3000')
+        row.get_delegate().emit('activate')
+        self.settle()
+        self.assertEqual(self.stored(key), {'': 3000})
+        pump_until(lambda: setting.reset.get_visible() and row.get_text() == '3000' and not setting.empty.get_visible())
+        setting.reset.emit('clicked')
+        pump_until(lambda: self.stored(key) == {})
+        self.settle()
+        pump_until(automatic)
+        self.assertIsNone(self.settings.resolve(key, 'tab').value)
 
     def test_the_limits_and_the_wait_are_written_within_their_bounds(self):
         bounds = {'limits.max_tool_calls': (0, 10 ** 9), 'limits.parallel_tool_calls': (1, 4),

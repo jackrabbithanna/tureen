@@ -110,6 +110,42 @@ class PureTests(unittest.TestCase):
         self.assertEqual(contexts.measure([], None, None, most=131072).figures(),
                          {'estimate': 0, 'tokens': 0, 'output': 0, 'most': 131072})
 
+    def test_the_output_cap_is_worked_out_for_each_model(self):
+        # WP-240: empty (None) is automatic, the least of the model's own most, a quarter of its context and
+        # `AUTO_MOST`, `FLAT_OUTPUT` where neither of the first two is known; 0 sends none; a number is fixed, brought
+        # down to the model's own most alone; a host or model that takes no cap is sent none.
+        self.assertEqual((contexts.FLAT_OUTPUT, contexts.AUTO_MOST), (8192, 32768))
+
+        def given(most=None, length=None):
+            details = {'max_completion_tokens': most} if most else {}
+            return details, contexts.Window(length, length)
+        rows = (
+            ('its own most within a large context', None, given(4096, 262144), True, 4096),
+            ('its own most above a quarter of the context', None, given(100000, 65536), True, 16384),
+            ('a local model at a 4096 context, no most', None, given(None, 4096), True, 1024),
+            ('nothing known', None, given(), True, contexts.FLAT_OUTPUT),
+            ('nothing known, no details at all', None, (None, contexts.Window(None)), True, contexts.FLAT_OUTPUT),
+            ('its own most alone, above the ceiling', None, given(100000), True, contexts.AUTO_MOST),
+            ('its own most alone', None, given(2048), True, 2048),
+            ('a quarter of a large context, above the ceiling', None, given(None, 10 ** 6), True,
+             contexts.AUTO_MOST),
+            ('its own most and its context, above the ceiling', None, given(100000, 10 ** 6), True,
+             contexts.AUTO_MOST),
+            ('a number below its own most', 2000, given(4096, 131072), True, 2000),
+            ('a number above its own most', 10000, given(4096, 131072), True, 4096),
+            ('a number above the ceiling and the quarter, kept', 50000, given(100000, 131072), True, 50000),
+            ('a number above the quarter, nothing else known', 3000, given(None, 4096), True, 3000),
+            ('a number, nothing known', 300, given(), True, 300),
+            ('0', 0, given(4096, 131072), True, None),
+            ('0, nothing known', 0, given(), True, None),
+            ('a model that takes no cap, automatic', None, given(4096, 131072), False, None),
+            ('a model that takes no cap, a number', 2000, given(4096, 131072), False, None),
+            ('a model that takes no cap, 0', 0, given(), False, None),
+        )
+        for name, setting, (details, window), takes, cap in rows:
+            with self.subTest(name):
+                self.assertEqual(contexts.output_cap(setting, window, details, takes), cap)
+
     def test_thinking_is_sent_where_the_model_offers_it_and_else_left_to_the_model(self):
         for details, wish, sent in (({'capabilities': CAPABLE}, False, False), ({'capabilities': CAPABLE}, True, True),
                                     ({'thinking_levels': ['low', 'high']}, False, None),
@@ -217,26 +253,28 @@ class ContextTests(CostCase):
         self.assertEqual(self.calls, [])  # the host was asked nothing
         figures = self.ours(self.closing(task['id']))
         full = figures[loop.CONTEXT_FULL]
-        self.assertEqual((full['limit'], full['most'], full['output']), (500, MOST, 4096))
+        # Automatic: a quarter of the context is kept for the reply (WP-240).
+        self.assertEqual((full['limit'], full['most'], full['output']), (500, MOST, 125))
         self.assertGreater(full['tokens'], 500)
-        self.assertEqual(figures['note'], f'The next request was not sent: with 4096 tokens kept for the reply it would '
-                                          f'need about {full["tokens"] + 4096} tokens, and the model’s context holds 500.')
+        self.assertEqual(figures['note'], f'The next request was not sent: with 125 tokens kept for the reply it would '
+                                          f'need about {full["tokens"] + 125} tokens, and the model’s context holds 500.')
         self.assertEqual(self.steps(task['id']), [])  # no turn was made
         self.assertWellFormed(task['id'])
 
     def test_the_size_the_host_says_it_loaded_rules_and_the_count_before_is_used(self):
         # The first request is the one that loads the model, so the host is asked after it, once, what it loaded:
-        # 20000. Its reply says the host counted 16000 tokens, so the second, with the cap's 4096 kept, would pass
-        # 20000 though its own estimate is far below, and far below the most the model takes.
+        # 20000. Its reply says the host counted 16000 tokens, so the second, with the cap worked out again for it
+        # (a quarter, 5000) kept, would pass 20000 though its own estimate is far below, and far below the most the
+        # model takes.
         size = self.first_size()
-        self.assertLess(size + 4096, 0.8 * 20000)
+        self.assertLess(size + 5000, 0.8 * 20000)
         self.loaded(20000)
         self.running.reset_mock()
         task = self.agent('small', [piece('Partly done.', calls=[call('kit_read', key='a')]), done(16000, 20)])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(len(self.calls), 2)  # the probe's and this run's first: nothing older than the task to summarise
         self.assertTrue(self.ours(self.closing(task['id']))['note'].startswith('The next request was not sent: with '
-                                                                               '4096 tokens kept for the reply'))
+                                                                               '5000 tokens kept for the reply'))
         self.assertEqual(self.running.call_count, 1)
         first, = self.ends(task['id'])
         self.assertNotIn('limit', first[loop.CONTEXT])  # not known before the model was loaded
@@ -271,7 +309,8 @@ class ContextTests(CostCase):
         self.assertEqual(ends[0][loop.CONTEXT]['output'], 100)
 
     def test_the_loaded_size_warns_where_the_most_would_not(self):
-        length = int((self.first_size() + 4096) / 0.85)
+        # The second request and a quarter of the context, its cap once the context is learned (WP-240), reach 85%.
+        length = int(self.first_size() / 0.6)
         self.loaded(length)
         task = self.agent('small', [piece(calls=[call('kit_read', key='a')]), done()], [piece('Done.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
@@ -308,9 +347,10 @@ class ContextTests(CostCase):
 
 class RequestTests(CostCase):
     def test_the_output_cap_is_sent_and_zero_leaves_it_to_the_host(self):
+        # Automatic, with nothing of the model known: the flat cap (WP-240).
         self.agent('small', [piece('Done.'), done()])
-        self.assertEqual(self.calls[-1]['options'], {'num_predict': 4096})
-        for value, sent in ((300, {'num_predict': 300}), (0, {}), (None, {})):
+        self.assertEqual(self.calls[-1]['options'], {'num_predict': contexts.FLAT_OUTPUT})
+        for value, sent in ((300, {'num_predict': 300}), (0, {}), (None, {'num_predict': contexts.FLAT_OUTPUT})):
             with self.subTest(value=value):
                 self.db.settings.set(MAX_OUTPUT, value)
                 self.agent('small', [piece('Done.'), done()])

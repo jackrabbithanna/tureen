@@ -8716,8 +8716,12 @@ msgid "Maximum reply length (tokens)"
 msgstr "최대 응답 길이(토큰)"
 
 #: src/settings_registry.py
-msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
-msgstr "에이전트 오케스트레이터의 각 응답이 담을 수 있는 토큰 수입니다. 0이거나 비어 있으면 호스트에 맡깁니다."
+msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty is automatic, worked out for each model from its context and the most it writes. 0 leaves it to the host. A number above the model’s own most is brought down to it."
+msgstr "에이전트 오케스트레이터의 각 응답이 담을 수 있는 토큰 수입니다. 비어 있으면 자동이며, 모델마다 컨텍스트와 모델이 쓸 수 있는 최대치로 정해집니다. 0이면 호스트에 맡깁니다. 모델 자체의 최대치보다 큰 수는 그 최대치로 낮춰집니다."
+
+#: src/settings_registry.py
+msgid "Automatic"
+msgstr "자동"
 
 #: src/widgets/agent_view.py
 #, python-brace-format

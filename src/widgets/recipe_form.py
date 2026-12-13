@@ -31,7 +31,7 @@ from ..agent.recipe import form_words, roles_used, run_tools, type_words
 from ..agent.saving import read_number
 from ..allowed_entries import merged
 # What a setting becomes, beside what it was, as the settings file's confirmation says it too.
-from ..import_words import was_words
+from ..import_words import value_words as setting_words, was_words
 from ..settings_registry import default_registry
 from .role_picker import RolePicker
 from .session_guards import kind_words
@@ -142,10 +142,15 @@ def tightens_rows(tightens: Optional[dict], directory, session_tools: Optional[l
         if entry.get('value') == entry.get('was'):
             continue
         try:
-            label = registry.get(entry['key']).label()
+            descriptor = registry.get(entry['key'])
+            label = descriptor.label()
         except Exception:
-            label = entry.get('key')
-        row = plain_row(label, was_words(value_words(entry.get('value')), value_words(entry.get('was'))))
+            descriptor, label = None, entry.get('key')
+        # An empty value in the descriptor's word for it ("Automatic" for the reply's length), else as a default's.
+        words = [setting_words(descriptor, value) if value is None and descriptor is not None
+                 and descriptor.empty is not None else value_words(value)
+                 for value in (entry.get('value'), entry.get('was'))]
+        row = plain_row(label, was_words(*words))
         (tightened if entry.get('tightens') else changed).append(row)
     if tightens.get('allowedModels') is not None:
         tightened.append(plain_row(_('Models'), models_words(tightens['allowedModels'], directory)))

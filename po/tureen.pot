@@ -8022,8 +8022,14 @@ msgstr ""
 
 #: src/settings_registry.py:165
 msgid ""
-"How many tokens each reply of an agent’s orchestrator may hold. 0 or empty "
-"leaves it to the host."
+"How many tokens each reply of an agent’s orchestrator may hold. Empty is "
+"automatic, worked out for each model from its context and the most it writes. "
+"0 leaves it to the host. A number above the model’s own most is brought down "
+"to it."
+msgstr ""
+
+#: src/settings_registry.py:167
+msgid "Automatic"
 msgstr ""
 
 #: src/settings_registry.py:169

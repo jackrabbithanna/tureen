@@ -168,7 +168,7 @@ KEYS = {
     'search.message_text': (False, {}, False, False),
     'activity.record_commands': (True, {}, False, False),
     'activity.keep_days': (30, {}, False, False),
-    'agent.max_output_tokens': (4096, {}, True, True),
+    'agent.max_output_tokens': (None, {}, True, True),
     'mcp_server.tools': ([], {}, False, False),
     'mcp_server.http': (False, {}, False, False),
     'mcp_server.http_port': (7750, {}, False, False),
@@ -512,6 +512,11 @@ class DescriptorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'neither apply nor confirm'):
             Descriptor('a', 'switch', False, imports='ask')
         self.assertEqual(Descriptor('a', 'switch', False, imports='apply').imports, 'apply')
+        # A word for an empty value only on a setting that may be empty (WP-240); only the reply's length has one.
+        with self.assertRaisesRegex(ValueError, 'a word for an empty value'):
+            Descriptor('a', 'number', 1, empty=lambda: 'Automatic', imports='confirm')
+        self.assertEqual([d.key for d in default_registry() if d.empty is not None], ['agent.max_output_tokens'])
+        self.assertEqual(default_registry().get('agent.max_output_tokens').empty(), 'Automatic')
 
     def test_every_setting_says_what_an_import_does_with_it(self):
         # Kept by hand, key by key (WP-228): a setting added, or moved from one to the other, is seen here. `apply`
