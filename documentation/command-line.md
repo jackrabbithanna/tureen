@@ -23,12 +23,12 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen tools list`, `tools call NAME` | Lists Tureen's tools, and the outside MCP servers' tools you accepted; calls one |
 | `tureen history list`, `show ID`, `export ID` | Lists, shows and exports sessions |
 | `tureen collections list`, `create`, `add`, `build`, `delete` | Manages the knowledge library's collections |
-| `tureen settings list`, `settings get KEY` | Reads the settings |
+| `tureen settings list`, `settings get KEY`, `settings export`, `settings import FILE` | Reads the settings; writes and reads [the settings file](settings-file.md) |
 | `tureen rules list` | Lists the answers to approvals Tureen remembers |
 | `tureen mcp` | Serves Tureen's tools to an MCP client over standard input and output: see [MCP server](mcp-server.md) |
 | `tureen quick-ask` | Opens quick ask, a small window for a question, starting Tureen if it is not running; takes no arguments and prints nothing: see [Quick ask](desktop.md#quick-ask) |
 
-Hosts, settings and rules are changed in the window only, and recipes are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` and `tools call` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
+Hosts, settings and rules are changed in the window only, but for the notification switches `settings import` sets at once, and recipes are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` and `tools call` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
 
 ### Choosing a model
 
@@ -129,7 +129,7 @@ In a pipe each is a line of its own (`tureen: Turn 1`, `tureen: Turn 1: Look: do
 
 ### recipe
 
-A recipe is a run saved to be run again with other values: fixed steps, replayed with no model, or a prompt that a model works on with Tureen's tools. Each has typed variables. Recipes are made in the window (**Save Run as Recipe…** on a finished run, or **Save Task as Recipe…**), kept by Tureen, and moved between computers as JSON files. [Recipes](recipes.md) describes them, their variables, what they may tighten and the file's format.
+A recipe is a run saved to be run again with other values: fixed steps, replayed with no model, or a prompt that a model works on with Tureen's tools, or, in a recipe for the New Agent, with the tools for files, commands and git in a folder given with the run. Each has typed variables. Recipes are made in the window (**Save Run as Recipe…** on a finished run, or **Save Task as Recipe…**), kept by Tureen, and moved between computers as JSON files. [Recipes](recipes.md) describes them, their variables, what they may tighten and the file's format.
 
 ```sh
 tureen recipe list
@@ -141,7 +141,7 @@ tureen recipe export "Weekly report" -o ~/recipes/
 ```
 
 - `recipe list` prints each recipe's name, its form (**Steps** or **Prompt**), how many variables it has, and its description. `--json` prints the call's result.
-- `recipe show NAME` prints a recipe in words: its form and description; each variable with its type, its default and its choices; the roles it uses and whether each is bound; its tools; what it does with nobody to ask; whether its answer must fit a JSON Schema; what it would tighten for a command, or what its checks find for one; and its steps, each with its tool and arguments, or its prompt and system prompt. `--json` prints the recipe as Tureen keeps it, its document whole.
+- `recipe show NAME` prints a recipe in words: its form and description; each variable with its type, its default and its choices; the roles it uses and whether each is bound; its tools; what it does with nobody to ask; whether its answer must fit a JSON Schema; what it would tighten for a command, or what its checks find for one; and its steps, each with its tool and arguments, or its prompt and system prompt. For a recipe for the New Agent, its tools are the New Agent's, and what it changes says that it works in a folder you choose, and what its check runs. `--json` prints the recipe as Tureen keeps it, its document whole.
 - `recipe import FILE` checks a recipe's file and keeps it as a new recipe, then says what it would tighten for a command. What the checks find is said, each naming the field, and nothing is kept (status 2). A name another recipe has, whatever its case, is said the same way, as is a file that is not JSON, not a JSON object, or larger than a recipe may be. `--dry-run` only checks it and says what it would tighten, keeping nothing. `--json` prints the call's result.
 - `recipe export NAME` writes a recipe's document as JSON, the same bytes the window exports: to standard output, or with `-o` to a new file, or to a folder under the recipe's name (`Weekly report.json`). A file already there is never replaced: the next free number is added. Exporting a recipe and importing the file gives the same document.
 
@@ -192,7 +192,7 @@ Limits and approval, for a command
 It can run.
 ```
 
-It shows the steps with the variables filled, a handle to an earlier step's result left as written, or the prompt and the system prompt filled; the tools; the limits and approval settings a command has, with each one the recipe changes and what it was; the roles the recipe uses and which are not bound; and whether it could run, and if not why. Its status is 0 when the recipe could run and 2 when it could not. With `--json` it prints all of this as one JSON object.
+It shows the steps with the variables filled, a handle to an earlier step's result left as written, or the prompt and the system prompt filled; the tools; the limits and approval settings a command has, with each one the recipe changes and what it was; the roles the recipe uses and which are not bound; and whether it could run, and if not why. For a recipe for the New Agent it shows first, under **Changes**, that it works in a folder you choose and its check, then the folders given, each one no grant holds marked: **Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started.** It then ends with **It can run on a terminal, once each folder no grant holds is granted there for this run.** Its status is 0 when the recipe could run and 2 when it could not. With `--json` it prints all of this as one JSON object, with `folderGranted` and `notGranted` for a recipe for the New Agent.
 
 **Output.** As `run`: each step on standard error as it starts and each call as it ends, the answer on standard output:
 
@@ -207,14 +207,24 @@ A steps recipe's answer is the text its last step gave; a prompt's is the model'
 
 **Approval.** Each step's call is asked about as a model's call is, not as a call you typed: the recipe's author chose it. A recipe may make the approval settings stricter; `--yes CLASS` is yours, and lets that class run unasked whatever the recipe says. With no terminal and without `--ask-window`, a call that would be asked about cannot be: what happens then is the recipe's `whenUnattended`. With `refuse` (the default) the call is refused: a steps recipe ends failed at that step, and a prompt's model reads the refusal and goes on. With `fail` the run fails at once. See [With nobody to ask](recipes.md#with-nobody-to-ask-whenunattended).
 
+**A recipe for the New Agent** (see [Recipes](recipes.md#a-recipe-for-the-new-agent)) works in a folder given with the run, as `run --folder` does:
+
+```sh
+tureen recipe run "Make the tests pass" --var module=parser --folder ~/projects/site
+```
+
+- `--folder PATH` is its working folder, and `--allow-folder PATH` a further folder, given more than once if need be and only with `--folder`. They are taken as `run` takes them (see [run](#run)): a folder no grant holds is asked about on the terminal for this run only, and your home folder a second time; with no terminal, or answered no, the run is not started and the status is 3. `--yes` grants no folder.
+- Without `--folder` it is not run, and the status is 2: **This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder.** A Conductor's recipe given `--folder` is refused with status 2 too: it works in no folder.
+- **Its check** (see [The check](recipes.md#the-check)) runs as a `shell` call of the run's, asked about on the terminal as the model's commands are, its step said on standard error as **The recipe’s check, run 1**. A check that failed past its tries, or did not run, fails the run with the code `check`: its words are said on standard error, and the model's answer is not printed. The status is 1, also when the check was not run because nobody could be asked.
+
 **Statuses.**
 
 | Status | When |
 | --- | --- |
 | 0 | The run completed |
-| 1 | A step failed: its tool failed, or it could not be filled (`tureen: Step 2 (Look) failed: …`). Or the answer did not fit the recipe's result: the answer is printed all the same, and why it does not fit is said on standard error |
-| 2 | Bad arguments: a variable, a recipe not found, what the checks found, a tool switched off, an unbound `orchestrator`, `--no-log` |
-| 3 | A step was refused, or nobody could be asked about it |
+| 1 | A step failed: its tool failed, or it could not be filled (`tureen: Step 2 (Look) failed: …`). Or the answer did not fit the recipe's result: the answer is printed all the same, and why it does not fit is said on standard error. Or the recipe's check failed, or did not run |
+| 2 | Bad arguments: a variable, a recipe not found, what the checks found, a tool switched off, an unbound `orchestrator`, `--no-log`, a recipe for the New Agent with no `--folder`, a Conductor's given one |
+| 3 | A step was refused, or nobody could be asked about it; or a folder no grant holds was not granted for the run |
 | 4 | It reached a limit, was stuck, or its model's context was full. When the recipe has a result, the command says that it was not checked |
 | 130 | Stopped with Ctrl+C |
 
@@ -273,12 +283,19 @@ tureen history export 3f0c9a2e-… --format markdown -o notes/
 ```
 
 - `history list` prints the window's sessions, newest first: the id that `show`, `export` and `chat --continue` take, when each was started, its kind and its title. `--activity` lists what commands did instead (see [The activity](#the-activity)). `--kind` takes `chat`, `comparison`, `conversation`, `decision`, `image`, `agent` or `tool`; `--limit` 1 to 100, 20 without it. When there are older sessions, it says so on standard error.
-- `history show` prints a session turn by turn: the prompt, the reasoning, each tool call and how it ended, the reply, a decision's answers, an image's files, and a tool run's call and result. A New Agent's file step shows its path and counts, and a command's step its command and exit code. A recipe's run names its recipe, and each of its steps over its call.
+- `history show` prints a session turn by turn: the prompt, the reasoning, each tool call and how it ended, the reply, a decision's answers, an image's files, and a tool run's call and result. A New Agent's file step shows its path and counts, and a command's step its command and exit code. A recipe's run names its recipe, and each of its steps over its call. A chat's turn that **Run Again** or **Edit** replaced (see [Run Again and Edit](chats.md#run-again-and-edit)) is printed as any other turn, with no mark, and `--json` gives every run with what it replaced but does not say which turns are current; `history export` writes the chat as the window exports it, its Markdown with the current turns only.
 - `history export` writes a session as Markdown (without `--format`) or JSON, as the window exports it: to standard output, or with `-o` to a new file. A tool run's session cannot be exported; `history show --json` gives it whole.
 
 ### settings and rules
 
 `tureen settings list` prints each setting's key, its value, where the value comes from, and what it is; `tureen settings get KEY` prints one. Both read the values commands get (the `cli` profile) unless `--profile` names `tab`, `mcp` or `agent`.
+
+```sh
+tureen settings export -o ~/backup/
+tureen settings import ~/backup/tureen-settings.json
+```
+
+`tureen settings export` writes [the settings file](settings-file.md), with no key or other secret in it: to standard output, or with `-o` to a new file, or to a folder as `tureen-settings.json`, a number added to the name where one is taken. `tureen settings import FILE` imports one: the notification switches the file changes are set at once, and printed under **Applied**; every other change waits to be confirmed in Tureen's window, and the command prints **3 changes wait for confirmation in Tureen’s window** and each change, or **The file changes nothing here.** Its status is 0 either way, and 2 for a file refused, with the reason, which names the field. `--json` prints the call's answer. See [From a terminal](settings-file.md#from-a-terminal).
 
 `tureen rules list` prints the answers to approvals made with **Always Allow** or **Never Allow** in the window: what each allows or refuses, whom it applies to, and when it was last used. They are removed in the window, in Preferences.
 
@@ -325,7 +342,7 @@ tureen chat --json "Say hello." | jq -c 'select(.type == "TEXT_MESSAGE_CONTENT")
 | Status | Meaning |
 | --- | --- |
 | 0 | Done |
-| 1 | The request failed: a host, a model or a tool failed, a reply did not fit its schema, a recipe's step failed or its answer did not fit its result, a host did not answer (`hosts test`), a file was not added or a document is not ready (`collections`) |
+| 1 | The request failed: a host, a model or a tool failed, a reply did not fit its schema, a recipe's step failed, its answer did not fit its result or its check failed, a host did not answer (`hosts test`), a file was not added or a document is not ready (`collections`) |
 | 2 | Bad arguments, found by the command or by the daemon before a run started |
 | 3 | Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, or because Tureen's agent started the command |
 | 4 | A limit on the run was reached, such as the most turns of `run`; or the model of `run` or `recipe run` was stuck or its context full |
@@ -404,7 +421,7 @@ Two settings, under **Command Line** on the **General** page of Preferences, cha
 
 ## A command started by Tureen's agent
 
-A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `history list` and `show`, `settings`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain` work; `hosts test` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import` and the other `collections` commands) ends with status 3 and says:
+A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `history list` and `show`, `settings list`, `get` and `export`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain` work; `hosts test` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import`, `settings import` and the other `collections` commands) ends with status 3 and says:
 
 ```text
 tureen: This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything.

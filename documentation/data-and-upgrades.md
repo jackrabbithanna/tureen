@@ -15,6 +15,10 @@ The New Agent's commands never see this folder, and its file tools neither chang
 
 Tureen does not read data from Gnollama, its former name. Gnollama's database and saved keys are left where they were.
 
+## Moving to another computer
+
+[The settings file](settings-file.md) carries your settings, rules, allowed models, roles, hosts, outside MCP servers and granted folders to another computer, without any key or other secret: export it in Preferences, on the **General** page, or with `tureen settings export`, and import it there. Sessions, the knowledge library and keys are not in it. A [recipe](recipes.md#import-and-export) moves in a file of its own.
+
 ## Database upgrades
 
 The current release uses database schema version 33.

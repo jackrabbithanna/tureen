@@ -25,6 +25,28 @@ Attach one or more images to a prompt for vision-capable models.
 
 Unsent text, images, and settings are saved after 500 ms and flushed when the tab closes. Reopen an existing chat to recover its draft, or open **Drafts** in the sidebar for unsent Chat, Response, and Comparison editors. **Discard Draft** removes the saved draft. Completed Response output stays temporary and is not saved to history.
 
+While you [edit a message](#run-again-and-edit), the draft that was in the composer is held aside, and that held draft is what is saved, even if the tab or Tureen is closed during the edit. **Cancel**, or sending the edit, puts it back in the composer.
+
+## Run Again and Edit
+
+In a chat, any turn can be asked again, as it was or changed:
+
+- **Run Again**, the round-arrow button beside **Copy Answer** under a reply, asks that turn's prompt again, with its attachments, its tools and its own knowledge search. The composer and its draft are not touched.
+- **Edit**, the pencil button under one of your messages, puts its text and attachments into the composer. A bar above the composer says **Editing a message. Send replaces its turn and every turn after it.**, with **Cancel**. Change the message, then send it as any message; send waits until its attachments are back in the composer.
+
+Either one uses the model and options the composer has as it stands, as a send does, and **replaces that turn and every turn after it**. On any turn but the last, it asks first, every time: **Replace Turns?**, saying how many turns it replaces, with **Cancel**, the default, and **Run Again**, or **Send Message** for an edit. For an edit, the question comes when you send it. A model that cannot see images cannot run a turn that has them again: **This turn has images: select a vision model to run it again.**
+
+The two buttons are off while the chat's run works or waits for an answer, while something is being sent, while an edit is held in the composer, and while the connection to Tureen's background service is lost. They are in chats only: not in a single response, a comparison, a model conversation, an agent's session, quick ask or the command line.
+
+### Earlier versions
+
+Nothing replaced is deleted. The chat shows the current turns only; under a turn that replaced others, a line says how many, **1 earlier version** or **2 earlier versions**, and opens **Earlier Versions**: each earlier version of that turn, newest first, headed **Asked at** and the time it was asked, with its question, its images and its replies, or how it failed. Nothing can be sent from there; **Copy Answer** copies a reply, and **Close** closes it. Tool calls of an earlier version are not drawn there.
+
+- **What a model is sent** with a later turn is the current turns only, never a replaced one.
+- **The sidebar's search** no longer finds the words of a replaced turn.
+- **A turn that ended before its host was asked**, such as one stopped while its knowledge sources were searched, has still replaced the turns after it. The chat draws it, with how it ended, the line to what it replaced, and its own **Run Again** and **Edit**. Its question was not sent to any model.
+- `tureen history show` prints every turn, a replaced one as any other, with no mark (see [history](command-line.md#history)).
+
 ## Chat Settings
 
 **Chat Settings…** opens an adaptive dialog for:
@@ -81,6 +103,8 @@ Search filters every category as you type, including entries hidden by the five-
 ### Export
 
 The conversation menu exports **Markdown** or versioned **JSON** after pending saves finish. JSON preserves settings, thinking, outcomes, tool rounds, retrieval snapshots, and embedded attachments. Credentials and their references are never included.
+
+A chat with [earlier versions](#earlier-versions) exports its current turns only as Markdown. Its JSON holds every message, and each message of a replaced turn has `"replacedBy"` with the id of the run that replaced it. `tureen history export` writes the same files.
 
 ## Navigation
 

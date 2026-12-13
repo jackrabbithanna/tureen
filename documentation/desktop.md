@@ -56,7 +56,9 @@ A bare path such as `tureen notes.md` is not a file to open: it is taken as a co
 - **Documents** get one question for all the documents opened together: **Open “ideas.md”?** for one, **Open Documents?** for several. **Cancel** is the default and does nothing.
   - **Attach to a New Chat** is offered when one of them is text. Each text file's text goes into the new chat's composer under a line with the file's name, as `tureen chat --file` puts it into a prompt, after anything the composer already holds, a blank line between. Images opened at the same time are in that same chat. A PDF cannot be attached; one among them is named in a notice and left out.
   - **Import into a Collection…** opens **Add Files** with the files already in it. Choose a collection or make one there, then **Import**: each file is extracted and shown for review before it is added, as an import from the library is (see [Importing](knowledge.md#importing)).
-- **The largest files:** an image 50 MiB, a text file 16 MiB, a PDF 50 MiB.
+- **The largest files:** an image 50 MiB, a text file 16 MiB, a PDF 50 MiB. An image is also refused, as one that cannot be read, when it declares more than 64 million pixels, its width times its height: Tureen reads the size from the file's header before anything decodes it, so a small file that declares a huge picture costs nothing. The same bound holds wherever Tureen shows or sends an image file.
+
+The header is read for PNG, JPEG, GIF, WebP, TIFF and BMP. An image of another format, which only a file attached by its path can bring (AVIF, HEIF, SVG and the like), is bounded by its size in bytes alone, and so is an image pasted from the clipboard, which the toolkit decodes before Tureen sees it.
 
 **Refused, in one notice that names each file:** a folder, a file that cannot be read, a file of a type Tureen does not open, a file larger than its limit, and a web address (`http`, `https`, `ftp`), which is never fetched. The files that were not refused open as above.
 

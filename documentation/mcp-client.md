@@ -55,7 +55,7 @@ A server that is switched off, removed, or changed in how it is reached (a secre
 - **A server of type `sse`** is kept as one reached over HTTP, since Tureen speaks Streamable HTTP only, and said.
 - **An entry that cannot be read** is said by its name, and the others still arrive.
 
-**Export Servers** writes the list in Claude Desktop's `mcpServers` form, a server over HTTP with `"type": "http"` as Claude Code writes it. **Secret values are never exported:** each is written as `<secret: not exported>`, which Import leaves out. The trust level, **Required**, the time limits and the switch for a model's answers are not in the file.
+**Export Servers** writes the list in Claude Desktop's `mcpServers` form, a server over HTTP with `"type": "http"` as Claude Code writes it. **Secret values are never exported:** each is written as `<secret: not exported>`, which Import leaves out. The trust level, **Required**, the time limits, the switch for a model's answers, **Tell This Server the Agent’s Folders**, and **Run in a Sandbox** with its folders and its **Network** switch are not in the file, which is another program's form; a server imported from one is not in a sandbox, has its network on, and is told no folder. [The settings file](settings-file.md) carries all of them, as Tureen's own form: a server it adds arrives off with no tool accepted, and a change it makes to a server here switches that server off.
 
 ### An example
 
@@ -198,7 +198,7 @@ A question waits as an approval does, up to **Approval wait (seconds)**, and wit
 
 A question whose form Tureen cannot show (a field that is not text, a number, yes or no, or a choice from a list) is declined, saying why. A request to open a web address or to run a model (sampling) is refused. A question asked when no call of Tureen's is running is declined.
 
-A request to list folders (roots) is refused too, unless the server's switch **Tell This Server the Agent's Folders** is on. It is off to begin with, for every server. With it on, a server that asks while one of its calls waits is told the folders of that call's run, when the run is a New Agent's or a recipe's for the New Agent: the working folder first, then the run's other folders, each by its real path. A call from a chat, from a Conductor's run or typed by hand, and a request that belongs to no call, is told no folder. A server reached over HTTP is told the paths as well, and it may be on another computer. A change of the switch takes effect when the server is next connected.
+A request to list folders (roots) is refused too, unless the server's switch **Tell This Server the Agent’s Folders** is on. It is off to begin with, for every server, of either kind, and says: **While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected.** With it on, a server that asks while one of its calls waits is told the folders of that call's run, when the run is a New Agent's or a recipe's for the New Agent: the working folder first, then the run's other folders, a folder granted for that run alone among them, each by its real path and named by its last part; a folder inside one already told is left out. A call from a chat, from a Conductor's run or recipe, or typed by hand is told no folder, and so is a request that belongs to no call, or that comes while several of the server's calls wait with nothing saying whose it is. The server's log says how many folders it was told, never which. Changing the switch ends the server's open connection, so the next call connects as the switch then says. Tureen never tells a server that the folders changed.
 
 ## The log
 
@@ -232,11 +232,12 @@ A value marked **Secret**, an environment value or a header, is kept in your des
 
 - **Your home folder and Tureen's data are hidden from the server,** and so are `/tmp`, `/run` and `/var/snap`. The rest of the system is seen read-only.
 - **It can change only its working folder** and the folders you add under **Folders in the Sandbox** (**Add Folder…**), each **Read Only** or **Read and Write**, at most 16. With no working folder, it starts in the sandbox's own empty `/tmp`. The whole file system, your home folder, Tureen's own folders, a hidden or system folder and a `.git` folder cannot be added. Tureen suggests folders the server's command needs, such as where `npx` keeps its packages, each with **Add**; nothing is added until you add it.
-- **The network stays on,** and services on this computer can be reached: no port list and no other rule of the New Agent's narrows it, files that may hold secrets are not covered, and `.git` is not made read-only.
+- **Network**, shown under the sandbox's switch while it is on, is on to begin with, and turning it either way asks nothing. **On: the server can reach the network, and services on this computer.** No port list and no other rule of the New Agent's narrows it. **Off: the server cannot reach the network, nor services on this computer.**
+- Files that may hold secrets are not covered, and `.git` is not made read-only.
 
 **It never runs outside the sandbox by itself.** Where the sandbox cannot start on this computer, the server is not started, and says why: **The server example is set to run in a sandbox, so it was not started.** A command that lies in a folder the sandbox hides, such as `~/.local/bin`, is not started either: the words name the folder to add, read-only. A server that starts in the sandbox and then fails says: **It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox.** **Run Without Sandbox**, beside it, switches the sandbox off, asked first: **Outside the sandbox the server can read and change every file you can, Tureen’s data among them.**
 
-Servers run in their sandbox wherever it can start, whatever **Contain commands** on the **Folders** page says. Changing the switch or the folders ends a running server, and it starts again as changed at its next call; its accepted tools stay accepted, since the program is the same.
+Servers run in their sandbox wherever it can start, whatever **Contain commands** on the **Folders** page says. Changing **Run in a Sandbox**, its folders or its **Network** ends a running server, and it starts again as changed at its next call; its accepted tools stay accepted, since the program is the same.
 
 ## In the Flatpak
 
@@ -268,8 +269,7 @@ On the **MCP Servers** page, under **Time Limits**, for every server that has no
 
 - Signing in to a server with OAuth: a server reached over HTTP must take a token in a header.
 - Servers over stdio in the Flatpak.
-- A server in a sandbox with the network off.
-- A server's resources and prompts, and its requests to run a model (sampling) or to open a web address. Tureen never tells a server that its list of folders (roots) has changed.
+- A server's resources and prompts, and its requests to run a model (sampling) or to open a web address. Tureen never tells a server that its list of folders (roots) has changed, and a server in a sandbox is told the run's folders as any server is, though its sandbox may not show them to it.
 - A way to tell that a server's tools cost money: no outside call counts as a paid one.
 - Changing `mcp_client.max_tools` in Preferences.
 - A proxy for servers over HTTP.

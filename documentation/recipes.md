@@ -9,6 +9,8 @@ A recipe is an [agent run](agents.md) saved to be run again with other values. R
 
 A recipe has one form or the other, never both. A run of either is checked by the same approval settings, rules, limits and allowed models as any agent's run: a step's call is asked about as a model's call is, not as a call you typed.
 
+A prompt recipe is the Conductor's unless it is [a recipe for the New Agent](#a-recipe-for-the-new-agent), which works on files in a folder you choose when you run it, and may have [a check](#the-check), a command that must pass before its run completes.
+
 ## Variables
 
 A variable is a value given each time the recipe runs, written `{{name}}` where it is used: in a step's arguments, or in the prompt and the system prompt.
@@ -37,13 +39,16 @@ A run cannot be saved as steps, and the dialog says why, when:
 
 - a step uses a handle that no saved step made (a call that failed, an earlier run's result, or a file sent with the run), unless the argument that names it is made a variable;
 - an argument holds `{{word}}` as the model wrote it, which a recipe would read as a variable, unless that argument is made a variable;
-- the run's calls were themselves filled in from a recipe's steps.
+- the run's calls were themselves filled in from a recipe's steps;
+- it is a New Agent's run: **Save Run as Recipe…** is off there, and says why: **A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent.**
 
 A `role` argument of a Tureen tool is saved as a role the recipe uses, with no model bound. Choice variables cannot be made in this dialog: edit the exported JSON to make one.
 
 ### Save Task as Recipe
 
 **Save Task as Recipe…** saves the task written in the tab as a prompt recipe, with the tools switched on, the session's own settings and allowed models, and its roles with no model bound. Edit the **Prompt** and the **System prompt** in the dialog, and write `{{name}}` wherever a value is to be given when the recipe runs: each one becomes a variable, given a **Label**, a **Type** (Text, Number, Yes/No or File) and a **Default**. **Asking and limits** sets the recipe's **Maximum turns**, **Maximum tool calls**, **Cost budget** and when to ask for each class of call.
+
+In a **New Agent** session, **Save Task as Recipe…** saves a recipe for the New Agent, with the session's tools, the file and command tools among them. The working folder is not saved: a recipe for the New Agent is given its folder each time it runs. It saves no check: see [The check](#the-check).
 
 Before anything is kept, the recipe is checked, and what the checks find is shown by field. A name another recipe has, whatever its case, is one of the findings.
 
@@ -60,11 +65,50 @@ Then click **Run**. The run is drawn as an agent's run: a steps recipe's steps a
 
 A prompt recipe needs a model for the role `orchestrator`, from the recipe, from this form, or from Preferences: until it has one, the form says so and **Run** waits. A recipe changed by another window or a command since its form was shown is shown again as it is now, and not run.
 
-A recipe's run has thinking off. Its tools are the session's, narrowed to the recipe's own list when it has one, and its roles and allowed models apply to every call it makes.
+A recipe's run has thinking off. Its tools are the session's, narrowed to the recipe's own list when it has one, and its roles and allowed models apply to every call it makes. A recipe for the New Agent has the New Agent's tools instead, narrowed the same way.
+
+## A recipe for the New Agent
+
+A recipe whose `preset` is `agent` is run as a [New Agent](os-agent.md) run is: its model works in a folder of yours with the tools that list, search, read, write and edit files, run commands and use git, under the same approval, sandbox, folder trust levels and **Folders** settings as any New Agent run. It is a prompt recipe: a recipe of steps cannot be one, since fixed steps write no file and run no command.
+
+- **No field of the file names a folder.** The folder is chosen each time the recipe runs, so a file cannot grant itself one, and a path means nothing on another computer. A field such as `folder` or `path` is refused as one a recipe does not have.
+- **In the window,** the recipe's tab has the New Agent's **Working Folder** and **Further Folders** under its form, and **Run** waits until a working folder is chosen: **Choose a working folder: a New Agent run works in one of the granted folders.** The folder is sent with the run and kept nowhere.
+- **From a command,** `tureen recipe run NAME --folder PATH`, with `--allow-folder` for further folders, as `tureen run --folder` takes them: a folder no grant holds is asked about on the terminal for that run only (see [recipe](command-line.md#recipe)).
+- **Its tools** are the New Agent's for this installation, narrowed by the recipe's `tools`. The window names them by their titles, such as **Run Command**. A Conductor's recipe that names one of them is refused: **… is one of the New Agent’s tools, which only a recipe whose preset is agent may name.**
+- **Its model is told** Tureen's rules, the roles and models it may use and the folder's own rules, then the recipe's `system` in place of the New Agent's instructions.
+- **It only tightens.** As for any recipe, its settings may make asking more frequent and limits lower, and nothing else: it cannot switch off **Contain commands** or **Hide the home folder from commands**, and nothing in it sets a folder's trust level. In an **Ask Before Writing** folder, its first change is asked about as any New Agent run's.
+
+**What it changes** is shown wherever a file's effect is shown, before it is imported, in its form, when it is saved, and by `tureen recipe show`, `import` and `run --explain`: under **Changes**, **Works in a folder you choose, with the agent’s file and command tools**, then its check, if it has one.
+
+A recipe saved from a New Agent's session names every tool that session had, `git` among them, and a recipe does not run where one of its tools is not offered here, such as the Flatpak without host access, which has no git tool. Remove such a tool from the file's `tools` to run it there.
+
+## The check
+
+A recipe for the New Agent may have a check: a command Tureen runs in the working folder once the model has answered, which must end with exit status 0 for the run to complete. A check that runs the project's tests holds the model to work that passes them.
+
+```json
+"check": {"command": "python3 -m unittest discover -s tests", "tries": 2}
+```
+
+- **`command`** is one line, at most 500 characters. It is never filled: a placeholder or a handle in it is refused, so that no value given when the recipe runs becomes part of a command line.
+- **`tries`**, from 1 to 3 and 1 without it, is how many times a failing check is given back to the model to fix the work. The command runs at most once more than that.
+- **Refused before it is kept,** with nothing run: a command on Tureen's list of blocked commands, a `git` command that would change a repository, a check in a Conductor's recipe, and a check where the recipe's `tools` leave out `shell`, which runs it. A kept recipe is checked again each time it runs.
+
+**How it runs.** Once the model has answered, and the answer fits `result` where there is one, Tureen runs the command as a call of the `shell` tool, in the working folder. It is decided as a model's command is: the same approval, command rules, sandbox, log and limits. Its card, and its question on a terminal, are marked **The recipe’s check**, with **The recipe’s check: Tureen runs it in the working folder once the model has answered, and the run completes only when it passes.**, and its step is headed **The recipe’s check, run 1**. `--yes` never answers a command.
+
+- **Exit status 0:** the run completes.
+- **Any other:** the model is told that the check failed, with the command, its exit status and the end of its output, and to fix the work; when it answers again, the check runs again. After `tries` such turns, one more failure fails the run: **The recipe’s check failed: … ended with exit status …**, with the command's output.
+- **Not run:** a check refused, declined on its card, not answered, out of time, or that could not start fails the run at once, **The recipe’s check did not run, so the run failed: …**. It is never taken as passed, and never given back to the model.
+
+**A run with a check completes only when its last check passed.** An ending that would complete the run without an answer of the model's, such as a limit reached with **Finish Here** or with nobody there, a run stuck repeating its calls or a full context, runs the check once first: passed, the run completes as that ending would; otherwise it fails, and the model is not asked to fix the work. With the cost budget spent, no further call may run, the check included, and the run fails: **The run reached the limit … before its recipe’s check could run, so the run failed.** A stopped run runs nothing.
+
+**What it changes** is said under **Changes**, after the folder's line: **When the run ends, runs this command in the folder: …**, and with `tries` over 1, **If it fails, the model is told and may fix the work, up to 2 times, before the run fails.**
+
+**The window has no editor for a check.** **Save Task as Recipe…** saves none. To add one, export the recipe, add `check` to the file, give it another `name` or delete the kept one, and import it: the import dialog shows the command before anything is kept.
 
 ## Import and export
 
-The menu of a recipe in the sidebar has **Rename…**, **Export…** and **Delete…**. **Export…** saves the recipe's document as a `.json` file, offered under the recipe's name. **Import Recipe…**, the button at the top of the Agents sidebar, reads such a file.
+The menu of a recipe in the sidebar has **Rename…**, **Export…** and **Delete…**. **Export…** saves the recipe's document as a `.json` file, offered under the recipe's name. **Import Recipe…**, the button at the top of the Agents sidebar, reads such a file. Recipes are not in [the settings file](settings-file.md): each moves in a file of its own.
 
 Import shows what the file holds before anything is kept: its name, form, description, prompt or steps, variables, tools and roles, and what it would tighten and change; then **Import** keeps it. A file that is not text in UTF-8, is not JSON, is not a JSON object, or is larger than 1024 KiB is refused in words. A file that fails the checks shows each finding by its field, and cannot be imported.
 
@@ -80,6 +124,8 @@ The checks refuse:
 - a step's tool that does not exist or is not among the recipe's `tools`; a step's arguments that do not fit its tool (checked at load when they hold no placeholder or handle, and at run time otherwise); a handle no earlier step can have made;
 - a setting looser than the settings below it, an allowed model the settings do not allow, a role that does not exist or is bound to a model the recipe may not use, and a host that does not exist;
 - a `result` that is not a JSON Schema, and a `whenUnattended` other than `refuse` or `fail`;
+- a `preset` other than `conductor` or `agent`; steps with `agent`; one of the New Agent's tools in a Conductor's recipe;
+- a `check` as [The check](#the-check) says;
 - a hidden character anywhere in the recipe: direction marks and overrides, zero-width characters, controls other than tab and line break, and the like. An emoji's joiner is allowed between emoji, except in a name, a label or a choice;
 - what JSON cannot hold, nesting deeper than 32 levels, and the limits in [Sizes](#sizes).
 
@@ -89,13 +135,13 @@ A recipe is checked for the kind of run that loads it: the window's checks compa
 
 ## What a recipe may change
 
-A recipe is a layer of settings over the session's: it may only make a run stricter. It never loosens a setting, never widens the models a run may use, and never switches a tool on.
+A recipe is a layer of settings over the session's: it may only make a run stricter. It never loosens a setting, never widens the models a run may use, and never adds a tool to those its run has: its `preset` says whose tools those are, the Conductor's or the New Agent's, and its `tools` only narrows them.
 
 - **`settings`** may hold the settings a session may set: the limits **Maximum tool calls**, **Maximum turns**, **Cost budget**, **Tool calls at once**, **Rounds of tool calls in a chat**, **Maximum reply length (tokens)**, and when to ask for **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**. A limit may only be lowered and asking may only be made more frequent (Allow Without Asking, then Ask Once per Run, then Ask Every Time). **Tool calls at once** and **Maximum reply length** have no direction: the recipe's value replaces yours.
 - **`allowedModels`** may only narrow the models the run may use.
 - **`tools`** may only narrow the tools the session has switched on.
 
-The form and the import dialog list under **Tightens** each setting the recipe makes stricter, with the value it replaces (**5, was 12**), the models it narrows to, and the tools when they leave out one the session has; under **Changes**, each setting it only replaces with another value. A setting the recipe gives the same value it would replace is under neither.
+The form and the import dialog list under **Tightens** each setting the recipe makes stricter, with the value it replaces (**5, was 12**), the models it narrows to, and the tools when they leave out one the session has; under **Changes**, each setting it only replaces with another value, and for a recipe for the New Agent that it works in a folder you choose, and its check. A setting the recipe gives the same value it would replace is under neither.
 
 ## The answer and `result`
 
@@ -110,6 +156,8 @@ In the window a call that must be asked about waits for an answer. A recipe run 
 - **`refuse`** (the default): the call is refused. A prompt's model reads the refusal and goes on; a steps recipe ends failed at that step. A limit nobody can raise ends the run, completed, at the limit.
 - **`fail`**: the run fails at once, at a call or at a limit.
 
+A [check](#the-check) that would be asked about with nobody there fails the run, with either value: a check is never refused and then passed over.
+
 [Running on a schedule](command-line.md#running-on-a-schedule) shows how this and `--yes` work together for cron and systemd timers.
 
 ## The file: format 1
@@ -121,6 +169,7 @@ A recipe's file is one JSON object:
 | `format` | Yes | `1` |
 | `name` | Yes | One line, at most 100 characters; unique among your recipes, whatever its case |
 | `description` | No | Text |
+| `preset` | No | `conductor` (the default, never written) or `agent`, a recipe for the New Agent |
 | `variables` | No | A list of `{name, type, label?, default?, choices?}`; `choices` for a `choice` only |
 | `roles` | No | An object of role names, each `{"hostId": …, "model": …}` or `null` for no model |
 | `settings` | No | An object of setting keys and values (see [What a recipe may change](#what-a-recipe-may-change)) |
@@ -129,6 +178,7 @@ A recipe's file is one JSON object:
 | `steps` | One of these | A list of `{"tool": NAME, "args": {…}}` |
 | `prompt`, `system` | One of these | The task, and an optional system prompt that takes the place of the orchestrator's instructions |
 | `result` | No | A JSON Schema the answer must fit |
+| `check` | No | For a recipe for the New Agent: `{"command": …, "tries": …}`, see [The check](#the-check) |
 | `whenUnattended` | No | `refuse` (the default) or `fail` |
 
 Host ids are your Tureen's own, so a recipe that binds a role or names allowed models may need them changed before it can be imported on another computer.
@@ -172,6 +222,26 @@ A prompt recipe:
 }
 ```
 
+A recipe for the New Agent, with a check:
+
+```json agent
+{
+  "format": 1,
+  "name": "Make the tests pass",
+  "description": "Fixes the code in the folder until its tests pass.",
+  "preset": "agent",
+  "variables": [
+    {"name": "module", "type": "text", "label": "Module"}
+  ],
+  "tools": ["ls", "find", "grep", "read", "edit", "write", "shell"],
+  "settings": {"limits.max_turns": 10},
+  "prompt": "The tests of {{module}} fail. Read them and the code, then change the code so that they pass. Do not change the tests.",
+  "check": {"command": "python3 -m unittest discover -s tests", "tries": 2}
+}
+```
+
+Run with `tureen recipe run "Make the tests pass" --var module=parser --folder ~/projects/site`, or from its tab with a working folder chosen, it works in that folder, and completes only once `python3 -m unittest discover -s tests` passes there.
+
 ## Sizes
 
 | What | Most |
@@ -182,6 +252,8 @@ A prompt recipe:
 | Choices of one variable | 100 |
 | Tools, allowed models, roles | 100 each |
 | A name, a label, a choice | 100 characters |
+| A check's command | 500 characters, one line |
+| A check's tries | 3 |
 | Nesting | 32 levels |
 | The values given for one run, as JSON | 64 KiB |
 | A file given for a file variable | 64 MiB |
@@ -191,8 +263,8 @@ A prompt recipe:
 - **Run again** from the history: a recipe's run reopened from the sidebar is a plain Agents tab. Run the recipe from the **Recipes** section instead.
 - Running a recipe inside an agent session that is already open: a recipe runs in a tab of its own.
 - Choosing a host and model for a recipe's run: a prompt recipe always uses the model bound to `orchestrator`, and `tureen recipe run` takes no `--host` or `--model`.
-- An editor for a recipe's steps beyond naming variables: export the JSON, edit it and import it again.
-- A form with some steps fixed and a prompt for the rest, recipes that call other recipes, branches and loops, and a date variable.
+- An editor for a recipe's steps beyond naming variables, or for its check: export the JSON, edit it and import it again.
+- A recipe of fixed steps with the New Agent's tools, a form with some steps fixed and a prompt for the rest, recipes that call other recipes, branches and loops, and a date variable.
 - A time limit for a run.
 - Searching the **Recipes** section from the sidebar's search.
 - Running from cron or a systemd timer while logged out, or with lingering, has not been tried; see [Running on a schedule](command-line.md#running-on-a-schedule).
