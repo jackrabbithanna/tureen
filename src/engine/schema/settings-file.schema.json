@@ -154,7 +154,8 @@
           "items": {"type": "object", "additionalProperties": false, "required": ["path", "write"],
                     "properties": {"path": {"$ref": "#/$defs/Path"}, "write": {"type": "boolean"}}}
         },
-        "containedNetwork": {"type": "boolean"}
+        "containedNetwork": {"type": "boolean"},
+        "roots": {"type": "boolean"}
       }
     },
     "Folder": {

@@ -81,6 +81,17 @@ class WordsTests(unittest.TestCase):
             ['Address: https://a.example/mcp → https://b.example/mcp',
              'Headers: Authorization=(kept secret) → Authorization=(kept secret), X=y', 'Switched on: Yes → No']))
 
+    def test_telling_a_server_a_run_s_folders_is_said_by_the_switch_s_own_title(self):
+        """WP-232: `roots`, changed or given to a server added, in the servers page's words."""
+        changed = change('mcpServers[1]', 'server', 'change', {'name': 'files'},
+                         {'roots': False, 'isEnabled': True}, {'roots': True, 'isEnabled': False})
+        self.assertEqual(self.said(changed), ('Change the server files', [
+            'Switched on: Yes → No', 'Tell This Server the Agent’s Folders: No → Yes']))
+        added = change('mcpServers[2]', 'server', 'add', {'name': 'web'}, None,
+                       {'name': 'web', 'transport': 'http', 'url': 'https://a.example/mcp', 'isEnabled': False,
+                        'roots': True})
+        self.assertIn('Tell This Server the Agent’s Folders: Yes', self.said(added)[1])
+
     def test_a_folder_added_and_changed(self):
         added = change('folders[1]', 'folder', 'add', {'path': '/home/u/code'}, None,
                        {'path': '/home/u/code', 'trust': 'ask', 'network': False, 'environment': {}})

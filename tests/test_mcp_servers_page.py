@@ -280,6 +280,41 @@ class ServersPageTests(ServersPageCase):
         pump_until(lambda: self.store.get(server['id'])['model_answers'])
         self.assertEqual(self.keys.server_secret(server['id'], 'environment', 'API_TOKEN'), 'hush')
 
+    def switch(self, row):
+        """A switch row turned over as a person does: on screen and sensitive, then the row activated."""
+        pump_until(lambda: row.get_mapped() and row.get_sensitive(), timeout=WAIT)
+        was = row.get_active()
+        row.activate()
+        pump_until(lambda: row.get_active() is not was, timeout=WAIT)
+
+    def test_telling_the_server_a_run_s_folders_is_off_for_a_new_server_and_saved_as_switched(self):
+        """WP-232: the switch is in "Use" for a server of either transport, off for a new one, saying what is told and
+        when a change takes effect; turned on by its row and saved, the server keeps it, and its editor shows it."""
+        editor = self.editor()
+        self.assertEqual(editor.roots.get_title(), 'Tell This Server the Agent’s Folders')
+        self.assertEqual(editor.roots.get_subtitle(), 'While a call of a New Agent’s run waits, the server may ask for '
+                                                      'the folders that run works in, and is told their real paths. A '
+                                                      'server reached over HTTP is told them too, and may be on '
+                                                      'another computer. A change takes effect when the server is next '
+                                                      'connected.')
+        self.assertFalse(editor.roots.get_active())
+        self.fill(editor, 'scripted', self.script())
+        self.switch(editor.roots)
+        server = self.saved(editor, 'scripted')
+        self.assertIs(server['roots'], True)
+        editor = self.editor(server['id'])
+        self.assertTrue(editor.roots.get_active())
+        self.switch(editor.roots)
+        self.saved(editor, 'scripted')
+        pump_until(lambda: self.store.get(server['id'])['roots'] is False, timeout=WAIT)
+        # A server over HTTP has it too, off to begin with.
+        editor = self.editor()
+        editor.transport.set_selected(1)
+        pump_until(lambda: editor.url.get_visible() and not editor.command.get_visible())
+        self.assertTrue(editor.roots.get_visible())
+        self.assertFalse(editor.roots.get_active())
+        self.assertEqual(self.holder.made, [])  # nothing was started
+
     def test_a_changed_command_warns_before_its_rules_and_tools_are_removed(self):
         editor = self.editor()
         self.fill(editor, 'scripted', self.script())

@@ -155,7 +155,8 @@ def _server_fields() -> dict:
             'startSeconds': (_('Time to Start (seconds; empty for the default)'), _plain),
             'callSeconds': (_('Time for a Call (seconds; empty for the default)'), _plain),
             'contained': (_('Run in a Sandbox'), _plain), 'containedFolders': (_('Folders'), _contained),
-            'containedNetwork': (_('Network'), _plain)}
+            'containedNetwork': (_('Network'), _plain),
+            'roots': (_('Tell This Server the Agent’s Folders'), _plain)}
 
 
 def _folder_fields() -> dict:

@@ -681,7 +681,7 @@ class RoundTripTests(ImportCase):
                                    'containedNetwork': False,
                                    'containedFolders': [{'path': self.tools, 'write': False}]})
         engine.add_server({'name': 'remote-search', 'transport': 'http', 'url': 'https://mcp.example.invalid/mcp',
-                           'headers': {'X-Plain': 'yes'}, 'trust': 'ask_writes', 'callSeconds': 30,
+                           'headers': {'X-Plain': 'yes'}, 'trust': 'ask_writes', 'callSeconds': 30, 'roots': True,
                            'isEnabled': False})
         rules = self.db.rules
         rules.add('tool', tool='generate_text', host_id=studio['id'], model='rule-model', added_by='preferences')
@@ -806,6 +806,33 @@ class ServerChangeTests(ImportCase):
         self.assertEqual((rows['plain']['call_seconds'], rows['plain']['trust'], rows['plain']['is_enabled']),
                          (99, 'never_ask', False))
         self.assertEqual(list(self.keys.server_secrets.values()), [ENV_SECRET])
+
+    def test_telling_a_run_s_folders_waits_switches_the_server_off_and_is_applied_only_when_accepted(self):
+        """WP-232: `roots` from a file is a change that waits, as any of a server's, and switches the server off; it
+        is not applied by the import, nor by a confirmation that leaves it out, nor where it is dismissed."""
+        self.on({'name': 'plain', 'transport': 'stdio', 'command': '/bin/true'})
+        self.assertIs(self.rows()['plain']['roots'], False)
+        document = self.document()
+        self.assertIs(self.entry(document, 'plain')['roots'], False)
+        self.entry(document, 'plain')['roots'] = True
+        made = self.imported(document)
+        self.assertEqual(made['applied'], [])
+        waiting, = made['waiting']
+        self.assertEqual((waiting['importable'], waiting['now'], waiting['becomes'], waiting['notes']),
+                         (True, {'roots': False, 'isEnabled': True}, {'roots': True, 'isEnabled': False},
+                          [SWITCHED_OFF]))
+        self.assertEqual((self.rows()['plain']['roots'], self.rows()['plain']['is_enabled']), (False, True))
+        # Confirmed with nothing accepted, nothing changes; the import is then let go.
+        self.assertEqual(self.confirmed(made['importId'], [])['applied'], [])
+        self.assertEqual((self.rows()['plain']['roots'], self.rows()['plain']['is_enabled']), (False, True))
+        again = self.imported(document)
+        done = self.confirmed(again['importId'], [again['waiting'][0]['id']])
+        self.assertEqual(done['refused'], [])
+        self.assertEqual((self.rows()['plain']['roots'], self.rows()['plain']['is_enabled']), (True, False))
+        # A file without the field leaves it as it is here.
+        document = self.document()
+        del self.entry(document, 'plain')['roots']
+        self.assertEqual(self.imported(document)['waiting'], [])
 
     def test_a_change_of_transport_is_not_importable(self):
         self.engine.add_server({'name': 'remote', 'transport': 'http', 'url': 'https://mcp.example.invalid/a',

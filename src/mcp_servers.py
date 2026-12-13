@@ -14,7 +14,10 @@ path, given once, at most `MOST_CONTAINED`; whether it exists and may be given (
 is the engine's to ask as it is given, since that reads the file system. Version 32 gives that sandbox a switch for
 the network (step 9, WP-224): `contained_network`, on, for every server kept before as for a new one; off, a contained
 server's sandbox has no network. A server over HTTP keeps the switch but nothing reads it, so that one moved from stdio
-to HTTP is not refused for a switch the window no longer shows.
+to HTTP is not refused for a switch the window no longer shows. Version 33 gives every server a switch for telling it
+the folders of a New Agent's run that asks while one of its calls waits (step 9, WP-232): `roots`, off, for every
+server kept before as for a new one; read as a connection opens, where the client declares it (`mcp.client`). It is
+not part of what makes a server another program.
 
 **Registered names.** A tool is registered as `server__part` (`tools.mcp`). Its part is given when the tool is first
 kept in the list and stays with it while its row lives, so a tool listed later never takes an earlier one's name:
@@ -82,13 +85,14 @@ HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 # What a server's row holds that a caller gives, and those of them that belong to one transport alone.
 FIELDS = ('name', 'transport', 'command', 'arguments', 'working_folder', 'environment', 'url', 'headers', 'is_enabled',
           'is_required', 'model_answers', 'trust', 'start_seconds', 'call_seconds', 'contained', 'contained_folders',
-          'contained_network')
+          'contained_network', 'roots')
 STDIO_ONLY = ('command', 'arguments', 'working_folder', 'environment')
 HTTP_ONLY = ('url', 'headers')
-FLAGS = ('is_enabled', 'is_required', 'model_answers', 'contained', 'contained_network')
+FLAGS = ('is_enabled', 'is_required', 'model_answers', 'contained', 'contained_network', 'roots')
 DEFAULTS: dict = {'command': None, 'arguments': [], 'working_folder': None, 'environment': {}, 'url': None, 'headers': {},
             'is_enabled': True, 'is_required': False, 'model_answers': False, 'trust': 'ask', 'start_seconds': None,
-            'call_seconds': None, 'contained': False, 'contained_folders': [], 'contained_network': True}
+            'call_seconds': None, 'contained': False, 'contained_folders': [], 'contained_network': True,
+            'roots': False}
 # What a row keeps as JSON text.
 JSON_FIELDS = ('arguments', 'environment', 'headers', 'contained_folders')
 # The most further folders a server's sandbox shows.
@@ -163,6 +167,15 @@ SANDBOX_NETWORK = 'ALTER TABLE mcp_servers ADD COLUMN contained_network INTEGER 
 def migrate_server_network(conn, progress=None):
     """Version 32: whether each server's sandbox has the network, on for every one kept before."""
     conn.execute(SANDBOX_NETWORK)
+
+
+# Version 33: whether a server is told the folders of a New Agent's run (WP-232); off for every server kept before.
+ROOTS = 'ALTER TABLE mcp_servers ADD COLUMN roots INTEGER NOT NULL DEFAULT 0'
+
+
+def migrate_server_roots(conn, progress=None):
+    """Version 33: whether each server is told a New Agent's folders, off for every one kept before."""
+    conn.execute(ROOTS)
 
 
 def outside_part(tool: str) -> str:

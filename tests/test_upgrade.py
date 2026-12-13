@@ -184,9 +184,9 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertGreater(size, 9 * 1024 * 1024)
         self.assertEqual(free, 0)
         db = self.open()
-        self.assertEqual(self.version(self.path), 32)
+        self.assertEqual(self.version(self.path), 33)
         # The backup holds the database as it was, old sessions and all.
-        self.assertIn('.pre-v32-', db.backup_path)
+        self.assertIn('.pre-v33-', db.backup_path)
         self.assertEqual(db.upgraded_from, 16)
         self.assertTrue(db.removed_old_sessions)
         # The warning is owed, naming the backup, until the user has read it.
@@ -256,7 +256,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         before = self.read(self.path, kept)
         with patch.object(DatabaseManager, '_vacuum', side_effect=sqlite3.OperationalError('database or disk is full')):
             db = self.open()
-        self.assertEqual(self.version(self.path), 32)
+        self.assertEqual(self.version(self.path), 33)
         self.assertTrue(db.removed_old_sessions)
         self.assertTrue((self.folder / 'artifacts').is_dir())
         with db._get_conn() as conn:
@@ -290,22 +290,22 @@ class ReleaseUpgradeTests(UpgradeCase):
             self.assertEqual({name: conn.execute(f'SELECT count(*) FROM {name}').fetchone()[0] for name in OLD_TABLES}, rows)
         self.assertEqual(rows['chats'], 6)
         db = self.open()
-        self.assertEqual(self.version(self.path), 32)
+        self.assertEqual(self.version(self.path), 33)
         self.assertTrue(db.removed_old_sessions)
         self.assertEqual(db.notices.owed(), {'backup_path': db.backup_path})
 
     def test_a_database_from_a_newer_version_is_refused_and_left_alone(self):
         version_0_21_0(self.path)
         with sqlite3.connect(self.path) as conn:
-            conn.execute('PRAGMA user_version=33')
+            conn.execute('PRAGMA user_version=34')
         with self.assertRaisesRegex(DatabaseUpgradeError, 'newer'):
             DatabaseManager(str(self.path))
-        self.assertEqual(self.version(self.path), 33)
+        self.assertEqual(self.version(self.path), 34)
         self.assertEqual(list(self.folder.glob('*.bak')), [])
 
     def test_a_new_database_has_none_of_the_old_tables(self):
         db = self.open()
-        self.assertEqual(self.version(self.path), 32)
+        self.assertEqual(self.version(self.path), 33)
         self.assertEqual((db.backup_path, db.upgraded_from, db.removed_old_sessions), (None, 0, False))
         self.assertIsNone(db.notices.owed())
         with db._get_conn() as conn:
@@ -334,8 +334,8 @@ class FileChangesUpgradeTests(UpgradeCase):
                 conn.commit()
         self.assertEqual(self.version(self.path), 25)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (32, 25))
-        self.assertIn('.pre-v32-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 25))
+        self.assertIn('.pre-v33-', db.backup_path)
         self.assertEqual(db.changes.changes(run_id='r'), [])
         change = db.changes.add('r', 'c1', '/made/by/test', db.changes.keep_file(b'before'), 0o644, 'a' * 64)
         self.assertEqual(db.changes.before(db.changes.get(change)), b'before')
@@ -360,8 +360,8 @@ class FolderRepositoriesUpgradeTests(UpgradeCase):
                 self.assertNotIn('repositories', columns)
                 conn.commit()
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (32, 26))
-        self.assertIn('.pre-v32-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 26))
+        self.assertIn('.pre-v33-', db.backup_path)
         row = db.folders.get(1)
         self.assertEqual((row['path'], row['repositories'], row['git_held']), (granted, None, []))
         row = db.folders.hold_git(1, ['found'])
@@ -387,8 +387,8 @@ class FolderSecretsUpgradeTests(UpgradeCase):
                 conn.commit()
         self.assertEqual(self.version(self.path), 27)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (32, 27))
-        self.assertIn('.pre-v32-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 27))
+        self.assertIn('.pre-v33-', db.backup_path)
         row = db.folders.get(1)
         self.assertEqual((row['path'], row['trust'], row['network'], row['show_secrets']), (granted, 'trusted', True,
                                                                                                False))
@@ -411,8 +411,8 @@ class ServerSandboxUpgradeTests(UpgradeCase):
                 conn.commit()
         self.assertEqual(self.version(self.path), 28)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (32, 28))
-        self.assertIn('.pre-v32-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 28))
+        self.assertIn('.pre-v33-', db.backup_path)
         row = db.servers.get('s1')
         self.assertEqual((row['name'], row['command'], row['contained'], row['contained_folders']),
                          ('kept', 'kept-server', False, []))
@@ -438,8 +438,8 @@ class FolderSeenUpgradeTests(UpgradeCase):
                 conn.commit()
         self.assertEqual(self.version(self.path), 29)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (32, 29))
-        self.assertIn('.pre-v32-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 29))
+        self.assertIn('.pre-v33-', db.backup_path)
         row = db.folders.get(1)
         self.assertEqual((row['path'], row['trust']), (work, 'ask'))
         self.assertNotIn('seen', row)
@@ -502,8 +502,8 @@ class QuickOriginUpgradeTests(UpgradeCase):
             shape = self.entries(conn)
             rowids = conn.execute('SELECT rowid, id FROM sessions ORDER BY rowid').fetchall()
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (32, 30))
-        self.assertIn('.pre-v32-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 30))
+        self.assertIn('.pre-v33-', db.backup_path)
         with db._get_conn() as conn:
             self.assertEqual(kept_after(conn, before), before)
             self.assertEqual(self.entries(conn), shape)
@@ -541,7 +541,7 @@ class QuickOriginUpgradeTests(UpgradeCase):
             self.assertEqual(master(conn), shape)
         self.assertEqual(self.read(self.path, kept), before)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (32, 30))
+        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 30))
         with db._get_conn() as conn:
             self.assertEqual(kept_after(conn, before), before)
 
@@ -555,7 +555,7 @@ class QuickOriginUpgradeTests(UpgradeCase):
         self.assertEqual(self.version(self.path), 30)
         self.assertEqual(self.read(self.path, kept), before)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (32, 30))
+        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 30))
         with db._get_conn() as conn:
             self.assertEqual(kept_after(conn, before), before)
 
@@ -578,8 +578,8 @@ class ServerNetworkUpgradeTests(UpgradeCase):
                 conn.commit()
         self.assertEqual(self.version(self.path), 31)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (32, 31))
-        self.assertIn('.pre-v32-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 31))
+        self.assertIn('.pre-v33-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 31)
         with db._get_conn() as conn:
             self.assertEqual([tuple(row) for row in conn.execute(
@@ -590,6 +590,39 @@ class ServerNetworkUpgradeTests(UpgradeCase):
                          ('kept', 'kept-server', True, [{'path': '/srv/docs', 'write': False}], True))
         changed, reset = db.servers.update('s1', {'contained_network': False})
         self.assertEqual((changed['contained_network'], changed['contained'], reset), (False, True, False))
+
+
+class ServerRootsUpgradeTests(UpgradeCase):
+    """Version 33 (WP-232): whether an MCP server is told the folders of a New Agent's run. A database of version 32
+    keeps its servers, of either transport, each with every column as it was and the new switch off; the switch can
+    then be turned on, which makes no server another program."""
+
+    def test_a_version_32_database_keeps_its_servers_each_with_roots_off(self):
+        with contextlib.closing(database_at(self.path, 32)) as older:
+            with older._get_conn() as conn:
+                conn.execute("INSERT INTO mcp_servers(id, name, transport, command, contained, contained_network, "
+                             "model_answers, added_by, added_at, updated_at) VALUES ('s1', 'kept', 'stdio', "
+                             "'kept-server', 1, 0, 1, 'preferences', 1, 2)")
+                conn.execute("INSERT INTO mcp_servers(id, name, transport, url, added_by, added_ref, added_at, "
+                             "updated_at) VALUES ('s2', 'far', 'http', 'https://example.org/mcp', 'import', "
+                             "'servers.json', 3, 4)")
+                columns = [row[1] for row in conn.execute('PRAGMA table_info(mcp_servers)')]
+                self.assertNotIn('roots', columns)
+                conn.commit()
+        self.assertEqual(self.version(self.path), 32)
+        before = self.read(self.path, kept)
+        db = self.open()
+        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 32))
+        self.assertIn('.pre-v33-', db.backup_path)
+        self.assertEqual(self.version(db.backup_path), 32)
+        with db._get_conn() as conn:
+            self.assertEqual(kept_after(conn, before), before)
+            self.assertEqual([tuple(row) for row in conn.execute('SELECT id, roots FROM mcp_servers ORDER BY id')],
+                             [('s1', 0), ('s2', 0)])
+        self.assertEqual([(row['name'], row['roots'], row['contained_network'], row['model_answers'])
+                          for row in db.servers.servers()], [('far', False, True, False), ('kept', False, False, True)])
+        changed, reset = db.servers.update('s2', {'roots': True})
+        self.assertEqual((changed['roots'], changed['url'], reset), (True, 'https://example.org/mcp', False))
 
 
 class DevelopmentUpgradeTests(UpgradeCase):
@@ -645,7 +678,7 @@ class DevelopmentUpgradeTests(UpgradeCase):
         files = sorted(str(path.relative_to(self.folder)) for path in (self.folder / 'artifacts').rglob('*') if path.is_file())
         self.assertEqual(len(files), 2)
         db = self.open()
-        self.assertIn('.pre-v32-', db.backup_path)
+        self.assertIn('.pre-v33-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 18)
         self.assertEqual((db.upgraded_from, db.removed_old_sessions), (18, True))
         self.assertEqual(db.notices.owed(), {'backup_path': db.backup_path})

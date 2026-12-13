@@ -8554,6 +8554,14 @@ msgid "In an agent run with nobody there, the run’s model may answer what this
 msgstr "在无人值守的智能体运行中，运行的模型可以回答此服务器的提问。关闭时，问题将等待你回答。"
 
 #: src/widgets/mcp_servers.py
+msgid "Tell This Server the Agent’s Folders"
+msgstr "告知此服务器智能体的文件夹"
+
+#: src/widgets/mcp_servers.py
+msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "当新建智能体运行中的某个调用正在等待时，服务器可以询问该运行所使用的文件夹，并会被告知它们的真实路径。通过 HTTP 连接的服务器也会被告知，而它可能位于另一台计算机上。更改将在下次连接该服务器时生效。"
+
+#: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
 msgstr "启动时间（秒；留空使用默认值）"
 

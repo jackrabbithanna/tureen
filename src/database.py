@@ -18,7 +18,7 @@ from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION
 from .legacy_tables import (DECISION_MIGRATION, IMAGE_MIGRATION, NoticeDatabase, drop_legacy, migrate_model_conversations,
                             migrate_workspace)
 from .mcp_servers import (McpServerDatabase, migrate_accepted_definitions, migrate_mcp_servers, migrate_server_network,
-                          migrate_server_sandbox, migrate_tool_names)
+                          migrate_server_roots, migrate_server_sandbox, migrate_tool_names)
 from .recipe_store import RecipeDatabase, migrate_recipes
 from .rule_store import RuleDatabase, migrate_rules
 from .run_store import RunDatabase, migrate_quick_origin, migrate_runs
@@ -101,6 +101,9 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_quick_origin,
     # Version 32: whether a contained outside MCP server's sandbox has the network, on for every server kept before.
     migrate_server_network,
+    # Version 33: whether an outside MCP server is told the folders of a New Agent's run, off for every server kept
+    # before.
+    migrate_server_roots,
 ]
 # The migrations that make again a table other tables' foreign keys name: run with foreign keys off, so that dropping
 # the old table deletes nothing that names it. Each checks the keys that name it before it commits.

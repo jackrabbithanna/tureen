@@ -381,6 +381,23 @@ class ImportEngineTests(ServerCase):
         self.assertEqual((made['contained'], made['containedNetwork'], made['isEnabled']), (False, True, False))
         self.assertIs(self.db.servers.get(made['id'])['contained_network'], True)
 
+    def test_an_imported_server_is_told_no_folder_and_the_export_does_not_write_the_switch(self):
+        """WP-232: Claude Desktop's form says nothing of a run's folders, so an imported server is not told them; a
+        server here that is told them is written out as any other."""
+        told = self.call('add_server', {'name': 'told', 'transport': 'http', 'url': 'https://told.example/mcp',
+                                        'roots': True})
+        text = export(self.call('list_servers')['servers'])
+        self.assertEqual(json.loads(text), {'mcpServers': {'told': {'type': 'http',
+                                                                    'url': 'https://told.example/mcp'}}})
+        self.assertEqual(self.call('remove_server', {'id': told['id']}), {'removed': True})
+        entries, unread = read(text.encode('utf-8'), taken=[])
+        self.assertEqual(unread, [])
+        self.assertNotIn('roots', entries[0].fields)
+        made_params = params(entries[0], entries[0].name, entries[0].secrets, 'mcp-servers.json')
+        self.assertNotIn('roots', made_params)
+        made = self.call('add_server', made_params)
+        self.assertEqual((made['roots'], made['isEnabled']), (False, False))
+
 
 if __name__ == '__main__':
     unittest.main()

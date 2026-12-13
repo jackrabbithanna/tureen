@@ -8803,6 +8803,14 @@ msgid "In an agent run with nobody there, the run’s model may answer what this
 msgstr "Σε μια εκτέλεση πράκτορα χωρίς κανέναν παρόντα, το μοντέλο της εκτέλεσης μπορεί να απαντά σε ό,τι ρωτά αυτός ο διακομιστής. Όταν είναι ανενεργό, η ερώτηση σας περιμένει."
 
 #: src/widgets/mcp_servers.py
+msgid "Tell This Server the Agent’s Folders"
+msgstr "Ενημέρωση αυτού του διακομιστή για τους φακέλους του πράκτορα"
+
+#: src/widgets/mcp_servers.py
+msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "Όσο μια κλήση μιας εκτέλεσης του Νέου πράκτορα περιμένει, ο διακομιστής μπορεί να ρωτήσει για τους φακέλους στους οποίους εργάζεται αυτή η εκτέλεση και ενημερώνεται για τις πραγματικές διαδρομές τους. Ένας διακομιστής που προσεγγίζεται μέσω HTTP ενημερώνεται επίσης και μπορεί να βρίσκεται σε άλλον υπολογιστή. Μια αλλαγή ισχύει την επόμενη φορά που θα συνδεθεί ο διακομιστής."
+
+#: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
 msgstr "Χρόνος εκκίνησης (δευτερόλεπτα· κενό για την προεπιλογή)"
 

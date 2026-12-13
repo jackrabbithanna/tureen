@@ -8811,6 +8811,14 @@ msgid "In an agent run with nobody there, the run’s model may answer what this
 msgstr "In einem Agentenlauf, bei dem niemand da ist, darf das Modell des Laufs beantworten, was dieser Server fragt. Aus wartet die Frage auf Sie."
 
 #: src/widgets/mcp_servers.py
+msgid "Tell This Server the Agent’s Folders"
+msgstr "Diesem Server die Ordner des Agenten mitteilen"
+
+#: src/widgets/mcp_servers.py
+msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "Während ein Aufruf eines Laufs des Neuen Agenten wartet, darf der Server nach den Ordnern fragen, in denen dieser Lauf arbeitet, und erfährt ihre echten Pfade. Ein über HTTP erreichter Server erfährt sie ebenfalls und kann auf einem anderen Computer sein. Eine Änderung wirkt, sobald der Server das nächste Mal verbunden wird."
+
+#: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
 msgstr "Zeit zum Starten (Sekunden; leer für den Standard)"
 

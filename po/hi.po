@@ -8708,6 +8708,14 @@ msgid "In an agent run with nobody there, the run’s model may answer what this
 msgstr "जब कोई मौजूद न हो, तब एजेंट रन में रन का मॉडल इस सर्वर के प्रश्नों का उत्तर दे सकता है। बंद होने पर प्रश्न आपकी प्रतीक्षा करता है।"
 
 #: src/widgets/mcp_servers.py
+msgid "Tell This Server the Agent’s Folders"
+msgstr "इस सर्वर को एजेंट के फ़ोल्डर बताएँ"
+
+#: src/widgets/mcp_servers.py
+msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "जब नए एजेंट के किसी रन की कोई कॉल प्रतीक्षा कर रही हो, तब सर्वर उन फ़ोल्डरों के बारे में पूछ सकता है जिनमें वह रन काम करता है, और उसे उनके वास्तविक पथ बताए जाते हैं। HTTP से पहुँचे जाने वाले सर्वर को भी ये बताए जाते हैं, और वह किसी दूसरे कंप्यूटर पर हो सकता है। बदलाव तब लागू होता है जब सर्वर अगली बार कनेक्ट होता है।"
+
+#: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
 msgstr "शुरू होने का समय (सेकंड; डिफ़ॉल्ट के लिए खाली)"
 

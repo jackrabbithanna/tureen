@@ -31,6 +31,11 @@ network; off, it has none. Changing any of the three is a change to how the serv
 and its rules and accepted tools stay, since the program is the same (`mcp_servers.PROGRAM`). A test of a saved
 server that does not give them is run as the server is kept, contained or not.
 
+**A run's folders** (step 9, WP-232): `roots`, off to begin with, for a server of either transport, is whether the
+server is told the folders of a New Agent's run that asks while one of its calls waits (`tools.mcp`). The client
+declares it as a connection opens, so a change of it ends the server's connection as a change of how it runs does,
+and the next call connects with the switch as it then is; its rules and accepted tools stay (`mcp_servers.PROGRAM`).
+
 **In the Flatpak** (CF4, `flatpak.in_flatpak`) no server is started over stdio: a server over stdio is not added
 or changed so as to be on, nor tested, and one that is on all the same is `failed`, saying why.
 
@@ -72,11 +77,12 @@ FIELDS = {'name': 'name', 'transport': 'transport', 'command': 'command', 'argum
           'workingFolder': 'working_folder', 'environment': 'environment', 'url': 'url', 'headers': 'headers',
           'isEnabled': 'is_enabled', 'isRequired': 'is_required', 'modelAnswers': 'model_answers', 'trust': 'trust',
           'startSeconds': 'start_seconds', 'callSeconds': 'call_seconds', 'contained': 'contained',
-          'containedFolders': 'contained_folders', 'containedNetwork': 'contained_network'}
+          'containedFolders': 'contained_folders', 'containedNetwork': 'contained_network', 'roots': 'roots'}
 CALLED = {column: name for name, column in FIELDS.items()}
 # What a running connection was made with: a change of any ends it, and the next call starts it as the row then is.
+# `roots` among them: the client declares it as the connection opens (WP-232).
 REACHED = ('transport', 'command', 'arguments', 'working_folder', 'environment', 'url', 'headers', 'contained',
-           'contained_folders', 'contained_network')
+           'contained_folders', 'contained_network', 'roots')
 # What a test of a saved server that does not give it takes from the server as it is kept.
 SANDBOX = ('contained', 'contained_folders', 'contained_network')
 # What makes a server the program a test tried, with what it is given (`_tried`), and the part of it that a

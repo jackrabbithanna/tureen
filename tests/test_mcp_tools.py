@@ -764,8 +764,10 @@ class ServerCallsTests(OutsideCase):
                                                                                        told(changed_id, end))[1])
         patched.start()
         self.addCleanup(patched.stop)
-        # WP-224: the sandbox's network switch is such a change too.
-        for change in ({'containedNetwork': False}, {'containedFolders': [{'path': shown, 'write': False}]},
+        # WP-224: the sandbox's network switch is such a change too, and WP-232's switch for a run's folders, which
+        # the client declares only as the connection begins.
+        for change in ({'roots': True}, {'containedNetwork': False},
+                       {'containedFolders': [{'path': shown, 'write': False}]},
                        {'contained': True}, {'contained': False, 'containedFolders': []}):
             with self.subTest(change=change):
                 running = None

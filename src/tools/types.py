@@ -203,7 +203,9 @@ class ToolContext:
 
     `folders` are the run's folders (`paths.Folders`): its working folder, the granted folders it may reach with their
     trust levels, and Tureen's own folders; `folders.where(path)` says where a path lies. The executor fills it from
-    the run's request (`folder`, `allowedFolders`) and the granted folders (`agent_folders`).
+    the run's request (`folder`, `allowedFolders`) and the granted folders (`agent_folders`). `works_in_folders` says
+    whether the run is one whose tools work in them, a New Agent's or a recipe's for it (`presets.works_in_folders`):
+    only such a run's folders are told to an outside server that asks (WP-232, `tools.mcp`).
 
     `call_id`, given to `run` alone, is the call's id in the run's log: what a file tool keeps a change under
     (`file_changes`). `whole_lines` marks a call of `edit` Tureen made for a search/replace block of the model's text
@@ -222,6 +224,7 @@ class ToolContext:
     shared: Optional[dict] = None  # what the confirms of one reply's calls share
     progress: Optional[Callable[[dict], None]] = None  # how far the call has come, handed to `run`
     folders: Optional[Folders] = None  # the run's working folder and the folders it may reach
+    works_in_folders: bool = False  # a New Agent's run, or a recipe's for it: its folders may be told
     call_id: Optional[str] = None  # the call's id in the log, handed to `run`
     whole_lines: bool = False  # a block's edit: matched by whole lines (`tools.os_write.matched`)
     # the facts of the question a person answered yes to for this call, handed to `run` (the git tool's push compares

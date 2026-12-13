@@ -8766,6 +8766,14 @@ msgid "In an agent run with nobody there, the run’s model may answer what this
 msgstr "У запуску агента, коли нікого немає, модель запуску може відповідати на те, що питає цей сервер. Якщо вимкнено, запитання чекає на вас."
 
 #: src/widgets/mcp_servers.py
+msgid "Tell This Server the Agent’s Folders"
+msgstr "Повідомляти цьому серверу теки агента"
+
+#: src/widgets/mcp_servers.py
+msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "Поки виклик запуску Нового агента чекає, сервер може запитати про теки, у яких працює цей запуск, і отримує їхні справжні шляхи. Сервер, до якого звертаються через HTTP, також їх отримує, і він може бути на іншому комп’ютері. Зміна набуває чинності під час наступного підключення до сервера."
+
+#: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
 msgstr "Час на запуск (секунди; порожньо — типове значення)"
 

@@ -412,14 +412,15 @@ class HttpConnection(client.BaseConnection):
 
     def call(self, method: str, params: Any = None, seconds: float = client.CALL_SECONDS,
              progress: Optional[Callable[[dict], None]] = None, cancel: bool = True,
-             stop: Optional[threading.Event] = None, asked: Optional[Callable[[Any], dict]] = None) -> dict:
+             stop: Optional[threading.Event] = None, asked: Optional[Callable[[Any], dict]] = None,
+             roots: Optional[Callable[[], list]] = None) -> dict:
         """As the protocol's, and in the second form a `tools/call` carries the `Mcp-Param-` headers its tool's
         definition marks: the list is read first when this connection has not read it, and read again once, and the
         call sent again once, when the server answers that its headers do not match (the specification's SHOULD). A
         call whose server has asked a question by then is not sent again, which would put the question again: it fails
-        in words."""
+        in words. A request for roots is answered again as often as it comes (`roots`)."""
         if method != CALL or not self.modern:
-            return super().call(method, params, seconds, progress, cancel, stop, asked)
+            return super().call(method, params, seconds, progress, cancel, stop, asked, roots)
         deadline = time.monotonic() + seconds
         if self._tools is None:
             self._read_for_headers(deadline)
@@ -431,7 +432,7 @@ class HttpConnection(client.BaseConnection):
             return asked(given)
         try:
             return super().call(method, params, max(0.0, deadline - time.monotonic()), progress, cancel, stop,
-                                counted if asked is not None else None)
+                                counted if asked is not None else None, roots)
         except RemoteError as error:
             if error.code != jsonrpc.HeaderMismatchError.code:
                 raise
@@ -444,7 +445,8 @@ class HttpConnection(client.BaseConnection):
             with self._tools_lock:
                 self._fresh_until = 0.0
             self._read_for_headers(deadline)
-            return super().call(method, params, max(0.0, deadline - time.monotonic()), progress, cancel, stop, asked)
+            return super().call(method, params, max(0.0, deadline - time.monotonic()), progress, cancel, stop, asked,
+                                roots)
 
     def _read_for_headers(self, deadline: float):
         try:

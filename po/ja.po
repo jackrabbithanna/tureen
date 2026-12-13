@@ -8568,6 +8568,14 @@ msgid "In an agent run with nobody there, the run’s model may answer what this
 msgstr "誰もいないエージェントの実行では、実行のモデルがこのサーバーの質問に答えることができます。オフの場合、質問はあなたを待ちます。"
 
 #: src/widgets/mcp_servers.py
+msgid "Tell This Server the Agent’s Folders"
+msgstr "このサーバーにエージェントのフォルダーを伝える"
+
+#: src/widgets/mcp_servers.py
+msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "新しいエージェントの実行の呼び出しが待機している間、サーバーはその実行が作業するフォルダーを尋ねることができ、その実際のパスが伝えられます。HTTP で接続するサーバーにも伝えられ、そのサーバーは別のコンピューター上にある場合があります。変更は、次にサーバーに接続したときに有効になります。"
+
+#: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
 msgstr "起動までの時間 (秒、空欄で既定値)"
 

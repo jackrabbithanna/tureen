@@ -891,7 +891,7 @@ class MigrationTests(Fixture):
             return conn.execute('PRAGMA user_version').fetchone()[0]
 
     def test_a_new_database_has_the_table_as_written(self):
-        self.assertEqual(self.version(self.path), 32)
+        self.assertEqual(self.version(self.path), 33)
         with self.db._get_conn() as conn:
             sql = conn.execute("SELECT sql FROM sqlite_master WHERE name='recipes'").fetchone()[0]
             index = conn.execute("SELECT sql FROM sqlite_master WHERE name='recipes_folded_name'").fetchone()[0]
@@ -917,9 +917,9 @@ class MigrationTests(Fixture):
         old.close()
         self.assertEqual(self.version(self.path), 21)
         upgraded = self.open()
-        self.assertIn('.pre-v32-', upgraded.backup_path)
+        self.assertIn('.pre-v33-', upgraded.backup_path)
         self.assertEqual((self.version(self.path), self.version(upgraded.backup_path), upgraded.upgraded_from),
-                         (32, 21, 21))
+                         (33, 21, 21))
         with upgraded._get_conn() as conn:
             after = {table: [tuple(row) for row in conn.execute(f'SELECT * FROM {table} ORDER BY 1')]
                      for table in before}

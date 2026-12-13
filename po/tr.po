@@ -8727,6 +8727,14 @@ msgid "In an agent run with nobody there, the run’s model may answer what this
 msgstr "Kimsenin olmadığı bir ajan çalıştırmasında, çalıştırmanın modeli bu sunucunun sorduklarını yanıtlayabilir. Kapalıyken soru sizi bekler."
 
 #: src/widgets/mcp_servers.py
+msgid "Tell This Server the Agent’s Folders"
+msgstr "Bu sunucuya ajanın klasörlerini bildir"
+
+#: src/widgets/mcp_servers.py
+msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "Yeni Ajan çalıştırmasının bir çağrısı beklerken sunucu, bu çalıştırmanın çalıştığı klasörleri sorabilir ve bunların gerçek yolları kendisine bildirilir. HTTP üzerinden ulaşılan bir sunucuya da bildirilir ve bu sunucu başka bir bilgisayarda olabilir. Bir değişiklik, sunucuya bir sonraki bağlanışta etkili olur."
+
+#: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
 msgstr "Başlama Süresi (saniye; varsayılan için boş)"
 

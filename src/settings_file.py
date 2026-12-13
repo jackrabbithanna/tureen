@@ -58,7 +58,7 @@ SERVER_FIELDS = {'name': 'name', 'transport': 'transport', 'command': 'command',
                  'isEnabled': 'is_enabled', 'isRequired': 'is_required', 'modelAnswers': 'model_answers',
                  'trust': 'trust', 'startSeconds': 'start_seconds', 'callSeconds': 'call_seconds',
                  'contained': 'contained', 'containedFolders': 'contained_folders',
-                 'containedNetwork': 'contained_network'}
+                 'containedNetwork': 'contained_network', 'roots': 'roots'}
 
 
 class FileRefused(ValueError):

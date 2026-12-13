@@ -8766,6 +8766,14 @@ msgid "In an agent run with nobody there, the run’s model may answer what this
 msgstr "Katika uendeshaji wa wakala bila mtu yeyote, modeli ya uendeshaji inaweza kujibu kile seva hii inachouliza. Ikizimwa, swali linakusubiri."
 
 #: src/widgets/mcp_servers.py
+msgid "Tell This Server the Agent’s Folders"
+msgstr "Iambie seva hii folda za wakala"
+
+#: src/widgets/mcp_servers.py
+msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "Wakati mwito wa uendeshaji wa Wakala Mpya unasubiri, seva inaweza kuuliza folda ambazo uendeshaji huo unafanyia kazi, na inaambiwa njia zake halisi. Seva inayofikiwa kupitia HTTP inaambiwa pia, na inaweza kuwa kwenye kompyuta nyingine. Mabadiliko yanaanza kutumika seva itakapounganishwa tena."
+
+#: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
 msgstr "Muda wa Kuanza (sekunde; tupu kwa chaguo-msingi)"
 

@@ -214,6 +214,7 @@ from typing import Any, Callable, Iterable, Optional
 
 from gi.repository import Gio
 
+from ..agent import presets
 from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from ..cli.output import MARK, clean
 from ..engine import events as ev
@@ -317,6 +318,15 @@ def asks_roles(profile: str, request: dict) -> bool:
     reads."""
     return (answerable(profile, request) and profile not in ANSWERED_BY_REQUEST
             and profile not in ANSWERED_BY_WINDOW)
+
+
+def works_in_folders(context) -> bool:
+    """Whether a run's tools work in its folders (`ToolContext.works_in_folders`): an agent's run, or a recipe's, of a
+    preset with the OS tools (`presets.works_in_folders`), as its record says; never a chat's, a typed call's, a
+    Conductor's or a recipe's of steps, whatever folders its request names. The kinds by their names
+    (`agent.request.KIND`, `RECIPE`), as `'tool'` is here, so that Quick Ask loads no more of the agent."""
+    return context.kind in ('agent', 'recipe') and presets.works_in_folders(
+        presets.preset(context.request.get('preset')))
 
 
 def typed(context, written: 'Written', starts: Iterable['Written']) -> bool:
@@ -1221,7 +1231,7 @@ class Executor:
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
                                    caller=caller, resolve_role=lambda name: self._role(context, session, name, found),
-                                   folders=self._folders(context))
+                                   folders=self._folders(context), works_in_folders=works_in_folders(context))
         found_handle = lookup(context)
         somebody = can_ask(context)
         # A call already asked about was answered by whoever could (a window, after its command went): the answer
@@ -2264,4 +2274,4 @@ class Executor:
 __all__ = ['ANSWERED_BY_CLIENT', 'ANSWERED_BY_REQUEST', 'ANSWERED_BY_WINDOW', 'APPROVERS', 'CLIENT_OPTIONS', 'Executor',
            'LIMIT_FINISH', 'LIMIT_RAISE', 'REMEMBER_RUN', 'REMEMBER_SESSION', 'ROLE_QUESTION', 'ROLE_SCHEMA', 'Round',
            'SESSION_ANSWERS', 'Settled', 'Written', 'answerable', 'asks_client', 'asks_roles', 'attachments_named',
-           'can_ask', 'lookup', 'recipe_layer', 'spent_by', 'typed']
+           'can_ask', 'lookup', 'recipe_layer', 'spent_by', 'typed', 'works_in_folders']

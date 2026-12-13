@@ -196,7 +196,9 @@ A question waits as an approval does, up to **Approval wait (seconds)**, and wit
 
 **The agent's model may answer** only where all of these hold: the server's **Let an Agent's Model Answer Its Questions** is on (it is off unless you switch it on); the run is an agent run from the window; and nobody is there, that is, no Tureen window is open and no notification can be sent. The question then goes to the run's model as text from outside, with the form. Its answer is checked against the form and sent, or declined if it does not fit; the model may also decline. The timeline and `tureen history show` say **Answered by the model:** and what it sent. With the switch off, the question is declined. With somebody there, the card is shown and the model is not asked.
 
-A question whose form Tureen cannot show (a field that is not text, a number, yes or no, or a choice from a list) is declined, saying why. A request to open a web address, to run a model (sampling) or to list folders (roots) is refused. A question asked when no call of Tureen's is running is declined.
+A question whose form Tureen cannot show (a field that is not text, a number, yes or no, or a choice from a list) is declined, saying why. A request to open a web address or to run a model (sampling) is refused. A question asked when no call of Tureen's is running is declined.
+
+A request to list folders (roots) is refused too, unless the server's switch **Tell This Server the Agent's Folders** is on. It is off to begin with, for every server. With it on, a server that asks while one of its calls waits is told the folders of that call's run, when the run is a New Agent's or a recipe's for the New Agent: the working folder first, then the run's other folders, each by its real path. A call from a chat, from a Conductor's run or typed by hand, and a request that belongs to no call, is told no folder. A server reached over HTTP is told the paths as well, and it may be on another computer. A change of the switch takes effect when the server is next connected.
 
 ## The log
 
@@ -267,7 +269,7 @@ On the **MCP Servers** page, under **Time Limits**, for every server that has no
 - Signing in to a server with OAuth: a server reached over HTTP must take a token in a header.
 - Servers over stdio in the Flatpak.
 - A server in a sandbox with the network off.
-- A server's resources and prompts, and its requests to run a model (sampling), to list folders (roots) or to open a web address.
+- A server's resources and prompts, and its requests to run a model (sampling) or to open a web address. Tureen never tells a server that its list of folders (roots) has changed.
 - A way to tell that a server's tools cost money: no outside call counts as a paid one.
 - Changing `mcp_client.max_tools` in Preferences.
 - A proxy for servers over HTTP.
