@@ -165,7 +165,11 @@ class StuckTests(StuckCase):
         task = self.run_agent(failing, failing, failing, reasoned(), [piece('I give up.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(len(self.calls), 5)
-        self.assertEqual([self.warned(index) for index in range(5)], [False, False, False, True, False])
+        # Given once, and kept in its place in every later request (WP-243): after the third result.
+        self.assertEqual([self.warned(index) for index in range(5)], [False, False, False, True, True])
+        self.assertEqual(self.calls[4]['messages'][:len(self.calls[3]['messages'])], self.calls[3]['messages'])
+        marks = [self.ours(event).get(stuck.WARNED) for event in self.stored_of(task['id'], ev.TEXT_MESSAGE_END)]
+        self.assertEqual([mark is not None for mark in marks], [False, False, False, True, False])
         self.assertNotIn('stuck', self.figures(task['id']))
 
     def test_the_warning_is_not_given_again_after_a_restart(self):
@@ -179,7 +183,10 @@ class StuckTests(StuckCase):
         task = self.respond(task['id'], 'limit_raise')
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(len(self.calls), 5)
-        self.assertFalse(self.warned(4))
+        # Not given again, and still in its place, read from the log after the restart (WP-243).
+        self.assertEqual(self.calls[4]['messages'][:len(self.calls[3]['messages'])], self.calls[3]['messages'])
+        marks = [self.ours(event).get(stuck.WARNED) for event in self.stored_of(task['id'], ev.TEXT_MESSAGE_END)]
+        self.assertEqual([mark is not None for mark in marks], [False, False, False, True, False])
         self.assertEqual(self.answer_text(task['id']), [rec.text_part('I give up.')])
 
     def test_three_replies_with_no_call_stop_the_run(self):

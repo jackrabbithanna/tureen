@@ -163,10 +163,19 @@ def reasoning_end(message_id: str, subagent_run_id=None) -> dict:
     return _event(REASONING_END, messageId=message_id, subagentRunId=subagent_run_id)
 
 
-def reasoning_encrypted_value(subtype: str, entity_id: str, encrypted_value: str, subagent_run_id=None) -> dict:
-    """Provider material kept and returned unread. `subtype` is `message` or `tool-call`."""
-    return _event(REASONING_ENCRYPTED_VALUE, subtype=subtype, entityId=entity_id, encryptedValue=encrypted_value,
-                  subagentRunId=subagent_run_id)
+def reasoning_encrypted_value(subtype: str, entity_id: str, encrypted_value: str, subagent_run_id=None,
+                              metadata=None) -> dict:
+    """Provider material kept and returned unread. `subtype` is `message` or `tool-call`. What Tureen keeps of who
+    made it goes in `metadata`, under `TUREEN` (`carried_metadata`)."""
+    return _event(REASONING_ENCRYPTED_VALUE, metadata, subtype=subtype, entityId=entity_id,
+                  encryptedValue=encrypted_value, subagentRunId=subagent_run_id)
+
+
+def carried_metadata(provider: str, host_id: Optional[str], model: str, value_type=None, call=None) -> dict:
+    """Tureen's metadata on a part a provider wants back (`REASONING_ENCRYPTED_VALUE`): the host type (`provider`),
+    host and model that made it, the provider's own name for the kind of part (`encryptedValueType`, the field AG-UI's
+    next draft gives the event itself), and the model's own id of the call it goes with, where it goes with one."""
+    return tureen_metadata(provider=provider, hostId=host_id, model=model, encryptedValueType=value_type, call=call)
 
 
 # Tool calls.

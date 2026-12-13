@@ -214,10 +214,14 @@ def keep(limit: int, output: int, fixed: int) -> int:
     return max(0, int((limit - output - fixed) * KEPT))
 
 
-def sent(details, task_id: str) -> list:
-    """The messages a request of the run `task_id` sends of `details`, as `Sent`, in order."""
+def sent(details, task_id: str, notes=None, given=None) -> list:
+    """The messages a request of the run `task_id` sends of `details`, as `Sent`, in order; `notes`, what the model
+    was told after its replies (`chat_run.context_of`), among them; `given`, what the request's host is given of what
+    the replies carried (`providers.carried_for`, one message for each), so that each is measured as it is sent."""
     origins: list = []
-    messages = context_of(details, task_id, origins)[0]
+    messages = context_of(details, task_id, origins, notes)[0]
+    if given is not None:
+        messages = given(messages)
     rows = {row['uid']: row for row in details['messages']}
     known = sequences(details)
     return [Sent(message, rows[uid]['run_id'], rows[uid]['role'], known[uid]) for message, uid in zip(messages, origins)]
@@ -233,12 +237,13 @@ def _allowed(item: Sent) -> bool:
     return item.message['role'] == 'assistant' or (item.message['role'] == 'user' and not item.message.get(NOTE))
 
 
-def cut(details, summary: Optional[Summary], task_id: str, room: int, scale: float = 1.0) -> Optional[Cut]:
+def cut(details, summary: Optional[Summary], task_id: str, room: int, scale: float = 1.0,
+        notes=None, given=None) -> Optional[Cut]:
     """Where the older part ends, for `details` with what `summary` covers left out already (`without`), the run
     `task_id`'s, and `room`, the tokens the kept part may fill (`keep`), the run's task among it, each message's
     estimate counted `scale` times (where the host counted the request higher than the estimate); None when there is
-    nothing older to summarise, or the task alone does not fit."""
-    items = sent(details, task_id)
+    nothing older to summarise, or the task alone does not fit. `notes` and `given` are the request's (`sent`)."""
+    items = sent(details, task_id, notes, given)
     count = len(items)
     sizes = [0] * (count + 1)
     for index in range(count - 1, -1, -1):

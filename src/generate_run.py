@@ -126,7 +126,7 @@ class GenerateKind(RunKind):
         return self._ask(context, connection, record['target']['model'], prompt, images, wire, cancel)
 
     def _ask(self, context, connection, model, prompt, images, wire, cancel):
-        reply = _Reply(context, wire, {})
+        reply = _Reply(context, wire, {})  # no maker: a single response has no later turn, and keeps no part
         try:
             if cancel.is_cancelled():
                 raise RequestCancelled()

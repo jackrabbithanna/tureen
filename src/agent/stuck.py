@@ -10,9 +10,10 @@ after an answer, is no move of the model's: its answer is, as a reply that calle
 answers given back by a failing check are not taken for a monologue, nor the check's runs for a repeated call.
 
 - `repeated_call`: the last four calls are one call, with one result.
-- `repeated_error`: the same, the result an error. At the third the model is warned, once (`warning_due`): the
-  request after it is sent `WARNING`, and its reply's end is marked `warned` with the third call's id, so the log
-  says it was given. A fourth stops the run.
+- `repeated_error`: the same, the result an error. At the third the model is warned (`warning_due`): the request
+  after it is sent `WARNING`, after the third call's result, and its reply's end is marked `warned` with the third
+  call's id, so the log says it was given; it is not given for that call again, but stays in its place, after that
+  result, in every later request that sends it (`loop.told`). A fourth stops the run.
 - `monologue`: the last three moves are replies that called nothing.
 - `alternating`: the last six calls are two calls taking turns, A, B, A, B, A, B, each with one result.
 """
@@ -29,7 +30,8 @@ REPEATED_CALL, REPEATED_ERROR, MONOLOGUE, ALTERNATING = 'repeated_call', 'repeat
 RULES = (REPEATED_CALL, REPEATED_ERROR, MONOLOGUE, ALTERNATING)
 # The mark on a reply's end that says the warning was sent with its request.
 WARNED = 'warned'
-# What a model reads with its next request after the third same error running. Words a model reads: English.
+# What a model reads after the third same error running, from the next request on, after that error's result.
+# Words a model reads: English.
 WARNING = ('Your last three tool calls were the same call, with the same arguments, and each failed the same way. '
            'Do not make that call again: change its arguments, use another tool, or answer. If it fails a fourth '
            'time, the run stops.')
@@ -135,7 +137,8 @@ def stuck(history) -> Optional[str]:
 
 def warning_due(history) -> Optional[str]:
     """The id of the third of three calls running that are one call failing the same way, when no reply that did not
-    fail was sent the warning for it; else None. The next request is sent `WARNING` and its reply marked with it."""
+    fail was sent the warning for it; else None. The next request is sent `WARNING` after the call's result, and its
+    reply marked with it; every later request that sends the call keeps it there."""
     moves, warned = _read(history)
     calls = _calls(moves)
     last = calls[-3:]

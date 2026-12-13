@@ -5,7 +5,8 @@ A turn's context is built as the chat before the engine built it (`session.api_m
 the session's current messages in their order, the system prompt first, a reply with nothing said and no calls
 left out, thinking sent back, a host's calls as the log keeps them followed by their results (`context_of`), the
 images of every turn unless the model is known not to see them, and the passages found for this turn added to its
-message alone.
+message alone. What a reply carried for its provider goes back with it (`carried`), to the host, type and model that
+made it alone (`providers.carried_for`).
 The messages are the run store's derived rows; what the rows leave out (thinking, a call as the host made it,
 which results a stop wrote, which runs never reached their host) comes from one bounded read of the logs
 (`RunStore.context_details`), never from folding them.
@@ -43,7 +44,7 @@ from .engine import reader as rd
 from .engine import records as rec
 from .engine.run import RunKind
 from .knowledge import augmented_messages, validate_rag
-from .providers import ProviderError, RequestCancelled, supports, too_long, validate_url
+from .providers import ProviderError, RequestCancelled, carried_for, supports, too_long, validate_url
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .run_derived import call_uid
 from .lanes import model_key
@@ -473,7 +474,7 @@ def message_order(details):
     return sorted(details['messages'], key=lambda row: (first[row['run_id']], row['position']))
 
 
-def context_of(details, run_id=None, origins=None):
+def context_of(details, run_id=None, origins=None, notes=None):
     """The messages a turn's context is built from, as a model is sent them, from `RunStore.context_details`:
     each a chat message whose `images` are artifact ids yet. Where `origins` is a list, it is given, for each
     message in turn, the uid of the message row it was made from (a result's, for what is added after a result;
@@ -502,14 +503,35 @@ def context_of(details, run_id=None, origins=None):
     (`agent.blocks.result_note`), its number and path, in the order the results were written. A recipe's check
     (marked `check`, WP-231), the call Tureen makes after a reply that answered, is not sent as a call either: where
     its command ran and failed, its result follows the reply as the user's words (`agent.recipe.fix_note`), the turn
-    that tells the model to fix the work; one that passed or was refused ended the run, and is not sent."""
+    that tells the model to fix the work; one that passed or was refused ended the run, and is not sent.
+
+    What a reply carried for its provider (`REASONING_ENCRYPTED_VALUE`) goes with it, as `carried`: each part, in
+    order, with the host, type and model that made it, whether it was made before the session's latest summary
+    (`summarised`), and, for a part of a call, the call's place among the message's `tool_calls` (`call`); a part of
+    a call that is not sent goes with that call, and a reply that is not sent takes its parts with it. Which parts a
+    provider is sent is decided in one place, as it is asked (`providers.carried_for`).
+
+    `notes`, where given (an agent's run), says what the model was told after its replies: a function of the reply
+    ends (`{message id: Tureen's metadata on its end, as `context_details` reads it}`, in order) and of the calls'
+    replies (`{call id: its reply's message id}`) that gives `{reply message id: [words, ...]}`. Each note follows
+    its reply, after its results and what was added beside them, as the user's words marked `NOTE`, in every request
+    that sends the reply's place, a reply with nothing said among them; it goes with its reply."""
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
-    for event in details['events']:
+    parts, ends, summary = {}, {}, None
+    for index, event in enumerate(details['events']):
         kind, owner = event['type'], event['owner']
         if owner is not None:
             continue
         stretch = (event['run_id'], event['stretch_id'])
-        if kind == ev.TOOL_CALL_START:
+        if kind == ev.REASONING_ENCRYPTED_VALUE:
+            if isinstance(event.get('value'), str):
+                parts.setdefault(event['message_id'], []).append((index, event))
+        elif kind == ev.TEXT_MESSAGE_END:
+            ends[event['message_id']] = event['ours'] or {}
+        elif kind == ev.CUSTOM:
+            if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('text'), str):
+                summary = index  # the latest summary of an agent's earlier work (`agent.summary.latest`)
+        elif kind == ev.TOOL_CALL_START:
             calls[event['call_id']] = event
             moved.add(stretch)
         elif kind == ev.TOOL_CALL_RESULT:
@@ -534,12 +556,13 @@ def context_of(details, run_id=None, origins=None):
     for row in ordered:
         first.setdefault(row['run_id'], len(first))
     before = first.get(run_id)
-    made, children, notes, order, holder, sent_ids, answered = {}, {}, {}, [], {}, {}, set()
+    made, children, beside, order, holder, sent_ids, answered = {}, {}, {}, [], {}, {}, set()
     blocked = {}  # a block's call (WP-181): its (number, path); and the replies whose block results began
     began = set()
     checked = {}  # a recipe's check's call (WP-231): its command
     origin = {}
     retrieval = None
+    told = notes(ends, {call_id: event.get('parent') for call_id, event in calls.items()}) if notes else {}
     for row in ordered:
         if row['run_id'] in dropped or (before is not None and first[row['run_id']] > before):
             continue
@@ -550,7 +573,7 @@ def context_of(details, run_id=None, origins=None):
             if row['artifacts']:
                 message['images'] = [artifact['id'] for artifact in row['artifacts']]
         elif role == 'assistant':
-            sent = []
+            sent, own = [], []
             for call in row['tool_calls'] or []:
                 started = calls.get(call.get('id'))
                 if started is None or ((started['ours'] or {}).get('origin')) == ev.ENGINE:
@@ -568,13 +591,24 @@ def context_of(details, run_id=None, origins=None):
                 made_call = _sent_call(call, started)
                 sent_ids[call['id']] = made_call.get('id')
                 sent.append(made_call)
+                own.append(((started['ours'] or {}).get('call') or {}).get('id'))
             message = {'role': 'assistant', 'content': row['content']}
             if thinking.get(uid):
                 message['thinking'] = thinking[uid]
             if sent:
                 message['tool_calls'] = sent
             if not row['content'] and not sent:
-                continue  # nothing said and no call: left out, as before (an engine's own call among them)
+                # Nothing said and no call: left out, as before (an engine's own call among them), but not what the
+                # model was told after it.
+                for number, words in enumerate(told.get(uid, ())):
+                    note = {'role': 'user', 'content': words, NOTE: True}
+                    made[f'{uid}#told{number}'] = note
+                    origin[id(note)] = uid
+                    order.append(f'{uid}#told{number}')
+                continue
+            kept = _carried(parts.get(uid, ()), own, summary)
+            if kept:
+                message['carried'] = kept
         elif role == 'tool':
             call_id = row['tool_call_id']
             started = calls.get(call_id)
@@ -619,9 +653,9 @@ def context_of(details, run_id=None, origins=None):
                 origin[id(extra)] = uid
             parent = holder.get(call_id)
             if parent in made:
-                held = notes if message['role'] == 'user' else children
+                held = beside if message['role'] == 'user' else children
                 held.setdefault(parent, []).append(message)
-                notes.setdefault(parent, []).extend(added)
+                beside.setdefault(parent, []).extend(added)
                 continue
             if message['role'] == 'tool':
                 continue  # a result whose reply is not sent: no host takes it alone
@@ -644,10 +678,34 @@ def context_of(details, run_id=None, origins=None):
     for uid in order:
         messages.append(made[uid])
         messages += children.get(uid, [])  # a call's result follows its reply, whatever came between
-        messages += notes.get(uid, [])  # and what the model reads beside its results, after them all
+        messages += beside.get(uid, [])  # and what the model reads beside its results, after them all
+        if uid in made and made[uid]['role'] == 'assistant':
+            for words in told.get(uid, ()):  # then what it was told after the reply (`notes`)
+                note = {'role': 'user', 'content': words, NOTE: True}
+                origin[id(note)] = uid
+                messages.append(note)
     if origins is not None:
         origins.extend(origin[id(message)] for message in messages)
     return messages, retrieval
+
+
+def _carried(found, own, summary):
+    """A reply's parts (`found`: (the event's place in the details' events, the event)) as `context_of` gives them
+    with it: each with who made it, whether before the latest summary (at the place `summary`), and its call's place
+    among `own`, the model's own ids of the calls sent; one whose call is not sent is left out."""
+    kept = []
+    for index, event in found:
+        ours = event.get('ours') or {}
+        part = {'value': event['value'], 'provider': ours.get('provider'), 'hostId': ours.get('hostId'),
+                'model': ours.get('model'), 'summarised': summary is not None and index < summary}
+        if isinstance(ours.get('encryptedValueType'), str):
+            part['type'] = ours['encryptedValueType']
+        if 'call' in ours:
+            if ours['call'] is None or ours['call'] not in own:
+                continue
+            part['call'] = own.index(ours['call'])
+        kept.append(part)
+    return kept
 
 
 def _arguments_of(call):
@@ -917,8 +975,10 @@ def _usage(provider, model, metrics):
 
 
 def _piece(chunk):
-    """What one chunk adds: (content, thinking, logprobs as a list, tool calls); a chunk saying an error, or one
-    that is no chunk, raises ProviderError. Whatever else a host sends is taken as nothing."""
+    """What one chunk adds: (content, thinking, logprobs as a list, tool calls, what it carries for its provider to
+    be given back: `carried`, parts `{'value', 'type', 'call'}`, `call` the place of a call among this chunk's tool
+    calls); a chunk saying an error, or one that is no chunk, raises ProviderError. Whatever else a host sends is
+    taken as nothing."""
     if not isinstance(chunk, dict):
         raise ProviderError(_('Error occurred.'))
     if 'error' in chunk:
@@ -929,9 +989,10 @@ def _piece(chunk):
     logprobs = chunk.get('logprobs') or message.get('logprobs')
     calls = message.get('tool_calls')
     calls = copy.deepcopy(calls if isinstance(calls, list) else [calls]) if calls not in (None, []) else []
+    carried = message.get('carried')
     return (content if isinstance(content, str) else '', thinking if isinstance(thinking, str) else '',
             (copy.deepcopy(logprobs) if isinstance(logprobs, list) else [copy.deepcopy(logprobs)]) if logprobs else [],
-            calls)
+            calls, copy.deepcopy(carried) if isinstance(carried, list) else [])
 
 
 def chat_title(prompt):
@@ -944,10 +1005,16 @@ def chat_title(prompt):
 
 class _Reply:
     """The model's reply as it is written: its reasoning, its message, its figures. `base` is what its end says
-    however it ends (the context's estimate, images left out)."""
+    however it ends (the context's estimate, images left out). `maker`, (the host's id, its type, the model), is who
+    the parts the reply carries were made by: they are written as it ends (`end`), each a `REASONING_ENCRYPTED_VALUE`
+    on its message, where the host gave the reply whole (`whole`, its stream ended: `ask_model`), whatever the reply
+    then ends as; a part of a call it no longer has, and every part of a reply with no maker or that the host did not
+    give whole (stopped, or failed as it streamed), is not."""
 
-    def __init__(self, context, wire, base):
-        self.context, self.wire, self.base = context, wire, base
+    def __init__(self, context, wire, base, maker=None):
+        self.context, self.wire, self.base, self.maker = context, wire, base, maker
+        self.carried = []  # (the part, the model's own id of its call or None)
+        self.whole = False  # the host's stream ended: its parts are written as the reply ends
         self.started = time.monotonic()
         self.first = None
         self.reasoning = self.message = None
@@ -957,8 +1024,10 @@ class _Reply:
         self.calls = []
         self.waiting = []  # log probabilities that came before any text
 
-    def write(self, content, thinking, logprobs, calls):
+    def write(self, content, thinking, logprobs, calls, carried=()):
         context = self.context
+        for part in carried:
+            self._carry(part, calls)
         if (content or thinking) and self.first is None:
             self.first = time.monotonic() - self.started
         if thinking:
@@ -978,6 +1047,19 @@ class _Reply:
             self.message.write('', logprobs)  # carried with the next piece of text
         elif logprobs:
             self.waiting.extend(logprobs)
+
+    def _carry(self, part, calls):
+        """Keep a part this chunk carried: its call named by the id the model gave it, else the part is dropped."""
+        if not isinstance(part, dict) or not isinstance(part.get('value'), str):
+            return
+        place = part.get('call')
+        call_id = None
+        if place is not None:
+            call = calls[place] if type(place) is int and 0 <= place < len(calls) else None
+            call_id = call.get('id') if isinstance(call, dict) else None
+            if not isinstance(call_id, str) or not call_id:
+                return
+        self.carried.append((part, call_id))
 
     def _open(self):
         if self.message is None:
@@ -1002,11 +1084,22 @@ class _Reply:
         return ev.tureen_metadata(**values)
 
     def end(self, status, **figures):
-        """End what is open, the message with its figures (it is opened now when nothing was said)."""
+        """End what is open, the message with its figures (it is opened now when nothing was said), what it carried
+        written on it before its end."""
         if self.reasoning is not None:
             self.reasoning.end()
             self.reasoning = None
         self._open()
+        if self.maker is not None and self.carried and self.whole:
+            self.message.flush()
+            host_id, kind, model = self.maker
+            ids = {call.get('id') for call in self.calls if isinstance(call, dict)}
+            for part, call_id in self.carried:
+                if call_id is None or call_id in ids:
+                    kind_of = part.get('type') if isinstance(part.get('type'), str) else None
+                    self.context.emit(ev.reasoning_encrypted_value('message', self.message.id, part['value'],
+                                                                   metadata=ev.carried_metadata(kind, host_id, model,
+                                                                                                kind_of, call_id)))
         self.message.end(metadata=self.metadata(status, **figures))
 
 
@@ -1087,10 +1180,11 @@ def _name_of(call):
 # Asking a model, shared by every kind that asks a chat model with the session's context: the chat's turn and the
 # agent's loop (`agent.loop`).
 
-def prepare(app, context, said, wire, retrieval, sees, asking):
+def prepare(app, context, said, wire, retrieval, sees, asking, connection, model):
     """(messages, base): what the host is sent, the system prompt first and the passages on the turn's own
     message, and what its reply's end says however it ends; or the failure of the run. `said` is the context
-    (`context_of`), `asking` whether the host has not been asked in this run yet."""
+    (`context_of`), `asking` whether the host has not been asked in this run yet; what the replies carried goes only
+    to the host `connection`, its type and `model`, where they made it (`providers.carried_for`)."""
     # As the window estimated it: over the history it kept, its images among it.
     estimate = estimate_context(said, wire, retrieval)
     # A model known not to see images is sent none of the history's (it was refused one of its own).
@@ -1115,6 +1209,7 @@ def prepare(app, context, said, wire, retrieval, sees, asking):
     pictures = app.knowledge.hit_images(retrieval) if retrieval and sees is True else None
     head, tail = _sendable(messages)
     messages = _joined(augmented_messages(head, retrieval, pictures or None) + tail)
+    messages = carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model)
     return messages, {'contextEstimate': estimate, 'historyImagesOmitted': True if omitted else None}
 
 
@@ -1144,7 +1239,7 @@ def ask_model(app, context, connection, model, messages, sending, cancel, base):
     """(the reply, its last piece, the host's last chunk), the reply written all but its end; or the run's
     end when the host failed (`Fail`) or was stopped. `sending` is the wire with every tool offered: a stopped
     reply's calls are checked against all of them."""
-    reply = _Reply(context, sending, base)
+    reply = _Reply(context, sending, base, (connection.host_id, connection.kind, model))
     try:
         piece, done = stream_model(app, connection, model, messages, sending, cancel, reply.write)
     except RequestCancelled:
@@ -1158,12 +1253,13 @@ def ask_model(app, context, connection, model, messages, sending, cancel, base):
         # (`providers.too_long`), for the agent's loop to summarise and try again (`agent.summary`).
         reply.end(FAILED, error=error, **{TOO_LONG: True if too_long(exc, connection.kind) else None})
         return context.fail(error)
+    reply.whole = True
     return reply, piece, done
 
 
 def stream_model(app, connection, model, messages, sending, cancel, write):
     """Ask `model` on `connection` with `messages` and the wire `sending`, each chunk's piece (`_piece`: content,
-    thinking, logprobs, calls) given to `write` as it comes: (the last piece, the host's last chunk). Raises
+    thinking, logprobs, calls, what it carried for its provider) given to `write` as it comes: (the last piece, the host's last chunk). Raises
     `RequestCancelled` on a stop, and what the host raised; a stream that ends before its last chunk is an error."""
     if cancel.is_cancelled():
         raise RequestCancelled()
@@ -1504,7 +1600,7 @@ class ChatKind(RunKind):
                 # What the model found so far is offered from here on, and counted in the request's estimate.
                 tools = finding.offering(tools, context.history())
                 sending = dataclasses.replace(sending, tools=[*(wire.tools or []), *tools.wire_tools()] or None)
-            prepared = prepare(app, context, said, sending, retrieval, sees, first_ask)
+            prepared = prepare(app, context, said, sending, retrieval, sees, first_ask, connection, model)
             if not isinstance(prepared, tuple):
                 return prepared
             messages, base = prepared

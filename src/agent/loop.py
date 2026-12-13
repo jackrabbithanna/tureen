@@ -52,7 +52,9 @@ Small models (architecture.md, "Small local models"): a reply of reasoning alone
 nothing at all is nudged once, told to use a tool or answer, before either is a failure. A reply of reasoning alone
 cut off at the output cap (`chat_run.cut_reasoning`) is told so once (`CUT_REASONING`), and a second fails the run
 with the code `length`, in words that name the cap sent; where its reasoning holds tool calls as text, the note and
-the failure say that Tureen does not run them, and nothing of them is parsed.
+the failure say that Tureen does not run them, and nothing of them is parsed. Each note, and the stuck loop's warning,
+once sent stays in every later request that sends its reply, in its place: after the reply and its results, read from
+the replies' ends in the log (`told`), in every run of the session, until a summary takes that part of the history.
 
 Before each request (WP-106): the turn limit, then the cost budget (`Executor.request_limit`): what the run spent,
 its replies' and its tools', where known; each reply's cost is what its host said, else its tokens at the prices its
@@ -91,14 +93,14 @@ from typing import Any, Optional
 from gi.repository import Gio
 
 from .. import flatpak
-from ..chat_run import (COMPLETE, FAILED, NOTE, TOO_LONG, Spent, agui_tools, ask_model, asking, calls_as_text,
+from ..chat_run import (COMPLETE, FAILED, TOO_LONG, Spent, agui_tools, ask_model, asking, calls_as_text,
                         chat_title, check_target, close, context_of, cut_reasoning, encoder, exported_runs, prepare,
                         reply_cost, reply_figures, round_end, said_nothing, stream_model, transcript, usage_of)
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.run import Fail, Paused, RunKind
-from ..providers import ProviderError, RequestCancelled, thinking_values, too_long
+from ..providers import ProviderError, RequestCancelled, carried_for, thinking_values, too_long
 from ..records import WireOptions
 from ..settings_registry import DEFAULT_AGENT_PROMPT, MAX_OUTPUT
 from ..settings_store import ORCHESTRATOR
@@ -120,7 +122,7 @@ log = logging.getLogger(__name__)
 
 # The name of a turn's step, and its number in it.
 TURN = 'turn'
-# What a model reads after a reply with nothing in it (conductor.md, "How a turn ends").
+# What a model reads after a reply with nothing in it (conductor.md, "How a turn ends"), in every later request.
 NUDGE = 'Your last reply was empty. Use a tool, or answer.'
 # How many requests in a row may fail before the run does.
 TRIES = 2
@@ -352,10 +354,32 @@ def state(context) -> tuple:
     return failed, again, {message_id for message_id, ours in found if ours.get('status') == FAILED}
 
 
-def _calls_as_text(context) -> bool:
-    """Whether the last reply that did not fail held tool calls as text in its reasoning (`CALLS_AS_TEXT`)."""
-    return bool(next((ours.get(CALLS_AS_TEXT) for _id, ours in reversed(replies(context))
-                      if ours.get('status') != FAILED), None))
+def told(warn: Optional[str] = None):
+    """What the model was told after its replies, for `chat_run.context_of`'s `notes`: after a reply whose end asks
+    the next request to nudge (`EMPTY`), to say that its calls were cut off (`CUT`) or that it was cut off as it
+    reasoned (`CUT_REASONED`, with `CALLS_AS_TEXT_NOTE` where its end marks calls written as text), those words;
+    after the reply that made a call a stuck loop's warning was sent for (`stuck.WARNED` on a later reply's end, or
+    `warn`, the call the request being built sends it for), `stuck.WARNING`. So a note sent once is sent again in
+    its place with every later request that sends its reply, read from the log alone."""
+    def notes(ends: dict, parents: dict) -> dict:
+        found: dict = {}
+        for message_id, ours in ends.items():
+            if ours.get('status') == FAILED:
+                continue
+            again = ours.get(AGAIN)
+            if again == EMPTY:
+                found.setdefault(message_id, []).append(NUDGE)
+            elif again == CUT:
+                found.setdefault(message_id, []).append(CUT_OFF)
+            elif again == CUT_REASONED:
+                found.setdefault(message_id, []).append(
+                    CUT_REASONING + (' ' + CALLS_AS_TEXT_NOTE if ours.get(CALLS_AS_TEXT) else ''))
+        warned = [ours.get(stuck_loops.WARNED) for ours in ends.values()] + [warn]
+        for call_id in dict.fromkeys(call_id for call_id in warned if isinstance(call_id, str)):
+            if parents.get(call_id) is not None:
+                found.setdefault(parents[call_id], []).append(stuck_loops.WARNING)
+        return found
+    return notes
 
 
 def reasoning_cut_off(cap: int, marked: bool) -> str:
@@ -608,6 +632,8 @@ class _Request:
     size: contexts.Fullness
     failed: int
     again: Any
+    notes: Any  # what the model is told after its replies (`told`), for a summary's cut to read the same messages
+    given: Any  # what the host is given of what the replies carried (`carried_for`), for the cut to measure the same
 
 
 class AgentKind(RunKind):
@@ -989,22 +1015,15 @@ class AgentKind(RunKind):
         """The next request, built from the log and measured against the model's context; or the run's failure.
         What it is to do after a failed request, a reply of reasoning alone, an empty one or one cut off as it wrote a
         call is read from the log (`state`); `warn` is the call a stuck loop's warning is for (`stuck.warning_due`),
-        sent with the request. Its reply's end keeps its size (`context`), and, the first time since the run's
-        requests were below it, that it reached the last part of the context (`nearFull`)."""
+        sent with the request. Each note, once sent, is sent again in its place with every later request that sends
+        its reply (`told`, through `chat_run.context_of`). Its reply's end keeps its size (`context`), and, the first
+        time since the run's requests were below it, that it reached the last part of the context (`nearFull`)."""
         failed, again, dropped = state(context)
         details, found = self._details(context, dropped)
-        said = context_of(summaries.without(details, found), context.task_id)[0]
+        notes = told(warn)
+        said = context_of(summaries.without(details, found), context.task_id, notes=notes)[0]
         if found is not None:
             said.insert(0, summaries.note(found.text, found.truncated, stretch.connection.kind in summaries.JOINED))
-        if warn is not None:
-            said.append({'role': 'user', 'content': stuck_loops.WARNING, NOTE: True})
-        if again == EMPTY:
-            said.append({'role': 'user', 'content': NUDGE, NOTE: True})
-        elif again == CUT:
-            said.append({'role': 'user', 'content': CUT_OFF, NOTE: True})
-        elif again == CUT_REASONED:
-            note = CUT_REASONING + (' ' + CALLS_AS_TEXT_NOTE if _calls_as_text(context) else '')
-            said.append({'role': 'user', 'content': note, NOTE: True})
         if stretch.window.limit is None and stretch.lists_running and not stretch.first and not stretch.asked_loaded:
             # The context learned after the run's first request: the cap is worked out again for it, and the wire
             # and the measure follow, before the request is estimated.
@@ -1013,15 +1032,20 @@ class AgentKind(RunKind):
                                              _loaded(stretch.connection, stretch.model, cancel))
             stretch.wire = capped(context, stretch.connection, stretch.wire, stretch.details, stretch.window)
             stretch.output = (stretch.wire.options or {}).get('num_predict') or 0
-        prepared = prepare(self.app, context, said, stretch.wire, None, stretch.sees, stretch.first)
+        prepared = prepare(self.app, context, said, stretch.wire, None, stretch.sees, stretch.first,
+                           stretch.connection, stretch.model)
         if not isinstance(prepared, tuple):
             return prepared
         messages, base = prepared
         size = fullness(context, messages, stretch.wire.tools, stretch.window.limit, stretch.output,
                         stretch.window.most)
         near = size.near and not _near_before(context)
+        connection, model = stretch.connection, stretch.model
+
+        def given(messages):
+            return carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model)
         return _Request(messages, dict(base, **{CONTEXT: size.figures(), NEAR_FULL: True if near else None}), size,
-                        failed, again)
+                        failed, again, notes, given)
 
     @staticmethod
     def _details(context, dropped):
@@ -1074,7 +1098,8 @@ class AgentKind(RunKind):
         said = request.size.estimate - fixed
         scale = max(1.0, (request.size.used - fixed) / said) if said > 0 else 1.0
         made = summaries.cut(summaries.without(details, found), found, context.task_id,
-                             summaries.keep(limit, stretch.output, fixed), scale)
+                             summaries.keep(limit, stretch.output, fixed), scale, request.notes,
+                             request.given)
         size = summaries.cap(stretch.output, limit)
         if made is None or not summaries.worth(made, found, size, scale):
             return helpless()
@@ -1139,8 +1164,9 @@ class AgentKind(RunKind):
     def _turn(self, context, stretch, cancel, warn, request):
         """One turn: the request `request` of the model, and the round of calls its reply made; the run's outcome,
         an `_Answer`, or None for the next turn. A reply cut off at the output cap while it wrote a call (`length`)
-        has none of its calls run: the next request says so, once; cut off so again, the run fails. So does a reply cut
-        off there as the model reasoned (`chat_run.cut_reasoning`), with the cap sent in its words."""
+        has none of its calls run: the next request says so after it, and every later one keeps the words in their
+        place (`told`); cut off so again, the run fails. So does a reply cut off there as the model reasoned
+        (`chat_run.cut_reasoning`), with the cap sent in its words."""
         app = self.app
         failed, again, base = request.failed, request.again, request.base
         stretch.asked_at = stretch.asked_at or time.monotonic()
@@ -1165,14 +1191,15 @@ class AgentKind(RunKind):
         with context.holding():
             reply.write(*piece)
             unsaid, reasoned, failure = said_nothing(reply, done, again == REASONED, stretch.host_name)
-            # Nothing at all, not cut short at its length: nudged once before it is a failure.
+            # Nothing at all, not cut short at its length: nudged once before it is a failure (the nudge stays after it).
             empty = unsaid and not reasoned and not reply.thought and done.get('done_reason') != 'length'
             nudge = empty and again != EMPTY
             if nudge:
                 failure = None
             elif empty and failure is None:
                 failure = _('The model gave no answer and called no tool, even when told to.')
-            # Reasoning alone, cut off at its length: told once, then a failure. Nothing in the reasoning is run.
+            # Reasoning alone, cut off at its length: told once (the words stay after it), then a failure. Nothing in
+            # the reasoning is run.
             cutting = cut_reasoning(reply, done)
             # Calls of a reply cut off at its length are never run: the last may be half written.
             cut = len(reply.calls) if reply.calls and done.get('done_reason') == 'length' else 0
@@ -1245,4 +1272,4 @@ class AgentKind(RunKind):
 __all__ = ['AgentKind', 'CALLS_AS_TEXT', 'CALLS_AS_TEXT_NOTE', 'CONTEXT', 'CONTEXT_FULL', 'CUT_OFF', 'CUT_REASONED',
            'CUT_REASONING', 'KIND', 'NEAR_FULL', 'NUDGE', 'RULES', 'TURN', 'abandoned', 'fullness', 'reasoning_cut_off',
            'replies', 'request_message', 'request_record', 'send_params', 'sent_thinking', 'snapshot', 'state',
-           'summarised', 'system_prompt', 'too_large', 'turn_of', 'turns']
+           'summarised', 'system_prompt', 'told', 'too_large', 'turn_of', 'turns']

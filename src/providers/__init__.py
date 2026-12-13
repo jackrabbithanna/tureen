@@ -6,8 +6,8 @@ hosts through the engine's calls alone, never loads them."""
 import importlib
 from typing import TYPE_CHECKING, Any
 
-from .base import (LOCAL_SERVER, Capabilities, Provider, decision_capabilities, generates, keeps_key, on_this_machine,
-                   supports, thinking_values)
+from .base import (LOCAL_SERVER, Capabilities, Provider, carried_for, decision_capabilities, generates, keeps_key,
+                   on_this_machine, supports, thinking_values)
 from .transport import ProviderError, RequestCancelled, Transport, public_url, too_long, validate_url
 
 if TYPE_CHECKING:
@@ -31,8 +31,8 @@ __all__ = [
     'CLOUD_URL', 'Capabilities', 'InferenceManagerProvider', 'LMStudioProvider', 'LOCAL_SERVER', 'OllamaCloudProvider',
     'OllamaProvider', 'OpenAICompatibleProvider', 'OpenAIProvider', 'OpenRouterProvider', 'PROVIDERS', 'Provider',
     'ProviderError', 'ProviderRegistry', 'RequestCancelled', 'Transport', 'VercelProvider', 'capabilities',
-    'decision_capabilities', 'generates', 'keeps_key', 'on_this_machine', 'provider_class', 'public_url', 'supports',
-    'thinking_values', 'too_long', 'validate_url',
+    'carried_for', 'decision_capabilities', 'generates', 'keeps_key', 'on_this_machine', 'provider_class', 'public_url',
+    'supports', 'thinking_values', 'too_long', 'validate_url',
 ]
 
 

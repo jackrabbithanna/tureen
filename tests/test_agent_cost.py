@@ -422,12 +422,13 @@ class RequestTests(CostCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(self.answer_text(task['id']), [rec.text_part('Done.')])
         self.assertEqual(self.ends(task['id'])[0]['again'], loop.CUT_REASONED)
-        # A reply cut off as it wrote a call, after one cut off as it reasoned, is told of its own cut, as before.
+        # A reply cut off as it wrote a call, after one cut off as it reasoned, is told of its own cut; the note sent
+        # with the request before stays in its place (WP-243).
         task = self.agent('small', [piece(thinking='Hmm.'), cut()], [piece(calls=[call('kit_read', key='a')]), cut()],
                           [piece('Done.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
-        self.assertTrue(self.calls[-1]['messages'][-1]['content'].endswith(loop.CUT_OFF))
-        self.assertNotIn(loop.CUT_REASONING, self.calls[-1]['messages'][-1]['content'])
+        self.assertEqual(self.calls[-1]['messages'][-1]['content'],
+                         f'Do it.\n\n{loop.CUT_REASONING}\n\n{loop.CUT_OFF}')
         self.assertEqual(self.kit['kit_read'].calls, [])
 
     def test_a_reply_cut_off_with_reasoning_and_a_call_is_a_cut_call(self):

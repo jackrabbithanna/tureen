@@ -244,14 +244,18 @@ def _usage(provider, model, metrics):
 
 
 def _piece(chunk):
-    """What one chunk of a chat stream adds: (content, thinking, logprobs); a chunk saying an error raises."""
+    """What one chunk of a chat stream adds: (content, thinking, logprobs, what it carries for its provider: the parts
+    of `carried` that go with no call, as a comparison makes none); a chunk saying an error raises."""
     if 'error' in chunk:
         raise ProviderError(str(chunk['error']))
     message = chunk.get('message') or {}
     content = message.get('content') or chunk.get('response', '')
     thinking = message.get('thinking') or chunk.get('thinking', '')
     logprobs = chunk.get('logprobs') or message.get('logprobs')
-    return content, thinking, logprobs
+    carried = message.get('carried')
+    return content, thinking, logprobs, [copy.deepcopy(part) for part in (carried if isinstance(carried, list) else ())
+                                         if isinstance(part, dict)
+                                         and isinstance(part.get('value'), str) and part.get('call') is None]
 
 
 # The run.
@@ -277,6 +281,7 @@ class _Column:
         self.started = 0.0
         self.first = None
         self.logprobs: list = []
+        self.carried: list = []  # what the reply carried for its provider, written on its answer as it ends
 
 
 class ComparisonKind(RunKind):
@@ -457,6 +462,15 @@ class ComparisonKind(RunKind):
                 if column.reasoning is not None:
                     column.reasoning.end()
                 column.message = column.message or context.text(subagent=subagent)
+                if column.carried:
+                    # What the reply carried, on its answer, with who made it: a comparison has no later turn to
+                    # give it back to, and keeps it as every reply does.
+                    column.message.flush()
+                    for part in column.carried:
+                        kind_of = part.get('type') if isinstance(part.get('type'), str) else None
+                        context.emit(ev.reasoning_encrypted_value(
+                            'message', column.message.id, part['value'], subagent, ev.carried_metadata(
+                                column.connection.kind, column.connection.host_id, model, kind_of)))
                 column.message.end(metadata=ev.tureen_metadata(
                     metrics=metrics or None, firstTokenSeconds=column.first,
                     elapsedSeconds=time.monotonic() - column.started, doneReason=done.get('done_reason'),
@@ -474,9 +488,10 @@ class ComparisonKind(RunKind):
                 column.claim.release()
 
     @staticmethod
-    def _write(context, column, content, thinking, logprobs):
+    def _write(context, column, content, thinking, logprobs, carried=()):
         """One chunk's text and reasoning under the column's subagent: reasoning opens with the first thinking and
-        closes with the first answer."""
+        closes with the first answer. What it carries is kept for the answer's end."""
+        column.carried.extend(carried)
         if (content or thinking) and column.first is None:
             column.first = time.monotonic() - column.started
         if thinking:

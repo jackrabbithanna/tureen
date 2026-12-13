@@ -37,6 +37,11 @@ class Capabilities:
     decision_image_formats: tuple = ()
     image_generation: bool = False  # image models, asked through `generate_image`
     image_references: bool = False  # images sent beside the prompt, where a model takes them
+    # Takes back what its replies carried for it (`carried`, `carried_for`), from the host and model that made it.
+    carries_reasoning: bool = False
+    # Takes it back also with a reply kept word for word after an agent's summary; else nothing made before the latest
+    # summary is sent after it.
+    carries_past_summary: bool = False
     # Sampling options one model does not take, by the names in a WireOptions. No provider lacks them.
     left_out: tuple = ()
     # Untranslated; shown beside the options this provider lacks.
@@ -88,6 +93,31 @@ LOCAL_SERVER = Capabilities(model_management=True, running_models=True, embeddin
 # The sampling options without a flag, and the names the options panel gives them.
 OPTION_LABELS = {'temperature': 'Temperature', 'top_p': 'Top P', 'seed': 'Seed', 'stop': 'Stop sequences',
                  'num_predict': 'Maximum output tokens'}
+
+
+def carried_for(messages, capabilities, host_id, kind, model):
+    """`messages` as a provider of the type `kind` is sent them for `model` on the host `host_id`: what a reply
+    carried (`carried`, from `chat_run.context_of`) is kept only where the type takes it back (`carries_reasoning`)
+    and only the parts that host, type and model made, never one made before an agent's latest summary unless the type
+    says it may (`carries_past_summary`); each kept part is given as the provider made it (`value`, `type`, `call`).
+    A connection with no host id is given nothing, and a part with none matches no host. The one place a message's
+    `carried` is taken out: no provider is sent a key it does not know."""
+    sent = []
+    for message in messages:
+        if not isinstance(message, dict) or 'carried' not in message:
+            sent.append(message)
+            continue
+        made = {key: value for key, value in message.items() if key != 'carried'}
+        if capabilities.carries_reasoning and isinstance(host_id, str) and host_id:
+            kept = [{key: part[key] for key in ('value', 'type', 'call') if key in part}
+                    for part in message['carried'] or ()
+                    if isinstance(part, dict) and isinstance(part.get('value'), str)
+                    and (part.get('hostId'), part.get('provider'), part.get('model')) == (host_id, kind, model)
+                    and (capabilities.carries_past_summary or not part.get('summarised'))]
+            if kept:
+                made['carried'] = kept
+        sent.append(made)
+    return sent
 
 
 def supports(details, name):

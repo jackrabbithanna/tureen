@@ -675,7 +675,7 @@ class GenerateText(_AsksAModel):
             with self.app.services.models.using(connection, model):
                 for chunk in connection.chat(model=model, messages=messages, cancellable=cancel, tools=None,
                                              **wire.provider_args()):
-                    content, thinking, _logprobs, _calls = chat_run._piece(chunk)
+                    content, thinking, _logprobs, _calls, _carried = chat_run._piece(chunk)
                     text += content
                     thought = thought or bool(thinking)
                     if chunk.get('done'):
