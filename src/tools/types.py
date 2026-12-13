@@ -39,6 +39,11 @@ class Risk:
     alone does not let it through, `--yes` must name the network too, and an answer covers it only from a call that
     also reaches.
 
+    `names` is every path an OS tool's call names, as checked, where `where` is not all of them: `grep`'s several
+    `paths`, or a read-only git call's working folder, where `where` may be a file it names. The executor orders a
+    reply's calls by them with `where` (`executor._waits_for`); the policy never reads them, they are in no log,
+    interrupt or rule, and they take no part in comparing two risks.
+
     `carried` is what a tool's `confirm` worked out and `run` must use (`ToolContext.risk`), as `fetch_url` carries
     the addresses it checked: the executor and the policy never read it, it is in no log, interrupt or rule, and it
     takes no part in comparing two risks."""
@@ -54,6 +59,7 @@ class Risk:
     ask_every: bool = False
     reaches: bool = False
     ask_words: Optional[str] = field(default=None, compare=False)
+    names: tuple = field(default=(), compare=False)
     carried: Any = field(default=None, compare=False, repr=False)
 
     def __post_init__(self):
@@ -75,6 +81,8 @@ class Risk:
             raise ValueError('contained and network are true or false')
         if not isinstance(self.ask_every, bool):
             raise ValueError('ask_every is true or false')
+        if not isinstance(self.names, tuple) or not all(isinstance(name, str) and name for name in self.names):
+            raise ValueError('The paths a call names are a tuple of paths')
         if not isinstance(self.reaches, bool) or self.reaches and (self.risk_class != WRITE or self.command is not None):
             raise ValueError('Only a write that runs no command reaches the network besides')
         if self.command is None:

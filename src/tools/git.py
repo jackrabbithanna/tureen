@@ -1329,10 +1329,10 @@ class Git(Tool):
             return Risk(NETWORK, where=state.where)
         named = self._paths(fields, state, ctx)
         secret = next((path for path in named if path.secret), None) if operation in ('diff', 'show', 'add') else None
-        if operation in READING:
+        if operation in READING:  # a read of its working folder in the executor's order (`Risk.names`)
             if secret is not None:
-                return Risk(READ, where=state.folders.where(secret.given), ask_every=True)
-            return Risk(READ, where=state.where)
+                return Risk(READ, where=state.folders.where(secret.given), ask_every=True, names=(state.where.path,))
+            return Risk(READ, where=state.where, names=(state.where.path,))
         if secret is not None:
             return Risk(WRITE, where=state.folders.where(secret.given), ask_every=True)
         if operation == 'restore' and not fields.get('staged'):

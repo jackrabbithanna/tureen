@@ -37,7 +37,7 @@ from src.chat_run import ChatKind
 from src.cli.output import MARK
 from src.engine import records as rec
 from src.engine.errors import InvalidParamsError
-from src.tools import commands, contain
+from src.tools import READ, WRITE, commands, contain
 from src.tools import git as git_tool
 from src.tools import paths, runner
 from src.tools.types import ToolError
@@ -471,6 +471,24 @@ class GitCase(ShellCase):
 
 
 class OperationTests(GitCase):
+    def test_a_read_only_call_names_its_working_folder_for_the_executor_s_order_and_a_change_names_none(self):
+        tool = self.runtime.context.tools.get('git')
+        ran, seen = tool.run, []
+
+        def kept(args, ctx, cancel):
+            seen.append(ctx.risk)
+            return ran(args, ctx, cancel)
+        self.write('.env', 'KEY=made-up\n')
+        self.write('b.txt', 'b\n')
+        with patch.object(tool, 'run', side_effect=kept):
+            self.ok('status')
+            self.ok('diff', paths=['.env'])
+            self.ok('add', paths=['b.txt'])
+        status, diff, add = seen
+        self.assertEqual((status.risk_class, status.where.path, status.names), (READ, self.work, (self.work,)))
+        self.assertEqual((diff.where.path, diff.names), (os.path.join(self.work, '.env'), (self.work,)))
+        self.assertEqual((add.risk_class, add.where.path, add.names), (WRITE, self.work, ()))
+
     def test_status_runs_as_a_read_with_git_and_its_arguments_as_tureen_built_them(self):
         self.write('b.txt', 'new\n')
         found, = self.ran(git('status'))

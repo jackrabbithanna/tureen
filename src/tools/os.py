@@ -792,7 +792,8 @@ class Grep(Tool):
                             f'{len(outside)} were given ({", ".join(_name(path) for path in outside)}): search each '
                             'in a call of its own.')
         chosen = next((where for where in wheres if not where.inside), wheres[0])
-        return Risk(READ, where=chosen)
+        # Every path it searches, for the executor's order: an edit of a file under any of them comes first.
+        return Risk(READ, where=chosen, names=tuple(dict.fromkeys(where.path for where in wheres)))
 
     def run(self, args, ctx, cancel):
         try:

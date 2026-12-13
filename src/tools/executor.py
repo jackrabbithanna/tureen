@@ -37,8 +37,14 @@ How a reply's calls are settled, each step read from the run's log and from noth
    at once: each call waiting on it gets a refusal saying so, and `round.limit` is set. So it is when
    `limits.max_tool_calls` is 0, which allows no tool call: nothing is asked.
 3. The calls that need no answer run (up to `limits.parallel_tool_calls` at once, each on a thread of its own with its
-   own cancel, which a stop of the run sets off; a call that names a file an earlier call of the reply writes, or
-   writes one an earlier call names, starts only once that call has ended, so they run in their order) and
+   own cancel, which a stop of the run sets off) and a call starts only once an earlier call of the reply that it
+   meets has ended, so the two run in their order (`_waits_for`): where one of the two changes files (class write) and
+   their paths meet, the same path or a folder of one holding a path of the other (every path a call names: each of
+   `grep`'s, a read-only git call's working folder, `Risk.names`), as an edit of a file and a `grep`, `ls` or `find`
+   of its folder; and where one of the two runs a command or is a git call that does more than read, and the other is
+   an OS call too, a file tool's, a command or a git call, whatever their paths. Two reads, and a call that is no OS
+   call (a web fetch, an MCP tool, Tureen's own tools), run beside any other. A call that waits for an answer is not
+   waited for: it runs in a later stretch, after the calls of the reply that did not wait. Then
    TOOL_CALL_RESULT is written for each in the order of the calls, skipping the ones that wait. So the log holds a
    reply's results in call order, except that an asked call's result comes in a later stretch. The interrupts are
    made then, once the tools have run, so a question's `expiresAt` counts from when it is put: one for each call
@@ -343,6 +349,9 @@ def typed(context, written: 'Written', starts: Iterable['Written']) -> bool:
 
 
 PARALLEL = 'limits.parallel_tool_calls'
+# The git tool's name (`tools.git.Git.name`) in the source `os`: a call of it that does more than read keeps its
+# place among a reply's OS calls (`_in_order`).
+GIT = 'git'
 # Content parts, and the structured result, are kept in a result's metadata when each comes to no more than this,
 # as JSON. The text the model reads carries the structured result after the summary while the two together come to
 # no more than this (as UTF-8; some four thousand tokens); past it, the summary and where the whole is (`_too_large`).
@@ -726,12 +735,41 @@ def _touched(call: '_Call') -> Optional[str]:
     return risk.where.path if risk is not None and risk.where is not None and risk.command is None else None
 
 
-def _same_file(call: '_Call', ahead: list) -> bool:
-    """Whether `call` must wait for one of `ahead`, the calls before it in the round that have not ended: one that
-    names the same file, one of the two a write."""
-    path = _touched(call)
-    return path is not None and any(_touched(other) == path and WRITE in (_class(other), _class(call))
-                                    for other in ahead)
+def _paths_of(call: '_Call') -> tuple:
+    """Every path a file tool's call names, as checked (`Risk.where` with `Risk.names`: each of `grep`'s paths, a
+    read-only git call's working folder); none for a command or any other call."""
+    risk = call.risk
+    if risk is None or risk.command is not None:
+        return ()
+    return tuple(dict.fromkeys(([risk.where.path] if risk.where is not None else []) + list(risk.names)))
+
+
+def _in_order(call: '_Call') -> bool:
+    """Whether the call keeps its place among the reply's OS calls: a command, or a git call that does more than
+    read (a read-only one is a read of its working folder, by `_paths_of`)."""
+    risk = call.risk
+    return risk is not None and (risk.command is not None
+                                 or call.source == OS and call.written.name == GIT and risk.risk_class != READ)
+
+
+def _meets(one: tuple, other: tuple) -> bool:
+    """Whether two calls' paths meet: the same path, or a folder of one that holds a path of the other."""
+    return any(paths.within(path, folder) or paths.within(folder, path) for path in one for folder in other)
+
+
+def _waits_for(call: '_Call', ahead: list) -> bool:
+    """Whether `call` must wait for one of `ahead`, the calls before it in the round that have not ended: one of the
+    two changes files and their paths meet (`_meets`), or one of the two keeps its place (`_in_order`) and the other
+    is an OS call too, a file tool's, a command or a git call. Two reads run at once, and a call that is no OS call
+    beside any other."""
+    named = _paths_of(call)
+    for other in ahead:
+        theirs = _paths_of(other)
+        if WRITE in (_class(call), _class(other)) and _meets(named, theirs):
+            return True
+        if (_in_order(call) or _in_order(other)) and (named or _in_order(call)) and (theirs or _in_order(other)):
+            return True
+    return False
 
 
 def _block_path(call: '_Call', tool_context: ToolContext) -> Optional[str]:
@@ -1989,10 +2027,11 @@ class Executor:
                 with done:
                     while waiting and len(running) < at_once:
                         context.check()  # no tool starts once the run is stopped
-                        # A call that names a file an earlier call of the round writes, or that writes one an
-                        # earlier call names, waits for it: they run one after another, in their order.
+                        # A call waits for an earlier call of the round that has not ended when one of the two
+                        # changes files where the other works, or one of the two is a command or a git call that does
+                        # more than read and the other an OS call: they run one after another, in their order.
                         call = next((one for index, one in enumerate(waiting)
-                                     if not _same_file(one, [*running, *waiting[:index]])), None)
+                                     if not _waits_for(one, [*running, *waiting[:index]])), None)
                         if call is None:
                             break
                         waiting.remove(call)
