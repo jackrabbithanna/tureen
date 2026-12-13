@@ -23,6 +23,7 @@ from src.export import NAME_BYTES, READ_TIMES, recipe_file_name
 from src.settings_registry import default_registry
 from src.tools import READ, ToolResult, contain
 from src.widgets import timeline as tl
+from src.widgets.agent_view import FORM_LEAST, RUN_AREA_LEAST
 from test_agent_view import WAIT, AgentCase, made, pick
 from test_chat_view import GIF, OTHER, answer, calls, script
 from test_ui import pump_until
@@ -741,7 +742,7 @@ class RecipeViewTests(AgentCase):
         # The New Agent's picker, on the form, and no folder chosen: Run does not start.
         picker = tab.folders
         pump_until(lambda: picker.loaded and picker.get_mapped() and self.context.services.idle, timeout=WAIT)
-        self.assertIs(picker.get_parent(), tab.form_scroller.get_parent())
+        self.assertIs(picker.get_parent(), tab.form_box)
         choose = _('Choose a working folder: a New Agent run works in one of the granted folders.')
         pump_until(lambda: picker.note.get_mapped() and picker.note.get_text() == choose, timeout=WAIT)
         self.assertFalse(tab.run_button.get_sensitive())
@@ -773,7 +774,7 @@ class RecipeViewTests(AgentCase):
         pump_until(lambda: tab.run_button.get_sensitive(), timeout=WAIT)
         self.assertEqual(tab.preset, 'conductor')
         self.assertFalse(tab.folders.get_visible())
-        self.assertIs(tab.folders.get_parent(), tab.form_scroller.get_parent())
+        self.assertIs(tab.folders.get_parent(), tab.form_box)
 
     def test_the_form_of_a_recipe_for_the_new_agent_names_its_tools_by_their_titles(self):
         window, _first = self.window()
@@ -940,6 +941,203 @@ class RecipeViewTests(AgentCase):
         pump_until(lambda: dialog.closed and window.recipes.dialog is None, timeout=WAIT)
         imported, = self.stored()
         self.assertEqual(self.document(imported['id']), document)
+
+    # The tab's layout (WP-237): the run's area and the form split by a handle, the form scrolling by itself. Each
+    # waits for the allocation it reads; nothing depends on the monitor's size, only on the tab's and the window's.
+    # A recipe for the New Agent scrolls its folder picker with the form, so the half rule holds for it too.
+
+    def grant(self, count):
+        """`count` folders made and granted to the agent, the further folders' list as long."""
+        temp = tempfile.TemporaryDirectory(prefix='tureen-recipe-view-')
+        self.addCleanup(temp.cleanup)
+        for number in range(count):
+            path = os.path.join(os.path.realpath(temp.name), f'granted{number}')
+            os.makedirs(path)
+            self.runtime.engine.add_folder({'path': path})
+
+    def recipe(self, name, count, preset='conductor'):
+        """A prompt recipe `name` with `count` variables, its orchestrator bound; a recipe for the New Agent shows
+        the folder picker."""
+        names = [f'v{number}' for number in range(count)]
+        prompt = 'Say ' + ' '.join('{{' + each + '}}' for each in names) + '.'
+        document = {'format': 1, 'name': name, 'prompt': prompt,
+                    'variables': [{'name': each, 'type': 'text', 'label': f'Value {each}', 'default': 'x'}
+                                  for each in names],
+                    'roles': {'orchestrator': {'hostId': self.host['id'], 'model': 'test'}}}
+        if preset == 'agent':
+            document['preset'] = 'agent'
+        return self.put(document)
+
+    def laid(self, name, height=720):
+        """The recipe `name` run in a window of 900 by `height` pixels: its tab, once its handle is placed."""
+        window, _first = self.window()
+        window.set_default_size(900, height)
+        tab = self.run_recipe(window, name)
+        # Placed, and allocated as placed: the timeline, alone in the run's area here, has the handle's position.
+        pump_until(lambda: tab.split is not None and tab.split.placed and tab.get_height() > 0
+                   and tab.timeline.get_height() == tab.split.get_position(), timeout=WAIT)
+        return window, tab
+
+    def in_view(self, widget, window):
+        """Whether `widget` is mapped and lies whole within the height of `window` (or of another widget)."""
+        found, box = widget.compute_bounds(window)
+        return widget.get_mapped() and found and box.get_y() >= 0 \
+            and box.get_y() + box.get_height() <= window.get_height() + 1
+
+    def until_laid(self, tab, window, condition):
+        """`pump_until` the `condition`; when it times out, the heights it read, said."""
+        try:
+            pump_until(condition, timeout=WAIT)
+        except AssertionError:
+            def bounds(widget):
+                found, box = widget.compute_bounds(window)
+                return (round(box.get_y()), round(box.get_height())) if found else None
+            adjustment = tab.form_scroller.get_vadjustment()
+            raise AssertionError(
+                f'window {window.get_width()}x{window.get_height()}, tab {tab.get_height()}, position '
+                f'{tab.split.get_position()} of {tab.split.get_property("min-position")}..'
+                f'{tab.split.get_property("max-position")}, timeline {tab.timeline.get_height()}, editor '
+                f'{tab.editor.get_height()}, scroller {tab.form_scroller.get_height()} '
+                f'(upper {adjustment.get_upper()}, page {adjustment.get_page_size()}), run {bounds(tab.run_button)}, '
+                f'note {bounds(tab.folders.note)}, '
+                f'editor sizes {tab.editor.measure(Gtk.Orientation.VERTICAL, tab.split.get_width())}') from None
+
+    def half(self, tab):
+        """Whether the run's timeline has at least half of the tab's height."""
+        return tab.timeline.get_height() * 2 >= tab.get_height() - 1
+
+    def least(self, tab):
+        """Whether the editor has its least height (with its margins), the handle as far down as it goes."""
+        editor = tab.editor
+        given = editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
+        return given <= editor.measure(Gtk.Orientation.VERTICAL, tab.split.get_width())[0] + 1
+
+    def scrolls(self, tab):
+        adjustment = tab.form_scroller.get_vadjustment()
+        return adjustment.get_upper() > adjustment.get_page_size() + 1
+
+    def test_a_long_form_scrolls_by_itself_under_a_run_s_area_of_half_the_tab_run_in_view(self):
+        self.recipe('Long', 40)
+        window, tab = self.laid('Long')
+        self.until_laid(tab, window, lambda: self.half(tab) and self.scrolls(tab)
+                        and self.in_view(tab.run_button, window))
+        self.assertGreaterEqual(tab.timeline.get_height() * 2, tab.get_height() - 1)
+        self.assertLess(tab.form_scroller.get_height(), tab.form.get_height())
+        self.assertEqual(tab.form_scroller.get_policy()[1], Gtk.PolicyType.AUTOMATIC)
+        self.assertIs(tab.split.get_start_child().get_first_child(), tab.timeline)
+        self.assertIs(tab.split.get_end_child(), tab.editor)
+        self.assertIs(tab.form_scroller.get_parent(), tab.editor)
+        self.assertIs(tab.form.get_parent(), tab.form_box)
+        self.assertFalse(tab.folders.get_visible())
+
+    def test_a_long_form_for_the_new_agent_scrolls_with_the_folder_picker_under_half_the_tab_run_in_view(self):
+        self.grant(12)
+        self.recipe('Long', 40, preset='agent')
+        window, tab = self.laid('Long')
+        picker = tab.folders
+        self.until_laid(tab, window, lambda: picker.loaded and len(picker.checks) == 12 and self.half(tab)
+                        and self.scrolls(tab) and self.in_view(tab.run_button, window))
+        self.assertGreaterEqual(tab.timeline.get_height() * 2, tab.get_height() - 1)
+        self.assertGreaterEqual(tab.form_scroller.get_height(), FORM_LEAST)
+        # The picker scrolls with the form; Run alone, with the line on why it is off, is pinned under them.
+        self.assertIs(picker.get_parent(), tab.form_box)
+        self.assertIs(tab.form_box.get_first_child(), tab.form)
+        self.assertTrue(tab.form_box.is_ancestor(tab.form_scroller))
+        self.assertIs(picker.note.get_parent(), tab.editor)
+        self.assertIs(tab.run_button.get_parent().get_parent(), tab.editor)
+        # The handle dragged as far down as it goes: a few lines of the form and Run stay in view.
+        tab.split.set_position(tab.split.get_property('max-position'))
+        self.until_laid(tab, window, lambda: tab.split.get_position() == tab.split.get_property('max-position')
+                        and self.least(tab) and self.in_view(tab.run_button, window)
+                        and tab.form_scroller.get_height() >= FORM_LEAST)
+
+    def test_a_new_agent_s_recipe_keeps_half_in_a_window_as_low_as_it_goes(self):
+        self.grant(12)
+        self.recipe('Long', 40, preset='agent')
+        window, tab = self.laid('Long', height=1)  # the window held at its least height
+        # At its least height the window cuts off the foot of whatever its pages hold (its height request is less
+        # than its header and its pages' own least height), a recipe's tab or not: Run is held within the tab here.
+        self.until_laid(tab, window, lambda: tab.folders.loaded and len(tab.folders.checks) == 12
+                        and window.get_height() <= window.measure(Gtk.Orientation.VERTICAL, window.get_width())[0] + 1
+                        and self.half(tab) and self.in_view(tab.run_button, tab))
+        self.assertGreaterEqual(tab.form_scroller.get_height(), FORM_LEAST)
+
+    def test_why_run_is_off_is_in_view_by_run_whatever_the_form_s_length(self):
+        self.grant(1)
+        self.recipe('Long', 40, preset='agent')
+        window, tab = self.laid('Long')
+        words = _('Choose a working folder: a New Agent run works in one of the granted folders.')
+        note = tab.folders.note
+        self.until_laid(tab, window, lambda: note.get_text() == words and note.get_visible()
+                        and self.scrolls(tab) and self.in_view(note, window) and self.in_view(tab.run_button, window))
+        self.assertFalse(tab.run_button.get_sensitive())
+        self.assertFalse(note.is_ancestor(tab.form_scroller))
+        found, line = note.compute_bounds(window)
+        found_run, run = tab.run_button.compute_bounds(window)
+        self.assertTrue(found and found_run)
+        self.assertLessEqual(line.get_y() + line.get_height(), run.get_y() + 1)  # just above Run
+        self.assertGreater(line.get_y(), tab.form_scroller.compute_bounds(window)[1].get_y())
+
+    def test_a_short_form_has_its_natural_height_and_the_run_s_area_the_rest(self):
+        self.recipe('Short', 0, preset='conductor')
+        window, tab = self.laid('Short')
+        editor = tab.editor
+
+        def natural():
+            return editor.measure(Gtk.Orientation.VERTICAL, tab.split.get_width())[1]
+
+        def given():
+            return editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
+        pump_until(lambda: editor.get_height() > 0 and abs(given() - natural()) <= 1 and self.half(tab), timeout=WAIT)
+        self.assertLessEqual(abs(given() - natural()), 1)
+        self.assertFalse(self.scrolls(tab))
+        self.assertTrue(self.in_view(tab.run_button, window))
+
+    def test_the_handle_moved_gives_the_run_s_area_more_and_run_stays_in_view(self):
+        self.recipe('Long', 40)
+        window, tab = self.laid('Long')
+        self.until_laid(tab, window, lambda: self.half(tab) and self.in_view(tab.run_button, window))
+        before = tab.timeline.get_height()
+        step = min(120, tab.split.get_property('max-position') - tab.split.get_position())
+        self.assertGreaterEqual(step, 40)
+        tab.split.set_position(tab.split.get_position() + step)
+        self.until_laid(tab, window, lambda: tab.timeline.get_height() >= before + step - 1
+                        and self.in_view(tab.run_button, window))
+        # Dragged as far as it goes either way: neither side is made smaller than its least height.
+        tab.split.set_position(tab.split.get_property('max-position'))
+        self.until_laid(tab, window, lambda: tab.split.get_position() == tab.split.get_property('max-position')
+                        and self.in_view(tab.run_button, window) and tab.form_scroller.get_height() >= FORM_LEAST)
+        tab.split.set_position(tab.split.get_property('min-position'))
+        pump_until(lambda: tab.split.get_position() == tab.split.get_property('min-position')
+                   and tab.timeline.get_height() >= RUN_AREA_LEAST, timeout=WAIT)
+        self.assertTrue(self.in_view(tab.run_button, window))
+
+    def test_a_form_drawn_again_keeps_the_handle_where_it_is(self):
+        stored = self.recipe('Long', 40)
+        window, tab = self.laid('Long')
+        self.until_laid(tab, window, lambda: self.half(tab) and self.in_view(tab.run_button, window))
+        moved = tab.split.get_position() - 80  # the form given more of the height
+        tab.split.set_position(moved)
+        pump_until(lambda: tab.split.get_position() == moved, timeout=WAIT)
+        old = tab.form
+        tab._show_recipe(self.runtime.engine.get_recipe({'id': stored['id']}), None)
+        pump_until(lambda: tab.form is not old and tab.form.get_mapped() and tab.form.get_height() > 0
+                   and self.scrolls(tab) and self.in_view(tab.run_button, window), timeout=WAIT)
+        self.assertEqual(tab.split.get_position(), moved)
+
+    def test_the_new_agent_s_own_tab_has_no_handle(self):
+        window, _first = self.window()
+        tab = self.opened(window.new_agent_tab())
+        self.assertIsNone(tab.split)
+        pending = [tab]
+        while pending:
+            widget = pending.pop()
+            self.assertNotIsInstance(widget, Gtk.Paned)
+            child = widget.get_first_child()
+            while child is not None:
+                pending.append(child)
+                child = child.get_next_sibling()
+        self.assertIs(tab.editor.get_parent(), tab)
 
 
 if __name__ == '__main__':

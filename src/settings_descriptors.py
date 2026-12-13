@@ -83,11 +83,24 @@ ACTIVITY = Group('activity', GENERAL, lambda: _('Command Line'),
                  lambda: _('What commands run from a terminal do is kept apart from the history.'))
 # What the desktop is told (`notify.*`, step 4, WP-109): a run that waits for an answer, and runs and replies that end.
 NOTIFICATIONS = Group('notifications', GENERAL, lambda: _('Notifications'))
+
+
+def _desktop_search_words() -> str:
+    """The Desktop Search group's description: in the Flatpak, GNOME's own switch for Tureen is off to begin with
+    (Flatpak's export of the search provider's file says `DefaultDisabled=true`, WP-237), so it says to switch it
+    on; natively it is on, and the sentence says it can switch Tureen off."""
+    from .flatpak import in_flatpak  # light: os and gettext alone
+    if in_flatpak():
+        return _('The titles of the sessions in the sidebars appear in the Activities overview as you type. With '
+                 'message text included, lines of what you and the model wrote appear too. In the Flatpak, Tureen '
+                 'must also be switched on in GNOME’s Settings, under Search, where it is off to begin with.')
+    return _('The titles of the sessions in the sidebars appear in the Activities overview as you type. With message '
+             'text included, lines of what you and the model wrote appear too. GNOME’s Settings, under Search, can '
+             'also switch Tureen off.')
+
+
 # What the Activities overview finds (`search.*`, step 8, WP-203): the sidebar's sessions, by title or by text.
-DESKTOP_SEARCH = Group('desktop_search', GENERAL, lambda: _('Desktop Search'),
-                       lambda: _('The titles of the sessions in the sidebars appear in the Activities overview as '
-                                 'you type. With message text included, lines of what you and the model wrote appear '
-                                 'too. GNOME’s Settings, under Search, can also switch Tureen off.'))
+DESKTOP_SEARCH = Group('desktop_search', GENERAL, lambda: _('Desktop Search'), _desktop_search_words)
 # The policy's page: when to ask (`approval.*`), the limits on a run, and the remembered answers (`preferences`).
 TOOLS = Page('tools', lambda: _('Tools'), 'applications-engineering-symbolic')
 APPROVALS = Group('approvals', TOOLS, lambda: _('When to Ask'))

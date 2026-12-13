@@ -6,13 +6,17 @@ lists are the desktop file's `MimeType`; the words it quotes from the app are it
 every relative link of the pages step 8 changed reaches a file and a heading.
 
 Headless: no `gi`. `preferences.quick_ask_command` needs GTK, so its Flatpak form is held to `flatpak.APP_ID`."""
+import os
 import re
 import shlex
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from src import flatpak
 from src.cli import names
+from src.settings_descriptors import DESKTOP_SEARCH
 from src.settings_registry import (DEFAULT_MODEL, QUICK_ASK_MODEL, QUICK_ASK_SHORTCUT, SEARCH_ENABLED,
                                    SEARCH_MESSAGE_TEXT, default_registry)
 
@@ -124,6 +128,26 @@ class SettingsTests(unittest.TestCase):
         rows, = tables('Desktop search')
         self.assertEqual([row[0] for row in rows],
                          [f'**{registry.get(key).label()}** (`{key}`)' for key in (SEARCH_ENABLED, SEARCH_MESSAGE_TEXT)])
+
+
+    def test_the_desktop_search_group_says_gnome_s_switch_is_off_to_begin_with_in_the_flatpak_as_the_page_does(self):
+        """WP-237: in the Flatpak GNOME's own switch for Tureen is off to begin with (Flatpak's export of the search
+        provider's file), and the group's description says so there alone; both are msgids, and the page says it."""
+        ids = msgids()
+        with tempfile.TemporaryDirectory(prefix='tureen-desktop-') as temp:
+            info = os.path.join(temp, 'flatpak-info')
+            with open(info, 'w', encoding='utf-8') as stream:
+                stream.write('[Application]\n')
+            with mock.patch.object(flatpak, 'FLATPAK_INFO', info):
+                inside = DESKTOP_SEARCH.description()
+            with mock.patch.object(flatpak, 'FLATPAK_INFO', os.path.join(temp, 'none')):
+                native = DESKTOP_SEARCH.description()
+        self.assertTrue(native.endswith('GNOME’s Settings, under Search, can also switch Tureen off.'), native)
+        self.assertTrue(inside.endswith('In the Flatpak, Tureen must also be switched on in GNOME’s Settings, under '
+                                        'Search, where it is off to begin with.'), inside)
+        self.assertIn(native, ids)
+        self.assertIn(inside, ids)
+        self.assertIn('In the Flatpak, GNOME\'s switch for Tureen is off to begin with', section('Desktop search'))
 
 
 class CommandTests(unittest.TestCase):

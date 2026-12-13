@@ -2665,6 +2665,14 @@ msgid "Interrupted by the update to Tureen {0}"
 msgstr "Interrompida pela atualização para o Tureen {0}"
 
 #: src/daemon.py
+msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
+msgstr "Interrompida: o serviço em segundo plano do Tureen foi terminado, como ao terminar a sessão ou ao desligar"
+
+#: src/settings_descriptors.py
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. In the Flatpak, Tureen must also be switched on in GNOME’s Settings, under Search, where it is off to begin with."
+msgstr "Os títulos das sessões das barras laterais aparecem na vista de atividades enquanto escreve. Com o texto das mensagens, aparecem também linhas do que escreveu e do que o modelo escreveu. No Flatpak, o Tureen também tem de ser ligado nas Definições do GNOME, em Pesquisa, onde de início está desligado."
+
+#: src/daemon.py
 msgid "No keyring could be reached, so a new token could not be kept."
 msgstr "Não foi possível aceder a nenhum porta-chaves, por isso não foi possível guardar um novo token."
 

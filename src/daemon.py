@@ -25,7 +25,9 @@ is closed at once (`Engine.reachable`): nobody attached who may answer it, and n
 (`notify_waiting`). An outside client's call that would ask, with no window attached, is asked only when a
 notification could be sent (`can_notify`); else it is refused at once. The daemon sends its own notifications only while no window is attached (`notifications.Notices`):
 a question nobody can see, withdrawn once it is closed, and each run of a window that finished with nobody attached.
-SIGTERM and SIGINT stop it at once: working runs are closed as cancelled, the socket removed, exit 0.
+SIGTERM and SIGINT stop it at once: working runs are closed as interrupted (failed, the code `interrupted`, saying the
+service was ended, `ended_words`) while those waiting for an answer stay stored as they wait, the socket removed,
+exit 0.
 
 MCP over HTTP (`mcp.http`) is served only while a client is attached, `mcp_server.http` is on and there is a token
 (`HTTP_TOKEN`): the listener opens as the first client attaches, closes as the last leaves, and follows its settings as
@@ -140,6 +142,12 @@ HTTP_TOKEN: Optional[Callable[[], Optional[str]]] = None
 
 OK, FAILED, USAGE, NO_RUNTIME_FOLDER, RUNNING, DATA_IN_USE, SOCKET_IN_USE, TAKEN_OVER = 0, 1, 2, 3, 4, 5, 6, 7
 assert (RUNNING, SOCKET_IN_USE) == attach.ANOTHER
+
+
+def ended_words() -> str:
+    """Why a run working when the daemon was told to end (SIGTERM, SIGINT: a logout, a shutdown) was closed: its
+    message, failed with the code `interrupted` (PM7)."""
+    return _('Interrupted: Tureen’s background service was ended, as at a logout or a shutdown')
 
 
 def not_dumpable() -> tuple:
@@ -916,16 +924,18 @@ class Daemon:
         return {'held': held, 'clients': dict(clients)} if held else None
 
     def _signalled(self, number) -> bool:
-        """Kept for every signal after the first, which the stop already under way covers."""
+        """Kept for every signal after the first, which the stop already under way covers. The working runs are
+        closed as interrupted by the service's end (`ended_words`), as at a logout or a shutdown."""
         log.info('Stopping on signal %s', number)
-        self.stop()
+        self.stop(ended=True)
         return True
 
-    def stop(self, later: Optional[str] = None) -> bool:
+    def stop(self, later: Optional[str] = None, ended: bool = False) -> bool:
         """On the main loop: take no client, close the working runs, close every connection, remove the socket,
         and end the loop, after which the runtime closes. Ends the process if all that takes too long. With
         `later`, the version taking this daemon over: every connection is told first, and the working runs are
-        closed as interrupted by the update."""
+        closed as interrupted by the update. `ended`, the daemon told to end (SIGTERM, SIGINT): they are closed as
+        interrupted by that (`ended_words`). Otherwise, its own decision with nobody attached, they are cancelled."""
         with self._stopping:
             if self._stopped:
                 return False
@@ -941,7 +951,9 @@ class Daemon:
         if self.servers is not None:
             ending = threading.Thread(target=self.servers.end_all, name='TureenMcpServersEnding', daemon=True)
             ending.start()  # beside the engine's stop
-        interrupted = None
+        interrupted = ended_words() if ended else None
+        if ended and self.notices is not None:
+            self.notices.hush()  # no notice of the runs closed as the session goes away (WP-237)
         if later is not None:
             self.code = TAKEN_OVER
             interrupted = _('Interrupted by the update to Tureen {0}').format(later)

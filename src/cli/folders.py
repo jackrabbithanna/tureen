@@ -23,7 +23,13 @@ refused in the same words, with nothing asked.
 **In the Flatpak** (WP-186) a folder chosen in the window's file dialog is seen by Tureen at another path than its
 real one: a path typed real or as Tureen sees it is taken the same way, mapped by the granted folders' paths as
 `folders/list` gives them (`path`, the real one, and `seen`), and the real path is what is shown and sent
-(`flatpak.to_seen`, `flatpak.to_real`). Natively nothing is mapped and the list is not read for it."""
+(`flatpak.to_seen`, `flatpak.to_real`). Natively nothing is mapped and the list is not read for it.
+
+**The Flatpak's workspace** (WP-185) is made on first use by `folders/add` of its path, which the window's picker
+calls. For a run (WP-237), `--folder` or `--allow-folder` naming it where it is not there yet makes it here, as the
+path is first checked (`made_workspace`): the one place every later check of the path (the question, the engine's
+check of `runGrants` as the run starts) finds it. It is then asked about as any folder no grant holds, and nothing
+is written to the list. Any other missing folder is refused as before; a typed call makes nothing."""
 import os
 from gettext import gettext as _
 from typing import NamedTuple, Optional
@@ -60,29 +66,63 @@ def resolved(given: str, views: tuple = ()) -> str:
     return flatpak.to_real(os.path.realpath(flatpak.to_seen(os.path.abspath(given), views)), views)
 
 
-def views(service) -> tuple:
-    """In the Flatpak, the granted folders' (real, seen) pairs as `folders/list` gives them (see the module); natively
-    none, and nothing is read."""
+def listed(service) -> dict:
+    """In the Flatpak, what `folders/list` gives (a Read call); natively nothing, and nothing is read."""
     if service is None or not flatpak.in_flatpak():
-        return ()
-    return tuple((folder['path'], folder['seen']) for folder in granted(service)
+        return {}
+    return service.call(lambda engine: engine.list_folders())
+
+
+def views(service, listing: Optional[dict] = None) -> tuple:
+    """In the Flatpak, the granted folders' (real, seen) pairs as `folders/list` gives them (see the module), from
+    `listing` where given; natively none, and nothing is read."""
+    listing = listed(service) if listing is None else listing
+    return tuple((folder['path'], folder['seen']) for folder in listing.get('folders') or ()
                  if isinstance(folder, dict) and isinstance(folder.get('path'), str)
                  and isinstance(folder.get('seen'), str))
 
 
-def read(arguments, output, service=None) -> Optional[Chosen]:
+def made_workspace(output, given: str, path: str, place) -> Optional[bool]:
+    """For a run in the Flatpak (WP-237): where `given`, made absolute, or `path`, the folder it resolves to, is the
+    workspace `place` (as `folders/list` names it, compared as `folders/add` compares it) and the workspace is not
+    there yet, it is made as `folders/add` makes it on first use (`tools.workspace.make`, mode 0o700; a link in its
+    place refused). True when it was made, None once a refusal was said, False where `path` is no workspace to make.
+    Nothing is granted: the folder is then asked about as any folder no grant holds."""
+    if not isinstance(place, str) or place not in (os.path.normpath(os.path.abspath(given)), os.path.normpath(path)):
+        return False
+    if os.path.isdir(place) and not os.path.islink(place):
+        return False
+    from ..tools import workspace
+    try:
+        workspace.make(os.path.dirname(os.path.dirname(place)))
+    except OSError as error:
+        output.say(_('The workspace could not be made ({error}).').format(error=error.strerror or error))
+        return None
+    return True
+
+
+def read(arguments, output, service=None, run: bool = False) -> Optional[Chosen]:
     """The folders the options give, resolved; None once what is wrong has been said (bad arguments): a further folder
-    with no working folder, a path that is no folder. `service` gives the granted folders, for the Flatpak's paths."""
+    with no working folder, a path that is no folder. `service` gives the granted folders, for the Flatpak's paths.
+    For a `run` in the Flatpak, the workspace named and not there yet is made first (`made_workspace`)."""
     if arguments.allow_folder and arguments.folder is None:
         output.say(_('--allow-folder needs --folder: the folder the run works in comes first.'))
         return None
     found = []
-    pairs = views(service) if arguments.folder is not None else ()
+    listing = listed(service) if arguments.folder is not None else {}
+    pairs = views(service, listing)
+    place = listing.get('workspace') if run else None
     for given in [arguments.folder, *arguments.allow_folder] if arguments.folder is not None else []:
         if not given or '\0' in given:
             output.say(_('A folder is a path that is not empty.'))
             return None
         path = resolved(given, pairs)
+        if place is not None:
+            made = made_workspace(output, given, path, place)
+            if made is None:
+                return None
+            if made:
+                path = place
         if not os.path.isdir(flatpak.to_seen(path, pairs)):
             output.say(_('There is no folder at {path}.').format(path=visible_line(path)))
             return None

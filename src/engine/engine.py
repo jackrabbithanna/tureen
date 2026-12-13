@@ -1183,7 +1183,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
     def stop(self, deadline: Optional[float] = None, interrupted: Optional[str] = None):
         """Take no new run, stop the working ones (cancelled, closed), leave the waiting ones, end every stream.
         With `interrupted`, the working ones are closed as interrupted instead, the text saying why (a take-over by
-        a later version, PM7): failed with the code `interrupted`, as a restart closes them.
+        a later version, PM7, or the daemon told to end by SIGTERM or SIGINT, WP-237): failed with the code
+        `interrupted`, as a restart closes them.
 
         Returns the names of threads still alive when the deadline passed: a kind that ignored its stop.
         """

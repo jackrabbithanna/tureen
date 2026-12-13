@@ -2635,6 +2635,14 @@ msgid "Interrupted by the update to Tureen {0}"
 msgstr "Tureen {0} güncellemesiyle kesintiye uğradı"
 
 #: src/daemon.py
+msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
+msgstr "Kesintiye uğradı: Tureen arka plan hizmeti, oturum kapatırken ya da sistem kapanırken olduğu gibi sonlandırıldı"
+
+#: src/settings_descriptors.py
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. In the Flatpak, Tureen must also be switched on in GNOME’s Settings, under Search, where it is off to begin with."
+msgstr "Kenar çubuklarındaki oturumların başlıkları, siz yazarken Etkinlikler genel görünümünde görünür. İleti metni dahil edildiğinde, sizin ve modelin yazdıklarından satırlar da görünür. Flatpak’te Tureen’in GNOME Ayarları’nda, Arama altında da açılması gerekir; orada başlangıçta kapalıdır."
+
+#: src/daemon.py
 msgid "No keyring could be reached, so a new token could not be kept."
 msgstr "Hiçbir anahtarlığa ulaşılamadı, bu yüzden yeni belirteç saklanamadı."
 

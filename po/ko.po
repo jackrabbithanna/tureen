@@ -2561,6 +2561,14 @@ msgid "Interrupted by the update to Tureen {0}"
 msgstr "Tureen {0}(으)로의 업데이트로 중단됨"
 
 #: src/daemon.py
+msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
+msgstr "중단됨: 로그아웃이나 시스템 종료 때처럼 Tureen 백그라운드 서비스가 종료되었습니다"
+
+#: src/settings_descriptors.py
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. In the Flatpak, Tureen must also be switched on in GNOME’s Settings, under Search, where it is off to begin with."
+msgstr "사이드바에 있는 세션의 제목이 입력하는 동안 현재 활동 화면에 나타납니다. 메시지 텍스트를 포함하면 사용자와 모델이 쓴 내용의 줄도 나타납니다. Flatpak에서는 GNOME 설정의 검색에서도 Tureen을 켜야 합니다. 그곳에서는 처음에 꺼져 있습니다."
+
+#: src/daemon.py
 msgid "No keyring could be reached, so a new token could not be kept."
 msgstr "키링에 연결할 수 없어 새 토큰을 보관하지 못했습니다."
 

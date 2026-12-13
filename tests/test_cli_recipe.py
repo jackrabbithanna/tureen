@@ -31,6 +31,7 @@ from src.engine.schema import validate_event
 from src.export import recipe_json
 from src.tools import contain, policy
 from test_chat_run import GIF, call, done, piece
+from test_cli_agent import Workspace
 from test_cli_approval import Screen
 from test_cli_chat import BASES, CHILD, VERSION, WAIT, Piped, reply_begun, setUpModule, tearDownModule  # noqa: F401
 from test_cli_run import RUN_ID
@@ -889,6 +890,38 @@ class AgentRecipeTests(Case):
         status, _out, err = self.tureen('recipe', 'import', path)
         self.assertEqual(status, statuses.OK, err)
         self.assertEqual(self.command_client.get_recipe({'name': 'Tidy'})['document'], kept['document'])
+
+
+class WorkspaceTests(Workspace, Case):
+    """WP-237: `tureen recipe run --folder` naming the Flatpak's workspace before the window has granted it makes it,
+    as `tureen run` does (`test_cli_agent.WorkspaceTests`), and asks about it for this run alone."""
+
+    def setUp(self):
+        super().setUp()
+        self.flatpak()
+        self.keep(prompted('Say hello.', name='Hello', preset='agent', roles=ORCHESTRATOR))
+
+    def test_the_workspace_is_made_asked_about_and_granted_for_this_run_alone(self):
+        self.replies([piece('Hello.'), done()])
+        screen = Screen(self)
+        status, out, err = self.tureen('recipe', 'run', 'Hello', '--folder', self.space, screen=screen,
+                                       steps=(b'y\n',))
+        self.assertEqual((status, out), (statuses.OK, 'Hello.\n'), err)
+        self.assertEqual(os.stat(self.space).st_mode & 0o777, 0o700)
+        self.assertIn('tureen: Grant this folder for this run only?', screen.text())
+        request = self.request()
+        self.assertEqual((request['preset'], request['folder']), ('agent', self.space))
+        self.assertEqual(request['runGrants'], [{'path': self.space}])
+        self.assertEqual(self.db.folders.folders(), [])
+
+    def test_with_no_terminal_it_is_refused_and_another_missing_folder_as_before(self):
+        status, out, err = self.tureen('recipe', 'run', 'Hello', '--folder', self.space)
+        self.assertEqual((status, out), (statuses.REFUSED, ''))
+        self.assertIn(f'{self.space} is not a granted folder, and there is no terminal here', err)
+        gone = os.path.join(self.space, 'gone')
+        status, out, err = self.tureen('recipe', 'run', 'Hello', '--folder', gone)
+        self.assertEqual((status, out, err), (statuses.USAGE, '', f'tureen: There is no folder at {gone}.\n'))
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
 
 
 class MarkedTests(Case):

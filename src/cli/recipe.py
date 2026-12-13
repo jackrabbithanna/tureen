@@ -563,7 +563,7 @@ def run_recipe(arguments, service) -> int:
     if chosen.keep == options.NOT_KEPT:
         output.say(no_log_words())
         return statuses.USAGE
-    where = folders.read(arguments, output, service)
+    where = folders.read(arguments, output, service, run=True)
     if where is None:
         return statuses.USAGE
     found = loaded(service, arguments)

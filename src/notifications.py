@@ -156,7 +156,8 @@ def finished_setting(kind: str) -> str:
 
 def finished_notice(row: dict, title: Any, alone: bool = False) -> Optional[Notice]:
     """The notice of a run that ended (its stored row), in the session called `title`; None for one stopped, which a
-    person or Tureen did. `alone`: it finished with nobody attached."""
+    person or Tureen did. `alone`: it finished with nobody attached. A run failed as interrupted is told of as any
+    failed one; the daemon told to end tells of none of the runs it closes so (`Notices.hush`)."""
     failed = row['state'] in (rec.FAILED, rec.REJECTED)
     if row['state'] != rec.COMPLETED and not failed:
         return None
@@ -517,6 +518,13 @@ class Notices:
         self._questions: dict = {}  # task id -> (closing, notice id)
         self._working: set = set()
         self._subscription: Optional[int] = None
+        self.hushed = False  # `hush`: no run's end is told of any more
+
+    def hush(self) -> None:
+        """No notice of a run's end from now on: the daemon told to end (SIGTERM, SIGINT) closes its working runs as
+        interrupted, as a session goes away, and tells nobody of them (`daemon.Daemon.stop`). A question's notice is
+        still withdrawn as its run ends."""
+        self.hushed = True
 
     def start(self) -> 'Notices':
         self.sender.start()
@@ -573,7 +581,7 @@ class Notices:
 
     def _finished(self, row: dict):
         self._working.discard(row['id'])
-        if not _switched_on(self.engine, NOTIFY_RUN_FINISHED):
+        if self.hushed or not _switched_on(self.engine, NOTIFY_RUN_FINISHED):
             return
         try:
             title = (self.engine.get_session({'contextId': row['session_id']}) or {}).get('title')

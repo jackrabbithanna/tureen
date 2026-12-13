@@ -2557,6 +2557,14 @@ msgid "Interrupted by the update to Tureen {0}"
 msgstr "因更新到 Tureen {0} 而中断"
 
 #: src/daemon.py
+msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
+msgstr "已中断：Tureen 后台服务被结束，如注销或关机时"
+
+#: src/settings_descriptors.py
+msgid "The titles of the sessions in the sidebars appear in the Activities overview as you type. With message text included, lines of what you and the model wrote appear too. In the Flatpak, Tureen must also be switched on in GNOME’s Settings, under Search, where it is off to begin with."
+msgstr "侧边栏中会话的标题会在您输入时出现在活动概览中。包含消息文本后，您和模型所写内容中的行也会出现。在 Flatpak 中，还必须在 GNOME 设置的“搜索”中打开 Tureen，它在那里一开始是关闭的。"
+
+#: src/daemon.py
 msgid "No keyring could be reached, so a new token could not be kept."
 msgstr "无法连接到任何密钥环，因此无法保存新令牌。"
 

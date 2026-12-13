@@ -508,6 +508,134 @@ class FlatpakFolderTests(Case):
                 self.assertNotIn(self.portal.doc, err)
 
 
+class Workspace:
+    """WP-237: the Flatpak faked (a `.flatpak-info` the test wrote, no document portal) with the folder store's data
+    folder and home folder the test's own, so that the workspace is `data/workspaces/default` under a temporary
+    folder; commands would run in the Flatpak's sandbox, and none is run. Mixed into a command's case."""
+
+    def flatpak(self):
+        from src import flatpak
+        self.root = os.path.realpath(tempfile.mkdtemp(dir=BASES[0]))
+        self.home, self.data = os.path.join(self.root, 'home'), os.path.join(self.root, 'data')
+        for path in (self.home, self.data):
+            os.makedirs(path)
+        self.space = os.path.join(self.data, 'workspaces', 'default')
+        self.info = os.path.join(self.root, 'flatpak-info')
+        with open(self.info, 'w', encoding='utf-8') as stream:
+            stream.write('[Application]\nname=io.github.jackrabbithanna.Tureen\n')
+        for patcher in (patch.object(flatpak, 'FLATPAK_INFO', self.info),
+                        patch.object(flatpak, 'doc_mounts', return_value=())):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.db.folders.environ = {'HOME': self.home}
+        self.db.folders.data = self.data
+        self.runtime.engine.containment = contain.Check(contain.CONTAINED, sentence='In the Flatpak.',
+                                                        kind=contain.FLATPAK_SANDBOX)
+
+    def native(self):
+        from src import flatpak
+        patcher = patch.object(flatpak, 'FLATPAK_INFO', os.path.join(self.root, 'none'))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+
+class WorkspaceTests(Workspace, Case):
+    """WP-237: `tureen run --folder` naming the Flatpak's workspace before the window has granted it makes it, then
+    asks about it as any folder no grant holds; nothing else missing is made."""
+
+    def setUp(self):
+        super().setUp()
+        self.flatpak()
+
+    def test_the_workspace_is_made_asked_about_and_granted_for_this_run_alone(self):
+        self.replies([piece('Hello.'), done()])
+        screen = Screen(self)
+        status, out, err = self.ask(*MODEL, '--folder', self.space, 'Hi.', screen=screen, steps=(b'y\n',))
+        self.assertEqual((status, out), (statuses.OK, 'Hello.\n'), err)
+        self.assertEqual(os.stat(self.space).st_mode & 0o777, 0o700)
+        self.assertIn('tureen: Grant this folder for this run only?', screen.text())
+        self.assertIn(f'  {self.space}\n', screen.text())
+        request = self.request()
+        self.assertEqual((request['preset'], request['folder']), ('agent', self.space))
+        self.assertEqual(request['runGrants'], [{'path': self.space}])
+        self.assertEqual(self.db.folders.folders(), [])
+        self.assertEqual(self.command_client.list_folders()['folders'], [])
+
+    def test_answered_no_nothing_runs_and_the_workspace_stays_made(self):
+        screen = Screen(self)
+        status, out, err = self.ask(*MODEL, '--folder', self.space, 'Hi.', screen=screen, steps=(b'\n',))
+        self.assertEqual((status, out), (statuses.REFUSED, ''))
+        self.assertIn('tureen: Nothing was granted, so the run was not started.', err)
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+        self.assertTrue(os.path.isdir(self.space))
+        self.assertEqual(self.db.folders.folders(), [])
+
+    def test_with_no_terminal_it_is_refused_as_any_folder_no_grant_holds(self):
+        status, out, err = self.ask(*MODEL, '--folder', self.space, 'Hi.')
+        self.assertEqual((status, out), (statuses.REFUSED, ''))
+        self.assertIn(f'{self.space} is not a granted folder, and there is no terminal here', err)
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+        self.assertEqual(self.db.folders.folders(), [])
+
+    def test_as_a_further_folder_it_is_made_too(self):
+        work = os.path.join(self.root, 'work')
+        os.makedirs(work)
+        self.replies([piece('Hello.'), done()])
+        screen = Screen(self)
+        status, out, err = self.ask(*MODEL, '--folder', work, '--allow-folder', self.space, 'Hi.', screen=screen,
+                                    steps=(b'y\n', b'y\n'))
+        self.assertEqual((status, out), (statuses.OK, 'Hello.\n'), err)
+        self.assertTrue(os.path.isdir(self.space))
+        self.assertEqual(self.request()['runGrants'], [{'path': work}, {'path': self.space}])
+
+    def test_a_link_where_the_workspace_would_be_is_refused_and_nothing_is_made_through_it(self):
+        os.makedirs(os.path.dirname(self.space))
+        missing, there = os.path.join(self.root, 'missing'), os.path.join(self.root, 'there')
+        os.makedirs(there)
+        for target in (missing, there):
+            with self.subTest(target=target):
+                os.symlink(target, self.space)
+                try:
+                    status, out, err = self.ask(*MODEL, '--folder', self.space, 'Hi.')
+                finally:
+                    os.remove(self.space)
+                self.assertEqual((status, out), (statuses.USAGE, ''))
+                self.assertTrue(err.startswith('tureen: The workspace could not be made ('), err)
+                self.assertFalse(os.path.exists(missing))
+                self.assertEqual(os.listdir(there), [])
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+
+    def test_any_other_missing_folder_is_refused_as_before_and_nothing_is_made(self):
+        for path in (os.path.join(self.space, 'inside'), os.path.join(self.root, 'none'),
+                     os.path.join(self.data, 'workspaces', 'other')):
+            with self.subTest(path=path):
+                status, out, err = self.ask(*MODEL, '--folder', path, 'Hi.')
+                self.assertEqual((status, out, err), (statuses.USAGE, '', f'tureen: There is no folder at {path}.\n'))
+        self.assertFalse(os.path.exists(os.path.dirname(self.space)))
+
+    def test_a_typed_call_makes_no_workspace_and_is_refused_as_before(self):
+        status, out, err = self.tureen('tools', 'call', 'read_file', '--folder', self.space,
+                                       '--args', '{"path": "notes.txt"}')
+        self.assertEqual((status, out, err), (statuses.USAGE, '', f'tureen: There is no folder at {self.space}.\n'))
+        self.assertFalse(os.path.exists(os.path.dirname(self.space)))
+
+    def test_natively_no_workspace_is_made_and_the_old_refusal_stands(self):
+        self.native()
+        status, out, err = self.ask(*MODEL, '--folder', self.space, 'Hi.')
+        self.assertEqual((status, out, err), (statuses.USAGE, '', f'tureen: There is no folder at {self.space}.\n'))
+        self.assertFalse(os.path.exists(os.path.dirname(self.space)))
+
+    def test_granted_by_the_window_first_it_is_used_with_no_question(self):
+        self.engine.add_folder({'path': self.space, 'trust': 'ask'})  # the window's picker, Workspace chosen
+        self.assertTrue(os.path.isdir(self.space))
+        self.replies([piece('Hello.'), done()])
+        status, out, err = self.ask(*MODEL, '--folder', self.space, 'Hi.')
+        self.assertEqual((status, out), (statuses.OK, 'Hello.\n'), err)
+        self.assertNotIn('Grant this folder', err)
+        self.assertEqual(self.request()['folder'], self.space)
+        self.assertNotIn('runGrants', self.request())
+
+
 class FolderTests(Case):
     """`tureen run --folder` (step 7, WP-184): a New Agent's run, in folders the test made under a temporary folder,
     the folder store's home folder the test's own; commands in "ask by rule" and never run here."""

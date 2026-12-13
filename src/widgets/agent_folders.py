@@ -16,7 +16,8 @@ calls (`folders/...`, `rules/...`) on a worker; the window holds no store and bu
   (`Directory`'s signal `folders`), from this window or any other client.
 - **The picker** (`FolderPicker`): the working folder and the further allowed folders, each with its trust level,
   chosen among the granted folders or from the dialog; with no folder granted it says what the agent can and cannot
-  reach (`settings_descriptors.reach_words`). The tab says why Run is off (`set_note`) and keeps a session's folders
+  reach (`settings_descriptors.reach_words`). The tab says why Run is off (`set_note`; the line `note`, which a
+  recipe's tab moves by Run, the picker scrolling with the form there) and keeps a session's folders
   read-only while one of its runs is under way (`set_read_only`). A working folder whose grant holds Tureen's own
   folders has a line that says commands do not run there. **In the Flatpak** (WP-185) the drop-down also offers
   "Workspace", the folder `folders/list` names (`workspace`), granted at `ask` as it is first chosen (`folders/add`,
