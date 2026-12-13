@@ -517,10 +517,11 @@ def _summary_message(fields: dict) -> Optional[dict]:
 
 
 class _Answer:
-    """A turn's reply that called nothing: the run's answer, unless a message came meanwhile."""
+    """A turn's reply that called nothing: the run's answer, unless a message came meanwhile; with its message's id."""
 
-    def __init__(self, text):
+    def __init__(self, text, message_id=None):
         self.text = text
+        self.message_id = message_id
 
 
 class _TooLong:
@@ -801,13 +802,7 @@ class AgentKind(RunKind):
         turn = turns(context)
         spent = Spent()
         if not fresh:
-            # What the executor left waiting is taken up first, before the host is asked anything: calls of a round
-            # in the step of the turn whose round it is, the turn limit's question in none.
-            if _waits_on_calls(context):
-                with context.step(f'{TURN} {max(turn, 1)}'):
-                    outcome = self._resumed(context, tools, target, spent, wire)
-            else:
-                outcome = self._resumed(context, tools, target, spent, wire)
+            outcome = self._waiting(context, tools, target, spent, wire, turn)
             if outcome is not None:
                 return outcome
         cancel = Gio.Cancellable()
@@ -846,8 +841,8 @@ class AgentKind(RunKind):
             history = context.history()
             rule = stuck_loops.stuck(history)
             if rule is not None:
-                with context.keeping():
-                    return close(context, _said_last(context), stretch.spent, stuck=rule, note=stuck_loops.note(rule))
+                return self._completing(context, _said_last(context), stretch.spent, stuck=rule,
+                                        note=stuck_loops.note(rule))
             self._suggest(context, stretch, history)
             # The request a host refused as too long, summarised for since, is tried again in the same turn: no
             # turn more is made, and only the budget can stop it.
@@ -882,10 +877,14 @@ class AgentKind(RunKind):
                 if outcome is None:
                     continue
             if isinstance(outcome, _Answer):
-                # Said with no call: the answer, unless a message came as it was said; then another turn has it.
+                # Said with no call: the answer, unless a message came as it was said; then another turn has it. A
+                # kind built on the loop may give the model another turn instead (a recipe's check that failed).
                 if context.steering():
                     continue
-                return self._answered(context, outcome.text, stretch.spent)
+                ended = self._answered(context, outcome, stretch)
+                if ended is None:
+                    continue
+                return ended
             if outcome is not None:
                 return outcome
 
@@ -927,6 +926,16 @@ class AgentKind(RunKind):
         with context.holding():
             context.emit(ev.custom(ev.EDIT_FORMAT, blocks.suggestion(stretch.target['hostId'], stretch.model,
                                                                      stretch.form, count)))
+
+    def _waiting(self, context, tools, target, spent, wire, turn):
+        """What the executor left waiting, taken up first in a later stretch, before the host is asked anything:
+        calls of a round in the step of the turn whose round it is, the turn limit's question in none. The outcome
+        that ends the stretch or the run, or None for the model to be asked. A kind built on the loop may take up
+        what it asked itself (a recipe's check)."""
+        if _waits_on_calls(context):
+            with context.step(f'{TURN} {max(turn, 1)}'):
+                return self._resumed(context, tools, target, spent, wire)
+        return self._resumed(context, tools, target, spent, wire)
 
     def _resumed(self, context, tools, target, spent, wire):
         cancel = Gio.Cancellable()
@@ -975,12 +984,10 @@ class AgentKind(RunKind):
             details = dict(details, messages=[row for row in details['messages'] if row['uid'] not in dropped])
         return details, summaries.latest(details)
 
-    @staticmethod
-    def _ended(context, stretch, note, figures):
+    def _ended(self, context, stretch, note, figures):
         """The run completed, as at a limit nobody raised, because its next request does not fit: its last reply
         that said something its answer, `note` the words, `figures` the request's size (`contextFull`)."""
-        with context.keeping():
-            return close(context, _said_last(context), stretch.spent, note=note, **{CONTEXT_FULL: figures})
+        return self._completing(context, _said_last(context), stretch.spent, note=note, **{CONTEXT_FULL: figures})
 
     def _full(self, context, stretch, cancel, request):
         """A request that would not fit: the earlier work summarised (None, and the request is built again), or the
@@ -1135,7 +1142,7 @@ class AgentKind(RunKind):
         # In the block form, the reply's search/replace blocks are its edits, applied before its calls in one round.
         found = blocks.parse(reply.text) if stretch.form == blocks.BLOCK else []
         if not reply.calls and not found:
-            return _Answer(reply.text)
+            return _Answer(reply.text, reply.message.id)
         made = app.executor.run_calls(context, stretch.tools, reply.calls, parent=reply.message.id,
                                       caller=stretch.caller,
                                       answerer=questions.answerer(app, stretch.target, stretch.wire, cancel,
@@ -1153,8 +1160,7 @@ class AgentKind(RunKind):
         ending = self._round_ended(context, made, ending, spent)
         if ending is None or isinstance(ending, Fail):
             return ending
-        with context.keeping():
-            return close(context, said(context), spent, **ending)
+        return self._completing(context, said(context), spent, **ending)
 
     def _round_ended(self, context, made, ending, spent):
         """What a round that asks nothing more comes to: `ending`, the figures the run completes with, None for the
@@ -1164,14 +1170,21 @@ class AgentKind(RunKind):
     def _limited(self, context, limit, spent):
         """The run's end at a limit of its requests (turns, the budget) nobody raised: it completes with its last
         reply that said something. A kind built on the loop may end it otherwise."""
-        with context.keeping():
-            return close(context, _said_last(context), spent, limit=limit, note=_('Limit reached'))
+        return self._completing(context, _said_last(context), spent, limit=limit, note=_('Limit reached'))
 
-    def _answered(self, context, text, spent):
-        """The run's end on a reply that called nothing: it completes with `text` as its answer. A kind built on the
-        loop may check the answer first."""
+    def _completing(self, context, text, spent, **figures):
+        """The run completes with `text` as its answer and `figures` (a limit, stuck, its context full, a question
+        unanswered): every ending that completes a run without an answer of its own comes here. A kind built on the
+        loop may do something first, end the stretch to ask, or fail the run instead (a recipe's check)."""
         with context.keeping():
-            return close(context, text, spent)
+            return close(context, text, spent, **figures)
+
+    def _answered(self, context, answer, stretch):
+        """The run's end on a reply that called nothing (`answer`, an `_Answer`): it completes with its text as its
+        answer. A kind built on the loop may check the answer first, end the stretch to ask, or give the model another
+        turn (None)."""
+        with context.keeping():
+            return close(context, answer.text, stretch.spent)
 
 
 __all__ = ['AgentKind', 'CONTEXT', 'CONTEXT_FULL', 'CUT_OFF', 'KIND', 'NEAR_FULL', 'NUDGE', 'RULES', 'TURN', 'abandoned',

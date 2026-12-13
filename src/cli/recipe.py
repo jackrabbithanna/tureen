@@ -33,7 +33,9 @@ started and the status is 3; the home folder is asked about a second time (`run.
 such a recipe is bad arguments, said before anything is sent; a Conductor's recipe given `--folder` or
 `--allow-folder` is bad arguments too, since it works in no folder. Its tools are checked against the New Agent's,
 and what it changes says so (`recipe.folder_words`) in `show`, `import` and `--explain`, which also names the
-folder."""
+folder. Its check, where it has one (WP-231), is said there too, the command whole (`check_lines`); a failing check
+fails the run with the code `check`, which `run.recipe_ending` reads as any failure (status 1), its words on standard
+error."""
 import json
 import os
 from gettext import gettext as _
@@ -265,7 +267,7 @@ class Words:
     def tightens_lines(self, tightens: Optional[dict]) -> list:
         """What a recipe tightens for a command and what it only changes (`recipes/check`'s `tightens`); a setting
         the recipe sets to the value it replaces is neither. A recipe for the New Agent says so first among what it
-        changes."""
+        changes, then what its check runs (`check_lines`)."""
         from ..agent.recipe import folder_words
         from ..import_words import value_words, was_words
         from ..settings_registry import default_registry
@@ -273,6 +275,7 @@ class Words:
         tightens = tightens or {}
         tightened: list = []
         changed: list = [INDENT + folder_words()] if tightens.get('worksInFolder') else []
+        changed += check_lines(tightens.get('check'))
         for entry in tightens.get('settings') or ():
             if entry.get('value') == entry.get('was'):
                 continue
@@ -288,6 +291,16 @@ class Words:
         if tightens.get('tools') is not None:
             tightened.append(INDENT + said(_('Tools'), self.tools(tightens['tools'])))
         return ([_('Tightens'), *tightened] if tightened else []) + ([_('Changes'), *changed] if changed else [])
+
+
+def check_lines(check: Optional[dict]) -> list:
+    """What a recipe's check does (`recipe.check_words`), each line indented, the command shown whole on one line, every
+    mark and control as its code point (`output.visible_line`)."""
+    from ..agent.recipe import check_words
+    from .output import visible_line
+    if not isinstance(check, dict) or not isinstance(check.get('command'), str):
+        return []
+    return [INDENT + words for words in check_words({**check, 'command': visible_line(check['command'])})]
 
 
 def variable_lines(document: dict) -> list:
@@ -693,7 +706,7 @@ def explain(service, document: dict, kept: Optional[dict], values: dict, sent: l
         return statuses.OK if could else statuses.USAGE
     lines = [said(_('Recipe'), (kept or document).get('name')), said(_('Form'), recipes.form_words(form))]
     if agent:
-        lines += ['', _('Changes'), INDENT + recipes.folder_words()]
+        lines += ['', _('Changes'), INDENT + recipes.folder_words(), *check_lines(recipes.check_of(document))]
         for label, path in [(_('Working folder'), where.working), *((_('Further folder'), path)
                                                                      for path in where.allowed)]:
             if path is None:

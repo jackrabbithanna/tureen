@@ -51,6 +51,7 @@ from .settings_policy import CHAT_TOOL_ROUNDS, DESCRIPTORS
 from .structured import schema_validator, validate_response
 from .tool_calling import InvalidTools, inspect_calls, parse_tools, valid_call
 from .agent.blocks import result_note
+from .agent.recipe import fix_note
 from .tools.executor import released
 from .tools.tureen import GENERATE_TEXT, search
 from .tools.types import Caller
@@ -91,6 +92,9 @@ UNANSWERED = 'unanswered'
 MALFORMED = 'malformed'
 # What a model reads for a call of its reply that has no result in the log (`context_of`).
 NO_RESULT = 'This call has no result.'
+# The code of a `shell` result whose command ran and did not end with exit status 0 (`tools.os_shell`): a recipe's
+# check that the model may fix (WP-231, `agent.player`).
+CHECK_RAN = 'exit'
 # The mark on a failed reply's end whose host refused the request as too long for the model's context (`ask_model`).
 TOO_LONG = 'tooLong'
 
@@ -494,7 +498,10 @@ def context_of(details, run_id=None, origins=None):
     again from its artifact. Such added messages carry `NOTE` (`_sendable` joins them to a user message beside
     them). A call Tureen made for a search/replace block of a reply's text (marked `block`, WP-181) is not sent as a
     call: the reply is its text, and each block's result follows its results as the user's words
-    (`agent.blocks.result_note`), its number and path, in the order the results were written."""
+    (`agent.blocks.result_note`), its number and path, in the order the results were written. A recipe's check
+    (marked `check`, WP-231), the call Tureen makes after a reply that answered, is not sent as a call either: where
+    its command ran and failed, its result follows the reply as the user's words (`agent.recipe.fix_note`), the turn
+    that tells the model to fix the work; one that passed or was refused ended the run, and is not sent."""
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
     for event in details['events']:
         kind, owner = event['type'], event['owner']
@@ -529,6 +536,7 @@ def context_of(details, run_id=None, origins=None):
     made, children, notes, order, holder, sent_ids, answered = {}, {}, {}, [], {}, {}, set()
     blocked = {}  # a block's call (WP-181): its (number, path); and the replies whose block results began
     began = set()
+    checked = {}  # a recipe's check's call (WP-231): its command
     origin = {}
     retrieval = None
     for row in ordered:
@@ -551,6 +559,9 @@ def context_of(details, run_id=None, origins=None):
                 if number is not None:
                     blocked[call['id']] = (number, _block_path(call))
                     continue  # Tureen's call for a block of the reply's text: its result is the user's words
+                if (started['ours'] or {}).get('check') is True:
+                    checked[call['id']] = _arguments_of(call).get('command')
+                    continue  # a recipe's check, made after the answer: a failure is the user's words
                 if _malformed(results.get(call['id'])):
                     continue
                 made_call = _sent_call(call, started)
@@ -589,6 +600,10 @@ def context_of(details, run_id=None, origins=None):
                 message = {'role': 'user', NOTE: True, 'content': result_note(
                     number, path, content, result.get('ending') == ev.ENDED_OK, parent not in began)}
                 began.add(parent)
+            elif call_id in checked:
+                if result.get('ending') != ev.ENDED_ERROR or result.get('code') != CHECK_RAN:
+                    continue  # one that passed ends the run, and one refused fails it: no model reads either
+                message = {'role': 'user', NOTE: True, 'content': fix_note(checked[call_id], content)}
             elif call_id in sent_ids:
                 answered.add(call_id)
                 message = _tool_message(content, started['name'], sent_ids[call_id])
@@ -634,13 +649,18 @@ def context_of(details, run_id=None, origins=None):
     return messages, retrieval
 
 
-def _block_path(call):
-    """The path a block's call names, from its arguments as the log keeps them; None where it names none."""
+def _arguments_of(call):
+    """A call's arguments as the log keeps them, an object; the empty one where they are not."""
     try:
         arguments = json.loads(call['function'].get('arguments') or '{}')
     except (TypeError, ValueError, RecursionError):
-        return None
-    path = arguments.get('path') if isinstance(arguments, dict) else None
+        return {}
+    return arguments if isinstance(arguments, dict) else {}
+
+
+def _block_path(call):
+    """The path a block's call names, from its arguments as the log keeps them; None where it names none."""
+    path = _arguments_of(call).get('path')
     return path if isinstance(path, str) else None
 
 

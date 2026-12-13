@@ -441,6 +441,7 @@ class EndingTests(Case):
         made.options = options.Options()
         made.printer = runner.Printer(Output(io.StringIO(), io.StringIO()), made.options, False)
         for code, status in (('error', statuses.FAILED), ('invalid', statuses.FAILED), ('result', statuses.FAILED),
+                             ('check', statuses.FAILED),
                              ('rejected', statuses.REFUSED), ('refused', statuses.REFUSED),
                              ('nobody', statuses.REFUSED), ('unanswered', statuses.REFUSED),
                              ('limit', statuses.LIMIT)):
@@ -778,6 +779,105 @@ class AgentRecipeTests(Case):
         status, out, err = self.marked('recipe', 'run', 'Tidy', '--folder', self.work, '--explain')
         self.assertEqual((status, err), (statuses.OK, ''))
 
+    def checked(self, tries=None, name='Checked'):
+        """A recipe for the New Agent whose check is a script the test wrote in the working folder: it echoes, and
+        passes only where done.txt is there."""
+        with open(os.path.join(self.work, 'check.sh'), 'w', encoding='utf-8') as stream:
+            stream.write('echo checking\ntest -f done.txt\n')
+        check = {'command': 'sh check.sh', **({'tries': tries} if tries is not None else {})}
+        document = prompted('Finish it.', name=name, preset='agent', roles=ORCHESTRATOR, check=check)
+        self.keep(document)
+        return document
+
+    def test_explain_show_and_import_say_what_its_check_runs(self):
+        """WP-231: the Changes lines, the command whole on its line, and how many times the model may fix the work
+        where it is more than once; in words and as JSON; nothing asked, run or sent."""
+        runs = '  When the run ends, runs this command in the folder: sh check.sh'
+        tries = '  If it fails, the model is told and may fix the work, up to 2 times, before the run fails.'
+        self.checked(tries=2)
+        status, out, _err = self.tureen('recipe', 'run', 'Checked', '--explain', '--folder', self.work)
+        self.assertEqual(status, statuses.OK)
+        lines = out.splitlines()
+        changes = lines.index('Changes')
+        self.assertEqual(lines[changes + 1:changes + 4],
+                         ['  Works in a folder you choose, with the agent’s file and command tools', runs, tries])
+        status, out, _err = self.tureen('recipe', 'run', 'Checked', '--explain', '--json', '--folder', self.work)
+        self.assertEqual(json.loads(out)['tightens']['check'], {'command': 'sh check.sh', 'tries': 2})
+        status, out, _err = self.tureen('recipe', 'show', 'Checked')
+        self.assertEqual(status, statuses.OK)
+        lines = out.splitlines()
+        self.assertEqual(lines[lines.index(runs) + 1], tries)
+        status, out, _err = self.tureen('recipe', 'show', 'Checked', '--json')
+        self.assertEqual(json.loads(out)['document']['check'], {'command': 'sh check.sh', 'tries': 2})
+        # One try: the command's line alone. Imported, tried and kept, it says so.
+        document = prompted('Finish it.', name='Once', preset='agent', check={'command': 'make check'})
+        path = self.written(document)
+        status, out, _err = self.tureen('recipe', 'import', path, '--dry-run', '--json')
+        self.assertEqual(json.loads(out)['tightens']['check'], {'command': 'make check', 'tries': 1})
+        for argv in (('--dry-run',), ()):
+            with self.subTest(argv=argv):
+                status, out, err = self.tureen('recipe', 'import', path, *argv)
+                self.assertEqual((status, err), (statuses.OK, ''))
+                lines = out.splitlines()
+                once = lines.index('  When the run ends, runs this command in the folder: make check')
+                self.assertFalse(lines[once + 1:] and lines[once + 1].startswith('  If it fails'), lines)
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+        self.assertEqual(recipe.check_lines({'command': 'a\tb', 'tries': 1}),
+                         ['  When the run ends, runs this command in the folder: a⟨U+0009⟩b'])
+
+    def test_a_check_that_fails_past_its_tries_ends_with_1_and_says_why(self):
+        self.db.folders.add(self.work, trust='trusted')
+        self.db.rules.add('command', prefix=['sh', 'check.sh'])
+        self.checked()
+        self.replies([piece('Done.'), done()], [piece('Done again.'), done()])
+        status, out, err = self.tureen('recipe', 'run', 'Checked', '--folder', self.work)
+        self.assertEqual((status, out), (statuses.FAILED, ''), err)
+        lines = err.splitlines()
+        self.assertEqual(lines[:8], [
+            'tureen: Turn 1', 'tureen: The recipe’s check, run 1',
+            'tureen: The recipe’s check, run 1: Run Command: failed · sh check.sh · Exit code 1',
+            'tureen: Turn 2', 'tureen: The recipe’s check, run 2',
+            'tureen: The recipe’s check, run 2: Run Command: failed · sh check.sh · Exit code 1',
+            'tureen: The recipe’s check failed: sh check.sh ended with exit status 1.', '  '])
+        self.assertTrue(lines[8].startswith('  Exit code 1. It ran on this computer, not contained, in '), lines[8])
+        self.assertEqual(lines[9:11], ['  Its output:', '  checking'])
+        status, out, err = self.tureen('recipe', 'run', 'Checked', '--folder', self.work, '--json')
+        self.assertEqual(status, statuses.FAILED, err)
+        closing = json.loads(out.splitlines()[-1])
+        self.assertEqual((closing['type'], closing['code']), (ev.RUN_ERROR, 'check'))
+        self.assertTrue(closing['message'].startswith('The recipe’s check failed: sh check.sh ended with exit '
+                                                      'status 1.\n\n'))
+
+    def test_its_question_on_the_terminal_says_it_is_the_check_and_yes_never_answers_it(self):
+        self.db.folders.add(self.work, trust='trusted')
+        self.checked()
+        with open(os.path.join(self.work, 'done.txt'), 'w', encoding='utf-8') as stream:
+            stream.write('ok\n')
+        self.replies([piece('Done.'), done()])
+        screen = Screen(self)
+        status, out, err = self.tureen('recipe', 'run', 'Checked', '--folder', self.work, screen=screen,
+                                       steps=(b'y\n',))
+        self.assertEqual((status, out), (statuses.OK, 'Done.\n'), err)
+        shown = ' '.join(screen.text().split())
+        self.assertIn(' '.join(approver.check_fact_words().split()), shown)
+        self.assertIn('sh check.sh', shown)
+        # With no terminal, --yes write answers nothing of it: refused, and the run fails on its check.
+        self.replies([piece('Done.'), done()])
+        status, out, err = self.tureen('recipe', 'run', 'Checked', '--folder', self.work, '--yes', 'write')
+        self.assertEqual((status, out), (statuses.FAILED, ''), err)
+        self.assertIn('tureen: The recipe’s check did not run, so the run failed: ', err)
+
+    def test_export_then_import_gives_the_same_recipe_with_a_check(self):
+        document = self.checked(tries=3)
+        status, out, err = self.tureen('recipe', 'export', 'Checked')
+        self.assertEqual((status, err, json.loads(out)), (statuses.OK, '', document))
+        kept = self.command_client.get_recipe({'name': 'Checked'})
+        path = self.file('checked.json', out)
+        self.engine.delete_recipe({'id': kept['id']})
+        status, _out, err = self.tureen('recipe', 'import', path)
+        self.assertEqual(status, statuses.OK, err)
+        self.assertEqual(self.command_client.get_recipe({'name': 'Checked'})['document'], document)
+
     def test_export_then_import_gives_the_same_recipe_for_the_new_agent(self):
         status, out, err = self.tureen('recipe', 'export', 'Tidy')
         self.assertEqual((status, err), (statuses.OK, ''))
@@ -822,6 +922,9 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(runner.step_lead('step 2: Look'), 'Step 2')
         self.assertEqual(runner.step_words('step 2: Look'), 'Step 2: Look')
         self.assertEqual(runner.step_lead('turn 3'), 'Turn 3')
+        self.assertEqual(runner.step_lead('check 2'), 'The recipe’s check, run 2')
+        self.assertEqual(runner.step_words('check 1'), 'The recipe’s check, run 1')
+        self.assertEqual(runner.step_words('check x'), 'check x')
 
     def test_the_send_limit_is_the_chat_s(self):
         self.assertEqual(recipe._send_limit(), chat.send_limit())

@@ -17,7 +17,16 @@ A document is a JSON object:
   document need not write, or `agent`, a recipe for the New Agent, whose run has the OS tools in a folder given when it
   is run. Such a recipe is a prompt: a file's fixed steps write no file and run no command. No field names a folder:
   a path means nothing on another computer, and a file must not grant itself one, so a field that would is unknown
-  and refused like any other.
+  and refused like any other;
+- `check` (step 9, WP-231), for a recipe for the New Agent alone: `{command, tries?}`, a command run in the run's
+  working folder when its model has answered, which must end with exit status 0 for the run to complete (the
+  player's). `command` is one line of at most `MOST_COMMAND` characters, never filled: a placeholder or a handle in it
+  is refused (`PLACEHOLDER`, `handles.IN_TEXT`), so that no value given when the recipe runs becomes part of a command
+  line; nor may it be a command the blocked list refuses (`commands.blocked_text`) or a git that changes a repository
+  (`commands.git_refused`), the policy's own readings of a command's words, nothing being run. Whatever else the
+  policy decides of it (asked, allowed by a rule, contained) is decided at the run. `tries`, 1 by default and at most
+  `MOST_TRIES`, is how many times a failing check is given back to the model to fix the work. A recipe whose `tools`
+  leave out `shell` cannot run its check, and is refused.
 
 A check names the field it refuses, numbering a list's items from 1 (`steps[2].args`) and a variable by its name
 (`variables.topic.default`). A name the document gave that a finding repeats (an unknown field, a setting's key, a
@@ -32,13 +41,13 @@ import json
 import math
 import re
 import unicodedata
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 from typing import Any, Callable, Iterable, Optional
 
 from ..allowed_entries import merged
 from ..settings_descriptors import SettingRefused, finite_number
 from ..structured import schema_validator
-from ..tools import handles
+from ..tools import commands, handles
 from ..tools.registry import check_arguments
 from .presets import AGENT, CONDUCTOR, PRESETS
 
@@ -52,6 +61,8 @@ MOST_CHOICES = 100
 MOST_ITEMS = 100
 # The longest a recipe's name, a variable's label and a choice may be, in characters; each is one line.
 MOST_NAME = 100
+# The longest a check's command may be, in characters; one line.
+MOST_COMMAND = 500
 # How deep its JSON may nest.
 MOST_DEPTH = 32
 # How many findings one check gives, and how much of a name the document gave a finding repeats; a field's path.
@@ -71,11 +82,15 @@ TYPES = ('text', 'number', 'yes_no', 'choice', 'file')
 UNATTENDED = ('refuse', 'fail')
 REFUSE = 'refuse'
 FIELDS = ('format', 'name', 'description', 'preset', 'variables', 'roles', 'settings', 'allowedModels', 'tools',
-          'steps', 'prompt', 'system', 'result', 'whenUnattended')
+          'steps', 'prompt', 'system', 'result', 'check', 'whenUnattended')
 # The presets a recipe's run may have (`agent.presets`): Conductor's, the default, and the New Agent's.
 RECIPE_PRESETS = (CONDUCTOR, AGENT)
 VARIABLE_FIELDS = ('name', 'type', 'label', 'default', 'choices')
 STEP_FIELDS = ('tool', 'args')
+# A check's fields; how many times a failing check may be given back to the model at most; the tool that runs it.
+CHECK_FIELDS = ('command', 'tries')
+MOST_TRIES = 3
+SHELL = 'shell'
 VARIABLE = re.compile(r'[A-Za-z_][A-Za-z0-9_]{0,63}')
 # A placeholder: `{{name}}`, spaces inside the braces allowed. A handle (`{{text#1}}`) is not one: it holds `#`.
 PLACEHOLDER = re.compile(r'\{\{\s*([A-Za-z_][A-Za-z0-9_]{0,63})\s*\}\}')
@@ -198,6 +213,42 @@ def works_in_folder(document: Any) -> bool:
 def folder_words() -> str:
     """What a recipe for the New Agent changes, as every place that shows what a file would do says it."""
     return _('Works in a folder you choose, with the agent’s file and command tools')
+
+
+def check_of(document: Any) -> Optional[dict]:
+    """A checked recipe's check as its run has it, `{command, tries}` (`tries` 1 where the recipe gives none); None
+    for a recipe with none, or one not for the New Agent."""
+    given = document.get('check') if works_in_folder(document) else None
+    if not isinstance(given, dict) or not isinstance(given.get('command'), str):
+        return None
+    tries = given.get('tries', 1)
+    return {'command': given['command'], 'tries': tries if type(tries) is int else 1}
+
+
+def check_words(check: Optional[dict]) -> list:
+    """What a recipe's check does (`tightens.check`, `check_of`), as every place that shows what a file would do says
+    it: a line that names the command, whole, and, where the model may be told to fix the work more than once, a
+    line that says how many times. Each place shows the command as it shows a command elsewhere, on one line."""
+    if not isinstance(check, dict) or not isinstance(check.get('command'), str):
+        return []
+    made = [_('When the run ends, runs this command in the folder: {command}').format(command=check['command'])]
+    tries = check.get('tries', 1)
+    if type(tries) is int and tries > 1:
+        made.append(ngettext('If it fails, the model is told and may fix the work, {tries} time, before the run fails.',
+                             'If it fails, the model is told and may fix the work, up to {tries} times, before the run '
+                             'fails.', tries).format(tries=tries))
+    return made
+
+
+def fix_note(command: Any, content: Any) -> str:
+    """What a model reads of its recipe's check that failed, as the user's words after its answer
+    (`chat_run.context_of`): the command, and its result as the `shell` tool gave it (its exit status and the end of
+    its output, cut to the tool's own bound), then to fix the work. Words a model reads: English."""
+    shown = ' '.join(str(command or '').split())
+    return (f'The recipe\'s check failed: Tureen ran its command, {shown}, in your working folder after your answer, '
+            'and it did not end with exit status 0. Its result:\n'
+            f'{content if isinstance(content, str) else ""}\n\n'
+            'Fix the work so that the check passes, then answer again. The check runs again when you answer.')
 
 
 def steps_of(document: dict) -> list:
@@ -387,7 +438,7 @@ def tightening(document: dict, settings, profile: str) -> dict:
     setting with a direction, made stricter; a setting with none is only replaced), the models it lets that run use
     (`allowedModels`, null when it narrows none) and the tools it switches on (`tools`, null); and, for a recipe for
     the New Agent alone, `worksInFolder` true: its run works in a folder chosen when it runs, with the OS tools
-    (`folder_words`)."""
+    (`folder_words`), and its `check` where it has one (`check_of`, `check_words`)."""
     recipe = layer(document)
     changed = []
     for key, value in (document.get('settings') or {}).items():
@@ -403,6 +454,9 @@ def tightening(document: dict, settings, profile: str) -> dict:
         made['tools'] = list(document['tools'])
     if works_in_folder(document):
         made['worksInFolder'] = True
+    check = check_of(document)
+    if check is not None:
+        made['check'] = check
     return made
 
 
@@ -514,6 +568,7 @@ class _Check:
         tools = self._tools()
         self._body(tools)
         self._result()
+        self._check(tools)
         if 'whenUnattended' in document and document['whenUnattended'] not in UNATTENDED:
             self.add('whenUnattended', _('{field}: must be refuse or fail.'))
         self._hidden(document, '')
@@ -907,6 +962,48 @@ class _Check:
         except Exception as exc:  # whatever building a validator from it raises: it is not one
             self.add('result', _('{field}: is not a JSON Schema an answer can be checked against: {reason}'),
                      reason=shown(str(exc) or type(exc).__name__, MOST_REASON))
+
+    def _check(self, tools: Optional[list]) -> None:
+        """A check (see the module): only a recipe for the New Agent's; an object of `command` and `tries`; its
+        command one line, never filled, and none the policy refuses for its words alone; `tries` 1 to `MOST_TRIES`;
+        and `shell` among the recipe's tools where it names them."""
+        document = self.document
+        if 'check' not in document:
+            return
+        if document.get('preset') != AGENT:
+            self.add('check', _('{field}: only a recipe for the New Agent has a check: it runs a command in the folder '
+                                'its run works in.'))
+            return
+        given = document['check']
+        if not self._object('check', given):
+            return
+        self._unknown('check', given, CHECK_FIELDS)
+        command = given.get('command')
+        if self._text('check.command', command, lines=False, needed=True, most=MOST_COMMAND):
+            self._command(command)
+        if 'tries' in given:
+            tries = given['tries']
+            if type(tries) is not int or not 1 <= tries <= MOST_TRIES:
+                self.add('check.tries', _('{field}: must be a whole number from 1 to {most}.'), most=MOST_TRIES)
+        if tools is not None and SHELL not in tools:
+            self.add('check', _('{field}: the recipe’s tools leave out {tool}, which runs the check.'), tool=SHELL)
+
+    def _command(self, command: str) -> None:
+        """A check's command, by its words alone, as the policy reads a command's (`tools.commands`): no placeholder
+        or handle, nothing on the blocked list, no git that changes a repository. Nothing is run."""
+        field = 'check.command'
+        if PLACEHOLDER.search(command) or handles.IN_TEXT.search(command):
+            self.add(field, _('{field}: a check’s command is never filled, so it may not hold a placeholder: a value '
+                              'given when the recipe runs must not become part of a command line.'))
+            return
+        found = commands.blocked_text(command)
+        if found is not None:
+            self.add(field, _('{field}: the command is on Tureen’s blocked list ({found}), so it may not run, whatever '
+                              'is allowed.'), found=shown(found))
+        refused = commands.git_refused(commands.parse(command))
+        if refused is not None:
+            self.add(field, _('{field}: it runs {git}, and a command may run git only to read: a change to a '
+                              'repository is the git tool’s.'), git=shown(refused))
 
     def _hidden(self, value: Any, field: str) -> None:
         """Every string the recipe holds, its objects' keys too, is free of hidden characters; a name, a label and a

@@ -11957,3 +11957,89 @@ msgstr "どの許可にも含まれない各フォルダーが端末でこの実
 #: src/widgets/import_confirm.py
 msgid "Already So Here"
 msgstr "ここではすでにそのとおり"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "signal {0}"
+msgstr "シグナル {0}"
+
+#: src/agent/player.py
+msgid "unknown"
+msgstr "不明"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The recipe’s check did not run, so the run failed: {reason}"
+msgstr "レシピのチェックが実行されなかったため、実行は失敗しました: {reason}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The recipe’s check failed: {command} ended with exit status {status}."
+msgstr "レシピのチェックが失敗しました: {command} は終了ステータス {status} で終了しました。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "When the run ends, runs this command in the folder: {command}"
+msgstr "実行の終了時に、フォルダーでこのコマンドを実行します: {command}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "If it fails, the model is told and may fix the work, {tries} time, before the run fails."
+msgid_plural "If it fails, the model is told and may fix the work, up to {tries} times, before the run fails."
+msgstr[0] "失敗すると、モデルに伝えられ、実行が失敗する前に最大 {tries} 回作業を修正できます。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
+msgstr "{field}: チェックを持てるのは新しいエージェントのレシピだけです。チェックは実行が作業するフォルダーでコマンドを実行します。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number from 1 to {most}."
+msgstr "{field}: 1 から {most} までの整数である必要があります。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe’s tools leave out {tool}, which runs the check."
+msgstr "{field}: レシピのツールに、チェックを実行する {tool} が含まれていません。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a check’s command is never filled, so it may not hold a placeholder: a value given when the recipe runs must not become part of a command line."
+msgstr "{field}: チェックのコマンドは埋め込まれることがないため、プレースホルダーを含められません。レシピの実行時に与えられた値をコマンドラインの一部にしてはなりません。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the command is on Tureen’s blocked list ({found}), so it may not run, whatever is allowed."
+msgstr "{field}: このコマンドは Tureen のブロックリストにあります ({found})。何が許可されていても実行できません。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it runs {git}, and a command may run git only to read: a change to a repository is the git tool’s."
+msgstr "{field}: {git} を実行しますが、コマンドが git を実行できるのは読み取りのためだけです。リポジトリの変更は git ツールの役目です。"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+msgid "The recipe’s check: Tureen runs it in the working folder once the model has answered, and the run completes only when it passes."
+msgstr "レシピのチェック: モデルが回答すると Tureen が作業フォルダーで実行し、合格した場合にのみ実行が完了します。"
+
+#: src/cli/runner.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "The recipe’s check, run {0}"
+msgstr "レシピのチェック、{0} 回目"
+
+#: src/widgets/approval_card.py
+msgid "The recipe’s check"
+msgstr "レシピのチェック"
+
+#: src/agent/player.py
+msgid "The run had reached a limit, so the model was not asked to fix the work."
+msgstr "実行が上限に達していたため、モデルに作業の修正は求められませんでした。"
+
+#: src/agent/player.py
+msgid "The run could not go on, so the model was not asked to fix the work."
+msgstr "実行を続けられなかったため、モデルに作業の修正は求められませんでした。"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0} before its recipe’s check could run, so the run failed."
+msgstr "レシピのチェックを実行できる前に実行が上限 {0} に達したため、実行は失敗しました。"

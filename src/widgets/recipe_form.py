@@ -129,12 +129,14 @@ def tightens_rows(tightens: Optional[dict], directory, session_tools: Optional[l
     each setting it sets with the value it gives and the value it replaces, but not one it sets to the value it
     replaces; the models it narrows to; and the tools it narrows to, when they leave out one of `session_tools` (the
     session's; with none given, Tureen's tools). A recipe for the New Agent (`worksInFolder`) changes the run's place
-    and tools: said first among what it changes (`recipe.folder_words`)."""
+    and tools: said first among what it changes (`recipe.folder_words`), then its check where it has one, the
+    command whole on its row (`recipe.check_words`)."""
     tightened: list = []
     changed: list = []
     tightens = tightens or {}
     if tightens.get('worksInFolder'):
         changed.append(plain_row(recipes.folder_words()))
+    changed += [plain_row(words) for words in recipes.check_words(tightens.get('check'))]
     registry = default_registry()
     for entry in tightens.get('settings') or ():
         if entry.get('value') == entry.get('was'):

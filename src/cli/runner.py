@@ -149,6 +149,8 @@ _CLOSED_OUTPUT = (errno.EPIPE, errno.EIO, errno.EBADF)
 # with its number and title), named here so that a command loads nothing of the agent; the most cells a tool's title or a step's name takes on a line; the narrowest a line in
 # place is cut to.
 TURN_STEP, SUMMARY_STEP, RECIPE_STEP = 'turn', 'summary', 'step'
+# The step a recipe's check is run in, with the number of its run (`agent.player.CHECK_STEP`, WP-231).
+CHECK_STEP = 'check'
 TITLE_CELLS = 60
 NARROWEST = 20
 
@@ -306,17 +308,25 @@ def run(service, record: dict, parts: list, options: Options, approver: Optional
 
 def step_words(name) -> str:
     """An agent's step in words: its turn, a recipe's step by its number and its tool's title (`step 2: Look`, as
-    the window says it), or the summary of earlier work; another step by its name, cleaned."""
+    the window says it), a recipe's check by its run, or the summary of earlier work; another step by its name,
+    cleaned."""
     text = str(name or '')
     head, _space, number = text.partition(' ')
     if head == TURN_STEP and number.isdigit():
         return _('Turn {0}').format(int(number))
+    if head == CHECK_STEP and number.isdigit():
+        return check_step_words(int(number))
     count, _colon, title = number.partition(': ')
     if head == RECIPE_STEP and count.isdigit() and title:
         return _('Step {0}: {1}').format(int(count), cut(cell_text(title), TITLE_CELLS))
     if text == SUMMARY_STEP:
         return _('Summarising earlier work')
     return cut(cell_text(text), TITLE_CELLS)
+
+
+def check_step_words(number: int) -> str:
+    """The step a recipe's check runs in (WP-231), by its run, as the window says it too."""
+    return _('The recipe’s check, run {0}').format(number)
 
 
 def step_lead(name) -> str:

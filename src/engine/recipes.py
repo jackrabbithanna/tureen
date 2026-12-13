@@ -82,7 +82,8 @@ class RecipeCalls(own.Part):
     def check_recipe(self, params: Any, caller=None) -> dict:
         """`recipes/check`: what the checks find in a document that is not kept, and, when they find nothing, what it
         would change for a run (`tightens`: for a recipe for the New Agent, `worksInFolder` too, which every place
-        that shows what a file would do says in `agent.recipe.folder_words`); nothing is stored."""
+        that shows what a file would do says in `agent.recipe.folder_words`, and its `check` where it has one, said in
+        `agent.recipe.check_words`); nothing is stored and nothing is run."""
         params = own.params('recipes/check', self._in(params))
         found, tightens = self._recipe_checked(params['document'], caller)
         return self._out({'findings': found, 'tightens': tightens})

@@ -12205,3 +12205,91 @@ msgstr "Може запуститися в терміналі, щойно кож
 #: src/widgets/import_confirm.py
 msgid "Already So Here"
 msgstr "Тут уже так"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "signal {0}"
+msgstr "сигнал {0}"
+
+#: src/agent/player.py
+msgid "unknown"
+msgstr "невідомо"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The recipe’s check did not run, so the run failed: {reason}"
+msgstr "Перевірка рецепта не виконалася, тож запуск завершився невдачею: {reason}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The recipe’s check failed: {command} ended with exit status {status}."
+msgstr "Перевірка рецепта не пройшла: {command} завершилася зі статусом виходу {status}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "When the run ends, runs this command in the folder: {command}"
+msgstr "Коли запуск закінчується, виконує цю команду в теці: {command}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "If it fails, the model is told and may fix the work, {tries} time, before the run fails."
+msgid_plural "If it fails, the model is told and may fix the work, up to {tries} times, before the run fails."
+msgstr[0] "Якщо вона не пройде, модель отримає повідомлення й зможе виправити роботу щонайбільше {tries} раз, перш ніж запуск завершиться невдачею."
+msgstr[1] "Якщо вона не пройде, модель отримає повідомлення й зможе виправити роботу щонайбільше {tries} рази, перш ніж запуск завершиться невдачею."
+msgstr[2] "Якщо вона не пройде, модель отримає повідомлення й зможе виправити роботу щонайбільше {tries} разів, перш ніж запуск завершиться невдачею."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
+msgstr "{field}: перевірку має лише рецепт для Нового агента: вона виконує команду в теці, у якій працює його запуск."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number from 1 to {most}."
+msgstr "{field}: має бути цілим числом від 1 до {most}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe’s tools leave out {tool}, which runs the check."
+msgstr "{field}: інструменти рецепта не містять {tool}, який виконує перевірку."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a check’s command is never filled, so it may not hold a placeholder: a value given when the recipe runs must not become part of a command line."
+msgstr "{field}: команда перевірки ніколи не заповнюється, тож не може містити заповнювача: значення, задане під час запуску рецепта, не має ставати частиною командного рядка."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the command is on Tureen’s blocked list ({found}), so it may not run, whatever is allowed."
+msgstr "{field}: команда є в списку заблокованих Tureen ({found}), тож її не можна виконати, хоч би що було дозволено."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it runs {git}, and a command may run git only to read: a change to a repository is the git tool’s."
+msgstr "{field}: вона виконує {git}, а команда може виконувати git лише для читання: зміна репозиторію — справа інструмента git."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+msgid "The recipe’s check: Tureen runs it in the working folder once the model has answered, and the run completes only when it passes."
+msgstr "Перевірка рецепта: Tureen виконує її в робочій теці, щойно модель відповіла, і запуск завершується лише тоді, коли вона пройде."
+
+#: src/cli/runner.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "The recipe’s check, run {0}"
+msgstr "Перевірка рецепта, запуск {0}"
+
+#: src/widgets/approval_card.py
+msgid "The recipe’s check"
+msgstr "Перевірка рецепта"
+
+#: src/agent/player.py
+msgid "The run had reached a limit, so the model was not asked to fix the work."
+msgstr "Запуск досяг обмеження, тож модель не попросили виправити роботу."
+
+#: src/agent/player.py
+msgid "The run could not go on, so the model was not asked to fix the work."
+msgstr "Запуск не міг продовжуватися, тож модель не попросили виправити роботу."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0} before its recipe’s check could run, so the run failed."
+msgstr "Запуск досяг обмеження {0}, перш ніж перевірка його рецепта змогла виконатися, тож запуск завершився невдачею."

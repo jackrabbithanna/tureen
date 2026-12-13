@@ -106,6 +106,21 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(stuck.stuck(self.log(*moves)), stuck.ALTERNATING)
 
 
+    def test_a_recipe_s_check_is_no_move_and_its_answer_is_no_monologue(self):
+        """WP-231: the call Tureen makes after an answer, marked `check`, is no call of the model's: four failing
+        with the same result are no repeated error, and the answers they follow, each having called it, are no
+        replies with no call."""
+        events = [ev.text_message_start('task', 'user'), ev.text_message_end('task')]
+        for number in range(4):
+            reply, call_id = f'reply{number}', f'check{number}'
+            events += [ev.text_message_start(reply), ev.text_message_end(reply, metadata=ev.tureen_metadata(
+                status='complete')), ev.tool_call_start(call_id, 'shell', reply, metadata=ev.tureen_metadata(check=True)),
+                ev.tool_call_end(call_id), ev.tool_call_result(f'result{number}', call_id, 'Exit code 1.',
+                                                              metadata=ev.tureen_metadata(ending='error'))]
+        self.assertIsNone(stuck.stuck(list(enumerate(events))))
+        self.assertIsNone(stuck.warning_due(list(enumerate(events))))
+
+
 class StuckTests(StuckCase):
     def test_the_same_call_and_result_four_times_stops_the_run_with_the_last_reply(self):
         task = self.run_agent(*[calling(call('kit_read', key='a'), text=f'Looking {n}.') for n in range(1, 5)])

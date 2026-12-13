@@ -391,7 +391,8 @@ class Written:
     the model's own id for it (None when it gave none), which a provider is answered with, and the mark of the reply
     it came in (`round_id`). `filled`: its arguments were filled already by whoever wrote it (a recipe's player,
     `write_calls(filled=True)`), handles in text among them, so no `{{handle}}` in its text is read again. `block`: the
-    number of the search/replace block of the reply's text it was made for (WP-181), None for a call the model made."""
+    number of the search/replace block of the reply's text it was made for (WP-181), None for a call the model made.
+    `check`: the call is a recipe's check (WP-231, `write_calls(check=True)`), which its question says."""
     call_id: str
     name: str
     arguments: str
@@ -399,6 +400,7 @@ class Written:
     round_id: Optional[str] = None
     filled: bool = False
     block: Optional[int] = None
+    check: bool = False
 
 
 @dataclass
@@ -1015,7 +1017,8 @@ class Executor:
     # Writing the calls.
 
     def write_calls(self, context, calls: Iterable[Any], parent: Optional[str] = None, filled: bool = False,
-                    tools: Optional[ToolSet] = None, blocks: Iterable[tuple] = ()) -> list:
+                    tools: Optional[ToolSet] = None, blocks: Iterable[tuple] = (), check: bool = False,
+                    closing: Optional[dict] = None) -> list:
         """Write each call into the run's log, in order; the `Written` calls. Each gets a new id of the log's own,
         whatever id the model gave, and keeps the model's call under Tureen's key as `call` (the chat's way) and the
         reply's mark as `round`. A call with no name is written with the name ''. With `filled`, calls whose arguments
@@ -1024,7 +1027,11 @@ class Executor:
         outside server's tool of `tools` (the run's set) keeps, as `outside`, its server's id and name and the
         tool's own name, so that the record says where it came from whatever becomes of the server later. `blocks`,
         (number, call) of the calls Tureen makes for the reply's search/replace blocks (`run_calls`), are written first,
-        each marked `block` with its number and with no model's call."""
+        each marked `block` with its number and with no model's call. With `check`, the call is a recipe's check
+        (WP-231, `agent.player`), which Tureen makes after the model's answer: marked `check` and with no model's call
+        kept; it is checked, asked about and run as any call of its tool, and only its question and its card say what
+        it is. `closing`, for a check run as a run would otherwise complete (at a limit, stuck), is what the run
+        completes with should it pass, kept on the call for the stretch that takes its answer up."""
         written = []
         round_id = str(uuid.uuid4())
         for number, call in [*blocks, *((None, call) for call in calls)]:
@@ -1034,12 +1041,14 @@ class Executor:
             text = _text(function.get('arguments') if isinstance(function, dict) else None)
             given = call.get('id') if isinstance(call, dict) and number is None else None
             model_id = given if isinstance(given, str) and given else None
+            model_call = _model_call(call) if number is None and not check else None
             call_id = context.tool_call(name, text, parent=parent,
-                                        metadata=ev.tureen_metadata(call=_model_call(call) if number is None else None,
-                                                                    round=round_id, block=number,
+                                        metadata=ev.tureen_metadata(call=model_call, round=round_id, block=number,
                                                                     filled=True if filled else None,
+                                                                    check=True if check else None,
+                                                                    closing=closing if check else None,
                                                                     outside=outside_of(tools, name)))
-            written.append(Written(call_id, name, text, model_id, round_id, filled, number))
+            written.append(Written(call_id, name, text, model_id, round_id, filled, number, check))
         return written
 
     def open_calls(self, context) -> list:
@@ -1607,6 +1616,8 @@ class Executor:
             facts.update({'serverId': server_id, 'server': _server_name(call.tool), 'serverTool': _own_name(call.tool)})
         if call.confirmed:
             facts['confirmed'] = True  # asked on the risk its tool confirmed
+        if call.written.check:
+            facts['check'] = True  # a recipe's check (WP-231): its card says so, and nothing else changes
         preview = self._preview(context, call, tool_context) if tool_context is not None else None
         if preview is not None:
             facts.update(preview.facts)
@@ -2170,7 +2181,8 @@ class Executor:
                                                             given if isinstance(given, str) and given else None,
                                                             mark if isinstance(mark, str) else None,
                                                             ours.get('filled') is True,
-                                                            block if type(block) is int else None)
+                                                            block if type(block) is int else None,
+                                                            ours.get('check') is True)
             elif kind == ev.TOOL_CALL_RESULT:
                 ours = _ours(event)
                 found.results[event['toolCallId']] = event

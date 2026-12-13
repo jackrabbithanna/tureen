@@ -8,6 +8,7 @@ import os
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import engine_modes
 import test_engine
@@ -18,6 +19,7 @@ from src.engine.client import EngineClient
 from src.engine.connection import Connection, hello
 from src.engine.errors import ClientNotPermittedError, InvalidParamsError, RecipeNotFoundError, RecipeRefusedError
 from src.engine.server import Server
+from src.tools import runner
 from test_socket import Checker
 
 STEPS = {
@@ -142,6 +144,42 @@ class RecipeCallTests(RecipeCase):
         kept = self.call('import_recipe', {'document': agent})
         self.assertEqual(self.call('get_recipe', {'id': kept['recipe']['id']})['document'], agent)
         self.assertEqual([row['name'] for row in self.call('list_recipes')['recipes']], ['Ask'])
+
+    def test_a_check_is_said_before_it_is_kept_and_a_blocked_or_git_changing_command_is_refused(self):
+        """WP-231: `tightens.check`, in the call's schema; the policy's own readings of a command's words refuse one it
+        blocks and a git that changes a repository at `check.command`, in recipes/check, import and put, and nothing
+        is kept or run."""
+        ran = patch.object(runner, 'run', side_effect=AssertionError('a command was run'))
+        self.addCleanup(ran.stop)
+        started = ran.start()
+        self.addCleanup(lambda: self.assertEqual(started.call_count, 0))
+        agent = dict(copy.deepcopy(PROMPT), preset='agent', tools=['read', 'shell'],
+                     check={'command': 'sh check.sh', 'tries': 2})
+        expected = {'findings': [], 'tightens': {'settings': [], 'allowedModels': None, 'tools': ['read', 'shell'],
+                                                 'worksInFolder': True,
+                                                 'check': {'command': 'sh check.sh', 'tries': 2}}}
+        self.assertEqual(self.call('check_recipe', {'document': agent}), expected)
+        self.assertEqual(self.call('import_recipe', {'document': agent, 'dryRun': True}), expected)
+        self.assertEqual(self.call('check_recipe', {'document': dict(agent, check={'command': 'true'})})['tightens']
+                         ['check'], {'command': 'true', 'tries': 1})
+        for command, words in (
+                ('sudo sh check.sh', 'check.command: the command is on Tureen’s blocked list (sudo), so it may not '
+                                     'run, whatever is allowed.'),
+                ('rm -rf ~', 'check.command: the command is on Tureen’s blocked list (rm), so it may not run, '
+                             'whatever is allowed.'),
+                ('git commit -am done', 'check.command: it runs git commit, and a command may run git only to read: '
+                                        'a change to a repository is the git tool’s.')):
+            refused = dict(agent, check={'command': command})
+            with self.subTest(command=command):
+                finding = [{'field': 'check.command', 'message': words}]
+                self.assertEqual(self.call('check_recipe', {'document': refused}),
+                                 {'findings': finding, 'tightens': None})
+                self.assertEqual(self.call('import_recipe', {'document': refused})['findings'], finding)
+                with self.assertRaises(RecipeRefusedError):
+                    self.call('put_recipe', {'document': refused})
+        found = self.call('check_recipe', {'document': dict(PROMPT, check={'command': 'true'})})
+        self.assertEqual([item['field'] for item in found['findings']], ['check'])
+        self.assertEqual(self.call('list_recipes'), {'recipes': []})
 
     def test_an_import_is_tried_kept_or_refused_with_what_its_checks_found(self):
         notices = self.notices()

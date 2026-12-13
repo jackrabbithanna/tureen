@@ -21,7 +21,7 @@ from src.agent import recipe as recipes
 from src.engine import records as rec
 from src.export import NAME_BYTES, READ_TIMES, recipe_file_name
 from src.settings_registry import default_registry
-from src.tools import READ, ToolResult
+from src.tools import READ, ToolResult, contain
 from src.widgets import timeline as tl
 from test_agent_view import WAIT, AgentCase, made, pick
 from test_chat_view import GIF, OTHER, answer, calls, script
@@ -841,6 +841,57 @@ class RecipeViewTests(AgentCase):
         self.assertNotIn(recipes.folder_words(), [title for title, _sub in self.titles(dialog.changes)])
         dialog.close()
 
+    def test_a_check_is_shown_on_import_and_its_form_and_its_run_marks_its_step_and_card(self):
+        """WP-231: the Changes rows, the command whole and plain on its row, on the import dialog and the run form,
+        which shows it and edits nothing of it; the run's check in a step of its own, its card saying it is the
+        recipe's, the command run once in the folder chosen, "ask by rule", a script the test wrote there."""
+        work = self.folders()
+        self.storage.db.folders.add(work, trust='trusted')
+        self.runtime.engine.containment = contain.Check(contain.ASK_BY_RULE, contain.SWITCHED_OFF, 'Not contained.')
+        for name, content in (('check.sh', 'echo checking\ntest -f done.txt\n'), ('done.txt', 'ok\n')):
+            with open(os.path.join(work, name), 'w', encoding='utf-8') as stream:
+                stream.write(content)
+        command = "sh check.sh '<b>bold</b>'"
+        document = {'format': 1, 'name': 'Checked', 'preset': 'agent', 'prompt': 'Finish it.',
+                    'roles': {'orchestrator': {'hostId': self.host['id'], 'model': 'test'}},
+                    'check': {'command': command, 'tries': 2}}
+        expected = [recipes.folder_words(), *recipes.check_words({'command': command, 'tries': 2})]
+        self.assertEqual(expected[1:], [
+            f'When the run ends, runs this command in the folder: {command}',
+            'If it fails, the model is told and may fix the work, up to 2 times, before the run fails.'])
+        window, _first = self.window()
+        dialog = self.import_file(window, self.write('checked.json', json.dumps(document)))
+        pump_until(lambda: dialog.clean and dialog.changes.get_visible(), timeout=WAIT)
+        self.assertEqual([title for title, _sub in self.titles(dialog.changes)], expected)
+        self.assertFalse(any(row.get_use_markup() for row in dialog.changes.rows))
+        self.click(dialog.action_button)
+        pump_until(lambda: dialog.closed and window.recipes.dialog is None, timeout=WAIT)
+        tab = self.run_recipe(window, 'Checked')
+        pump_until(lambda: [title for title, _sub in self.titles(tab.form.changes)] == expected, timeout=WAIT)
+        self.assertFalse(any(row.get_use_markup() for row in tab.form.changes.rows))
+        self.assertFalse(any(isinstance(row, Adw.EntryRow) for row in tab.form.changes.rows))
+        tab.folders.granting.chooser = lambda widget, chosen: chosen(work)
+        tab.folders.granting.choose()
+        pump_until(lambda: tab._folder == work and tab.run_button.get_sensitive(), timeout=WAIT)
+        self.chat.side_effect = script(answer('Done.'))
+        self.go(tab)
+        self.reach(tab, *rec.WAITING)
+        asked = self.question(tab).large
+        pump_until(lambda: asked.facts.get_text().split('\n')[0] == _(
+            'The recipe’s check: Tureen runs it in the working folder once the model has answered, and the run '
+            'completes only when it passes.'), timeout=WAIT)
+        self.press(asked, _('Allow Once'))
+        task = self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(self.chat.call_count, 1)
+        pump_until(lambda: _('The recipe’s check, run {0}').format(1) in self.headings(tab), timeout=WAIT)
+        card = self.card(tab, 'shell')
+        pump_until(lambda: card.line.get_text().startswith(_('The recipe’s check'))
+                   and card.state.get_text() == _('Done'), timeout=WAIT)
+        self.assertEqual(self.storage.db.runs.get_run(task['id'])['request']['folder'], work)
+        # The recipe kept is the file's: nothing on the form changed it.
+        self.assertEqual(self.document(self.stored()[0]['id']), document)
+
     def test_a_new_agent_s_task_saved_is_a_recipe_for_it_with_no_folder_and_its_run_is_not_saved_as_steps(self):
         work = self.folders()
         self.storage.db.folders.add(work, trust='trusted')
@@ -873,6 +924,7 @@ class RecipeViewTests(AgentCase):
         self.assertEqual((document['preset'], document['prompt']), ('agent', 'Tidy the notes.'))
         self.assertIn('read', document['tools'])
         self.assertNotIn(work, json.dumps(document))
+        self.assertNotIn('check', document)  # Save Task as Recipe writes no check (WP-231)
         # Exported and imported, it is the same recipe.
         path = os.path.join(self.temp.name, 'tidy.json')
         saving, finishing = saved_to(path)

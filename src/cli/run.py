@@ -279,8 +279,11 @@ def recipe_ending(made, status: int) -> int:
     what only a recipe's run has. Failed at a step that could not be filled or did not fit its tool (`invalid`), or
     on an answer that does not fit the recipe's result (`result`), it failed: a failure, not bad arguments. For
     `result`, the answer that did not fit (Tureen's metadata `answer`) is printed on standard output all the same, the
-    validation's words having been said on standard error. A run that completed with its result not checked
-    (`resultChecked` false: at a limit, stuck, its context full or its question unanswered) says so."""
+    validation's words having been said on standard error. Failed on its check (`check`: it failed past its tries, or
+    did not run), it failed as any run that fails does, its words (the command, its status and the end of its output,
+    or why it did not run) said on standard error, and the answer it was given not printed. A run that completed with
+    its result not checked (`resultChecked` false: at a limit, stuck, its context full or its question unanswered) says
+    so."""
     from ..engine import events as ev
     from ..engine import names
     closing = made.printer.closing or {}

@@ -417,6 +417,102 @@ class PresetTests(Fixture):
                                                          'approval.write': 'always'})), [])
 
 
+class OsShell(KitTool):
+    """Stands for the OS tool that runs a command, which runs a recipe's check."""
+    name, title = 'shell', 'Run Command'
+    description = 'Run a command.'
+    input_schema = _object({'command': {'type': 'string'}}, ['command'])
+
+
+class CheckFieldTests(Fixture):
+    """A recipe's check (step 9, WP-231): `check: {command, tries}` for a recipe for the New Agent alone, its command
+    one line never filled and none the policy refuses by its words, `tries` a whole number from 1 to 3; and what it
+    would change says what it runs. Nothing is run."""
+
+    def setUp(self):
+        super().setUp()
+        self.tools.register('os', [OsRead(), OsShell()])
+
+    def agent(self, check, **parts):
+        return changed(PROMPT, **{'preset': 'agent', 'tools': ['read', 'shell'], 'check': check, **parts})
+
+    def test_a_check_with_its_tries_or_without_passes(self):
+        for check in ({'command': 'sh check.sh'}, {'command': 'make test', 'tries': 1},
+                      {'command': 'test -f done.txt && grep -q ok done.txt', 'tries': 3}):
+            with self.subTest(check=check):
+                self.assertEqual(self.found(self.agent(check)), [])
+        self.assertEqual(self.found(changed(PROMPT, preset='agent', tools=None, check={'command': 'true'})), [])
+        self.assertEqual(recipe.FIELDS.index('check'), recipe.FIELDS.index('result') + 1)
+        self.assertEqual((recipe.CHECK_FIELDS, recipe.MOST_TRIES), (('command', 'tries'), 3))
+
+    def test_tries_outside_one_to_three_or_not_a_whole_number_is_refused(self):
+        for tries in (0, 4, -1, 1.5, 2.0, '2', True, None, [2]):
+            with self.subTest(tries=tries):
+                self.refused(self.agent({'command': 'true', 'tries': tries}), 'check.tries',
+                             'must be a whole number from 1 to 3')
+
+    def test_a_command_that_is_missing_not_text_empty_two_lines_or_too_long_is_refused(self):
+        for check, words in (({}, 'this field is needed'), ({'command': 3}, 'must be text'),
+                             ({'command': ''}, ''), ({'command': '   '}, ''),
+                             ({'command': 'true\nfalse'}, ''),
+                             ({'command': 'x' * 501}, 'must hold at most 500 characters')):
+            with self.subTest(check=check):
+                self.refused(self.agent(check), 'check.command', words)
+        self.assertEqual(recipe.MOST_COMMAND, 500)
+        self.assertEqual(self.found(self.agent({'command': 'x' * 500})), [])
+        self.assertEqual(self.found(self.agent({'command': 'make check ' + 'a' * 489})), [])
+
+    def test_an_unknown_member_and_a_check_that_is_no_object_are_refused_by_name(self):
+        self.refused(self.agent({'command': 'true', 'retries': 2}), 'check.retries', 'there is no such field here')
+        for given in ('true', ['true'], 1):
+            with self.subTest(check=given):
+                self.refused(self.agent(given), 'check', 'must be an object')
+
+    def test_a_conductor_s_recipe_with_a_check_is_refused(self):
+        words = 'only a recipe for the New Agent has a check'
+        self.refused(changed(PROMPT, check={'command': 'true'}), 'check', words)
+        self.refused(changed(PROMPT, preset='conductor', check={'command': 'true'}), 'check', words)
+        self.assertIsNone(recipe.check_of(changed(PROMPT, check={'command': 'true'})))
+
+    def test_a_placeholder_or_a_handle_in_the_command_is_refused(self):
+        for command in ('test -f {{file}}', 'test -f {{ file }}', 'cat {{text#1}}'):
+            with self.subTest(command=command):
+                self.refused(self.agent({'command': command}, prompt='Summarise {{file}} in three lines.',
+                                        variables=[{'name': 'file', 'type': 'text', 'default': 'a'}]),
+                             'check.command', 'may not hold a placeholder')
+
+    def test_a_blocked_command_or_a_git_that_changes_a_repository_is_refused_and_a_git_that_reads_is_not(self):
+        for command in ('sudo make test', 'rm -rf /', 'shutdown now', 'env X=1 reboot', 'make && pkill make'):
+            with self.subTest(command=command):
+                self.refused(self.agent({'command': command}), 'check.command', 'is on Tureen’s blocked list')
+        for command in ('git commit -am done', 'git push', 'make && git reset --hard'):
+            with self.subTest(command=command):
+                self.refused(self.agent({'command': command}), 'check.command', 'a command may run git only to read')
+        self.assertEqual(self.found(self.agent({'command': 'git diff --exit-code'})), [])
+
+    def test_tools_that_leave_out_shell_are_refused(self):
+        self.refused(self.agent({'command': 'true'}, tools=['read']), 'check', 'leave out shell')
+
+    def test_what_it_would_change_holds_the_check_and_says_it(self):
+        made = recipe.tightening(self.agent({'command': 'sh check.sh'}), self.settings, 'agent')
+        self.assertEqual(made['check'], {'command': 'sh check.sh', 'tries': 1})
+        self.assertEqual(recipe.tightening(self.agent({'command': 'true', 'tries': 2}), self.settings,
+                                           'agent')['check'], {'command': 'true', 'tries': 2})
+        self.assertNotIn('check', recipe.tightening(changed(PROMPT, preset='agent'), self.settings, 'agent'))
+        self.assertEqual(recipe.check_words({'command': 'sh check.sh', 'tries': 1}),
+                         ['When the run ends, runs this command in the folder: sh check.sh'])
+        self.assertEqual(recipe.check_words({'command': 'true', 'tries': 2}), [
+            'When the run ends, runs this command in the folder: true',
+            'If it fails, the model is told and may fix the work, up to 2 times, before the run fails.'])
+        self.assertEqual(recipe.check_words(None), [])
+
+    def test_what_the_model_reads_of_a_failed_check(self):
+        self.assertEqual(recipe.fix_note('sh  check.sh', 'Exit code 1.\nmissing'), (
+            "The recipe's check failed: Tureen ran its command, sh check.sh, in your working folder after your answer, "
+            "and it did not end with exit status 0. Its result:\nExit code 1.\nmissing\n\nFix the work so that the "
+            "check passes, then answer again. The check runs again when you answer."))
+
+
 class FillTests(unittest.TestCase):
     VALUES = {'topic': 'owls {{age}}', 'age': 6, 'half': 2.5, 'pictures': True, 'tone': 'calm'}
 

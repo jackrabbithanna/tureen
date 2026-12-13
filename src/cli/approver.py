@@ -683,6 +683,13 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
     return [line for lead_text, text in items for line in fitted(lead_text, text, width)]
 
 
+def check_fact_words() -> str:
+    """What a question about a recipe's check says of it (the executor's fact `check`, WP-231), in the window's words
+    (`widgets.approval_card.check_fact_words`, which the command does not load)."""
+    return _('The recipe’s check: Tureen runs it in the working folder once the model has answered, and the run '
+             'completes only when it passes.')
+
+
 def _os_question(interrupt, call: Optional[dict], number: int, total: int, width: int, height: Optional[int],
                  colour: bool) -> list:
     """`question_lines` for an OS tool's question (see there)."""
@@ -691,6 +698,8 @@ def _os_question(interrupt, call: Optional[dict], number: int, total: int, width
     message = one_line(words, MESSAGE_WIDTH)
     lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
     first = fitted(f'{PROGRAM}: ', lead, width)
+    if facts.get('check') is True:  # a recipe's check (WP-231), as the window's card says it
+        first += fitted(INDENT, check_fact_words(), width)
     tool = facts.get('tool') or (call or {}).get('name')
     if tool:
         first += fitted(INDENT, _('Tool: {0}').format(one_line(tool)), width)

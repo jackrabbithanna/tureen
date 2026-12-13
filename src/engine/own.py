@@ -481,7 +481,8 @@ DEFS.update({
 # message}`; and what a recipe that passed them would change for a run: its settings, each with the value the layers
 # below give and whether it tightens (a setting with no direction is only replaced), the models it lets the run use
 # and the tools it switches on (null where it narrows none); and, for a recipe for the New Agent alone, `worksInFolder`
-# (step 9, WP-230): its run works in a folder chosen when it runs, with the OS tools.
+# (step 9, WP-230): its run works in a folder chosen when it runs, with the OS tools; and its `check` where it has one
+# (WP-231): the command run in that folder as the run ends, and how many times a failure is given back to the model.
 FINDINGS = {'type': 'array', 'items': _object({'field': NAME, 'message': TEXT})}
 DOCUMENT = {'type': 'object'}
 DEFS.update({
@@ -492,7 +493,8 @@ DEFS.update({
     'Tightens': _object({'settings': {'type': 'array', 'items': _object({'key': ID, 'value': {}, 'was': {}, 'tightens': FLAG})},
                          'allowedModels': {'oneOf': [{'type': 'null'}, {'type': 'array', 'items': _ref('Allowed')}]},
                          'tools': {'oneOf': [{'type': 'null'}, {'type': 'array', 'items': NAME}]}},
-                        {'worksInFolder': {'const': True}}),
+                        {'worksInFolder': {'const': True},
+                         'check': _object({'command': TEXT, 'tries': {'type': 'integer', 'minimum': 1, 'maximum': 3}})}),
     'recipes/list#params': _object({}),
     'recipes/list#result': _object({'recipes': {'type': 'array', 'items': _ref('RecipeRow')}}),
     'recipes/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},

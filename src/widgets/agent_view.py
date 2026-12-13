@@ -51,7 +51,7 @@ from ..sending import check_target
 from . import timeline as tl
 from .answering import Answering, newest, paused
 from .agent_folders import FolderPicker
-from .approval_card import ApprovalRow, tool_state
+from .approval_card import ApprovalRow, check_mark_words, tool_state
 from .chat_input import ChatInput
 from .chat_view import ChatReplyRow, ChatUserRow, find_sent
 from .decision_answers import CARDS, answer_card
@@ -72,6 +72,8 @@ COST_BUDGET = 'limits.cost_budget'
 # A turn's step, the step a summary of earlier work is made in, and a recipe's step (`agent.loop.TURN`,
 # `agent.summary.STEP`, `agent.player.STEP`).
 TURN, SUMMARY_STEP, RECIPE_STEP = 'turn', 'summary', 'step'
+# The step a recipe's check runs in, and the mark its call carries (`agent.player.CHECK_STEP`, `CHECK_MARK`, WP-231).
+CHECK_STEP = CHECK_MARK = 'check'
 # The profile an agent's run starts from, and the role whose model is the orchestrator's (`settings_store`).
 AGENT_PROFILE = 'agent'
 ORCHESTRATOR = 'orchestrator'
@@ -428,6 +430,8 @@ class AgentRows:
         if came is not None:  # an outside server's tool: said so, by its server, as the record kept it
             parts.insert(0, _('From outside Tureen: the server {0}, its tool {1}').format(
                 came.get('server') or '', came.get('tool') or ''))
+        if ours.get(CHECK_MARK) is True:  # a recipe's check, Tureen's call after the answer (WP-231)
+            parts.insert(0, check_mark_words())
         run = reader.root.fields
         said = {'title': tool['title'] if tool else name, 'line': ' · '.join(parts), 'note': self.note_of(row),
                 'working': run.get('state') in (rd.NEW, rd.WORKING) and not run.get('truncated')}
@@ -465,6 +469,9 @@ class AgentRows:
                 said['heading'] = _('Step {0}: {1}').format(int(count), tl.plain(tool))
             elif name == SUMMARY_STEP:
                 said['heading'] = _('Summarising earlier work')
+            elif head == CHECK_STEP and number.isdigit():
+                # A recipe's check (WP-231), by its run: `check 2`.
+                said['heading'] = _('The recipe’s check, run {0}').format(int(number))
             return said
         if row.kind == tl.TOOL:
             return self._tool_labels(row, reader)

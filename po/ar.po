@@ -12220,3 +12220,94 @@ msgstr "يمكن تشغيلها في طرفية، بعد أن يُمنح هنا�
 #: src/widgets/import_confirm.py
 msgid "Already So Here"
 msgstr "هكذا هنا بالفعل"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "signal {0}"
+msgstr "إشارة {0}"
+
+#: src/agent/player.py
+msgid "unknown"
+msgstr "غير معروف"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The recipe’s check did not run, so the run failed: {reason}"
+msgstr "لم يُشغَّل فحص الوصفة، لذا فشل التشغيل: {reason}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The recipe’s check failed: {command} ended with exit status {status}."
+msgstr "فشل فحص الوصفة: انتهى {command} بحالة خروج {status}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "When the run ends, runs this command in the folder: {command}"
+msgstr "عند انتهاء التشغيل، يشغّل هذا الأمر في المجلد: {command}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "If it fails, the model is told and may fix the work, {tries} time, before the run fails."
+msgid_plural "If it fails, the model is told and may fix the work, up to {tries} times, before the run fails."
+msgstr[0] "إذا فشل، يُبلَّغ النموذج ويمكنه إصلاح العمل عددًا من المرات أقصاه {tries} قبل أن يفشل التشغيل."
+msgstr[1] "إذا فشل، يُبلَّغ النموذج ويمكنه إصلاح العمل عددًا من المرات أقصاه {tries} قبل أن يفشل التشغيل."
+msgstr[2] "إذا فشل، يُبلَّغ النموذج ويمكنه إصلاح العمل عددًا من المرات أقصاه {tries} قبل أن يفشل التشغيل."
+msgstr[3] "إذا فشل، يُبلَّغ النموذج ويمكنه إصلاح العمل عددًا من المرات أقصاه {tries} قبل أن يفشل التشغيل."
+msgstr[4] "إذا فشل، يُبلَّغ النموذج ويمكنه إصلاح العمل عددًا من المرات أقصاه {tries} قبل أن يفشل التشغيل."
+msgstr[5] "إذا فشل، يُبلَّغ النموذج ويمكنه إصلاح العمل عددًا من المرات أقصاه {tries} قبل أن يفشل التشغيل."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
+msgstr "{field}: وصفة الوكيل الجديد وحدها لها فحص: فهو يشغّل أمرًا في المجلد الذي يعمل فيه تشغيلها."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number from 1 to {most}."
+msgstr "{field}: يجب أن يكون عددًا صحيحًا من 1 إلى {most}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe’s tools leave out {tool}, which runs the check."
+msgstr "{field}: أدوات الوصفة تستبعد {tool}، الذي يشغّل الفحص."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a check’s command is never filled, so it may not hold a placeholder: a value given when the recipe runs must not become part of a command line."
+msgstr "{field}: أمر الفحص لا يُملأ أبدًا، لذا لا يجوز أن يحتوي على عنصر نائب: يجب ألا تصبح قيمة تُعطى عند تشغيل الوصفة جزءًا من سطر أوامر."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the command is on Tureen’s blocked list ({found}), so it may not run, whatever is allowed."
+msgstr "{field}: الأمر في قائمة Tureen المحظورة ({found})، لذا لا يجوز تشغيله مهما كان المسموح به."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it runs {git}, and a command may run git only to read: a change to a repository is the git tool’s."
+msgstr "{field}: إنه يشغّل {git}، ولا يجوز لأمر أن يشغّل git إلا للقراءة: تغيير المستودع من شأن أداة git."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+msgid "The recipe’s check: Tureen runs it in the working folder once the model has answered, and the run completes only when it passes."
+msgstr "فحص الوصفة: يشغّله Tureen في مجلد العمل بعد أن يجيب النموذج، ولا يكتمل التشغيل إلا إذا نجح."
+
+#: src/cli/runner.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "The recipe’s check, run {0}"
+msgstr "فحص الوصفة، التشغيل {0}"
+
+#: src/widgets/approval_card.py
+msgid "The recipe’s check"
+msgstr "فحص الوصفة"
+
+#: src/agent/player.py
+msgid "The run had reached a limit, so the model was not asked to fix the work."
+msgstr "كان التشغيل قد بلغ حدًا، لذا لم يُطلب من النموذج إصلاح العمل."
+
+#: src/agent/player.py
+msgid "The run could not go on, so the model was not asked to fix the work."
+msgstr "لم يتمكن التشغيل من المتابعة، لذا لم يُطلب من النموذج إصلاح العمل."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0} before its recipe’s check could run, so the run failed."
+msgstr "بلغ التشغيل الحد {0} قبل أن يتمكن فحص وصفته من العمل، لذا فشل التشغيل."

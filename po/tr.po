@@ -12141,3 +12141,90 @@ msgstr "Hiçbir iznin kapsamadığı her klasöre orada bu çalıştırma için 
 #: src/widgets/import_confirm.py
 msgid "Already So Here"
 msgstr "Burada zaten böyle"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "signal {0}"
+msgstr "sinyal {0}"
+
+#: src/agent/player.py
+msgid "unknown"
+msgstr "bilinmiyor"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The recipe’s check did not run, so the run failed: {reason}"
+msgstr "Tarifin denetimi çalışmadı, bu yüzden çalıştırma başarısız oldu: {reason}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The recipe’s check failed: {command} ended with exit status {status}."
+msgstr "Tarifin denetimi başarısız oldu: {command}, {status} çıkış durumuyla sona erdi."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "When the run ends, runs this command in the folder: {command}"
+msgstr "Çalıştırma bittiğinde bu komutu klasörde çalıştırır: {command}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "If it fails, the model is told and may fix the work, {tries} time, before the run fails."
+msgid_plural "If it fails, the model is told and may fix the work, up to {tries} times, before the run fails."
+msgstr[0] "Başarısız olursa model bilgilendirilir ve çalıştırma başarısız olmadan önce işi {tries} kez düzeltebilir."
+msgstr[1] "Başarısız olursa model bilgilendirilir ve çalıştırma başarısız olmadan önce işi en fazla {tries} kez düzeltebilir."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
+msgstr "{field}: yalnızca Yeni Ajan için bir tarifin denetimi olur: çalıştırmasının çalıştığı klasörde bir komut çalıştırır."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number from 1 to {most}."
+msgstr "{field}: 1 ile {most} arasında bir tam sayı olmalı."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe’s tools leave out {tool}, which runs the check."
+msgstr "{field}: tarifin araçları, denetimi çalıştıran {tool} aracını dışarıda bırakıyor."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a check’s command is never filled, so it may not hold a placeholder: a value given when the recipe runs must not become part of a command line."
+msgstr "{field}: bir denetimin komutu hiçbir zaman doldurulmaz, bu yüzden yer tutucu içeremez: tarif çalıştırılırken verilen bir değer bir komut satırının parçası olmamalıdır."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the command is on Tureen’s blocked list ({found}), so it may not run, whatever is allowed."
+msgstr "{field}: komut Tureen’in engellenenler listesinde ({found}), bu yüzden neye izin verilirse verilsin çalıştırılamaz."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it runs {git}, and a command may run git only to read: a change to a repository is the git tool’s."
+msgstr "{field}: {git} çalıştırıyor ve bir komut git’i yalnızca okumak için çalıştırabilir: bir depoyu değiştirmek git aracının işidir."
+
+#: src/cli/approver.py src/widgets/approval_card.py
+msgid "The recipe’s check: Tureen runs it in the working folder once the model has answered, and the run completes only when it passes."
+msgstr "Tarifin denetimi: Tureen, model yanıt verdikten sonra onu çalışma klasöründe çalıştırır ve çalıştırma yalnızca denetim geçerse tamamlanır."
+
+#: src/cli/runner.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "The recipe’s check, run {0}"
+msgstr "Tarifin denetimi, {0}. çalıştırma"
+
+#: src/widgets/approval_card.py
+msgid "The recipe’s check"
+msgstr "Tarifin denetimi"
+
+#: src/agent/player.py
+msgid "The run had reached a limit, so the model was not asked to fix the work."
+msgstr "Çalıştırma bir sınıra ulaşmıştı, bu yüzden modelden işi düzeltmesi istenmedi."
+
+#: src/agent/player.py
+msgid "The run could not go on, so the model was not asked to fix the work."
+msgstr "Çalıştırma devam edemedi, bu yüzden modelden işi düzeltmesi istenmedi."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0} before its recipe’s check could run, so the run failed."
+msgstr "Çalıştırma, tarifinin denetimi çalışamadan önce {0} sınırına ulaştı, bu yüzden çalıştırma başarısız oldu."

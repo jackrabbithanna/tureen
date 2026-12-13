@@ -1,21 +1,26 @@
 """A recipe for the New Agent (step 9, WP-230): a prompt recipe whose `preset` is `agent`, run through a real engine
 with the chat's scripted host (no model is called) in folders the test made under a temporary folder, the folder
 store's home folder the test's own (`test_new_agent.NewAgentCase`), commands in "ask by rule" and only `cat` of a test
-file.
+file and a recipe's check, a script the test wrote there that echoes, tests for a file, counts or sleeps three seconds
+at most.
 
 Its run is the New Agent's: the OS tools, the folder's rules in the system prompt and the recipe's `system` after
 them, its folders the request's alone, refused in the New Agent's own words without one a grant holds; the recipe's
 `tools` narrow the OS tools as any; nothing it says loosens what the New Agent asks about. A command's folder granted
 for the run alone (`runGrants`) is checked as a New Agent's is. A Conductor's recipe is given no folder and runs as
-before."""
+before. A recipe's check (WP-231) runs after the answer through the executor as the model's call would, is given back
+to the model while it fails within its tries, and fails the run with the code `check` past them or where it did not
+run."""
 import os
 import shutil
 import unittest
 
 import test_tool_run
-from src.agent import loop, presets, request
+from src.agent import loop, presets, recipe, request
+from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.errors import ClientNotPermittedError, FolderRefusedError, InvalidParamsError
+from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE
 from test_chat_run import answering, call, done, piece
 from test_new_agent import BY_RULE, NOTES, OS_TOOLS, NewAgentCase
 from test_recipe_run import RecipeCase, steps
@@ -248,6 +253,353 @@ class RunGrantTests(Case):
         with self.assertRaises(ClientNotPermittedError):
             client.send(request.recipe_params(document=for_agent(), folder=self.work))
         self.assertEqual((self.engine.list_tasks({})['tasks'], self.calls), ([], []))
+
+
+CHECK = 'sh check.sh'
+# The test's check: it says it ran, and passes only where the model made done.txt.
+CHECK_SCRIPT = 'echo checking\ntest -f done.txt\n'
+
+
+class CheckCase(Case):
+    """A recipe for the New Agent with a check (step 9, WP-231): its command a script the test wrote in the working
+    folder, which echoes and tests for a file; asked about on its card in "ask by rule", unless a rule allows it."""
+
+    def setUp(self):
+        super().setUp()
+        self.write('check.sh', CHECK_SCRIPT)
+
+    def checked(self, tries=None, **more):
+        return for_agent(check={'command': CHECK, **({'tries': tries} if tries is not None else {})}, **more)
+
+    def allowed(self):
+        """A rule that allows the check's command, as an "always" on its card would write."""
+        self.db.rules.add('command', prefix=['sh', 'check.sh'])
+
+    def check_steps(self, task_id):
+        return [name for kind, name in self.steps(task_id) if kind == ev.STEP_STARTED and name.startswith('check')]
+
+    def check_starts(self, task_id):
+        return [event for event in self.stored_of(task_id, ev.TOOL_CALL_START) if self.ours(event).get('check')]
+
+    def notes(self, index):
+        """The user's words a request ends with: what a failed check told the model."""
+        return self.calls[index]['messages'][-1]
+
+
+class CheckRunTests(CheckCase):
+    def test_a_check_that_passes_runs_once_after_the_answer_and_its_card_says_it_is_the_check(self):
+        self.write('done.txt', 'ok\n')
+        task = self.run_recipe(self.checked(), [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        asked = self.asked(task['id'])
+        self.assertEqual(asked['reason'], ev.APPROVAL)
+        self.assertIs(self.ours(asked)['check'], True)
+        self.assertEqual(self.ours(asked)['command'], CHECK)
+        self.assertEqual(self.started, [])
+        task = self.respond(task['id'], 'allow_once')
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.results(task['id']))
+        self.assertEqual(self.started, [CHECK])
+        self.assertEqual(self.ended(task['id']), [('shell', 'ok', None)])
+        self.assertEqual(self.answered(task['id']), 'Done.')
+        self.assertEqual((len(self.calls), self.check_steps(task['id'])), (1, ['check 1', 'check 1']))
+        # Its call is Tureen's, the answer's, with no model's call kept; the trace marks it.
+        start, = self.check_starts(task['id'])
+        self.assertEqual(start['toolCallName'], 'shell')
+        self.assertNotIn('call', self.ours(start))
+        self.assertEqual(start['parentMessageId'], self.stored_of(task['id'], ev.TEXT_MESSAGE_START)[-1]['messageId'])
+        self.assertWellFormed(task['id'])
+
+    def test_a_check_that_fails_is_given_back_and_the_model_fixes_the_work_and_it_passes(self):
+        self.allowed()
+        task = self.run_recipe(self.checked(), [piece('Done.'), done()],
+                               [piece(calls=[call('write', path='done.txt', content='ok\n')]), done()],
+                               [piece('Fixed.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.results(task['id']))
+        self.assertEqual(self.started, [CHECK, CHECK])
+        self.assertEqual(self.answered(task['id']), 'Fixed.')
+        self.assertEqual(self.ended(task['id']), [('shell', 'error', 'exit'), ('write', 'ok', None),
+                                                  ('shell', 'ok', None)])
+        # The model's second turn: its answer, then the failure as the user's words: command, status and output.
+        self.assertEqual(self.calls[1]['messages'][-2]['role'], 'assistant')
+        self.assertEqual(self.calls[1]['messages'][-2]['content'], 'Done.')
+        self.assertFalse(self.calls[1]['messages'][-2].get('tool_calls'))
+        note = self.notes(1)
+        self.assertEqual(note['role'], 'user')
+        self.assertEqual(note['content'], recipe.fix_note(CHECK, self.results(task['id'])[0]))
+        for words in ('sh check.sh', 'Exit code 1.', 'checking', 'Fix the work so that the check passes'):
+            self.assertIn(words, note['content'])
+        self.assertEqual(self.check_steps(task['id']), ['check 1', 'check 2'])
+        self.assertWellFormed(task['id'])
+
+    def test_a_check_that_always_fails_fails_the_run_after_its_tries_with_the_code_check(self):
+        self.allowed()
+        for tries, runs in ((1, 2), (2, 3), (3, 4)):
+            with self.subTest(tries=tries):
+                self.started.clear()
+                asked = len(self.calls)
+                task = self.run_recipe(self.checked(tries), *[[piece(f'Done {number}.'), done()]
+                                                              for number in range(runs)])
+                self.assertEqual(task['status']['state'], rec.FAILED)
+                self.assertEqual(self.started, [CHECK] * runs)
+                self.assertEqual(len(self.calls) - asked, runs)
+                message, code = self.failure(task['id'])
+                self.assertEqual(code, 'check')
+                last = self.results(task['id'])[-1]
+                self.assertEqual(message, f'The recipe’s check failed: {CHECK} ended with exit status 1.\n\n{last}')
+                self.assertIn('checking', last)
+                self.assertEqual(self.ours(self.closing(task['id']))['answer'], f'Done {runs - 1}.')
+        self.assertEqual(self.script, [])
+
+    def test_a_check_after_an_answer_that_does_not_fit_the_result_never_runs(self):
+        self.allowed()
+        self.write('done.txt', 'ok\n')
+        document = self.checked(result={'type': 'object', 'required': ['ok']})
+        task = self.run_recipe(document, [piece('Not an object.'), done()])
+        self.assertEqual(self.failure(task['id'])[1], 'result')
+        self.assertEqual(self.started, [])
+        task = self.run_recipe(document, [piece('{"ok": true}'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.results(task['id']))
+        self.assertEqual(self.started, [CHECK])
+        self.assertIs(self.ours(self.closing(task['id']))['resultChecked'], True)
+
+    def test_a_check_s_output_is_cut_to_the_tool_s_bound_for_the_model_and_the_closing(self):
+        self.allowed()
+        self.write('check.sh', 'seq 1 5000\nexit 3\n')
+        task = self.run_recipe(self.checked(), [piece('Done.'), done()], [piece('Still done.'), done()])
+        message, code = self.failure(task['id'])
+        self.assertEqual(code, 'check')
+        self.assertTrue(message.startswith(f'The recipe’s check failed: {CHECK} ended with exit status 3.\n\n'),
+                        message[:200])
+        for said in (self.notes(1)['content'], message):
+            self.assertIn('\n5000', said)
+            self.assertIn('\n4900\n', said)
+            self.assertNotIn('\n100\n', said)
+            self.assertLess(len(said), 20000)
+
+    def test_a_recipe_without_a_check_runs_as_before(self):
+        task = self.run_recipe(for_agent(), [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual((self.started, self.check_steps(task['id']), self.ended(task['id'])), ([], [], []))
+
+
+class CheckRefusedTests(CheckCase):
+    """A check that did not run, or did not finish, fails the run with the code `check` at once, and the model is
+    never told: it cannot fix a refusal."""
+
+    def did_not_run(self, task):
+        self.assertEqual(task['status']['state'], rec.FAILED, self.results(task['id']))
+        message, code = self.failure(task['id'])
+        self.assertEqual(code, 'check')
+        self.assertTrue(message.startswith('The recipe’s check did not run, so the run failed: '), message)
+        self.assertEqual(len(self.calls), 1)
+        return message
+
+    def test_declined_on_its_card(self):
+        task = self.run_recipe(self.checked(tries=3), [piece('Done.'), done()])
+        task = self.respond(task['id'], 'reject_once')
+        self.did_not_run(task)
+        self.assertEqual(self.started, [])
+        self.assertEqual(self.ended(task['id'])[0][:2], ('shell', 'refused'))
+
+    def test_refused_by_a_rule_that_denies_it(self):
+        self.db.rules.add('command', effect='deny', prefix=['sh', 'check.sh'])
+        self.did_not_run(self.run_recipe(self.checked(tries=3), [piece('Done.'), done()]))
+        self.assertEqual(self.started, [])
+
+    def test_with_nobody_there_under_either_when_unattended_and_yes_answering_nothing(self):
+        for when in ('refuse', 'fail'):
+            for yes in (None, ['write', 'read', 'network', 'paid']):
+                with self.subTest(whenUnattended=when, yes=yes):
+                    self.calls.clear()
+                    fields = {'yes': yes} if yes else {}
+                    task = self.run_recipe(self.checked(tries=3, whenUnattended=when), [piece('Done.'), done()],
+                                           profile='cli', **fields)
+                    self.did_not_run(task)
+                    self.assertEqual(self.ended(task['id']), [('shell', 'refused', 'nobody')])
+        self.assertEqual(self.started, [])
+
+    def test_a_command_that_runs_out_of_time(self):
+        self.allowed()
+        self.db.settings.set('agent.command_seconds', 1)
+        self.write('check.sh', 'sleep 3\n')
+        task = self.run_recipe(self.checked(tries=3), [piece('Done.'), done()])
+        message = self.did_not_run(task)
+        self.assertEqual(self.started, [CHECK])
+        self.assertEqual(self.ended(task['id']), [('shell', 'error', 'timed_out')])
+        self.assertIn('1 second', message)
+
+    def test_a_run_stopped_while_its_check_waits_on_its_card_runs_no_check(self):
+        task = self.run_recipe(self.checked(), [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        self.assertEqual((self.started, len(self.calls)), ([], 1))
+
+
+AT_LIMIT = 'The run had reached a limit, so the model was not asked to fix the work.'
+
+
+class CheckLimitTests(CheckCase):
+    """A run with a check never completes unless its last check passed: an ending that would complete it (a limit
+    finished on its question or nobody raised under `refuse`, stuck) runs the check once more first, through the same
+    path, and completes as that ending does only if it passes, else fails with `check` and gives the model no turn. A
+    limit whose ending is a failure stays one."""
+
+    def assertPassedLast(self, task_id):
+        """The property: a run of a recipe with a check that ended completed has a last check call that ended ok."""
+        if self.task(task_id)['status']['state'] != rec.COMPLETED:
+            return
+        starts = self.check_starts(task_id)
+        self.assertTrue(starts, 'completed with no check')
+        ended = {event['toolCallId']: self.ours(event).get('ending')
+                 for event in self.stored_of(task_id, ev.TOOL_CALL_RESULT)}
+        self.assertEqual(ended.get(starts[-1]['toolCallId']), 'ok')
+
+    def at_turn_limit(self, passes):
+        """A check that fails at the answer, the turn limit reached before the fix, Finish Here chosen: done.txt
+        written meanwhile when the check is then to pass."""
+        self.allowed()
+        task = self.run_recipe(self.checked(tries=3, settings={'limits.max_turns': 1}), [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual(self.ours(self.asked(task['id']))['limit']['key'], 'limits.max_turns')
+        self.assertEqual(self.started, [CHECK])
+        if passes:
+            self.write('done.txt', 'ok\n')
+        task = self.respond(task['id'], LIMIT_FINISH)
+        self.assertEqual((self.started, len(self.calls)), ([CHECK, CHECK], 1))
+        self.assertEqual(self.check_steps(task['id']), ['check 1', 'check 2'])
+        self.assertPassedLast(task['id'])
+        self.assertWellFormed(task['id'])
+        return task
+
+    def test_the_turn_limit_finished_while_fixing_and_the_check_then_fails_fails_the_run(self):
+        task = self.at_turn_limit(passes=False)
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        message, code = self.failure(task['id'])
+        self.assertEqual(code, 'check')
+        self.assertTrue(message.startswith(f'The recipe’s check failed: {CHECK} ended with exit status 1. {AT_LIMIT}'
+                                           '\n\n'), message)
+        self.assertEqual(self.ours(self.closing(task['id']))['answer'], 'Done.')
+
+    def test_the_turn_limit_finished_while_fixing_and_the_check_then_passes_completes_at_the_limit(self):
+        task = self.at_turn_limit(passes=True)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ours(self.closing(task['id']))['limit']['key'], 'limits.max_turns')
+        self.assertEqual(self.answered(task['id']), 'Done.')
+
+    def test_the_cost_budget_passed_by_the_first_answer_then_finish_here_fails_the_run_on_its_check(self):
+        """The check is a call under the same limits as the model's: past the budget, finished on its question, the
+        executor runs no more calls, so the check cannot run and the run fails with `check`, pass or fail alike."""
+        self.allowed()
+        document = self.checked(tries=3, settings={'limits.cost_budget': 0.1})
+        for passes in (False, True):
+            with self.subTest(passes=passes):
+                if passes:
+                    self.write('done.txt', 'ok\n')
+                task = self.run_recipe(document, [piece('Done.'), dict(done(10, 5), cost=0.2)])
+                self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+                self.assertEqual(self.ours(self.asked(task['id']))['limit']['key'], 'limits.cost_budget')
+                task = self.respond(task['id'], LIMIT_FINISH)
+                self.assertEqual(task['status']['state'], rec.FAILED)
+                self.assertEqual(self.failure(task['id']), (
+                    'The run reached the limit limits.cost_budget before its recipe’s check could run, so the run '
+                    'failed.', 'check'))
+                self.assertEqual(self.ours(self.closing(task['id']))['answer'], 'Done.')
+                self.assertEqual(len(self.check_starts(task['id'])), 1)
+        self.assertEqual((self.started, len(self.calls)), ([], 2))
+
+    def test_the_turn_limit_with_nobody_there(self):
+        """With `refuse`, the check runs once more and the run fails on it; with `fail`, the limit's own failure."""
+        self.allowed()
+        document = self.checked(tries=3, settings={'limits.max_turns': 1})
+        task = self.run_recipe(dict(document, whenUnattended='refuse'), [piece('Done.'), done()], profile='cli')
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        message, code = self.failure(task['id'])
+        self.assertEqual(code, 'check')
+        self.assertIn(AT_LIMIT, message)
+        self.assertEqual(self.started, [CHECK, CHECK])
+        self.started.clear()
+        task = self.run_recipe(dict(document, whenUnattended='fail'), [piece('Done.'), done()], profile='cli')
+        self.assertEqual(self.failure(task['id']), (
+            'The run reached the limit limits.max_turns, nobody could raise it, and the recipe says to fail then.',
+            'limit'))
+        self.assertEqual(self.started, [CHECK])
+        self.assertEqual(len(self.calls), 2)
+
+    def test_the_limit_of_the_calls_reached_at_the_check_itself(self):
+        self.write('done.txt', 'ok\n')
+        document = self.checked(settings={'limits.max_tool_calls': 1})
+        reading = [piece(calls=[call('read', path='notes.txt')]), done()]
+        task = self.run_recipe(document, reading, [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED, self.closing(task['id']))
+        self.assertEqual(self.ours(self.asked(task['id']))['limit']['key'], 'limits.max_tool_calls')
+        task = self.respond(task['id'], LIMIT_FINISH)
+        words = ('The run reached the limit limits.max_tool_calls before its recipe’s check could run, so the run '
+                 'failed.', 'check')
+        self.assertEqual(self.failure(task['id']), words)
+        # With nobody there: `refuse` fails on the check, `fail` with the limit's own code.
+        task = self.run_recipe(dict(document, whenUnattended='refuse'), reading, [piece('Done.'), done()],
+                               profile='cli')
+        self.assertEqual(self.failure(task['id']), words)
+        task = self.run_recipe(dict(document, whenUnattended='fail'), reading, [piece('Done.'), done()], profile='cli')
+        self.assertEqual(self.failure(task['id'])[1], 'limit')
+        self.assertEqual((self.started, len(self.calls)), ([], 6))
+        # Raised on its question, the check runs and the run completes.
+        task = self.run_recipe(document, reading, [piece('Done.'), done()])
+        task = self.respond(task['id'], LIMIT_RAISE)
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)  # then asked about, as any command
+        task = self.respond(task['id'], 'allow_once')
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.closing(task['id']))
+        self.assertEqual(self.started, [CHECK])
+        self.assertPassedLast(task['id'])
+
+    def test_a_stuck_run_runs_the_check_and_completes_only_if_it_passes(self):
+        self.allowed()
+        reading = [piece(calls=[call('read', path='notes.txt')]), done()]
+        for passes in (False, True):
+            with self.subTest(passes=passes):
+                self.started.clear()
+                if passes:
+                    self.write('done.txt', 'ok\n')
+                task = self.run_recipe(self.checked(), reading, reading, reading, reading)
+                self.assertEqual(self.started, [CHECK])
+                self.assertPassedLast(task['id'])
+                if passes:
+                    self.assertEqual(task['status']['state'], rec.COMPLETED)
+                    self.assertEqual(self.ours(self.closing(task['id']))['stuck'], 'repeated_call')
+                else:
+                    message, code = self.failure(task['id'])
+                    self.assertEqual(code, 'check')
+                    self.assertIn('The run could not go on, so the model was not asked to fix the work.', message)
+
+    def test_property_a_completed_run_with_a_check_ended_its_last_check_ok(self):
+        """Over the endings a script can reach, with the check passing and failing: every run that completed has a
+        last check call that ended ok, and none completed without one."""
+        self.allowed()
+        endings = (
+            ('answer', {}, [[piece('Done.'), done()], [piece('Done.'), done()]], 'tab', None),
+            ('turns', {'limits.max_turns': 1}, [[piece('Done.'), done()]], 'tab', LIMIT_FINISH),
+            ('turns, nobody', {'limits.max_turns': 1}, [[piece('Done.'), done()]], 'cli', None),
+            ('budget', {'limits.cost_budget': 0.1}, [[piece('Done.'), dict(done(10, 5), cost=0.2)]], 'tab',
+             LIMIT_FINISH),
+            ('budget, nobody', {'limits.cost_budget': 0.1}, [[piece('Done.'), dict(done(10, 5), cost=0.2)]], 'cli',
+             None),
+            ('calls', {'limits.max_tool_calls': 0}, [[piece('Done.'), done()]], 'tab', LIMIT_FINISH),
+            ('stuck', {}, [[piece(calls=[call('read', path='notes.txt')]), done()]] * 4, 'tab', None))
+        seen = set()
+        for passes in (False, True):
+            if passes:
+                self.write('done.txt', 'ok\n')
+            for name, settings, replies, profile, answer in endings:
+                with self.subTest(ending=name, passes=passes):
+                    task = self.run_recipe(self.checked(settings=settings), *replies, profile=profile)
+                    if answer is not None and task['status']['state'] == rec.INPUT_REQUIRED:
+                        task = self.respond(task['id'], answer)
+                    self.assertIn(task['status']['state'], (rec.COMPLETED, rec.FAILED))
+                    self.assertPassedLast(task['id'])
+                    seen.add((passes, task['status']['state']))
+                    self.script.clear()
+        self.assertEqual(seen, {(False, rec.FAILED), (True, rec.COMPLETED), (True, rec.FAILED)})
 
 
 if __name__ == '__main__':
