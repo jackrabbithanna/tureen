@@ -1072,8 +1072,10 @@ class FixTests(ChatCase):
         before, then = [{'token': '', 'logprob': -0.5}], [{'token': 'A', 'logprob': -0.1}]
         clock = [100.0]
         steps = [0.02 * (n + 1) for n in range(40)]
+        reading = threading.Event()  # set once the reader is there: a run that ends first is read back as one piece
 
         def chat(kwargs):
+            self.assertTrue(reading.wait(WAIT))
             yield piece('', logprobs=before)
             yield piece('A', logprobs=then)
             for n, step in enumerate(steps):
@@ -1093,6 +1095,7 @@ class FixTests(ChatCase):
                 patch.object(engine_module._Run, 'later', lambda run, delay, function: timers.append(delay)):
             task = self.send(settings=self.settings(logprobs=True))
             reader = Reader(self.engine, task['id'])
+            reading.set()
             self.reach(task['id'], *rec.TERMINAL)
             reader.wait()
         pieces = [event for _s, event in reader.events() if event['type'] == ev.TEXT_MESSAGE_CONTENT]
