@@ -218,7 +218,7 @@ class StoredSettingsTests(unittest.TestCase):
                    'tools', 'include', 'top_logprobs'},
             sent=dict(store=False, temperature=0.5, max_output_tokens=64, reasoning={'summary': 'auto', 'effort': 'high'},
                       tools=[{'type': 'function', 'strict': False, 'name': 'lookup', 'parameters': {'type': 'object'}}],
-                      include=['message.output_text.logprobs'], top_logprobs=2,
+                      include=['message.output_text.logprobs', 'reasoning.encrypted_content'], top_logprobs=2,
                       text={'format': {'type': 'json_schema', 'name': 'response', 'schema': SCHEMA, 'strict': False}}))
         inference_manager = dict(lmstudio, names=lmstudio['names'] - {'reasoning_effort'} | {'chat_template_kwargs'},
                                  sent=dict(lmstudio['sent'], chat_template_kwargs={'enable_thinking': True}))
