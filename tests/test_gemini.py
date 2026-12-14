@@ -1030,7 +1030,7 @@ class LookupTests(Loopback):
 
 class EndTests(Loopback):
     def test_a_stop_in_the_middle_of_a_stream(self):
-        self.server.lines = said()[:6] + [HOLD] + said()[6:]
+        self.server.lines = said()[:7] + [HOLD] + said()[7:]  # Held after the text: the next chunk needs a read.
         cancel = Gio.Cancellable()
         chunks = self.provider().chat(LITE, USER, cancellable=cancel)
         self.assertEqual(next(chunks)['message']['content'], 'Hi.')
