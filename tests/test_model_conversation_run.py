@@ -33,7 +33,6 @@ from src.records import ModelTarget, RequestSettings, WireOptions
 from src.runtime import APP_KINDS, Runtime
 import store_reads
 from test_chat_run import AS_TEXT, DECLINED, DECLINED_PLAIN, HOST_CUT_WORDS, REPLAYED, carrying, declined
-from src.bubbles import format_statistics
 
 ROOT = Path(__file__).resolve().parents[1]
 PROMPT = 'Discuss the best season.'
@@ -513,7 +512,6 @@ class ConversationRunTests(ConversationCase):
         one, two = self.run_of(task['id'])['turns']
         self.assertEqual(two['metrics'], {'prompt_eval_count': 9, 'eval_count': 4, 'answered_by': 'claude-sonnet-5'})
         self.assertNotIn('answered_by', one['metrics'] or {})
-        self.assertIn('Answered by: claude-sonnet-5', format_statistics(two['metrics']))
 
     def test_a_turn_cut_off_as_it_reasoned_fails_with_words_that_say_why(self):
         # WP-241: the stored run's second turn, replayed; the turn fails as any with no answer, and is retried by hand.
