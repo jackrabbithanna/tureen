@@ -1,5 +1,5 @@
-"""Google's Gemini API at one address: the Interactions API, streamed with nothing stored, for chat; no embeddings,
-images or decisions yet.
+"""Google's Gemini API at one address: the Interactions API, streamed with nothing stored, for chat; embeddings by
+`batchEmbedContents`; no images or decisions yet.
 
 The model list gives each model's limits and its methods, but not the thinking levels it takes: those are a table
 here, measured, matched by the model's name. Every chat model of the list thinks (measured, 2026-12-13), so nothing is
@@ -7,6 +7,7 @@ looked up before a chat; a model the table does not have is offered thinking on 
 """
 import copy
 import json
+import math
 from dataclasses import dataclass, replace
 from gettext import gettext as _
 from urllib.parse import quote
@@ -14,8 +15,9 @@ from urllib.parse import quote
 from gi.repository import Soup
 
 from ..keys import CredentialError
-from .base import Capabilities, Provider, forget_refused, keep_refused, mark_refused, refused_before, supports
-from .openai import fingerprint, table, text, whole_calls, wire_messages
+from .base import (Capabilities, Provider, check_vectors, embedding_inputs, forget_refused, keep_refused, mark_refused,
+                   named, refused_before, supports)
+from .openai import fingerprint, image_url, table, text, whole_calls, wire_messages
 from .transport import (ANSWER, STATUS, ProviderError, RequestCancelled, error_code, error_text, too_long,
                         validate_url)
 
@@ -64,6 +66,16 @@ CALLED = 'I called the tool {name} with the arguments {arguments}.'
 RETURNED = 'The tool {name} returned: {result}'
 RETURNED_NOTHING = 'The tool {name} returned no text.'
 
+# Whether an embedding model takes an image, by the start of its name as the levels are found: the list does not say.
+# Any other model is not known.
+EMBEDS_IMAGES = {'gemini-embedding-2': True, 'gemini-embedding-001': False}
+# The size of a vector where a collection asks for none (proposed): the models' own, 3,072, is 12 KiB a piece.
+EMBEDDING_SIZE = 768
+BATCH = 100  # Inputs in one `batchEmbedContents` at most (measured: 101 refused).
+UNIT = 1e-4  # How far from 1 a vector's length may be and be left as it is.
+# What the API says of an image sent to an embedding model that reads only text (measured on `gemini-embedding-001`).
+EMPTY_TEXT = 'The text content is empty.'
+
 # An error's reasons and codes, as the API gives them (`explain`).
 KEY_REASONS = ('API_KEY_INVALID',)
 RATE_CODES = ('rate_limit_exceeded', 'quota_exceeded', 'too_many_requests')
@@ -84,10 +96,20 @@ def bare(name):
     return name.removeprefix('models/')
 
 
+def by_name(found, name):
+    """A table's value for a model, by the start of its name: the longest that matches, and only at a `-`; else None."""
+    keys = [key for key in found if name == key or name.startswith(key + '-')]
+    return found[max(keys, key=len)] if keys else None
+
+
 def levels_of(name):
     """The thinking levels a model takes, by the table, or None where the table does not have it."""
-    found = [key for key in LEVELS if name == key or name.startswith(key + '-')]
-    return LEVELS[max(found, key=len)] if found else None
+    return by_name(LEVELS, name)
+
+
+def images_of(name):
+    """Whether an embedding model takes an image: True, False, or None where the table does not have it."""
+    return by_name(EMBEDS_IMAGES, name)
 
 
 def thinking_levels(name):
@@ -105,6 +127,35 @@ def is_chat(model):
     name = bare(model['name'])
     return (isinstance(methods, list) and 'generateContent' in methods and 'bidiGenerateContent' not in methods
             and not any(word in name for word in NOT_CHAT))
+
+
+def is_embedder(model):
+    """Whether a listed model embeds, by its methods."""
+    methods = model.get('supportedGenerationMethods')
+    return isinstance(methods, list) and 'embedContent' in methods
+
+
+def describe_embedding(model):
+    """Details of a listed embedding model, in the shape the other hosted types give: `vision` where the table says
+    it takes an image, and its limit, which the host cuts a longer input to without a word."""
+    result: dict = {'capabilities': ['embedding', 'vision'] if images_of(bare(model['name'])) else ['embedding']}
+    if type(model.get('inputTokenLimit')) is int and model['inputTokenLimit'] > 0:
+        result['context_length'] = model['inputTokenLimit']
+    return result
+
+
+def embedding_part(item):
+    """One input of an embedding request as a content's one part: a text, or an image with its type from its bytes."""
+    if isinstance(item, dict):
+        found = image_part(image_url(item['image']))
+        return {'inline_data': {'mime_type': found['mime_type'], 'data': found['data']}}
+    return {'text': item}
+
+
+def unit(vector):
+    """A vector of length 1: as it is where it is one already, else divided by its length."""
+    length = math.sqrt(math.fsum(number * number for number in vector))
+    return vector if abs(length - 1) <= UNIT else [number / length for number in vector]
 
 
 def describe(model):
@@ -447,6 +498,14 @@ def explain(status, detail):
     return error_text(detail)
 
 
+def explain_embedding(status, detail):
+    """An embedding request's error as `explain` gives it, but for an image sent to a model that reads only text,
+    which the API refuses as text that is empty: an embedding request's texts never are."""
+    if status == 400 and table(detail).get('message') == EMPTY_TEXT:
+        return _('This model does not accept images.')
+    return explain(status, detail)
+
+
 def decode_event(line):
     """One line of the event stream: an event object, or None for event names, comments and its end. An `error`
     event is the request's failure, in the words its code has as an HTTP error."""
@@ -497,8 +556,9 @@ class GeminiProvider(Provider):
     is_paid = True
     key_optional = False
     # Temperature, Top P, the seed, stop words and the cap are taken; Top K, Min P and log probabilities are not.
-    capabilities = Capabilities(thinking_levels=True, structured_output=True, tools=True, thinking_text=True,
-                                carries_reasoning=True, carries_past_summary=True)
+    capabilities = Capabilities(embeddings=True, thinking_levels=True, structured_output=True, tools=True,
+                                thinking_text=True, image_embeddings=True, carries_reasoning=True,
+                                carries_past_summary=True)
 
     @classmethod
     def check_url(cls, url):
@@ -570,10 +630,52 @@ class GeminiProvider(Provider):
         return [tag(model) for model in self._listed(timeout, cancellable) if is_chat(model)]
 
     def list_embedding_models(self, timeout=10, cancellable=None):
-        return []  # Not yet (WP-247).
+        return [dict(tag(model), **describe_embedding(model)) for model in self._listed(timeout, cancellable)
+                if is_embedder(model)]
+
+    def model_tag(self, name, timeout=10, cancellable=None):
+        listed = self._listed(timeout, cancellable)
+        return named([tag(model) for model in listed if is_chat(model) or is_embedder(model)], name)
+
+    def embeds_images(self, name, timeout=10, cancellable=None):
+        # By the table: the list does not say which model takes an image.
+        return images_of(name)
 
     def show_model(self, name, timeout=10, cancellable=None):
-        return describe(self._model(name, timeout, cancellable))
+        model = self._model(name, timeout, cancellable)
+        return describe_embedding(model) if is_embedder(model) else describe(model)
+
+    def embed(self, model, input, dimensions=None, keep_alive=None, timeout=300, cancellable=None):
+        """Return validated embeddings under `embeddings`, in the order of the inputs, each of length 1, with the
+        tokens counted (`prompt_eval_count`) where the host says.
+
+        At most `BATCH` inputs go in one request, so a longer list is sent as several in order. The size is what was
+        asked, else `EMBEDDING_SIZE`. No task is sent: the format's words before the text say it. The host cuts an
+        input longer than the model's limit short without a word; the caller checks the length first.
+        """
+        items = embedding_inputs(input, dimensions)
+        if keep_alive is not None:
+            raise ProviderError(_('This server does not accept: {0}.').format('keep_alive'))
+        if images_of(model) is False and any(isinstance(item, dict) for item in items):
+            raise ProviderError(_('This model does not accept images.'))
+        size = EMBEDDING_SIZE if dimensions is None else dimensions
+        endpoint = '/models/' + quote(model, safe='') + ':batchEmbedContents'
+        vectors: list = []
+        used = None
+        for start in range(0, len(items), BATCH):
+            batch = items[start:start + BATCH]
+            data = {'requests': [{'model': 'models/' + model, 'content': {'parts': [embedding_part(item)]},
+                                  'outputDimensionality': size} for item in batch]}
+            result = self.transport.request(lambda: self._address(endpoint), data, 'POST', timeout, cancellable,
+                                            **dict(self._hooks(), explain=explain_embedding))
+            rows = result.get('embeddings')
+            found = [table(row).get('values') for row in rows] if isinstance(rows, list) else []
+            check_vectors(found, len(batch), size)  # No list is a list too short: a batch is never empty.
+            vectors += [unit(vector) for vector in found]
+            count = table(result.get('usageMetadata')).get('promptTokenCount')
+            if type(count) is int:
+                used = (used or 0) + count
+        return {'embeddings': vectors} if used is None else {'embeddings': vectors, 'prompt_eval_count': used}
 
     def request_body(self, model, messages, *settings, written=False, **named):
         return interaction_body(model, messages, *settings, written=written, **named)

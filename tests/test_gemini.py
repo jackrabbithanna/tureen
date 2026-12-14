@@ -2,10 +2,12 @@
 when they were measured (WP-242): the list and its pages and what is not listed, recorded streams of text, of a
 thought and of calls, each status, the usage, each error shape, the history as steps with nothing stored, the open
 turn's thoughts, the resend that writes the open turn as text, thinking by model from the levels' table, and what is
-left out. No GTK."""
+left out; and the embeddings (WP-247): the embedding models of the list, batches of at most 100, an image, the size,
+vectors made of length 1, the usage and each error. No GTK."""
 import base64
 import copy
 import json
+import math
 import re
 import threading
 import unittest
@@ -27,6 +29,7 @@ FIXTURES = Path(__file__).parent / 'fixtures'
 MODELS = json.loads((FIXTURES / 'gemini_models.json').read_text())
 STREAMS = json.loads((FIXTURES / 'gemini_streams.json').read_text())
 ERRORS = STREAMS['errors']
+EMBEDDINGS = json.loads((FIXTURES / 'gemini_embeddings.json').read_text())
 BY_NAME = {model['name'].removeprefix('models/'): model for model in MODELS['models']}
 LITE = 'gemini-3.5-flash-lite'  # The model measured for every point but the levels.
 USER = [{'role': 'user', 'content': 'hello'}]
@@ -94,6 +97,16 @@ def said(words='Hi.', status='completed', usage=None):
     return begun() + thought_step(0) + text_step(1, words) + [completed(status, usage), 'data: [DONE]']
 
 
+def embedded(body):
+    """A batch's answer where a test gives none: for each text `text N`, a vector whose first two numbers are N + 1
+    and 1, of the size asked, so its place can be read back; the usage one token for each."""
+    vectors = []
+    for request in body['requests']:
+        number = int(request['content']['parts'][0]['text'].split()[-1])
+        vectors.append({'values': [number + 1.0, 1.0] + [0.0] * (request['outputDimensionality'] - 2)})
+    return {'embeddings': vectors, 'usageMetadata': {'promptTokenCount': len(vectors)}}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -109,6 +122,8 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split('?', 1)[0]
         if path == '/v1beta/models':
             status, payload = 200, self.page()
+        elif path.endswith(':batchEmbedContents'):
+            status, payload = server.replies.pop(0) if server.replies else (200, embedded(json.loads(raw)))
         elif path.startswith('/v1beta/models/'):
             found = BY_NAME.get(path.rsplit('/', 1)[1]) or server.extra.get(path.rsplit('/', 1)[1])
             status, payload = (200, found) if found else (404, ERRORS['unknown_model']['body'])
@@ -204,10 +219,10 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual((cls.requires_key, cls.key_optional, cls.is_paid), (True, False, True))
         self.assertEqual(cls.key_url, 'https://aistudio.google.com/apikey')
         offered = {name for name, value in vars(caps).items() if value is True}
-        self.assertEqual(offered, {'thinking_levels', 'structured_output', 'tools', 'thinking_text',
-                                   'carries_reasoning', 'carries_past_summary'})
-        # No Knowledge, Images or Decisions yet; the sampling options it takes are all of Tureen's but Top K and Min P.
-        self.assertFalse(caps.embeddings or caps.image_generation or caps.decisions or caps.refusal_fallback)
+        self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'thinking_text',
+                                   'image_embeddings', 'carries_reasoning', 'carries_past_summary'})
+        # No Images or Decisions yet; the sampling options it takes are all of Tureen's but Top K and Min P.
+        self.assertFalse(caps.image_generation or caps.decisions or caps.refusal_fallback or caps.refuses_long_input)
         self.assertEqual(caps.left_out, ())
         self.assertIs(PROVIDERS['gemini'], cls)
         self.assertEqual(list(PROVIDERS)[-1], 'gemini')
@@ -218,7 +233,6 @@ class DeclarationTests(unittest.TestCase):
         cls.check_url(URL)
         with self.assertRaisesRegex(ProviderError, 'Google Gemini requires'):
             cls('https://example.com').list_models()
-        self.assertEqual(cls(URL).list_embedding_models(), [])
 
 
 class ModelTests(Loopback):
@@ -1030,9 +1044,216 @@ class EndTests(Loopback):
         self.assertNotIn('/v1beta/elsewhere', [request[1] for request in self.server.received])
 
 
+def length(vector):
+    return math.sqrt(math.fsum(number * number for number in vector))
+
+
+class EmbeddingTests(Loopback):
+    """Embeddings by `batchEmbedContents`, against replies kept from the real API (WP-242)."""
+    TWO = 'gemini-embedding-2'
+    ONE = 'gemini-embedding-001'
+    KEY = 'The server rejected the API key, or requires one. Edit this host to check its API key.'
+
+    def embed(self, model, input, **kwargs):
+        return self.provider().embed(model, input, **kwargs)
+
+    def calls(self):
+        """The embedding requests: (path, body, headers) each."""
+        return [request[1:] for request in self.server.received if request[1].endswith(':batchEmbedContents')]
+
+    def test_the_embedding_models_come_from_the_list_with_their_limits(self):
+        provider = self.provider()
+        models = provider.list_embedding_models()
+        self.assertEqual(models, [
+            {'name': self.ONE, 'digest': gemini.fingerprint(self.ONE, '001'), 'capabilities': ['embedding'],
+             'context_length': 2048},
+            {'name': 'gemini-embedding-2-preview', 'digest': gemini.fingerprint('gemini-embedding-2-preview', '2'),
+             'capabilities': ['embedding', 'vision'], 'context_length': 8192},
+            {'name': self.TWO, 'digest': gemini.fingerprint(self.TWO, '2'), 'capabilities': ['embedding', 'vision'],
+             'context_length': 8192}])
+        # A chat model stays out of this list, and an embedding model out of the chat list.
+        self.assertFalse({model['name'] for model in models} & set(CHAT))
+        self.assertFalse([model for model in provider.list_models() if 'embedding' in model['name']])
+        self.assertEqual(provider.show_model(self.TWO), {'capabilities': ['embedding', 'vision'],
+                                                         'context_length': 8192})
+        self.assertEqual(provider.show_model(self.ONE), {'capabilities': ['embedding'], 'context_length': 2048})
+        # The limit is the entry's, never a table's.
+        self.assertEqual((provider.embedding_context(self.TWO), provider.embedding_context(self.ONE)), (8192, 2048))
+        self.server.extra['gemini-embedding-9'] = {'name': 'models/gemini-embedding-9', 'version': '9',
+                                                   'inputTokenLimit': 512,
+                                                   'supportedGenerationMethods': ['embedContent']}
+        self.assertEqual(provider.embedding_context('gemini-embedding-9'), 512)
+        # Which takes an image is by the name; any other is not known.
+        self.assertEqual([provider.embeds_images(name) for name in (self.TWO, 'gemini-embedding-2-preview', self.ONE,
+                                                                     'gemini-embedding-9', 'gemini-embedding-20')],
+                         [True, True, False, None, None])
+        # A collection finds its model by the list's entry, digest and all.
+        self.assertEqual(provider.model_tag(self.TWO), {'name': self.TWO, 'digest': gemini.fingerprint(self.TWO, '2')})
+        self.assertEqual(provider.model_tag(LITE)['name'], LITE)
+        self.assertIsNone(provider.model_tag('gemini-not-a-model'))
+        self.assertFalse(self.calls())
+
+    def test_a_batch_of_texts_with_its_body_and_its_usage(self):
+        kept = EMBEDDINGS['text']
+        texts = ['Sentence number 0 about herons.', 'Herons stand in the reeds.', 'A third.']
+        self.server.replies = [(200, {'embeddings': [{'values': kept['values']}] * 3,
+                                      'usageMetadata': kept['usageMetadata']})]
+        result = self.embed(self.TWO, texts, dimensions=4)
+        (path, body, headers), = self.calls()
+        self.assertEqual(path, '/v1beta/models/gemini-embedding-2:batchEmbedContents')
+        self.assertEqual(headers, {'x-goog-api-key': SECRET, 'Authorization': None})
+        self.assertEqual(body['requests'][0], dict(kept['request'], outputDimensionality=4))
+        # One content of one part for each input; no task, no other field.
+        self.assertEqual(body, {'requests': [{'model': 'models/gemini-embedding-2', 'content': {'parts': [{'text': text}]},
+                                              'outputDimensionality': 4} for text in texts]})
+        scale = length(kept['values'])
+        self.assertEqual(result, {'embeddings': [[number / scale for number in kept['values']]] * 3,
+                                  'prompt_eval_count': 16})
+        # One text alone is a list of one.
+        self.server.replies = [(200, {'embeddings': [{'values': kept['values']}]})]
+        self.assertEqual(len(self.embed(self.TWO, 'One.', dimensions=4)['embeddings']), 1)
+        self.assertEqual(self.calls()[-1][1]['requests'][0]['content'], {'parts': [{'text': 'One.'}]})
+
+    def test_250_texts_go_as_three_calls_in_order_and_the_usage_is_summed(self):
+        texts = [f'text {number}' for number in range(250)]
+        result = self.embed(self.TWO, texts, dimensions=4)
+        self.assertEqual([len(body['requests']) for _path, body, _headers in self.calls()], [100, 100, 50])
+        sent = [request['content']['parts'][0]['text'] for _path, body, _headers in self.calls()
+                for request in body['requests']]
+        self.assertEqual(sent, texts)
+        self.assertEqual([round(vector[0] / vector[1]) - 1 for vector in result['embeddings']], list(range(250)))
+        self.assertEqual(result['prompt_eval_count'], 250)
+        self.assertEqual(gemini.BATCH, 100)
+
+    def test_an_image_with_its_body_and_its_type_from_its_bytes(self):
+        kept = EMBEDDINGS['image']
+        data = kept['request']['content']['parts'][0]['inline_data']['data']
+        self.server.replies = [(200, {'embeddings': [{'values': kept['values']}],
+                                      'usageMetadata': kept['usageMetadata']})]
+        result = self.embed(self.TWO, [{'image': data}], dimensions=4)
+        self.assertEqual(self.calls()[-1][1], {'requests': [dict(kept['request'], outputDimensionality=4)]})
+        self.assertEqual(result['prompt_eval_count'], 258)
+        self.assertAlmostEqual(length(result['embeddings'][0]), 1, places=9)
+        # A text and an image in one call, each its own content; a JPEG named as one.
+        jpeg = base64.b64encode(b'\xff\xd8\xff\xe0' + b'\0' * 20).decode()
+        self.server.replies = [(200, {'embeddings': [{'values': kept['values']}] * 2})]
+        self.embed(self.TWO, ['text 0', {'image': jpeg}], dimensions=4)
+        self.assertEqual([request['content'] for request in self.calls()[-1][1]['requests']],
+                         [{'parts': [{'text': 'text 0'}]},
+                          {'parts': [{'inline_data': {'mime_type': 'image/jpeg', 'data': jpeg}}]}])
+
+    def test_an_image_on_a_model_that_takes_none_fails_in_words(self):
+        data = EMBEDDINGS['image']['request']['content']['parts'][0]['inline_data']['data']
+        with self.assertRaisesRegex(ProviderError, r'^This model does not accept images\.$'):
+            self.embed(self.ONE, ['text', {'image': data}])
+        self.assertFalse(self.calls())  # The table says so: nothing is sent.
+        # A model the table does not know is sent it, and the API's answer is put in the same words.
+        refused = EMBEDDINGS['errors']['image_on_text_model']
+        self.server.replies = [(refused['status'], refused['body'])]
+        with self.assertRaises(ProviderError) as caught:
+            self.embed('gemini-embedding-9', [{'image': data}])
+        self.assertEqual((str(caught.exception), caught.exception.status), ('This model does not accept images.', 400))
+        # A chat's error of that wording is the API's own.
+        self.server.replies = [(refused['status'], refused['body'])]
+        with self.assertRaisesRegex(ProviderError, r'^The text content is empty\.$'):
+            self.chat()
+
+    def test_the_size_asked_for_and_768_where_none_is(self):
+        self.embed(self.TWO, 'text 1', dimensions=128)
+        self.assertEqual(self.calls()[-1][1]['requests'][0]['outputDimensionality'], 128)
+        result = self.embed(self.TWO, 'text 1')
+        self.assertEqual(gemini.EMBEDDING_SIZE, 768)
+        self.assertEqual(self.calls()[-1][1]['requests'][0]['outputDimensionality'], 768)
+        self.assertEqual(len(result['embeddings'][0]), 768)
+        # A size not the one asked for fails, as on the other types.
+        self.server.replies = [(200, {'embeddings': [{'values': EMBEDDINGS['whole']['values']}]})]
+        with self.assertRaisesRegex(ProviderError, '^The server returned 128 dimensions where 768 were requested'):
+            self.embed(self.TWO, 'text 1')
+        for wrong in (0, -1, 1.5, '768'):
+            with self.subTest(wrong=wrong), self.assertRaisesRegex(ProviderError, 'positive integer'):
+                self.embed(self.TWO, 'text 1', dimensions=wrong)
+
+    def test_a_size_refused_in_the_api_s_words(self):
+        refused = EMBEDDINGS['errors']['size']
+        self.server.replies = [(refused['status'], refused['body'])]
+        with self.assertRaises(ProviderError) as caught:
+            self.embed(self.TWO, 'text 1', dimensions=4000)
+        self.assertEqual((str(caught.exception), caught.exception.status), (refused['body']['error']['message'], 400))
+        self.assertIn('outputDimensionality value of 4000', str(caught.exception))
+        self.assertEqual(self.calls()[-1][1]['requests'][0]['outputDimensionality'], 4000)
+
+    def test_every_vector_is_made_of_length_1_where_it_is_not(self):
+        short, whole = EMBEDDINGS['short'], EMBEDDINGS['whole']
+        self.assertAlmostEqual(length(short['values']), 0.587, places=3)  # gemini-embedding-001 at 768, as it came
+        self.server.replies = [(200, {'embeddings': [{'values': short['values']}]})]
+        vector, = self.embed(short['model'], 'text 1')['embeddings']
+        self.assertAlmostEqual(length(vector), 1, places=12)
+        scale = length(short['values'])
+        self.assertEqual(vector, [number / scale for number in short['values']])
+        # One of length 1 already, to the tolerance, is left as it came.
+        self.assertNotEqual(length(whole['values']), 1)
+        self.server.replies = [(200, {'embeddings': [{'values': whole['values']}]})]
+        vector, = self.embed(whole['model'], 'text 1', dimensions=whole['size'])['embeddings']
+        self.assertEqual(vector, whole['values'])
+        # A zero vector is still an error.
+        self.server.replies = [(200, {'embeddings': [{'values': [0.0, 0.0, 0.0, 0.0]}]})]
+        with self.assertRaisesRegex(ProviderError, 'a vector is zero'):
+            self.embed(self.TWO, 'text 1', dimensions=4)
+
+    def test_a_reply_with_the_wrong_count_fails_in_any_call(self):
+        values = EMBEDDINGS['text']['values']
+        for reply in ({'embeddings': [{'values': values}]}, {'embeddings': []}, {}, {'embeddings': {'values': values}}):
+            with self.subTest(reply=reply):
+                self.server.replies = [(200, reply)]
+                with self.assertRaisesRegex(ProviderError, '^The server returned an incorrect number of embeddings'):
+                    self.embed(self.TWO, ['text 0', 'text 1'], dimensions=4)
+        # The second call of a split is checked as the first.
+        self.server.replies = [(200, embedded({'requests': [{'content': {'parts': [{'text': f'text {number}'}]},
+                                                             'outputDimensionality': 4} for number in range(100)]})),
+                               (200, {'embeddings': [{'values': values}]})]
+        with self.assertRaisesRegex(ProviderError, 'incorrect number'):
+            self.embed(self.TWO, [f'text {number}' for number in range(102)], dimensions=4)
+        self.assertEqual(len(self.calls()), 6)
+
+    def test_no_usage_where_the_reply_has_none(self):
+        self.server.replies = [(200, {'embeddings': [{'values': EMBEDDINGS['short']['values']}]})]
+        result = self.embed(self.ONE, 'text 1')
+        self.assertEqual(set(result), {'embeddings'})
+
+    def test_each_error_in_tureen_s_words(self):
+        missing = 'The host has no such model, or this key may not use it: '
+        rate = 'The server reported a usage or rate limit. Try again later.'
+        for status, body, words in (
+                (ERRORS['wrong_key']['status'], ERRORS['wrong_key']['body'], self.KEY),
+                (403, {'error': {'code': 403, 'message': 'Denied.', 'status': 'PERMISSION_DENIED'}}, self.KEY),
+                (404, ERRORS['unknown_model']['body'], missing + ERRORS['unknown_model']['body']['error']['message']),
+                (404, {'error': {'code': 404, 'message': 'models/x is not found.', 'status': 'NOT_FOUND'}},
+                 missing + 'models/x is not found.'),
+                (429, {'error': {'code': 429, 'message': 'Slow.', 'status': 'RESOURCE_EXHAUSTED'}}, rate),
+                (EMBEDDINGS['errors']['batch']['status'], EMBEDDINGS['errors']['batch']['body'],
+                 '* BatchEmbedContentsRequest.requests: at most 100 requests can be in one batch\n')):
+            with self.subTest(status=status, words=words):
+                self.server.replies = [(status, body)]
+                with self.assertRaises(ProviderError) as caught:
+                    self.embed(self.TWO, 'text 1')
+                self.assertEqual((str(caught.exception), caught.exception.status), (words, status))
+        echoed = {'error': {'code': 400, 'message': 'API key ' + SECRET + ' not valid', 'status': 'INVALID_ARGUMENT'}}
+        self.server.replies = [(400, echoed)]
+        with self.assertRaisesRegex(ProviderError, r'^API key \[redacted\] not valid$'):
+            self.embed(self.TWO, 'text 1')
+
+    def test_what_is_refused_before_anything_is_sent(self):
+        with self.assertRaisesRegex(ProviderError, r'^This server does not accept: keep_alive\.$'):
+            self.embed(self.TWO, 'text 1', keep_alive='5m')
+        for bad in ('', '   ', [], ['text', ''], [{'image': ''}], [{'audio': 'aGk='}]):
+            with self.subTest(bad=bad), self.assertRaises(ProviderError):
+                self.embed(self.TWO, bad)
+        self.assertFalse(self.calls())
+
+
 class FixtureTests(unittest.TestCase):
     def test_the_fixtures_hold_no_key_and_no_id(self):
-        for name in ('gemini_models.json', 'gemini_streams.json'):
+        for name in ('gemini_models.json', 'gemini_streams.json', 'gemini_embeddings.json'):
             raw = (FIXTURES / name).read_text()
             for word in ('AIza', 'request_id', 'x-goog', 'organization', 'project'):
                 self.assertNotIn(word, raw, name)

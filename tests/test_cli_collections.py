@@ -206,7 +206,10 @@ class CreateTests(CollectionCase):
 
     def test_the_format_is_chosen_by_the_models_name_as_the_window_does(self):
         for name, preset in (('embeddinggemma:300m', 'embeddinggemma'), ('nomic-embed-text:v1.5', 'nomic'),
-                             ('Qwen3-Embedding:0.6b', 'qwen3'), ('embed:latest', 'plain')):
+                             ('Qwen3-Embedding:0.6b', 'qwen3'), ('embed:latest', 'plain'),
+                             # Google's own words for gemini-embedding-2 are EmbeddingGemma's; the older model has none.
+                             ('gemini-embedding-2', 'embeddinggemma'), ('gemini-embedding-2-preview', 'embeddinggemma'),
+                             ('gemini-embedding-001', 'plain')):
             self.assertEqual(collections.preset_for(name), preset)
 
 

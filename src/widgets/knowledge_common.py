@@ -323,7 +323,8 @@ class IndexDialog(WorkDialog):
             return
         model = self.host_models.model()
         name = model['name'] if model else ''
-        self.preset.set_selected(1 if 'embeddinggemma' in name else 2 if 'nomic-embed-text' in name
+        gemma = 'embeddinggemma' in name or name.startswith('gemini-embedding-2')  # Google's words for both.
+        self.preset.set_selected(1 if gemma else 2 if 'nomic-embed-text' in name
                                  else 3 if 'qwen3-embedding' in name.lower() else 0)
 
     def _preset_changed(self, *args):
