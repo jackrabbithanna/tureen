@@ -1,5 +1,5 @@
 """Google's Gemini API at one address: the Interactions API, streamed with nothing stored, for chat; embeddings by
-`batchEmbedContents`; no images or decisions yet.
+`batchEmbedContents`; images by the Interactions API, not streamed and with nothing stored; no decisions yet.
 
 The model list gives each model's limits and its methods, but not the thinking levels it takes: those are a table
 here, measured, matched by the model's name. Every chat model of the list thinks (measured, 2026-12-13), so nothing is
@@ -15,6 +15,7 @@ from urllib.parse import quote
 from gi.repository import Soup
 
 from ..keys import CredentialError
+from . import imaging
 from .base import (Capabilities, Provider, check_vectors, embedding_inputs, forget_refused, keep_refused, mark_refused,
                    named, refused_before, supports)
 from .openai import fingerprint, image_url, table, text, whole_calls, wire_messages
@@ -25,10 +26,12 @@ URL = 'https://generativelanguage.googleapis.com'
 PAGE = 1000  # Models asked for in one page of the list.
 PAGES = 50  # Pages read at most, so a list that never ends cannot hold a request.
 
+# Words in a listed model's name that say it makes images, though its methods are a chat model's (measured, WP-242).
+IMAGE_WORDS = ('image', 'banana')
 # Words in a listed model's name that say it is no chat model, though its methods are a chat model's: image models
-# (a later package), speech, music, transcription, robotics, agents, research, answers, worlds, embeddings and
-# decisions (measured, WP-242). A live model is told by `bidiGenerateContent`.
-NOT_CHAT = ('image', 'banana', 'tts', 'lyria', 'transcribe', 'omni', 'robotics', 'computer-use', 'antigravity',
+# (listed apart, `is_imager`), speech, music, transcription, robotics, agents, research, answers, worlds, embeddings
+# and decisions (measured, WP-242). A live model is told by `bidiGenerateContent`.
+NOT_CHAT = IMAGE_WORDS + ('tts', 'lyria', 'transcribe', 'omni', 'robotics', 'computer-use', 'antigravity',
             'deep-research', 'aqa', 'genie', 'embedding', 'decision')
 
 # The thinking levels each model takes, by the start of its name: the longest that matches wins, so a dated or
@@ -76,10 +79,39 @@ UNIT = 1e-4  # How far from 1 a vector's length may be and be left as it is.
 # What the API says of an image sent to an embedding model that reads only text (measured on `gemini-embedding-001`).
 EMPTY_TEXT = 'The text content is empty.'
 
+# The sizes (`resolution`, sent as `image_size`) and backgrounds each image model takes, by the start of its name as
+# the levels are found: the list gives none. A model with no sizes makes one size of its own; one not in the table is
+# offered `UNKNOWN_IMAGE`, the least every model takes.
+IMAGE_MODELS = {
+    'gemini-3.1-flash-lite-image': (('1K',), ()),  # Measured on 2026-12-13 (WP-242): 512, 2K and 4K refused.
+    'gemini-3.1-flash-image': (('512', '1K', '2K', '4K'), ()),  # Measured on 2026-12-13, with its -preview.
+    'gemini-nano-banana-2.1': (('1K', '2K', '4K'), ()),  # Measured on 2026-12-13.
+    'gemini-3-pro-image': (('1K', '2K', '4K'), ()),  # Measured on 2026-12-13, with its -preview.
+    # Not asked: the rate limit counts it as gemini-3-pro-image, and its description is that model's (2026-12-13).
+    'nano-banana-pro-preview': (('1K', '2K', '4K'), ()),
+    # From the documentation, not asked (2026-12-13): the one model with a background.
+    'gemini-nano-banana-3': (('512', '1K', '2K', '4K', '8K'), ('transparent', 'opaque')),
+    'gemini-2.5-flash-image': ((), ()),  # Measured on 2026-12-13: it took any size and made its own.
+}
+UNKNOWN_IMAGE = (('1K',), ())
+# The aspect ratios every image model takes (measured on 2026-12-13), and its output formats: WebP is refused.
+RATIOS = ('1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9', '1:8', '8:1', '1:4', '4:1')
+IMAGE_FORMATS = ('png', 'jpeg')
+# The most reference images one request takes, by the documentation: how many a model takes could not be measured.
+IMAGE_REFERENCES = 14
+# Tureen's image settings, each as the field of `response_format` it is sent as, in that order.
+IMAGE_FIELDS = {'aspect_ratio': 'aspect_ratio', 'resolution': 'image_size', 'output_format': 'mime_type',
+                'background': 'background'}
+# How long an image request waits for its answer where its caller names no other: the largest sizes take 300 seconds
+# or more by the documentation.
+IMAGE_WAIT = 600
+
 # An error's reasons and codes, as the API gives them (`explain`).
 KEY_REASONS = ('API_KEY_INVALID',)
 RATE_CODES = ('rate_limit_exceeded', 'quota_exceeded', 'too_many_requests')
-SAFETY_CODES = ('safety', 'recitation', 'language', 'prohibited_content', 'spii', 'blocklist', 'content_blocked')
+# A safety block's codes by the documentation, the last four an image's.
+SAFETY_CODES = ('safety', 'recitation', 'language', 'prohibited_content', 'spii', 'blocklist', 'content_blocked',
+                'image_safety', 'image_prohibited_content', 'image_recitation', 'image_other')
 
 # The fixed word as a carried value: kept with the refused parts (`base.mark_refused`) once a request that held it
 # alone was refused and then taken without it, so the open turn is written as text at once from then on.
@@ -121,12 +153,23 @@ def thinking_levels(name):
     return [setting for setting in SETTINGS if setting is True or SENT[setting] in levels]
 
 
+def chat_methods(model):
+    """Whether a listed model has a chat model's methods, and no live model's."""
+    methods = model.get('supportedGenerationMethods')
+    return isinstance(methods, list) and 'generateContent' in methods and 'bidiGenerateContent' not in methods
+
+
 def is_chat(model):
     """Whether a listed model is one this type lists: a chat model by its methods, and not by its name another kind."""
-    methods = model.get('supportedGenerationMethods')
+    return chat_methods(model) and not any(word in bare(model['name']) for word in NOT_CHAT)
+
+
+def is_imager(model):
+    """Whether a listed model makes images: a chat model's methods, no embedding method, and a name with a word of an
+    image model's and of no other kind's, so no model is both this and a chat or an embedding model."""
     name = bare(model['name'])
-    return (isinstance(methods, list) and 'generateContent' in methods and 'bidiGenerateContent' not in methods
-            and not any(word in name for word in NOT_CHAT))
+    return (chat_methods(model) and not is_embedder(model) and any(word in name for word in IMAGE_WORDS)
+            and not any(word in name for word in NOT_CHAT if word not in IMAGE_WORDS))
 
 
 def is_embedder(model):
@@ -150,6 +193,63 @@ def embedding_part(item):
         found = image_part(image_url(item['image']))
         return {'inline_data': {'mime_type': found['mime_type'], 'data': found['data']}}
     return {'text': item}
+
+
+def image_settings(name):
+    """The image settings a model takes, by the table, as specs `image_generation.parameters_from_schema` reads."""
+    sizes, backgrounds = by_name(IMAGE_MODELS, name) or UNKNOWN_IMAGE
+    settings: dict = {'aspect_ratio': {'type': 'enum', 'values': list(RATIOS)}}
+    if sizes:
+        settings['resolution'] = {'type': 'enum', 'values': list(sizes)}
+    settings['output_format'] = {'type': 'enum', 'values': list(IMAGE_FORMATS)}
+    if backgrounds:
+        settings['background'] = {'type': 'enum', 'values': list(backgrounds)}
+    settings['input_references'] = {'type': 'range', 'min': 0, 'max': IMAGE_REFERENCES}
+    return settings
+
+
+def describe_image(model):
+    """Details of a listed image model, in the shape the other hosted types give."""
+    return {'capabilities': imaging.capabilities(True), 'image_parameters': image_settings(bare(model['name']))}
+
+
+def image_body(model, prompt, options, references=None):
+    """An image request: the references, each with its type from its bytes, then the prompt, as one user's input, and
+    the settings chosen as `response_format`. A setting the model does not take is refused before sending."""
+    offered = tuple(name for name in image_settings(model) if name != 'input_references')
+    options = imaging.chosen(options, offered)
+    content = [image_part(image_url(image)) for image in references or ()] + [{'type': 'text', 'text': prompt}]
+    form: dict = {'type': 'image'}
+    for name, field in IMAGE_FIELDS.items():
+        if name in options:
+            form[field] = f'image/{options[name]}' if name == 'output_format' else copy.deepcopy(options[name])
+    return {'model': model, 'store': False, 'input': [{'type': 'user_input', 'content': content}],
+            'response_format': form}
+
+
+def image_answer(raw):
+    """An image request's reply in the chat shape `image_generation.parse_result` reads: each image of its output as a
+    data URL of the data and type as they came, the text beside them as the reply's text, its model, and its usage,
+    the thoughts counted as output as a chat counts them. Nothing else is kept: no step is carried."""
+    images, words = [], []
+    for step in raw.get('steps') if isinstance(raw.get('steps'), list) else []:
+        content = table(step).get('content') if table(step).get('type') == 'model_output' else None
+        for part in content if isinstance(content, list) else []:
+            part = table(part)
+            if part.get('type') == 'image' and isinstance(part.get('data'), str) and part['data']:
+                kind = part.get('mime_type') if isinstance(part.get('mime_type'), str) else ''
+                images.append({'image_url': {'url': f'data:{kind};base64,{part["data"]}'}})
+            elif part.get('type') == 'text' and isinstance(part.get('text'), str):
+                words.append(part['text'])
+    answer: dict = {'choices': [{'message': {'content': ''.join(words), 'images': images}}]}
+    if isinstance(raw.get('model'), str) and raw['model']:
+        answer['model'] = raw['model']
+    found = counts(table(raw.get('usage')), 0)
+    usage = {name: found[key] for key, name in (('prompt_eval_count', 'input_tokens'), ('eval_count', 'output_tokens'))
+             if key in found}
+    if usage:
+        answer['usage'] = usage
+    return answer
 
 
 def unit(vector):
@@ -557,8 +657,8 @@ class GeminiProvider(Provider):
     key_optional = False
     # Temperature, Top P, the seed, stop words and the cap are taken; Top K, Min P and log probabilities are not.
     capabilities = Capabilities(embeddings=True, thinking_levels=True, structured_output=True, tools=True,
-                                thinking_text=True, image_embeddings=True, carries_reasoning=True,
-                                carries_past_summary=True)
+                                thinking_text=True, image_embeddings=True, image_generation=True,
+                                image_references=True, carries_reasoning=True, carries_past_summary=True)
 
     @classmethod
     def check_url(cls, url):
@@ -641,9 +741,24 @@ class GeminiProvider(Provider):
         # By the table: the list does not say which model takes an image.
         return images_of(name)
 
+    def list_image_models(self, timeout=10, cancellable=None):
+        return [dict(tag(model), **describe_image(model)) for model in self._listed(timeout, cancellable)
+                if is_imager(model)]
+
     def show_model(self, name, timeout=10, cancellable=None):
         model = self._model(name, timeout, cancellable)
-        return describe_embedding(model) if is_embedder(model) else describe(model)
+        if is_embedder(model):
+            return describe_embedding(model)
+        return describe_image(model) if is_imager(model) else describe(model)
+
+    def generate_image(self, model, prompt, options, references=None, timeout=IMAGE_WAIT, cancellable=None):
+        """Ask an image model for one image of `prompt` (`image_body`), not streamed and with nothing stored; returns
+        the reply as `image_answer` gives it, for `image_generation.parse_result`. It waits `IMAGE_WAIT` where the
+        caller names no other wait."""
+        data = image_body(model, prompt, options, references)
+        raw = self.transport.request(lambda: self._address('/interactions'), data, 'POST', timeout, cancellable,
+                                     **self._hooks())
+        return image_answer(raw)
 
     def embed(self, model, input, dimensions=None, keep_alive=None, timeout=300, cancellable=None):
         """Return validated embeddings under `embeddings`, in the order of the inputs, each of length 1, with the

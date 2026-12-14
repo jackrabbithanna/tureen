@@ -2,8 +2,9 @@
 when they were measured (WP-242): the list and its pages and what is not listed, recorded streams of text, of a
 thought and of calls, each status, the usage, each error shape, the history as steps with nothing stored, the open
 turn's thoughts, the resend that writes the open turn as text, thinking by model from the levels' table, and what is
-left out; and the embeddings (WP-247): the embedding models of the list, batches of at most 100, an image, the size,
-vectors made of length 1, the usage and each error. No GTK."""
+left out; the embeddings (WP-247): the embedding models of the list, batches of at most 100, an image, the size,
+vectors made of length 1, the usage and each error; and the images (WP-248): the image models of the list and each
+one's settings, the body, the reply read as the image run reads it, the usage, the wait and each error. No GTK."""
 import base64
 import copy
 import json
@@ -17,7 +18,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from gi.repository import Gio
-from src import chat_run
+from src import chat_run, image_generation, image_run
 from src.providers import (PROVIDERS, GeminiProvider, ProviderError, RequestCancelled, carried_for, supports,
                            thinking_values)
 from src.providers import base, gemini
@@ -30,6 +31,7 @@ MODELS = json.loads((FIXTURES / 'gemini_models.json').read_text())
 STREAMS = json.loads((FIXTURES / 'gemini_streams.json').read_text())
 ERRORS = STREAMS['errors']
 EMBEDDINGS = json.loads((FIXTURES / 'gemini_embeddings.json').read_text())
+IMAGES = json.loads((FIXTURES / 'gemini_images.json').read_text())
 BY_NAME = {model['name'].removeprefix('models/'): model for model in MODELS['models']}
 LITE = 'gemini-3.5-flash-lite'  # The model measured for every point but the levels.
 USER = [{'role': 'user', 'content': 'hello'}]
@@ -220,9 +222,10 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(cls.key_url, 'https://aistudio.google.com/apikey')
         offered = {name for name, value in vars(caps).items() if value is True}
         self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'thinking_text',
-                                   'image_embeddings', 'carries_reasoning', 'carries_past_summary'})
-        # No Images or Decisions yet; the sampling options it takes are all of Tureen's but Top K and Min P.
-        self.assertFalse(caps.image_generation or caps.decisions or caps.refusal_fallback or caps.refuses_long_input)
+                                   'image_embeddings', 'image_generation', 'image_references', 'carries_reasoning',
+                                   'carries_past_summary'})
+        # No Decisions yet; the sampling options it takes are all of Tureen's but Top K and Min P.
+        self.assertFalse(caps.decisions or caps.refusal_fallback or caps.refuses_long_input)
         self.assertEqual(caps.left_out, ())
         self.assertIs(PROVIDERS['gemini'], cls)
         self.assertEqual(list(PROVIDERS)[-1], 'gemini')
@@ -1251,9 +1254,221 @@ class EmbeddingTests(Loopback):
         self.assertFalse(self.calls())
 
 
+# The image models of the fixture's list, by hand, in its order (WP-248).
+IMAGERS = ['gemini-2.5-flash-image', 'gemini-3-pro-image-preview', 'gemini-3-pro-image', 'nano-banana-pro-preview',
+           'gemini-3.1-flash-image-preview', 'gemini-3.1-flash-image', 'gemini-3.1-flash-lite-image',
+           'gemini-nano-banana-2.1', 'gemini-nano-banana-3']
+PROMPT = 'A plain red circle on a white ground, flat, no text.'
+JPEG = IMAGES['reply']['steps'][1]['content'][0]['data']
+
+
+def image_reply(*content, usage=None):
+    """The kept reply with another output in place of its image."""
+    reply = copy.deepcopy(IMAGES['reply'])
+    reply['steps'][1]['content'] = list(content)
+    if usage is not None:
+        reply['usage'] = usage
+    return reply
+
+
+class ImageTests(Loopback):
+    """Images by the Interactions API, not streamed, against the reply and the errors kept from the real API."""
+    MODEL = 'gemini-3.1-flash-lite-image'
+
+    def generate(self, model=MODEL, options=None, references=None, reply=None, **kwargs):
+        self.server.replies = [(200, IMAGES['reply'] if reply is None else reply)]
+        return self.provider().generate_image(model, PROMPT, options or {}, references, **kwargs)
+
+    def entries(self):
+        return {entry['name']: entry for entry in self.provider().list_image_models()}
+
+    def test_the_image_models_come_from_the_list_and_no_model_is_two_kinds(self):
+        provider = self.provider()
+        models = provider.list_image_models()
+        self.assertEqual([model['name'] for model in models], IMAGERS)
+        self.assertEqual(models[-1], {'name': 'gemini-nano-banana-3',
+                                      'digest': gemini.fingerprint('gemini-nano-banana-3',
+                                                                   BY_NAME['gemini-nano-banana-3']['version']),
+                                      'capabilities': ['image', 'vision'],
+                                      'image_parameters': gemini.image_settings('gemini-nano-banana-3')})
+        # The chat list is as it was, and no model of the list is of two kinds.
+        self.assertEqual([model['name'] for model in provider.list_models()], CHAT)
+        embedders = [model['name'] for model in provider.list_embedding_models()]
+        self.assertFalse(set(IMAGERS) & (set(CHAT) | set(embedders)))
+        for model in MODELS['models']:
+            with self.subTest(model=model['name']):
+                self.assertLessEqual(gemini.is_chat(model) + gemini.is_embedder(model) + gemini.is_imager(model), 1)
+        # An image model is never offered in a chat picker, and its details are its list entry's.
+        for model in models:
+            self.assertFalse(base.generates(model))
+            self.assertEqual(provider.show_model(model['name']),
+                             {key: value for key, value in model.items() if key not in ('name', 'digest')})
+        self.assertFalse(self.asked())
+
+    def test_each_model_s_settings_from_the_table(self):
+        provider, entries = self.provider(), self.entries()
+        sizes = {'gemini-3.1-flash-lite-image': ('1K',), 'gemini-3.1-flash-image': ('512', '1K', '2K', '4K'),
+                 'gemini-3.1-flash-image-preview': ('512', '1K', '2K', '4K'),
+                 'gemini-nano-banana-2.1': ('1K', '2K', '4K'), 'gemini-3-pro-image': ('1K', '2K', '4K'),
+                 'gemini-3-pro-image-preview': ('1K', '2K', '4K'), 'nano-banana-pro-preview': ('1K', '2K', '4K'),
+                 'gemini-nano-banana-3': ('512', '1K', '2K', '4K', '8K'), 'gemini-2.5-flash-image': None}
+        self.assertEqual(set(sizes), set(IMAGERS))
+        for name, resolutions in sizes.items():
+            with self.subTest(model=name):
+                parameters = provider.image_parameters(entries[name])
+                names = ['aspect_ratio'] + (['resolution'] if resolutions else []) + ['output_format']
+                names += ['background'] if name == 'gemini-nano-banana-3' else []
+                self.assertEqual([option.name for option in parameters.options], names)
+                self.assertEqual(parameters.get('aspect_ratio').values, gemini.RATIOS)
+                self.assertEqual(len(gemini.RATIOS), 14)
+                self.assertEqual(parameters.get('output_format').values, ('png', 'jpeg'))
+                if resolutions:
+                    self.assertEqual(parameters.get('resolution').values, resolutions)
+                self.assertEqual((parameters.references, parameters.count()), (14, (1, 1)))
+                # PNG is chosen where none is, as for every type that offers it.
+                self.assertEqual(image_generation.with_defaults({}, parameters), {'output_format': 'png'})
+        self.assertEqual(provider.image_parameters(entries['gemini-nano-banana-3']).get('background').values,
+                         ('transparent', 'opaque'))
+        # A model not in the table is offered the least every model takes.
+        self.assertEqual(gemini.image_settings('gemini-9-image')['resolution'], {'type': 'enum', 'values': ['1K']})
+        self.assertNotIn('background', gemini.image_settings('gemini-9-image'))
+
+    def test_a_setting_a_model_does_not_take_is_refused_before_sending(self):
+        provider, entries = self.provider(), self.entries()
+        for model, options, name in ((self.MODEL, {'n': 2}, 'n'), (self.MODEL, {'quality': 'high'}, 'quality'),
+                                     (self.MODEL, {'seed': 7}, 'seed'), (self.MODEL, {'background': 'opaque'},
+                                                                         'background'),
+                                     ('gemini-2.5-flash-image', {'resolution': '1K'}, 'resolution'),
+                                     (self.MODEL, {'steps': 20}, 'steps')):
+            with self.subTest(model=model, options=options):
+                with self.assertRaisesRegex(ProviderError, rf'^This server does not accept: {name}\.$'):
+                    provider.generate_image(model, PROMPT, options)
+                if name in image_generation.LABELS:
+                    self.assertIn('does not take the setting', image_generation.check_request(
+                        PROMPT, [], options, provider.capabilities, provider.image_parameters(entries[model])))
+        self.assertFalse(self.asked())
+        # More references than any model takes are refused before sending too.
+        parameters = provider.image_parameters(entries[self.MODEL])
+        self.assertEqual(image_generation.check_request(PROMPT, [PNG] * 15, {}, provider.capabilities, parameters),
+                         'This model takes at most 14 reference images.')
+
+    def test_the_body_for_a_prompt_each_setting_and_two_references(self):
+        self.generate()
+        (body, headers), = self.asked()
+        self.assertEqual(body, {'model': self.MODEL, 'store': False,
+                                'input': [{'type': 'user_input', 'content': [{'type': 'text', 'text': PROMPT}]}],
+                                'response_format': {'type': 'image'}})
+        self.assertEqual(headers, {'x-goog-api-key': SECRET, 'Authorization': None})
+        for options, form in (({'aspect_ratio': '21:9'}, {'aspect_ratio': '21:9'}),
+                              ({'resolution': '1K'}, {'image_size': '1K'}),
+                              ({'output_format': 'jpeg'}, {'mime_type': 'image/jpeg'}),
+                              ({'output_format': 'png'}, {'mime_type': 'image/png'})):
+            with self.subTest(options=options):
+                self.generate(options=options)
+                self.assertEqual(self.sent()['response_format'], dict({'type': 'image'}, **form))
+        # Every setting at once, in the order the API documents them, on the model with a background.
+        self.generate('gemini-nano-banana-3', {'background': 'transparent', 'output_format': 'png',
+                                               'resolution': '8K', 'aspect_ratio': '1:1'})
+        self.assertEqual(list(self.sent()['response_format'].items()),
+                         [('type', 'image'), ('aspect_ratio', '1:1'), ('image_size', '8K'),
+                          ('mime_type', 'image/png'), ('background', 'transparent')])
+        # The references first, each with its type from its bytes, bare or as a data URL; then the prompt.
+        self.generate(references=[PNG, 'data:image/jpeg;base64,' + JPEG])
+        sent = self.sent()
+        self.assertEqual(sent['input'], [{'type': 'user_input', 'content': [
+            {'type': 'image', 'data': PNG, 'mime_type': 'image/png'},
+            {'type': 'image', 'data': JPEG, 'mime_type': 'image/jpeg'},
+            {'type': 'text', 'text': PROMPT}]}])
+        # Nothing of a chat's: no stream, no config, no tools, no system instruction; nothing stored.
+        self.assertEqual(set(sent), {'model', 'store', 'input', 'response_format'})
+        self.assertIs(sent['store'], False)
+        self.assertTrue(all(body['store'] is False for body, _headers in self.asked()))
+
+    def test_the_kept_reply_reads_to_one_image_with_its_usage(self):
+        answer = self.generate()
+        # Nothing of the reply's steps is kept: the thought's signature is gone.
+        self.assertNotIn('EqQBCqEBAVjV-test', json.dumps(answer))
+        result = image_generation.parse_result(answer)
+        self.assertEqual(result.images, (image_generation.GeneratedImage(JPEG, 'image/jpeg'),))
+        self.assertEqual((result.text, result.cost), ('', None))
+        self.assertEqual(result.extra, {'model': self.MODEL, 'usage': {'input_tokens': 15, 'output_tokens': 1410}})
+        # As the image run reads it: the bytes, typed by what they show, and one usage entry.
+        generated = image_run.read_answer(self.provider(), self.MODEL, answer)
+        self.assertIsNone(generated.error)
+        (data, kind), = generated.images
+        self.assertEqual((data, kind), (base64.b64decode(JPEG), 'image/jpeg'))
+        self.assertEqual((generated.usage['provider'], generated.usage['model'], generated.usage['inputTokens'],
+                          generated.usage['outputTokens']), ('gemini', self.MODEL, 15, 1410))
+
+    def test_the_thoughts_are_counted_as_output_and_no_usage_is_none(self):
+        usage = dict(IMAGES['reply']['usage'], total_thought_tokens=200)
+        answer = self.generate(reply=image_reply({'type': 'image', 'data': JPEG, 'mime_type': 'image/jpeg'},
+                                                 usage=usage))
+        self.assertEqual(answer['usage'], {'input_tokens': 15, 'output_tokens': 1610})
+        answer = self.generate(reply=dict(image_reply({'type': 'image', 'data': JPEG, 'mime_type': 'image/jpeg'}),
+                                          usage=None))
+        self.assertNotIn('usage', answer)
+        self.assertIsNone(image_run.read_answer(self.provider(), self.MODEL, answer).usage)
+
+    def test_text_beside_the_image_is_the_reply_s_text(self):
+        reply = image_reply({'type': 'text', 'text': 'Here is your circle.'},
+                            {'type': 'image', 'data': PNG, 'mime_type': 'image/png'})
+        result = image_generation.parse_result(self.generate(reply=reply))
+        self.assertEqual((result.text, result.images), ('Here is your circle.',
+                                                         (image_generation.GeneratedImage(PNG, 'image/png'),)))
+        # An image that came with no type is typed by its bytes.
+        result = image_generation.parse_result(self.generate(reply=image_reply({'type': 'image', 'data': JPEG})))
+        self.assertEqual(result.images, (image_generation.GeneratedImage(JPEG, 'image/jpeg'),))
+
+    def test_a_reply_with_no_image_fails_in_words_and_keeps_the_model_s_text(self):
+        for reply, words in ((image_reply({'type': 'text', 'text': 'I cannot draw that.'}), 'I cannot draw that.'),
+                             (dict(IMAGES['reply'], steps=[IMAGES['reply']['steps'][0]]), ''),
+                             ({'status': 'completed'}, '')):
+            with self.subTest(words=words):
+                generated = image_run.read_answer(self.provider(), self.MODEL, self.generate(reply=reply))
+                self.assertEqual((generated.images, generated.error, generated.result.text),
+                                 ([], 'The model answered without an image.', words))
+
+    def test_each_error_in_tureen_s_words(self):
+        for name, error in IMAGES['errors'].items():
+            with self.subTest(error=name):
+                self.server.replies = [(error['status'], error['body'])]
+                with self.assertRaises(ProviderError) as caught:
+                    self.provider().generate_image(self.MODEL, PROMPT, {'resolution': '1K'})
+                self.assertEqual((str(caught.exception), caught.exception.status), (error['says'], error['status']))
+        # The 429 came with a `retry-after`, which no type reads: it is a rate limit like any other.
+        self.assertEqual((IMAGES['errors']['rate']['status'], IMAGES['errors']['rate']['retry_after']), (429, '26'))
+        self.assertEqual(IMAGES['errors']['size_for_model']['says'], 'Image size 512 is not supported for this model')
+        for code in ('image_safety', 'image_prohibited_content', 'image_recitation', 'image_other', 'safety'):
+            with self.subTest(code=code):
+                self.server.replies = [(400, {'error': {'message': 'Blocked.', 'code': code}})]
+                with self.assertRaisesRegex(ProviderError, rf'^The host blocked this request or its reply \({code}\)\.$'):
+                    self.provider().generate_image(self.MODEL, PROMPT, {})
+        missing = 'The host has no such model, or this key may not use it: '
+        for status, body, words in (
+                (ERRORS['wrong_key']['status'], ERRORS['wrong_key']['body'],
+                 'The server rejected the API key, or requires one. Edit this host to check its API key.'),
+                (404, ERRORS['no_longer']['body'], missing + ERRORS['no_longer']['body']['error']['message'])):
+            with self.subTest(status=status):
+                self.server.replies = [(status, body)]
+                with self.assertRaises(ProviderError) as caught:
+                    self.provider().generate_image(self.MODEL, PROMPT, {})
+                self.assertEqual((str(caught.exception), caught.exception.status), (words, status))
+
+    def test_the_wait_sent_to_the_transport(self):
+        provider = self.provider()
+        self.assertEqual(gemini.IMAGE_WAIT, 600)
+        with patch.object(provider.transport, 'request', wraps=provider.transport.request) as request:
+            self.server.replies = [(200, IMAGES['reply']), (200, IMAGES['reply'])]
+            provider.generate_image(self.MODEL, PROMPT, {})
+            provider.generate_image(self.MODEL, PROMPT, {}, timeout=42)
+        self.assertEqual([call.args[3] for call in request.call_args_list], [600, 42])
+        self.assertEqual([call.args[2] for call in request.call_args_list], ['POST', 'POST'])
+
+
 class FixtureTests(unittest.TestCase):
     def test_the_fixtures_hold_no_key_and_no_id(self):
-        for name in ('gemini_models.json', 'gemini_streams.json', 'gemini_embeddings.json'):
+        for name in ('gemini_models.json', 'gemini_streams.json', 'gemini_embeddings.json', 'gemini_images.json'):
             raw = (FIXTURES / name).read_text()
             for word in ('AIza', 'request_id', 'x-goog', 'organization', 'project'):
                 self.assertNotIn(word, raw, name)
