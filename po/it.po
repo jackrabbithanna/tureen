@@ -5541,6 +5541,18 @@ msgstr "Il modello si è rifiutato di rispondere (categoria: {0})."
 msgid "The model declined to answer."
 msgstr "Il modello si è rifiutato di rispondere."
 
+#: src/providers/gemini.py
+msgid "Google Gemini"
+msgstr "Google Gemini"
+
+#: src/providers/gemini.py
+msgid "Google Gemini requires {0}."
+msgstr "Google Gemini richiede {0}."
+
+#: src/providers/gemini.py
+msgid "The host blocked this request or its reply ({0})."
+msgstr "L'host ha bloccato questa richiesta o la sua risposta ({0})."
+
 #: src/providers/openai_platform.py
 msgid "The response failed."
 msgstr "La risposta non è riuscita."

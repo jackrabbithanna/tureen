@@ -5559,6 +5559,18 @@ msgstr "Το μοντέλο αρνήθηκε να απαντήσει (κατηγ
 msgid "The model declined to answer."
 msgstr "Το μοντέλο αρνήθηκε να απαντήσει."
 
+#: src/providers/gemini.py
+msgid "Google Gemini"
+msgstr "Google Gemini"
+
+#: src/providers/gemini.py
+msgid "Google Gemini requires {0}."
+msgstr "Το Google Gemini απαιτεί {0}."
+
+#: src/providers/gemini.py
+msgid "The host blocked this request or its reply ({0})."
+msgstr "Ο κεντρικός υπολογιστής απέκλεισε αυτό το αίτημα ή την απάντησή του ({0})."
+
 #: src/providers/openai_platform.py
 msgid "The response failed."
 msgstr "Η απάντηση απέτυχε."

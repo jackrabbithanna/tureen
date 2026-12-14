@@ -5,7 +5,6 @@ table of models is kept here. A model the list does not describe is read with ca
 images, no structured output.
 """
 import copy
-import hashlib
 import json
 import re
 import threading
@@ -17,7 +16,7 @@ from urllib.parse import quote
 from gi.repository import Soup
 
 from ..keys import CredentialError
-from .base import Capabilities, Provider, supports
+from .base import Capabilities, Provider, forget_refused, keep_refused, refused_before, supports
 from .openai import fingerprint, table, text, whole_calls, wire_messages
 from .transport import (ANSWER, STATUS, Declined, ProviderError, RequestCancelled, error_text, too_long,
                         validate_url)
@@ -70,10 +69,6 @@ EMPTY_USER = '(empty)'
 SEEN_SECONDS = 300
 _seen: dict = {}
 _seen_lock = threading.Lock()
-# Fingerprints of what a reply carried that was in a request refused and then taken without it: never carried again,
-# so that each later request of the same history is not refused first (`AnthropicProvider.chat`). In memory only.
-REFUSED_MOST = 4096
-_refused: set = set()
 
 
 def _extracted():
@@ -248,27 +243,6 @@ def fit_ids(ids):
         sent[place] = made
         taken.add(made)
     return sent
-
-
-def _mark(value):
-    return hashlib.sha256(value.encode('utf-8', 'surrogatepass')).hexdigest()
-
-
-def refused_before(value):
-    """Whether a carried value was in a request refused and then taken without it."""
-    with _seen_lock:
-        return _mark(value) in _refused
-
-
-def keep_refused(messages):
-    """Remember every value the reply messages of a history carry, after a request that held them was refused and
-    then taken without them: none is carried again. At most `REFUSED_MOST`; past it, the oldest are all forgotten."""
-    marks = {_mark(part['value']) for message in messages if isinstance(message, dict)
-             for part in (message.get('carried') or []) if isinstance(part, dict) and isinstance(part.get('value'), str)}
-    with _seen_lock:
-        if len(_refused | marks) > REFUSED_MOST:
-            _refused.clear()
-        _refused.update(marks)
 
 
 def carried_blocks(message, carry):
@@ -779,8 +753,9 @@ def _chain(first, lines):
 
 
 def forget_models():
-    """Forget the model entries kept for requests (`AnthropicProvider._entry`), and what was refused (`keep_refused`)."""
+    """Forget the model entries kept for requests (`AnthropicProvider._entry`), and what was refused
+    (`base.keep_refused`)."""
     with _seen_lock:
         _seen.clear()
-        _refused.clear()
+    forget_refused()
 

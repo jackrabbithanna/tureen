@@ -35,7 +35,7 @@ HEADLESS = ['agent/__init__.py', 'agent/blocks.py', 'agent/context.py', 'agent/l
             'model_conversation.py', 'model_summary.py', 'records.py', 'recipe_store.py', 'mcp_servers.py', 'agent_folders.py', 'file_changes.py', 'mcp_import.py', 'flatpak.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
             'sending.py', 'services.py', 'settings_changes.py', 'import_words.py', 'settings_descriptors.py', 'settings_file.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
             'vectors.py', 'web_import.py', 'web_store.py', 'window_state.py', 'writer.py',
-            'providers/__init__.py', 'providers/anthropic.py', 'providers/base.py', 'providers/imaging.py', 'providers/inference_manager.py',
+            'providers/__init__.py', 'providers/anthropic.py', 'providers/base.py', 'providers/gemini.py', 'providers/imaging.py', 'providers/inference_manager.py',
             'providers/lmstudio.py', 'providers/ollama.py',
             'providers/openai.py', 'providers/openai_platform.py', 'providers/openrouter.py', 'providers/registry.py', 'providers/systemone.py',
             'providers/transport.py', 'providers/vercel.py']

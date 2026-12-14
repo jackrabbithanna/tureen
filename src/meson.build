@@ -206,6 +206,7 @@ tureen_provider_sources = [
   'providers/__init__.py',
   'providers/anthropic.py',
   'providers/base.py',
+  'providers/gemini.py',
   'providers/imaging.py',
   'providers/inference_manager.py',
   'providers/lmstudio.py',

@@ -1,6 +1,8 @@
 """What every model provider offers, and what each one can do."""
+import hashlib
 import ipaddress
 import math
+import threading
 from dataclasses import dataclass, field, fields, replace
 from gettext import gettext as _
 from typing import Any, ClassVar
@@ -121,6 +123,50 @@ def carried_for(messages, capabilities, host_id, kind, model):
                 made['carried'] = kept
         sent.append(made)
     return sent
+
+
+# Fingerprints of what a reply carried that was in a request refused and then taken without it: never carried again,
+# so that each later request of the same history is not refused first. In memory only; shared by every type that
+# carries (`keep_refused`, `refused_before`).
+REFUSED_MOST = 4096
+_refused: set = set()
+_refused_lock = threading.Lock()
+
+
+def _mark(value):
+    return hashlib.sha256(value.encode('utf-8', 'surrogatepass')).hexdigest()
+
+
+def refused_before(value):
+    """Whether a carried value was in a request refused and then taken without it."""
+    with _refused_lock:
+        return _mark(value) in _refused
+
+
+def keep_refused(messages):
+    """Remember every value the reply messages of a history carry, after a request that held them was refused and
+    then taken without them: none is carried again. At most `REFUSED_MOST`; past it, the oldest are all forgotten."""
+    marks = {_mark(part['value']) for message in messages if isinstance(message, dict)
+             for part in (message.get('carried') or []) if isinstance(part, dict) and isinstance(part.get('value'), str)}
+    with _refused_lock:
+        if len(_refused | marks) > REFUSED_MOST:
+            _refused.clear()
+        _refused.update(marks)
+
+
+def mark_refused(value):
+    """Remember one value as `keep_refused` does: one a request held, refused and then taken without it."""
+    mark = _mark(value)
+    with _refused_lock:
+        if len(_refused) >= REFUSED_MOST and mark not in _refused:
+            _refused.clear()
+        _refused.add(mark)
+
+
+def forget_refused():
+    """Forget what `keep_refused` kept."""
+    with _refused_lock:
+        _refused.clear()
 
 
 def supports(details, name):

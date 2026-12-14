@@ -5479,6 +5479,18 @@ msgstr "मॉडल ने उत्तर देने से इनकार 
 msgid "The model declined to answer."
 msgstr "मॉडल ने उत्तर देने से इनकार किया।"
 
+#: src/providers/gemini.py
+msgid "Google Gemini"
+msgstr "Google Gemini"
+
+#: src/providers/gemini.py
+msgid "Google Gemini requires {0}."
+msgstr "Google Gemini के लिए {0} आवश्यक है।"
+
+#: src/providers/gemini.py
+msgid "The host blocked this request or its reply ({0})."
+msgstr "होस्ट ने यह अनुरोध या इसका उत्तर रोक दिया ({0})।"
+
 #: src/providers/openai_platform.py
 msgid "The response failed."
 msgstr "प्रतिक्रिया विफल रही।"

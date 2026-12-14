@@ -160,6 +160,10 @@ class PureTests(unittest.TestCase):
             ('anthropic', 'prompt is too long: 2200057 tokens > 1000000 maximum', 400),
             # Anthropic's request_too_large, whatever its words.
             ('anthropic', 'Request exceeds the maximum size', 413),
+            # Gemini's own words, and the same through a relay (WP-246).
+            ('gemini', 'The input token count exceeds the maximum number of tokens allowed (1048576).', 400),
+            ('openrouter', 'The input token count (1100012) exceeds the maximum number of tokens allowed (1048576).',
+             400),
         )
         for kind, words, status in refused:
             with self.subTest(kind=kind, words=words):

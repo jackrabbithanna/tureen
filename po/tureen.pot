@@ -6729,6 +6729,20 @@ msgstr ""
 msgid "The model declined to answer."
 msgstr ""
 
+#: src/providers/gemini.py
+msgid "Google Gemini"
+msgstr ""
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "Google Gemini requires {0}."
+msgstr ""
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "The host blocked this request or its reply ({0})."
+msgstr ""
+
 #: src/providers/inference_manager.py:37
 msgid "Ubuntu Inference Manager"
 msgstr ""

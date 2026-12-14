@@ -93,6 +93,7 @@ src/model_manager.py
 src/model_manager.ui
 src/providers/anthropic.py
 src/providers/base.py
+src/providers/gemini.py
 src/providers/registry.py
 src/providers/ollama.py
 src/providers/openai.py

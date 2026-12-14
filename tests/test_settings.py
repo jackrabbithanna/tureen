@@ -75,6 +75,8 @@ class RecordingTransport:
             # The end of a Messages API stream, which the other types read as events they do not know.
             yield decode(b'data: {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {}}')
             yield decode(b'data: {"type": "message_stop"}')
+            # The end of an Interactions API stream, which the other types read as an event they do not know.
+            yield decode(b'data: {"event_type": "interaction.completed", "interaction": {"status": "completed"}}')
 
     stream_json = stream_lines
 
@@ -233,8 +235,17 @@ class StoredSettingsTests(unittest.TestCase):
                       output_config={'effort': 'high', 'format': {'type': 'json_schema', 'schema': dict(
                           SCHEMA, additionalProperties=False)}},
                       tools=[{'name': 'lookup', 'input_schema': {'type': 'object'}}]))
+        # Google's Interactions API: nothing stored, the options and thinking in generation_config, JSON by a schema.
+        gemini = dict(
+            kinds=('chat',), wire=replace(wire, keep_alive=None, logprobs=False, top_logprobs=None),
+            names={'model', 'store', 'stream', 'system_instruction', 'input', 'tools', 'generation_config',
+                   'response_format'},
+            sent=dict(store=False, generation_config={'temperature': 0.5, 'max_output_tokens': 64,
+                                                      'thinking_summaries': 'auto'},
+                      tools=[{'type': 'function', 'name': 'lookup', 'parameters': {'type': 'object'}}],
+                      response_format={'type': 'text', 'mime_type': 'application/json', 'schema': SCHEMA}))
         cases = dict(ollama=ollama, ollama_cloud=ollama, openai=openai, lmstudio=lmstudio, openrouter=openrouter,
-                     vercel=vercel, openai_official=official, anthropic=anthropic,
+                     vercel=vercel, openai_official=official, anthropic=anthropic, gemini=gemini,
                      # LM Studio's wire, but llama.cpp behind the proxy switches thinking in the chat template.
                      inference_manager=inference_manager)
         self.assertEqual(set(cases), set(PROVIDERS), 'every provider has a case here')

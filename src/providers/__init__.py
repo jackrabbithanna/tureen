@@ -13,6 +13,7 @@ from .transport import (REFUSAL, Declined, ProviderError, RequestCancelled, Tran
 
 if TYPE_CHECKING:
     from .anthropic import AnthropicProvider
+    from .gemini import GeminiProvider
     from .inference_manager import InferenceManagerProvider
     from .lmstudio import LMStudioProvider
     from .ollama import CLOUD_URL, OllamaCloudProvider, OllamaProvider
@@ -23,19 +24,20 @@ if TYPE_CHECKING:
     from .vercel import VercelProvider
 
 # Each name loaded when first asked, and the module it is in.
-LAZY = {'AnthropicProvider': 'anthropic', 'InferenceManagerProvider': 'inference_manager',
-        'LMStudioProvider': 'lmstudio', 'CLOUD_URL': 'ollama', 'OllamaCloudProvider': 'ollama',
-        'OllamaProvider': 'ollama', 'OpenAICompatibleProvider': 'openai', 'OpenAIProvider': 'openai_platform',
-        'OpenRouterProvider': 'openrouter', 'PROVIDERS': 'registry', 'ProviderRegistry': 'registry',
-        'capabilities': 'registry', 'provider_class': 'registry', 'VercelProvider': 'vercel'}
+LAZY = {'AnthropicProvider': 'anthropic', 'GeminiProvider': 'gemini',
+        'InferenceManagerProvider': 'inference_manager', 'LMStudioProvider': 'lmstudio', 'CLOUD_URL': 'ollama',
+        'OllamaCloudProvider': 'ollama', 'OllamaProvider': 'ollama', 'OpenAICompatibleProvider': 'openai',
+        'OpenAIProvider': 'openai_platform', 'OpenRouterProvider': 'openrouter', 'PROVIDERS': 'registry',
+        'ProviderRegistry': 'registry', 'capabilities': 'registry', 'provider_class': 'registry',
+        'VercelProvider': 'vercel'}
 
 __all__ = [
-    'AnthropicProvider', 'CLOUD_URL', 'Capabilities', 'Declined', 'InferenceManagerProvider', 'LMStudioProvider',
-    'LOCAL_SERVER', 'OllamaCloudProvider', 'OllamaProvider', 'OpenAICompatibleProvider', 'OpenAIProvider',
-    'OpenRouterProvider', 'PROVIDERS', 'Provider', 'ProviderError', 'ProviderRegistry', 'REFUSAL', 'RequestCancelled',
-    'Transport', 'VercelProvider', 'capabilities', 'carried_for', 'decision_capabilities', 'failure_code', 'generates',
-    'keeps_key', 'on_this_machine', 'provider_class', 'public_url', 'supports', 'thinking_values', 'too_long',
-    'validate_url',
+    'AnthropicProvider', 'CLOUD_URL', 'Capabilities', 'Declined', 'GeminiProvider', 'InferenceManagerProvider',
+    'LMStudioProvider', 'LOCAL_SERVER', 'OllamaCloudProvider', 'OllamaProvider', 'OpenAICompatibleProvider',
+    'OpenAIProvider', 'OpenRouterProvider', 'PROVIDERS', 'Provider', 'ProviderError', 'ProviderRegistry', 'REFUSAL',
+    'RequestCancelled', 'Transport', 'VercelProvider', 'capabilities', 'carried_for', 'decision_capabilities',
+    'failure_code', 'generates', 'keeps_key', 'on_this_machine', 'provider_class', 'public_url', 'supports',
+    'thinking_values', 'too_long', 'validate_url',
 ]
 
 

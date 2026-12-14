@@ -97,8 +97,11 @@ def error_code(detail):
 def error_detail(decoded):
     """What an error body says went wrong, wherever the server put it, or None.
 
-    Servers answer `{"error": "text"}`, `{"error": {"message": …}}`, `{"message": …}`, or `{"detail": …}`.
+    Servers answer `{"error": "text"}`, `{"error": {"message": …}}`, `{"message": …}`, or `{"detail": …}`; Google's
+    API, for a key it does not take, one of these alone in a list (`[{"error": …}]`).
     """
+    if isinstance(decoded, list) and len(decoded) == 1:
+        decoded = decoded[0]
     if not isinstance(decoded, dict):
         return None
     return next((decoded[key] for key in ('error', 'message', 'detail') if decoded.get(key)), None)
@@ -116,7 +119,7 @@ _TOO_LONG_COMMON = (
     r'exceeds? the available context size',            # llama.cpp's server
     r'prompt is too long',                              # Anthropic's, through a relay
     r'exceeds? (the )?context (length|limit|window|size)',  # Anthropic's "input length ... exceed context limit"
-    r'input token count .* exceeds the maximum number of tokens',  # Gemini's, through a relay
+    r'input token count (.* )?exceeds the maximum number of tokens',  # Gemini's, its own and through a relay
     r'too large for model with \d+ maximum context length',  # Mistral's
 )
 # The error codes such a refusal comes with, where the host keeps a code beside its words.

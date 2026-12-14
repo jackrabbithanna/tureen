@@ -1,0 +1,732 @@
+"""Google's Gemini API at one address: the Interactions API, streamed with nothing stored, for chat; no embeddings,
+images or decisions yet.
+
+The model list gives each model's limits and its methods, but not the thinking levels it takes: those are a table
+here, measured, matched by the model's name. Every chat model of the list thinks (measured, 2026-12-13), so nothing is
+looked up before a chat; a model the table does not have is offered thinking on alone.
+"""
+import copy
+import json
+from dataclasses import dataclass, replace
+from gettext import gettext as _
+from urllib.parse import quote
+
+from gi.repository import Soup
+
+from ..keys import CredentialError
+from .base import Capabilities, Provider, forget_refused, keep_refused, mark_refused, refused_before, supports
+from .openai import fingerprint, table, text, whole_calls, wire_messages
+from .transport import (ANSWER, STATUS, ProviderError, RequestCancelled, error_code, error_text, too_long,
+                        validate_url)
+
+URL = 'https://generativelanguage.googleapis.com'
+PAGE = 1000  # Models asked for in one page of the list.
+PAGES = 50  # Pages read at most, so a list that never ends cannot hold a request.
+
+# Words in a listed model's name that say it is no chat model, though its methods are a chat model's: image models
+# (a later package), speech, music, transcription, robotics, agents, research, answers, worlds, embeddings and
+# decisions (measured, WP-242). A live model is told by `bidiGenerateContent`.
+NOT_CHAT = ('image', 'banana', 'tts', 'lyria', 'transcribe', 'omni', 'robotics', 'computer-use', 'antigravity',
+            'deep-research', 'aqa', 'genie', 'embedding', 'decision')
+
+# The thinking levels each model takes, by the start of its name: the longest that matches wins, so a dated or
+# `-preview` name of a family is found. Each level was sent to each model on 2026-12-13 (WP-242); one a model does
+# not take is refused.
+NEON = ('low', 'medium', 'high', 'xhigh')
+CARBON = ('low', 'medium', 'high')
+FLASH = ('minimal', 'low', 'medium', 'high')
+LEVELS = {'gemini-4-neon': NEON, 'gemini-4-hydrogen': NEON,
+          'gemini-4-carbon': CARBON, 'gemini-3.8-flash': CARBON, 'gemini-3.7-flash': CARBON,
+          'gemini-3.1-pro': CARBON,
+          'gemini-3.6-flash': FLASH, 'gemini-3.5-flash': FLASH, 'gemini-3.1-flash-lite': FLASH,
+          'gemini-3-flash': FLASH,
+          'gemma-4': ('minimal', 'high')}
+# Tureen's thinking settings, each as the level it sends: Off as the least, Max as the most. On and the model's
+# default send none.
+SENT = {False: 'minimal', 'low': 'low', 'medium': 'medium', 'high': 'high', 'max': 'xhigh'}
+SETTINGS = (False, True, 'low', 'medium', 'high', 'max')
+
+# Sampling options the API takes, by the name the application uses, each in `generation_config`.
+OPTION_NAMES = {'temperature': 'temperature', 'top_p': 'top_p', 'seed': 'seed', 'stop': 'stop_sequences',
+                'num_predict': 'max_output_tokens'}
+
+# Why a reply ended, in the words a finish reason uses elsewhere; `failed` and `cancelled` are failures.
+STOPPED = {'completed': 'stop', 'requires_action': 'tool_calls', 'incomplete': 'length'}
+FAILED = ('failed', 'cancelled')
+
+# A step of a reply the host wants back unread, whole, at its place in the reply.
+THOUGHT = 'thought'
+# A signature the API takes in place of a thought's own (measured, WP-242): for a call of the turn still open that
+# has no thought before it, which the API refuses.
+SKIP = 'skip_thought_signature_validator'
+# A call and its result written as text, for the model, where a request was refused for a thought it sent.
+CALLED = 'I called the tool {name} with the arguments {arguments}.'
+RETURNED = 'The tool {name} returned: {result}'
+RETURNED_NOTHING = 'The tool {name} returned no text.'
+
+# An error's reasons and codes, as the API gives them (`explain`).
+KEY_REASONS = ('API_KEY_INVALID',)
+RATE_CODES = ('rate_limit_exceeded', 'quota_exceeded', 'too_many_requests')
+SAFETY_CODES = ('safety', 'recitation', 'language', 'prohibited_content', 'spii', 'blocklist', 'content_blocked')
+
+# The fixed word as a carried value: kept with the refused parts (`base.mark_refused`) once a request that held it
+# alone was refused and then taken without it, so the open turn is written as text at once from then on.
+WORD = json.dumps({'type': THOUGHT, 'signature': SKIP})
+
+
+def _extracted():
+    """Marks text that is translated where it is displayed, not here."""
+    _('Google Gemini')
+
+
+def bare(name):
+    """A listed model's name without `models/`."""
+    return name.removeprefix('models/')
+
+
+def levels_of(name):
+    """The thinking levels a model takes, by the table, or None where the table does not have it."""
+    found = [key for key in LEVELS if name == key or name.startswith(key + '-')]
+    return LEVELS[max(found, key=len)] if found else None
+
+
+def thinking_levels(name):
+    """The thinking settings a model offers, in `base.THINKING`'s order but for the model's default: by the table;
+    On alone for a model it does not have, as every chat model thinks."""
+    levels = levels_of(name)
+    if levels is None:
+        return [True]
+    return [setting for setting in SETTINGS if setting is True or SENT[setting] in levels]
+
+
+def is_chat(model):
+    """Whether a listed model is one this type lists: a chat model by its methods, and not by its name another kind."""
+    methods = model.get('supportedGenerationMethods')
+    name = bare(model['name'])
+    return (isinstance(methods, list) and 'generateContent' in methods and 'bidiGenerateContent' not in methods
+            and not any(word in name for word in NOT_CHAT))
+
+
+def describe(model):
+    """Details of a listed model, in the shape the other hosted types give: what it takes, one by one (`supports`),
+    images said only for a Gemini model and silent for any other; the thinking levels, as every chat model thinks;
+    the limits the list gives."""
+    name = bare(model['name'])
+    said: dict = {'tools': True, 'structured_output': True, 'thinking': True}
+    if name.startswith('gemini-'):
+        said['vision'] = True
+    result: dict = {'supports': said, 'thinking_levels': thinking_levels(name)}
+    for field, key in (('inputTokenLimit', 'context_length'), ('outputTokenLimit', 'max_completion_tokens')):
+        if type(model.get(field)) is int and model[field] > 0:
+            result[key] = model[field]
+    return result
+
+
+def tag(model):
+    name = bare(model['name'])
+    return {'name': name, 'digest': fingerprint(name, model.get('version'))}
+
+
+def thinking_level(thinking, name):
+    """The `thinking_level` a thinking setting sends to a model, None for none; refused where the model offers no
+    such setting."""
+    if thinking is not None and (type(thinking) not in (bool, str) or thinking not in SETTINGS):
+        raise ProviderError(_('Invalid thinking setting'))
+    if thinking is None:
+        return None
+    if thinking not in thinking_levels(name):
+        raise ProviderError(_('Invalid thinking setting'))
+    return None if thinking is True else SENT[thinking]
+
+
+def generation_config(options, thinking, name):
+    """`generation_config` for a request: the sampling options, the cap where it is a positive number (it holds the
+    thoughts and the answer), the thinking level, and the thoughts' summaries, which every chat model takes."""
+    options = options or {}
+    config: dict = {}
+    for option in ('temperature', 'top_p', 'seed'):
+        if option in options:
+            config[option] = copy.deepcopy(options[option])
+    stop = options.get('stop')
+    if stop:
+        config['stop_sequences'] = [stop] if isinstance(stop, str) else copy.deepcopy(stop)
+    asked = options.get('num_predict')
+    if type(asked) is int and asked > 0:
+        config['max_output_tokens'] = asked
+    elif isinstance(asked, float) and asked >= 1:
+        config['max_output_tokens'] = int(asked)
+    level = thinking_level(thinking, name)
+    if level is not None:
+        config['thinking_level'] = level
+    config['thinking_summaries'] = 'auto'
+    return config
+
+
+def image_part(url):
+    """An image as a part of a step's content, from the data URL `wire_messages` makes of it."""
+    head, _comma, data = url.partition(',')
+    media = head.removeprefix('data:').split(';', 1)[0] or 'image/png'
+    return {'type': 'image', 'data': data, 'mime_type': media}
+
+
+def parts(content):
+    """A message's content as `wire_messages` gives it, as the parts of a step's content; text of nothing left out."""
+    if isinstance(content, list):
+        return [{'type': 'text', 'text': part['text']} if part.get('type') == 'text'
+                else image_part(part['image_url']['url']) for part in content
+                if part.get('type') != 'text' or part.get('text')]
+    if not isinstance(content, str):
+        content = json.dumps(content)
+    return [{'type': 'text', 'text': content}] if content else []
+
+
+def said(content):
+    """The text of a reply's content as `wire_messages` gives it."""
+    if isinstance(content, list):
+        return ''.join(part.get('text') or '' for part in content if part.get('type') == 'text')
+    return text(content)
+
+
+def clean_summary(summary):
+    """A thought's summary with no text of nothing, which the API refuses; None where nothing is left."""
+    if not isinstance(summary, list):
+        return None
+    kept = [copy.deepcopy(item) for item in summary
+            if not (table(item).get('type') == 'text' and not table(item).get('text'))]
+    return kept or None
+
+
+def thought_step(step):
+    """A carried thought as it is sent back: None where it is no thought, or has no signature, which the API does not
+    count as one; its summary with no text of nothing."""
+    if not isinstance(step, dict) or step.get('type') != THOUGHT:
+        return None
+    if not isinstance(step.get('signature'), str) or not step['signature']:
+        return None
+    made = {key: value for key, value in step.items() if key != 'summary'}
+    summary = clean_summary(step.get('summary'))
+    if summary:
+        made['summary'] = summary
+    return made
+
+
+def carried_steps(message):
+    """The thoughts a reply carried, as they came, by their place: (those before its text, {a call's place: those
+    before that call}). A part refused before, one that is no thought, or one with no signature is left out."""
+    first: list = []
+    by_call: dict = {}
+    for part in message.get('carried') or ():
+        try:
+            if refused_before(part['value']):
+                continue
+            step = thought_step(json.loads(part['value']))
+        except (KeyError, TypeError, AttributeError, ValueError, RecursionError):
+            continue
+        if step is None:
+            continue
+        place = part.get('call')
+        (by_call.setdefault(place, []) if type(place) is int else first).append(step)
+    return first, by_call
+
+
+def turns(messages, images=None):
+    """(the system instruction, the history as turns) of a history in Ollama's shape: each a user's content
+    (`user`), or a reply: what it carried before its text (`thoughts`), its text, and its calls, each with what it
+    carried before it, its step and its result's, or None where the history has none. A result no call asked for is
+    not sent, as no host takes it alone; a user's message with nothing left in it is left out. An id a reply's calls
+    repeat, which the API refuses, is made unique in the reply (`unique_ids`), each result of it going to its calls in
+    order."""
+    system = [message.get('content') for message in messages if message.get('role') == 'system']
+    rest = [message for message in messages if message.get('role') != 'system']
+    wire = wire_messages(rest, images)  # Ids for calls without one, and each result matched to its call.
+    made: list = []
+    for index, (given, item) in enumerate(zip(rest, wire)):
+        role = item['role']
+        if role == 'tool':
+            continue  # Sent right after its reply's calls.
+        if role != 'assistant':
+            content = parts(item['content'])
+            if content:
+                made.append({'user': content})
+            continue
+        first, by_call = carried_steps(given)
+        found: dict = {}  # The results after the reply, by their call's id, in order.
+        for later in range(index + 1, len(wire)):
+            if wire[later]['role'] == 'assistant':
+                break
+            if wire[later]['role'] == 'tool':
+                found.setdefault(wire[later].get('tool_call_id'), []).append(wire[later])
+        given_calls = item.get('tool_calls') or []
+        calls = []
+        for place, (call, id) in enumerate(zip(given_calls, unique_ids([call['id'] for call in given_calls]))):
+            try:
+                arguments = json.loads(call['function']['arguments'])
+            except (TypeError, ValueError, RecursionError):
+                arguments = None
+            name = call['function']['name']
+            step = {'type': 'function_call', 'id': id, 'name': name,
+                    'arguments': arguments if isinstance(arguments, dict) else {}}
+            waiting = found.get(call['id'])
+            result = waiting.pop(0) if waiting else None
+            if result is not None:
+                content = result['content']
+                result = {'type': 'function_result', 'name': name, 'call_id': id,
+                          'result': content if isinstance(content, str) else parts(content)}
+            calls.append({'thoughts': by_call.get(place, []), 'step': step, 'result': result})
+        made.append({'thoughts': first, 'text': said(item['content']), 'calls': calls})
+    return '\n\n'.join(part for part in system if isinstance(part, str) and part), made
+
+
+def unique_ids(ids):
+    """A reply's call ids, each sent as it is but one the reply already used, which is given a suffix that makes it
+    unique in the reply."""
+    used = set()
+    made = []
+    for id in ids:
+        unique, number = id, 2
+        while unique in used or (unique != id and unique in ids):
+            unique, number = f'{id}_{number}', number + 1
+        used.add(unique)
+        made.append(unique)
+    return made
+
+
+def output(words):
+    return {'type': 'model_output', 'content': [{'type': 'text', 'text': words}]}
+
+
+def written_result(result):
+    """A call's result written as text for the model, with the images it holds."""
+    found = result['result']
+    images = [] if isinstance(found, str) else [part for part in found if part.get('type') == 'image']
+    words = found if isinstance(found, str) else '\n\n'.join(part['text'] for part in found
+                                                             if part.get('type') == 'text')
+    line = (RETURNED.format(name=result['name'], result=words) if words
+            else RETURNED_NOTHING.format(name=result['name']))
+    return [{'type': 'text', 'text': line}] + images
+
+
+def steps_of(made, written=False):
+    """The `input` of a request: the turns as steps, in order, each reply's results right after its calls. The open
+    turn is every reply after the last user's message: a call there needs a thought before it, so a reply of it that
+    calls and has none before its first call is given one with the fixed word (`SKIP`). Where `written`, no thought
+    is sent, and each call and result of the open turn is written as text: the calls in the reply's text, the results
+    as a user's message after it."""
+    last = max((place for place, turn in enumerate(made) if 'user' in turn), default=-1)
+    steps: list = []
+    for place, turn in enumerate(made):
+        if 'user' in turn:
+            steps.append({'type': 'user_input', 'content': turn['user']})
+            continue
+        if written and place > last:
+            lines = [turn['text']] if turn['text'] else []
+            lines += [CALLED.format(name=call['step']['name'], arguments=json.dumps(call['step']['arguments'],
+                                                                                    ensure_ascii=False))
+                      for call in turn['calls']]
+            if lines:
+                steps.append(output('\n\n'.join(lines)))
+            results = [part for call in turn['calls'] if call['result'] is not None
+                       for part in written_result(call['result'])]
+            if results:
+                steps.append({'type': 'user_input', 'content': results})
+            continue
+        own = [] if written else copy.deepcopy(turn['thoughts'])
+        if turn['text']:
+            own.append(output(turn['text']))
+        for call in turn['calls']:
+            own += [] if written else copy.deepcopy(call['thoughts'])
+            own.append(call['step'])
+        if place > last and turn['calls']:
+            at = next(index for index, step in enumerate(own) if step['type'] == 'function_call')
+            if not any(step['type'] == THOUGHT for step in own[:at]):
+                own.insert(at, {'type': THOUGHT, 'signature': SKIP})
+        steps += own
+        steps += [call['result'] for call in turn['calls'] if call['result'] is not None]
+    return steps
+
+
+def tool_definitions(tools):
+    """Tureen's tools as the API takes them, whole: where it refuses one, its words name the field."""
+    result = []
+    for tool in tools:
+        function = table(table(tool).get('function'))
+        if table(tool).get('type') != 'function' or not function:
+            raise ProviderError(_('This server does not accept: {0}.').format(table(tool).get('type')))
+        made = {'type': 'function', 'name': function.get('name')}
+        if function.get('description'):
+            made['description'] = function['description']
+        made['parameters'] = copy.deepcopy(function.get('parameters') or {'type': 'object', 'properties': {}})
+        result.append(made)
+    return result
+
+
+def interaction_body(model, messages, options=None, thinking=None, logprobs=False, top_logprobs=None, images=None,
+                     format=None, keep_alive=None, tools=None, *, written=False):
+    """A streamed Interactions API request for `model`, with nothing stored and the whole history as steps. Where
+    `written`, or where the fixed word would be sent once it was refused (`word_refused`), a request with no thought
+    and the open turn's calls and results as text."""
+    refused = sorted(set(options or {}) - set(OPTION_NAMES)) + (['keep_alive'] if keep_alive is not None else [])
+    refused += ['logprobs'] if logprobs or top_logprobs is not None else []
+    if refused:
+        raise ProviderError(_('This server does not accept: {0}.').format(', '.join(refused)))
+    config = generation_config(options, thinking, model)
+    system, made = turns(messages, images)
+    data: dict = {'model': model, 'store': False, 'stream': True}
+    if system:
+        data['system_instruction'] = system
+    data['input'] = steps_of(made, written)
+    if not written and holds_word(data) and word_refused():
+        data['input'] = steps_of(made, True)
+    if tools:
+        data['tools'] = tool_definitions(tools)
+    if config:
+        data['generation_config'] = config
+    if format is not None:
+        if format == 'json':
+            data['response_format'] = {'type': 'text', 'mime_type': 'application/json'}
+        elif isinstance(format, dict):
+            data['response_format'] = {'type': 'text', 'mime_type': 'application/json',
+                                       'schema': copy.deepcopy(format)}
+        else:
+            raise ProviderError(_('Invalid output format'))
+    return data
+
+
+def holds_thought(data):
+    """Whether a request sends a thought: one a reply carried, or the fixed word."""
+    return any(step.get('type') == THOUGHT for step in data['input'])
+
+
+def holds_word(data):
+    """Whether a request sends the fixed word."""
+    return any(step.get('type') == THOUGHT and step.get('signature') == SKIP for step in data['input'])
+
+
+def holds_only_word(data):
+    """Whether every thought a request sends is the fixed word."""
+    return holds_word(data) and all(step.get('signature') == SKIP for step in data['input']
+                                    if step.get('type') == THOUGHT)
+
+
+def word_refused():
+    """Whether a request that held the fixed word alone was refused and then taken without it."""
+    return refused_before(WORD)
+
+
+def key_refused(exc):
+    """Whether an error is the key's, which no second sending mends."""
+    return exc.status in (401, 403) or str(exc) == key_words()
+
+
+def key_words():
+    """The words of a key the API does not take."""
+    return _('The server rejected the API key, or requires one. Edit this host to check its API key.')
+
+
+def explain(status, detail):
+    """An error of the API in Tureen's words, by its reason, its code or its status; else the API's own words. Read
+    from either shape, `{"error": {"message", "code"}}` and the older endpoints' `{"error": {"code": 400, "message",
+    "status"}}`, which the wrong key's list holds."""
+    found = table(detail)
+    code = found.get('code') if isinstance(found.get('code'), str) else None
+    details = found.get('details')
+    reasons = {table(item).get('reason') for item in details} if isinstance(details, list) else set()
+    if reasons & set(KEY_REASONS) or status in (401, 403):
+        return key_words()
+    if code in SAFETY_CODES:
+        return _('The host blocked this request or its reply ({0}).').format(code)
+    if code in RATE_CODES or status == 429:
+        return _('The server reported a usage or rate limit. Try again later.')
+    if status in (500, 503):
+        return _('The host is busy or could not answer. Try again later.')
+    message = found.get('message') if isinstance(detail, dict) else detail
+    if code == 'not_found' or status == 404:
+        if not isinstance(message, str) or not message:
+            return None  # The status's own words, as the other types give them.
+        return _('The host has no such model, or this key may not use it: {0}').format(message)
+    return error_text(detail)
+
+
+def decode_event(line):
+    """One line of the event stream: an event object, or None for event names, comments and its end. An `error`
+    event is the request's failure, in the words its code has as an HTTP error."""
+    line = line.strip()
+    if not line.startswith(b'data:'):
+        return None
+    payload = line[5:].strip()
+    if payload == b'[DONE]':
+        return None
+    try:
+        event = json.loads(payload)
+    except (ValueError, UnicodeError):
+        event = None
+    if not isinstance(event, dict):
+        raise ProviderError(_('Invalid JSON received from the server'))
+    if event.get('event_type') in ('error', None) and event.get('error'):
+        error = event['error']
+        raise ProviderError(explain(None, error) or _('The response failed.'), kind=ANSWER, code=error_code(error))
+    return event
+
+
+def counts(usage, resent):
+    """The last chunk's figures: the prompt (what was cached is within it), what was read from a cache, the output
+    with its thoughts (the API's output count leaves them out, and they are charged as output), the thoughts alone
+    (`eval_reasoning_count`), and whether the request was sent again without what it carried
+    (`reasoning_resent_count`)."""
+    found: dict = {}
+    for key, name in (('prompt_eval_count', 'total_input_tokens'), ('prompt_eval_cached_count', 'total_cached_tokens'),
+                      ('eval_reasoning_count', 'total_thought_tokens')):
+        if type(usage.get(name)) is int:
+            found[key] = usage[name]
+    made, thought = usage.get('total_output_tokens'), usage.get('total_thought_tokens')
+    if type(made) is int:
+        found['eval_count'] = made + (thought if type(thought) is int else 0)
+    if resent:
+        found['reasoning_resent_count'] = resent
+    return found
+
+
+@dataclass(frozen=True)
+class GeminiProvider(Provider):
+    kind = 'gemini'
+    label = default_name = name_example = 'Google Gemini'
+    url_example = ''  # The address is fixed.
+    key_url = 'https://aistudio.google.com/apikey'
+    fixed_url = URL
+    requires_key = True
+    is_paid = True
+    key_optional = False
+    # Temperature, Top P, the seed, stop words and the cap are taken; Top K, Min P and log probabilities are not.
+    capabilities = Capabilities(thinking_levels=True, structured_output=True, tools=True, thinking_text=True,
+                                carries_reasoning=True, carries_past_summary=True)
+
+    @classmethod
+    def check_url(cls, url):
+        if url != cls.fixed_url:
+            raise ValueError(_('Google Gemini requires {0}.').format(cls.fixed_url))
+
+    def _address(self, endpoint):
+        if self.url != self.fixed_url:
+            raise ProviderError(_('Google Gemini requires {0}.').format(self.fixed_url))
+        return validate_url(self.url) + '/v1beta' + endpoint
+
+    def _prepare(self, message, cancellable):
+        if not self.credential_id and not (self.credentials and self.credentials.has_session(self.host_id)):
+            return None
+        # A redirect must not carry the key to another origin.
+        message.add_flags(Soup.MessageFlags.NO_REDIRECT)
+        try:
+            key = self.credentials.lookup(self.host_id, self.credential_id, cancellable)
+        except CredentialError as exc:
+            if cancellable.is_cancelled():
+                raise RequestCancelled(_('Request stopped')) from None
+            raise ProviderError(str(exc)) from None
+        message.get_request_headers().replace('x-goog-api-key', key)
+        return key
+
+    def _hooks(self):
+        return dict(prepare=self._prepare, explain=explain)
+
+    def _listed(self, timeout, cancellable):
+        """Every model of the list, page after page."""
+        models: list = []
+        token = None
+        for _page in range(PAGES):
+            query = f'/models?pageSize={PAGE}' + (f'&pageToken={quote(token, safe="")}' if token else '')
+            result = self.transport.request(lambda: self._address(query), None, 'GET', timeout, cancellable,
+                                            **self._hooks())
+            page = result.get('models', [])  # An empty list is left out of the answer.
+            if not isinstance(page, list):
+                raise ProviderError(_('The server did not return a model list.'))
+            models += [model for model in page
+                       if isinstance(model, dict) and isinstance(model.get('name'), str) and bare(model['name'])]
+            following = result.get('nextPageToken')
+            if not isinstance(following, str) or not following or following == token:
+                break
+            token = following
+        return models
+
+    def _model(self, name, timeout, cancellable):
+        """The list's entry for one model."""
+        found = self.transport.request(lambda: self._address('/models/' + quote(name, safe='')), None, 'GET',
+                                       timeout, cancellable, **self._hooks())
+        if not isinstance(found.get('name'), str):
+            raise ProviderError(_('Selected model is no longer available.'))
+        return found
+
+    def model_capabilities(self, details):
+        # Only where the details are this type's own: never more than the type's record.
+        if not isinstance(details, dict) or not isinstance(details.get('supports'), dict):
+            return self.capabilities
+        thinking = supports(details, 'thinking') is True and bool(details.get('thinking_levels'))
+        caps = self.capabilities
+        return replace(caps, thinking_levels=caps.thinking_levels and thinking,
+                       thinking_text=caps.thinking_text and thinking)
+
+    def probe(self, cancellable=None):
+        return _('Connected\nAvailable models: {0}').format(len(self.list_models(cancellable=cancellable)))
+
+    def list_models(self, timeout=10, cancellable=None):
+        return [tag(model) for model in self._listed(timeout, cancellable) if is_chat(model)]
+
+    def list_embedding_models(self, timeout=10, cancellable=None):
+        return []  # Not yet (WP-247).
+
+    def show_model(self, name, timeout=10, cancellable=None):
+        return describe(self._model(name, timeout, cancellable))
+
+    def request_body(self, model, messages, *settings, written=False, **named):
+        return interaction_body(model, messages, *settings, written=written, **named)
+
+    def _stream(self, data, timeout, cancellable):
+        """(the event lines of a request, its first event): an HTTP error is raised before anything streamed."""
+        lines = self.transport.stream_lines(lambda: self._address('/interactions'), lambda: data, timeout,
+                                            cancellable, decode=decode_event, **self._hooks())
+        try:
+            first = next(lines)
+        except StopIteration:
+            return lines, None  # A body with no event: the spent stream, closed as any other.
+        except BaseException:
+            lines.close()
+            raise
+        return lines, first
+
+    def chat(self, model, messages, options=None, thinking=None, logprobs=False,
+             top_logprobs=None, images=None, timeout=300, cancellable=None, format=None,
+             keep_alive=None, tools=None):
+        settings = (options, thinking, logprobs, top_logprobs, images, format, keep_alive, tools)
+        data = self.request_body(model, messages, *settings)
+        resent = 0
+        try:
+            lines, first = self._stream(data, timeout, cancellable)
+        except RequestCancelled:
+            raise
+        except ProviderError as exc:
+            # A thought works only in the account that made it, a host's key may change in place, and the fixed
+            # word may one day be refused: a request refused for a thought it sent is sent once more in a shape that
+            # always holds, with no thought and the open turn's calls and results as text. A wrong key is no such
+            # refusal, though it comes as 400 too.
+            if (exc.kind != STATUS or exc.status != 400 or not holds_thought(data) or too_long(exc, self.kind)
+                    or key_refused(exc)):
+                raise
+            word_alone = holds_only_word(data)
+            data = self.request_body(model, messages, *settings, written=True)
+            resent = 1
+            lines, first = self._stream(data, timeout, cancellable)
+            keep_refused(messages)  # Taken without them: from now on they are not sent, and nothing is sent twice.
+            if word_alone:
+                mark_refused(WORD)  # The word itself: from now on the open turn is written as text at once.
+        yield from self._read(lines, first, resent)
+
+    def _read(self, lines, first, resent):
+        """Tureen's chunks from the events of a reply: text, the thoughts' summaries, calls whole at the end of
+        their steps, and a last chunk with the status, the figures, the calls and what the reply carried."""
+        steps: dict = {}  # The reply's steps by their index, as they are made.
+        calls: dict = {}  # The calls by their place among the reply's calls: id, name and arguments.
+        carried: list = []  # What the reply carried, each with its call's place where it came before one.
+        waiting: list = []  # Thoughts since the last call, or the first text.
+        wrote = False  # Whether the reply's text began.
+        interaction: dict = {}
+        status = None
+        thought = ''
+        try:
+            for event in _chain(first, lines):
+                if event is None:
+                    continue
+                kind = event.get('event_type')
+                chunk: dict = {'message': {'content': '', 'thinking': ''}}
+                if kind == 'step.start':
+                    given = table(event.get('step'))
+                    step = given.get('type')
+                    if step == THOUGHT:
+                        summary = given.get('summary')
+                        steps[event.get('index')] = {'type': THOUGHT, 'signature': text(given.get('signature')),
+                                                     'summary': copy.deepcopy(summary) if isinstance(summary, list)
+                                                     else []}
+                        if thought and not thought.endswith('\n\n'):
+                            chunk['message']['thinking'] = '\n\n'  # Each thought is a paragraph of its own.
+                    elif step == 'function_call':
+                        place = len(calls)
+                        calls[place] = {'id': text(given.get('id')), 'name': text(given.get('name')),
+                                        'arguments': '', 'given': given.get('arguments')}
+                        steps[event.get('index')] = {'type': step, 'place': place}
+                        carried += [dict(part, call=place) for part in waiting]
+                        waiting = []
+                    elif step == 'model_output':
+                        steps[event.get('index')] = {'type': step}
+                        if not wrote:
+                            carried += waiting  # Before the reply's text: sent before it.
+                            waiting = []
+                            wrote = True
+                elif kind == 'step.delta':
+                    found = table(steps.get(event.get('index')))
+                    delta = table(event.get('delta'))
+                    step = delta.get('type')
+                    if step == 'text' and found.get('type') == 'model_output':
+                        chunk['message']['content'] = text(delta.get('text'))
+                    elif step == 'thought_summary' and found.get('type') == THOUGHT:
+                        content = table(delta.get('content'))
+                        summary = found['summary']
+                        if (content.get('type') == 'text' and summary and table(summary[-1]).get('type') == 'text'
+                                and isinstance(summary[-1].get('text'), str)):
+                            summary[-1]['text'] += text(content.get('text'))  # One text, as a whole reply gives it.
+                        elif content:
+                            summary.append(copy.deepcopy(content))
+                        chunk['message']['thinking'] = text(content.get('text'))
+                    elif step == 'thought_signature' and found.get('type') == THOUGHT:
+                        found['signature'] += text(delta.get('signature'))
+                    elif step == 'arguments_delta' and found.get('type') == 'function_call':
+                        calls[found['place']]['arguments'] += text(delta.get('arguments'))
+                elif kind == 'step.stop':
+                    found = table(steps.get(event.get('index')))
+                    # A thought with no signature, a reply cut as it thought, is not carried: nothing takes it back.
+                    if found.get('type') == THOUGHT and found['signature']:
+                        made = {'type': THOUGHT, 'signature': found['signature']}
+                        summary = clean_summary(found['summary'])  # A text of nothing is refused when sent back.
+                        if summary:
+                            made['summary'] = summary
+                        waiting.append({'value': json.dumps(made, ensure_ascii=False), 'type': THOUGHT})
+                elif kind == 'interaction.status_update':
+                    if event.get('status') in FAILED:
+                        status = event['status']
+                elif kind == 'interaction.completed':
+                    interaction = table(event.get('interaction'))
+                    status = interaction.get('status') if isinstance(interaction.get('status'), str) else status
+                    break
+                thought += chunk['message']['thinking']
+                if chunk['message']['content'] or chunk['message']['thinking']:
+                    yield chunk
+        finally:
+            lines.close()
+        if status in FAILED:
+            raise ProviderError(explain(None, interaction.get('error')) or _('The response failed.'), kind=ANSWER)
+        last: dict = {'message': {'content': '', 'thinking': ''}}
+        if calls:
+            for call in calls.values():
+                if not call['arguments'] and isinstance(call['given'], dict) and call['given']:
+                    call['arguments'] = json.dumps(call['given'])
+            last['message']['tool_calls'] = whole_calls(calls)
+        if status is None:
+            # Ended early: hand over what arrived and let the caller report the missing end.
+            if calls:
+                yield last
+            return
+        if not wrote:
+            carried += waiting  # A reply with no text: its thoughts last are sent first.
+        # A thought after the text began and before no call is not carried: it has no place the API takes back.
+        if carried:
+            last['message']['carried'] = carried
+        last.update(done=True, done_reason=STOPPED.get(status, status))
+        last.update(counts(table(interaction.get('usage')), resent))
+        yield last
+
+
+def _chain(first, lines):
+    if first is not None:
+        yield first
+    yield from lines
+
+
+def forget_models():
+    """Forget what was refused (`base.keep_refused`), the fixed word with it."""
+    forget_refused()

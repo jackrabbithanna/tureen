@@ -17,7 +17,7 @@ from gi.repository import Gio
 from src import chat_run
 from src.providers import (PROVIDERS, REFUSAL, AnthropicProvider, Declined, ProviderError, RequestCancelled,
                            carried_for, failure_code, supports, thinking_values)
-from src.providers import anthropic
+from src.providers import anthropic, base
 from src.providers.anthropic import (BINDING_BETA, FALLBACK_BETA, NOT_RUN, URL, VERSION, describe, fit_schema,
                                      history, messages_body, thinking_field)
 from src.providers.registry import ProviderRegistry
@@ -206,7 +206,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertFalse(caps.embeddings or caps.image_generation or caps.decisions or caps.carries_past_summary)
         self.assertEqual(caps.left_out, ('temperature', 'top_p', 'seed'))
         self.assertIs(PROVIDERS['anthropic'], cls)
-        self.assertEqual(list(PROVIDERS)[-1], 'anthropic')
+        self.assertEqual(list(PROVIDERS).index('anthropic'), list(PROVIDERS).index('openai_official') + 1)
         self.assertEqual(cls(URL)._address('/messages'), 'https://api.anthropic.com/v1/messages')
         with self.assertRaisesRegex(ValueError, 'Anthropic requires'):
             cls.check_url('https://example.com')
@@ -892,13 +892,15 @@ class RefusedTests(Loopback):
         self.assertEqual(sent[0][3]['anthropic-beta'], BINDING_BETA)  # thinking is on: the binding is still asked
         # Forgotten with the model entries; and bounded.
         anthropic.forget_models()
-        self.assertEqual(anthropic._refused, set())
-        with patch.object(anthropic, 'REFUSED_MOST', 2):
-            anthropic.keep_refused([{'carried': [{'value': 'a'}, {'value': 'b'}]}])
-            self.assertEqual(len(anthropic._refused), 2)
-            anthropic.keep_refused([{'carried': [{'value': 'c'}]}])
-            self.assertEqual(len(anthropic._refused), 1)
-            self.assertTrue(anthropic.refused_before('c') and not anthropic.refused_before('a'))
+        self.assertEqual(base._refused, set())
+        # The fingerprints are kept where every type that carries reads them (WP-246).
+        self.assertIs(anthropic.keep_refused, base.keep_refused)
+        with patch.object(base, 'REFUSED_MOST', 2):
+            base.keep_refused([{'carried': [{'value': 'a'}, {'value': 'b'}]}])
+            self.assertEqual(len(base._refused), 2)
+            base.keep_refused([{'carried': [{'value': 'c'}]}])
+            self.assertEqual(len(base._refused), 1)
+            self.assertTrue(base.refused_before('c') and not base.refused_before('a'))
 
 
 class PlaceTests(Loopback):
