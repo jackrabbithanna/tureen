@@ -4,7 +4,9 @@ thought and of calls, each status, the usage, each error shape, the history as s
 turn's thoughts, the resend that writes the open turn as text, thinking by model from the levels' table, and what is
 left out; the embeddings (WP-247): the embedding models of the list, batches of at most 100, an image, the size,
 vectors made of length 1, the usage and each error; and the images (WP-248): the image models of the list and each
-one's settings, the body, the reply read as the image run reads it, the usage, the wait and each error. No GTK."""
+one's settings, the body, the reply read as the image run reads it, the usage, the wait and each error; and the
+decisions (WP-249): the decision model of the list, the body for each kind of question, the reply read to System One's
+shape, what is refused before sending and each error. No GTK."""
 import base64
 import copy
 import json
@@ -18,7 +20,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from gi.repository import Gio
-from src import chat_run, image_generation, image_run
+from src import chat_run, decision, image_generation, image_run
 from src.providers import (PROVIDERS, GeminiProvider, ProviderError, RequestCancelled, carried_for, supports,
                            thinking_values)
 from src.providers import base, gemini
@@ -32,6 +34,7 @@ STREAMS = json.loads((FIXTURES / 'gemini_streams.json').read_text())
 ERRORS = STREAMS['errors']
 EMBEDDINGS = json.loads((FIXTURES / 'gemini_embeddings.json').read_text())
 IMAGES = json.loads((FIXTURES / 'gemini_images.json').read_text())
+DECISIONS = json.loads((FIXTURES / 'gemini_decisions.json').read_text())
 BY_NAME = {model['name'].removeprefix('models/'): model for model in MODELS['models']}
 LITE = 'gemini-3.5-flash-lite'  # The model measured for every point but the levels.
 USER = [{'role': 'user', 'content': 'hello'}]
@@ -223,9 +226,9 @@ class DeclarationTests(unittest.TestCase):
         offered = {name for name, value in vars(caps).items() if value is True}
         self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'thinking_text',
                                    'image_embeddings', 'image_generation', 'image_references', 'carries_reasoning',
-                                   'carries_past_summary'})
-        # No Decisions yet; the sampling options it takes are all of Tureen's but Top K and Min P.
-        self.assertFalse(caps.decisions or caps.refusal_fallback or caps.refuses_long_input)
+                                   'carries_past_summary', 'decisions', 'decision_images'})
+        # No box questions; the sampling options it takes are all of Tureen's but Top K and Min P.
+        self.assertFalse(caps.decision_boxes or caps.refusal_fallback or caps.refuses_long_input)
         self.assertEqual(caps.left_out, ())
         self.assertIs(PROVIDERS['gemini'], cls)
         self.assertEqual(list(PROVIDERS)[-1], 'gemini')
@@ -1466,9 +1469,201 @@ class ImageTests(Loopback):
         self.assertEqual([call.args[2] for call in request.call_args_list], ['POST', 'POST'])
 
 
+# The decision model of the fixture's list, the request kept from the real API, and the same questions as Tureen holds
+# them (WP-249).
+DECIDER = 'gemini-decision-1'
+KEPT = DECISIONS['request']
+CASE = KEPT['input'][0]['text']
+SAMPLE = KEPT['input'][1]['data']
+ASKED = {'is_red': {'type': 'noul', 'instructions': 'Is the sample in the picture red?'},
+         'colour': {'type': 'choice', 'instructions': 'Which colour is the sample?',
+                    'criteria': {'red': None, 'green': None, 'blue': None, 'other': 'Any other colour.'}},
+         'mismatch': {'type': 'score', 'instructions': 'How far is the sample from what was ordered?',
+                      'criteria': ['The same colour.', 'A near shade.', 'A different colour altogether.']}}
+MISSING = 'The host has no such model, or this key may not use it: '
+
+
+class DecisionTests(Loopback):
+    """Decisions by the Decisions API, not streamed and with nothing stored, against the request, the replies and the
+    errors kept from the real API."""
+
+    def decide(self, questions=ASKED, state=CASE, images=(SAMPLE,), reply=None, **kwargs):
+        self.server.replies = [(200, DECISIONS['reply'] if reply is None else reply)]
+        return self.provider().decide(DECIDER, state, questions, list(images) or None, **kwargs)
+
+    def decisions(self):
+        """The decision requests: (body, headers) each."""
+        return [(request[2], request[3]) for request in self.server.received if request[1] == '/v1beta/decisions']
+
+    def sent(self):
+        return self.decisions()[-1][0]
+
+    def read(self, answer, questions=ASKED):
+        return decision.parse_result(answer, decision.parse_questions(questions))
+
+    def test_the_one_decision_model_comes_from_the_list_and_no_other_list_changes(self):
+        provider = self.provider()
+        entry = {'name': DECIDER, 'digest': gemini.fingerprint(DECIDER, BY_NAME[DECIDER]['version']),
+                 'capabilities': ['decision', 'vision'], 'context_length': 262144}
+        self.assertEqual(provider.list_decision_models(), [entry])
+        self.assertEqual(self.server.received[-1][1], '/v1beta/models?pageSize=1000')
+        # The other lists are as they were, and no model of the list is of two kinds.
+        self.assertEqual([model['name'] for model in provider.list_models()], CHAT)
+        self.assertEqual([model['name'] for model in provider.list_image_models()], IMAGERS)
+        self.assertEqual([model['name'] for model in provider.list_embedding_models()],
+                         ['gemini-embedding-001', 'gemini-embedding-2-preview', 'gemini-embedding-2'])
+        for model in MODELS['models']:
+            with self.subTest(model=model['name']):
+                kinds = (gemini.is_chat(model), gemini.is_embedder(model), gemini.is_imager(model),
+                         gemini.is_decider(model))
+                self.assertLessEqual(sum(kinds), 1)
+        # Never in a chat picker; its details are its entry's; the decision run asks neither the details nor the tag.
+        self.assertFalse(base.generates(entry))
+        self.assertEqual(provider.show_model(DECIDER), {key: value for key, value in entry.items()
+                                                        if key not in ('name', 'digest')})
+        self.assertIsNone(provider.model_tag(DECIDER))
+        self.assertIs(provider.decision_capabilities(entry), provider.capabilities)
+        self.assertFalse(self.decisions())
+
+    def test_what_a_decision_may_ask(self):
+        caps = GeminiProvider.capabilities
+        self.assertEqual((caps.decisions, caps.decision_images, caps.decision_boxes, caps.decision_question_limit,
+                          caps.decision_image_formats), (True, True, False, 1000, ()))
+        many = decision.parse_questions({f'q{index}': {'type': 'noul'} for index in range(1001)})
+        self.assertEqual(decision.check_request(many[:1000], [SAMPLE], caps), '')
+        self.assertEqual(decision.check_request(many, [], caps), 'This model takes at most 1000 questions.')
+        boxed = decision.parse_questions({'where': {'type': 'box'}})
+        self.assertEqual(decision.check_request(boxed, [SAMPLE], caps), 'This model cannot answer box questions.')
+
+    def test_the_kept_request_is_the_body_sent_with_no_store(self):
+        self.decide()
+        (body, headers), = self.decisions()
+        self.assertEqual(body, KEPT)
+        self.assertNotIn('store', body)
+        self.assertEqual(headers, {'x-goog-api-key': SECRET, 'Authorization': None})
+        # An image with its type from its bytes, bare or as a data URL, and no text where the state is empty.
+        for kind in ('gif', 'webp'):
+            with self.subTest(kind=kind):
+                kept = DECISIONS['images'][kind]['request']
+                self.decide(kept['questions'], '', [kept['input'][0]['data']], DECISIONS['images'][kind]['reply'])
+                self.assertEqual(self.sent(), kept)
+        jpeg = base64.b64encode(b'\xff\xd8\xff\xe0' + b'\0' * 16).decode()
+        self.decide(images=['data:image/png;base64,' + PNG, jpeg])
+        self.assertEqual(self.sent()['input'], [{'type': 'text', 'text': CASE},
+                                                {'type': 'image', 'data': PNG, 'mime_type': 'image/png'},
+                                                {'type': 'image', 'data': jpeg, 'mime_type': 'image/jpeg'}])
+        self.decide(images=())
+        self.assertEqual(self.sent()['input'], [{'type': 'text', 'text': CASE}])
+        self.assertTrue(all(set(body) == {'model', 'input', 'questions'} for body, _headers in self.decisions()))
+
+    def test_each_kind_of_question_with_and_without_criteria(self):
+        self.decide({
+            'paid': {'type': 'noul', 'instructions': 'Was it paid?', 'criteria': {'true': 'Money moved', 'false': None}},
+            'moved': {'type': 'noul', 'criteria': {'true': 'Money moved', 'false': {'not': 'moved'}}},
+            'bare': {'type': 'noul'},
+            'kind': {'type': 'choice', 'instructions': {'ask': 'Which kind?'},
+                     'criteria': {'refund': 'Money back', 'other': {'any': 'thing'}, 'none': None}},
+            'size': {'type': 'score', 'criteria': ['small', {'label': 'large'}]}}, state={'ticket': 7, 'text': 'é'})
+        self.assertEqual(self.sent()['questions'], {
+            # A noul's meanings go into its instructions; one without instructions asks what its name says.
+            'paid': {'type': 'noul', 'instructions': 'Was it paid?\n\ntrue: Money moved'},
+            'moved': {'type': 'noul', 'instructions': 'moved\n\ntrue: Money moved\nfalse: {"not": "moved"}'},
+            'bare': {'type': 'noul', 'instructions': 'bare'},
+            # JSON is sent as its text, and an option with no description as the empty string.
+            'kind': {'type': 'choice', 'instructions': '{"ask": "Which kind?"}',
+                     'criteria': {'refund': 'Money back', 'other': '{"any": "thing"}', 'none': ''}},
+            'size': {'type': 'score', 'instructions': 'size', 'criteria': ['small', '{"label": "large"}']}})
+        self.assertEqual(self.sent()['input'][0], {'type': 'text', 'text': '{"ticket": 7, "text": "é"}'})
+
+    def test_the_kept_reply_reads_to_system_one_s_shape_with_the_usage(self):
+        answer = self.decide()
+        reply = DECISIONS['reply']
+        self.assertEqual(answer['answers'], reply['answers'])
+        self.assertEqual(answer['usage'], {'total_tokens': 1319, 'input_tokens_by_modality': [
+            {'modality': 'text', 'tokens': 230}, {'modality': 'image', 'tokens': 1089}],
+            'input_tokens': 1319, 'output_tokens': 0})
+        result = self.read(answer)
+        self.assertEqual([(item.name, item.type) for item in result.answers],
+                         [('is_red', 'noul'), ('colour', 'choice'), ('mismatch', 'score')])
+        is_red, colour, mismatch = result.answers
+        self.assertEqual((is_red.value, is_red.confidence), (reply['answers']['is_red']['noul'],
+                                                             reply['answers']['is_red']['confidence']))
+        self.assertEqual((colour.value, colour.confidence, colour.probabilities),
+                         ('red', reply['answers']['colour']['confidence'], reply['answers']['colour']['probabilities']))
+        self.assertEqual((mismatch.value, mismatch.probabilities, mismatch.legend),
+                         (reply['answers']['mismatch']['score'], reply['answers']['mismatch']['probabilities'],
+                          {'0': 'The same colour.', '1': 'A near shade.', '2': 'A different colour altogether.'}))
+        self.assertEqual((result.input_tokens, result.output_tokens, result.cost), (1319, 0, None))
+        self.assertEqual(result.extra, {'usage': {'total_tokens': 1319, 'input_tokens_by_modality': [
+            {'modality': 'text', 'tokens': 230}, {'modality': 'image', 'tokens': 1089}]}})
+        # A noul's confidence is its answer's, yes or no: the WebP was answered no.
+        webp = DECISIONS['images']['webp']
+        result = self.read(self.decide(webp['request']['questions'], reply=webp['reply']), webp['request']['questions'])
+        self.assertEqual([(item.value, item.confidence) for item in result.answers],
+                         [(webp['reply']['answers']['red']['noul'], webp['reply']['answers']['red']['confidence'])])
+        # No usage is none.
+        self.assertNotIn('usage', self.decide(reply={'answers': reply['answers']}))
+        self.assertEqual(self.read(self.decide(reply={'answers': reply['answers']})).input_tokens, None)
+
+    def test_a_question_not_answered_and_an_answer_of_the_wrong_kind(self):
+        answers = DECISIONS['reply']['answers']
+        result = self.read(self.decide(reply={'answers': {'is_red': answers['is_red'],
+                                                          'colour': dict(answers['is_red'])}}))
+        self.assertEqual([item.type for item in result.answers], ['noul', 'invalid', 'missing'])
+        self.assertEqual(result.answers[1].note, 'The answer is not valid for this question.')
+        self.assertEqual(result.answers[1].extra, answers['is_red'])
+        # A choice of no option asked, and a score past the last level.
+        wrong = copy.deepcopy(answers)
+        wrong['colour']['choice'] = 'purple'
+        wrong['mismatch']['score'] = 3.0
+        self.assertEqual([item.type for item in self.read(self.decide(reply={'answers': wrong})).answers],
+                         ['noul', 'invalid', 'invalid'])
+        for reply in ({}, {'answers': list(answers.values())}, {'usage': DECISIONS['reply']['usage']}):
+            with self.subTest(reply=reply):
+                with self.assertRaisesRegex(ProviderError, r'^The response has no answers\.$'):
+                    self.decide(reply=reply)
+
+    def test_what_the_api_cannot_take_is_refused_before_sending(self):
+        for questions, words in ((dict(ASKED, where={'type': 'box', 'instructions': 'Where is the red area?'}),
+                                  'box questions'),
+                                 ({'later': {'type': 'later'}}, 'later questions')):
+            with self.subTest(words=words):
+                with self.assertRaisesRegex(ProviderError, rf'^This server does not accept: {words}\.$'):
+                    self.decide(questions)
+        with self.assertRaisesRegex(ProviderError, r'^This server does not accept: keep_alive\.$'):
+            self.decide(keep_alive=60)
+        self.assertFalse(self.decisions())
+
+    def test_each_error_in_tureen_s_words(self):
+        key = 'The server rejected the API key, or requires one. Edit this host to check its API key.'
+        cases = [(error['status'], error['body'], error['says']) for error in DECISIONS['errors'].values()]
+        cases += [(ERRORS['wrong_key']['status'], ERRORS['wrong_key']['body'], key),
+                  (404, ERRORS['unknown_model']['body'], MISSING + ERRORS['unknown_model']['body']['error']['message']),
+                  (429, IMAGES['errors']['rate']['body'], 'The server reported a usage or rate limit. Try again later.')]
+        cases += [(400, {'error': {'message': 'Blocked.', 'code': code}},
+                   f'The host blocked this request or its reply ({code}).') for code in ('safety', 'prohibited_content')]
+        for status, body, words in cases:
+            with self.subTest(words=words):
+                self.server.replies = [(status, body)]
+                with self.assertRaises(ProviderError) as caught:
+                    self.provider().decide(DECIDER, CASE, ASKED)
+                self.assertEqual((str(caught.exception), caught.exception.status), (words, status))
+        self.assertEqual(DECISIONS['errors']['store']['says'], "Unknown parameter 'store'.")
+
+    def test_the_wait_and_the_address(self):
+        provider = self.provider()
+        with patch.object(provider.transport, 'request', wraps=provider.transport.request) as request:
+            self.server.replies = [(200, DECISIONS['reply']), (200, DECISIONS['reply'])]
+            provider.decide(DECIDER, CASE, ASKED)
+            provider.decide(DECIDER, CASE, ASKED, timeout=42)
+        self.assertEqual([(call.args[2], call.args[3]) for call in request.call_args_list], [('POST', 120), ('POST', 42)])
+        self.assertEqual([request[:2] for request in self.server.received], [('POST', '/v1beta/decisions')] * 2)
+
+
 class FixtureTests(unittest.TestCase):
     def test_the_fixtures_hold_no_key_and_no_id(self):
-        for name in ('gemini_models.json', 'gemini_streams.json', 'gemini_embeddings.json', 'gemini_images.json'):
+        for name in ('gemini_models.json', 'gemini_streams.json', 'gemini_embeddings.json', 'gemini_images.json',
+                     'gemini_decisions.json'):
             raw = (FIXTURES / name).read_text()
             for word in ('AIza', 'request_id', 'x-goog', 'organization', 'project'):
                 self.assertNotIn(word, raw, name)

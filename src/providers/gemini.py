@@ -1,5 +1,6 @@
 """Google's Gemini API at one address: the Interactions API, streamed with nothing stored, for chat; embeddings by
-`batchEmbedContents`; images by the Interactions API, not streamed and with nothing stored; no decisions yet.
+`batchEmbedContents`; images by the Interactions API, not streamed and with nothing stored; decisions by the
+Decisions API, which stores nothing and takes no `store`.
 
 The model list gives each model's limits and its methods, but not the thinking levels it takes: those are a table
 here, measured, matched by the model's name. Every chat model of the list thinks (measured, 2026-12-13), so nothing is
@@ -15,7 +16,7 @@ from urllib.parse import quote
 from gi.repository import Soup
 
 from ..keys import CredentialError
-from . import imaging
+from . import imaging, systemone
 from .base import (Capabilities, Provider, check_vectors, embedding_inputs, forget_refused, keep_refused, mark_refused,
                    named, refused_before, supports)
 from .openai import fingerprint, image_url, table, text, whole_calls, wire_messages
@@ -105,6 +106,11 @@ IMAGE_FIELDS = {'aspect_ratio': 'aspect_ratio', 'resolution': 'image_size', 'out
 # How long an image request waits for its answer where its caller names no other: the largest sizes take 300 seconds
 # or more by the documentation.
 IMAGE_WAIT = 600
+
+# The question types the Decisions API takes, by System One's names, which are its own (measured, WP-242): no box.
+DECISION_TYPES = ('noul', 'choice', 'score')
+# The most questions one decision takes, by the documentation: not measured.
+DECISION_QUESTIONS = 1000
 
 # An error's reasons and codes, as the API gives them (`explain`).
 KEY_REASONS = ('API_KEY_INVALID',)
@@ -250,6 +256,77 @@ def image_answer(raw):
     if usage:
         answer['usage'] = usage
     return answer
+
+
+def is_decider(model):
+    """Whether a listed model decides, by its methods."""
+    methods = model.get('supportedGenerationMethods')
+    return isinstance(methods, list) and 'createDecision' in methods
+
+
+def describe_decision(model):
+    """Details of a listed decision model, in the shape the other hosted types give: it takes an image (measured,
+    WP-242), and its limit as the list gives it."""
+    result: dict = {'capabilities': systemone.capabilities(True)}
+    if type(model.get('inputTokenLimit')) is int and model['inputTokenLimit'] > 0:
+        result['context_length'] = model['inputTokenLimit']
+    return result
+
+
+def as_text(value):
+    """Text for a field that takes only text: a description given as JSON is sent as JSON text."""
+    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+
+
+def decision_question(name, question):
+    """One question of Tureen's canonical form as the Decisions API takes it: its type and instructions, a choice's
+    options each with its description (empty where it has none) and a score's levels in order. A noul's meanings of
+    true and false go into its instructions, as for OpenAI's: no place for them was measured. A question without
+    instructions asks what its name says. A type the API has no name for is refused before sending."""
+    kind = question.get('type')
+    if kind not in DECISION_TYPES:
+        raise ProviderError(_('This server does not accept: {0}.').format(f'{kind} questions'))
+    instructions, criteria = question.get('instructions'), question.get('criteria')
+    prompt = name if instructions is None else as_text(instructions)
+    made: dict = {'type': kind}
+    if kind == 'noul':
+        if isinstance(criteria, dict):
+            meaning = '\n'.join(f'{key}: {as_text(value)}' for key, value in criteria.items() if value is not None)
+            prompt = '\n\n'.join(part for part in (prompt, meaning) if part)
+    elif kind == 'choice' and isinstance(criteria, dict):
+        made['criteria'] = {option: '' if meaning is None else as_text(meaning) for option, meaning in criteria.items()}
+    elif kind == 'score' and isinstance(criteria, list):
+        made['criteria'] = [as_text(level) for level in criteria]
+    made['instructions'] = prompt
+    return {key: made[key] for key in ('type', 'instructions', 'criteria') if key in made}
+
+
+def decision_body(model, state, questions, images=None):
+    """A decision: the state as text (JSON as its text), then each image with its type from its bytes, as the input;
+    the questions by name. No `store`: the API refuses it, and keeps nothing (measured, WP-242)."""
+    content = [] if state in (None, '') else [{'type': 'text', 'text': as_text(state)}]
+    content += [image_part(image_url(image)) for image in images or ()]
+    return {'model': model, 'input': content,
+            'questions': {name: decision_question(name, question) for name, question in questions.items()}}
+
+
+def decision_answer(raw):
+    """A decision's reply in System One's shape, the one `decision.parse_result` reads: its answers by question name as
+    they came, which are already that shape, and the usage with its totals as `input_tokens` and `output_tokens`. An
+    answer missing or of the wrong kind is left for the reading to name."""
+    answers = raw.get('answers') if isinstance(raw, dict) else None
+    if not isinstance(answers, dict):
+        raise ProviderError(_('The response has no answers.'))
+    result = {key: copy.deepcopy(value) for key, value in raw.items() if key != 'usage'}
+    usage = raw.get('usage')
+    if isinstance(usage, dict):
+        made = {key: copy.deepcopy(value) for key, value in usage.items()
+                if key not in ('total_input_tokens', 'total_output_tokens')}
+        for key, name in (('total_input_tokens', 'input_tokens'), ('total_output_tokens', 'output_tokens')):
+            if type(usage.get(key)) is int:
+                made[name] = usage[key]
+        result['usage'] = made
+    return result
 
 
 def unit(vector):
@@ -658,7 +735,8 @@ class GeminiProvider(Provider):
     # Temperature, Top P, the seed, stop words and the cap are taken; Top K, Min P and log probabilities are not.
     capabilities = Capabilities(embeddings=True, thinking_levels=True, structured_output=True, tools=True,
                                 thinking_text=True, image_embeddings=True, image_generation=True,
-                                image_references=True, carries_reasoning=True, carries_past_summary=True)
+                                image_references=True, carries_reasoning=True, carries_past_summary=True,
+                                decisions=True, decision_images=True, decision_question_limit=DECISION_QUESTIONS)
 
     @classmethod
     def check_url(cls, url):
@@ -745,10 +823,26 @@ class GeminiProvider(Provider):
         return [dict(tag(model), **describe_image(model)) for model in self._listed(timeout, cancellable)
                 if is_imager(model)]
 
+    def list_decision_models(self, timeout=10, cancellable=None):
+        return [dict(tag(model), **describe_decision(model)) for model in self._listed(timeout, cancellable)
+                if is_decider(model)]
+
+    def decide(self, model, state, questions, images=None, keep_alive=None, timeout=120, cancellable=None):
+        """Ask a decision model the named `questions` about `state` (`decision_body`), not streamed and with nothing
+        stored; returns the answer in System One's shape (`decision_answer`)."""
+        if keep_alive is not None:
+            raise ProviderError(_('This server does not accept: {0}.').format('keep_alive'))
+        data = decision_body(model, state, questions, images)
+        raw = self.transport.request(lambda: self._address('/decisions'), data, 'POST', timeout, cancellable,
+                                     **self._hooks())
+        return decision_answer(raw)
+
     def show_model(self, name, timeout=10, cancellable=None):
         model = self._model(name, timeout, cancellable)
         if is_embedder(model):
             return describe_embedding(model)
+        if is_decider(model):
+            return describe_decision(model)
         return describe_image(model) if is_imager(model) else describe(model)
 
     def generate_image(self, model, prompt, options, references=None, timeout=IMAGE_WAIT, cancellable=None):
