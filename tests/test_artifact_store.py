@@ -422,7 +422,7 @@ class ArtifactStoreTests(unittest.TestCase):
         session = str(uuid.uuid4())
         self.runs.create_session(session, 'chat', 'A session', at=self.tick())
         with self.db._get_conn() as conn:
-            insert = "INSERT INTO artifacts VALUES (?,?,NULL,?,'image/png',1,'digest',1)"
+            insert = "INSERT INTO artifacts VALUES (?,?,NULL,?,'image/png',1,'digest',1,NULL)"
             conn.execute(insert, ('a' * 32, session, 'image#1'))
             with self.assertRaises(sqlite3.IntegrityError):
                 conn.execute(insert, ('b' * 32, session, 'image#1'))

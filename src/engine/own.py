@@ -111,8 +111,9 @@ DEFS: dict = {
                    {'taskId': ID, 'messageId': ID}),
     'ContextMessage': _object({'role': ID, 'content': {'type': 'string'}},
                               {'thinking': {'type': 'string'}, 'toolCalls': {'type': 'array'},
-                               'images': {'type': 'array', 'items': ID}}),
-    'Attachment': _object({'artifactId': ID, 'mediaType': ID}),
+                               'images': {'type': 'array', 'items': ID},
+                               'documents': {'type': 'array', 'items': _object({'id': ID, 'pages': COUNT})}}),
+    'Attachment': _object({'artifactId': ID, 'mediaType': ID}, {'pages': {'type': 'integer', 'minimum': 1}}),
     'Draft': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'text': {'type': 'string'},
                       'settings': {'type': 'object'}, 'targets': {'type': 'array'},
                       'attachments': {'type': 'array', 'items': _ref('Attachment')},
@@ -166,8 +167,10 @@ DEFS: dict = {
     'artifacts/read#result': _object({'artifactId': ID, 'mediaType': ID, 'size': {'type': 'integer', 'minimum': 0},
                                       'sha256': {'type': 'string', 'pattern': '^[0-9a-f]{64}$'},
                                       'offset': {'type': 'integer', 'minimum': 0}, 'data': BASE64}),
+    # `pages`, a PDF's (`application/pdf` alone): the daemon counts them itself and keeps its own count.
     'artifacts/write#params': {'oneOf': [
-        _object({'mediaType': ID, 'data': BASE64}, {'contextId': ID, 'draftId': ID, 'more': {'type': 'boolean'}}),
+        _object({'mediaType': ID, 'data': BASE64}, {'contextId': ID, 'draftId': ID, 'more': {'type': 'boolean'},
+                                                    'pages': {'type': 'integer', 'minimum': 1}}),
         _object({'uploadId': ID, 'data': BASE64}, {'more': {'type': 'boolean'}})]},
     'artifacts/write#result': {'oneOf': [
         _object({'uploadId': ID, 'size': {'type': 'integer', 'minimum': 0}}),
@@ -997,6 +1000,9 @@ def context_message(message: dict) -> dict:
         made['toolCalls'] = message['tool_calls']
     if message.get('images'):
         made['images'] = [str(image) for image in message['images']]
+    if message.get('documents'):
+        made['documents'] = [{'id': str(document['id']), 'pages': document.get('pages') or 0}
+                             for document in message['documents']]
     return made
 
 

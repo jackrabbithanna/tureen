@@ -6,7 +6,7 @@
 # which asks a Tureen that is running and never starts one: with none running, nothing is offered. Each name is inserted quoted as one word (printf %q).
 
 # The options that take a value, in every command that has them; but --file of `recipe run` takes none.
-_tureen_valued='--allow-folder --args --budget --continue --count --criteria --file --folder --format --host --image --kind --limit --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes'
+_tureen_valued='--allow-folder --args --budget --continue --count --criteria --document --file --folder --format --host --image --kind --limit --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes'
 # The commands that hold commands of their own.
 _tureen_groups='collections history hosts recipe rules settings tools'
 
@@ -29,7 +29,7 @@ _tureen_options()
     local run='--json --trace --no-stream --yes --ask-window --save --no-log'
     case $1 in
         '') echo '-h --help --version' ;;
-        'chat') echo "-h --help --system --image --file --schema --tool --continue --host --model --role $run" ;;
+        'chat') echo "-h --help --system --image --document --file --schema --tool --continue --host --model --role $run" ;;
         'collections') echo '-h --help' ;;
         'collections list') echo '-h --help --json' ;;
         'collections create') echo '-h --help --host --model --json' ;;
@@ -132,7 +132,7 @@ _tureen_value()
         --tools) _tureen_tool_set ;;
         --continue) _tureen_names sessions ;;
         --var) [[ $1 == 'recipe run' ]] && _tureen_variables ;;
-        --image|--file|--schema|-o|--output) _tureen_files '' ;;
+        --image|--document|--file|--schema|-o|--output) _tureen_files '' ;;
         --folder|--allow-folder) _tureen_folders ;;
         --args) [[ $cur == @* ]] && _tureen_files @ ;;
         --yes) _tureen_words 'paid read write network' ;;

@@ -176,6 +176,9 @@ def export_markdown(snapshot):
                 tokens.get('summarised'), tokens.get('summary')), '']
         for index, encoded in enumerate(message.get('images', [])):
             parts += [_image(index, encoded), '']
+        # A PDF as a link of its own type, never as an image; numbered after the message's images.
+        for index, encoded in enumerate(message.get('documents', []), len(message.get('images', []))):
+            parts += [f'[Attachment {index + 1}](data:application/pdf;base64,{encoded.rpartition(",")[2]})', '']
         metadata = message.get('response_metadata') or {}
         if metadata.get('status'):
             parts += ['Status: ' + metadata['status'], '']

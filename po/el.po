@@ -274,6 +274,10 @@ msgstr "Στατιστικά απάντησης"
 msgid "Earlier images were omitted from the text-only request."
 msgstr "Οι προηγούμενες εικόνες παραλείφθηκαν από το αίτημα μόνο κειμένου."
 
+#: src/bubbles.py
+msgid "Earlier PDFs were left out: this model does not read documents."
+msgstr "Τα προηγούμενα PDF παραλείφθηκαν: αυτό το μοντέλο δεν διαβάζει έγγραφα."
+
 #: src/bubbles.py:141 src/knowledge.py:296
 msgid "Stopped"
 msgstr "Διακόπηκε"
@@ -2798,6 +2802,52 @@ msgstr "Περιμένετε να ελεγχθεί η υποστήριξη ει�
 msgid "Remove draft images or select a vision model to send."
 msgstr "Αφαιρέστε τις εικόνες από το πρόχειρο ή επιλέξτε μοντέλο όρασης για αποστολή."
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” cannot be read as a PDF."
+msgstr "Το «{0}» δεν μπορεί να διαβαστεί ως PDF."
+
+#: src/sent_files.py
+msgid "This PDF cannot be read."
+msgstr "Αυτό το PDF δεν μπορεί να διαβαστεί."
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” has a password. Attach a copy without one."
+msgstr "Το «{0}» έχει κωδικό πρόσβασης. Επισυνάψτε ένα αντίγραφο χωρίς κωδικό."
+
+#: src/sent_files.py
+msgid "This PDF has a password. Attach a copy without one."
+msgstr "Αυτό το PDF έχει κωδικό πρόσβασης. Επισυνάψτε ένα αντίγραφο χωρίς κωδικό."
+
+#: src/sent_files.py src/widgets/chat_input.py
+msgid "This model does not read documents."
+msgstr "Αυτό το μοντέλο δεν διαβάζει έγγραφα."
+
+#: src/sent_files.py src/chat_run.py src/sending.py src/widgets/chat_input.py
+msgid "Remove the PDFs or select a model that reads documents to send."
+msgstr "Αφαιρέστε τα PDF ή επιλέξτε ένα μοντέλο που διαβάζει έγγραφα για αποστολή."
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs of this chat have {0} pages; this model reads at most {1} pages in one request. Start a new chat, or send fewer or shorter PDFs."
+msgstr "Τα PDF αυτής της συνομιλίας έχουν {0} σελίδες· αυτό το μοντέλο διαβάζει το πολύ {1} σελίδες σε ένα αίτημα. Ξεκινήστε νέα συνομιλία ή στείλτε λιγότερα ή συντομότερα PDF."
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs and images of this chat hold more than {0} MB, the most one request may hold. Start a new chat, or send fewer or smaller files."
+msgstr "Τα PDF και οι εικόνες αυτής της συνομιλίας ξεπερνούν τα {0} MB, το μέγιστο που χωρά ένα αίτημα. Ξεκινήστε νέα συνομιλία ή στείλτε λιγότερα ή μικρότερα αρχεία."
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat has {0} pages; this model reads at most {1} pages of one PDF."
+msgstr "Ένα PDF αυτής της συνομιλίας έχει {0} σελίδες· αυτό το μοντέλο διαβάζει το πολύ {1} σελίδες ενός PDF."
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat holds more than {0} MB, the most this model reads of one PDF."
+msgstr "Ένα PDF αυτής της συνομιλίας ξεπερνά τα {0} MB, το μέγιστο που διαβάζει αυτό το μοντέλο από ένα PDF."
+
 #: src/tab.py:413
 msgid "Retrieving sources…"
 msgstr "Ανάκτηση πηγών…"
@@ -3124,6 +3174,22 @@ msgstr ""
 msgid "Select Images"
 msgstr "Επιλογή εικόνων"
 
+#: src/widgets/chat_input.py
+msgid "Select PDFs"
+msgstr "Επιλογή PDF"
+
+#: src/widgets/chat_input.py
+msgid "Select Images or PDFs"
+msgstr "Επιλογή εικόνων ή PDF"
+
+#: src/widgets/chat_input.py
+msgid "Images and PDFs"
+msgstr "Εικόνες και PDF"
+
+#: src/widgets/chat_input.py
+msgid "PDFs"
+msgstr "Αρχεία PDF"
+
 #: src/widgets/chat_input.py:268
 msgid "Images"
 msgstr "Εικόνες"
@@ -3139,9 +3205,31 @@ msgid_plural "{0} images selected"
 msgstr[0] "Επιλέχθηκε {0} εικόνα"
 msgstr[1] "Επιλέχθηκαν {0} εικόνες"
 
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} file selected"
+msgid_plural "{0} files selected"
+msgstr[0] "Επιλέχθηκε {0} αρχείο"
+msgstr[1] "Επιλέχθηκαν {0} αρχεία"
+
 #: src/widgets/chat_input.py:390 src/widgets/chat_input.ui:124
 msgid "Clear Image"
 msgstr "Αφαίρεση εικόνας"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} page"
+msgid_plural "{0} pages"
+msgstr[0] "{0} σελίδα"
+msgstr[1] "{0} σελίδες"
+
+#: src/widgets/chat_input.py src/widgets/chat_view.py
+msgid "PDF"
+msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Remove PDF"
+msgstr "Αφαίρεση PDF"
 
 #: src/widgets/chat_input.py:396
 msgid "Could not restore an image. Remove it before sending."
@@ -3170,6 +3258,14 @@ msgstr "Επίπεδο συλλογισμού"
 #: src/widgets/chat_input.ui:110
 msgid "Attach Image"
 msgstr "Επισύναψη εικόνας"
+
+#: src/widgets/chat_input.py
+msgid "Attach an Image or a PDF"
+msgstr "Επισύναψη εικόνας ή PDF"
+
+#: src/widgets/chat_input.py
+msgid "Attach a PDF"
+msgstr "Επισύναψη PDF"
 
 #: src/widgets/collection_views.py:20
 msgid ""
@@ -7319,6 +7415,10 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "Μια εικόνα που αποστέλλεται με την προτροπή. Μπορεί να δοθεί περισσότερες από μία φορές"
 
 #: src/cli/chat.py
+msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
+msgstr "Ένα PDF που στέλνεται με το μήνυμα σε μοντέλο που διαβάζει έγγραφα. Μπορεί να δοθεί περισσότερες από μία φορές"
+
+#: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
 msgstr "Ένα αρχείο κειμένου που αποστέλλεται μετά την προτροπή. Μπορεί να δοθεί περισσότερες από μία φορές"
 
@@ -7361,6 +7461,11 @@ msgstr "Το {0} δεν είναι κείμενο UTF-8. Το --file δέχετ�
 #: src/cli/chat.py
 msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
 msgstr "Το {0} δεν είναι εικόνα PNG, JPEG, GIF ή WebP. Το --image δέχεται αυτές· ένα αρχείο κειμένου πηγαίνει με το --file."
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "{0} is not a PDF. --document takes PDFs; an image goes with --image."
+msgstr "Το {0} δεν είναι PDF. Το --document δέχεται PDF· μια εικόνα πηγαίνει με το --image."
 
 #: src/cli/chat.py src/cli/model_options.py
 msgid "{0} cannot be empty."
@@ -11826,6 +11931,10 @@ msgstr "Το μήνυμα που επεξεργάζεστε δεν είναι π
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "Αυτή η σειρά έχει εικόνες: επιλέξτε μοντέλο όρασης για να την εκτελέσετε ξανά."
+
+#: src/widgets/chat_view.py
+msgid "This turn has PDFs: select a model that reads documents to run it again."
+msgstr "Αυτός ο γύρος έχει PDF: επιλέξτε ένα μοντέλο που διαβάζει έγγραφα για να τον εκτελέσετε ξανά."
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

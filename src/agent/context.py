@@ -2,7 +2,8 @@
 truer by what the host said of the request before. Pure.
 
 The estimate is `context.estimate_tokens` (UTF-8 bytes ÷ 4, rounded up) over the request as a host is sent it: each
-message as JSON, its images left out and counted at `IMAGE_TOKENS` each, a few tokens more for each message's frame
+message as JSON, its images left out and counted at `IMAGE_TOKENS` each, its PDFs left out and counted by their pages
+at the figure the host's type gives (`Capabilities.page_tokens`), a few tokens more for each message's frame
 (`FRAME_TOKENS`), and the tool definitions as JSON. It runs low for dense text and many languages, so where the
 run's previous request was counted by its host (its reply's `prompt_eval_count`), the count stands for the part sent
 then and the estimate for what was added since; the higher of that and the estimate is taken, since a host that
@@ -123,15 +124,25 @@ def output_cap(setting: Any, window: Window, details: Any, takes: bool) -> Optio
     return min(known + [AUTO_MOST]) if known else FLAT_OUTPUT
 
 
-def estimate(messages: Iterable[dict], tools: Optional[list] = None) -> int:
+def pages(message: Any) -> int:
+    """The pages of a message's PDFs (`documents`, each with its `pages`; one that says none counts as one)."""
+    documents = message.get('documents') if isinstance(message, dict) else None
+    if not isinstance(documents, list):
+        return 0
+    return sum(document.get('pages') or 1 if isinstance(document, dict) else 1 for document in documents)
+
+
+def estimate(messages: Iterable[dict], tools: Optional[list] = None, page_tokens: int = 0) -> int:
     """The tokens a request of `messages` (as a host is sent them) and `tools` (their definitions) is reckoned to
-    hold, rounded up."""
+    hold, rounded up; each page of a PDF at `page_tokens`, the host's type's figure."""
     total = 0
     for message in messages:
         images = message.get('images') if isinstance(message, dict) else None
-        text = {key: value for key, value in message.items() if key != 'images'} if isinstance(message, dict) else message
+        text = ({key: value for key, value in message.items() if key not in ('images', 'documents')}
+                if isinstance(message, dict) else message)
         total += estimate_tokens(json.dumps(text, ensure_ascii=False, default=str)) + FRAME_TOKENS
         total += IMAGE_TOKENS * (len(images) if isinstance(images, list) else 0)
+        total += page_tokens * pages(message)
     if tools:
         total += estimate_tokens(json.dumps(tools, ensure_ascii=False, default=str))
     return total
@@ -167,12 +178,13 @@ def was_near(kept: Any) -> bool:
 
 
 def measure(messages: Iterable[dict], tools: Optional[list], limit: Optional[int], output: int = 0,
-            previous: Optional[tuple] = None, most: Optional[int] = None, scale: float = 1.0) -> Fullness:
+            previous: Optional[tuple] = None, most: Optional[int] = None, scale: float = 1.0,
+            page_tokens: int = 0) -> Fullness:
     """A request's `Fullness`: its estimate, raised to the host's count of the request before (`previous`, as
     `before` gives it) and the estimate of what was added since, where that is higher; with no such count, the
     estimate times `scale` (`ratio`: what the host counted against the estimate before, as after a summary, whose
-    request is unlike any counted before it)."""
-    plain = estimate(messages, tools)
+    request is unlike any counted before it). A PDF's page is counted at `page_tokens`."""
+    plain = estimate(messages, tools, page_tokens)
     used = plain
     if previous is not None:
         was, counted = previous
@@ -183,4 +195,4 @@ def measure(messages: Iterable[dict], tools: Optional[list], limit: Optional[int
 
 
 __all__ = ['AUTO_MOST', 'FLAT_OUTPUT', 'FRAME_TOKENS', 'Fullness', 'IMAGE_TOKENS', 'NEAR', 'Window', 'before',
-           'estimate', 'measure', 'output_cap', 'ratio', 'was_near', 'window']
+           'estimate', 'measure', 'output_cap', 'pages', 'ratio', 'was_near', 'window']

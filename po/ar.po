@@ -267,6 +267,10 @@ msgstr "إحصاءات الرد"
 msgid "Earlier images were omitted from the text-only request."
 msgstr "لم تُضمّن الصور السابقة في الطلب النصي فقط."
 
+#: src/bubbles.py
+msgid "Earlier PDFs were left out: this model does not read documents."
+msgstr "تُركت ملفات PDF السابقة: هذا النموذج لا يقرأ المستندات."
+
 #: src/bubbles.py:141 src/knowledge.py:296
 msgid "Stopped"
 msgstr "متوقف"
@@ -2767,6 +2771,52 @@ msgstr "انتظر اكتمال التحقق من دعم الصور قبل ال�
 msgid "Remove draft images or select a vision model to send."
 msgstr "أزل صور المسودة أو اختر نموذجًا يدعم الرؤية للإرسال."
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” cannot be read as a PDF."
+msgstr "لا يمكن قراءة “{0}” بوصفه ملف PDF."
+
+#: src/sent_files.py
+msgid "This PDF cannot be read."
+msgstr "لا يمكن قراءة ملف PDF هذا."
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” has a password. Attach a copy without one."
+msgstr "“{0}” محمي بكلمة مرور. أرفق نسخة بدونها."
+
+#: src/sent_files.py
+msgid "This PDF has a password. Attach a copy without one."
+msgstr "ملف PDF هذا محمي بكلمة مرور. أرفق نسخة بدونها."
+
+#: src/sent_files.py src/widgets/chat_input.py
+msgid "This model does not read documents."
+msgstr "هذا النموذج لا يقرأ المستندات."
+
+#: src/sent_files.py src/chat_run.py src/sending.py src/widgets/chat_input.py
+msgid "Remove the PDFs or select a model that reads documents to send."
+msgstr "أزل ملفات PDF أو اختر نموذجًا يقرأ المستندات للإرسال."
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs of this chat have {0} pages; this model reads at most {1} pages in one request. Start a new chat, or send fewer or shorter PDFs."
+msgstr "ملفات PDF في هذه المحادثة فيها {0} صفحة؛ وهذا النموذج يقرأ {1} صفحة على الأكثر في الطلب الواحد. ابدأ محادثة جديدة، أو أرسل ملفات PDF أقل عددًا أو أقصر."
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs and images of this chat hold more than {0} MB, the most one request may hold. Start a new chat, or send fewer or smaller files."
+msgstr "تحمل ملفات PDF والصور في هذه المحادثة أكثر من {0} ميغابايت، وهو أقصى ما يحمله الطلب الواحد. ابدأ محادثة جديدة، أو أرسل ملفات أقل عددًا أو أصغر حجمًا."
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat has {0} pages; this model reads at most {1} pages of one PDF."
+msgstr "في أحد ملفات PDF في هذه المحادثة {0} صفحة؛ وهذا النموذج يقرأ {1} صفحة على الأكثر من ملف PDF واحد."
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat holds more than {0} MB, the most this model reads of one PDF."
+msgstr "أحد ملفات PDF في هذه المحادثة يحمل أكثر من {0} ميغابايت، وهو أقصى ما يقرؤه هذا النموذج من ملف PDF واحد."
+
 #: src/tab.py:413
 msgid "Retrieving sources…"
 msgstr "جارٍ استرجاع المصادر…"
@@ -3069,6 +3119,22 @@ msgstr "لم يُعثر على نماذج دردشة. نزّل نموذجًا م
 msgid "Select Images"
 msgstr "اختيار صور"
 
+#: src/widgets/chat_input.py
+msgid "Select PDFs"
+msgstr "اختيار ملفات PDF"
+
+#: src/widgets/chat_input.py
+msgid "Select Images or PDFs"
+msgstr "اختيار صور أو ملفات PDF"
+
+#: src/widgets/chat_input.py
+msgid "Images and PDFs"
+msgstr "الصور وملفات PDF"
+
+#: src/widgets/chat_input.py
+msgid "PDFs"
+msgstr "ملفات PDF"
+
 #: src/widgets/chat_input.py:268
 msgid "Images"
 msgstr "الصور"
@@ -3088,9 +3154,39 @@ msgstr[3] "حُددت {0} صور"
 msgstr[4] "حُددت {0} صورة"
 msgstr[5] "حُددت {0} صورة"
 
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} file selected"
+msgid_plural "{0} files selected"
+msgstr[0] "لم يُحدد أي ملف ({0})"
+msgstr[1] "حُدد ملف واحد ({0})"
+msgstr[2] "حُدد ملفان ({0})"
+msgstr[3] "حُددت {0} ملفات"
+msgstr[4] "حُدد {0} ملفًا"
+msgstr[5] "حُدد {0} ملف"
+
 #: src/widgets/chat_input.py:390 src/widgets/chat_input.ui:124
 msgid "Clear Image"
 msgstr "إزالة الصورة"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} page"
+msgid_plural "{0} pages"
+msgstr[0] "لا صفحات ({0})"
+msgstr[1] "صفحة واحدة ({0})"
+msgstr[2] "صفحتان ({0})"
+msgstr[3] "{0} صفحات"
+msgstr[4] "{0} صفحة"
+msgstr[5] "{0} صفحة"
+
+#: src/widgets/chat_input.py src/widgets/chat_view.py
+msgid "PDF"
+msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Remove PDF"
+msgstr "إزالة ملف PDF"
 
 #: src/widgets/chat_input.py:396
 msgid "Could not restore an image. Remove it before sending."
@@ -3119,6 +3215,14 @@ msgstr "مستوى التفكير"
 #: src/widgets/chat_input.ui:110
 msgid "Attach Image"
 msgstr "إرفاق صورة"
+
+#: src/widgets/chat_input.py
+msgid "Attach an Image or a PDF"
+msgstr "إرفاق صورة أو ملف PDF"
+
+#: src/widgets/chat_input.py
+msgid "Attach a PDF"
+msgstr "إرفاق ملف PDF"
 
 #: src/widgets/collection_views.py:20
 msgid ""
@@ -7210,6 +7314,10 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "صورة تُرسل مع المطالبة. يمكن إعطاؤها أكثر من مرة"
 
 #: src/cli/chat.py
+msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
+msgstr "ملف PDF يُرسل مع الطلب إلى نموذج يقرأ المستندات. يمكن تمريره أكثر من مرة"
+
+#: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
 msgstr "ملف نصي يُرسل بعد المطالبة. يمكن إعطاؤه أكثر من مرة"
 
@@ -7252,6 +7360,11 @@ msgstr "{0} ليس نصًا بترميز UTF-8. يأخذ --file ملفات نص�
 #: src/cli/chat.py
 msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
 msgstr "{0} ليس صورة PNG أو JPEG أو GIF أو WebP. يأخذ --image هذه الأنواع؛ والملف النصي يُعطى مع --file."
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "{0} is not a PDF. --document takes PDFs; an image goes with --image."
+msgstr "{0} ليس ملف PDF. ‎--document يأخذ ملفات PDF؛ والصورة تُمرَّر مع ‎--image."
 
 #: src/cli/chat.py src/cli/model_options.py
 msgid "{0} cannot be empty."
@@ -11805,6 +11918,10 @@ msgstr "لم تعد الرسالة التي تُحرَّر من الأدوار �
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "لهذا الدور صور: اختر نموذجًا يدعم الرؤية لتشغيله مجددًا."
+
+#: src/widgets/chat_view.py
+msgid "This turn has PDFs: select a model that reads documents to run it again."
+msgstr "في هذا الدور ملفات PDF: اختر نموذجًا يقرأ المستندات لتشغيله مرة أخرى."
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

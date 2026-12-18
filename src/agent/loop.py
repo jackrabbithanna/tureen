@@ -93,10 +93,10 @@ from typing import Any, Optional
 from gi.repository import Gio
 
 from .. import flatpak
-from ..chat_run import (COMPLETE, FAILED, TOO_LONG, Spent, agui_tools, ask_model, asking, calls_as_text,
-                        chat_title, check_target, close, context_of, cut_reasoning, encoder, exported_runs,
-                        found_on_end, prepare, reply_cost, reply_figures, round_end, said_nothing, search_offered,
-                        stream_model, transcript, usage_of, write_searches)
+from ..chat_run import (COMPLETE, FAILED, TOO_LONG, Spent, agui_tools, ask_model, asking, attached_kinds,
+                        calls_as_text, chat_title, check_target, close, context_of, cut_reasoning, encoder,
+                        exported_runs, found_on_end, prepare, reads_documents, reply_cost, reply_figures, round_end,
+                        said_nothing, search_offered, stream_model, transcript, usage_of, write_searches)
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
@@ -420,14 +420,15 @@ def sent_thinking(wish: Any, details: Any) -> Any:
 
 
 def fullness(context, messages: list, tools: Optional[list], limit: Optional[int],
-             output: int = 0, most: Optional[int] = None) -> contexts.Fullness:
+             output: int = 0, most: Optional[int] = None, page_tokens: int = 0) -> contexts.Fullness:
     """How full a request of `messages` and `tools` makes the model's context of `limit` tokens, the one it is
     loaded with (None where not known; `most`, the most it takes, only told), `output` kept for its reply: the
     estimate, made truer by what the host counted of the run's request before (`agent.context.measure`), since its
     latest summary; with no count since, by how much higher the host counted than the estimate before it.
-    `Fullness.used` and `.limit` are what summarising asks."""
+    `Fullness.used` and `.limit` are what summarising asks. A PDF's page is counted at `page_tokens`, the host's
+    type's figure."""
     previous, scale = _counted(context)
-    return contexts.measure(messages, tools, limit, output, previous, most, scale)
+    return contexts.measure(messages, tools, limit, output, previous, most, scale, page_tokens)
 
 
 def _counted(context) -> tuple:
@@ -875,10 +876,10 @@ class AgentKind(RunKind):
                 return outcome
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
-        attached = fresh and any('url' in part for part in (context.message or {}).get('parts', []))
+        images, documents = attached_kinds(context.message) if fresh else (False, False)
         not_asked = ev.tureen_metadata(asked=False) if fresh else None
         try:
-            host, connection, sees, details = check_target(app, target, wire, attached, cancel)
+            host, connection, sees, details = check_target(app, target, wire, images, cancel, documents)
             wire = self._sending(context, connection, wire, details)
             connection.check(wire, host, target['model'], details)
         except RequestCancelled:
@@ -1041,12 +1042,13 @@ class AgentKind(RunKind):
             stretch.wire = capped(context, stretch.connection, stretch.wire, stretch.details, stretch.window)
             stretch.output = (stretch.wire.options or {}).get('num_predict') or 0
         prepared = prepare(self.app, context, said, stretch.wire, None, stretch.sees, stretch.first,
-                           stretch.connection, stretch.model)
+                           stretch.connection, stretch.model, reads_documents(stretch.connection, stretch.details))
         if not isinstance(prepared, tuple):
             return prepared
         messages, base = prepared
         size = fullness(context, messages, stretch.wire.tools, stretch.window.limit, stretch.output,
-                        stretch.window.most)
+                        stretch.window.most, stretch.connection.capabilities.page_tokens
+                        if reads_documents(stretch.connection, stretch.details) else 0)
         near = size.near and not _near_before(context)
         connection, model = stretch.connection, stretch.model
 
@@ -1105,11 +1107,14 @@ class AgentKind(RunKind):
         # system prompt and the tools being the same in every request: each message is counted as much higher.
         said = request.size.estimate - fixed
         scale = max(1.0, (request.size.used - fixed) / said) if said > 0 else 1.0
+        # A PDF's pages, as the request's measure counted them: none for a model that reads none (they are not sent).
+        pages = stretch.connection.capabilities.page_tokens if reads_documents(stretch.connection,
+                                                                               stretch.details) else 0
         made = summaries.cut(summaries.without(details, found), found, context.task_id,
                              summaries.keep(limit, stretch.output, fixed), scale, request.notes,
-                             request.given)
+                             request.given, pages)
         size = summaries.cap(stretch.output, limit)
-        if made is None or not summaries.worth(made, found, size, scale):
+        if made is None or not summaries.worth(made, found, size, scale, pages):
             return helpless()
         messages, fitted = summaries.request(found, made.older, limit - size, scale)
         if messages is None:
@@ -1127,7 +1132,7 @@ class AgentKind(RunKind):
                 return self._ended(context, stretch, summaries.failed(error), request.size.figures())
             text = text.strip()
             truncated = spent.get('doneReason') == 'length'
-            older = summaries.older_size(made, found, scale)
+            older = summaries.older_size(made, found, scale, pages)
             shown = math.ceil(contexts.estimate([summaries.note(text, truncated)]) * scale)
             figures = {'summarised': older, 'summary': shown, 'before': request.size.used,
                        'after': max(0, request.size.used - older + shown)}

@@ -355,6 +355,27 @@ class CutTests(unittest.TestCase):
         self.assertEqual([each['uid'] for each in summaries.without(made, found)['messages']], ['u1', 'a2'])
         self.assertIsNone(summaries.latest(details(row('u', 'r', 1, 'user', 'a'))))
 
+    def test_a_pdf_s_pages_count_in_the_part_it_is_in_and_the_summary_is_told_of_it(self):
+        pdf = [{'id': 'doc1', 'media_type': 'application/pdf', 'pages': 3}]
+        older = details(row('u0', 'r0', 1, 'user', 'Look.', artifacts=pdf), row('a0', 'r0', 2, 'assistant', 'Read.'),
+                        row('u1', 'r1', 3, 'user', 'Then.'))
+        bare = summaries.cut(older, None, 'r1', 20)
+        found = summaries.cut(older, None, 'r1', 20, page_tokens=1600)
+        self.assertEqual(found.older[0].message['documents'], [{'id': 'doc1', 'pages': 3}])
+        # Counted at the page figure, the older part is worth summarising where its words alone were not.
+        self.assertEqual(summaries.older_size(found, None, page_tokens=1600) - summaries.older_size(bare, None),
+                         3 * 1600)
+        self.assertFalse(summaries.worth(bare, None, 1000))
+        self.assertTrue(summaries.worth(found, None, 1000, page_tokens=1600))
+        messages, _fitted = summaries.request(None, found.older, 2000)
+        self.assertIsNotNone(messages)
+        self.assertIn('User: Look. [1 PDF(s), not shown]', messages[1]['content'])
+        # In the kept part: counted against the room, so less is kept.
+        kept = details(row('u0', 'r0', 1, 'user', 'First. ' * 20), row('a0', 'r0', 2, 'assistant', 'Fine.'),
+                       row('u1', 'r1', 3, 'user', 'Look.', artifacts=pdf))
+        self.assertIsNotNone(summaries.cut(kept, None, 'r1', 200))
+        self.assertIsNone(summaries.cut(kept, None, 'r1', 200, page_tokens=1600))
+
     def test_an_image_in_the_older_part_is_named_not_sent(self):
         made = details(row('u0', 'r0', 1, 'user', 'Look.', artifacts=[{'id': 'img1', 'mime_type': 'image/png'}]),
                        row('a0', 'r0', 2, 'assistant', 'A cat. ' * 100),

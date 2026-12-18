@@ -229,6 +229,10 @@ msgstr "回复统计信息"
 msgid "Earlier images were omitted from the text-only request."
 msgstr "本次纯文本请求未包含之前的图片。"
 
+#: src/bubbles.py
+msgid "Earlier PDFs were left out: this model does not read documents."
+msgstr "之前的 PDF 未发送：此模型不读取文档。"
+
 #: src/bubbles.py:141 src/knowledge.py:296
 msgid "Stopped"
 msgstr "已停止"
@@ -2687,6 +2691,52 @@ msgstr "请等待图片支持检查完成后再发送。"
 msgid "Remove draft images or select a vision model to send."
 msgstr "请移除草稿中的图片或选择视觉模型后再发送。"
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” cannot be read as a PDF."
+msgstr "无法将“{0}”作为 PDF 读取。"
+
+#: src/sent_files.py
+msgid "This PDF cannot be read."
+msgstr "无法读取此 PDF。"
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” has a password. Attach a copy without one."
+msgstr "“{0}”设有密码。请附加一份没有密码的副本。"
+
+#: src/sent_files.py
+msgid "This PDF has a password. Attach a copy without one."
+msgstr "此 PDF 设有密码。请附加一份没有密码的副本。"
+
+#: src/sent_files.py src/widgets/chat_input.py
+msgid "This model does not read documents."
+msgstr "此模型不读取文档。"
+
+#: src/sent_files.py src/chat_run.py src/sending.py src/widgets/chat_input.py
+msgid "Remove the PDFs or select a model that reads documents to send."
+msgstr "请移除 PDF，或选择一个读取文档的模型后再发送。"
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs of this chat have {0} pages; this model reads at most {1} pages in one request. Start a new chat, or send fewer or shorter PDFs."
+msgstr "此聊天的 PDF 共有 {0} 页；此模型一次请求最多读取 {1} 页。请开始新的聊天，或发送更少或更短的 PDF。"
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs and images of this chat hold more than {0} MB, the most one request may hold. Start a new chat, or send fewer or smaller files."
+msgstr "此聊天的 PDF 和图像超过 {0} MB，这是一次请求所能容纳的上限。请开始新的聊天，或发送更少或更小的文件。"
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat has {0} pages; this model reads at most {1} pages of one PDF."
+msgstr "此聊天中的一个 PDF 有 {0} 页；此模型对一个 PDF 最多读取 {1} 页。"
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat holds more than {0} MB, the most this model reads of one PDF."
+msgstr "此聊天中的一个 PDF 超过 {0} MB，这是此模型对一个 PDF 读取的上限。"
+
 #: src/tab.py:413
 msgid "Retrieving sources…"
 msgstr "正在检索来源…"
@@ -2989,6 +3039,22 @@ msgstr "未找到聊天模型。请在“管理模型”中下载模型，然后
 msgid "Select Images"
 msgstr "选择图片"
 
+#: src/widgets/chat_input.py
+msgid "Select PDFs"
+msgstr "选择 PDF"
+
+#: src/widgets/chat_input.py
+msgid "Select Images or PDFs"
+msgstr "选择图像或 PDF"
+
+#: src/widgets/chat_input.py
+msgid "Images and PDFs"
+msgstr "图像和 PDF"
+
+#: src/widgets/chat_input.py
+msgid "PDFs"
+msgstr "PDF 文件"
+
 #: src/widgets/chat_input.py:268
 msgid "Images"
 msgstr "图片"
@@ -3003,9 +3069,29 @@ msgid "{0} image selected"
 msgid_plural "{0} images selected"
 msgstr[0] "已选择 {0} 张图片"
 
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} file selected"
+msgid_plural "{0} files selected"
+msgstr[0] "已选择 {0} 个文件"
+
 #: src/widgets/chat_input.py:390 src/widgets/chat_input.ui:124
 msgid "Clear Image"
 msgstr "移除图片"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} page"
+msgid_plural "{0} pages"
+msgstr[0] "{0} 页"
+
+#: src/widgets/chat_input.py src/widgets/chat_view.py
+msgid "PDF"
+msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Remove PDF"
+msgstr "移除 PDF"
 
 #: src/widgets/chat_input.py:396
 msgid "Could not restore an image. Remove it before sending."
@@ -3034,6 +3120,14 @@ msgstr "思考级别"
 #: src/widgets/chat_input.ui:110
 msgid "Attach Image"
 msgstr "附加图片"
+
+#: src/widgets/chat_input.py
+msgid "Attach an Image or a PDF"
+msgstr "附加图像或 PDF"
+
+#: src/widgets/chat_input.py
+msgid "Attach a PDF"
+msgstr "附加 PDF"
 
 #: src/widgets/collection_views.py:20
 msgid ""
@@ -7073,6 +7167,10 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "随提示词一起发送的图像。可多次指定"
 
 #: src/cli/chat.py
+msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
+msgstr "随提示一起发送给读取文档的模型的 PDF。可多次指定"
+
+#: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
 msgstr "在提示词之后发送的文本文件。可多次指定"
 
@@ -7115,6 +7213,11 @@ msgstr "{0} 不是 UTF-8 文本。--file 接受文本文件；图像请用 --ima
 #: src/cli/chat.py
 msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
 msgstr "{0} 不是 PNG、JPEG、GIF 或 WebP 图像。--image 只接受这些；文本文件请用 --file。"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "{0} is not a PDF. --document takes PDFs; an image goes with --image."
+msgstr "{0} 不是 PDF。--document 接受 PDF；图像请用 --image。"
 
 #: src/cli/chat.py src/cli/model_options.py
 msgid "{0} cannot be empty."
@@ -11558,6 +11661,10 @@ msgstr "正在编辑的消息已不再是聊天的当前回合之一，因此无
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "此回合包含图片：请选择视觉模型以再次运行。"
+
+#: src/widgets/chat_view.py
+msgid "This turn has PDFs: select a model that reads documents to run it again."
+msgstr "此轮包含 PDF：请选择一个读取文档的模型以再次运行。"
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

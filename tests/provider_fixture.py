@@ -62,13 +62,39 @@ CARRYING = {'carrying': CarryingProvider, 'carrying_on': CarryingOnProvider}
 CARRIED_LEAKS: list = []
 
 
+# Each request a provider whose type reads no PDF was sent with a message holding `documents` (WP-253): (its kind, the
+# messages), recorded and refused as `carried` is.
+DOCUMENT_LEAKS: list = []
+
+
 def refuse_carried(provider, messages):
-    """Record and refuse a request of `messages` to `provider` that holds a key its type does not know."""
-    if provider.capabilities.carries_reasoning or not isinstance(messages, list):
+    """Record and refuse a request of `messages` to `provider` that holds a key its type does not know: `carried`,
+    or `documents` for a type that reads no PDF."""
+    if not isinstance(messages, list):
+        return
+    if not provider.capabilities.documents and any(isinstance(message, dict) and 'documents' in message
+                                                   for message in messages):
+        DOCUMENT_LEAKS.append((provider.kind, messages))
+        raise AssertionError(f'A provider of type {provider.kind} was sent `documents`')
+    if provider.capabilities.carries_reasoning:
         return
     if any(isinstance(message, dict) and 'carried' in message for message in messages):
         CARRIED_LEAKS.append((provider.kind, messages))
         raise AssertionError(f'A provider of type {provider.kind} was sent `carried`')
+
+
+class ReadingProvider(OllamaProvider):
+    """Ollama as a type that reads a PDF (`documents`) for a model whose details say so, each page counted at 100."""
+    kind = 'reading'
+    label = 'Reading Server'
+    capabilities = replace(LOCAL_SERVER, documents=True, page_tokens=100)
+
+    def model_capabilities(self, details):
+        reads = isinstance(details, dict) and 'documents' in (details.get('capabilities') or ())
+        return replace(self.capabilities, documents=reads)
+
+
+READING = {'reading': ReadingProvider}
 
 
 class provider_patch:

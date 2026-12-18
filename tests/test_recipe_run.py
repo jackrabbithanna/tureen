@@ -5,6 +5,7 @@ import base64
 import json
 import threading
 import unittest
+from unittest.mock import patch
 
 import engine_modes
 import test_engine
@@ -12,6 +13,9 @@ import test_tool_run
 from src.agent import player, request
 from src.engine import events as ev
 from src.engine import records as rec
+from pdf_kit import TWO_PAGES, encoded, locked
+from provider_fixture import READING
+from src.providers import PROVIDERS
 from src.engine.errors import ClientNotPermittedError, InvalidParamsError, UnsupportedOperationError
 from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE
 from test_agent_loop import AgentCase
@@ -654,6 +658,40 @@ class PromptTests(RecipeCase):
         self.assertEqual(self.calls[-1]['messages'][-1], {'role': 'user', 'content': 'Look at cat.gif.',
                                                           'images': [GIF]})
 
+
+    def test_a_pdf_file_variable_goes_to_a_model_that_reads_one_and_is_refused_for_one_that_reads_none(self):
+        """WP-253: a PDF sent with a recipe's run, named by a file variable in its prompt."""
+        registered = patch.dict(PROVIDERS, READING)
+        registered.start()
+        self.addCleanup(registered.stop)
+        self.db.hosts.add_host('c63f', 'Reading', 'http://127.0.0.1:9', False, provider='reading')
+        listed = self.context.services.catalog.models.side_effect
+        catalog = patch.object(self.context.services.catalog, 'models', side_effect=lambda connection, cancel=None,
+                               refresh=False: [*listed(connection, cancel, refresh),
+                                               ('reader', {'capabilities': ['completion', 'tools', 'documents']})])
+        catalog.start()
+        self.addCleanup(catalog.stop)
+        variables = [{'name': 'paper', 'type': 'file'}]
+        reads = prompted('Read {{paper}}.', roles={'orchestrator': {'hostId': 'c63f', 'model': 'reader'}},
+                         variables=variables)
+        files = [rec.raw_part(TWO_PAGES, 'application/pdf', 'birds.pdf')]
+        self.script.append(answering(piece('A heron.'), done()))
+        task = self.play(reads, values={'paper': 'attachment#1'}, files=files)
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.said(task))
+        self.assertEqual(self.calls[-1]['messages'][-1], {'role': 'user', 'content': 'Read birds.pdf.',
+                                                          'documents': [{'data': encoded(), 'pages': 2}]})
+        # Refused before the host is asked: on a model that reads none, and a PDF that cannot be read.
+        asked = len(self.calls)
+        for document, sent, said in (
+                (prompted('Read {{paper}}.', roles=self.ORCHESTRATOR, variables=variables), files,
+                 'Remove the PDFs or select a model that reads documents to send.'),
+                (reads, [rec.raw_part(locked(), 'application/pdf', 'shut.pdf')],
+                 'This PDF has a password. Attach a copy without one.')):
+            with self.subTest(said=said):
+                task = self.play(document, values={'paper': 'attachment#1'}, files=sent)
+                self.assertEqual(task['status']['state'], rec.FAILED)
+                self.assertEqual(self.failure(task['id'])[0], said)
+                self.assertEqual(len(self.calls), asked)
 
 class RequestTests(RecipeCase):
     DOCUMENT = steps(('kit_read', {'key': 'a'}))

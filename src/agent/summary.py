@@ -227,8 +227,10 @@ def sent(details, task_id: str, notes=None, given=None) -> list:
     return [Sent(message, rows[uid]['run_id'], rows[uid]['role'], known[uid]) for message, uid in zip(messages, origins)]
 
 
-def _size(message: dict, scale: float) -> int:
-    return math.ceil(contexts.estimate([message]) * scale)
+def _size(message: dict, scale: float, page_tokens: int = 0) -> int:
+    """A message's tokens by estimate, counted `scale` times; a PDF's page at `page_tokens`, as the request's measure
+    counts it (`agent.loop.fullness`)."""
+    return math.ceil(contexts.estimate([message], page_tokens=page_tokens) * scale)
 
 
 def _allowed(item: Sent) -> bool:
@@ -238,16 +240,17 @@ def _allowed(item: Sent) -> bool:
 
 
 def cut(details, summary: Optional[Summary], task_id: str, room: int, scale: float = 1.0,
-        notes=None, given=None) -> Optional[Cut]:
+        notes=None, given=None, page_tokens: int = 0) -> Optional[Cut]:
     """Where the older part ends, for `details` with what `summary` covers left out already (`without`), the run
     `task_id`'s, and `room`, the tokens the kept part may fill (`keep`), the run's task among it, each message's
     estimate counted `scale` times (where the host counted the request higher than the estimate); None when there is
-    nothing older to summarise, or the task alone does not fit. `notes` and `given` are the request's (`sent`)."""
+    nothing older to summarise, or the task alone does not fit. `notes` and `given` are the request's (`sent`); a PDF's
+    page is counted at `page_tokens`."""
     items = sent(details, task_id, notes, given)
     count = len(items)
     sizes = [0] * (count + 1)
     for index in range(count - 1, -1, -1):
-        sizes[index] = sizes[index + 1] + _size(items[index].message, scale)
+        sizes[index] = sizes[index + 1] + _size(items[index].message, scale, page_tokens)
     task = next((index for index, item in enumerate(items) if item.run_id == task_id
                  and item.message['role'] == 'user' and not item.message.get(NOTE)), None)
     left = room - (sizes[task] - sizes[task + 1] if task is not None else 0)
@@ -290,15 +293,16 @@ def cut(details, summary: Optional[Summary], task_id: str, room: int, scale: flo
     return Cut(older, kept, runs, task_id if through is not None else None, begin, through, covered)
 
 
-def older_size(made: Cut, summary: Optional[Summary], scale: float = 1.0) -> int:
-    """The tokens of the part summarised, an earlier summary among it, by estimate counted `scale` times."""
-    return (sum(_size(item.message, scale) for item in made.older)
+def older_size(made: Cut, summary: Optional[Summary], scale: float = 1.0, page_tokens: int = 0) -> int:
+    """The tokens of the part summarised, an earlier summary among it, by estimate counted `scale` times; a PDF's
+    page at `page_tokens`."""
+    return (sum(_size(item.message, scale, page_tokens) for item in made.older)
             + (_size(note(summary.text, summary.truncated), scale) if summary else 0))
 
 
-def worth(made: Cut, summary: Optional[Summary], size: int, scale: float = 1.0) -> bool:
+def worth(made: Cut, summary: Optional[Summary], size: int, scale: float = 1.0, page_tokens: int = 0) -> bool:
     """Whether the older part is large enough to summarise, against the summary's cap `size`: `WORTH` times it."""
-    return older_size(made, summary, scale) >= WORTH * size
+    return older_size(made, summary, scale, page_tokens) >= WORTH * size
 
 
 def _clip(text: str, length: Optional[int]) -> str:
@@ -318,7 +322,9 @@ def _rendered(items) -> list:
         message = item.message
         content = message.get('content') or ''
         images = len(message.get('images') or ())
-        shown = f' [{images} image(s), not shown]' if images else ''
+        documents = len(message.get('documents') or ())
+        shown = (f' [{images} image(s), not shown]' if images else '') + \
+            (f' [{documents} PDF(s), not shown]' if documents else '')
         if message['role'] == 'user':
             made.append(f'Note from Tureen: {content}{shown}' if message.get(NOTE) else f'User: {content}{shown}')
         elif message['role'] == 'tool':

@@ -12,7 +12,10 @@ command says what is wrong and sends nothing (bad arguments).
 
 **Images** (`--image`) are read by the command and sent in the message as the window sends a chat's (`files.read`,
 `files.send`); a file whose first bytes are not a PNG, JPEG, GIF or WebP image's is refused, whatever its name. They
-are never named to a tool: `attachment#k` is a `tool` run's alone.
+are never named to a tool: `attachment#k` is a `tool` run's alone. **A PDF** (`--document`) goes the same way, after
+the images: at most what the window attaches (`sent_files.IMAGE_BYTES`), refused when its first bytes are not a PDF's,
+when it has a password or cannot be read (`sent_files.pdf_pages`); the daemon counts its pages itself, and the run
+refuses it for a model that reads none.
 
 **Size:** what the message carries in itself (the text, the system prompt, the schema, each small image's bytes as
 they are encoded) must fit on one line of the wire with room for the rest of the request (`send_limit`); a larger one
@@ -79,6 +82,9 @@ def add(commands):
     chat.add_argument('--system', metavar=_('TEXT'), help=_('System prompt'))
     chat.add_argument('--image', dest='images', action='append', default=[], metavar=_('FILE'),
                       help=_('An image to send with the prompt. May be given more than once'))
+    chat.add_argument('--document', dest='documents', action='append', default=[], metavar=_('FILE'),
+                      help=_('A PDF to send with the prompt, to a model that reads documents. May be given more than '
+                             'once'))
     chat.add_argument('--file', dest='texts', action='append', default=[], metavar=_('FILE'),
                       help=_('A text file to send after the prompt. May be given more than once'))
     chat.add_argument('--schema', metavar=_('FILE'),
@@ -168,6 +174,23 @@ def read_image(path: str, output) -> Optional[files.File]:
                      '--file.').format(path))
         return None
     return files.File(made.path, made.data, media)
+
+
+def read_document(path: str, output) -> Optional[files.File]:
+    """A PDF `--document` names, by its first bytes and never its name, that can be read and has no password; None
+    once what is wrong has been said."""
+    made = files.read(path, output, sent_files.IMAGE_BYTES)
+    if made is None:
+        return None
+    if not sent_files.is_pdf(made.data):
+        output.say(_('{0} is not a PDF. --document takes PDFs; an image goes with --image.').format(path))
+        return None
+    try:
+        sent_files.pdf_pages(made.data, path)
+    except ValueError as error:
+        output.say(str(error))
+        return None
+    return files.File(made.path, made.data, sent_files.PDF)
 
 
 def piped(output) -> Optional[str]:
@@ -267,6 +290,10 @@ def run_chat(arguments, service) -> int:
     images = [read_image(path, output) for path in arguments.images]
     if None in images:
         return statuses.USAGE
+    documents = [read_document(path, output) for path in arguments.documents]
+    if None in documents:
+        return statuses.USAGE
+    images += documents
     read = piped(output)
     if read is None:
         return statuses.USAGE
@@ -313,7 +340,15 @@ def run_chat(arguments, service) -> int:
     except files.Interrupted as stopped:
         return 128 + stopped.number
     return approver.run(service, record, parts, chosen, context_id=arguments.session,
-                        after=checked if schema is not None else None)
+                        after=lambda runner, status: ended(runner, status, schema is not None))
+
+
+def ended(runner, status: int, schema: bool) -> int:
+    """The exit status, once what the run's end says is said: that the history's PDFs were left out, once, on
+    standard error (the model reads none); and, for a chat asked to fit a schema, its check (`checked`)."""
+    if runner.documents_left_out:
+        runner.output.say(_('Earlier PDFs were left out: this model does not read documents.'))
+    return checked(runner, status) if schema else status
 
 
 def fits(record: dict, prompt: str, images: list) -> bool:

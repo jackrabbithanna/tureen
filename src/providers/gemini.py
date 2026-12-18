@@ -17,6 +17,7 @@ from urllib.parse import quote
 from gi.repository import Soup
 
 from ..keys import CredentialError
+from ..sent_files import PDF
 from . import imaging, systemone
 from .base import (WEB_SEARCH, Capabilities, Provider, check_vectors, embedding_inputs, forget_refused,
                    function_tools, host_search, keep_refused, mark_refused, named, refused_before, supports)
@@ -117,6 +118,15 @@ IMAGE_FIELDS = {'aspect_ratio': 'aspect_ratio', 'resolution': 'image_size', 'out
 # How long an image request waits for its answer where its caller names no other: the largest sizes take 300 seconds
 # or more by the documentation.
 IMAGE_WAIT = 600
+
+# A PDF sent with a message (`documents`), as a `document` part before the message's text, to every chat model the
+# type lists (measured on all 18 served, the Gemma models too, WP-253's brief). What one page is counted as in the
+# context's measure: 520 measured on every Gemini model (1,102 on the Gemma models, which are left at this figure).
+PAGE_TOKENS = 520
+# The most pages one PDF may hold, and the most bytes, by the documentation (the bytes by its page's summary, not
+# confirmed word for word, and taken as decimal megabytes).
+DOCUMENT_PAGES = 1000
+DOCUMENT_BYTES = 50 * 1000 * 1000
 
 # The question types the Decisions API takes, by System One's names, which are its own (measured, WP-242): no box.
 DECISION_TYPES = ('noul', 'choice', 'score')
@@ -351,7 +361,7 @@ def describe(model):
     images said only for a Gemini model and silent for any other; the thinking levels, as every chat model thinks;
     the limits the list gives."""
     name = bare(model['name'])
-    said: dict = {'tools': True, 'structured_output': True, 'thinking': True, WEB_SEARCH: True}
+    said: dict = {'tools': True, 'structured_output': True, 'thinking': True, WEB_SEARCH: True, 'documents': True}
     if name.startswith('gemini-'):
         said['vision'] = True
     result: dict = {'supports': said, 'thinking_levels': thinking_levels(name)}
@@ -406,6 +416,24 @@ def image_part(url):
     head, _comma, data = url.partition(',')
     media = head.removeprefix('data:').split(';', 1)[0] or 'image/png'
     return {'type': 'image', 'data': data, 'mime_type': media}
+
+
+def document_part(document):
+    """A PDF of a message (`documents`: its base64 and its pages) as a part of a step's content."""
+    return {'type': 'document', 'data': document['data'], 'mime_type': PDF}
+
+
+def check_documents(messages):
+    """Raise ProviderError, in words, where a PDF of a request passes a limit (`DOCUMENT_PAGES`, `DOCUMENT_BYTES`)."""
+    for message in messages:
+        for document in message.get('documents') or ():
+            pages = document.get('pages') or 1
+            if pages > DOCUMENT_PAGES:
+                raise ProviderError(_('A PDF of this chat has {0} pages; this model reads at most {1} pages of one '
+                                      'PDF.').format(pages, DOCUMENT_PAGES))
+            if len(document['data']) * 3 // 4 > DOCUMENT_BYTES:
+                raise ProviderError(_('A PDF of this chat holds more than {0} MB, the most this model reads of one '
+                                      'PDF.').format(DOCUMENT_BYTES // 1000000))
 
 
 def parts(content):
@@ -484,7 +512,7 @@ def turns(messages, images=None):
         if role == 'tool':
             continue  # Sent right after its reply's calls.
         if role != 'assistant':
-            content = parts(item['content'])
+            content = [document_part(document) for document in given.get('documents') or ()] + parts(item['content'])
             if content:
                 made.append({'user': content})
             continue
@@ -609,6 +637,7 @@ def interaction_body(model, messages, options=None, thinking=None, logprobs=Fals
     refused += ['logprobs'] if logprobs or top_logprobs is not None else []
     if refused:
         raise ProviderError(_('This server does not accept: {0}.').format(', '.join(refused)))
+    check_documents(messages)
     config = generation_config(options, thinking, model)
     system, made = turns(messages, images)
     data: dict = {'model': model, 'store': False, 'stream': True}
@@ -753,7 +782,7 @@ class GeminiProvider(Provider):
                                 thinking_text=True, image_embeddings=True, image_generation=True,
                                 image_references=True, carries_reasoning=True, carries_past_summary=True,
                                 decisions=True, decision_images=True, decision_question_limit=DECISION_QUESTIONS,
-                                web_search=True)
+                                web_search=True, documents=True, page_tokens=PAGE_TOKENS)
 
     @classmethod
     def check_url(cls, url):
@@ -817,7 +846,8 @@ class GeminiProvider(Provider):
         caps = self.capabilities
         return replace(caps, thinking_levels=caps.thinking_levels and thinking,
                        thinking_text=caps.thinking_text and thinking,
-                       web_search=caps.web_search and supports(details, WEB_SEARCH) is True)
+                       web_search=caps.web_search and supports(details, WEB_SEARCH) is True,
+                       documents=caps.documents and supports(details, 'documents') is True)
 
     def probe(self, cancellable=None):
         return _('Connected\nAvailable models: {0}').format(len(self.list_models(cancellable=cancellable)))

@@ -21,7 +21,7 @@ import test_engine
 import test_tool_run
 import walkthroughs as walks
 from engine_kind import WAIT, Reader, normal, until
-from src import chat_run
+from src import chat_run, export
 from src.chat_run import (KEEP, RETRY, WITHOUT, ChatKind, agui_tools, asked_after_search, edit_params, openai_tool, regenerate_params,
                           request_from_arguments, request_record, search_answer_params, send_params,
                           settings_from_record, tool_results_params, turn_of)
@@ -35,7 +35,7 @@ from src.engine.errors import InvalidParamsError, UnsupportedOperationError
 from src.engine.feed import PIECES, key_of
 from src.engine.reader import Follower, SessionReader
 from src.knowledge import DEFAULT_RAG, SOURCE_INSTRUCTIONS
-from src.providers import REFUSAL, Declined, ProviderError, RequestCancelled
+from src.providers import PROVIDERS, REFUSAL, Declined, ProviderError, RequestCancelled
 from src.records import ModelTarget, RequestSettings, ViewState, WireOptions
 from src.runtime import APP_KINDS, Runtime
 from src.sending import ComposerInput
@@ -43,7 +43,8 @@ from src.engine.ordering import StreamOrder
 from src.engine.schema import validate_event
 from src.providers.openai import wire_messages
 from src.tools import ToolResult
-from provider_fixture import provider_patch
+from pdf_kit import BROKEN, encoded, locked, pdf
+from provider_fixture import DOCUMENT_LEAKS, READING, provider_patch
 from tool_kit import KitTool, _object, handle_tools, kit_tools
 import store_reads
 
@@ -1366,6 +1367,143 @@ def wire_checked(test, messages):
         waiting = [one['id'] for one in item.get('tool_calls') or []]
     test.assertEqual(waiting, [])
     return made
+
+
+class DocumentTests(ChatCase):
+    """A PDF attached to a chat (WP-253) through the engine, on a host of `ReadingProvider`, a type that reads one
+    for a model whose details say so (`reader`), its pages counted at 100: sent with its turn and every later one,
+    refused before sending by a host or a model that reads none, and left out, said, after a change to such a model."""
+    READS = 'c63f'
+
+    def setUp(self):
+        registered = patch.dict(PROVIDERS, READING)
+        registered.start()
+        self.addCleanup(registered.stop)
+        super().setUp()
+        self.db.hosts.add_host(self.READS, 'Reading', 'http://127.0.0.1:9', False, provider='reading')
+        listed = self.context.services.catalog.models.side_effect
+        catalog = patch.object(self.context.services.catalog, 'models', side_effect=lambda connection, cancel=None,
+                               refresh=False: [*listed(connection, cancel, refresh),
+                                               ('reader', {'capabilities': ['completion', 'vision', 'documents']})])
+        catalog.start()
+        self.addCleanup(catalog.stop)
+
+    def reading(self, model='reader', **wire):
+        return RequestSettings(target=ModelTarget(self.READS, None, model), wire=WireOptions(**wire), view=ViewState())
+
+    def ended(self, task):
+        """Tureen's own metadata on the end of a run's reply."""
+        event = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[0]
+        return (event.get('metadata') or {}).get(ev.TUREEN) or {}
+
+    def pdfs(self):
+        """The pages the store keeps for each PDF."""
+        with self.db._get_conn() as conn:
+            return [row[0] for row in conn.execute("SELECT pages FROM artifacts WHERE media_type='application/pdf'")]
+
+    def test_a_pdf_is_sent_with_its_turn_and_again_with_the_next_its_pages_counted(self):
+        first = self.made('What colour is the heron?', settings=self.reading(), images=[encoded()])
+        self.assertEqual(first['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.given(), [{'role': 'user', 'content': 'What colour is the heron?',
+                                         'documents': [{'data': encoded(), 'pages': 2}]}])
+        # The run's input names it as a file of its own type; the store keeps its pages, counted there.
+        started = next(event for _s, event in self.stored(first['id']) if event['type'] == ev.RUN_STARTED)
+        source, = [part['source'] for part in started['input']['messages'][-1]['content'] if part['type'] != 'text']
+        self.assertEqual(source['mimeType'], 'application/pdf')
+        self.assertEqual(self.pdfs(), [2])
+        second = self.made('Which page spoke of the kettle?', first['contextId'], self.reading())
+        self.assertEqual(second['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.given(), [
+            {'role': 'user', 'content': 'What colour is the heron?', 'documents': [{'data': encoded(), 'pages': 2}]},
+            {'role': 'assistant', 'content': 'answer 1'},
+            {'role': 'user', 'content': 'Which page spoke of the kettle?'}])
+        # The measure counts each page at the type's figure, as the window's does, and none of its bytes.
+        estimate = self.ended(second)['contextEstimate']
+        bare = estimate_context([{'role': 'user', 'content': 'What colour is the heron?'},
+                                 {'role': 'assistant', 'content': 'answer 1'},
+                                 {'role': 'user', 'content': 'Which page spoke of the kettle?'}], WireOptions())
+        self.assertEqual(estimate['parts']['history'] - bare['parts']['history'], 200)
+        self.assertIsNone(self.ended(second).get('historyDocumentsOmitted'))
+        # With an image beside it, each goes in its own key.
+        self.made('And this?', first['contextId'], self.reading(), images=[GIF, encoded(pdf())])
+        self.assertEqual((self.given()[-1]['images'], self.given()[-1]['documents']),
+                         ([GIF], [{'data': encoded(pdf()), 'pages': 1}]))
+
+    def test_a_host_or_a_model_that_reads_none_is_refused_before_sending(self):
+        said = 'Remove the PDFs or select a model that reads documents to send.'
+        for settings in (self.settings('one'), self.reading('one'), self.reading('blind')):
+            with self.subTest(target=settings.target):
+                task = self.made('Look', settings=settings, images=[encoded()])
+                self.assertEqual((task['status']['state'], self.stored(task['id'])[-1][1]['message']),
+                                 (rec.FAILED, said))
+                self.assertWellFormed(task['id'])
+        self.assertEqual(self.chat.call_count, 0)
+
+    def test_after_a_change_to_a_model_that_reads_none_they_are_left_out_and_the_reply_says_so(self):
+        first = self.made('Look', settings=self.reading(), images=[encoded()])
+        for settings in (self.reading('one'), self.settings('one')):
+            with self.subTest(target=settings.target):
+                task = self.made('And now?', first['contextId'], settings)
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                self.assertFalse(any('documents' in message for message in self.given()))
+                self.assertEqual(self.given()[0]['content'], 'Look')
+                self.assertIs(self.ended(task)['historyDocumentsOmitted'], True)
+        # Back on a model that reads them, they are sent again.
+        self.made('Again?', first['contextId'], self.reading())
+        self.assertEqual(self.given()[0]['documents'], [{'data': encoded(), 'pages': 2}])
+        self.assertEqual(DOCUMENT_LEAKS, [])
+
+    def test_export_writes_a_pdf_apart_from_the_images_never_as_one(self):
+        first = self.made('Look', settings=self.reading(), images=[GIF, encoded()])
+        runs, _before = self.db.runs.read_session(first['contextId'])
+        made = chat_run.snapshot(self.db.runs.get_session(first['contextId']), runs, self.db.artifacts.read,
+                                 lambda host_id: 'Reading')
+        user = made['messages'][0]
+        self.assertEqual((user['images'], user['documents']), ([GIF], [encoded()]))
+        self.assertEqual(json.loads(export.export_json(made))['conversation']['messages'][0]['documents'], [encoded()])
+        written = export.export_markdown(made)
+        self.assertIn(f'[Attachment 2](data:application/pdf;base64,{encoded()})', written)
+        self.assertNotIn('![Attachment 2]', written)
+        self.assertIn('![Attachment 1](data:image/gif;base64,', written)
+
+    def test_a_pdf_stored_with_no_pages_is_counted_when_first_sent_and_the_count_kept(self):
+        first = self.made('Look', settings=self.reading(), images=[encoded()])
+        with self.db._get_conn() as conn:  # as a session kept before version 35 holds it
+            conn.execute("UPDATE artifacts SET pages=NULL WHERE media_type='application/pdf'")
+            conn.commit()
+        self.assertEqual(self.pdfs(), [None])
+        self.made('Again?', first['contextId'], self.reading())
+        self.assertEqual(self.given()[0]['documents'], [{'data': encoded(), 'pages': 2}])
+        self.assertEqual(self.pdfs(), [2])
+
+    def test_a_pdf_of_this_turn_that_cannot_be_read_fails_in_words_and_an_earlier_one_is_left_out(self):
+        for data, said in ((locked(), 'This PDF has a password. Attach a copy without one.'),
+                           (BROKEN, 'This PDF cannot be read.')):
+            with self.subTest(said=said):
+                calls = self.chat.call_count
+                task = self.made('Read this', settings=self.reading(), images=[encoded(data)])
+                closing = self.stored(task['id'])[-1][1]
+                self.assertEqual((task['status']['state'], closing['type'], closing['message']),
+                                 (rec.FAILED, ev.RUN_ERROR, said))
+                self.assertEqual(self.chat.call_count, calls)
+                self.assertEqual(self.pdfs()[-1], None)
+        # An earlier turn's, stored with no count, that cannot be read (as a session kept before 35 may hold one):
+        # left out, and the turn goes on.
+        first = self.made('Look', settings=self.reading(), images=[encoded()])
+        with self.db._get_conn() as conn:
+            conn.execute("UPDATE artifacts SET pages=NULL WHERE media_type='application/pdf'")
+            conn.commit()
+        with patch.object(type(self.db.artifacts), 'read', return_value=locked()):
+            later = self.made('Now?', first['contextId'], self.reading())
+        self.assertEqual(later['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.given()[0], {'role': 'user', 'content': 'Look'})
+
+    def test_an_earlier_turn_s_pdf_that_is_gone_is_left_out(self):
+        first = self.made('Look', settings=self.reading(), images=[encoded()])
+        with patch.object(type(self.db.artifacts), 'read', side_effect=KeyError('gone')):
+            later = self.made('Still there?', first['contextId'], self.reading())
+        self.assertEqual(later['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.given()[0], {'role': 'user', 'content': 'Look'})
 
 
 class LoopCase(ChatCase):

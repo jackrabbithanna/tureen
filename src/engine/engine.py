@@ -412,6 +412,10 @@ class _Run:
             self.artifact_store.remove_files([file.id])  # the row's job never ran, or ran and was rolled back
             raise
 
+    def keep_pages(self, artifact_id, pages):
+        """Keep a PDF's pages, counted as it was first read to be sent, on its row where it has none."""
+        self.engine.write(lambda: self.artifact_store.set_pages(artifact_id, pages), until=self.write_until)
+
     def artifact_named(self, handle):
         """The row of the artifact of this run's session with the handle `handle`, one a run of the session took;
         None for none."""

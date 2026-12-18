@@ -50,6 +50,10 @@ class Capabilities:
     # The host searches the web for a model that says it can (`supports(details, 'web_search')`), offered as a tool of
     # the type `WEB_SEARCH` among the request's tools (`host_search`); the searches come back on the last chunk.
     web_search: bool = False
+    # Reads a PDF sent with a message (`documents`), for a model whose details say it does (`supports(details,
+    # 'documents')`); `page_tokens` is what one page is counted as in the context's measure, by the type's own figure.
+    documents: bool = False
+    page_tokens: int = 0
     # Sampling options one model does not take, by the names in a WireOptions. No provider lacks them.
     left_out: tuple = ()
     # Untranslated; shown beside the options this provider lacks.
@@ -86,7 +90,7 @@ class Capabilities:
         formats = tuple(name for name in mine if name in theirs) if mine and theirs else mine or theirs
         return replace(self, **flags, left_out=tuple(dict.fromkeys(self.left_out + other.left_out)),
                        options_notice='', decision_question_limit=min(limits, default=0),
-                       decision_image_formats=formats)
+                       decision_image_formats=formats, page_tokens=max(self.page_tokens, other.page_tokens))
 
 
 # What a local server (Ollama) can be sent: what a host record with no type has, and what a view assumes before it

@@ -4,7 +4,8 @@ the request a tab or a call fills in, the context a turn is sent with, and the k
 A turn's context is built as the chat before the engine built it (`session.api_messages`, `ChatStrategy.begin`):
 the session's current messages in their order, the system prompt first, a reply with nothing said and no calls
 left out, thinking sent back, a host's calls as the log keeps them followed by their results (`context_of`), the
-images of every turn unless the model is known not to see them, and the passages found for this turn added to its
+images of every turn unless the model is known not to see them, its PDFs (`documents`) only where the model reads
+them, and the passages found for this turn added to its
 message alone. What a reply carried for its provider goes back with it (`carried`), to the host, type and model that
 made it alone (`providers.carried_for`).
 The messages are the run store's derived rows; what the rows leave out (thinking, a call as the host made it,
@@ -48,6 +49,7 @@ from .providers import (ProviderError, RequestCancelled, carried_for, failure_co
                         validate_url)
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .run_derived import call_uid
+from .sent_files import is_pdf_type, pdf_pages, remove_documents
 from .lanes import model_key
 from .model_summary import prices
 from .settings_policy import CHAT_TOOL_ROUNDS, DESCRIPTORS
@@ -407,11 +409,12 @@ def request_from_arguments(arguments, target=None, resolve=None, context_id=None
 
 # The checks.
 
-def check_target(app, target, wire, images=False, cancellable=None):
+def check_target(app, target, wire, images=False, cancellable=None, documents=False):
     """(host, connection, sees images, the model's details or None) for the record's target, or ValueError
     (ProviderError for an address that is not one, or a host that cannot say) saying what has to change first, as
-    the tab says it. `images` says whether this turn attaches any. Asks the host for its models, and for the model's
-    details when the catalog holds none, so it is called off the main loop."""
+    the tab says it. `images` says whether this turn attaches any, `documents` whether it attaches a PDF. Asks the
+    host for its models, and for the model's details when the catalog holds none, so it is called off the main
+    loop."""
     cancellable = cancellable or Gio.Cancellable()
     host = app.storage.get_host(target['hostId']) if target.get('hostId') else None
     if not host:
@@ -437,8 +440,22 @@ def check_target(app, target, wire, images=False, cancellable=None):
     sees = supports(details, 'vision')
     if images and sees is False:
         raise ValueError(_('Remove draft images or select a vision model to send.'))
+    if documents and not reads_documents(connection, details):
+        raise ValueError(remove_documents())
     connection.check(wire, host, model, details)
     return host, connection, sees, details
+
+
+def reads_documents(connection, details):
+    """Whether the model of `details` on `connection`'s host reads a PDF: its type and its details say so."""
+    return bool(connection.model_capabilities(details).documents)
+
+
+def attached_kinds(message):
+    """(whether a turn's message attaches images, whether it attaches a PDF), from its parts' media types."""
+    urls = [part for part in (message or {}).get('parts', []) if 'url' in part]
+    return (any(not is_pdf_type(part.get('mediaType')) for part in urls),
+            any(is_pdf_type(part.get('mediaType')) for part in urls))
 
 
 # The context of a turn.
@@ -575,8 +592,13 @@ def context_of(details, run_id=None, origins=None, notes=None):
         added = []
         if role == 'user':
             message = {'role': 'user', 'content': row['content']}
-            if row['artifacts']:
-                message['images'] = [artifact['id'] for artifact in row['artifacts']]
+            images = [artifact['id'] for artifact in row['artifacts'] if not is_pdf_type(artifact.get('media_type'))]
+            documents = [{'id': artifact['id'], 'pages': artifact.get('pages')} for artifact in row['artifacts']
+                         if is_pdf_type(artifact.get('media_type'))]
+            if images:
+                message['images'] = images
+            if documents:
+                message['documents'] = documents
         elif role == 'assistant':
             sent, own = [], []
             for call in row['tool_calls'] or []:
@@ -813,6 +835,9 @@ def _joined(messages):
             images = [*(before.get('images') or []), *(message.get('images') or [])]
             if images:
                 before['images'] = images
+            documents = [*(before.get('documents') or []), *(message.get('documents') or [])]
+            if documents:
+                before['documents'] = documents
             if not message.get(NOTE):
                 before.pop(NOTE, None)
             continue
@@ -855,7 +880,8 @@ def asked(fields, replied=lambda: True):
 
 _LEGACY = {'status': 'status', 'error': 'error', 'metrics': 'metrics', 'elapsedSeconds': 'elapsed_seconds',
            'firstTokenSeconds': 'first_token_seconds', 'validation': 'validation', 'toolRound': 'tool_round',
-           'historyImagesOmitted': 'history_images_omitted', 'contextEstimate': 'context_estimate',
+           'historyImagesOmitted': 'history_images_omitted',
+           'historyDocumentsOmitted': 'history_documents_omitted', 'contextEstimate': 'context_estimate',
            'logprobs': 'logprobs', 'doneReason': 'done_reason'}
 
 
@@ -894,7 +920,8 @@ def _unstepped(items):
 
 
 def transcript(tree, encoded, reply, custom=lambda fields: None) -> list:
-    """A run's messages as export writes them: the user's, with their images (`encoded`); each reply, made by
+    """A run's messages as export writes them: the user's, with their images and apart from them their PDFs
+    (`documents`), each base64 (`encoded`); each reply, made by
     `reply(text, thinking, metadata)`, with the model's calls of Tureen's tools and of the playground's; and each
     call's result, a step's (an agent's turn's) in their place. What the engine's own search found is the next reply's
     `retrieval`. A custom event is the message `custom(fields)` makes of it, in its place, or none."""
@@ -917,9 +944,17 @@ def transcript(tree, encoded, reply, custom=lambda fields: None) -> list:
                     except ValueError:
                         found = None
             elif item['kind'] == rd.MESSAGE and fields.get('role') == 'user':
-                images = [data for data in map(encoded, fields.get('artifacts') or []) if data is not None]
+                # A PDF goes apart from the images (`documents`), told by the type its part names.
+                pdfs = {parse_artifact_url(source['value']) for source in (part.get('source') for part in
+                        fields.get('parts') or () if isinstance(part, dict))
+                        if isinstance(source, dict) and is_pdf_type(source.get('mimeType'))
+                        and str(source.get('value')).startswith(URL_PREFIX)}
+                given = fields.get('artifacts') or []
+                images = [data for data in map(encoded, [one for one in given if one not in pdfs]) if data is not None]
+                documents = [data for data in map(encoded, [one for one in given if one in pdfs]) if data is not None]
                 messages.append(dict(role='user', content=fields.get('text') or '',
-                                     **({'images': images} if images else {})))
+                                     **({'images': images} if images else {}),
+                                     **({'documents': documents} if documents else {})))
             elif item['kind'] == rd.MESSAGE:
                 ours = (fields.get('metadata') or {}).get(ev.TUREEN) or {}
                 metadata = {_LEGACY[key]: copy.deepcopy(value) for key, value in ours.items()
@@ -1199,19 +1234,25 @@ def _name_of(call):
 # Asking a model, shared by every kind that asks a chat model with the session's context: the chat's turn and the
 # agent's loop (`agent.loop`).
 
-def prepare(app, context, said, wire, retrieval, sees, asking, connection, model):
+def prepare(app, context, said, wire, retrieval, sees, asking, connection, model, reads=False):
     """(messages, base): what the host is sent, the system prompt first and the passages on the turn's own
     message, and what its reply's end says however it ends; or the failure of the run. `said` is the context
     (`context_of`), `asking` whether the host has not been asked in this run yet; what the replies carried goes only
-    to the host `connection`, its type and `model`, where they made it (`providers.carried_for`)."""
-    # As the window estimated it: over the history it kept, its images among it.
-    estimate = estimate_context(said, wire, retrieval)
+    to the host `connection`, its type and `model`, where they made it (`providers.carried_for`). A model that does
+    not read PDFs (`reads` false, as for every type whose capabilities do not say `documents`) is sent none: the
+    history's are left out and the reply's end says so. Each PDF sent is its base64 and its pages."""
+    kept = said
     # A model known not to see images is sent none of the history's (it was refused one of its own).
     omitted = sees is False and any('images' in message for message in said)
+    # Nor is a model that reads no PDF sent any.
+    left_out = not reads and any('documents' in message for message in said)
     said = copy.deepcopy(said)
     if omitted:
         for message in said:
             message.pop('images', None)
+    if left_out:
+        for message in said:
+            message.pop('documents', None)
     try:
         for message in said:
             if 'images' in message:
@@ -1219,8 +1260,21 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
                 message['images'] = [image for image in message['images'] if image is not None]
                 if not message['images']:
                     del message['images']
+            if 'documents' in message:
+                found = [_document(context, document) for document in message['documents']]
+                message['documents'] = [document for document in found if document is not None]
+                if not message['documents']:
+                    del message['documents']
     except KeyError:
         return context.fail(_('Error occurred.'), 'artifact', metadata=_not_asked() if asking else None)
+    except Unreadable as exc:
+        return context.fail(str(exc), 'artifact', metadata=_not_asked() if asking else None)
+    # As the window estimated it: over the history it kept, its images among it; its PDFs as they go, none where the
+    # model reads none, each counted by its pages.
+    estimate = estimate_context([dict({key: value for key, value in before.items() if key != 'documents'},
+                                      **({'documents': after['documents']} if after.get('documents') else {}))
+                                 for before, after in zip(kept, said)], wire, retrieval,
+                                connection.capabilities.page_tokens)
     # An image `view_image` showed that is not sent (gone, or the model does not see): nor are the words about it.
     messages = [message for message in said if not (message.get(NOTE) == VIEW_IMAGE and not message.get('images'))]
     if wire.system:
@@ -1229,11 +1283,51 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
     head, tail = _sendable(messages)
     messages = _joined(augmented_messages(head, retrieval, pictures or None) + tail)
     messages = carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model)
-    return messages, {'contextEstimate': estimate, 'historyImagesOmitted': True if omitted else None}
+    return messages, {'contextEstimate': estimate, 'historyImagesOmitted': True if omitted else None,
+                      'historyDocumentsOmitted': True if left_out else None}
+
+
+class Unreadable(ValueError):
+    """A PDF of this turn that cannot be read as one, in words (`sent_files.pdf_pages`)."""
+
+
+def _this_turns(context, artifact_id):
+    """Whether the turn's own message names the artifact."""
+    return any(parse_artifact_url(part['url']) == artifact_id
+               for part in (context.message or {}).get('parts', []) if 'url' in part)
+
+
+def _document(context, document):
+    """A PDF of the context as it is sent, `{data, pages}`; None for an earlier turn's that is gone or cannot be read.
+    One stored with no pages (kept before version 35, or one the daemon could not read as it was stored) is counted
+    here, where its bytes are read anyway, and the count kept on its row, so it is counted once; one of this turn's
+    that cannot be read fails the run in words (`Unreadable`), one of this turn's that is gone too (KeyError)."""
+    try:
+        data = context.read_artifact(document['id'])[0]
+    except KeyError:
+        if _this_turns(context, document['id']):
+            raise
+        log.warning('Chat %s: an earlier turn\'s PDF %s is gone; it is not sent', context.task_id, document['id'])
+        return None
+    pages = document.get('pages')
+    if not pages:
+        try:
+            pages = pdf_pages(data)
+        except ValueError as exc:
+            if _this_turns(context, document['id']):
+                raise Unreadable(str(exc)) from None
+            log.warning('Chat %s: an earlier turn\'s PDF %s cannot be read; it is not sent', context.task_id,
+                        document['id'])
+            return None
+        try:
+            context.keep_pages(document['id'], pages)
+        except Exception:
+            log.warning('Chat %s: the pages of PDF %s could not be kept', context.task_id, document['id'])
+    return {'data': base64.b64encode(data).decode('ascii'), 'pages': pages}
 
 
 def _image(context, artifact_id):
-    """An image of the context as base64; one of this turn's that is gone fails the run (KeyError), an
+    """An image or a PDF of the context as base64; one of this turn's that is gone fails the run (KeyError), an
     earlier turn's is left out."""
     try:
         return base64.b64encode(context.read_artifact(artifact_id)[0]).decode('ascii')
@@ -1251,7 +1345,7 @@ def asking(context, spent, asked_at, base):
     carried = {'cost': ev.cost(spent.cost)} if spent.cost is not None else {}
     context.spent(spent.usage(), lambda: ev.tureen_metadata(
         asked=True, elapsedSeconds=time.monotonic() - asked_at, historyImagesOmitted=base['historyImagesOmitted'],
-        **carried))
+        historyDocumentsOmitted=base.get('historyDocumentsOmitted'), **carried))
 
 
 def ask_model(app, context, connection, model, messages, sending, cancel, base):
@@ -1640,9 +1734,9 @@ class ChatKind(RunKind):
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
         parts = (context.message or {}).get('parts', [])
-        attached = first_ask and any('url' in part for part in parts)
+        images, documents = attached_kinds(context.message) if first_ask else (False, False)
         try:
-            host, connection, sees, details = check_target(app, record['target'], sending, attached, cancel)
+            host, connection, sees, details = check_target(app, record['target'], sending, images, cancel, documents)
             if first_ask and knowledge.get('enabled') and choice != WITHOUT:
                 validate_rag(knowledge)
         except RequestCancelled:
@@ -1678,7 +1772,8 @@ class ChatKind(RunKind):
                 return ask
             sending = dataclasses.replace(sending, tools=[*([entry] if entry else []), *(wire.tools or []),
                                                           *tools.wire_tools()] or None)
-            prepared = prepare(app, context, said, sending, retrieval, sees, first_ask, connection, model)
+            prepared = prepare(app, context, said, sending, retrieval, sees, first_ask, connection, model,
+                               reads_documents(connection, details))
             if not isinstance(prepared, tuple):
                 return prepared
             messages, base = prepared

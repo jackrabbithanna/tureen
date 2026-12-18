@@ -281,6 +281,10 @@ msgstr "Statistiques de la réponse"
 msgid "Earlier images were omitted from the text-only request."
 msgstr "Les images précédentes ont été omises de la requête textuelle."
 
+#: src/bubbles.py
+msgid "Earlier PDFs were left out: this model does not read documents."
+msgstr "Les PDF précédents ont été laissés de côté : ce modèle ne lit pas les documents."
+
 #: src/bubbles.py:141 src/knowledge.py:296
 msgid "Stopped"
 msgstr "Arrêté"
@@ -2809,6 +2813,52 @@ msgstr "Attendez la vérification de la prise en charge des images avant l’env
 msgid "Remove draft images or select a vision model to send."
 msgstr "Retirez les images du brouillon ou sélectionnez un modèle de vision pour envoyer."
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” cannot be read as a PDF."
+msgstr "« {0} » ne peut pas être lu comme un PDF."
+
+#: src/sent_files.py
+msgid "This PDF cannot be read."
+msgstr "Ce PDF ne peut pas être lu."
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” has a password. Attach a copy without one."
+msgstr "« {0} » a un mot de passe. Joignez-en une copie sans mot de passe."
+
+#: src/sent_files.py
+msgid "This PDF has a password. Attach a copy without one."
+msgstr "Ce PDF a un mot de passe. Joignez-en une copie sans mot de passe."
+
+#: src/sent_files.py src/widgets/chat_input.py
+msgid "This model does not read documents."
+msgstr "Ce modèle ne lit pas les documents."
+
+#: src/sent_files.py src/chat_run.py src/sending.py src/widgets/chat_input.py
+msgid "Remove the PDFs or select a model that reads documents to send."
+msgstr "Retirez les PDF ou sélectionnez un modèle qui lit les documents pour envoyer."
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs of this chat have {0} pages; this model reads at most {1} pages in one request. Start a new chat, or send fewer or shorter PDFs."
+msgstr "Les PDF de cette discussion ont {0} pages ; ce modèle lit au plus {1} pages par requête. Commencez une nouvelle discussion, ou envoyez des PDF moins nombreux ou plus courts."
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs and images of this chat hold more than {0} MB, the most one request may hold. Start a new chat, or send fewer or smaller files."
+msgstr "Les PDF et les images de cette discussion dépassent {0} Mo, le maximum qu’une requête peut contenir. Commencez une nouvelle discussion, ou envoyez des fichiers moins nombreux ou plus petits."
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat has {0} pages; this model reads at most {1} pages of one PDF."
+msgstr "Un PDF de cette discussion a {0} pages ; ce modèle lit au plus {1} pages d’un PDF."
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat holds more than {0} MB, the most this model reads of one PDF."
+msgstr "Un PDF de cette discussion dépasse {0} Mo, le maximum que ce modèle lit d’un PDF."
+
 #: src/tab.py:413
 msgid "Retrieving sources…"
 msgstr "Récupération des sources…"
@@ -3131,6 +3181,22 @@ msgstr ""
 msgid "Select Images"
 msgstr "Sélectionner des images"
 
+#: src/widgets/chat_input.py
+msgid "Select PDFs"
+msgstr "Sélectionner des PDF"
+
+#: src/widgets/chat_input.py
+msgid "Select Images or PDFs"
+msgstr "Sélectionner des images ou des PDF"
+
+#: src/widgets/chat_input.py
+msgid "Images and PDFs"
+msgstr "Images et PDF"
+
+#: src/widgets/chat_input.py
+msgid "PDFs"
+msgstr "Fichiers PDF"
+
 #: src/widgets/chat_input.py:268
 msgid "Images"
 msgstr "Images"
@@ -3146,9 +3212,31 @@ msgid_plural "{0} images selected"
 msgstr[0] "{0} image sélectionnée"
 msgstr[1] "{0} images sélectionnées"
 
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} file selected"
+msgid_plural "{0} files selected"
+msgstr[0] "{0} fichier sélectionné"
+msgstr[1] "{0} fichiers sélectionnés"
+
 #: src/widgets/chat_input.py:390 src/widgets/chat_input.ui:124
 msgid "Clear Image"
 msgstr "Retirer l’image"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} page"
+msgid_plural "{0} pages"
+msgstr[0] "{0} page"
+msgstr[1] "{0} pages"
+
+#: src/widgets/chat_input.py src/widgets/chat_view.py
+msgid "PDF"
+msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Remove PDF"
+msgstr "Retirer le PDF"
 
 #: src/widgets/chat_input.py:396
 msgid "Could not restore an image. Remove it before sending."
@@ -3177,6 +3265,14 @@ msgstr "Niveau de réflexion"
 #: src/widgets/chat_input.ui:110
 msgid "Attach Image"
 msgstr "Joindre une image"
+
+#: src/widgets/chat_input.py
+msgid "Attach an Image or a PDF"
+msgstr "Joindre une image ou un PDF"
+
+#: src/widgets/chat_input.py
+msgid "Attach a PDF"
+msgstr "Joindre un PDF"
 
 #: src/widgets/collection_views.py:20
 msgid ""
@@ -7327,6 +7423,10 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "Une image à envoyer avec l’invite. Peut être donnée plusieurs fois"
 
 #: src/cli/chat.py
+msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
+msgstr "Un PDF à envoyer avec la requête, à un modèle qui lit les documents. Peut être donné plusieurs fois"
+
+#: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
 msgstr "Un fichier texte à envoyer après l’invite. Peut être donné plusieurs fois"
 
@@ -7369,6 +7469,11 @@ msgstr "{0} n’est pas du texte UTF-8. --file prend des fichiers texte ; une im
 #: src/cli/chat.py
 msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
 msgstr "{0} n’est pas une image PNG, JPEG, GIF ou WebP. --image prend celles-ci ; un fichier texte passe par --file."
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "{0} is not a PDF. --document takes PDFs; an image goes with --image."
+msgstr "{0} n’est pas un PDF. --document prend des PDF ; une image va avec --image."
 
 #: src/cli/chat.py src/cli/model_options.py
 msgid "{0} cannot be empty."
@@ -11834,6 +11939,10 @@ msgstr "Le message en cours de modification ne fait plus partie des tours actuel
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "Ce tour contient des images : sélectionnez un modèle de vision pour le relancer."
+
+#: src/widgets/chat_view.py
+msgid "This turn has PDFs: select a model that reads documents to run it again."
+msgstr "Ce tour contient des PDF : sélectionnez un modèle qui lit les documents pour le relancer."
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

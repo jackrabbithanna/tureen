@@ -273,6 +273,10 @@ msgstr "Yanıt istatistikleri"
 msgid "Earlier images were omitted from the text-only request."
 msgstr "Önceki görüntüler yalnızca metin içeren isteğe dahil edilmedi."
 
+#: src/bubbles.py
+msgid "Earlier PDFs were left out: this model does not read documents."
+msgstr "Önceki PDF’ler dışarıda bırakıldı: bu model belge okumuyor."
+
 #: src/bubbles.py:141 src/knowledge.py:296
 msgid "Stopped"
 msgstr "Durduruldu"
@@ -2767,6 +2771,52 @@ msgstr "Göndermeden önce görüntü desteğinin denetlenmesini bekleyin."
 msgid "Remove draft images or select a vision model to send."
 msgstr "Göndermek için taslak görüntüleri kaldırın veya görsel destekli bir model seçin."
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” cannot be read as a PDF."
+msgstr "“{0}” PDF olarak okunamıyor."
+
+#: src/sent_files.py
+msgid "This PDF cannot be read."
+msgstr "Bu PDF okunamıyor."
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” has a password. Attach a copy without one."
+msgstr "“{0}” parolalı. Parolasız bir kopyasını ekleyin."
+
+#: src/sent_files.py
+msgid "This PDF has a password. Attach a copy without one."
+msgstr "Bu PDF parolalı. Parolasız bir kopyasını ekleyin."
+
+#: src/sent_files.py src/widgets/chat_input.py
+msgid "This model does not read documents."
+msgstr "Bu model belge okumuyor."
+
+#: src/sent_files.py src/chat_run.py src/sending.py src/widgets/chat_input.py
+msgid "Remove the PDFs or select a model that reads documents to send."
+msgstr "Göndermek için PDF’leri kaldırın veya belge okuyan bir model seçin."
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs of this chat have {0} pages; this model reads at most {1} pages in one request. Start a new chat, or send fewer or shorter PDFs."
+msgstr "Bu sohbetin PDF’leri {0} sayfa; bu model bir istekte en fazla {1} sayfa okur. Yeni bir sohbet başlatın veya daha az ya da daha kısa PDF gönderin."
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs and images of this chat hold more than {0} MB, the most one request may hold. Start a new chat, or send fewer or smaller files."
+msgstr "Bu sohbetin PDF’leri ve görselleri {0} MB’yi aşıyor; bu, bir isteğin taşıyabileceği en fazla boyut. Yeni bir sohbet başlatın veya daha az ya da daha küçük dosya gönderin."
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat has {0} pages; this model reads at most {1} pages of one PDF."
+msgstr "Bu sohbetteki bir PDF {0} sayfa; bu model bir PDF’nin en fazla {1} sayfasını okur."
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat holds more than {0} MB, the most this model reads of one PDF."
+msgstr "Bu sohbetteki bir PDF {0} MB’yi aşıyor; bu, bu modelin bir PDF’den okuduğu en fazla boyut."
+
 #: src/tab.py:413
 msgid "Retrieving sources…"
 msgstr "Kaynaklar getiriliyor…"
@@ -3081,6 +3131,22 @@ msgstr "Sohbet modeli bulunamadı. Modelleri Yönet bölümünden bir model indi
 msgid "Select Images"
 msgstr "Görüntüleri seç"
 
+#: src/widgets/chat_input.py
+msgid "Select PDFs"
+msgstr "PDF seç"
+
+#: src/widgets/chat_input.py
+msgid "Select Images or PDFs"
+msgstr "Görsel veya PDF seç"
+
+#: src/widgets/chat_input.py
+msgid "Images and PDFs"
+msgstr "Görseller ve PDF’ler"
+
+#: src/widgets/chat_input.py
+msgid "PDFs"
+msgstr "PDF dosyaları"
+
 #: src/widgets/chat_input.py:268
 msgid "Images"
 msgstr "Görüntüler"
@@ -3096,9 +3162,31 @@ msgid_plural "{0} images selected"
 msgstr[0] "{0} görüntü seçildi"
 msgstr[1] "{0} görüntü seçildi"
 
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} file selected"
+msgid_plural "{0} files selected"
+msgstr[0] "{0} dosya seçildi"
+msgstr[1] "{0} dosya seçildi"
+
 #: src/widgets/chat_input.py:390 src/widgets/chat_input.ui:124
 msgid "Clear Image"
 msgstr "Görüntüyü kaldır"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} page"
+msgid_plural "{0} pages"
+msgstr[0] "{0} sayfa"
+msgstr[1] "{0} sayfa"
+
+#: src/widgets/chat_input.py src/widgets/chat_view.py
+msgid "PDF"
+msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Remove PDF"
+msgstr "PDF’yi kaldır"
 
 #: src/widgets/chat_input.py:396
 msgid "Could not restore an image. Remove it before sending."
@@ -3127,6 +3215,14 @@ msgstr "Akıl yürütme düzeyi"
 #: src/widgets/chat_input.ui:110
 msgid "Attach Image"
 msgstr "Görüntü ekle"
+
+#: src/widgets/chat_input.py
+msgid "Attach an Image or a PDF"
+msgstr "Görsel veya PDF ekle"
+
+#: src/widgets/chat_input.py
+msgid "Attach a PDF"
+msgstr "PDF ekle"
 
 #: src/widgets/collection_views.py:20
 msgid ""
@@ -7243,6 +7339,10 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "İstemle birlikte gönderilecek bir görsel. Birden fazla kez verilebilir"
 
 #: src/cli/chat.py
+msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
+msgstr "İstemle birlikte belge okuyan bir modele gönderilecek PDF. Birden fazla kez verilebilir"
+
+#: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
 msgstr "İstemden sonra gönderilecek bir metin dosyası. Birden fazla kez verilebilir"
 
@@ -7285,6 +7385,11 @@ msgstr "{0} UTF-8 metin değil. --file metin dosyalarını alır; bir görsel --
 #: src/cli/chat.py
 msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
 msgstr "{0} bir PNG, JPEG, GIF ya da WebP görseli değil. --image bunları alır; bir metin dosyası --file ile verilir."
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "{0} is not a PDF. --document takes PDFs; an image goes with --image."
+msgstr "{0} bir PDF değil. --document PDF alır; görsel --image ile verilir."
 
 #: src/cli/chat.py src/cli/model_options.py
 msgid "{0} cannot be empty."
@@ -11750,6 +11855,10 @@ msgstr "Düzenlenen ileti artık sohbetin geçerli sıralarından biri değil, b
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "Bu sırada görüntüler var: yeniden çalıştırmak için görsel destekli bir model seçin."
+
+#: src/widgets/chat_view.py
+msgid "This turn has PDFs: select a model that reads documents to run it again."
+msgstr "Bu turda PDF’ler var: yeniden çalıştırmak için belge okuyan bir model seçin."
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

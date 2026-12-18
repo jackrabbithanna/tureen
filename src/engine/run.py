@@ -334,6 +334,10 @@ class RunContext:
         run of its session made or was given; any other, or one whose file is gone, raises KeyError."""
         return self._run.read_artifact(artifact_id)
 
+    def keep_pages(self, artifact_id: str, pages: int) -> None:
+        """Keep the pages of a PDF its row holds none of, counted as it was first read to be sent."""
+        self._run.keep_pages(artifact_id, pages)
+
     @staticmethod
     def new_id() -> str:
         return str(uuid.uuid4())

@@ -230,6 +230,10 @@ msgstr "返信の統計"
 msgid "Earlier images were omitted from the text-only request."
 msgstr "テキストのみのリクエストから以前の画像を除外しました。"
 
+#: src/bubbles.py
+msgid "Earlier PDFs were left out: this model does not read documents."
+msgstr "以前の PDF は含めませんでした: このモデルはドキュメントを読みません。"
+
 #: src/bubbles.py:141 src/knowledge.py:296
 msgid "Stopped"
 msgstr "停止済み"
@@ -2692,6 +2696,52 @@ msgstr "画像への対応状況の確認が完了してから送信してくだ
 msgid "Remove draft images or select a vision model to send."
 msgstr "送信するには下書きの画像を削除するか、画像対応モデルを選択してください。"
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” cannot be read as a PDF."
+msgstr "「{0}」を PDF として読み込めません。"
+
+#: src/sent_files.py
+msgid "This PDF cannot be read."
+msgstr "この PDF は読み込めません。"
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” has a password. Attach a copy without one."
+msgstr "「{0}」にはパスワードがあります。パスワードのないコピーを添付してください。"
+
+#: src/sent_files.py
+msgid "This PDF has a password. Attach a copy without one."
+msgstr "この PDF にはパスワードがあります。パスワードのないコピーを添付してください。"
+
+#: src/sent_files.py src/widgets/chat_input.py
+msgid "This model does not read documents."
+msgstr "このモデルはドキュメントを読みません。"
+
+#: src/sent_files.py src/chat_run.py src/sending.py src/widgets/chat_input.py
+msgid "Remove the PDFs or select a model that reads documents to send."
+msgstr "送信するには PDF を削除するか、ドキュメントを読むモデルを選択してください。"
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs of this chat have {0} pages; this model reads at most {1} pages in one request. Start a new chat, or send fewer or shorter PDFs."
+msgstr "このチャットの PDF は {0} ページあります。このモデルが 1 回のリクエストで読めるのは最大 {1} ページです。新しいチャットを始めるか、PDF の数を減らすか短くして送信してください。"
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs and images of this chat hold more than {0} MB, the most one request may hold. Start a new chat, or send fewer or smaller files."
+msgstr "このチャットの PDF と画像は {0} MB を超えています。これは 1 回のリクエストに含められる上限です。新しいチャットを始めるか、ファイルの数を減らすか小さくして送信してください。"
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat has {0} pages; this model reads at most {1} pages of one PDF."
+msgstr "このチャットの PDF の 1 つは {0} ページあります。このモデルが 1 つの PDF から読めるのは最大 {1} ページです。"
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat holds more than {0} MB, the most this model reads of one PDF."
+msgstr "このチャットの PDF の 1 つは {0} MB を超えています。これはこのモデルが 1 つの PDF から読める上限です。"
+
 #: src/tab.py:413
 msgid "Retrieving sources…"
 msgstr "出典を取得中…"
@@ -2994,6 +3044,22 @@ msgstr "チャットモデルが見つかりません。モデル管理でダウ
 msgid "Select Images"
 msgstr "画像を選択"
 
+#: src/widgets/chat_input.py
+msgid "Select PDFs"
+msgstr "PDF を選択"
+
+#: src/widgets/chat_input.py
+msgid "Select Images or PDFs"
+msgstr "画像または PDF を選択"
+
+#: src/widgets/chat_input.py
+msgid "Images and PDFs"
+msgstr "画像と PDF"
+
+#: src/widgets/chat_input.py
+msgid "PDFs"
+msgstr "PDF ファイル"
+
 #: src/widgets/chat_input.py:268
 msgid "Images"
 msgstr "画像"
@@ -3008,9 +3074,29 @@ msgid "{0} image selected"
 msgid_plural "{0} images selected"
 msgstr[0] "{0} 枚の画像を選択中"
 
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} file selected"
+msgid_plural "{0} files selected"
+msgstr[0] "{0} 個のファイルを選択"
+
 #: src/widgets/chat_input.py:390 src/widgets/chat_input.ui:124
 msgid "Clear Image"
 msgstr "画像をクリア"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} page"
+msgid_plural "{0} pages"
+msgstr[0] "{0} ページ"
+
+#: src/widgets/chat_input.py src/widgets/chat_view.py
+msgid "PDF"
+msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Remove PDF"
+msgstr "PDF を削除"
 
 #: src/widgets/chat_input.py:396
 msgid "Could not restore an image. Remove it before sending."
@@ -3039,6 +3125,14 @@ msgstr "思考レベル"
 #: src/widgets/chat_input.ui:110
 msgid "Attach Image"
 msgstr "画像を添付"
+
+#: src/widgets/chat_input.py
+msgid "Attach an Image or a PDF"
+msgstr "画像または PDF を添付"
+
+#: src/widgets/chat_input.py
+msgid "Attach a PDF"
+msgstr "PDF を添付"
 
 #: src/widgets/collection_views.py:20
 msgid ""
@@ -7087,6 +7181,10 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "プロンプトと一緒に送る画像。複数回指定できます"
 
 #: src/cli/chat.py
+msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
+msgstr "プロンプトと一緒に、ドキュメントを読むモデルへ送る PDF。複数回指定できます"
+
+#: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
 msgstr "プロンプトの後に送るテキストファイル。複数回指定できます"
 
@@ -7129,6 +7227,11 @@ msgstr "{0} は UTF-8 テキストではありません。--file はテキスト
 #: src/cli/chat.py
 msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
 msgstr "{0} は PNG、JPEG、GIF、WebP のいずれの画像でもありません。--image はこれらを受け取ります。テキストファイルは --file で渡してください。"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "{0} is not a PDF. --document takes PDFs; an image goes with --image."
+msgstr "{0} は PDF ではありません。--document は PDF を受け付けます。画像は --image で指定します。"
 
 #: src/cli/chat.py src/cli/model_options.py
 msgid "{0} cannot be empty."
@@ -11572,6 +11675,10 @@ msgstr "編集中のメッセージはもうチャットの現在のターンで
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "このターンには画像があります。もう一度実行するには画像対応モデルを選択してください。"
+
+#: src/widgets/chat_view.py
+msgid "This turn has PDFs: select a model that reads documents to run it again."
+msgstr "このターンには PDF があります。再実行するにはドキュメントを読むモデルを選択してください。"
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

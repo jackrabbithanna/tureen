@@ -230,6 +230,10 @@ msgstr "응답 통계"
 msgid "Earlier images were omitted from the text-only request."
 msgstr "텍스트 전용 요청에서 이전 이미지를 제외했습니다."
 
+#: src/bubbles.py
+msgid "Earlier PDFs were left out: this model does not read documents."
+msgstr "이전 PDF는 제외되었습니다: 이 모델은 문서를 읽지 않습니다."
+
 #: src/bubbles.py:141 src/knowledge.py:296
 msgid "Stopped"
 msgstr "중지됨"
@@ -2691,6 +2695,52 @@ msgstr "이미지 지원 여부를 확인한 뒤에 보내세요."
 msgid "Remove draft images or select a vision model to send."
 msgstr "보내려면 초안에서 이미지를 제거하거나 이미지 지원 모델을 선택하세요."
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” cannot be read as a PDF."
+msgstr "“{0}”을(를) PDF로 읽을 수 없습니다."
+
+#: src/sent_files.py
+msgid "This PDF cannot be read."
+msgstr "이 PDF를 읽을 수 없습니다."
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” has a password. Attach a copy without one."
+msgstr "“{0}”에 암호가 있습니다. 암호가 없는 사본을 첨부하세요."
+
+#: src/sent_files.py
+msgid "This PDF has a password. Attach a copy without one."
+msgstr "이 PDF에 암호가 있습니다. 암호가 없는 사본을 첨부하세요."
+
+#: src/sent_files.py src/widgets/chat_input.py
+msgid "This model does not read documents."
+msgstr "이 모델은 문서를 읽지 않습니다."
+
+#: src/sent_files.py src/chat_run.py src/sending.py src/widgets/chat_input.py
+msgid "Remove the PDFs or select a model that reads documents to send."
+msgstr "보내려면 PDF를 제거하거나 문서를 읽는 모델을 선택하세요."
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs of this chat have {0} pages; this model reads at most {1} pages in one request. Start a new chat, or send fewer or shorter PDFs."
+msgstr "이 채팅의 PDF는 {0}페이지입니다. 이 모델은 한 요청에서 최대 {1}페이지를 읽습니다. 새 채팅을 시작하거나 더 적거나 짧은 PDF를 보내세요."
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs and images of this chat hold more than {0} MB, the most one request may hold. Start a new chat, or send fewer or smaller files."
+msgstr "이 채팅의 PDF와 이미지가 {0}MB를 넘습니다. 이는 한 요청에 담을 수 있는 최대 크기입니다. 새 채팅을 시작하거나 더 적거나 작은 파일을 보내세요."
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat has {0} pages; this model reads at most {1} pages of one PDF."
+msgstr "이 채팅의 PDF 하나가 {0}페이지입니다. 이 모델은 PDF 하나에서 최대 {1}페이지를 읽습니다."
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat holds more than {0} MB, the most this model reads of one PDF."
+msgstr "이 채팅의 PDF 하나가 {0}MB를 넘습니다. 이는 이 모델이 PDF 하나에서 읽는 최대 크기입니다."
+
 #: src/tab.py:413
 msgid "Retrieving sources…"
 msgstr "출처 검색 중…"
@@ -2993,6 +3043,22 @@ msgstr "채팅 모델을 찾지 못했습니다. 모델 관리에서 모델을 �
 msgid "Select Images"
 msgstr "이미지 선택"
 
+#: src/widgets/chat_input.py
+msgid "Select PDFs"
+msgstr "PDF 선택"
+
+#: src/widgets/chat_input.py
+msgid "Select Images or PDFs"
+msgstr "이미지 또는 PDF 선택"
+
+#: src/widgets/chat_input.py
+msgid "Images and PDFs"
+msgstr "이미지 및 PDF"
+
+#: src/widgets/chat_input.py
+msgid "PDFs"
+msgstr "PDF 파일"
+
 #: src/widgets/chat_input.py:268
 msgid "Images"
 msgstr "이미지"
@@ -3007,9 +3073,29 @@ msgid "{0} image selected"
 msgid_plural "{0} images selected"
 msgstr[0] "이미지 {0}개 선택됨"
 
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} file selected"
+msgid_plural "{0} files selected"
+msgstr[0] "파일 {0}개 선택됨"
+
 #: src/widgets/chat_input.py:390 src/widgets/chat_input.ui:124
 msgid "Clear Image"
 msgstr "이미지 제거"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} page"
+msgid_plural "{0} pages"
+msgstr[0] "{0}페이지"
+
+#: src/widgets/chat_input.py src/widgets/chat_view.py
+msgid "PDF"
+msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Remove PDF"
+msgstr "PDF 제거"
 
 #: src/widgets/chat_input.py:396
 msgid "Could not restore an image. Remove it before sending."
@@ -3038,6 +3124,14 @@ msgstr "추론 수준"
 #: src/widgets/chat_input.ui:110
 msgid "Attach Image"
 msgstr "이미지 첨부"
+
+#: src/widgets/chat_input.py
+msgid "Attach an Image or a PDF"
+msgstr "이미지 또는 PDF 첨부"
+
+#: src/widgets/chat_input.py
+msgid "Attach a PDF"
+msgstr "PDF 첨부"
 
 #: src/widgets/collection_views.py:20
 msgid ""
@@ -7088,6 +7182,10 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "프롬프트와 함께 보낼 이미지. 여러 번 지정할 수 있습니다"
 
 #: src/cli/chat.py
+msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
+msgstr "프롬프트와 함께 문서를 읽는 모델에 보낼 PDF. 여러 번 지정할 수 있습니다"
+
+#: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
 msgstr "프롬프트 다음에 보낼 텍스트 파일. 여러 번 지정할 수 있습니다"
 
@@ -7130,6 +7228,11 @@ msgstr "{0}은(는) UTF-8 텍스트가 아닙니다. --file은 텍스트 파일�
 #: src/cli/chat.py
 msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
 msgstr "{0}은(는) PNG, JPEG, GIF, WebP 이미지가 아닙니다. --image는 이것들을 받습니다. 텍스트 파일은 --file로 보내세요."
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "{0} is not a PDF. --document takes PDFs; an image goes with --image."
+msgstr "{0}은(는) PDF가 아닙니다. --document는 PDF를 받습니다. 이미지는 --image로 지정합니다."
 
 #: src/cli/chat.py src/cli/model_options.py
 msgid "{0} cannot be empty."
@@ -11573,6 +11676,10 @@ msgstr "편집 중인 메시지가 더 이상 채팅의 현재 턴이 아니므�
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "이 턴에는 이미지가 있습니다: 다시 실행하려면 이미지 지원 모델을 선택하세요."
+
+#: src/widgets/chat_view.py
+msgid "This turn has PDFs: select a model that reads documents to run it again."
+msgstr "이 차례에는 PDF가 있습니다: 다시 실행하려면 문서를 읽는 모델을 선택하세요."
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

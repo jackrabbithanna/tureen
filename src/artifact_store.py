@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 from .artifact_ids import ArtifactDamaged, ArtifactMissing, ArtifactTaken, check_id
+from .sent_files import is_pdf_type, pdf_pages
 from .store_common import Repository
 
 # How long an artifact no run and no draft has taken is kept, in seconds.
@@ -23,17 +24,23 @@ UNTAKEN_LIFETIME = 24 * 60 * 60
 KIND = re.compile(r'[a-z]+')
 PREFIX_FOLDER = re.compile(r'[0-9a-f]{2}')
 CHUNK = 1 << 20
+# The columns a row is written with. A PDF's `pages` (version 35) is written apart, only where there are some, and a
+# row is read whole (`SELECT *`), as the hosts' are. The application never writes to a store before upgrading it; the
+# tolerance is for the upgrade tests, which run today's code on a store of an older version.
 COLUMNS = 'id, session_id, run_id, name, media_type, size, sha256, created_at'
 
 
 @dataclass(frozen=True)
 class ArtifactFile:
-    """A file written and synced under its id, waiting for its row. `kind` asks for a handle; None for none."""
+    """A file written and synced under its id, waiting for its row. `kind` asks for a handle; None for none.
+    `pages`, a PDF's, as the store counted them when the file was written: None for any other file, and for a PDF
+    that cannot be read."""
     id: str
     media_type: str
     size: int
     sha256: str
     kind: Optional[str] = None
+    pages: Optional[int] = None
 
 
 @dataclass
@@ -74,16 +81,24 @@ class ArtifactWriter:
         self._size += len(data)
 
     def finish(self):
-        """Sync the file and give it its id's name; the row is the caller's next step."""
+        """Sync the file and give it its id's name; the row is the caller's next step. A PDF's pages are counted
+        here, once, whoever wrote it."""
         if self._done:
             raise ValueError('The artifact is already finished')
         self._file.flush()
         os.fsync(self._file.fileno())
         self._file.close()
+        pages = None
+        if is_pdf_type(self.media_type):
+            try:
+                with open(self._temp, 'rb') as source:
+                    pages = pdf_pages(source)
+            except ValueError:
+                pages = None
         os.replace(self._temp, os.path.join(self._folder, self.id))
         _sync_folder(self._folder)
         self._done = True
-        return ArtifactFile(self.id, self.media_type, self._size, self._digest.hexdigest(), self.kind)
+        return ArtifactFile(self.id, self.media_type, self._size, self._digest.hexdigest(), self.kind, pages)
 
     def abort(self):
         if self._done:
@@ -152,7 +167,16 @@ class ArtifactDatabase(Repository):
                 name = self._next_handle(conn, session_id, file.kind)
             conn.execute(f'INSERT INTO artifacts({COLUMNS}) VALUES (?,?,?,?,?,?,?,?)',
                          (file.id, session_id, run_id, name, file.media_type, file.size, file.sha256, at))
+            if file.pages is not None:
+                conn.execute('UPDATE artifacts SET pages=? WHERE id=?', (file.pages, file.id))
             return self._row(conn, file.id)
+
+    def set_pages(self, artifact_id, pages, conn=None):
+        """Keep the pages of a PDF stored with none (one kept before version 35, or one the daemon could not read
+        as it was stored), counted when it was first read to be sent; a row that has some keeps them."""
+        check_id(artifact_id)
+        with self._transaction(conn) as conn:
+            conn.execute('UPDATE artifacts SET pages=? WHERE id=? AND pages IS NULL', (pages, artifact_id))
 
     def store(self, data, media_type, kind=None, session_id=None, at=None):
         """Write the file, then its row on its own, taken by no run: a draft's image, or an upload ahead of a request."""
@@ -185,7 +209,7 @@ class ArtifactDatabase(Repository):
     def find(self, session_id, name):
         """The session's artifact with a handle, or None."""
         with self._get_conn() as conn:
-            row = conn.execute(f'SELECT {COLUMNS} FROM artifacts WHERE session_id=? AND name=?',
+            row = conn.execute('SELECT * FROM artifacts WHERE session_id=? AND name=?',
                                (session_id, name)).fetchone()
         return None if row is None else dict(row)
 
@@ -343,7 +367,7 @@ class ArtifactDatabase(Repository):
 
     @staticmethod
     def _row(conn, artifact_id):
-        row = conn.execute(f'SELECT {COLUMNS} FROM artifacts WHERE id=?', (artifact_id,)).fetchone()
+        row = conn.execute('SELECT * FROM artifacts WHERE id=?', (artifact_id,)).fetchone()
         return None if row is None else dict(row)
 
     @staticmethod

@@ -274,6 +274,10 @@ msgstr "Takwimu za jibu"
 msgid "Earlier images were omitted from the text-only request."
 msgstr "Picha za awali hazikujumuishwa katika ombi la maandishi pekee."
 
+#: src/bubbles.py
+msgid "Earlier PDFs were left out: this model does not read documents."
+msgstr "PDF za awali ziliachwa: modeli hii haisomi hati."
+
 #: src/bubbles.py:141 src/knowledge.py:296
 msgid "Stopped"
 msgstr "Imesimamishwa"
@@ -2784,6 +2788,52 @@ msgstr "Subiri ukaguzi wa uwezo wa kuchakata picha kabla ya kutuma."
 msgid "Remove draft images or select a vision model to send."
 msgstr "Ondoa picha za rasimu au uchague modeli inayochakata picha ili kutuma."
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” cannot be read as a PDF."
+msgstr "“{0}” haiwezi kusomwa kama PDF."
+
+#: src/sent_files.py
+msgid "This PDF cannot be read."
+msgstr "PDF hii haiwezi kusomwa."
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” has a password. Attach a copy without one."
+msgstr "“{0}” ina nenosiri. Ambatisha nakala isiyo na nenosiri."
+
+#: src/sent_files.py
+msgid "This PDF has a password. Attach a copy without one."
+msgstr "PDF hii ina nenosiri. Ambatisha nakala isiyo na nenosiri."
+
+#: src/sent_files.py src/widgets/chat_input.py
+msgid "This model does not read documents."
+msgstr "Modeli hii haisomi hati."
+
+#: src/sent_files.py src/chat_run.py src/sending.py src/widgets/chat_input.py
+msgid "Remove the PDFs or select a model that reads documents to send."
+msgstr "Ondoa PDF au chagua modeli inayosoma hati ili kutuma."
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs of this chat have {0} pages; this model reads at most {1} pages in one request. Start a new chat, or send fewer or shorter PDFs."
+msgstr "PDF za gumzo hili zina kurasa {0}; modeli hii husoma kurasa {1} zaidi katika ombi moja. Anza gumzo jipya, au tuma PDF chache au fupi zaidi."
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs and images of this chat hold more than {0} MB, the most one request may hold. Start a new chat, or send fewer or smaller files."
+msgstr "PDF na picha za gumzo hili zinazidi MB {0}, kiwango cha juu ambacho ombi moja linaweza kubeba. Anza gumzo jipya, au tuma faili chache au ndogo zaidi."
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat has {0} pages; this model reads at most {1} pages of one PDF."
+msgstr "PDF moja ya gumzo hili ina kurasa {0}; modeli hii husoma kurasa {1} zaidi za PDF moja."
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat holds more than {0} MB, the most this model reads of one PDF."
+msgstr "PDF moja ya gumzo hili inazidi MB {0}, kiwango cha juu ambacho modeli hii husoma cha PDF moja."
+
 #: src/tab.py:413
 msgid "Retrieving sources…"
 msgstr "Inatafuta vyanzo…"
@@ -3106,6 +3156,22 @@ msgstr ""
 msgid "Select Images"
 msgstr "Chagua picha"
 
+#: src/widgets/chat_input.py
+msgid "Select PDFs"
+msgstr "Chagua PDF"
+
+#: src/widgets/chat_input.py
+msgid "Select Images or PDFs"
+msgstr "Chagua picha au PDF"
+
+#: src/widgets/chat_input.py
+msgid "Images and PDFs"
+msgstr "Picha na PDF"
+
+#: src/widgets/chat_input.py
+msgid "PDFs"
+msgstr "Faili za PDF"
+
 #: src/widgets/chat_input.py:268
 msgid "Images"
 msgstr "Picha"
@@ -3121,9 +3187,31 @@ msgid_plural "{0} images selected"
 msgstr[0] "Picha {0} imechaguliwa"
 msgstr[1] "Picha {0} zimechaguliwa"
 
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} file selected"
+msgid_plural "{0} files selected"
+msgstr[0] "Faili {0} imechaguliwa"
+msgstr[1] "Faili {0} zimechaguliwa"
+
 #: src/widgets/chat_input.py:390 src/widgets/chat_input.ui:124
 msgid "Clear Image"
 msgstr "Ondoa picha"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} page"
+msgid_plural "{0} pages"
+msgstr[0] "Ukurasa {0}"
+msgstr[1] "Kurasa {0}"
+
+#: src/widgets/chat_input.py src/widgets/chat_view.py
+msgid "PDF"
+msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Remove PDF"
+msgstr "Ondoa PDF"
 
 #: src/widgets/chat_input.py:396
 msgid "Could not restore an image. Remove it before sending."
@@ -3152,6 +3240,14 @@ msgstr "Kiwango cha ufikiri"
 #: src/widgets/chat_input.ui:110
 msgid "Attach Image"
 msgstr "Ambatisha picha"
+
+#: src/widgets/chat_input.py
+msgid "Attach an Image or a PDF"
+msgstr "Ambatisha picha au PDF"
+
+#: src/widgets/chat_input.py
+msgid "Attach a PDF"
+msgstr "Ambatisha PDF"
 
 #: src/widgets/collection_views.py:20
 msgid ""
@@ -7282,6 +7378,10 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "Picha ya kutuma pamoja na ingizo. Inaweza kutolewa zaidi ya mara moja"
 
 #: src/cli/chat.py
+msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
+msgstr "PDF ya kutuma pamoja na kidokezo, kwa modeli inayosoma hati. Inaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
 msgstr "Faili ya maandishi ya kutuma baada ya ingizo. Inaweza kutolewa zaidi ya mara moja"
 
@@ -7324,6 +7424,11 @@ msgstr "{0} si maandishi ya UTF-8. --file huchukua faili za maandishi; picha hue
 #: src/cli/chat.py
 msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
 msgstr "{0} si picha ya PNG, JPEG, GIF au WebP. --image huchukua hizo; faili ya maandishi huenda na --file."
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "{0} is not a PDF. --document takes PDFs; an image goes with --image."
+msgstr "{0} si PDF. --document huchukua PDF; picha huenda na --image."
 
 #: src/cli/chat.py src/cli/model_options.py
 msgid "{0} cannot be empty."
@@ -11789,6 +11894,10 @@ msgstr "Ujumbe unaohaririwa si mojawapo tena ya zamu za sasa za gumzo, kwa hivyo
 #: src/widgets/chat_view.py
 msgid "This turn has images: select a vision model to run it again."
 msgstr "Zamu hii ina picha: chagua modeli inayochakata picha ili kuiendesha tena."
+
+#: src/widgets/chat_view.py
+msgid "This turn has PDFs: select a model that reads documents to run it again."
+msgstr "Zamu hii ina PDF: chagua modeli inayosoma hati ili kuiendesha tena."
 
 #: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."

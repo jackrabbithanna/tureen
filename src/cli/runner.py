@@ -528,6 +528,7 @@ class Printer:
         self.moved_words: Optional[Callable[[], Optional[str]]] = None
         self.refusal: Optional[Refusal] = None
         self.validation: Optional[dict] = None  # the agent's last reply's check against the schema it was to fit
+        self.documents_left_out = False  # whether a reply's end said the history's PDFs were left out (WP-253)
         self._replies: set = set()    # the ids of the agent's messages, in every mode (`_track`)
         self._open: dict = {}         # (piece type, id) -> the text given since its start
         self._replaying: set = set()  # open ones whose next piece is their whole text so far
@@ -617,9 +618,12 @@ class Printer:
         elif kind == ev.TEXT_MESSAGE_END:
             if 'subagentRunId' in event or event.get('messageId') not in self._replies:
                 return
-            found = ((event.get('metadata') or {}).get(ev.TUREEN) or {}).get('validation')
+            ours = (event.get('metadata') or {}).get(ev.TUREEN) or {}
+            found = ours.get('validation')
             if isinstance(found, dict):
                 self.validation = found
+            if ours.get('historyDocumentsOmitted'):
+                self.documents_left_out = True
         elif kind == ev.TOOL_CALL_START:
             self.calls[event['toolCallId']] = [event.get('toolCallName', ''), '']
         elif kind == ev.TOOL_CALL_ARGS and event.get('toolCallId') in self.calls:
@@ -859,6 +863,11 @@ class Runner:
     @property
     def refusal(self) -> Optional[Refusal]:
         return self.printer.refusal
+
+    @property
+    def documents_left_out(self) -> bool:
+        """Whether a reply's end said the history's PDFs were left out, the model reading none."""
+        return self.printer.documents_left_out
 
     @property
     def validation(self) -> Optional[dict]:

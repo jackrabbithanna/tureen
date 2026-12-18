@@ -164,6 +164,12 @@ def migrate_quick_origin(conn, progress=None):
             raise ValueError(f'A row of {table} names a session that is not there')
 
 
+def migrate_artifact_pages(conn, progress=None):
+    """Version 35: a PDF's pages, kept with its artifact as it is stored (`artifact_store.ArtifactWriter.finish`);
+    null for every other artifact and for every one kept before."""
+    conn.execute('ALTER TABLE artifacts ADD COLUMN pages INTEGER')
+
+
 # What a restart closes; the two waiting states are left to be answered.
 UNFINISHED = (records.WORKING, records.SUBMITTED)
 # A start event's row keeps, joined, the pieces that followed it: the passing event they replay as, and its key.
@@ -255,7 +261,7 @@ def _event(row):
 
 def _context_messages(conn, session_id):
     rows = conn.execute(f"""SELECT {', '.join('m.' + c for c in MESSAGE_COLUMNS.split(', '))},
-            a.id AS artifact_id, a.media_type
+            a.id AS artifact_id, a.media_type, a.pages
         FROM messages m LEFT JOIN message_artifacts ma ON ma.message_uid=m.uid
         LEFT JOIN artifacts a ON a.id=ma.artifact_id
         WHERE m.session_id=? AND m.is_current ORDER BY m.position, ma.position""", (session_id,)).fetchall()
@@ -267,7 +273,8 @@ def _context_messages(conn, session_id):
             message['artifacts'] = []
             messages.append(message)
         if row['artifact_id'] is not None:
-            messages[-1]['artifacts'].append({'id': row['artifact_id'], 'media_type': row['media_type']})
+            messages[-1]['artifacts'].append({'id': row['artifact_id'], 'media_type': row['media_type'],
+                                              'pages': row['pages']})
     return messages
 
 
@@ -451,7 +458,8 @@ class RunDatabase(Repository):
     # Drafts: what a form holds before it is sent, its attachments artifacts no run has taken yet.
 
     def get_draft_row(self, draft_id):
-        """A draft, with `attachments`: its artifacts in order, each (id, media type), read in one snapshot; or None."""
+        """A draft, with `attachments`: its artifacts in order, each (id, media type), read in one snapshot, and
+        `pages`, a PDF's stored count by its id where there is one; or None."""
         with self._get_conn() as conn:
             began = not conn.in_transaction
             if began:
@@ -460,13 +468,14 @@ class RunDatabase(Repository):
                 row = conn.execute('SELECT * FROM drafts WHERE id=?', (draft_id,)).fetchone()
                 if row is None:
                     return None
-                held = conn.execute("""SELECT a.id, a.media_type FROM draft_artifacts d JOIN artifacts a
+                held = conn.execute("""SELECT a.id, a.media_type, a.pages FROM draft_artifacts d JOIN artifacts a
                     ON a.id=d.artifact_id WHERE d.draft_id=? ORDER BY d.position""", (draft_id,)).fetchall()
             finally:
                 if began:
                     conn.rollback()
         return dict(row, settings=json.loads(row['settings']), targets=json.loads(row['targets']),
-                    attachments=[(artifact_id, media_type) for artifact_id, media_type in held])
+                    attachments=[(artifact_id, media_type) for artifact_id, media_type, _pages in held],
+                    pages={artifact_id: pages for artifact_id, _type, pages in held if pages is not None})
 
     def adopt(self, file, session_id=None, draft_id=None):
         """A file written ahead of its row: the artifact the draft or the session holds already with the same bytes

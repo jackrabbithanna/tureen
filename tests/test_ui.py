@@ -263,6 +263,36 @@ class UITests(unittest.TestCase):
         pump_until(lambda: widget.entry.read_draft() == notes)
         self.assertEqual(len(widget.restored_images), 1)
 
+    def test_a_copied_pdf_is_attached_only_by_a_chat_s_composer_and_refused_there_in_the_words_of_documents(self):
+        """WP-253: any other composer pastes a PDF's path as text, as before; a chat's attaches it, and on a model
+        that reads none says so in the words about documents, never those about images."""
+        from gi.repository import Gio, GObject
+        from pdf_kit import TWO_PAGES
+        widget = self.picker()
+        clipboard = widget.entry.view.get_clipboard()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        notes = folder.name + '/notes.pdf'
+        with open(notes, 'wb') as stream:
+            stream.write(TWO_PAGES)
+        files = Gdk.FileList.new_from_array([Gio.File.new_for_path(notes)])
+        clipboard.set_content(Gdk.ContentProvider.new_union([
+            Gdk.ContentProvider.new_for_value(GObject.Value(Gdk.FileList, files)),
+            Gdk.ContentProvider.new_for_value(GObject.Value(str, notes))]))
+        said = []
+        with patch.object(widget, '_toast', side_effect=said.append):
+            self.assertFalse(widget.takes_documents)
+            widget.entry.view.emit('paste-clipboard')
+            pump_until(lambda: widget.entry.read_draft() == notes)
+            self.assertEqual((widget.restored_images, said), ([], []))
+            # A chat's composer, on a model that sees no image and reads no PDF.
+            widget.entry.clear_draft()
+            widget.takes_documents, widget.image_support = True, False
+            widget.entry.view.emit('paste-clipboard')
+            pump_until(lambda: said and not widget.pending_imports)
+        self.assertEqual((said, widget.restored_images, widget.entry.read_draft()),
+                         (['This model does not read documents.'], [], ''))
+
     def test_statistics_distinguish_missing_zero_and_speed(self):
         # A zero duration is reported, but gives no rate; a missing count is left out, a zero one is not.
         self.assertEqual(format_statistics({'eval_duration': 0}), 'Generation: 0.00s')

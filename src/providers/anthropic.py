@@ -16,6 +16,7 @@ from urllib.parse import quote
 from gi.repository import Soup
 
 from ..keys import CredentialError
+from ..sent_files import PDF
 from .base import (SEARCHES_LEFT, WEB_SEARCH, Capabilities, Provider, forget_refused, function_tools, host_search, keep_refused,
                    refused_before, supports)
 from .openai import fingerprint, table, text, whole_calls, wire_messages
@@ -79,6 +80,19 @@ EMPTY_USER = '(empty)'
 # history's end, so that each request reads from the cache all that the one before it sent.
 CACHED = {'type': 'ephemeral'}
 
+# A PDF sent with a message (`documents`), as a `document` block before the message's text and its images. What one
+# page is counted as in the context's measure: 1,580 measured for a page of text on Haiku 5.5 (WP-242), kept at 1,600.
+PAGE_TOKENS = 1600
+# The most pages the PDFs of one request may hold, summed over all of them, by the documentation: 600, and 100 where
+# the model's context is under `WIDE_CONTEXT` tokens or not known. A PDF with a password is refused where it is
+# attached (`sent_files.pdf_pages`).
+MOST_PAGES = 600
+NARROW_PAGES = 100
+WIDE_CONTEXT = 1_000_000
+# The most one request may hold, by the documentation: 128 MB, checked over its PDFs' and images' bytes as they are
+# sent (base64), since several attached files may pass it.
+MOST_REQUEST = 128 * 1000 * 1000
+
 # The model's own entry in the list, kept a while for the requests that read it, from the list, a look at one model
 # or a request (`AnthropicProvider._entry`).
 SEEN_SECONDS = 300
@@ -137,6 +151,8 @@ def describe(model):
                     'thinking_levels': levels}
     if _supported(tree, 'server_tools', 'web_search'):
         result['supports']['web_search'] = True
+    if _supported(tree, 'pdf_input'):
+        result['supports']['documents'] = True
     for name, key in (('max_input_tokens', 'context_length'), ('max_tokens', 'max_completion_tokens')):
         if type(model.get(name)) is int and model[name] > 0:
             result[key] = model[name]
@@ -223,6 +239,30 @@ def image_block(url):
     return {'type': 'image', 'source': {'type': 'base64', 'media_type': media, 'data': data}}
 
 
+def document_block(document):
+    """A PDF of a message (`documents`: its base64 and its pages) as a content block."""
+    return {'type': 'document', 'source': {'type': 'base64', 'media_type': PDF, 'data': document['data']}}
+
+
+def check_documents(messages, entry):
+    """Raise ProviderError, in words, where the PDFs of a request pass a limit (`MOST_PAGES`, `NARROW_PAGES` by the
+    model's context in its list `entry`, `MOST_REQUEST` with the images beside them)."""
+    documents = [document for message in messages for document in message.get('documents') or ()]
+    if not documents:
+        return
+    context = entry.get('max_input_tokens')
+    most = MOST_PAGES if type(context) is int and context >= WIDE_CONTEXT else NARROW_PAGES
+    pages = sum(document.get('pages') or 1 for document in documents)
+    if pages > most:
+        raise ProviderError(_('The PDFs of this chat have {0} pages; this model reads at most {1} pages in one request. '
+                              'Start a new chat, or send fewer or shorter PDFs.').format(pages, most))
+    size = sum(len(document['data']) for document in documents)
+    size += sum(len(image) for message in messages for image in message.get('images') or () if isinstance(image, str))
+    if size > MOST_REQUEST:
+        raise ProviderError(_('The PDFs and images of this chat hold more than {0} MB, the most one request may hold. '
+                              'Start a new chat, or send fewer or smaller files.').format(MOST_REQUEST // 1000000))
+
+
 def content_blocks(content):
     """A message's content as `wire_messages` gives it, as content blocks."""
     if isinstance(content, list):
@@ -301,7 +341,10 @@ def history(messages, images=None, carry=True, thinking=True):
             continue  # Gathered after its reply; one no reply called is not sent, as no host takes it alone.
         if role != 'assistant':
             content = item['content']
-            if not isinstance(content, str):
+            documents = [document_block(document) for document in given.get('documents') or ()]
+            if documents:
+                content = documents + content_blocks(content)
+            elif not isinstance(content, str):
                 content = content_blocks(content)
             sent.append({'role': 'user', 'content': content if content and (
                 not isinstance(content, str) or said_something(content)) else EMPTY_USER})
@@ -406,6 +449,7 @@ def messages_body(model, entry, messages, options=None, thinking=None, logprobs=
     refused += ['logprobs'] if logprobs or top_logprobs is not None else []
     if refused:
         raise ProviderError(_('This server does not accept: {0}.').format(', '.join(refused)))
+    check_documents(messages, entry)
     cap = output_cap(options, entry)
     sent_thinking, effort = thinking_field(thinking, entry, cap)
     on = table(sent_thinking).get('type') in ('adaptive', 'enabled')
@@ -642,7 +686,8 @@ class AnthropicProvider(Provider):
     # Sampling is refused at this version of the API, and it has no seed; stop words are sent.
     capabilities = Capabilities(thinking_levels=True, structured_output=True, tools=True, thinking_text=True,
                                 carries_reasoning=True, carries_past_summary=False, refusal_fallback=True,
-                                web_search=True, left_out=('temperature', 'top_p', 'seed'))
+                                web_search=True, documents=True, page_tokens=PAGE_TOKENS,
+                                left_out=('temperature', 'top_p', 'seed'))
 
     @classmethod
     def check_url(cls, url):
@@ -737,7 +782,8 @@ class AnthropicProvider(Provider):
         caps = self.capabilities
         return replace(caps, structured_output=caps.structured_output and supports(details, 'structured_output') is True,
                        thinking_levels=caps.thinking_levels and thinks, thinking_text=caps.thinking_text and thinks,
-                       web_search=caps.web_search and supports(details, WEB_SEARCH) is True)
+                       web_search=caps.web_search and supports(details, WEB_SEARCH) is True,
+                       documents=caps.documents and supports(details, 'documents') is True)
 
     def check(self, wire, host, model, details):
         super().check(wire, host, model, details)

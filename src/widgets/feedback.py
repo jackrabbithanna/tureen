@@ -5,10 +5,11 @@ from gi.repository import Adw, Gio, GLib
 
 
 def toast(widget, message):
+    """Show `message` as plain text (a file's name may hold `&` or `<`): no caller passes markup."""
     root = widget.get_root()
     overlay = getattr(root, 'toast_overlay', None)
     if overlay is not None:
-        overlay.add_toast(Adw.Toast(title=message))
+        overlay.add_toast(Adw.Toast(title=message, use_markup=False))
 
 
 def copy_text(widget, text):

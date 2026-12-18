@@ -107,6 +107,9 @@ class AiBubble(Gtk.ListBoxRow):
         if metadata.get('history_images_omitted'):
             self.bubble_box.append(Gtk.Label(label=_('Earlier images were omitted from the text-only request.'),
                                             xalign=0, wrap=True))
+        if metadata.get('history_documents_omitted'):
+            self.bubble_box.append(Gtk.Label(label=_('Earlier PDFs were left out: this model does not read documents.'),
+                                            xalign=0, wrap=True))
         status = metadata.get('status', 'complete')
         if status in ('stopped', 'failed'):
             label = Gtk.Label(xalign=0, wrap=True, selectable=True)

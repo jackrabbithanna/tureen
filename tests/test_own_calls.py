@@ -21,6 +21,7 @@ import test_engine
 import test_export_files as export_files
 import walkthroughs as walks
 from engine_kind import WAIT, until
+from pdf_kit import TWO_PAGES, locked
 from src.engine import own
 from src.engine import sessions as sessions_module
 from src.engine import records as rec
@@ -425,6 +426,21 @@ class ArtifactCallTests(OwnCase):
             self.engine.write_artifact({'uploadId': first['uploadId'], 'data': ''})
         with self.assertRaises(InvalidParamsError):
             self.engine.write_artifact({'mediaType': 'text/plain', 'data': 'not base64!'})
+
+    def test_a_pdf_s_pages_are_the_daemon_s_count_and_pages_are_refused_for_anything_else(self):
+        """WP-253: `pages` at the call: refused for a non-PDF and under 1; a client's wrong count is not kept."""
+        data = base64.b64encode(TWO_PAGES).decode()
+        for params in ({'mediaType': 'image/png', 'data': data, 'pages': 2},
+                       {'mediaType': 'application/pdf', 'data': data, 'pages': 0}):
+            with self.subTest(params=params['mediaType']), self.assertRaises(InvalidParamsError):
+                self.call('write_artifact', params)
+        for media_type in ('application/pdf', 'application/PDF; x=y'):
+            with self.subTest(media_type=media_type):
+                made = self.call('write_artifact', {'mediaType': media_type, 'data': data, 'pages': 7})
+                self.assertEqual(self.db.artifacts.get(made['artifactId'])['pages'], 2)
+        made = self.call('write_artifact', {'mediaType': 'application/pdf', 'data': base64.b64encode(locked()).decode(),
+                                            'pages': 3})
+        self.assertIsNone(self.db.artifacts.get(made['artifactId'])['pages'])
 
     def test_an_upload_is_capped_swept_when_late_and_refused_once_the_engine_stops(self):
         piece = base64.b64encode(b'x' * 10).decode()

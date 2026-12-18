@@ -13,7 +13,8 @@ import engine_modes
 import test_engine
 import test_tool_run
 from engine_kind import WAIT
-from provider_fixture import provider_patch
+from pdf_kit import TWO_PAGES, encoded
+from provider_fixture import READING, provider_patch
 from src.agent import loop, presets, request
 from src.agent.loop import AgentKind, NUDGE, request_record, send_params, system_prompt
 from src.engine import events as ev
@@ -23,7 +24,7 @@ from src.runtime import APP_KINDS
 from src.settings_registry import AGENT_PROMPT, DEFAULT_AGENT_PROMPT
 from test_chat_run import (DECLINED, DECLINED_PLAIN, LoopCase, answering, bare, broken, call, carrying, declined, done,
                            piece, waiting, wire_checked)
-from src.providers import REFUSAL
+from src.providers import PROVIDERS, REFUSAL
 from src.tools import READ, Risk, RoleUnbound
 from tool_kit import Roled
 
@@ -181,6 +182,37 @@ class LoopTests(AgentCase):
                          (ev.LIMIT, TURNS, 2))
         self.assertEqual(self.kit['kit_read'].calls, [])
         self.assertWellFormed(task['id'])
+
+    def test_a_pdf_goes_apart_from_the_images_to_a_model_that_reads_one_its_pages_counted_in_the_fullness(self):
+        """WP-253: the split (`documents`, not `images`), `reads_documents` by the model's details, and `fullness`
+        given the type's page figure, or none where the model reads none."""
+        registered = patch.dict(PROVIDERS, READING)
+        registered.start()
+        self.addCleanup(registered.stop)
+        self.db.hosts.add_host('c63f', 'Reading', 'http://127.0.0.1:9', False, provider='reading')
+        listed = self.context.services.catalog.models.side_effect
+        catalog = patch.object(self.context.services.catalog, 'models', side_effect=lambda connection, cancel=None,
+                               refresh=False: [*listed(connection, cancel, refresh),
+                                               ('reader', {'capabilities': ['completion', 'tools', 'documents']})])
+        catalog.start()
+        self.addCleanup(catalog.stop)
+        self.script.append(answering(piece('A heron.'), done()))
+        params = send_params('Read it.', rec.target('c63f', 'reader'))
+        params['message']['parts'].append(rec.raw_part(TWO_PAGES, 'application/pdf', 'birds.pdf'))
+        with patch.object(loop, 'fullness', wraps=loop.fullness) as measured:
+            task = self.reach(self.sent(params)['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        asked = self.calls[-1]['messages'][-1]
+        self.assertEqual((asked['content'], asked['documents'], 'images' in asked),
+                         ('Read it.', [{'data': encoded(), 'pages': 2}], False))
+        self.assertEqual(measured.call_args.args[-1], 100)
+        # A later turn on a model that reads none: left out, and no page counted.
+        self.script.append(answering(piece('Fine.'), done()))
+        with patch.object(loop, 'fullness', wraps=loop.fullness) as measured:
+            later = self.run_agent(prompt='And now?', context_id=task['contextId'])
+        self.assertEqual(later['status']['state'], rec.COMPLETED)
+        self.assertFalse(any('documents' in message for message in self.calls[-1]['messages']))
+        self.assertEqual(measured.call_args.args[-1], 0)
 
 
 def serialised(request):

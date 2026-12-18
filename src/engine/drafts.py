@@ -33,14 +33,16 @@ class DraftCalls(own.Part):
                               **({'nextCursor': following} if following else {})))
 
     def get_draft(self, params: Any) -> Optional[dict]:
-        """`drafts/get`: the draft, its attachments in order (`artifactId`, `mediaType`); None for none."""
+        """`drafts/get`: the draft, its attachments in order (`artifactId`, `mediaType`, and a PDF's stored `pages`
+        where there are some); None for none."""
         params = own.params('drafts/get', self._in(params))
         found = self.run_store.get_draft_row(params['id'])
         if found is None:
             return self._out(None)
         draft = {'id': found['id'], 'mode': found['mode'], 'text': found['text'], 'settings': found['settings'],
                  'targets': found['targets'], 'revision': found['revision'],
-                 'attachments': [{'artifactId': artifact_id, 'mediaType': media_type}
+                 'attachments': [{'artifactId': artifact_id, 'mediaType': media_type,
+                                  **({'pages': found['pages'][artifact_id]} if artifact_id in found['pages'] else {})}
                                  for artifact_id, media_type in found['attachments']],
                  'updatedAt': rec.timestamp(found['updated_at'])}
         if found['session_id']:

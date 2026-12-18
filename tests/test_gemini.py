@@ -229,7 +229,7 @@ class DeclarationTests(unittest.TestCase):
         offered = {name for name, value in vars(caps).items() if value is True}
         self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'thinking_text',
                                    'image_embeddings', 'image_generation', 'image_references', 'carries_reasoning',
-                                   'carries_past_summary', 'decisions', 'decision_images', 'web_search'})
+                                   'carries_past_summary', 'decisions', 'decision_images', 'web_search', 'documents'})
         # No box questions; the sampling options it takes are all of Tureen's but Top K and Min P.
         self.assertFalse(caps.decision_boxes or caps.refusal_fallback or caps.refuses_long_input)
         self.assertEqual(caps.left_out, ())
@@ -275,7 +275,7 @@ class ModelTests(Loopback):
         show = self.provider().show_model
         details = show(LITE)
         self.assertEqual(details, {'supports': {'tools': True, 'structured_output': True, 'thinking': True,
-                                                'web_search': True, 'vision': True},
+                                                'web_search': True, 'documents': True, 'vision': True},
                                    'thinking_levels': [False, True, 'low', 'medium', 'high'],
                                    'context_length': 1048576, 'max_completion_tokens': 65536})
         self.assertEqual(self.server.received[-1][1], '/v1beta/models/' + LITE)
@@ -309,7 +309,8 @@ class ModelTests(Loopback):
         # Every chat model of the list says it thinks (measured, 2026-12-13): one with no flag is taken to as well.
         other = describe({'name': 'models/gemini-other', 'inputTokenLimit': 1000})
         self.assertEqual(other, {'supports': {'tools': True, 'structured_output': True, 'thinking': True,
-                                              'web_search': True, 'vision': True}, 'thinking_levels': [True],
+                                              'web_search': True, 'documents': True, 'vision': True},
+                                 'thinking_levels': [True],
                                  'context_length': 1000})
         self.assertEqual(thinking_values(other), [None, True])
         # Details that say no thinking, from wherever, still narrow the record.

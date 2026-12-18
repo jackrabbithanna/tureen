@@ -207,7 +207,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(cls.key_url, 'https://platform.claude.com/settings/keys')
         offered = {name for name, value in vars(caps).items() if value is True}
         self.assertEqual(offered, {'thinking_levels', 'structured_output', 'tools', 'thinking_text',
-                                   'carries_reasoning', 'refusal_fallback', 'web_search'})
+                                   'carries_reasoning', 'refusal_fallback', 'web_search', 'documents'})
         # No Knowledge, Images or Decisions on this type, and nothing carried past a summary.
         self.assertFalse(caps.embeddings or caps.image_generation or caps.decisions or caps.carries_past_summary)
         self.assertEqual(caps.left_out, ('temperature', 'top_p', 'seed'))
@@ -245,7 +245,8 @@ class ModelTests(Loopback):
         show = self.provider().show_model
         self.assertEqual(self.server.received, [])
         self.assertEqual(show(FABLE), {'capabilities': ['completion', 'tools', 'vision', 'thinking'],
-                                       'supports': {'structured_output': True, 'web_search': True},
+                                       'supports': {'structured_output': True, 'web_search': True,
+                                                    'documents': True},
                                        'thinking_levels': [True, 'low', 'medium', 'high', 'max'],
                                        'context_length': 1000000, 'max_completion_tokens': 128000})
         self.assertEqual(self.server.received[-1][1], '/v1/models/' + FABLE)

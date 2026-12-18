@@ -24,7 +24,7 @@ function __tureen_at
         end
         switch $word
             case '--*=*'
-            case --allow-folder --args --budget --continue --count --file --folder --format --host --image --kind --limit --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes
+            case --allow-folder --args --budget --continue --count --document --file --folder --format --host --image --kind --limit --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes
                 set skip 1
             case '-*'
             case '*'
@@ -130,6 +130,7 @@ end
 # tureen chat
 complete -c tureen -n '__tureen_at "chat"' -l system -x -d 'System prompt'
 complete -c tureen -n '__tureen_at "chat"' -l image -r -F -d 'An image to send'
+complete -c tureen -n '__tureen_at "chat"' -l document -r -F -d 'A PDF to send, to a model that reads documents'
 complete -c tureen -n '__tureen_at "chat"' -l file -r -F -d 'A text file to send'
 complete -c tureen -n '__tureen_at "chat"' -l schema -r -F -d 'A JSON Schema the reply must fit'
 complete -c tureen -n '__tureen_at "chat"' -l tool -x -a '(__tureen_names tools)' -d 'A tool the model may call'

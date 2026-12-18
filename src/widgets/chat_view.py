@@ -34,6 +34,7 @@ import uuid
 from types import SimpleNamespace
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
 from .. import chat_run, generate_run
+from ..artifact_ids import URL_PREFIX
 from ..bubbles import AiBubble
 from ..context import estimate_context
 from ..drafts import DraftController, attach, read_draft, read_image
@@ -45,7 +46,8 @@ from ..engine.errors import SessionNotFoundError
 from ..history import display_chat_title
 from ..providers import ProviderError
 from ..records import RequestSettings, ModelTarget
-from ..sending import check_send, check_target
+from ..sending import check_send, check_target, is_document
+from ..sent_files import is_pdf_type, remove_documents
 from ..structured import InvalidSchema
 from ..tab import ChatEditor
 from ..tool_calling import InvalidTools
@@ -72,12 +74,20 @@ def _ours(fields):
     return (fields.get('metadata') or {}).get(ev.TUREEN) or {}
 
 
+def _pdf_ids(fields) -> set:
+    """The artifacts a user message's parts name as PDFs, by the type each part gives."""
+    return {source['value'][len(URL_PREFIX):] for source in (part.get('source') for part in
+            fields.get('parts') or () if isinstance(part, dict))
+            if isinstance(source, dict) and is_pdf_type(source.get('mimeType'))
+            and str(source.get('value')).startswith(URL_PREFIX)}
+
+
 def legacy_metadata(ours, round_=None):
     """A reply's end, as the bubble reads it: today's `response_metadata` by its names."""
     made = {'status': ours.get('status', 'complete'), 'error': ours.get('error'), 'metrics': ours.get('metrics'),
             'elapsed_seconds': ours.get('elapsedSeconds'), 'first_token_seconds': ours.get('firstTokenSeconds'),
             'validation': ours.get('validation'), 'history_images_omitted': ours.get('historyImagesOmitted'),
-            'tool_round': ours.get('toolRound') or round_}
+            'history_documents_omitted': ours.get('historyDocumentsOmitted'), 'tool_round': ours.get('toolRound') or round_}
     return {key: value for key, value in made.items() if value is not None}
 
 
@@ -206,7 +216,16 @@ class ChatUserRow(tl.RowWidget):
         self._shown = artifacts
         tl._clear(self.images)
         read, submit = said.get('read'), said.get('submit')
+        # A PDF is shown by its kind alone: it is not drawn.
+        documents = _pdf_ids(fields)
         for artifact_id in artifacts[1]:
+            if artifact_id in documents:
+                chip = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER, css_classes=['card'])
+                chip.append(Gtk.Image(icon_name='x-office-document-symbolic', margin_start=6, margin_top=6,
+                                      margin_bottom=6))
+                chip.append(Gtk.Label(label=_('PDF'), margin_end=6))
+                self.images.append(chip)
+                continue
             picture = Gtk.Picture(content_fit=Gtk.ContentFit.SCALE_DOWN, can_shrink=True)
             picture.set_size_request(IMAGE_SIDE, IMAGE_SIDE)
             self.images.append(picture)
@@ -823,6 +842,8 @@ class ChatTab(Gtk.Box):
             if attachments and words == _('Remove draft images or select a vision model to send.'):
                 # A turn asked again holds images of its own, not the draft's.
                 words = _('This turn has images: select a vision model to run it again.')
+            elif attachments and words == remove_documents():
+                words = _('This turn has PDFs: select a model that reads documents to run it again.')
             self.error = words
             self._changed()
             return None
@@ -843,7 +864,9 @@ class ChatTab(Gtk.Box):
         if self._estimate_source:
             GLib.source_remove(self._estimate_source)
         tool_names = self.options_panel.tool_names() if self.mode == 'chat' else []
-        self._estimate_now(prompt, self._with_tureens(settings.wire), expand=True, images=images)  # as it starts
+        pages = self.chat_input.document_pages()
+        self._estimate_now(prompt, self._with_tureens(settings.wire), expand=True, images=images,
+                           pages=pages)  # as it starts
         self._changed()
 
         def work():
@@ -855,7 +878,7 @@ class ChatTab(Gtk.Box):
                 # The draft's writes asked before this send are stored first, so the run consumes what was saved.
                 self.draft.settle()
                 owner = draft_id if chat and replacing is None else None
-                attached = attach(self.engine, images, session, owner) if images else []
+                attached = attach(self.engine, images, session, owner, pages) if images else []
                 if sending.cancel.is_cancelled():
                     return
                 if replacing is not None and replacing.kind == 'again':
@@ -1663,7 +1686,8 @@ class ChatTab(Gtk.Box):
         made = {'status': 'stopped' if reason == 'cancelled' else 'failed',
                 'error': None if reason == 'cancelled' else error,
                 'elapsed_seconds': figures.get('elapsedSeconds'),
-                'history_images_omitted': figures.get('historyImagesOmitted')}
+                'history_images_omitted': figures.get('historyImagesOmitted'),
+                'history_documents_omitted': figures.get('historyDocumentsOmitted')}
         return {key: value for key, value in made.items() if value is not None}
 
     def _sources(self, reader, stretch):
@@ -1820,7 +1844,9 @@ class ChatTab(Gtk.Box):
 
     @staticmethod
     def _asked_images(reader):
-        return any(item.kind == rd.MESSAGE and item.fields.get('role') == 'user' and item.fields.get('artifacts')
+        """Whether a turn of the run attached an image: a PDF is no image."""
+        return any(item.kind == rd.MESSAGE and item.fields.get('role') == 'user'
+                   and set(item.fields.get('artifacts') or ()) - _pdf_ids(item.fields)
                    for _s, item in _items(reader))
 
     def _give_back_left(self):
@@ -1928,15 +1954,30 @@ class ChatTab(Gtk.Box):
             return dataclasses.replace(wire, tools=wire.tools + json.dumps(tureens, ensure_ascii=False))
         return dataclasses.replace(wire, tools=list(wire.tools or []) + tureens)
 
-    def _estimate_now(self, prompt, wire, expand=False, images=()):
+    def _estimate_now(self, prompt, wire, expand=False, images=(), pages=None):
         """Estimate the context a prompt would use after the chat's history; `expand` opens the estimate when it
-        warns, as a request starting did (its reply's end corrects it, with the sources found)."""
+        warns, as a request starting did (its reply's end corrects it, with the sources found). A PDF (`images` holds
+        it beside the images) is counted by its pages (`pages`, by its base64; the history's as they were stored) at
+        the host's type's figure."""
         self._estimate_source = 0
-        latest = dict(role='user', content=prompt, **({'images': list(images)} if images else {}))
+        if not images and self.mode == 'chat':
+            # The meter, as the draft is written: its PDFs counted as soon as they are attached.
+            images = [image for image in self.chat_input.restored_images if is_document(image)]
+            pages = self.chat_input.document_pages() if images else pages
+        latest = dict(role='user', content=prompt)
+        pictures = [image for image in images if not is_document(image)]
+        if pictures:
+            latest['images'] = pictures
+        documents = [{'pages': (pages or {}).get(image)} for image in images if is_document(image)]
+        if documents:
+            latest['documents'] = documents
+        # Pages count only where the chosen model reads PDFs: for one that reads none they are not sent.
+        figure = (self.context.directory.capabilities(self.options_panel.get_selected_host()).page_tokens
+                  if self.chat_input.document_support else 0)
         session = self.session_id if self.mode == 'chat' else None
         if session is None:
             self._estimating += 1
-            self.editor.show_estimate(estimate_context([latest], wire), expand)
+            self.editor.show_estimate(estimate_context([latest], wire, page_tokens=figure), expand)
             return False
         self._estimating += 1
         asked = self._estimating
@@ -1944,11 +1985,12 @@ class ChatTab(Gtk.Box):
         def work():
             try:
                 history = [dict(role=message['role'], content=message['content'], thinking=message.get('thinking', ''),
-                                tool_calls=message.get('toolCalls'), images=message.get('images', []))
+                                tool_calls=message.get('toolCalls'), images=message.get('images', []),
+                                documents=message.get('documents', []))
                            for message in self.engine.session_context({'contextId': session})['messages']]
             except Exception:
                 return
-            made = estimate_context(history + [latest], wire)
+            made = estimate_context(history + [latest], wire, page_tokens=figure)
 
             def deliver():
                 if asked == self._estimating and not self._disposed and not self.closing:

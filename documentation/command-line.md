@@ -64,6 +64,7 @@ The answer is printed on standard output as it arrives; `--no-stream` prints it 
   A script that leaves a pipe open without writing to it should give `< /dev/null`, or the command waits for its end.
 - `--system TEXT` sets the system prompt.
 - `--image FILE` sends a PNG, JPEG, GIF or WebP image, told by its bytes and not by its name. `--file FILE` puts a UTF-8 text file in the prompt after a line naming it. Both may be given more than once.
+- `--document FILE` sends a PDF, told by its bytes, to a model that reads documents (Anthropic's and Google's); it may be given more than once.
 - `--schema FILE` asks for a reply as JSON that fits a JSON Schema. The daemon checks the schema before any host is asked. The reply is printed as it came; when it does not fit, or the chat ended with no reply to check, the command says so on standard error and ends with status 1.
 
   ```sh
@@ -402,7 +403,7 @@ A command's own runs are never told of, except a question asked with `--ask-wind
 
 A command reads and writes files itself: no file name is sent to the daemon.
 
-- **In.** `--image`, `--file`, `--schema`, `--args @FILE` and `collections add` read a regular file, at most 64 MiB (50 MiB for `collections add`, the library's limit). A file too large is refused in words before anything is sent.
+- **In.** `--image`, `--document`, `--file`, `--schema`, `--args @FILE` and `collections add` read a regular file, at most 64 MiB (50 MiB for `collections add`, the library's limit). A file too large is refused in words before anything is sent.
 - **Out.** `-o` names a file, or a folder (one that exists, or a path ending in `/`). Without `-o`, `image` writes to the current folder when standard output is a terminal, and otherwise asks for `-o` before anything is sent; `tools call` writes nothing and prints the file's handle; `history export` prints to standard output. A file's name is `-o`'s or the command's own, such as `tureen-image-20261202-101500.png`, never one a model or a tool gave.
 - **Never overwritten.** A file or a link already at a name is never written through: the next free number is added (`name-2.png`). A file being written when the command is stopped is removed; files finished before stay.
 
@@ -520,7 +521,7 @@ alias tureen='flatpak run io.github.jackrabbithanna.Tureen'
 ```
 
 - Standard input and standard output work as in a native install, so `--args -`, piped prompts and `history export` to standard output work.
-- The Flatpak is given no access to your files, so a path given to `--image`, `--file`, `--schema`, `--args @FILE`, `collections add` or `-o` is looked for inside the Flatpak's sandbox, not in your home folder. Pipe the file in, or give the Flatpak access to a folder with `flatpak override --user --filesystem=…`, which is your choice. What such a permission, or a folder chosen in the window, means for the New Agent is in [In the Flatpak](os-agent.md#in-the-flatpak).
+- The Flatpak is given no access to your files, so a path given to `--image`, `--document`, `--file`, `--schema`, `--args @FILE`, `collections add` or `-o` is looked for inside the Flatpak's sandbox, not in your home folder. Pipe the file in, or give the Flatpak access to a folder with `flatpak override --user --filesystem=…`, which is your choice. What such a permission, or a folder chosen in the window, means for the New Agent is in [In the Flatpak](os-agent.md#in-the-flatpak).
 - The Flatpak keeps its data under `~/.var/app/io.github.jackrabbithanna.Tureen/`, apart from a native install: the two do not share hosts or sessions.
 - The New Agent's [workspace](os-agent.md#nothing-granted-the-workspace) is `~/.var/app/io.github.jackrabbithanna.Tureen/data/tureen/workspaces/default`. `run --folder` and `recipe run --folder` with that path work from a terminal: where the window has not granted it, the workspace is made if it is not there yet, and you are asked on the terminal whether to grant it for that run, as for any folder not granted. Beside the workspace, `--folder` takes a folder granted in the window through the file dialog, by its real path, with no permission, and a folder Tureen has a `--filesystem` permission for, as above. Commands run in the workspace and in a folder with that permission; in a folder from the file dialog the file tools work and no command runs, as [A folder from the file dialog](os-agent.md#a-folder-from-the-file-dialog) says.
 - The man page and the shell completion are not installed by the Flatpak.
