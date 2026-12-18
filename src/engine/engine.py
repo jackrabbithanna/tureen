@@ -699,8 +699,8 @@ class _Run:
     def close_owned(self, owner):
         """End what one owner (a subagent, never None) left open in the stretch, as a stop ends it for all
         (`_close_open('cancel')`): its open calls, messages (with what they gathered), reasoning and steps, and a
-        `Stopped` result for each of its calls ended with none. Its subagent's own end is the kind's to write. Raises
-        `Stopped` as `emit` does."""
+        `Stopped` result for each of its calls ended with none, those it started in an earlier stretch and took up in
+        this one too (WP-259). Its subagent's own end is the kind's to write. Raises `Stopped` as `emit` does."""
         with self.lock:
             if (self.stop.is_set() and not self._held and not self._holds) or not self.stretch_open or self.terminal:
                 raise Stopped()
@@ -723,7 +723,7 @@ class _Run:
                 if who == owner:
                     self._write(ev.step_finished(name, owner))
             for call, state in list(order.calls.items()):
-                if state == 'ended' and order.made['call'].get(call, (None,))[0] == owner:
+                if state == 'ended' and order.call_owners.get(call) == owner:
                     self._write(ev.tool_call_result(str(uuid.uuid4()), call, _('Stopped'), owner,
                                                     metadata=ev.tureen_metadata(origin=ev.ENGINE,
                                                                                 ending=ev.ENDED_CANCELLED)))

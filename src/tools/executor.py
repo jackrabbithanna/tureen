@@ -142,9 +142,7 @@ Who is asked. A run has somebody to ask by its profile (`APPROVERS`), or, for a 
 `askWindow` (a window may answer) or `canAnswer` while the command that started it is still there (`answerable`); or,
 for an outside client that cannot ask its own user (`ANSWERED_BY_WINDOW`, the `mcp` profile), while a person at a
 window can be asked now: a window attached, or a notification the daemon can send (`RunContext.window_reachable`),
-found as the calls are checked (`can_ask`). With nobody, the policy refuses where it would ask. A sub-agent of an agent's run (step 10,
-WP-257: an agent not the run's first, `agent.owner`) has nobody to ask until WP-259: its calls that would be asked
-about are refused, no role is asked about, a limit is not raised, and a server's question in its call is declined. An outside client that
+found as the calls are checked (`can_ask`). With nobody, the policy refuses where it would ask. An outside client that
 asks its own user (`asks_client`: the run's `askClient`, WP-137) is somebody always: its question offers a yes for this
 call and a no (`CLIENT_OPTIONS`), never a rule nor an answer for the session, and a limit it reaches is refused at
 once, not raised, as with nobody to ask. Such a run asks no
@@ -205,6 +203,23 @@ does; a run cancelled, deleted or ended otherwise lets go of its questions (`rel
 answered `cancel`, its call stopped). After a restart nothing is held: the call ends `error`, saying so (`LOST`); a
 question this process let go of against a leak (`questions.SAFETY_SECONDS`) ends it saying that instead (`LET_GO`).
 
+The agents of one run (step 10, WP-259, `agent.owner`). A sub-agent's calls are decided as the run's first agent's
+are, by the same policy, and asked about whenever the run has somebody to ask; with nobody, refused as the first
+agent's are. Its question carries its id (`subagentRunId`, as its context writes every interrupt) and, among the facts,
+`agent` (`{id, name}`), and its message names it; a server's question in its call that is put to nobody is recorded as
+a subagent of the sub-agent's (`parentSubagentRunId`). The answers and the limits raised are the run's, read from the
+whole log, so an answer "for this run" covers every agent's later calls. A limit of the run (`_limit`) is the run's
+question, never an agent's: it carries no agent's id, and the agents' contexts make one of each that more than one
+reaches (`agent.subagents`). Maximum turns is each agent's (`request_limit`): a sub-agent's is the setting afresh,
+never raised and never asked about. Calls being settled side by side by several agents are counted together: what
+the agents hold (`agent.owner.Held`) is read, with the log, under their one lock as the calls are checked, and a call
+allowed is held from then until its result is written, so that no two agents pass Maximum tool calls together. The
+cost budget is not held so: it is checked against the log before each request and as the calls are checked, so the
+requests in flight in other agents at that moment may pass it, each by at most what one request costs. A round sure to
+end the stretch with a question says so before its tools run (`agent.owner.will_ask`), so that every other agent comes
+to its next safe point at once. At a run's end that a sub-agent waiting on such a question never reaches, its calls are
+refused (`close_waiting`).
+
 Words a model reads are English and not translated; the questions and options shown to a person are.
 
 Decided, and not to change here: every call of a reply is checked before any tool starts, so a rule changed while
@@ -213,6 +228,7 @@ what the run's own model's replies cost, where the kind that knows it wrote it o
 loop); `risk()` runs on the kind's thread with no cancel, so a
 tool keeps it quick and off the network.
 """
+import contextlib
 import json
 import logging
 import math
@@ -320,10 +336,7 @@ def can_ask(context) -> bool:
     """Whether a run has somebody to ask now (`answerable`), as the engine knows it: whether the command that started
     it is here, and, for a profile a window alone answers, whether a person at a window can be asked (a window
     attached, or a notification the daemon can send; asked only for such a profile, and not when its outside client
-    asks its own user). An agent of the run that is not its first (a sub-agent, `agent.owner`) has nobody to ask
-    (WP-257; WP-259 replaces this)."""
-    if owners.of(context) is not None:
-        return False
+    asks its own user). A sub-agent of the run (`agent.owner`) has the run's."""
     window = (context.window_reachable() if context.profile in ANSWERED_BY_WINDOW
               and not asks_client(context.profile, context.request) else False)
     return answerable(context.profile, context.request, context.starter_here(), window)
@@ -413,6 +426,13 @@ ROLE_SCHEMA = {'type': 'object', 'required': ['hostId', 'model', 'remember'], 'a
                               'remember': {'enum': [REMEMBER_RUN, REMEMBER_SESSION]}}}
 # The mark the executor's own interrupts carry under Tureen's key (`asker`), by which it knows them again.
 ASKER = 'executor'
+# What a sub-agent's question names it by under Tureen's key: `{id, name}` (WP-259).
+AGENT = 'agent'
+# How long an agent waits on another's permit of the host's search being taken up (`permit`), in seconds.
+PERMIT_WAIT = 30.0
+_PERMIT_NONE, _PERMIT_OPEN, _PERMIT_ANSWERED = 'none', 'open', 'answered'
+# The code of a call a sub-agent waited on that the run ended before it was taken up (`close_waiting`).
+RUN_ENDED = 'run_ended'
 # The risk a call whose role has no model is checked with before its model is chosen (`_facts`).
 _UNBOUND = Risk(READ)
 
@@ -872,6 +892,17 @@ def _kept_work(facts: dict) -> tuple:
             facts.get('network'), bool(facts.get('askEvery')), bool(facts.get('reaches')))
 
 
+def _named_by(context, message: str, facts: dict) -> str:
+    """A question's message for a person as the agent of `context` asks it: as it is for the run's first agent; a
+    sub-agent's named, and `AGENT` (`{id, name}`) put among `facts` (WP-259)."""
+    owner = owners.of(context)
+    if owner is None:
+        return message
+    name = owners.name_of(context) or owner
+    facts[AGENT] = {'id': owner, 'name': name}
+    return _('Sub-agent {0}: {1}').format(clean(name), message)
+
+
 def _money(value: float) -> str:
     """An amount in US dollars, as the app shows a cost (with the dollar sign in the words around it)."""
     return _amount(Decimal(str(value)))
@@ -1144,9 +1175,44 @@ class Executor:
     def permit(self, context, tools: ToolSet, name: str, caller: Optional[Caller] = None) -> Round:
         """Ask, once for the run, whether the model's host may run its tool `name` (one of `tools`, on): one call of it
         Tureen makes, with no parent and no arguments (`write_calls(permit=True)`), checked, asked about and settled
-        as any call of its class, never counted. Its result in the log says the answer (`permitted`)."""
-        written = self.write_calls(context, [{'function': {'name': name, 'arguments': {}}}], tools=tools, permit=True)
-        return self.settle(context, tools, written, caller=caller)
+        as any call of its class, never counted. Its result in the log says the answer (`permitted`). Where another
+        agent of the run asks it already (its permit written, with no result), nothing is written and nothing asked
+        (an empty `Round`) once its result is written or the stretch ends: looked at and written under the lock of the
+        run's agents (`agent.owner.Held`), so two agents never ask it at once, and one does not go on without the
+        answer another agent's question was given."""
+        holding = owners.held(context)
+        with holding.lock if holding is not None else contextlib.nullcontext():
+            if holding is not None and self._permit_of(context, name) != _PERMIT_NONE:
+                # Another agent's: answered, taken up by it in this stretch (its answer given) or being asked.
+                # Waited for until its result is written or the stretch ends; nothing written either way.
+                # The log is read again only once a result was written (`Held.results`, told under the lock).
+                until = time.monotonic() + PERMIT_WAIT
+                seen = holding.results
+                while not holding.ending():
+                    left = until - time.monotonic()
+                    if left <= 0:
+                        break
+                    holding.lock.wait(min(left, 1.0))
+                    if holding.results != seen:
+                        seen = holding.results
+                        if self._permit_of(context, name) != _PERMIT_OPEN:
+                            break
+                return Round()
+            written = self.write_calls(context, [{'function': {'name': name, 'arguments': {}}}], tools=tools,
+                                       permit=True)
+            return self.settle(context, tools, written, caller=caller)
+
+    def _permit_of(self, context, name: str) -> str:
+        """The state of the run's permit for the host's tool `name`, read in one pass of the log: none written
+        (`_PERMIT_NONE`), written with no result yet (`_PERMIT_OPEN`: being asked), or answered (`_PERMIT_ANSWERED`)."""
+        state, found = _PERMIT_NONE, None
+        for row in self._rows(context):
+            if row['type'] == ev.TOOL_CALL_START and _ours(row['event']).get('permit') is True \
+                    and row['event']['toolCallName'] == name:
+                state, found = _PERMIT_OPEN, row['event']['toolCallId']
+            elif found is not None and row['type'] == ev.TOOL_CALL_RESULT and row['event']['toolCallId'] == found:
+                return _PERMIT_ANSWERED
+        return state
 
     def permitted(self, context, name: str) -> Optional[bool]:
         """Whether the run's permit for the host's tool `name` let it run (`permit`): True where its result ended
@@ -1204,14 +1270,18 @@ class Executor:
         under `limits.cost_budget` (`policy.budget_limit`), each with what was raised in the run, and with fewer than
         `policy.EDIT_TRIES` failed edits of any one path beyond what was raised for it (`policy.edit_limit`). Else the
         limit's question, which `resume` takes up as it does a limit of calls (a `Round` with `ask`), or, with nobody to
-        ask, the limit itself, at which the kind finishes the run (a `Round` with `limit`)."""
+        ask, the limit itself, at which the kind finishes the run (a `Round` with `limit`). The turns are the agent's
+        of `context` (`agent.owner`): a sub-agent's limit is the setting, none of what was raised for the run's first
+        agent, and is never asked about."""
         settings, found = dict(context.settings), self._read(context)
-        reached = (policy.turn_limit(settings, context.profile, turns, found.raised_turns)
-                   or policy.budget_limit(settings, context.profile, found.spent, found.raised_budget)
+        own = owners.of(context) is None
+        turned = policy.turn_limit(settings, context.profile, turns, found.raised_turns if own else 0)
+        reached = (turned or policy.budget_limit(settings, context.profile, found.spent, found.raised_budget)
                    or policy.edit_limit(self._edit_failures(context, found), found.raised_edits))
         if reached is None:
             return None
-        if not can_ask(context) or asks_client(context.profile, context.request):
+        if (turned is not None and not own) or not can_ask(context) or asks_client(context.profile,
+                                                                                     context.request):
             limit = {'key': reached.key, 'value': reached.value}
             return Round(limit=dict(limit, path=reached.path) if reached.path is not None else limit)
         return Round(ask=context.ask([self._limit(context, reached, [])]))
@@ -1283,7 +1353,7 @@ class Executor:
         approvals: dict = {}
         questions_: dict = {}
         elicited: dict = {}
-        limit_item = None
+        limit_items: list = []
         for item in context.asked():
             if _elicitation_of(item):
                 elicited[item['toolCallId']] = (item, entries.get(item['id']))
@@ -1297,18 +1367,24 @@ class Executor:
                     if isinstance(call_id, str):
                         questions_[call_id] = taken
             elif _limit_of(item):
-                limit_item = item
-        if not approvals and not questions_ and limit_item is None and not elicited:
+                limit_items.append(item)
+        if not approvals and not questions_ and not limit_items and not elicited:
             return None
         found = self._read(context)
         session = self._session(context) if questions_ else None
-        on_limit = [call_id for call_id in (_ours(limit_item)['calls'] if limit_item else ()) if isinstance(call_id, str)]
-        finishing = None  # the limit nobody raised: its key and value
-        if limit_item is not None:
-            limit = _ours(limit_item)['limit']
-            option, _message = _chosen(entries.get(limit_item['id']), _offered(limit_item))
+        # The calls waiting on a limit; a stretch may end on more than one where agents of the run reached the tool
+        # calls and the budget at once (WP-259). A call on a limit nobody raised is refused with it.
+        on_limit: list = []
+        finished: dict = {}  # a call id: the limit nobody raised that it waited on
+        finishing = None  # the first limit nobody raised: its key and value
+        for item in limit_items:
+            limit = _ours(item)['limit']
+            calls_on = [call_id for call_id in _ours(item)['calls'] if isinstance(call_id, str)]
+            on_limit += calls_on
+            option, _message = _chosen(entries.get(item['id']), _offered(item))
             if option != LIMIT_RAISE:
-                finishing = {'key': limit.get('key'), 'value': limit.get('value')}
+                finishing = finishing or {'key': limit.get('key'), 'value': limit.get('value')}
+                finished.update({call_id: limit.get('key') for call_id in calls_on})
         waiting = [call_id for call_id, written in found.starts.items() if owners.mine(written, owner)
                    and (call_id in approvals or call_id in on_limit or call_id in questions_ or call_id in elicited)]
         marks = {found.starts[call_id].round_id for call_id in waiting} - {None}
@@ -1325,10 +1401,39 @@ class Executor:
                 call.asked = approvals.get(call_id)
                 if call_id in questions_:
                     self._chose(context, call, session, *questions_[call_id])
-                if call.settled is None and finishing is not None and call_id in on_limit:
-                    call.settled = self._over(call, finishing['key'])
+                if call.settled is None and call_id in finished:
+                    call.settled = self._over(call, finished[call_id])
             calls.append(call)
         return self._settle(context, tools, calls, found, finishing, caller, answerer)
+
+    def close_waiting(self, context, owner: Optional[str]) -> int:
+        """At a run's end that the agent `owner` (a sub-agent, `agent.owner`) was not started again to reach: each of
+        its calls the executor's interrupts of the stretch before named, with no result yet, refused in its place,
+        with the limit where it waited on a limit nobody raised, else saying the run ended first. `context` writes as
+        that agent. How many."""
+        entries = {entry.get('interruptId'): entry for entry in context.resume}
+        named: set = set()
+        limited: dict = {}  # a call waiting on a limit nobody raised: the limit's key
+        for item in context.asked():
+            ours = _ours(item)
+            if ours.get('asker') not in (ASKER, questions.ASKER):
+                continue
+            named.update(call_id for call_id in [item.get('toolCallId'), *(ours.get('calls') or ())]
+                         if isinstance(call_id, str))
+            if _limit_of(item) and _chosen(entries.get(item['id']), _offered(item))[0] != LIMIT_RAISE:
+                limited.update({call_id: ours['limit'].get('key') for call_id in ours.get('calls') or ()})
+        found = self._read(context)
+        made = 0
+        for call_id, written in found.starts.items():
+            if call_id not in named or call_id in found.results or not owners.mine(written, owner):
+                continue
+            call = _Call(written)
+            call.settled = self._over(call, limited[call_id]) if call_id in limited else self._ended(
+                call, ev.ENDED_REFUSED, f'The run ended before {written.name} could be run, so it was not run.',
+                code=RUN_ENDED)
+            self._answer(context, call)
+            made += 1
+        return made
 
     def _settle(self, context, tools: ToolSet, calls: list, found: _Log, finishing: Optional[dict] = None,
                 caller: Optional[Caller] = None, answerer: Optional[Callable] = None) -> Round:
@@ -1341,7 +1446,11 @@ class Executor:
         `resume` hands in with its answer). A call asked about holds its place: it is counted when it is asked, for
         the calls after it in the reply, and checked again with the count of those and of every call that holds a
         place, itself left out, so the calls of its own reply that ran while it waited never put it over. A call
-        gives its place up when its answer refuses it, or when it is checked again and refused or limited."""
+        gives its place up when its answer refuses it, or when it is checked again and refused or limited.
+
+        With other agents of the run settling at the same time (`agent.owner.Held`), the checks are made under their
+        one lock, counting the calls the log holds as it is read again there and every call another agent holds; each
+        call this one lets run, or asks about, is held from then until its result is written."""
         made, spent = found.made, found.spent
         session = self._session(context)
         tool_context = ToolContext(profile=context.profile, session_id=context.context_id, run_id=context.task_id,
@@ -1355,7 +1464,7 @@ class Executor:
         # A call already asked about was answered by whoever could (a window, after its command went): the answer
         # stands as it would have, and only a new question needs somebody here now.
         was_asked = answerable(context.profile, context.request, window=True)
-        ask_role = asks_roles(context.profile, context.request) and owners.of(context) is None
+        ask_role = asks_roles(context.profile, context.request)
         # A limit is not put to an outside client's user: a raise is the user of Tureen's alone (WP-137).
         no_raise = asks_client(context.profile, context.request)
         # An answer kept before answers named their tool's source (step 7) takes the source its tool has now.
@@ -1377,57 +1486,70 @@ class Executor:
                     self._check(call, tools, tool_context, found_handle)
                 call.settled = self._unallowed(context, call, call.asked)
                 made -= not call.confirmed
-        # Checks next, one call at a time and in order, before any tool starts.
-        for call in calls:
-            if call.settled is not None or call.question is not None:
-                continue
-            asked = call.asked
-            if reached is not None:
-                made -= asked is not None
-                if limit is not None:
-                    call.settled = self._over(call, reached.key)
-                else:
-                    call.waits = _LIMIT
-                continue
-            self._check(call, tools, tool_context, found_handle, ask_role)
-            if call.settled is not None:
-                made -= asked is not None and not call.confirmed
-                continue
-            answers = found.answers if asked is None else earlier
-            counted = made - 1 if asked is not None else made
-            verdict = policy.check(self._facts(context, call, session, counted, spent, answers, found,
-                                               somebody if asked is None else was_asked))
-            if call.waits == _ROLE:
-                # A role with no model: what refuses the call whatever model is chosen (switched off, a deny rule
-                # of its tool), and a limit reached, come first, as for an approval; else the question.
-                if not isinstance(verdict, (policy.Refuse, policy.Limit)):
+        # Checks next, one call at a time and in order, before any tool starts: where other agents of the run settle
+        # calls too, under their one lock, with what the log and they hold now, and each call let run or asked about
+        # held for them to count until its result is written.
+        holding = owners.held(context)
+        with holding.lock if holding is not None else contextlib.nullcontext():
+            if holding is not None:
+                now = self._read(context)
+                made += now.made - found.made + sum(1 for call_id in holding.calls if call_id not in now.results)
+                spent = now.spent
+            for call in calls:
+                if call.settled is not None or call.question is not None:
+                    continue
+                asked = call.asked
+                if reached is not None:
+                    made -= asked is not None
+                    if limit is not None:
+                        call.settled = self._over(call, reached.key)
+                    else:
+                        call.waits = _LIMIT
+                    continue
+                self._check(call, tools, tool_context, found_handle, ask_role)
+                if call.settled is not None:
                     made -= asked is not None and not call.confirmed
                     continue
-                call.waits = call.role = None
-            if isinstance(verdict, policy.Allow):
-                # Allowed on the risk its tool gave without the network: its tool confirms it, then it is decided.
-                call.pending = (verdict, counted, answers)
-                made += asked is None
-            elif isinstance(verdict, policy.Refuse):
-                made -= asked is not None and not call.confirmed
-                used.extend(verdict.rule_ids)
-                call.settled = self._ended(call, ev.ENDED_REFUSED, verdict.reason, code=verdict.code)
-            elif isinstance(verdict, policy.Limit):
-                # The answer, if any, is lost: once the limit is raised, the call is settled as a new one is.
-                made -= asked is not None
-                reached = verdict
-                none_allowed = verdict.key == policy.MAX_TOOL_CALLS and not verdict.value and not verdict.raised
-                if limit is None and (not somebody or none_allowed or no_raise):
-                    limit = {'key': verdict.key, 'value': verdict.value}
-                if limit is not None:
-                    call.settled = self._over(call, verdict.key)
+                answers = found.answers if asked is None else earlier
+                counted = made - 1 if asked is not None else made
+                verdict = policy.check(self._facts(context, call, session, counted, spent, answers, found,
+                                                   somebody if asked is None else was_asked))
+                if call.waits == _ROLE:
+                    # A role with no model: what refuses the call whatever model is chosen (switched off, a deny rule
+                    # of its tool), and a limit reached, come first, as for an approval; else the question.
+                    if not isinstance(verdict, (policy.Refuse, policy.Limit)):
+                        made -= asked is not None and not call.confirmed
+                        continue
+                    call.waits = call.role = None
+                if isinstance(verdict, policy.Allow):
+                    # Allowed on the risk its tool gave without the network: its tool confirms it, then it is decided.
+                    call.pending = (verdict, counted, answers)
+                    made += asked is None
+                elif isinstance(verdict, policy.Refuse):
+                    made -= asked is not None and not call.confirmed
+                    used.extend(verdict.rule_ids)
+                    call.settled = self._ended(call, ev.ENDED_REFUSED, verdict.reason, code=verdict.code)
+                elif isinstance(verdict, policy.Limit):
+                    # The answer, if any, is lost: once the limit is raised, the call is settled as a new one is.
+                    made -= asked is not None
+                    reached = verdict
+                    none_allowed = verdict.key == policy.MAX_TOOL_CALLS and not verdict.value and not verdict.raised
+                    if limit is None and (not somebody or none_allowed or no_raise):
+                        limit = {'key': verdict.key, 'value': verdict.value}
+                    if limit is not None:
+                        call.settled = self._over(call, verdict.key)
+                    else:
+                        call.waits = _LIMIT
+                elif asked is not None and self._shown(call, asked.facts):
+                    call.pending = (verdict, counted, answers)
                 else:
-                    call.waits = _LIMIT
-            elif asked is not None and self._shown(call, asked.facts):
-                call.pending = (verdict, counted, answers)
-            else:
-                made += asked is None
-                call.waits, call.verdict = _APPROVAL, verdict
+                    made += asked is None
+                    call.waits, call.verdict = _APPROVAL, verdict
+            if holding is not None:
+                holding.calls.update(call.written.call_id for call in calls
+                                     if call.settled is None and not call.written.permit
+                                     and (call.pending is not None or call.waits == _APPROVAL
+                                          or call.question is not None))
         # The calls allowed so far are confirmed by their tools (which may reach the network), and decided again.
         confirming = [call for call in calls if call.pending is not None]
         self._confirm(context, confirming, tool_context)
@@ -1440,6 +1562,8 @@ class Executor:
             except Exception:
                 # Only when a rule was last used is lost; the calls are settled all the same.
                 log.warning('The rules %s could not be marked used', ids, exc_info=True)
+        if any(call.waits is not None for call in calls):
+            owners.will_ask(context)  # the stretch ends to ask: the run's other agents need not wait for these tools
         self._run(context, calls, tool_context, answerer)
         # The questions are made once the tools have run, so the time to answer runs from when they are put.
         waiting = [call for call in calls if call.waits is not None]
@@ -1762,6 +1886,7 @@ class Executor:
         if notes:
             facts['notes'] = notes
             message = ' '.join([message, *(each['text'] for each in notes)])
+        message = _named_by(context, message, facts)
         return context.interrupt(ev.APPROVAL, message, call.written.call_id, ev.approval_schema(options), options,
                                  verdict.risk_class, metadata=facts)
 
@@ -1794,6 +1919,7 @@ class Executor:
             facts['allowedBy'] = call.allowed_by
         if call.answer is not None:
             facts['answer'] = call.answer
+        message = _named_by(context, message, facts)
         return context.interrupt(ev.ELICITATION, message, call.written.call_id,
                                  questions.response_schema(question.schema), None,
                                  call.risk.risk_class if call.risk is not None else None, metadata=facts)
@@ -1804,8 +1930,6 @@ class Executor:
         why: Optional[tuple] = None
         if question.schema is None:
             why = (f'The question was declined: {question.unfit}.', UNFIT)
-        elif owners.of(context) is not None:
-            why = ('The question was declined: a sub-agent cannot ask the user anything.', NOBODY)
         elif context.profile in ANSWERED_BY_WINDOW:
             why = ('The question was declined: a call of an outside MCP client is never asked another server\'s '
                    'question.', NOBODY)
@@ -1828,9 +1952,10 @@ class Executor:
         return True
 
     def _question_record(self, context, call: _Call, question: 'questions.Question'):
-        """The record of a question that is not put to a person: a subagent of the run named for its server."""
+        """The record of a question that is not put to a person: a subagent of the run named for its server, under
+        the sub-agent whose call it is where it is one's (`parentSubagentRunId`)."""
         return context.subagent(question.server, metadata=ev.tureen_metadata(**{questions.KEY: questions.fields(
-            question)}), parent_tool_call_id=call.written.call_id)
+            question)}), parent_tool_call_id=call.written.call_id, parent_subagent_run_id=owners.of(context))
 
     def _by_model(self, context, call: _Call, question: 'questions.Question', answerer: Callable):
         """The run's model answers the question (decision 8): its answer, checked against the requested schema, is
@@ -1889,10 +2014,10 @@ class Executor:
         assert call.role is not None and call.tool is not None
         role, kind = call.role
         message = _('The role {0} has no model. Choose one for {1}.').format(role, call.tool.title or call.tool.name)
-        return context.interrupt(ev.QUESTION, message, call.written.call_id, ROLE_SCHEMA, None, None,
-                                 metadata={'asker': ASKER, 'question': ROLE_QUESTION, 'role': role, 'roleKind': kind,
-                                           'tool': call.tool.name,
-                                           'calls': [one.written.call_id for one in waiting]})
+        facts = {'asker': ASKER, 'question': ROLE_QUESTION, 'role': role, 'roleKind': kind, 'tool': call.tool.name,
+                 'calls': [one.written.call_id for one in waiting]}
+        message = _named_by(context, message, facts)
+        return context.interrupt(ev.QUESTION, message, call.written.call_id, ROLE_SCHEMA, None, None, metadata=facts)
 
     def _chose(self, context, call: _Call, session: Optional[dict], facts: dict, picked: Optional[tuple]):
         """Take up the answer to a call's role question as it arrives: none (expired, walked away) refuses the call
@@ -1953,7 +2078,8 @@ class Executor:
         """The `tureen:limit` interrupt: raise the limit, or finish here. A raise of the calls or the turns allows as
         many again as the setting; of the budget, as much again as the budget beyond what the run has spent over it
         (`over`), so the waiting calls have the whole budget again to spend. The question says the limit as it now
-        stands (the setting with what was granted beyond it in the run) and what a raise adds."""
+        stands (the setting with what was granted beyond it in the run) and what a raise adds. It is the run's, whichever
+        agent reached it: written as the run's own, with no agent's id (`agent.owner.run_of`)."""
         if reached.key == policy.MAX_TOOL_CALLS:
             amount: float = int(reached.value)
             message = _('This run has reached its limit of tool calls: {0}. Allow {1} more?').format(
@@ -1976,9 +2102,9 @@ class Executor:
                  'raise': amount}
         if reached.path is not None:
             limit['path'] = reached.path
-        return context.interrupt(ev.LIMIT, message, None, ev.approval_schema(options), options,
-                                 metadata={'asker': ASKER, 'limit': limit,
-                                           'calls': [call.written.call_id for call in waiting]})
+        return owners.run_of(context).interrupt(ev.LIMIT, message, None, ev.approval_schema(options), options,
+                                                metadata={'asker': ASKER, 'limit': limit,
+                                                          'calls': [call.written.call_id for call in waiting]})
 
     def _host_name(self, host_id: str) -> str:
         try:
@@ -2106,6 +2232,7 @@ class Executor:
                             running.append(call)
                     else:
                         call.waits = _ELICIT
+                        owners.will_ask(context)
                 # Each result as soon as those before it have theirs: the log keeps the order of the calls. A call
                 # that waits for an answer gets its result in a later stretch; one already in the log is passed.
                 while answered < len(calls) and (calls[answered].settled is not None or calls[answered].waits):
@@ -2265,6 +2392,12 @@ class Executor:
         settled.message_id = context.tool_result(settled.call_id, settled.content,
                                                  metadata=ev.tureen_metadata(**settled.metadata))
         call.logged = True
+        holding = owners.held(context)
+        if holding is not None:
+            with holding.lock:
+                holding.calls.discard(settled.call_id)
+                holding.results += 1
+                holding.lock.notify_all()  # an agent waiting on a permit (`permit`)
 
     # What the run's log says.
 

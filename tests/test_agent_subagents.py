@@ -8,29 +8,36 @@ its agents through an early answer, a stop, a pause, a message and the turn limi
 thread a test starts ended at a deadline."""
 import json
 import threading
+import time
 import unittest
 import uuid
+from dataclasses import replace
+from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import engine_modes
 import test_engine
+import test_tool_run
 from engine_kind import WAIT
 from src.agent import subagents
 from src.agent import loop
 from src.agent.loop import replies, send_params, state
 from src import tool_run
 from src.cli import history
-from src.chat_run import INTERRUPTED
+from src.chat_run import INTERRUPTED, NO_RESULT
 from src.engine import events as ev
 from src.engine import reader as rd
 from src.engine import records as rec
 from src.tools import registry as tool_registry
-from src.tools.executor import LIMIT_RAISE, Executor
-from src.tools.types import PAID, READ, WAITING, Risk, only_waited
+from src.providers import LOCAL_SERVER, OllamaProvider
+from src.tools import questions
+from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE, Executor
+from src.tools.types import PAID, READ, WAITING, WRITE as WRITE_CLASS, Risk, ToolResult, only_waited
 from test_agent_loop import TARGET, AgentCase, serialised
 from test_agent_stuck import gated
-from test_chat_run import answering, broken, call, done, piece, waiting
+from test_chat_run import answering, bare, broken, call, done, piece, waiting
+from tool_kit import KitTool, Roled, Waiting
 
 ON = ['kit_read', 'kit_write', *subagents.NAMES]
 
@@ -430,11 +437,12 @@ class SpawnTests(SubagentCase):
                                   'with wait_agent, then start another.')
         self.assertWellFormed(task['id'])
 
-    def test_a_child_s_call_that_would_ask_is_refused_in_words(self):
+    def test_in_an_unattended_run_a_child_s_call_that_would_ask_is_refused_in_words_and_the_run_goes_on(self):
         self.child('Task A.', answering(piece(calls=[call('kit_write', key='k', lines=['x'])]), done()),
                    answering(piece('Could not write.'), done()))
-        task = self.go([piece(calls=[spawn('Task A.', name='a')]), done()],
-                       [piece(calls=[wait('a', seconds=30)]), done()], [piece('Done.'), done()])
+        task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()],
+                          [piece(calls=[wait('a', seconds=30)]), done()], [piece('Done.'), done()], profile='cli')
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(self.kit['kit_write'].calls, [])
         second = self.asked['Task A.'][1]
@@ -591,30 +599,39 @@ class StretchTests(SubagentCase):
         self.assertEqual(len(self.asked['Task A.']), 2)
         self.assertWellFormed(task['id'])
 
-    def test_a_child_ended_at_maximum_tool_calls_says_so_to_the_parent_and_the_run_goes_on(self):
-        self.db.settings.set('limits.max_tool_calls', 3)
-        self.child('Task A.', answering(piece(calls=[call('kit_read', key=key) for key in 'abc']), done()))
-        entered, go = threading.Event(), threading.Event()
-        self.script += [answering(piece(calls=[spawn('Task A.', name='a')]), done()),
-                        gated(entered, go, piece(calls=[wait('a', seconds=30)]), done())]
-        task = self.sent(send_params('Do it.', TARGET, tools=ON))
-        self.assertTrue(entered.wait(WAIT))
-        child_id = self.child_id(task['id'], 'a')
-        test_engine.until(lambda: self.ended_of(task['id'], child_id))
-        finished, = self.ended_of(task['id'], child_id)
-        self.assertEqual(finished['metadata'][ev.TUREEN]['limit'], {'key': 'limits.max_tool_calls', 'value': 3})
-        go.set()
-        # The parent's wait is over the limit too: it is asked about, raised, and the wait gives the child's end.
-        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+    def test_a_child_at_its_turns_ends_with_its_note_unasked_and_the_parent_s_raise_does_not_raise_it(self):
+        self.db.settings.set('limits.max_turns', 3)
+        self.child('Task A.', *(answering(piece(f'Step {key}.', calls=[call('kit_read', key=key)]), done())
+                                for key in 'abc'))
+        task = self.go([piece(calls=[spawn('Task A.', name='a')]), done()],
+                       [piece(calls=[wait('a', seconds=30)]), done()],
+                       [piece(calls=[call('kit_read', key='p')]), done()])
+        # The parent's fourth request is over its own limit: the run's one question, the turns' alone.
         self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
-        self.script.append(answering(piece('Done.'), done()))
-        task = self.respond(task['id'], LIMIT_RAISE)
-        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        item, = self.closing(task['id'])['outcome']['interrupts']
+        self.assertEqual((item['reason'], self.ours(item)['limit']['key']), (ev.LIMIT, 'limits.max_turns'))
+        self.assertNotIn('subagentRunId', item)
+        child_id = self.child_id(task['id'], 'a')
+        limit = {'key': 'limits.max_turns', 'value': 3}
+        # Its three turns, then its end at the limit, never asked.
+        finished, = self.ended_of(task['id'], child_id)
+        self.assertEqual((finished['type'], finished['metadata'][ev.TUREEN]['limit']), (ev.SUBAGENT_FINISHED, limit))
+        self.assertEqual(len(self.asked['Task A.']), 3)
         waited, = self.results_of(task['id'], subagents.WAIT)
         one, = waited['agents']
-        self.assertEqual(one['state'], 'ended')
-        self.assertEqual(one['note'], 'It stopped at the limit limits.max_tool_calls (3), which nobody raised; its '
-                                      'answer is the last thing it said.')
+        self.assertEqual((one['state'], one['answer'], one['turns']), ('ended', 'Step c.', 3))
+        self.assertEqual(one['note'], subagents.note({'limit': limit}))
+        # Raised for the parent: started again, the child is at its limit still, and ends there at once.
+        self.script += [answering(piece(calls=[send('a', 'Go on.')]), done()),
+                        answering(piece(calls=[wait('a', seconds=30)]), done()), answering(piece('Done.'), done())]
+        task = self.respond(task['id'], LIMIT_RAISE)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.asked['Task A.']), 3)
+        ends = self.ended_of(task['id'], child_id)
+        self.assertEqual([(event['type'], event['metadata'][ev.TUREEN]['limit']) for event in ends],
+                         [(ev.SUBAGENT_FINISHED, limit)] * 2)
+        self.assertEqual(self.results_of(task['id'], subagents.WAIT)[-1]['agents'][0]['note'],
+                         subagents.note({'limit': limit}))
         self.assertWellFormed(task['id'])
 
     def test_a_child_s_calls_are_nothing_of_the_parent_s_requests(self):
@@ -1445,6 +1462,731 @@ class NothingToAddTests(SubagentCase):
                          [self.child_id(task['id'], 'a'), self.child_id(task['id'], 'b')])
         self.assertEqual(self.answer_text(task['id']), [rec.text_part('Both: 1 and 2.')])
         self.assertNotIn(loop.NUDGE, json.dumps([request['messages'] for request in self.calls]))
+        self.assertWellFormed(task['id'])
+
+
+WRITE = call('kit_write', key='k', lines=['x'])
+KIT_ASKS = 'kit_asks'
+ASK_CALL = {'function': {'name': KIT_ASKS, 'arguments': {}}}
+
+
+class Asks(KitTool):
+    """A call whose outside server asks a question as it runs (`questions.Question`): its result says the answer."""
+    name, title = KIT_ASKS, 'Asks'
+    description = 'Asks its server a question.'
+    input_schema = {'type': 'object', 'properties': {}, 'additionalProperties': False}
+
+    def run(self, args, ctx, cancel):
+        self.calls.append(args)
+        question = questions.Question('s1', 'notes', 'write', {'message': 'Which name?', 'requestedSchema': {
+            'type': 'object', 'properties': {'name': {'type': 'string'}}, 'required': ['name']}})
+        question.follow = lambda cancel: ToolResult(summary=json.dumps(question.wait(WAIT)))
+        return question
+
+
+class QuestionCase(SubagentCase):
+    """The questions of a run's agents (WP-259): asked as the run's, naming who asks, the stretch ending for all."""
+
+    def open(self):
+        self.kit.setdefault(KIT_ASKS, Asks())
+        return super().open()
+
+    def interrupts(self, task_id):
+        return self.closing(task_id)['outcome']['interrupts']
+
+    def answer_all(self, task_id, *options):
+        """Answer each of the run's questions with the option given for it, in order."""
+        entries = [ev.resume_entry(item['id'], payload={'optionId': option})
+                   for item, option in zip(self.interrupts(task_id), options, strict=True)]
+        self.engine.send(test_engine.answer(task_id, entries, int(self.task(task_id)['generation'])))
+        return self.reach(task_id, *rec.TERMINAL, *rec.WAITING)
+
+    def suspended_of(self, task_id, child_id):
+        """The outcomes of the child's ends written suspended, in order."""
+        return [event['outcome'] for event in self.ended_of(task_id, child_id)
+                if (event.get('outcome') or {}).get('type') == 'suspended']
+
+    def assertNamed(self, item, child_id, name):
+        self.assertEqual(item['subagentRunId'], child_id)
+        self.assertEqual(self.ours(item)['agent'], {'id': child_id, 'name': name})
+        self.assertTrue(item['message'].startswith(f'Sub-agent {name}: '), item['message'])
+
+
+class ChildQuestionTests(QuestionCase):
+    def asking_scene(self):
+        """Child a asks to write while child b is in its request; the parent waits for them as a long wait."""
+        entered, go = threading.Event(), threading.Event()
+
+        def asks(kwargs):  # once b is in its request
+            if not entered.wait(WAIT):
+                raise AssertionError('Child b never made its request')
+            yield from (piece(calls=[WRITE]), done())
+        self.child('Task A.', asks, answering(piece('A wrote.'), done()))
+        self.child('Task B.', gated(entered, go, piece(calls=[call('kit_read', key='b')]), done()),
+                   answering(piece('B read.'), done()))
+        task = self.start([piece(calls=[spawn('Task A.', name='a'), spawn('Task B.', name='b')]), done()],
+                          [piece(calls=[wait(seconds=600)]), done()])
+        self.assertTrue(entered.wait(WAIT))
+        test_engine.until(lambda: self.hubs and self.hubs[-1].suspending)  # a asked: the parent's wait is woken
+        go.set()  # b's request in flight ends, and its round; then it rests
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        ids = {name: self.child_id(task['id'], name) for name in 'ab'}
+        item, = self.interrupts(task['id'])
+        self.assertEqual(item['reason'], ev.APPROVAL)
+        self.assertNamed(item, ids['a'], 'a')
+        self.assertEqual(self.suspended_of(task['id'], ids['a']), [ev.subagent_suspended([item['id']])])
+        self.assertEqual(self.suspended_of(task['id'], ids['b']), [ev.subagent_suspended()])
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'b'}])  # b's round ran before it rested
+        waited, = self.waits(task['id'])
+        self.assertTrue(only_waited(waited))  # woken by the question, not at its seconds
+        self.assertEqual(len(self.asked['Task B.']), 1)  # no request begun once a asked
+        self.assertWellFormed(task['id'])
+        return task, ids
+
+    def carry_on(self, task, ids):
+        self.script += [answering(piece(calls=[wait('a', seconds=30)]), done()),
+                        answering(piece(calls=[wait('b', seconds=30)]), done()), answering(piece('Done.'), done())]
+        task = self.respond(task['id'], 'allow_once')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_write'].calls, [{'key': 'k', 'lines': ['x']}])
+        self.assertEqual([len(self.asked[name]) for name in ('Task A.', 'Task B.')], [2, 2])
+        # Each went on from the log: a with its call's result, b with its own round.
+        self.assertEqual(self.asked['Task A.'][1]['messages'][-1]['role'], 'tool')
+        stretches = [index for index, (_s, event) in enumerate(self.stored(task['id']))
+                     if event['type'] == ev.RUN_STARTED]
+        after = [event for _s, event in self.stored(task['id'])[stretches[-1] + 1:]]
+        self.assertEqual(sorted(event['subagentRunId'] for event in after if event['type'] == ev.SUBAGENT_STARTED),
+                         sorted(ids.values()))
+        self.assertEqual({(name, one['state']) for found in self.results_of(task['id'], subagents.WAIT)[1:]
+                          for one in found['agents'] for name in [one['name']]}, {('a', 'ended'), ('b', 'ended')})
+        self.assertWellFormed(task['id'])
+
+    def test_a_child_asks_while_another_works_the_waiting_parent_is_woken_and_each_goes_on_after_the_answer(self):
+        self.carry_on(*self.asking_scene())
+
+    def test_a_new_engine_on_the_same_store_with_a_child_s_question_open_takes_the_answer(self):
+        task, ids = self.asking_scene()
+        self.restart()
+        self.carry_on(task, ids)
+
+    def test_two_children_ask_at_once_one_stretch_end_both_answered_a_no_the_child_s_result(self):
+        entered_a, entered_b, go = threading.Event(), threading.Event(), threading.Event()
+        self.child('Task A.', gated(entered_a, go, piece(calls=[WRITE]), done()), answering(piece('A wrote.'), done()))
+        self.child('Task B.', gated(entered_b, go, piece(calls=[call('kit_write', key='j', lines=['y'])]), done()),
+                   answering(piece('B could not.'), done()))
+        task = self.start([piece(calls=[spawn('Task A.', name='a'), spawn('Task B.', name='b')]), done()],
+                          [piece(calls=[wait(seconds=600)]), done()])
+        self.assertTrue(entered_a.wait(WAIT) and entered_b.wait(WAIT))
+        go.set()
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        ids = {name: self.child_id(task['id'], name) for name in 'ab'}
+        asked = self.interrupts(task['id'])
+        self.assertEqual(len(asked), 2)
+        by = {item['subagentRunId']: item for item in asked}
+        self.assertEqual(set(by), set(ids.values()))
+        for name, child_id in ids.items():
+            self.assertNamed(by[child_id], child_id, name)
+            self.assertEqual(self.suspended_of(task['id'], child_id), [ev.subagent_suspended([by[child_id]['id']])])
+        self.assertEqual(len(self.stored_of(task['id'], ev.RUN_FINISHED)), 1)
+        self.assertWellFormed(task['id'])
+        self.script += [answering(piece(calls=[wait('a', seconds=30)]), done()),
+                        answering(piece(calls=[wait('b', seconds=30)]), done()), answering(piece('Done.'), done())]
+        options = ['allow_once' if item['subagentRunId'] == ids['a'] else 'reject_once' for item in asked]
+        task = self.answer_all(task['id'], *options)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_write'].calls, [{'key': 'k', 'lines': ['x']}])
+        # The no is b's call's result, which its model reads; b goes on.
+        self.assertEqual(self.asked['Task B.'][1]['messages'][-1]['content'],
+                         'The user did not allow the call to kit_write, so it was not run.')
+        # The parent's two waits gave each child's own end.
+        self.assertEqual([[(one['name'], one['state']) for one in found['agents']]
+                          for found in self.results_of(task['id'], subagents.WAIT)[-2:]],
+                         [[('a', 'ended')], [('b', 'ended')]])
+        self.assertWellFormed(task['id'])
+
+    def test_an_answer_for_the_run_covers_a_second_child_s_same_call_with_no_second_question(self):
+        self.child('Task A.', answering(piece(calls=[WRITE]), done()), answering(piece('A wrote.'), done()))
+        self.child('Task B.', answering(piece(calls=[WRITE]), done()), answering(piece('B wrote.'), done()))
+        task = self.go([piece(calls=[spawn('Task A.', name='a')]), done()],
+                       [piece(calls=[wait('a', seconds=600)]), done()])
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        self.script += [answering(piece(calls=[spawn('Task B.', name='b')]), done()),
+                        answering(piece(calls=[wait('b', seconds=30)]), done()),
+                        answering(piece(calls=[wait('a', seconds=30)]), done()), answering(piece('Done.'), done())]
+        task = self.respond(task['id'], 'allow_run')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_write'].calls, [{'key': 'k', 'lines': ['x']}] * 2)
+        self.assertEqual(len([event for event in self.stored_of(task['id'], ev.RUN_FINISHED)
+                              if event['outcome']['type'] == 'interrupt']), 1)
+        b_id = self.child_id(task['id'], 'b')
+        written = [self.ours(event) for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)
+                   if event.get('subagentRunId') == b_id]
+        self.assertEqual([(found['ending'], found['allowedBy']) for found in written], [('ok', 'answer')])
+        self.assertWellFormed(task['id'])
+
+    def test_the_person_s_message_to_the_run_reaches_the_parent_alone(self):
+        entered, go = threading.Event(), threading.Event()
+        child_in, child_go = threading.Event(), threading.Event()
+        self.child('Task A.', gated(child_in, child_go, piece('A.'), done()))
+        self.script += [answering(piece(calls=[spawn('Task A.', name='a')]), done()),
+                        gated(entered, go, piece(calls=[wait('a', seconds=30)]), done()),
+                        answering(piece('Done.'), done())]
+        task = self.sent(send_params('Do it.', TARGET, tools=ON))
+        self.assertTrue(entered.wait(WAIT) and child_in.wait(WAIT))
+        self.steer(task['id'], 'Also note the date.')
+        go.set()
+        child_go.set()
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        said = [event for event in self.stored_of(task['id'], ev.TEXT_MESSAGE_START) if event.get('role') == 'user'
+                and not event.get('metadata')]
+        taken = [event for event in said if event.get('subagentRunId') is None]
+        self.assertTrue(taken)
+        self.assertIn('Also note the date.', json.dumps(self.calls[-1]['messages']))
+        for request in self.asked['Task A.']:
+            self.assertNotIn('Also note the date.', json.dumps(request['messages']))
+        self.assertWellFormed(task['id'])
+
+
+class ServerQuestionTests(QuestionCase):
+    def test_a_server_s_question_in_a_child_s_call_is_put_to_the_person_naming_the_child(self):
+        engine = test_tool_run.in_process(self.engine)
+        window = engine.holder('window')  # a person at a window to ask
+        self.addCleanup(engine.let_go, window)
+        self.child('Task A.', answering(piece(calls=[ASK_CALL]), done()), answering(piece('A asked.'), done()))
+        task = self.go([piece(calls=[spawn('Task A.', name='a')]), done()],
+                       [piece(calls=[wait('a', seconds=600)]), done()], tools=[*ON, KIT_ASKS])
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        child_id = self.child_id(task['id'], 'a')
+        item, = self.interrupts(task['id'])
+        self.assertEqual(item['reason'], ev.ELICITATION)
+        self.assertNamed(item, child_id, 'a')
+        self.assertEqual(self.suspended_of(task['id'], child_id), [ev.subagent_suspended([item['id']])])
+        self.script += [answering(piece(calls=[wait('a', seconds=30)]), done()), answering(piece('Done.'), done())]
+        entry = ev.resume_entry(item['id'], payload={'action': 'accept', 'content': {'name': 'Ada'}})
+        self.engine.send(test_engine.answer(task['id'], [entry], int(self.task(task['id'])['generation'])))
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertIn('Ada', self.asked['Task A.'][1]['messages'][-1]['content'])
+        self.assertWellFormed(task['id'])
+
+    def test_one_put_to_nobody_is_recorded_under_the_child(self):
+        nobody = patch.object(test_tool_run.in_process(self.engine), 'window_reachable', lambda: False)
+        nobody.start()  # over the socket, the test's own connection would be a window to ask
+        self.addCleanup(nobody.stop)
+        self.child('Task A.', answering(piece(calls=[ASK_CALL]), done()), answering(piece('A asked.'), done()))
+        task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()],
+                          [piece(calls=[wait('a', seconds=30)]), done()], [piece('Done.'), done()],
+                          tools=[*ON, KIT_ASKS], profile='agent')
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        child_id = self.child_id(task['id'], 'a')
+        record, = [event for event in self.started(task['id']) if event['subagentRunId'] != child_id]
+        self.assertEqual((record['name'], record['parentSubagentRunId']), ('notes', child_id))
+        self.assertEqual(self.asked['Task A.'][1]['messages'][-1]['content'], '{"action": "decline"}')
+        self.assertWellFormed(task['id'])
+
+
+HOLD = {'function': {'name': 'kit_wait', 'arguments': {}}}  # a read held open until released (`tool_kit.Waiting`)
+
+
+class LimitTests(QuestionCase):
+    def together(self):
+        """Three agents settle their rounds side by side with two calls left of Maximum tool calls: the parent's and
+        two children's, each two reads held open once they run (`HOLD`), their replies let go at once. Whichever
+        settles first is allowed its two, held open while the others are checked: they count them, and wait on the
+        one question."""
+        self.db.settings.set('limits.max_tool_calls', 4)
+        held = self.kit['kit_wait']
+        gates = {name: threading.Event() for name in ('parent', 'a', 'b')}
+        go = threading.Event()
+        for name in 'ab':
+            self.child(f'Task {name.upper()}.', gated(gates[name], go, piece(calls=[HOLD, HOLD]), done()),
+                       answering(piece(f'{name} read.'), done()))
+        self.script += [answering(piece(calls=[spawn('Task A.', name='a'), spawn('Task B.', name='b')]), done()),
+                        gated(gates['parent'], go, piece(calls=[HOLD, HOLD]), done())]
+        task = self.sent(send_params('Do it.', TARGET, tools=[*ON, 'kit_wait']))
+        for gate in gates.values():
+            self.assertTrue(gate.wait(WAIT))
+        go.set()
+        # The others were checked with the first one's two held open, and asked.
+        test_engine.until(lambda: len(held.calls) >= 2 and self.hubs[-1].suspending)
+        held.release()
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        # Never passed: the two spawns and two reads; the four others wait on the one question.
+        self.assertEqual(len(held.calls), 2)
+        self.assertEqual(self.made(task['id']), 4)
+        item, = self.interrupts(task['id'])
+        self.assertEqual((item['reason'], self.ours(item)['limit']['key']), (ev.LIMIT, 'limits.max_tool_calls'))
+        self.assertNotIn('subagentRunId', item)
+        self.assertNotIn('agent', self.ours(item))
+        starts = self.starts(task['id'])
+        waiting = self.ours(item)['calls']
+        self.assertEqual(len(waiting), 4)
+        owners_of = {starts[call_id].get('subagentRunId') for call_id in waiting}
+        self.assertEqual(len(owners_of), 2)  # the two that settled after the first, both of their calls
+        for child_id in [self.child_id(task['id'], name) for name in 'ab']:
+            # One that waits on the question is written suspended with it; one allowed its reads rested after them.
+            ids = [item['id']] if child_id in owners_of else []
+            self.assertEqual(self.suspended_of(task['id'], child_id), [ev.subagent_suspended(ids)])
+        self.assertWellFormed(task['id'])
+        return task
+
+    def test_three_agents_reach_maximum_tool_calls_together_one_question_and_a_raise_runs_every_waiting_call(self):
+        task = self.together()
+        # The parent's answer with no call waits for the children; told of each ending, it has nothing to add.
+        self.script += [answering(piece('Done.'), done()) for _ in range(3)]
+        task = self.respond(task['id'], LIMIT_RAISE)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.kit['kit_wait'].calls), 6)
+        self.assertWellFormed(task['id'])
+
+    def test_a_finish_ends_the_run_and_refuses_every_waiting_call(self):
+        task = self.together()
+        task = self.respond(task['id'], LIMIT_FINISH)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ours(self.closing(task['id']))['limit']['key'], 'limits.max_tool_calls')
+        self.assertEqual(len(self.kit['kit_wait'].calls), 2)
+        holds = [found for found in self.ended(task['id']) if found[0] == 'kit_wait']
+        self.assertEqual(sorted(holds), [('kit_wait', 'ok', None)] * 2 + [('kit_wait', 'refused', 'limit')] * 4)
+        for name in 'ab':
+            last = self.ended_of(task['id'], self.child_id(task['id'], name))[-1]
+            self.assertEqual((last['type'], last.get('code')), (ev.SUBAGENT_ERROR, 'cancelled'))
+        self.assertEqual(len(self.asked['Task A.']) + len(self.asked['Task B.']), 2)  # no child asked again
+        self.assertWellFormed(task['id'])
+
+
+class SearchPermitTests(QuestionCase):
+    def test_the_search_s_permit_is_asked_by_a_child_once_for_the_run(self):
+        able = replace(LOCAL_SERVER, web_search=True)
+
+        def capabilities(provider, details):  # the children's model can search; the parent's cannot
+            return able if threading.current_thread().name == 'TureenSubagent' else LOCAL_SERVER
+        patched = patch.object(OllamaProvider, 'model_capabilities', capabilities)
+        patched.start()
+        self.addCleanup(patched.stop)
+        self.child('Task A.', answering(piece('A.'), done()))
+        self.child('Task B.', answering(piece('B.'), done()))
+        task = self.go([piece(calls=[spawn('Task A.', name='a'), spawn('Task B.', name='b')]), done()],
+                       [piece(calls=[wait(seconds=600)]), done()], tools=[*ON, 'web_search'])
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        item, = self.interrupts(task['id'])
+        asker = item['subagentRunId']
+        self.assertEqual(self.ours(item)['tool'], 'web_search')
+        permits = [event for event in self.stored_of(task['id'], ev.TOOL_CALL_START) if self.ours(event).get('permit')]
+        self.assertEqual([event['subagentRunId'] for event in permits], [asker])
+        self.assertEqual(self.asked, {})  # no request was made once it was asked
+        self.script += [answering(piece(calls=[wait('a', seconds=30)]), done()),
+                        answering(piece(calls=[wait('b', seconds=30)]), done()), answering(piece('Done.'), done())]
+        task = self.respond(task['id'], 'allow_run')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        permits = [event for event in self.stored_of(task['id'], ev.TOOL_CALL_START) if self.ours(event).get('permit')]
+        self.assertEqual(len(permits), 1)
+        for name in ('Task A.', 'Task B.'):
+            request, = self.asked[name]
+            self.assertTrue(any(tool.get('type') == 'web_search' for tool in request['tools']))
+        for request in self.calls:
+            self.assertFalse(any(tool.get('type') == 'web_search' for tool in request.get('tools') or ()))
+        self.assertWellFormed(task['id'])
+
+
+    def test_the_search_s_permit_refused_holds_for_every_agent_of_the_run(self):
+        able = replace(LOCAL_SERVER, web_search=True)
+        parent_able = threading.Event()
+
+        def capabilities(provider, details):  # the children's model can search; the parent's from the answer on
+            return able if threading.current_thread().name == 'TureenSubagent' or parent_able.is_set() \
+                else LOCAL_SERVER
+        patched = patch.object(OllamaProvider, 'model_capabilities', capabilities)
+        patched.start()
+        self.addCleanup(patched.stop)
+        self.child('Task A.', answering(piece('A.'), done()))
+        self.child('Task B.', answering(piece('B.'), done()))
+        task = self.go([piece(calls=[spawn('Task A.', name='a'), spawn('Task B.', name='b')]), done()],
+                       [piece(calls=[wait(seconds=600)]), done()], tools=[*ON, 'web_search'])
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        parent_able.set()
+        self.script += [answering(piece(calls=[wait('a', seconds=30)]), done()),
+                        answering(piece(calls=[wait('b', seconds=30)]), done()), answering(piece('Done.'), done())]
+        task = self.respond(task['id'], 'reject_once')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        permits = [event for event in self.stored_of(task['id'], ev.TOOL_CALL_START) if self.ours(event).get('permit')]
+        self.assertEqual(len(permits), 1)
+        self.assertEqual(len(self.stored_of(task['id'], ev.RUN_STARTED)), 2)  # nobody was asked again
+        for request in [*self.asked['Task A.'], *self.asked['Task B.'], *self.calls[2:]]:
+            self.assertFalse(any(tool.get('type') == 'web_search' for tool in request.get('tools') or ()))
+        self.assertWellFormed(task['id'])
+
+
+class MergedTests(unittest.TestCase):
+    def test_one_interrupt_for_each_limit_its_calls_every_agent_s(self):
+        def limit(item_id, key, calls, path=None):
+            found = {'key': key, **({'path': path} if path else {})}
+            return ev.interrupt(item_id, ev.LIMIT, 'Over.', metadata={'asker': 'executor', 'limit': found,
+                                                                       'calls': calls})
+        approval = ev.interrupt('q1', ev.APPROVAL, 'Allow?', tool_call_id='c0', subagent_run_id='s1')
+        made, ids = subagents.Agents._merged([
+            limit('l1', 'limits.max_tool_calls', ['c1']), approval, limit('l2', 'limits.max_tool_calls', ['c2', 'c1']),
+            limit('l3', 'limits.cost_budget', []), limit('l4', 'limits.edit_failures', [], 'a'),
+            limit('l5', 'limits.edit_failures', [], 'b')])
+        self.assertEqual([item['id'] for item in made], ['l1', 'q1', 'l3', 'l4', 'l5'])
+        self.assertEqual(made[0]['metadata'][ev.TUREEN]['calls'], ['c1', 'c2'])
+        self.assertEqual(ids, {'l1': 'l1', 'q1': 'q1', 'l2': 'l1', 'l3': 'l3', 'l4': 'l4', 'l5': 'l5'})
+
+
+class SlowWrite(Waiting):
+    """A write held open until released or stopped: asked about as writes are, then slow as it runs."""
+    name, title, risk_class = 'kit_slow_write', 'Slow write', WRITE_CLASS
+
+
+SLOW = {'function': {'name': 'kit_slow_write', 'arguments': {}}}
+
+
+def after(*events, chunks):
+    """A reply given once each of `events` is set."""
+    def chat(kwargs):
+        for event in events:
+            if not event.wait(WAIT):
+                raise AssertionError('The reply was never let go')
+        yield from chunks
+    return chat
+
+
+class RestTests(QuestionCase):
+    """A stretch's end as the agents come to rest (WP-259's fix round): a pause and a question, a child stopped or
+    closed at rest, a round that said it would ask and did not, a message to a child at rest, the time to answer."""
+
+    def open(self):
+        self.kit.setdefault('kit_slow_write', SlowWrite())
+        self.kit.setdefault('kit_roled', Roled())
+        return super().open()
+
+    def rested(self, task_id, name):
+        """Wait until the child `name` rests on its question."""
+        child_id = self.child_id(task_id, name)
+        test_engine.until(lambda: self.hubs and isinstance(
+            getattr(self.hubs[-1].children.get(child_id), 'rested', None), loop.Ask))
+        return child_id
+
+    def stretches(self, task_id):
+        return len(self.stored_of(task_id, ev.RUN_STARTED))
+
+    def result_of(self, task_id, call_id):
+        found = [event for event in self.stored_of(task_id, ev.TOOL_CALL_RESULT) if event['toolCallId'] == call_id]
+        return found[0] if found else None
+
+    def calls_of(self, task_id, child_id, name):
+        return [event['toolCallId'] for event in self.stored_of(task_id, ev.TOOL_CALL_START)
+                if event.get('subagentRunId') == child_id and event['toolCallName'] == name]
+
+    def test_a_pause_taken_as_a_child_asks_ends_with_the_question_alone(self):
+        entered, go = threading.Event(), threading.Event()
+        self.child('Task A.', gated(entered, go, piece(calls=[WRITE]), done()), answering(piece('A wrote.'), done()))
+        task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()],
+                          [piece(calls=[wait('a', seconds=600)]), done()])
+        self.assertTrue(entered.wait(WAIT))
+        self.assertEqual(self.engine.pause({'taskId': task['id']}), {})
+        test_engine.until(lambda: self.hubs[-1].suspending)  # the parent took the pause
+        go.set()  # the child's turn in flight ends with a call asked about
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        item, = self.interrupts(task['id'])  # the approval alone: no pause beside it
+        self.assertEqual(item['reason'], ev.APPROVAL)
+        self.assertNamed(item, self.child_id(task['id'], 'a'), 'a')
+        self.script += [answering(piece(calls=[wait('a', seconds=30)]), done()), answering(piece('Done.'), done())]
+        task = self.respond(task['id'], 'allow_once')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_write'].calls, [{'key': 'k', 'lines': ['x']}])
+        self.assertEqual(len(self.asked['Task A.']), 2)
+        self.assertWellFormed(task['id'])
+
+    def stopped_at_rest(self, closing):
+        """Child a asks while b is in its request (and the parent in its second, which closes a, where `closing`);
+        a is stopped or closed at rest; then b's turn ends."""
+        in_b, go_b, in_parent, go_parent = (threading.Event() for _ in range(4))
+        self.child('Task A.', after(in_b, *([in_parent] if closing else []),
+                                    chunks=(piece(calls=[WRITE]), done())))
+        self.child('Task B.', gated(in_b, go_b, piece(calls=[call('kit_read', key='b')]), done()),
+                   answering(piece('B read.'), done()))
+        second = gated(in_parent, go_parent, piece(calls=[close('a')]), done()) if closing else \
+            answering(piece(calls=[wait(seconds=600)]), done())
+        self.script += [answering(piece(calls=[spawn('Task A.', name='a'), spawn('Task B.', name='b')]), done()),
+                        second, answering(piece(calls=[wait('b', seconds=30)]), done()),
+                        *(answering(piece('Done.'), done()) for _ in range(3))]
+        task = self.sent(send_params('Do it.', TARGET, tools=ON))
+        child_id = self.rested(task['id'], 'a')
+        if closing:
+            go_parent.set()
+            test_engine.until(lambda: self.results_of(task['id'], subagents.CLOSE))
+        else:
+            self.assertEqual(self.engine.stop_subagent({'taskId': task['id'], 'subagentRunId': child_id}), {})
+        go_b.set()
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        # Nothing was asked and nobody paused: one stretch, the other child and the parent went on.
+        self.assertEqual(self.stretches(task['id']), 1)
+        last, = self.ended_of(task['id'], child_id)
+        self.assertEqual((last['type'], last.get('code')), (ev.SUBAGENT_ERROR, 'closed' if closing else 'cancelled'))
+        write, = self.calls_of(task['id'], child_id, 'kit_write')
+        self.assertEqual(self.result_of(task['id'], write)['content'], 'Stopped')
+        self.assertEqual(self.kit['kit_write'].calls, [])
+        self.assertEqual(len(self.asked['Task B.']), 2)
+        self.assertWellFormed(task['id'])
+        return task, child_id
+
+    def test_a_child_stopped_at_rest_after_it_asked_asks_nothing_and_the_others_go_on(self):
+        task, child_id = self.stopped_at_rest(closing=False)
+        self.assertIn(child_id, self.assertToldOnce(task['id']))  # told of as any ending
+
+    def test_a_child_closed_at_rest_after_it_asked_asks_nothing_and_the_others_go_on(self):
+        task, child_id = self.stopped_at_rest(closing=True)
+        self.assertNotIn(child_id, self.assertToldOnce(task['id']))  # the parent closed it: not told
+
+    def test_a_round_that_would_ask_stopped_as_its_slow_call_runs_pauses_nobody(self):
+        held = self.kit['kit_wait']
+        in_b, go_b = threading.Event(), threading.Event()
+        self.child('Task A.', after(in_b, chunks=(piece(calls=[HOLD, WRITE]), done())))
+        self.child('Task B.', gated(in_b, go_b, piece(calls=[call('kit_read', key='b')]), done()),
+                   answering(piece('B read.'), done()))
+        task = self.start([piece(calls=[spawn('Task A.', name='a'), spawn('Task B.', name='b')]), done()],
+                          [piece(calls=[wait(seconds=600)]), done()], [piece(calls=[wait('b', seconds=30)]), done()],
+                          *([piece('Done.'), done()] for _ in range(3)), tools=[*ON, 'kit_wait'])
+        self.assertTrue(held.reached.wait(WAIT))
+        test_engine.until(lambda: self.hubs[-1].suspending)  # it said it will ask
+        child_id = self.child_id(task['id'], 'a')
+        self.assertEqual(self.engine.stop_subagent({'taskId': task['id'], 'subagentRunId': child_id}), {})
+        self.assertTrue(held.stopped.wait(WAIT))
+        go_b.set()
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.stretches(task['id']), 1)
+        self.assertEqual([event['type'] for event in self.stored_of(task['id'], ev.RUN_FINISHED)], [ev.RUN_FINISHED])
+        self.assertEqual(self.closing(task['id'])['outcome']['type'], 'success')
+        last, = self.ended_of(task['id'], child_id)
+        self.assertEqual((last['type'], last.get('code')), (ev.SUBAGENT_ERROR, 'cancelled'))
+        self.assertEqual(self.kit['kit_write'].calls, [])
+        self.assertEqual(len(self.asked['Task B.']), 2)
+        self.assertWellFormed(task['id'])
+
+    def over_the_limit(self, parent_call):
+        """Maximum tool calls 2: a child's read and the spawn spend it; the parent's `parent_call` and the child's
+        next read wait on the one question."""
+        self.db.settings.set('limits.max_tool_calls', 2)
+        in_child, go_child, in_parent, go_parent = (threading.Event() for _ in range(4))
+        self.child('Task A.', answering(piece(calls=[call('kit_read', key='x')]), done()),
+                   gated(in_child, go_child, piece(calls=[call('kit_read', key='y')]), done()),
+                   answering(piece('A done.'), done()))
+        self.script += [answering(piece(calls=[spawn('Task A.', name='a')]), done()),
+                        gated(in_parent, go_parent, piece(calls=[parent_call]), done())]
+        task = self.sent(send_params('Do it.', TARGET, tools=ON))
+        self.assertTrue(in_child.wait(WAIT) and in_parent.wait(WAIT))
+        test_engine.until(lambda: self.made(task['id']) == 2)
+        go_parent.set()
+        test_engine.until(lambda: self.hubs[-1].suspending)
+        go_child.set()
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        item, = self.interrupts(task['id'])
+        self.assertEqual(len(self.ours(item)['calls']), 2)
+        self.script += [answering(piece('Done.'), done()) for _ in range(3)]
+        task = self.respond(task['id'], LIMIT_RAISE)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertWellFormed(task['id'])
+        return task, self.child_id(task['id'], 'a')
+
+    def test_a_wait_taken_up_after_a_raise_waits_on_children_that_run(self):
+        task, child_id = self.over_the_limit(wait('a', seconds=5))
+        found, = self.results_of(task['id'], subagents.WAIT)
+        self.assertEqual([(one['state'], one.get('answer')) for one in found['agents']], [('ended', 'A done.')])
+        self.assertEqual(sorted(one['key'] for one in self.kit['kit_read'].calls), ['x', 'y'])
+
+    def test_a_close_taken_up_after_a_raise_writes_the_child_closed_and_its_waiting_call_a_result(self):
+        task, child_id = self.over_the_limit(close('a'))
+        last = self.ended_of(task['id'], child_id)[-1]
+        self.assertEqual((last['type'], last.get('code')), (ev.SUBAGENT_ERROR, 'closed'))
+        for call_id in self.calls_of(task['id'], child_id, 'kit_read'):
+            self.assertIsNotNone(self.result_of(task['id'], call_id))
+
+    def test_each_question_s_time_to_answer_runs_from_the_stretch_s_end(self):
+        self.db.settings.set('approval.wait_seconds', 100)
+        in_b, go_b = threading.Event(), threading.Event()
+        self.child('Task A.', after(in_b, chunks=(piece(calls=[WRITE]), done())))
+        self.child('Task B.', gated(in_b, go_b, piece(calls=[call('kit_read', key='b')]), done()))
+        task = self.start([piece(calls=[spawn('Task A.', name='a'), spawn('Task B.', name='b')]), done()],
+                          [piece(calls=[wait(seconds=600)]), done()])
+        self.rested(task['id'], 'a')
+        threading.Event().wait(0.3)  # b's turn lasts past the moment a asked
+        released = time.time()
+        go_b.set()
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        item, = self.interrupts(task['id'])
+        expires = datetime.fromisoformat(item['expiresAt'].replace('Z', '+00:00')).timestamp()
+        self.assertGreaterEqual(expires, released + 100 - 0.002)
+
+    def test_a_child_s_call_approved_then_stopped_as_it_runs_has_its_result(self):
+        held = self.kit['kit_slow_write']
+        self.child('Task A.', answering(piece(calls=[SLOW]), done()), answering(piece('A went on.'), done()))
+        task = self.go([piece(calls=[spawn('Task A.', name='a')]), done()],
+                       [piece(calls=[wait('a', seconds=600)]), done()], tools=[*ON, 'kit_slow_write'])
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        child_id = self.child_id(task['id'], 'a')
+        in_parent, go_parent = threading.Event(), threading.Event()
+        self.script += [gated(in_parent, go_parent, piece(calls=[wait('a', seconds=30)]), done()),
+                        answering(piece(calls=[send('a', 'Go on.')]), done()),
+                        answering(piece(calls=[wait('a', seconds=30)]), done()),
+                        *(answering(piece('Done.'), done()) for _ in range(3))]
+        item, = self.interrupts(task['id'])
+        self.engine.send(test_engine.answer(task['id'], [ev.resume_entry(item['id'], payload={
+            'optionId': 'allow_once'})], int(self.task(task['id'])['generation'])))
+        self.assertTrue(held.reached.wait(WAIT))  # taken up in the next stretch, and running
+        self.assertEqual(self.engine.stop_subagent({'taskId': task['id'], 'subagentRunId': child_id}), {})
+        self.assertTrue(held.stopped.wait(WAIT))
+        go_parent.set()
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        slow, = self.calls_of(task['id'], child_id, 'kit_slow_write')
+        self.assertIsNotNone(self.result_of(task['id'], slow))
+        going_on = self.asked['Task A.'][-1]['messages']
+        given = [message for message in going_on if message.get('role') == 'tool']
+        self.assertTrue(given)
+        self.assertNotIn(NO_RESULT, json.dumps(going_on))
+        self.assertWellFormed(task['id'])
+
+    def test_a_message_sent_to_a_child_at_rest_is_kept_and_written_before_its_suspension(self):
+        in_b, go_b, in_parent, go_parent = (threading.Event() for _ in range(4))
+        self.child('Task A.', after(in_b, in_parent, chunks=(piece(calls=[WRITE]), done())),
+                   answering(piece('A wrote.'), done()))
+        self.child('Task B.', gated(in_b, go_b, piece(calls=[call('kit_read', key='b')]), done()),
+                   answering(piece('B read.'), done()))
+        self.script += [answering(piece(calls=[spawn('Task A.', name='a'), spawn('Task B.', name='b')]), done()),
+                        gated(in_parent, go_parent, piece(calls=[send('a', 'Also this.')]), done())]
+        task = self.sent(send_params('Do it.', TARGET, tools=ON))
+        child_id = self.rested(task['id'], 'a')
+        go_parent.set()
+        test_engine.until(lambda: self.results_of(task['id'], subagents.SEND))
+        go_b.set()
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        sent, = self.results_of(task['id'], subagents.SEND)
+        self.assertEqual((sent['state'], sent['note']), ('working', subagents.RESTING_NOTE))
+        events = [event for _s, event in self.stored(task['id']) if event.get('subagentRunId') == child_id]
+        said = [index for index, event in enumerate(events)
+                if event['type'] == ev.TEXT_MESSAGE_START and event.get('role') == 'user']
+        suspended = next(index for index, event in enumerate(events) if event['type'] == ev.SUBAGENT_FINISHED)
+        self.assertEqual(len(said), 2)  # its task, then the message
+        self.assertLess(said[-1], suspended)
+        self.script += [answering(piece(calls=[wait('a', seconds=30)]), done()),
+                        answering(piece(calls=[wait('b', seconds=30)]), done()),
+                        *(answering(piece('Done.'), done()) for _ in range(3))]
+        task = self.respond(task['id'], 'allow_once')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertIn('Also this.', json.dumps(self.asked['Task A.'][-1]['messages']))
+        self.assertWellFormed(task['id'])
+
+    def test_a_child_waiting_on_its_question_when_the_parent_s_answer_ends_the_run_is_refused_run_ended(self):
+        self.db.settings.set('limits.max_tool_calls', 3)
+        in_child, go_child, in_parent, go_parent = (threading.Event() for _ in range(4))
+        self.child('Task A.', gated(in_child, go_child, piece(calls=[WRITE]), done()))
+        self.script += [answering(piece(calls=[spawn('Task A.', name='a')]), done()),
+                        gated(in_parent, go_parent, piece(calls=[call('kit_read', key=key) for key in 'pq']), done())]
+        task = self.sent(send_params('Do it.', TARGET, tools=ON))
+        self.assertTrue(in_child.wait(WAIT) and in_parent.wait(WAIT))
+        go_child.set()
+        self.rested(task['id'], 'a')
+        go_parent.set()  # p is the third call; q waits on the limit
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        child_id = self.child_id(task['id'], 'a')
+        asked = {item['reason']: item for item in self.interrupts(task['id'])}
+        self.assertEqual(set(asked), {ev.LIMIT, ev.APPROVAL})
+        options = [LIMIT_FINISH if item['reason'] == ev.LIMIT else 'allow_once'
+                   for item in self.interrupts(task['id'])]
+        task = self.answer_all(task['id'], *options)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        write, = self.calls_of(task['id'], child_id, 'kit_write')
+        self.assertEqual(self.ours(self.result_of(task['id'], write))['code'], 'run_ended')
+        self.assertEqual(self.kit['kit_write'].calls, [])
+        last = self.ended_of(task['id'], child_id)[-1]
+        self.assertEqual((last['type'], last.get('code')), (ev.SUBAGENT_ERROR, 'cancelled'))
+        self.assertWellFormed(task['id'])
+
+    def test_the_cost_budget_reached_by_a_child_is_asked_once_as_the_run_s(self):
+        self.db.settings.set('limits.cost_budget', 0.5)
+        self.child('Task A.', answering(piece(calls=[call('kit_priced', cost=1.0)]), done()),
+                   answering(piece('A.'), done()))
+        task = self.go([piece(calls=[spawn('Task A.', name='a')]), done()],
+                       [piece(calls=[wait('a', seconds=600)]), done()], tools=[*ON, 'kit_priced'])
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        item, = self.interrupts(task['id'])
+        self.assertEqual((item['reason'], self.ours(item)['limit']['key']), (ev.LIMIT, 'limits.cost_budget'))
+        self.assertNotIn('subagentRunId', item)
+        self.assertNotIn('agent', self.ours(item))
+        child_id = self.child_id(task['id'], 'a')
+        self.assertEqual(self.suspended_of(task['id'], child_id), [ev.subagent_suspended([item['id']])])
+        self.script += [answering(piece(calls=[wait('a', seconds=30)]), done()), answering(piece('Done.'), done())]
+        task = self.respond(task['id'], LIMIT_RAISE)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.asked['Task A.']), 2)
+        self.assertWellFormed(task['id'])
+
+    def test_two_children_reaching_the_cost_budget_at_once_are_one_question(self):
+        self.db.settings.set('limits.cost_budget', 0.5)
+        go = threading.Event()
+        for name in 'ab':
+            self.child(f'Task {name.upper()}.', gated(threading.Event(), go, piece(calls=[
+                call('kit_priced', cost=1.0)]), done()), answering(piece(f'{name}.'), done()))
+        task = self.start([piece(calls=[spawn('Task A.', name='a'), spawn('Task B.', name='b')]), done()],
+                          [piece(calls=[wait(seconds=600)]), done()], tools=[*ON, 'kit_priced'])
+        test_engine.until(lambda: len(self.asked.get('Task A.', ())) + len(self.asked.get('Task B.', ())) == 2)
+        go.set()
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        item, = self.interrupts(task['id'])
+        self.assertEqual((item['reason'], self.ours(item)['limit']['key']), (ev.LIMIT, 'limits.cost_budget'))
+        self.assertNotIn('subagentRunId', item)
+        task = self.respond(task['id'], LIMIT_FINISH)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ours(self.closing(task['id']))['limit']['key'], 'limits.cost_budget')
+        self.assertWellFormed(task['id'])
+
+    def test_the_parent_s_wait_beside_its_own_call_asked_about_comes_back_at_once(self):
+        in_child, go_child = threading.Event(), threading.Event()
+        self.child('Task A.', gated(in_child, go_child, piece('A.'), done()))
+        task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()],
+                          [piece(calls=[WRITE, wait('a', seconds=600)]), done()])
+        self.assertTrue(in_child.wait(WAIT))
+        test_engine.until(lambda: self.results_of(task['id'], subagents.WAIT))  # back before the child ended
+        go_child.set()
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        item, = self.interrupts(task['id'])
+        self.assertEqual(item['reason'], ev.APPROVAL)
+        self.assertNotIn('subagentRunId', item)
+        self.assertTrue(only_waited(self.waits(task['id'])[0]))
+        self.script += [answering(piece(calls=[wait('a', seconds=30)]), done()), answering(piece('Done.'), done())]
+        task = self.respond(task['id'], 'allow_once')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_write'].calls, [{'key': 'k', 'lines': ['x']}])
+        self.assertWellFormed(task['id'])
+
+    def test_a_role_s_question_from_a_child_is_asked_and_names_it(self):
+        roled = self.kit['kit_roled']
+        self.child('Task A.', answering(piece(calls=[bare('kit_roled')]), done()), answering(piece('A.'), done()))
+        task = self.go([piece(calls=[spawn('Task A.', name='a')]), done()],
+                       [piece(calls=[wait('a', seconds=600)]), done()], tools=[*ON, 'kit_roled'])
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        item, = self.interrupts(task['id'])
+        self.assertEqual((item['reason'], self.ours(item)['role']), (ev.QUESTION, 'writer'))
+        self.assertNamed(item, self.child_id(task['id'], 'a'), 'a')
+        self.script += [answering(piece(calls=[wait('a', seconds=30)]), done()), answering(piece('Done.'), done())]
+        payload = {'hostId': 'b52e', 'model': 'two', 'remember': 'run'}
+        self.engine.send(test_engine.answer(task['id'], [ev.resume_entry(item['id'], payload=payload)],
+                                            int(self.task(task['id'])['generation'])))
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(roled.models, [('b52e', 'two')])
         self.assertWellFormed(task['id'])
 
 

@@ -8138,6 +8138,11 @@ msgstr "임베딩"
 msgid "The role {0} has no model. Choose one for {1}."
 msgstr "{0} 역할에 모델이 없습니다. {1}에 사용할 모델을 선택하세요."
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Sub-agent {0}: {1}"
+msgstr "하위 에이전트 {0}: {1}"
+
 #: src/widgets/chat_view.py src/widgets/agent_view.py
 #, python-brace-format
 msgid "Chosen: {0} on {1}. Sent once every question here is answered."

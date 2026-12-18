@@ -20,11 +20,18 @@ made (Maximum tool calls), the cost (the budget), the answers given, the limits 
 Each reader takes the owner as its last keyword argument, `owner`, None by default; the loop takes it from what it is
 handed (`of`). A recipe's player reads the run's own (None), and so does a recipe saved from a run's calls.
 
-**The writer** (`Owned`): what an agent writes through. It holds the owner and writes as a `RunContext` does, each
-step, text message, reasoning, tool call, result, other event and interrupt marked with it, the caller naming none;
-with the owner None every event is what the context itself writes. Everything else is the context's own.
+**The writer** (`Owned`): what an agent writes through. It holds the owner, and a sub-agent's name, and writes as a
+`RunContext` does, each step, text message, reasoning, tool call, result, other event and interrupt marked with it,
+the caller naming none; with the owner None every event is what the context itself writes. Everything else is the
+context's own.
+
+**What the agents of one run share while they work** (step 10, WP-259), given by the contexts of a run with
+sub-agents (`agent.subagents`) and asked by the executor through this module alone, a plain `RunContext` giving none:
+`held`, the run's calls allowed and not yet in the log under one lock (`Held`), so that agents settling calls side by
+side count each other's toward Maximum tool calls; and `will_ask`, said as an agent's round is sure to end the stretch
+with a question, so that every other agent comes to its next safe point at once.
 """
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 # A log event's member that names its owner (AG-UI's), and what a row of the context's details, a reader's item and a
 # call the executor read call it.
@@ -51,9 +58,10 @@ class Owned:
     """A run's context as one agent of it writes through it: `context`, the stretch's `RunContext`, and `owner`, the
     agent's (None for the run's first). See the module."""
 
-    def __init__(self, context: Any, owner: Optional[str] = None):
+    def __init__(self, context: Any, owner: Optional[str] = None, name: Optional[str] = None):
         self.context = context
         self.owner = owner
+        self.name = name
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self.context, name)
@@ -94,4 +102,41 @@ def of(context: Any) -> Optional[str]:
     return context.owner if isinstance(context, Owned) else None
 
 
-__all__ = ['FIELD', 'KEY', 'Owned', 'mine', 'of', 'whose']
+def name_of(context: Any) -> Optional[str]:
+    """The name of the sub-agent whose context `context` is, for a person to read; None for the run's first agent."""
+    return context.name if isinstance(context, Owned) and context.owner is not None else None
+
+
+def run_of(context: Any) -> Any:
+    """The run's own context under what the loop is handed: what writes as the run, owned by no agent (a limit of
+    the run's, which is every agent's)."""
+    return context.context if isinstance(context, Owned) else context
+
+
+class Held:
+    """The calls of a run's agents that were allowed and whose results are not yet in the log (`calls`, their ids),
+    under the one lock of the run's agents (`lock`, a `threading.Condition`, told of each result written): counted
+    toward Maximum tool calls by every agent from the moment one is allowed until its result is written. `ending`
+    says whether the stretch is ending (an agent asked, the run is stopped), so that none waits on another past it."""
+
+    def __init__(self, lock: Any, ending: Optional[Callable[[], bool]] = None):
+        self.lock = lock
+        self.calls: set = set()
+        self.ending = ending or (lambda: False)
+        self.results = 0  # how many results the agents' calls were given: a waiter reads the log again on a change
+
+
+def held(context: Any) -> Optional[Held]:
+    """What the agents of `context`'s run hold (`Held`); None for a run of one agent."""
+    found = getattr(context, 'held', None)
+    return found if isinstance(found, Held) else None
+
+
+def will_ask(context: Any) -> None:
+    """Say that the round of the agent of `context` will end the stretch with a question (see the module)."""
+    told = getattr(context, 'will_ask', None)
+    if callable(told):
+        told()
+
+
+__all__ = ['FIELD', 'Held', 'KEY', 'Owned', 'held', 'mine', 'name_of', 'of', 'run_of', 'whose', 'will_ask']

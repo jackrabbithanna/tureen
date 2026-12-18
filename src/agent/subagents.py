@@ -1,4 +1,4 @@
-"""Sub-agents in an agent's run (step 10, WP-257 and WP-258): `spawn_agent` starts another agent of the run on a task
+"""Sub-agents in an agent's run (step 10, WP-257 to WP-259): `spawn_agent` starts another agent of the run on a task
 of its own, `wait_agent` waits for one to end, `send_input` sends one more to do, `close_agent` ends one for good, and
 `list_agents` lists them. No widgets.
 
@@ -64,17 +64,46 @@ Nothing is kept between stretches that the log does not hold, so a new engine on
 child writes through it (`agent.owner.Owned`, its owner the child's `subagentRunId`), its record the parent's with its
 own target and tools, never the tools of this part, whatever its record names (no children of children). Its first
 message is its task, a `user` text message of its own; its turns are its own steps. It takes no message the person
-sent the run and never takes a pause; it has nobody to ask (`tools.executor.can_ask`): a call that would be asked about
-is refused in words its model reads, a server's question is declined, the host's search is offered only where the
-run's permit says so already. A limit nobody raised, a stuck loop, a full context end it as they end a run. Its end is
+sent the run (they are the parent's) and never takes a pause. Its calls are decided as the parent's are, and asked
+about whenever the run has somebody to ask (`tools.executor`); so is the host's search, asked once for the run whoever
+needs it first. Its turns are its own, the setting afresh, never raised and never asked about: at that limit it ends
+with what it said last, and its note says so. A limit nobody raised, a stuck loop, a full context end it as they end a
+run. Its end is
 the sub-agent's: `SUBAGENT_FINISHED` with its answer stored as a text of the run (`text#n`, `result.handle`) and its
 figures, or `SUBAGENT_ERROR` with its code (`cancelled` for one stopped, by `runs/stopSubagent` or the timeline's Stop;
 `closed` for one `close_agent` stopped). The run goes on either way.
 
+**A question of any agent's ends the stretch** (WP-259; the engine's page, "how one agent's question stops the rest").
+A child whose loop ends to ask (`Ask`: an approval, a role's model, a server's question, a limit of the run, the
+search's permit) rests: its interrupts are kept here, the stretch is marked as ending to wait (`suspending`), and its
+thread ends with nothing written. A round sure to ask says so before its tools run (`will_ask`), so the others need
+not wait for them. Every other agent then comes to its next safe point, where none begins a new request: a child
+rests there (`Suspend`), and a parent blocked in `wait_agent` or waiting for its agents is woken at once. At its own
+safe point the parent waits until every child has rested or ended (`gate`), then ends its part of the stretch
+(`Asking`, `AgentKind.run`) where a child that was not stopped rests on its question. Where none does (the round
+that said it would ask was stopped, cut or failed, or the child that asked was stopped or closed at rest), nothing is
+asked and nobody is paused: a child stopped at rest is written stopped or closed, its waiting calls given their
+stopped result and the parent told as of any ending, and the others go on in the same stretch, unwritten, as does
+the parent. `settle` then makes one `Ask` of every question open: the parent's own first, then each child's in the
+order they were started, one interrupt for each limit of the run that more than one reached, its calls theirs
+together (`_merged`), each given its full time to answer from the stretch's end (`RunContext.restamped`); and writes
+each child that rested suspended, the one that asked with its interrupts' ids. A question and a pause never go out
+together: a pause taken as a child asks is dropped, as a run of one agent drops a pause that meets its own question.
+A message `send_input` sends a child at rest is kept, and written as its own before its suspended end. The calls of
+the run's agents are counted together as they are settled (`held`, `agent.owner.Held`).
+
+**The next stretch.** The parent's own calls are taken up first (`AgentKind._waiting`); the children that were working
+are started again (`start_again`) once that has not ended the run, or before any of the tools of this part runs among
+the calls taken up (each starts them first: none acts on a child suspended with no thread), each taking up its own
+calls with the answers given for them (its context's `asked` and `resume` are the stretch's for its interrupts and the run's limits)
+and going on. Where the parent's taking up ends the run (a limit nobody raised, a question nobody answered), each
+child that was working is announced again and stopped, its calls that waited refused (`Executor.close_waiting`).
+
 **A stretch's end.** Every child's thread is joined before the outcome reaches the engine, so every event of a child is
 written before the stretch's closing event. At a pause or a question each working child comes to its next safe point
-and is closed `suspended`; at the run's end with a child still working (a limit nobody raised, a stuck loop, a full
-context, a failure) or a stop each is stopped and written `SUBAGENT_ERROR` `cancelled`. A stop of the run that comes
+and is closed `suspended` (written by `settle`, once every child has come to rest); at the run's end with a child still
+working (a limit nobody raised, a stuck loop, a full context, a failure) or a stop each is stopped and written
+`SUBAGENT_ERROR` `cancelled`. A stop of the run that comes
 while the parent's answer is kept (the run's hold) finds the children's ends still written, as long as the engine takes
 them; once it takes nothing, its own close of the run ends each. A child's end that cannot be written for any other
 reason (its answer's file) is written as a failure, never left to the engine, which would close it `suspended` for the
@@ -85,10 +114,10 @@ kept here by agent, with what each earlier loop of a child in the stretch ended 
 its answer or a start again followed: each loop counts from nothing), told to the engine as the sum, and added to the
 parent's outcome.
 
-**Known limits, for WP-259.** Maximum tool calls and the cost budget are counted from the log: the calls being settled at
-the same time by other agents are not yet there, so the limits may be passed by the calls in flight in other agents. A
-reply that calls `wait_agent` beside a call that is asked about puts its question only once the wait has answered. A
-sub-agent announced again forgets, in the engine, that it was stopped and the hooks it gave (`runs/stopSubagent`): each
+**Known limits.** The cost budget is checked against the log before each request and as calls are checked, so the
+requests in flight in other agents may pass it, each by what one request costs; it is not held. A `wait_agent` call in
+flight is held as one call toward Maximum tool calls until its result says it waited for nothing. A sub-agent
+announced again forgets, in the engine, that it was stopped and the hooks it gave (`runs/stopSubagent`): each
 of its loops gives its hooks under its id, and one started again can be stopped alone again.
 """
 import json
@@ -134,11 +163,13 @@ SLICE = 0.25
 STOP_WAIT_SECONDS = 10.0
 # The code of a sub-agent stopped (`SUBAGENT_ERROR`), and of one `close_agent` stopped.
 CANCELLED, CLOSED_CODE = 'cancelled', 'closed'
+# What `send_input` says of a child at rest while the run asks the user (a model reads it).
+RESTING_NOTE = 'It waits while the run asks the user something, and takes the message when it goes on.'
 
 # The words for a child, after the rules of the system prompt (proposed by WP-257; the user reads them at the stop).
+# The rules say already that a call may wait for the user's approval (WP-259).
 CHILD = ('You are a sub-agent: another agent of this run started you for the task below, and reads only your last '
-         'answer. Do that task and no more. When you are done, answer in plain text with what you found or did. You '
-         'cannot ask the user anything: a call that would need the user\'s approval is refused.')
+         'answer. Do that task and no more. When you are done, answer in plain text with what you found or did.')
 # The words for a parent offered `spawn_agent`, after the rules (proposed by WP-257 and WP-258; the user reads them at
 # the stop).
 PARENT = ('Sub-agents: spawn_agent starts another agent on a task of its own and answers at once, and the sub-agent '
@@ -216,7 +247,15 @@ def note(figures: dict) -> Optional[str]:
 
 class Suspend(Exception):
     """A child came to its safe point while its stretch ends to wait: it is closed `suspended`, and goes on in the
-    next stretch."""
+    next stretch. `ids`: the interrupts it waits on, where it asked."""
+
+    def __init__(self, ids=()):
+        super().__init__()
+        self.ids = list(ids)
+
+
+class Asking(Exception):
+    """The parent came to its safe point while the stretch ends to ask: an agent of the run asked."""
 
 
 def placeholder(name: str) -> str:
@@ -398,6 +437,7 @@ class _Child:
         self.stop_asked = False  # stopped alone, closed, or by the stretch's end: its loop is not started again
         self.closing = False  # stopped by `close_agent`: its end is written `closed`
         self.finishing = False  # its end is being written
+        self.rested: Any = None  # come to rest as the stretch ends to wait (`Suspend`, or its `Ask`): `settle` writes
 
 
 class _Cuttable:
@@ -428,15 +468,18 @@ class _Cuttable:
 
 class Child(owners.Owned):
     """The run's context as one child writes through it and reads one stretch of its loop (see the module); a child
-    an interrupt cut goes on with another."""
+    an interrupt cut goes on with another. `resumed`: the child's first loop in a stretch after the one it was working
+    in when that ended, which takes up what it left waiting, with the stretch's answers."""
 
-    def __init__(self, agents: 'Agents', child: _Child, record: dict, task: str = ''):
-        super().__init__(agents.context, child.id)
+    def __init__(self, agents: 'Agents', child: _Child, record: dict, task: str = '', resumed: bool = False):
+        super().__init__(agents.context, child.id, child.name)
         self.agents = agents
         self.request = record
         self.message = {'parts': [{'text': task}]}
         self.first = False
-        self.resume: list = []
+        self.resumed = resumed
+        ids = {item['id'] for item in self.asked()}
+        self.resume: list = [entry for entry in agents.context.resume if entry.get('interruptId') in ids]
         self.stopped = False
         self.interrupted = False
         self.unspoken = False  # it reasoned and began no reply after: an interrupt then leaves a reply to mark
@@ -453,7 +496,19 @@ class Child(owners.Owned):
         return taken
 
     def asked(self) -> list:
-        return []
+        """The interrupts the stretch before ended with that are this child's to take up: its own, and the run's
+        limits (which name every agent's calls); none but in its first loop after that stretch."""
+        if not self.resumed:
+            return []
+        return [item for item in self.context.asked()
+                if item.get(owners.KEY) == self.owner or (item.get('reason') == ev.LIMIT and owners.KEY not in item)]
+
+    @property
+    def held(self) -> owners.Held:
+        return self.agents.held
+
+    def will_ask(self):
+        self.agents.will_ask()
 
     def text(self, role='assistant', name=None, subagent=None, message_id=None, metadata=None, batch=0.0):
         streamed = super().text(role, name, subagent, message_id, metadata, batch)
@@ -550,9 +605,20 @@ class Parent(owners.Owned):
     def spent(self, usage=None, metadata=None):
         self.agents.spend(None, usage, metadata)
 
+    @property
+    def held(self) -> owners.Held:
+        return self.agents.held
+
+    def will_ask(self):
+        self.agents.will_ask()
+
     def safe_point(self):
-        """The run's: a pause taken here is the children's to wait for too, at once, so that none of them goes past
-        its own safe point between the two."""
+        """The run's: where an agent of the run asked or said it will, every child is waited for to come to rest
+        (`Agents.gate`), and the stretch ends to ask (`Asking`) where a question is open, before any pause; a pause
+        taken here is the children's to wait for too, at once, so that none of them goes past its own safe point
+        between the two."""
+        self.context.check()
+        self.agents.gate()  # not under the lock: it writes, and starts threads
         with self.agents.lock:
             try:
                 self.context.safe_point()
@@ -576,7 +642,11 @@ class Agents:
         self.parent = Parent(self)
         self.lock = threading.Condition()
         self.children: dict = {}  # id -> _Child, in the order they were started
-        self.suspending = False
+        self.suspending = False  # the stretch ends to wait: an agent asked, or will, or the parent took a pause
+        # The calls of the run's agents allowed and not yet in the log.
+        self.held = owners.Held(self.lock, lambda: self.suspending or self.context.stopping)
+        self._started = False  # the children working when the stretch before ended were started again
+        self._askers: Optional[set] = None  # the children whose questions the stretch ends with, once `gate` decided
         self.parent_tools: list = []  # the parent's tools switched on, those of this part left out
         self._spent: dict = {}  # owner -> (usage, metadata), what each agent's loop said last
         self._banked: list = []  # (usage, metadata) each earlier loop of a child in this stretch ended with
@@ -593,9 +663,15 @@ class Agents:
 
     # What the log holds.
 
-    def resume(self) -> None:
+    def will_ask(self) -> None:
+        """An agent's round will end the stretch with a question: every other agent comes to its next safe point."""
+        with self.lock:
+            self.suspending = True
+            self.lock.notify_all()
+
+    def read(self) -> None:
         """Read the run's sub-agents from the log, with what the parent was told of their endings and which were
-        closed, and start again under its id each that was working when the stretch before ended."""
+        closed; none is started (`start_again`)."""
         calls: dict = {}  # the parent's call id -> its tool's name
         for _sequence, event in self.context.history():
             kind = event['type']
@@ -631,9 +707,74 @@ class Agents:
                 calls[event['toolCallId']] = event.get('toolCallName')
             elif mine and kind == ev.TOOL_CALL_RESULT and calls.get(event['toolCallId']) in (WAIT, CLOSE):
                 self._read_result(calls[event['toolCallId']], event.get('content'))
-        for child in [child for child in self.children.values() if child.state == WORKING]:
+
+    def start_again(self) -> None:
+        """Once the parent's own calls were taken up and the run goes on: start again under its id each child that
+        was working when the stretch before ended, to take up its own calls and go on. Once a stretch."""
+        with self.lock:
+            if self._started:
+                return
+            self._started = True
+            due = [child for child in self.children.values() if child.state == WORKING and child.thread is None]
+        for child in due:
             self.context.subagent(child.name, child.id, metadata=child.metadata, parent_tool_call_id=child.call_id)
-            self._begin(child, self._record(child.record or {}))
+            self._begin(child, self._record(child.record or {}), resumed=True)
+
+    def before_request(self, owner: Optional[str]) -> None:
+        """Where an agent of the run asked or said it will, none begins a new request: a child (`owner`) rests
+        (`Suspend`); the parent comes to its safe point (`Parent.safe_point`), which ends its part of the stretch
+        where a question is open, or takes a pause asked, or goes on once the children that rested went on."""
+        with self.lock:
+            if not self.suspending:
+                return
+            if owner is not None:
+                raise Suspend()
+        self.parent.safe_point()
+
+    def gate(self) -> None:
+        """At the parent's safe point, where an agent of the run asked or said it will (`suspending`): wait until
+        every child has come to rest or ended; then end the parent's part of the stretch to ask (`Asking`) where a
+        child that was not stopped meanwhile rests on its question. Where none does (the round that said it will ask
+        was stopped, cut or failed, or its child was stopped or closed after it asked), nothing is asked: each child
+        that rested and was stopped is written stopped or closed (the parent is told as of any ending), the others
+        go on in this stretch, unannounced and unwritten, and so does the parent; a pause asked is left to the
+        parent's safe point to take. Called by the parent, without `lock` held."""
+        with self.lock:
+            if not self.suspending:
+                return
+            while any(self._busy(child) for child in self.children.values()) and not self.context.stopping:
+                self.lock.wait(SLICE)
+            self.context.check()
+            askers = {child.id for child in self.children.values()
+                      if isinstance(child.rested, Ask) and not child.stop_asked}
+            if askers:
+                self._askers = askers
+                raise Asking()
+            if self.context.pause_asked():
+                return
+            self.suspending = False
+            resting = [child for child in self.children.values() if child.rested is not None]
+        for child in resting:
+            if child.stop_asked:
+                self._ended_at_rest(child, Cancel())
+            else:
+                self._go_on(child)
+
+    @staticmethod
+    def _busy(child: _Child) -> bool:
+        """Whether the child's thread runs and has not come to rest."""
+        return child.thread is not None and child.thread.is_alive() and child.rested is None
+
+    def _go_on(self, child: _Child) -> None:
+        """A child that rested at its safe point as nothing was asked goes on in this stretch, in a fresh loop of its
+        own, as after an answer (`_again`)."""
+        with self.lock:
+            self._bank(child.id)
+            child.context = Child(self, child, self._record(child.record or {}))
+            child.rested, child.finishing = None, False
+            thread = child.thread = threading.Thread(target=self._work, args=(child,), name='TureenSubagent',
+                                                     daemon=True)
+        thread.start()
 
     def _read_result(self, name: str, content: Any) -> None:
         """What a parent's `wait_agent` result told it (each ending it gave), or what its `close_agent` result
@@ -684,6 +825,7 @@ class Agents:
     def spawn(self, args: dict, ctx: ToolContext, host: dict, model: str) -> ToolResult:
         """Start a child on `args['task']` with the model the policy checked (`host`, `model`): its id and name, or why
         not in words."""
+        self.start_again()  # its count is of children that run
         named = args.get('tools')
         names = list(dict.fromkeys(named)) if named is not None else list(self.parent_tools)
         lacking = [name for name in names if name not in self.parent_tools]
@@ -720,9 +862,9 @@ class Agents:
         self._begin(child, self._record(ours), args['task'])
         return ToolResult(structured={'agent': child_id, 'name': name}, host=host['id'], model=model)
 
-    def _begin(self, child: _Child, record: dict, task: str = '') -> None:
+    def _begin(self, child: _Child, record: dict, task: str = '', resumed: bool = False) -> None:
         """Start the child's loop, just announced (again), on its thread."""
-        context = Child(self, child, record, task)
+        context = Child(self, child, record, task, resumed)
         with self.lock:
             self._bank(child.id)
             child.context = context
@@ -747,7 +889,9 @@ class Agents:
 
     def _work(self, child: _Child) -> None:
         """The child's loop on its thread, again for as long as it goes on (`_again`), then its end written: failed
-        where going on raised, and its state an ending whatever happens, so that a parent waiting is woken."""
+        where going on raised, and its state an ending whatever happens, so that a parent waiting is woken; or, where
+        it came to rest as the stretch ends to wait (`_rest`), nothing written: `settle` writes it."""
+        rested = False
         try:
             while True:
                 context = child.context
@@ -770,6 +914,11 @@ class Agents:
                         child.finishing = True
                     outcome = Fail(str(exc) or _('Error occurred.'))
                     break
+            rested = self._rest(child, outcome)
+            if rested:
+                return
+            if isinstance(outcome, (Suspend, Ask)):
+                outcome = Cancel()  # stopped alone, or the run stopped, as it came to rest: it asks nothing
             try:
                 self._ended(child, outcome)
             except Stopped:
@@ -783,10 +932,27 @@ class Agents:
                     log.exception('Nor could its failure be written')
         finally:
             with self.lock:
-                if child.state == WORKING:
-                    child.state = STOPPED if child.context is not None and child.context.stopping else FAILED
-                child.finishing = False
+                if not rested:
+                    if child.state == WORKING:
+                        child.state = STOPPED if child.context is not None and child.context.stopping else FAILED
+                    child.finishing = False
                 self.lock.notify_all()
+
+    def _rest(self, child: _Child, outcome: Any) -> bool:
+        """Whether the child came to rest as its stretch ends to wait: at its safe point (`Suspend`), or asking
+        (`Ask`), whose interrupts `settle` makes the stretch's; kept for `gate` or `settle` to write, unless the run or
+        the child was stopped meanwhile: then not (False), and `_work` writes its end now, stopped (or closed), its
+        question if any left unasked and its waiting calls given their stopped result."""
+        if not isinstance(outcome, (Suspend, Ask)):
+            return False
+        with self.lock:
+            if self.context.stopping or child.stop_asked:
+                return False
+            child.rested = outcome
+            if isinstance(outcome, Ask):
+                self.suspending = True
+            self.lock.notify_all()
+            return True
 
     def _again(self, child: _Child, context: 'Child', outcome: Any) -> bool:
         """Whether the child's loop goes on, in a fresh stretch of its own, rather than end: after an interrupt
@@ -796,7 +962,7 @@ class Agents:
         with self.lock:
             cut = context.interrupted
             more = isinstance(outcome, Finish) and bool(child.inbox)
-            if isinstance(outcome, Suspend) or self.context.stopping or child.stop_asked or not (cut or more):
+            if isinstance(outcome, (Suspend, Ask)) or self.context.stopping or child.stop_asked or not (cut or more):
                 child.finishing = True
                 return False
         if cut:
@@ -840,11 +1006,12 @@ class Agents:
         context = self.context
         if isinstance(outcome, Suspend) and context.stopping:
             outcome = Cancel()  # a stop came as it waited: no sub-agent of a stopped run waits for the next stretch
-        context.close_owned(child.id)
+        if not (isinstance(outcome, Suspend) and outcome.ids):
+            context.close_owned(child.id)  # one that asked keeps its calls open for their answers
         self._kept(child)
         told = False
         if isinstance(outcome, Suspend):
-            context.emit(ev.subagent_finished(child.id, ev.subagent_suspended()))
+            context.emit(ev.subagent_finished(child.id, ev.subagent_suspended(outcome.ids)))
             state, told = WORKING, child.told
         elif isinstance(outcome, Finish):
             text = ''.join(part.get('text', '') for artifact in outcome.artifacts
@@ -897,13 +1064,20 @@ class Agents:
         """`send_input`: the message kept for a working child, which takes it at its next safe point (cut first with
         `interrupt`); one that has ended started again with it, if fewer than the most at once work; a closed one
         refused in words. The child's id, name and state."""
+        self.start_again()
         restart = cut = None
         with self.lock:
             child = self._named(args.get('agent'))
             if child is None:
                 return self._unknown(args.get('agent'))
+            if child.rested is not None and not child.stop_asked and child.state == WORKING:
+                # At rest while the run asks: kept, and written as its own before its suspended end, or taken as it
+                # goes on.
+                child.inbox.append(args['message'])
+                return ToolResult(structured={'agent': child.id, 'name': child.name, 'state': WORKING,
+                                              'note': RESTING_NOTE})
             until = time.monotonic() + STOP_WAIT_SECONDS
-            while child.finishing and time.monotonic() < until:
+            while child.finishing and time.monotonic() < until and not self.suspending:
                 self.lock.wait(SLICE)  # its end is being written: sent to once it has ended
             if child.state == CLOSED or child.closing:
                 return ToolResult(error=f'Sub-agent {child.name} is closed: nothing more can be sent to it.')
@@ -940,6 +1114,7 @@ class Agents:
     def close(self, args: dict) -> ToolResult:
         """`close_agent`: a working child stopped and its end written `closed`; one that had ended closed. Its id,
         name and state, `closed`; one closed already is no error."""
+        self.start_again()
         with self.lock:
             child = self._named(args.get('agent'))
             if child is None:
@@ -962,6 +1137,7 @@ class Agents:
     def listed(self) -> ToolResult:
         """`list_agents`: each child's id, name, state and turns."""
         from .loop import turns  # late: the loop imports this module
+        self.start_again()
         with self.lock:
             states = [(child, child.state) for child in self.children.values()]
         return ToolResult(structured={'agents': [{'agent': child.id, 'name': child.name, 'state': state,
@@ -996,9 +1172,9 @@ class Agents:
 
     def wait_for_any(self) -> bool:
         """The parent answered with no call (decision 30): while a child works, wait until one ends, a message comes
-        for the run (taken, `RunContext.steering`), a pause is asked or the run is stopped. True for the parent to go
-        round (to its safe point, to be told and asked again); False when no child works and every ending was
-        told, and the run may end."""
+        for the run (taken, `RunContext.steering`), a pause is asked, an agent asks or the run is stopped. True for
+        the parent to go round (to its safe point, to be told and asked again); False when no child works and every
+        ending was told, and the run may end."""
         with self.lock:
             if not self._working() and not any(child.state in ENDINGS and not child.told
                                                for child in self.children.values()):
@@ -1009,7 +1185,7 @@ class Agents:
                     return True
                 if not self._working():
                     return False
-                if self.context.stopping or self.context.pause_asked():
+                if self.context.stopping or self.context.pause_asked() or self.suspending:
                     return True
                 self.lock.wait(SLICE)
             if self.context.steering():
@@ -1019,10 +1195,11 @@ class Agents:
 
     def wait(self, args: dict, cancel: Any) -> ToolResult:
         """`wait_agent`: until one of the children named that was working as the wait began has ended, the seconds
-        have passed, or the stretch must end (a stop, a pause asked); each one's state as it is then. With none of
-        them working as it begins, at once. A wait that comes back with none of those it waited for ended is marked
+        have passed, or the stretch must end (a stop, a pause asked, an agent's question); each one's state as it is
+        then. With none of them working as it begins, at once. A wait that comes back with none of those it waited for ended is marked
         `waiting` in its facts (`tools.types.only_waited`): no move for the stuck check, and not counted. Each ending
         it gives is one the parent is not told of again."""
+        self.start_again()  # a call taken up after an answer waits on children that run
         with self.lock:
             every = list(self.children.values())
             if not every:
@@ -1040,7 +1217,7 @@ class Agents:
             while awaited and all(child.state == WORKING for child in awaited):
                 left = until - time.monotonic()
                 if left <= 0 or (cancel is not None and cancel.is_cancelled()) or self.context.stopping \
-                        or self.context.pause_asked():
+                        or self.context.pause_asked() or self.suspending:
                     break
                 self.lock.wait(min(SLICE, left))
             states = [(child, child.state) for child in chosen]
@@ -1133,9 +1310,13 @@ class Agents:
 
     def settle(self, outcome: Any, waiting: bool) -> Any:
         """Bring every working child to its end before the stretch's: to its next safe point when the stretch ends to
-        wait (`waiting`: a pause, a question), else stopped (the run ends: a limit nobody raised, a stuck loop, a full
-        context, a failure, a stop); join each thread; then `outcome` with what the children spent added (a finish, a
-        failure, a stop)."""
+        wait (`waiting`: a pause, or a question, the parent's `Ask` or none where a child asked), else
+        stopped (the run ends: a limit nobody raised, a stuck loop, a full context, a failure, a stop); join each
+        thread; write each child that came to rest (one stopped or closed at rest, stopped or closed, asking nothing),
+        and, where the run ends, stop each that was working and was not started again (`_close_unstarted`). Then the
+        stretch's outcome: where it ends to wait, one `Ask` of every question open (`_merged`), each given its full
+        time to answer from now and any pause dropped; or `outcome` where none is (None for a pause, which the engine
+        writes); else `outcome` with what the children spent added (a finish, a failure, a stop)."""
         with self.lock:
             working = [child for child in self.children.values() if child.thread is not None
                        and child.thread.is_alive()]
@@ -1153,6 +1334,31 @@ class Agents:
                     log.warning('A sub-agent of run %s took no notice of its stop; its thread is left to end by itself',
                                 self.context.task_id)
                     break
+        asked = list(outcome.interrupts) if waiting and isinstance(outcome, Ask) else []
+        with self.lock:
+            rested = [child for child in self.children.values() if child.rested is not None]
+            # Those `gate` decided the stretch asks for; else each that rests on its question and was not stopped.
+            askers = self._askers if self._askers is not None else {
+                child.id for child in rested if isinstance(child.rested, Ask) and not child.stop_asked}
+        if waiting:
+            for child in rested:
+                if isinstance(child.rested, Ask) and child.id in askers:
+                    asked += child.rested.interrupts
+        merged, ids = self._merged(asked)
+        for child in rested:
+            found = child.rested
+            if not waiting or (child.stop_asked and child.id not in askers):
+                found = Cancel()  # stopped or closed at rest: it asks nothing, its waiting calls are stopped
+            elif isinstance(found, Ask):
+                found = Suspend(dict.fromkeys(ids[item['id']] for item in found.interrupts))
+            self._ended_at_rest(child, found)
+        if not waiting:
+            self._close_unstarted()
+        if waiting:
+            # A question and a pause never go out together: the pause is dropped where a question is open, as a run
+            # of one agent drops a pause that meets its own question. Each question's time to answer runs from here.
+            merged = [self.context.restamped(item) for item in merged]
+            return self.context.ask(merged) if merged else outcome
         if isinstance(outcome, (Finish, Fail, Cancel)) and (outcome.usage is not None or outcome.metadata is not None):
             usages, costs = self._children_spent()
             outcome.usage = ev.add_usage(outcome.usage, *usages)
@@ -1163,12 +1369,78 @@ class Agents:
             outcome.metadata = {**(outcome.metadata or {}), ev.TUREEN: ours} if ours else outcome.metadata
         return outcome
 
+    def _ended_at_rest(self, child: _Child, outcome: Any) -> None:
+        """Write the end of a child that came to rest (`_rest`), as its stretch's end says: suspended, with the ids of
+        the interrupts it waits on where it asked, or stopped."""
+        try:
+            self._ended(child, outcome)
+        except Stopped:
+            pass  # the engine takes nothing more: its own close of the run ends the sub-agent
+        except Exception:
+            log.exception('The end of a sub-agent of run %s could not be written', self.context.task_id)
+        finally:
+            with self.lock:
+                child.rested, child.finishing = None, False
+                self.lock.notify_all()
+
+    def _close_unstarted(self) -> None:
+        """The run ends before the children that were working were started again in this stretch (its first agent's
+        taking up ended it, or failed): each is announced again, its calls that waited on the stretch before's
+        questions refused (`Executor.close_waiting`), and stopped, so that none is left suspended in a run that will
+        not go on: written on after a stop was asked for as long as the engine takes it (the parent's answer kept
+        under the run's hold); once it takes nothing more, they are left as the log has them."""
+        with self.lock:
+            due = [child for child in self.children.values() if child.state == WORKING and child.thread is None]
+        for child in due:
+            try:
+                with ExitStack() as held:
+                    try:
+                        held.enter_context(self.context.holding())
+                    except Stopped:
+                        pass  # a stop was asked: written while the engine takes it (the parent's hold), as `_ended`
+                    self.context.subagent(child.name, child.id, metadata=child.metadata,
+                                          parent_tool_call_id=child.call_id)
+                    self.kind.app.executor.close_waiting(owners.Owned(self.context, child.id, child.name), child.id)
+                    self.context.emit(ev.subagent_error(child.id, _('Stopped'), CANCELLED))
+            except Stopped:
+                return
+            except Exception:
+                log.exception('A sub-agent of run %s could not be stopped as the run ended', self.context.task_id)
+            with self.lock:
+                child.state = STOPPED
+
+    @staticmethod
+    def _merged(items: list) -> tuple:
+        """The interrupts of a stretch's end, in order, with one for each limit of the run that more than one agent
+        reached (its key and path; `Executor._limit`): the first kept, naming every agent's calls waiting on it.
+        (the interrupts, each given interrupt's id to the id it is asked under)."""
+        made: list = []
+        ids: dict = {}
+        firsts: dict = {}  # (key, path): the index in `made` of a limit's interrupt
+        for item in items:
+            ours = (item.get('metadata') or {}).get(ev.TUREEN) or {}
+            limit = ours.get('limit') if item.get('reason') == ev.LIMIT else None
+            if isinstance(limit, dict):
+                key = (limit.get('key'), limit.get('path'))
+                if key in firsts:
+                    first = made[firsts[key]]
+                    kept = first['metadata'][ev.TUREEN]
+                    calls = list(dict.fromkeys([*(kept.get('calls') or ()), *(ours.get('calls') or ())]))
+                    made[firsts[key]] = {**first,
+                                         'metadata': {**first['metadata'], ev.TUREEN: {**kept, 'calls': calls}}}
+                    ids[item['id']] = first['id']
+                    continue
+                firsts[key] = len(made)
+            made.append(item)
+            ids[item['id']] = item['id']
+        return made, ids
+
 
 def delegates(record: dict) -> bool:
     """Whether a run's record switches on a tool of this part."""
     return any(name in NAMES for name in record.get('tools') or ())
 
 
-__all__ = ['Agents', 'CHILD', 'CLOSE', 'Child', 'CloseAgent', 'ENDED_WORDS', 'FAILED_WORDS', 'KEY', 'LIST', 'ListAgents',
-           'NAMES', 'PARENT', 'Parent', 'SEND', 'SPAWN', 'STOPPED_WORDS', 'SendInput', 'SpawnAgent', 'Suspend', 'TOLD',
-           'WAIT', 'WaitAgent', 'agent_tools', 'delegates', 'placeholder']
+__all__ = ['Agents', 'Asking', 'CHILD', 'CLOSE', 'Child', 'CloseAgent', 'ENDED_WORDS', 'FAILED_WORDS', 'KEY', 'LIST',
+           'ListAgents', 'NAMES', 'PARENT', 'Parent', 'SEND', 'SPAWN', 'STOPPED_WORDS', 'SendInput', 'SpawnAgent',
+           'Suspend', 'TOLD', 'WAIT', 'WaitAgent', 'agent_tools', 'delegates', 'placeholder']

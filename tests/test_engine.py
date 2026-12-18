@@ -3152,6 +3152,33 @@ class CloseOwnedTests(EngineCase):
         self.assertEqual([event['type'] for event in events if event.get('subagentRunId') == self.TWO][-2:],
                          [ev.TEXT_MESSAGE_END, ev.SUBAGENT_FINISHED])
 
+    def test_a_call_started_in_an_earlier_stretch_and_taken_up_is_stopped_too(self):
+        made, seen = {}, []
+        def ask(context):
+            context.subagent('one', subagent_run_id=self.ONE)
+            made['call'] = context.tool_call('kit_read', {'key': 'a'}, subagent=self.ONE)
+            item = context.interrupt(ev.QUESTION, 'Which?', made['call'], subagent=self.ONE)
+            context.emit(ev.subagent_finished(self.ONE, ev.subagent_suspended([item['id']])))
+            return context.ask([item])
+        def take_up(context):
+            context.subagent('one', subagent_run_id=self.ONE)
+            context.close_owned(self.ONE)
+            context.close_owned(self.TWO)  # another owner's: nothing
+            context.emit(ev.subagent_error(self.ONE, 'Stopped', 'cancelled'))
+            seen.append(True)
+        task = self.start([[ask], [take_up, finishing]])
+        task = self.reach(task['id'], *rec.WAITING)
+        item, = self.stored(task['id'])[-1][1]['outcome']['interrupts']
+        self.engine.send(answer(task['id'], [ev.resume_entry(item['id'], payload={'choice': 'a'})],
+                                int(task['generation'])))
+        self.reach(task['id'], rec.COMPLETED)
+        events = self.assertWellFormed(task['id'])
+        result, = [event for event in events if event['type'] == ev.TOOL_CALL_RESULT]
+        self.assertEqual((result['toolCallId'], result['subagentRunId'], result['content']),
+                         (made['call'], self.ONE, 'Stopped'))
+        self.assertEqual(result['metadata'][ev.TUREEN]['ending'], ev.ENDED_CANCELLED)
+        self.assertEqual(seen, [True])
+
     def test_close_owned_raises_stopped_once_the_run_is_stopped(self):
         gate, raised = Gate(), []
         def after_stop(context):

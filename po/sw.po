@@ -8335,6 +8335,11 @@ msgstr "Upachikaji"
 msgid "The role {0} has no model. Choose one for {1}."
 msgstr "Jukumu {0} halina modeli. Chagua moja kwa {1}."
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Sub-agent {0}: {1}"
+msgstr "Wakala msaidizi {0}: {1}"
+
 #: src/widgets/chat_view.py src/widgets/agent_view.py
 #, python-brace-format
 msgid "Chosen: {0} on {1}. Sent once every question here is answered."

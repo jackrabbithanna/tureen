@@ -87,13 +87,17 @@ what it is handed (`owner.of`: None, the run's first agent, for a `RunContext`),
 replies, summaries, measure, stuck check and context are that agent's; the run's tool calls, cost, answers and limits
 raised are counted over every agent (`Executor`).
 
-Sub-agents (step 10, WP-257 and WP-258, `agent.subagents`): a run whose record switches on one of the tools of
+Sub-agents (step 10, WP-257 to WP-259, `agent.subagents`): a run whose record switches on one of the tools of
 sub-agents has the loop's own of them in place of their placeholders, and its system prompt says when to delegate
 (`subagents.PARENT`). A child is this loop on a thread of its own (`_stretch`, handed a `subagents.Child`), with the
-words for a child (`subagents.CHILD`), never the tools of this part, and never asking for the host's search; what the
-parent sends it is taken at its safe point as the run's steering is. The run waits for its agents (decision 30): the
-parent is told at its safe point of each child that ended (`subagents.Parent.steering`), and a reply of the parent's
-that calls nothing while a child works is kept as it is and is not the run's end: the loop waits, with no request and
+words for a child (`subagents.CHILD`), never the tools of this part; what the parent sends it is taken at its safe
+point as the run's steering is. Every agent's calls, and the host's search, are asked about as the run's are. An
+agent's question ends the stretch: none begins a new request once one has asked (`Agents.before_request`), the parent
+ends its part at its safe point (`subagents.Asking`), and the stretch ends with every question open
+(`Agents.settle`). In a later stretch the parent's own calls are taken up first (`_waiting`), and the children that
+were working are started again only once that has not ended the run (`Agents.start_again`). The run waits for its
+agents (decision 30): the parent is told at its safe point of each child that ended (`subagents.Parent.steering`),
+and a reply of the parent's that calls nothing while a child works is kept as it is and is not the run's end: the loop waits, with no request and
 no turn, until a child ends, a message comes for the run, a pause is asked or the run is stopped, and goes round
 (`subagents.Agents.wait_for_any`); a stretch that begins after such a reply waits first (the host's searches written
 after it are not the model's calls). A reply with nothing at all in it, to a request made after such an answer only to
@@ -125,7 +129,7 @@ from ..providers import REFUSAL, ProviderError, RequestCancelled, carried_for, t
 from ..records import WireOptions
 from ..settings_registry import DEFAULT_AGENT_PROMPT, MAX_OUTPUT
 from ..settings_store import ORCHESTRATOR
-from ..tools import contain, finding, host_search, paths, starting
+from ..tools import contain, finding, paths, starting
 from ..tools import git as git_tool
 from ..tools import target as targets
 from ..tools.executor import released, spent_by
@@ -616,9 +620,16 @@ def too_large(found: contexts.Fullness) -> str:
 
 
 def _waits_on_calls(context) -> bool:
-    """Whether the stretch before ended on a question about calls of a round: an approval, or a limit with calls
-    waiting on it (the turn limit's has none)."""
-    return any(item.get('toolCallId') or _ours(item).get('calls') for item in context.asked())
+    """Whether the stretch before ended on a question about calls of a round of the agent of `context`
+    (`agent.owner`): an approval of its call, or a limit with its calls waiting on it (the turn limit's has none)."""
+    asked = context.asked()
+    if not asked:
+        return False
+    owner = owners.of(context)
+    mine = {event['toolCallId'] for _s, event in context.history()
+            if event['type'] == ev.TOOL_CALL_START and owners.mine(event, owner)}
+    return any(item.get('toolCallId') in mine or any(call_id in mine for call_id in _ours(item).get('calls') or ())
+               for item in asked)
 
 
 def abandoned(context) -> bool:
@@ -849,15 +860,24 @@ class AgentKind(RunKind):
             return outcome
         agents = subagents.Agents(self, context)
         try:
-            agents.resume()
+            agents.read()
             outcome = self._stretch(agents.parent)
         except Paused:
-            agents.settle(None, waiting=True)
-            raise
+            # A child that asked as the pause was taken: the stretch ends with its questions alone, the pause dropped.
+            asked = agents.settle(None, waiting=True)
+            if asked is None:
+                raise
+            outcome = asked
+        except subagents.Asking:
+            # `Agents.gate` raised it on a question open, which `settle` keeps whatever comes after.
+            outcome = agents.settle(None, waiting=True)
+            if outcome is None:
+                raise RuntimeError(f'The agents of run {context.task_id} were to ask and nothing was asked')
         except BaseException:
             agents.settle(None, waiting=False)
             raise
-        outcome = agents.settle(outcome, waiting=isinstance(outcome, Ask))
+        else:
+            outcome = agents.settle(outcome, waiting=isinstance(outcome, Ask))
         context.steering()
         return outcome
 
@@ -955,9 +975,10 @@ class AgentKind(RunKind):
         owner = owners.of(context)
         tools = self.tool_set(context.request)
         agents = getattr(context, 'agents', None)
+        agents = agents if isinstance(agents, subagents.Agents) else None  # the run's agents, as parent or child
         if owner is not None:
             tools = tools.without(subagents.NAMES)  # no children of children, whatever its record names
-        elif isinstance(agents, subagents.Agents):
+        elif agents is not None:
             tools = tools.putting(agents.tools())
             agents.offered(tools.names())
         # Over the most outside tools a run may send, they are held back and the model finds among them, the run's
@@ -980,8 +1001,12 @@ class AgentKind(RunKind):
         wire = self._wire(context, tools, form)
         turn = turns(context, owner=owner)
         spent = Spent()
+        hub = agents if owner is None else None
         if not fresh:
             outcome = self._waiting(context, tools, target, spent, wire, turn)
+            # The parent's own calls taken up: the children that were working go on, unless that ended the run.
+            if hub is not None and (outcome is None or isinstance(outcome, Ask)):
+                hub.start_again()
             if outcome is not None:
                 return outcome
         cancel = Gio.Cancellable()
@@ -1012,7 +1037,6 @@ class AgentKind(RunKind):
         # loaded is asked after its first request, not before it (WP-257).
         stretch.first = fresh or (owner is not None and turn == 0)
         stretch.form = form
-        hub = agents if owner is None and isinstance(agents, subagents.Agents) else None
         if hub is not None and not fresh and _since_answer(context) == NOTHING:
             hub.wait_for_any()  # the stretch before ended as the parent waited for its agents: it waits on first
         while True:
@@ -1041,13 +1065,14 @@ class AgentKind(RunKind):
                 # What the model found so far is offered from here on, and counted in the request's size.
                 stretch.tools = finding.offering(stretch.tools, history, owner)
             # The host's search, where the session has it on, the model can, calls are left and the run's permit let
-            # it: asked once for the run, before the first request that would offer it (`chat_run.search_offered`).
-            # A sub-agent never asks for it: it is offered one only where the run's permit says so already.
+            # it: asked once for the run, by whichever agent needs it first, before the first request that would
+            # offer it (`chat_run.search_offered`).
             entry, ask = search_offered(app, context, stretch.connection, stretch.details, stretch.tools,
-                                        stretch.caller) \
-                if owner is None or app.executor.permitted(context, host_search.NAME) else (None, None)
+                                        stretch.caller)
             if ask is not None:
                 return ask
+            if agents is not None:
+                agents.before_request(owner)  # where an agent asked meanwhile, no new request
             stretch.wire = replace(stretch.wire, tools=[*([entry] if entry else []),
                                                         *stretch.tools.wire_tools()] or None)
             warn = stuck_loops.warning_due(history, owner=owner)

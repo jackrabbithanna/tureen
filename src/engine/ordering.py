@@ -33,6 +33,7 @@ class StreamOrder:
         self.used_runs = set(run_ids)
         self.messages = set(message_ids)  # Tureen: a message id is used once in a session
         self.calls: dict = {}             # toolCallId -> 'open', 'ended' or 'answered', across stretches
+        self.call_owners: dict = {}       # toolCallId -> the owner that started it (None, the run's), across stretches
         self.interrupts: Optional[list] = None  # the interrupts the last stretch ended with, still to be answered
         self._new_stretch()
 
@@ -242,6 +243,7 @@ class StreamOrder:
             if call not in self.made['call'] and call in self.calls:
                 raise OrderViolation(f'Call id {call} is used twice in the run')
             self.made['call'][call] = values
+            self.call_owners[call] = owner
             if call not in self.started_calls:
                 self.started_calls.append(call)
         self._streamed('call', step, call, owner, event, ())

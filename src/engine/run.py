@@ -533,6 +533,14 @@ class RunContext:
         return ev.interrupt(interrupt_id or self.new_id(), reason, message, tool_call_id, response_schema, expires_at,
                             options, risk, subagent, metadata)
 
+    def restamped(self, item: dict) -> dict:
+        """`item`, an interrupt `interrupt` made, its expiry counted again from now, by the same rule (an agent's
+        question kept while the run's other agents finished their turns, WP-259); one that does not expire as it
+        is."""
+        if item.get('expiresAt') is None:
+            return item
+        return {**item, 'expiresAt': self._run.expires_at()}
+
     @staticmethod
     def ask(interrupts: Iterable[dict]) -> Ask:
         return Ask(list(interrupts))

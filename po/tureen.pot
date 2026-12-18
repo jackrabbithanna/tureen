@@ -8901,6 +8901,11 @@ msgstr ""
 msgid "The role {0} has no model. Choose one for {1}."
 msgstr ""
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Sub-agent {0}: {1}"
+msgstr ""
+
 #: src/tools/executor.py:1830
 #, python-brace-format
 msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
