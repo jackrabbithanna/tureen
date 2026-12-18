@@ -229,7 +229,12 @@ class ToolContext:
 
     `call_id`, given to `run` alone, is the call's id in the run's log: what a file tool keeps a change under
     (`file_changes`). `whole_lines` marks a call of `edit` Tureen made for a search/replace block of the model's text
-    (step 7, WP-181), given to `run` and `preview`: its exact rung matches whole lines only, as D1 matched blocks."""
+    (step 7, WP-181), given to `run` and `preview`: its exact rung matches whole lines only, as D1 matched blocks.
+
+    `seen(path)`, given to `run` alone in a run of several agents (step 10, WP-260) and None in any other, says what
+    the agent whose call this is last saw of a file, from the run's log: for a resolved path, (when its latest call of
+    `read`, `edit` or `write` of it that ended ok was written, this call left out; the ids of its own calls in the run),
+    or None where it has none. `write` refuses to replace a file another agent changed since (`tools.os_write`)."""
     profile: Optional[str] = None
     session_id: Optional[str] = None
     run_id: Optional[str] = None
@@ -250,6 +255,7 @@ class ToolContext:
     # the facts of the question a person answered yes to for this call, handed to `run` (the git tool's push compares
     # what it is about to push with them, WP-179); None where nobody was asked
     answered: Optional[dict] = None
+    seen: Optional[Callable[[str], Optional[tuple]]] = None  # what this agent last saw of a file, handed to `run`
 
 
 class Tool:

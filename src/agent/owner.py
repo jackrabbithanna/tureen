@@ -28,7 +28,8 @@ context's own.
 **What the agents of one run share while they work** (step 10, WP-259), given by the contexts of a run with
 sub-agents (`agent.subagents`) and asked by the executor through this module alone, a plain `RunContext` giving none:
 `held`, the run's calls allowed and not yet in the log under one lock (`Held`), so that agents settling calls side by
-side count each other's toward Maximum tool calls; and `will_ask`, said as an agent's round is sure to end the stretch
+side count each other's toward Maximum tool calls, and under the same lock the OS calls in flight and those waiting
+their turn (WP-260), so that the executor's order holds between agents as within one reply; and `will_ask`, said as an agent's round is sure to end the stretch
 with a question, so that every other agent comes to its next safe point at once.
 """
 from typing import Any, Callable, Optional
@@ -124,6 +125,11 @@ class Held:
         self.calls: set = set()
         self.ending = ending or (lambda: False)
         self.results = 0  # how many results the agents' calls were given: a waiter reads the log again on a change
+        # The OS calls of the agents' rounds (WP-260, `tools.executor`): those started whose tools have not ended, as
+        # (round, call), and those waiting their turn behind another round's, in the order they came, as (round,
+        # call, the round's condition to wake).
+        self.flight: list = []
+        self.queue: list = []
 
 
 def held(context: Any) -> Optional[Held]:

@@ -114,6 +114,12 @@ kept here by agent, with what each earlier loop of a child in the stretch ended 
 its answer or a start again followed: each loop counts from nothing), told to the engine as the sum, and added to the
 parent's outcome.
 
+**Agents in one folder** (WP-260). The OS calls of the run's agents are put in order between them as the executor puts
+a reply's in order (`tools.executor`, through `held`); `write` refuses to replace a file another agent changed since
+this one read it (`tools.os_write`); a child's changes are the run's, which Revert puts back with the others. In a run
+that works in folders the parent is told to divide the work so that no two agents write the same files, and a child
+that it is not alone there (`PARENT_FOLDERS`, `CHILD_FOLDERS`, `words`).
+
 **Known limits.** The cost budget is checked against the log before each request and as calls are checked, so the
 requests in flight in other agents may pass it, each by what one request costs; it is not held. A `wait_agent` call in
 flight is held as one call toward Maximum tool calls until its result says it waited for nothing. A sub-agent
@@ -178,6 +184,11 @@ PARENT = ('Sub-agents: spawn_agent starts another agent on a task of its own and
           'run does not end while one works. Delegate sparingly: start a sub-agent only for a part of the work that '
           'stands by itself and that its task describes whole, since it sees nothing of this conversation. Do the rest '
           'yourself. A sub-agent cannot start others.')
+# Added to the words above for a run that works in folders, a New Agent's (proposed by the lead for WP-260; the user
+# reads them at the stop): to a parent, and to a child.
+PARENT_FOLDERS = 'Divide the work so that no two agents write the same files.'
+CHILD_FOLDERS = ('You are not alone in this folder: other agents of this run may change files while you work. Do not undo '
+                 'a change you did not make, and read a file again before you change it.')
 # What the parent is told, in a message of its own, when a child ends (proposed by the lead for WP-258; the user reads
 # them at the stop). Words a model reads: English. The handle is given as the rules of handles write it, {{text#n}}.
 ENDED_WORDS = ('Sub-agent {name} has ended. Its answer is kept as {handle}: use wait_agent to read it, or pass '
@@ -1436,11 +1447,19 @@ class Agents:
         return made, ids
 
 
+def words(child: bool, folders: bool) -> str:
+    """The words of this part in an agent's system prompt: a child's (`CHILD`) or a parent's (`PARENT`), each with
+    those for a run that works in folders (`folders`) after it."""
+    said, more = (CHILD, CHILD_FOLDERS) if child else (PARENT, PARENT_FOLDERS)
+    return f'{said} {more}' if folders else said
+
+
 def delegates(record: dict) -> bool:
     """Whether a run's record switches on a tool of this part."""
     return any(name in NAMES for name in record.get('tools') or ())
 
 
-__all__ = ['Agents', 'Asking', 'CHILD', 'CLOSE', 'Child', 'CloseAgent', 'ENDED_WORDS', 'FAILED_WORDS', 'KEY', 'LIST',
-           'ListAgents', 'NAMES', 'PARENT', 'Parent', 'SEND', 'SPAWN', 'STOPPED_WORDS', 'SendInput', 'SpawnAgent',
-           'Suspend', 'TOLD', 'WAIT', 'WaitAgent', 'agent_tools', 'delegates', 'placeholder']
+__all__ = ['Agents', 'Asking', 'CHILD', 'CHILD_FOLDERS', 'CLOSE', 'Child', 'CloseAgent', 'ENDED_WORDS', 'FAILED_WORDS',
+           'KEY', 'LIST', 'ListAgents', 'NAMES', 'PARENT', 'PARENT_FOLDERS', 'Parent', 'SEND', 'SPAWN', 'STOPPED_WORDS',
+           'SendInput', 'SpawnAgent', 'Suspend', 'TOLD', 'WAIT', 'WaitAgent', 'agent_tools', 'delegates', 'placeholder',
+           'words']

@@ -90,7 +90,8 @@ raised are counted over every agent (`Executor`).
 Sub-agents (step 10, WP-257 to WP-259, `agent.subagents`): a run whose record switches on one of the tools of
 sub-agents has the loop's own of them in place of their placeholders, and its system prompt says when to delegate
 (`subagents.PARENT`). A child is this loop on a thread of its own (`_stretch`, handed a `subagents.Child`), with the
-words for a child (`subagents.CHILD`), never the tools of this part; what the parent sends it is taken at its safe
+words for a child (`subagents.CHILD`), never the tools of this part; in a run that works in folders, each with the
+words for agents in one folder after them (`subagents.words`, WP-260); what the parent sends it is taken at its safe
 point as the run's steering is. Every agent's calls, and the host's search, are asked about as the run's are. An
 agent's question ends the stretch: none begins a new request once one has asked (`Agents.before_request`), the parent
 ends its part at its safe point (`subagents.Asking`), and the stretch ends with every question open
@@ -922,8 +923,9 @@ class AgentKind(RunKind):
         record = context.request
         prompt = presets.preset(record.get('preset')).prompt
         editable = record['system'] if 'system' in record else context.settings.get(prompt, DEFAULT_AGENT_PROMPT)
-        part = subagents.CHILD if owners.of(context) is not None else \
-            subagents.PARENT if subagents.SPAWN in tools.names() else None
+        child = owners.of(context) is not None
+        part = subagents.words(child, presets.works_in_folders(presets.preset(record.get('preset')))) \
+            if child or subagents.SPAWN in tools.names() else None
         system = system_prompt(editable if isinstance(editable, str) else '', self._roles(context),
                                self._allowed(context), self._folder_rules(context, form), part)
         return WireOptions(system=system, tools=tools.wire_tools() or None)

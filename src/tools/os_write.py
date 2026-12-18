@@ -23,11 +23,24 @@ and never through a link, the file read and replaced the same way (a temporary f
 old permission bits kept); a path that changed since its check is not written. `write` makes the folders on the way
 only inside a granted folder that is there. A hard-linked file is replaced by the rename, so its other names, inside the
 folders or out, keep the old content, and the result says so. Calls of one reply that name the same file run one after
-another in their order (`executor`), so a second edit sees the first's result.
+another in their order (`executor`), so a second edit sees the first's result; so do the calls of the agents of one
+run (WP-260).
+
+**Agents in one folder** (step 10, WP-260). `edit` needs nothing more: its `old_text` is matched against the file as it
+is under the lock, so a passage another agent changed is not found, in words that say to read the file again. `write`
+replacing a file that exists, where the run has several agents and this one has read or changed the file before
+(`ToolContext.seen`), refuses where another agent's change of it was kept at or after the start of this one's latest
+`read`, `edit` or `write` of it (`OTHERS_CHANGED`), so that a file is not replaced whole from what was read before
+another changed it. A change made as this agent's call began counts as made after it: at worst the file is read once
+more. Not caught: a file this agent never read nor changed, which `write` replaces as before (the words to a
+child say to read a file before changing it), and a change another agent made with a command (`shell`, `git`), which
+is not kept in `file_changes`.
 
 **Kept** (`file_changes`): before a file is replaced, what it held (or that it did not exist) is kept with the run and
 the call, with a hash of what is written, so that the change can be put back: an artifact with no handle, which no
-tool can name. The store's writes go through the storage writer guarded (`writer.write_guarded`), waiting at most
+tool can name. A sub-agent's change is the run's, kept under the run with its call as any (step 10, WP-260):
+whose it was is that call's owner in the run's log (`agent.owner`), and Revert puts it back with the run's others, in
+the order they were made. The store's writes go through the storage writer guarded (`writer.write_guarded`), waiting at most
 `KEEP_SECONDS` while the file's lock is held. Where nothing can be kept (no store, no run, a writer that does not take
 it) nothing is written.
 
@@ -89,6 +102,10 @@ NEAREST_SHOWN = 12
 NEAREST_LINES = 20_000
 NEAREST_CHARS = 400
 SHOWN_CHARS = 200
+# What `write` says where another agent of the run changed the file since this one read it (WP-260). Words a model
+# reads.
+OTHERS_CHANGED = ('{path} was changed by another agent of this run since you read it. Read it again, then make your '
+                  'change.')
 # The warnings a change may carry (see the module).
 SHRINKS, ONLY_DELETES, HARD_LINKS, BINARY = 'shrinks', 'onlyDeletes', 'hardLinks', 'binary'
 # Why a change's lines are not shown: a file that holds secrets; a change too large to diff.
@@ -648,6 +665,8 @@ class _FileTool(Tool):
         parent, name = self._open(where)
         try:
             before, info = self._read(parent, name, shown)
+            if before is not None and self.name != EDIT_TOOL and self._changed_by_others(ctx, where.path):
+                raise _Failed(OTHERS_CHANGED.format(path=shown))
             after, said = self._plan(args, before, shown, secret, cancel, ctx.whole_lines)
             if before == after:
                 return f'{shown} already holds this content: nothing was written.'
@@ -666,6 +685,20 @@ class _FileTool(Tool):
         finally:
             os.close(parent)
         return before, after, info, said
+
+    def _changed_by_others(self, ctx: ToolContext, path: str) -> bool:
+        """Whether another agent of the run changed the file at `path` since this one last read or changed it (see
+        the module): a change kept for it under another agent's call, made at or after the start of this agent's
+        latest `read`, `edit` or `write` of it (`ToolContext.seen`); False where this agent has none, or the run has
+        one agent. Not caught: a file this agent never read nor changed, which is replaced as before (the words to a
+        child say to read first); and a change another agent made with a command, which `file_changes` does not
+        keep."""
+        seen = ctx.seen(path) if ctx.seen is not None else None
+        if seen is None:
+            return False
+        since, mine = seen
+        return any(row['path'] == path and row['tool_call_id'] is not None and row['tool_call_id'] not in mine
+                   and row['changed_at'] >= since for row in self.changes.changes(run_id=ctx.run_id))
 
     def _keep(self, ctx: ToolContext, path: str, before: Optional[bytes], info: Any, after: str) -> int:
         """Keep what the file holds, with the run and the call, before it is changed; the change's id. _Failed when
@@ -788,5 +821,5 @@ def write_tools(changes: Any = None, submit: Optional[Callable] = None) -> list:
 
 __all__ = ['BINARY', 'BLANK_ENDS', 'DIFF_BYTES', 'DIFF_LINES', 'DIFF_MOST_BYTES', 'DIFF_MOST_LINES', 'EMPTY', 'EXACT',
            'Edit', 'EditFailed', 'Edited', 'FILE_BYTES', 'HARD_LINKS', 'INDENT', 'KEEP_SECONDS', 'MISSING',
-           'ONLY_DELETES', 'RUNGS', 'SAME', 'SECRET', 'SHRINKS', 'SHRINK_LINES', 'Stopped', 'TOO_LARGE', 'TWICE',
-           'Write', 'matched', 'write_tools']
+           'ONLY_DELETES', 'OTHERS_CHANGED', 'RUNGS', 'SAME', 'SECRET', 'SHRINKS', 'SHRINK_LINES', 'Stopped',
+           'TOO_LARGE', 'TWICE', 'Write', 'matched', 'write_tools']

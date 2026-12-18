@@ -4,9 +4,13 @@ a new engine while one works, the number at once, the contexts each model is sen
 model by role and by name, its tools narrowed, the count of calls, `tureen history show`; a message to a working child,
 one that interrupts its reply or its round, one to an ended child in the same stretch and a later one, a close of a
 working one and an ended one, `list_agents`, the parent told once and the requests that tell it, the run that waits for
-its agents through an early answer, a stop, a pause, a message and the turn limit; every log well formed, and every
-thread a test starts ended at a deadline."""
+its agents through an early answer, a stop, a pause, a message and the turn limit; agents in one folder of a New Agent's
+run (WP-260), two children writing one file one after the other or refused in words, Revert of a child's change and of
+all the run's, and the words of the prompts; every log well formed, and every thread a test starts ended at a
+deadline."""
 import json
+import os
+import tempfile
 import threading
 import time
 import unittest
@@ -20,7 +24,8 @@ import engine_modes
 import test_engine
 import test_tool_run
 from engine_kind import WAIT
-from src.agent import subagents
+from host_kit import MemoryKeys
+from src.agent import presets, subagents
 from src.agent import loop
 from src.agent.loop import replies, send_params, state
 from src import tool_run
@@ -31,7 +36,7 @@ from src.engine import reader as rd
 from src.engine import records as rec
 from src.tools import registry as tool_registry
 from src.providers import LOCAL_SERVER, OllamaProvider
-from src.tools import questions
+from src.tools import os_write, questions
 from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE, Executor
 from src.tools.types import PAID, READ, WAITING, WRITE as WRITE_CLASS, Risk, ToolResult, only_waited
 from test_agent_loop import TARGET, AgentCase, serialised
@@ -254,12 +259,15 @@ class TwoChildrenTests(SubagentCase):
                       [['system', 'user', 'assistant', 'tool', 'tool', 'assistant', 'tool', 'assistant', 'tool']])
         self.assertIn(subagents.PARENT, self.calls[0]['messages'][0]['content'])
         self.assertNotIn(subagents.CHILD, self.calls[0]['messages'][0]['content'])
+        # A Conductor's run works in no folder: neither is told of agents in one folder (WP-260).
+        self.assertNotIn(subagents.PARENT_FOLDERS, self.calls[0]['messages'][0]['content'])
         # A child's context is its task and its own turns; its prompt the child's words; no tools of this part.
         for name in ('Task A.', 'Task B.'):
             request, = self.asked[name]
             self.assertEqual(request['messages'][1:], [{'role': 'user', 'content': name}])
             self.assertIn(subagents.CHILD, request['messages'][0]['content'])
             self.assertNotIn(subagents.PARENT, request['messages'][0]['content'])
+            self.assertNotIn(subagents.CHILD_FOLDERS, request['messages'][0]['content'])
             self.assertEqual(self.offered(request), ['kit_read', 'kit_write'])
         # The child's turns are its own steps; what it spent is the run's.
         steps = [(event['stepName'], event.get('subagentRunId')) for _s, event in self.stored(task_id)
@@ -2188,6 +2196,164 @@ class RestTests(QuestionCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(roled.models, [('b52e', 'two')])
         self.assertWellFormed(task['id'])
+
+
+FOLDER_ON = ['read', 'write', 'edit', *subagents.NAMES]
+
+
+def file_call(name, path, **arguments):
+    return call(name, path=path, **arguments)
+
+
+class FolderCase(SubagentCase):
+    """A New Agent's run with sub-agents in a working folder the test made under a temporary folder, granted
+    `trusted` so that its file tools run unasked (the folder store's home folder is the test's own; the keys in
+    memory), its notes file written first (WP-260)."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix='tureen-agents-folder-')
+        self.addCleanup(temp.cleanup)
+        root = os.path.realpath(temp.name)
+        self.home, self.work = (os.path.join(root, name) for name in ('home', 'work'))
+        for folder in (self.home, self.work):
+            os.makedirs(folder)
+        super().setUp()
+        self.storage.credentials = MemoryKeys()
+        self.db.folders.environ = {'HOME': self.home}
+        self.db.folders.add(self.work, trust='trusted')
+        self.put('notes.txt', 'one\ntwo\n')
+
+    def put(self, name, text):
+        with open(os.path.join(self.work, name), 'w', encoding='utf-8') as stream:
+            stream.write(text)
+
+    def held(self, name):
+        path = os.path.join(self.work, name)
+        if not os.path.exists(path):
+            return None
+        with open(path, encoding='utf-8') as stream:
+            return stream.read()
+
+    def start(self, *replies, tools=FOLDER_ON, prompt='Do it.', profile='tab'):
+        self.script += [answering(*chunks) for chunks in replies]
+        return self.sent(send_params(prompt, TARGET, tools=tools, preset=presets.AGENT, folder=self.work), profile)
+
+    def child_results(self, task_id, child_id):
+        """A child's calls and what each ended with, in order: (name, ending, content)."""
+        starts = {event['toolCallId']: event for event in self.stored_of(task_id, ev.TOOL_CALL_START)}
+        return [(starts[event['toolCallId']]['toolCallName'], self.ours(event)['ending'], event['content'])
+                for event in self.stored_of(task_id, ev.TOOL_CALL_RESULT) if event.get('subagentRunId') == child_id]
+
+
+class FolderTests(FolderCase):
+    """Agents in one folder (WP-260): two children write one file, one after the other or refused; Revert puts back
+    a child's changes with the run's; the words of a New Agent's run."""
+
+    def test_the_second_child_writes_and_edits_on_what_the_first_left(self):
+        self.child('Task A.', answering(piece(calls=[file_call('write', 'notes.txt', content='A\n')]), done()),
+                   answering(piece('A wrote.'), done()))
+        self.child('Task B.', answering(piece(calls=[file_call('read', 'notes.txt')]), done()),
+                   answering(piece(calls=[file_call('write', 'notes.txt', content='B\n')]), done()),
+                   answering(piece(calls=[file_call('edit', 'notes.txt', old_text='B', new_text='C')]), done()),
+                   answering(piece('B wrote.'), done()))
+        task = self.go([piece(calls=[spawn('Task A.', name='a')]), done()],
+                       [piece(calls=[wait('a', seconds=30)]), done()],
+                       [piece(calls=[spawn('Task B.', name='b')]), done()],
+                       [piece(calls=[wait('b', seconds=30)]), done()],
+                       [piece('Done.'), done()], tools=FOLDER_ON)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        ids = {name: self.child_id(task['id'], name) for name in ('a', 'b')}
+        self.assertEqual([(name, ending) for name, ending, _content in self.child_results(task['id'], ids['a'])],
+                         [('write', 'ok')])
+        # Its read came after the first child's write: its write and its edit go through.
+        self.assertEqual([(name, ending) for name, ending, _content in self.child_results(task['id'], ids['b'])],
+                         [('read', 'ok'), ('write', 'ok'), ('edit', 'ok')])
+        self.assertEqual(self.held('notes.txt'), 'C\n')
+        self.assertWellFormed(task['id'])
+
+    def test_a_child_s_change_over_a_file_another_changed_since_it_read_it_is_refused_in_words(self):
+        for name, arguments, words in (
+                ('write', {'content': 'B\n'}, os_write.OTHERS_CHANGED.format(path='notes.txt')),
+                ('edit', {'old_text': 'two', 'new_text': 'TWO'}, 'old_text was not found in the file.')):
+            with self.subTest(tool=name):
+                self.put('notes.txt', 'one\ntwo\n')
+                # The second child reads; the first writes once it has; the second changes the file once it has.
+                read, wrote, free = threading.Event(), threading.Event(), threading.Event()
+                free.set()
+                self.tasks.clear()
+                self.child('Task A.', gated(threading.Event(), read,
+                                            piece(calls=[file_call('write', 'notes.txt', content='A\n')]), done()),
+                           gated(wrote, free, piece('A wrote.'), done()))
+                self.child('Task B.', answering(piece(calls=[file_call('read', 'notes.txt')]), done()),
+                           gated(read, wrote, piece(calls=[file_call(name, 'notes.txt', **arguments)]), done()),
+                           answering(piece('B is done.'), done()))
+                task = self.go([piece(calls=[spawn('Task B.', name='b'), spawn('Task A.', name='a')]), done()],
+                               [piece(calls=[wait('a', seconds=30)]), done()],
+                               [piece(calls=[wait('b', seconds=30)]), done()],
+                               [piece('Done.'), done()], tools=FOLDER_ON)
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                child_b = self.child_id(task['id'], 'b')
+                (_read, ok, _text), (_name, ending, content) = self.child_results(task['id'], child_b)
+                self.assertEqual((ok, ending), ('ok', 'error'))
+                self.assertIn(words, content)
+                if name == 'edit':
+                    self.assertIn('Read the file again', content)
+                self.assertEqual(self.held('notes.txt'), 'A\n')  # what the first child wrote stands
+                self.assertWellFormed(task['id'])
+
+    def test_revert_all_puts_back_both_children_s_changes_and_one_of_a_child_s_alone(self):
+        self.child('Task A.', answering(piece(calls=[file_call('write', 'made-a.txt', content='a\n'),
+                                                     file_call('edit', 'notes.txt', old_text='one', new_text='ONE')]),
+                                        done()),
+                   answering(piece('A wrote.'), done()))
+        self.child('Task B.', answering(piece(calls=[file_call('write', 'made-b.txt', content='b\n'),
+                                                     file_call('edit', 'notes.txt', old_text='two', new_text='TWO')]),
+                                        done()),
+                   answering(piece('B wrote.'), done()))
+        task = self.go([piece(calls=[spawn('Task A.', name='a'), spawn('Task B.', name='b')]), done()],
+                       [piece(calls=[wait('a', seconds=30)]), done()],
+                       [piece(calls=[wait('b', seconds=30)]), done()],
+                       [piece(calls=[file_call('write', 'made-p.txt', content='p\n')]), done()],
+                       [piece('Done.'), done()], tools=FOLDER_ON)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        task_id = task['id']
+        ids = {name: self.child_id(task_id, name) for name in ('a', 'b')}
+        self.assertEqual(self.held('notes.txt'), 'ONE\nTWO\n')
+        # Each change is kept under the run, with its call, whose owner the log holds: whose it was is not kept again.
+        owner_of = {event['toolCallId']: event.get('subagentRunId') for event in self.stored_of(task_id,
+                                                                                             ev.TOOL_CALL_START)}
+        rows = self.db.changes.changes(run_id=task_id)
+        self.assertEqual(sorted((os.path.basename(row['path']), owner_of[row['tool_call_id']]) for row in rows),
+                         sorted([('made-a.txt', ids['a']), ('notes.txt', ids['a']), ('made-b.txt', ids['b']),
+                                 ('notes.txt', ids['b']), ('made-p.txt', None)]))
+        listed = self.engine.list_changes({'runId': task_id})['changes']
+        self.assertEqual(len(listed), 5)
+        # One change of a child's, alone.
+        made_b, = [one for one in listed if one['path'].endswith('made-b.txt')]
+        self.assertEqual(self.engine.revert_changes({'id': made_b['id']}),
+                         {'reverted': [made_b['id']], 'changedSince': [], 'refused': []})
+        self.assertIsNone(self.held('made-b.txt'))
+        # Then all of the run's, whoever made them, the last first.
+        answer = self.engine.revert_changes({'runId': task_id})
+        self.assertEqual(answer['reverted'], [one['id'] for one in reversed(listed) if one['id'] != made_b['id']])
+        self.assertEqual((answer['changedSince'], answer['refused']), ([], []))
+        self.assertEqual(self.held('notes.txt'), 'one\ntwo\n')
+        for name in ('made-a.txt', 'made-b.txt', 'made-p.txt'):
+            self.assertIsNone(self.held(name), name)
+
+    def test_the_words_for_agents_in_one_folder_are_in_a_new_agent_s_prompts(self):
+        self.child('Task A.', answering(piece('A found.'), done()))
+        task = self.go([piece(calls=[spawn('Task A.', name='a')]), done()],
+                       [piece(calls=[wait('a', seconds=30)]), done()], [piece('Done.'), done()], tools=FOLDER_ON)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        parent = self.calls[0]['messages'][0]['content']
+        self.assertIn(f'{subagents.PARENT} {subagents.PARENT_FOLDERS}', parent)
+        self.assertNotIn(subagents.CHILD_FOLDERS, parent)
+        request, = self.asked['Task A.']
+        child = request['messages'][0]['content']
+        self.assertIn(f'{subagents.CHILD} {subagents.CHILD_FOLDERS}', child)
+        self.assertNotIn(subagents.PARENT_FOLDERS, child)
+        self.assertEqual(self.offered(request), ['edit', 'read', 'write'])
 
 
 class SinceAnswerTests(unittest.TestCase):

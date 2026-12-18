@@ -43,7 +43,8 @@ How a reply's calls are settled, each step read from the run's log and from noth
    `grep`'s, a read-only git call's working folder, `Risk.names`), as an edit of a file and a `grep`, `ls` or `find`
    of its folder; and where one of the two runs a command or is a git call that does more than read, and the other is
    an OS call too, a file tool's, a command or a git call, whatever their paths. Two reads, and a call that is no OS
-   call (a web fetch, an MCP tool, Tureen's own tools), run beside any other. A call that waits for an answer is not
+   call (a web fetch, an MCP tool, Tureen's own tools), run beside any other. The same rule holds between the rounds
+   of the agents of one run (step 10, WP-260; see below). A call that waits for an answer is not
    waited for: it runs in a later stretch, after the calls of the reply that did not wait. Then
    TOOL_CALL_RESULT is written for each in the order of the calls, skipping the ones that wait. So the log holds a
    reply's results in call order, except that an asked call's result comes in a later stretch. The interrupts are
@@ -219,6 +220,19 @@ requests in flight in other agents at that moment may pass it, each by at most w
 end the stretch with a question says so before its tools run (`agent.owner.will_ask`), so that every other agent comes
 to its next safe point at once. At a run's end that a sub-agent waiting on such a question never reaches, its calls are
 refused (`close_waiting`).
+
+Agents in one folder (step 10, WP-260). The agents of a run settle rounds side by side, and `_waits_for`'s rule holds
+between them as within one reply: under their one lock (`agent.owner.Held`), the OS calls started and not ended
+(`flight`) and those waiting their turn (`queue`), in the order they came. A round's OS call starts once no other
+round's call in flight, and none that came before it and waits its turn, makes it wait (`_turn`); its round looks
+again as such a call ends (`_leave`). A call waits only for calls that are started or came first, and leaves its place
+as its tool ends, whether its result is written then or later, so no two rounds wait on each other. A stop of the run,
+of one agent or of the round frees the wait, and what that round left waiting its turn holds nobody back. When the
+stretch ends to wait (an agent asks, or a pause: `Held.ending`), a call waiting its turn does not run: it ends
+`cancelled` with the code `not_run` and words that say so, for its model to make it again; it is not counted
+toward Maximum tool calls (`_fold`). A run of one agent takes no
+lock for this. A tool of such a run may ask what the agent last saw of a file (`ToolContext.seen`, `_seen`): `write`
+refuses to replace a file another agent changed since (`tools.os_write`).
 
 Words a model reads are English and not translated; the questions and options shown to a person are.
 
@@ -435,6 +449,15 @@ _PERMIT_NONE, _PERMIT_OPEN, _PERMIT_ANSWERED = 'none', 'open', 'answered'
 RUN_ENDED = 'run_ended'
 # The risk a call whose role has no model is checked with before its model is chosen (`_facts`).
 _UNBOUND = Risk(READ)
+# A call waiting its turn behind another agent's (WP-260): how often it looks for the stretch's end, and how it ends
+# there, unrun (its code, and the words its model reads).
+TURN_SECONDS = 0.25
+NOT_RUN = 'not_run'
+NOT_RUN_WORDS = ('This call did not run: it was waiting its turn behind a call of another agent of this run on the '
+                 'same files when the run stopped to wait (for the user, or a pause). Nothing was done by it; make the '
+                 'call again if it is still needed.')
+# The calls by which an agent has seen a file (`_seen`): the file tools of the source `os` that read or change one.
+_SEEN = ('read', 'edit', 'write')
 
 
 @dataclass
@@ -807,6 +830,69 @@ def _waits_for(call: '_Call', ahead: list) -> bool:
         if (_in_order(call) or _in_order(other)) and (named or _in_order(call)) and (theirs or _in_order(other)):
             return True
     return False
+
+
+def _os_call(call: '_Call') -> bool:
+    """Whether a call is one `_waits_for` may order: a file tool's, a command or a git call."""
+    return bool(_paths_of(call)) or _in_order(call)
+
+
+def _turn(holding: owners.Held, token: object, call: '_Call', wake: threading.Condition) -> bool:
+    """Whether `call`, of the round `token`, may start beside the other agents' rounds (WP-260): none of their OS calls
+    in flight and none that came before it and waits its turn makes it wait (`_waits_for`). When it may, it is in flight
+    from now; else it waits its turn, kept in the order it came, its round woken (`wake`) as the others' calls end."""
+    with holding.lock:
+        queued = next((index for index, (round_, one, _wake) in enumerate(holding.queue) if one is call), None)
+        ahead = [one for round_, one, _wake in holding.queue[:queued] if round_ is not token]
+        if _waits_for(call, [*(one for round_, one in holding.flight if round_ is not token), *ahead]):
+            if queued is None:
+                holding.queue.append((token, call, wake))
+            return False
+        if queued is not None:
+            del holding.queue[queued]
+        holding.flight.append((token, call))
+        return True
+
+
+def _leave(holding: owners.Held, call: Optional['_Call'] = None, token: object = None, wake: bool = True) -> None:
+    """`call` is neither in flight nor waiting its turn any more; or, with `token`, the round has ended: none of its
+    calls waits its turn, and none is in flight but one whose tool still runs (given up on, it leaves as it ends), so
+    that a call put in flight and never started holds nobody back. Every round waiting its turn is woken to look again;
+    called with no round's condition held, or else with `wake` False (each looks again within `TURN_SECONDS`), so that
+    no two rounds' conditions are ever taken nested."""
+    with holding.lock:
+        if call is not None:
+            holding.flight[:] = [(round_, one) for round_, one in holding.flight if one is not call]
+        if token is not None:
+            holding.flight[:] = [(round_, one) for round_, one in holding.flight if round_ is not token
+                                 or (one.thread is not None and one.thread.is_alive())]
+        holding.queue[:] = [entry for entry in holding.queue
+                            if entry[1] is not call and (token is None or entry[0] is not token)]
+        wakes = list(dict.fromkeys(entry[2] for entry in holding.queue)) if wake else []
+    for condition in wakes:
+        with condition:
+            condition.notify_all()
+
+
+def _resolved(arguments: Any, folders: Optional[paths.Folders]) -> Optional[str]:
+    """The path a call's logged arguments name, resolved as the file tools resolve it (`Folders.where`); None for
+    none, or one that cannot be."""
+    parsed = _parsed(arguments)
+    given = parsed.get('path') if isinstance(parsed, dict) else None
+    if not isinstance(given, str) or not given or folders is None:
+        return None
+    try:
+        return folders.where(given).path
+    except (paths.PathError, ValueError, OSError):
+        return None
+
+
+def _waiting_turn(holding: Optional[owners.Held], token: object) -> list:
+    """The calls of the round `token` waiting their turn behind another agent's."""
+    if holding is None:
+        return []
+    with holding.lock:
+        return [one for round_, one, _wake in holding.queue if round_ is token]
 
 
 def _block_path(call: '_Call', tool_context: ToolContext) -> Optional[str]:
@@ -1182,21 +1268,23 @@ class Executor:
         answer another agent's question was given."""
         holding = owners.held(context)
         with holding.lock if holding is not None else contextlib.nullcontext():
-            if holding is not None and self._permit_of(context, name) != _PERMIT_NONE:
+            state = self._permit_of(context, name) if holding is not None else _PERMIT_NONE
+            if holding is not None and state != _PERMIT_NONE:
                 # Another agent's: answered, taken up by it in this stretch (its answer given) or being asked.
-                # Waited for until its result is written or the stretch ends; nothing written either way.
-                # The log is read again only once a result was written (`Held.results`, told under the lock).
+                # One still open is waited for until its result is written or the stretch ends; one answered
+                # already (its result written since this agent looked) is waited for by nobody. Nothing written
+                # either way. The log is read again only once a result was written (`Held.results`, told under
+                # the lock).
                 until = time.monotonic() + PERMIT_WAIT
                 seen = holding.results
-                while not holding.ending():
+                while state == _PERMIT_OPEN and not holding.ending():
                     left = until - time.monotonic()
                     if left <= 0:
                         break
                     holding.lock.wait(min(left, 1.0))
                     if holding.results != seen:
                         seen = holding.results
-                        if self._permit_of(context, name) != _PERMIT_OPEN:
-                            break
+                        state = self._permit_of(context, name)
                 return Round()
             written = self.write_calls(context, [{'function': {'name': name, 'arguments': {}}}], tools=tools,
                                        permit=True)
@@ -2206,6 +2294,9 @@ class Executor:
         done = threading.Condition()
         running: list = []
         answered = 0
+        # Where the run has several agents, their rounds' OS calls are ordered between them as within this one (WP-260).
+        holding = owners.held(context)
+        token = object()
 
         def woken():
             with done:
@@ -2228,11 +2319,18 @@ class Executor:
                     call.outcome = None
                     if self._asked(context, call, question, answerer):
                         with done:
-                            self._start(context, call, tool_context, done)  # it goes on with the answer given
+                            self._start(context, call, tool_context, done, holding, token)  # goes on, answered
                             running.append(call)
                     else:
                         call.waits = _ELICIT
                         owners.will_ask(context)
+                if holding is not None and not context.stopping and holding.ending():
+                    # The stretch ends to wait (an agent asks, or a pause): a call waiting its turn behind another
+                    # agent's does not run, and its result says so, for its model to make it again.
+                    for call in _waiting_turn(holding, token):
+                        _leave(holding, call)
+                        waiting.remove(call)
+                        call.settled = self._ended(call, ev.ENDED_CANCELLED, NOT_RUN_WORDS, code=NOT_RUN)
                 # Each result as soon as those before it have theirs: the log keeps the order of the calls. A call
                 # that waits for an answer gets its result in a later stretch; one already in the log is passed.
                 while answered < len(calls) and (calls[answered].settled is not None or calls[answered].waits):
@@ -2247,20 +2345,28 @@ class Executor:
                         context.check()  # no tool starts once the run is stopped
                         # A call waits for an earlier call of the round that has not ended when one of the two
                         # changes files where the other works, or one of the two is a command or a git call that does
-                        # more than read and the other an OS call: they run one after another, in their order.
+                        # more than read and the other an OS call: they run one after another, in their order. So it
+                        # waits for another agent's call in flight, or one that came first and waits its turn.
                         call = next((one for index, one in enumerate(waiting)
-                                     if not _waits_for(one, [*running, *waiting[:index]])), None)
+                                     if not _waits_for(one, [*running, *waiting[:index]])
+                                     and (holding is None or not _os_call(one) or _turn(holding, token, one, done))),
+                                    None)
                         if call is None:
                             break
                         waiting.remove(call)
                         failed = _failed_before(call, calls, tool_context)
                         if failed is not None:
+                            if holding is not None:
+                                _leave(holding, call, wake=False)
                             call.settled = self._ended(call, ev.ENDED_ERROR, _after_failed(failed), code=BLOCK)
                             continue
-                        self._start(context, call, tool_context, done)
+                        self._start(context, call, tool_context, done, holding, token)
                         running.append(call)
-                    if running and all(call.outcome is None for call in running) and not context.stopping:
-                        done.wait()
+                    turn = bool(_waiting_turn(holding, token))
+                    if (turn or running) and all(call.outcome is None for call in running) and not context.stopping:
+                        # Waiting its turn, it looks again as another agent's call ends, and now and then for the
+                        # stretch's end (`Held.ending`).
+                        done.wait(TURN_SECONDS if turn else None)
         except BaseException:
             for call in calls:
                 if call.question is not None:
@@ -2268,6 +2374,8 @@ class Executor:
             raise
         finally:
             self._give_up(running, done)
+            if holding is not None:
+                _leave(holding, token=token)  # what it left waiting or in flight with no tool holds nobody back
 
     @staticmethod
     def _give_up(running: list, done: threading.Condition):
@@ -2286,9 +2394,11 @@ class Executor:
                 elif call.thread is not None:
                     call.thread.join()
 
-    def _start(self, context, call: _Call, tool_context: ToolContext, done: threading.Condition):
+    def _start(self, context, call: _Call, tool_context: ToolContext, done: threading.Condition,
+               holding: Optional[owners.Held] = None, token: object = None):
         """Run the call's tool on a thread of its own; or, for a call whose server's question was answered, follow
-        the call on (`Question.follow`)."""
+        the call on (`Question.follow`). Where the run has several agents (`holding`), the call leaves the agents'
+        calls in flight as its tool ends (`_turn`), and its tool may ask what this agent last saw of a file (`_seen`)."""
         if call.cancel is None:
             call.cancel = Gio.Cancellable()
             context.on_cancel(call.cancel)  # a stop of the run cancels it at once
@@ -2297,7 +2407,9 @@ class Executor:
                       progress=_progress(context, call.written.call_id, call.source == OS),
                       call_id=call.written.call_id, whole_lines=call.written.block is not None,
                       answered=dict(call.asked.facts) if call.asked is not None and call.asked.option is not None
-                      and call.asked.option in policy.ALLOWING else None)
+                      and call.asked.option in policy.ALLOWING else None,
+                      seen=self._seen(context, tool_context.folders, call.written.call_id) if holding is not None
+                      else None)
         following = call.question
 
         def work():
@@ -2313,14 +2425,43 @@ class Executor:
             with done:
                 call.outcome = (outcome, time.monotonic() - began)
                 done.notify_all()
+            if holding is not None:
+                _leave(holding, call)  # also for a tool given up on, once it ends by itself
         thread = threading.Thread(target=work, name=f'TureenTool {call.written.name}', daemon=True)
         try:
             thread.start()
         except Exception as exc:  # no thread to be had: the call failed, and nothing is left to join
             log.warning('The tool %s could not be started', call.written.name, exc_info=True)
             call.outcome = (exc, 0.0)
+            if holding is not None:
+                _leave(holding, call, wake=False)  # under this round's condition
             return
         call.thread = thread
+
+    def _seen(self, context, folders: Optional[paths.Folders], call_id: str) -> Callable[[str], Optional[tuple]]:
+        """What the agent of `context` last saw of a file, read from the run's log when a tool asks
+        (`ToolContext.seen`, WP-260): for a resolved path, (when its latest call of `read`, `edit` or `write` of
+        that path that ended ok was written, the call `call_id` left out; the ids of every call of this agent's in the
+        run), or None where it has no such call."""
+        owner = owners.of(context)
+
+        def seen(path: str) -> Optional[tuple]:
+            starts: dict = {}
+            mine: set = set()
+            since: Optional[float] = None
+            for row in self._rows(context):
+                event = row['event']
+                if row['type'] == ev.TOOL_CALL_START and owners.mine(event, owner):
+                    mine.add(event['toolCallId'])
+                    if event.get('toolCallName') in _SEEN and event['toolCallId'] != call_id:
+                        starts[event['toolCallId']] = (row['content'], row['at'])
+                elif row['type'] == ev.TOOL_CALL_RESULT and event['toolCallId'] in starts \
+                        and _ours(event).get('ending') == ev.ENDED_OK:
+                    arguments, at = starts[event['toolCallId']]
+                    if _resolved(arguments, folders) == path:
+                        since = at if since is None else max(since, at)
+            return None if since is None else (since, mine)
+        return seen
 
     def _from_tool(self, context, call: _Call) -> Settled:
         """What a tool's run gave, as the call's ending. The artifact a result names must be one of the session's:
@@ -2408,7 +2549,8 @@ class Executor:
         """The run's log, read in one pass (`_Log`). A call counts toward `limits.max_tool_calls` when its result
         says what allowed it (`allowedBy`), and a search a model's host made (`hosted`) always; calls the engine made
         itself (`origin: engine`), a permit (`permit`), a wait that came back with nothing it waited for (its facts
-        marked `waiting`, `tools.types.only_waited`, WP-257), refused ones, unfit ones and ones not yet settled do not. An answer is an executor's approval interrupt with the resume entry the next
+        marked `waiting`, `tools.types.only_waited`, WP-257), a call that never ran as it waited its turn (`NOT_RUN`,
+        WP-260), refused ones, unfit ones and ones not yet settled do not. An answer is an executor's approval interrupt with the resume entry the next
         stretch was given for it, resolved with an option it offered; a raise, its limit interrupt answered so.
 
         A run of a profile whose limits are its session's (`SESSION_LIMITS`) also counts what the session's other
@@ -2467,8 +2609,10 @@ class Executor:
                     found.roles.pop(ours['unfitRole'], None)  # the answer was refused: it is no choice
                 started = found.starts.get(event['toolCallId'])
                 # A permit is never counted (`permit`), nor a wait that came back with nothing it waited for
-                # (`only_waited`, WP-257); a search a model's host made always is (`host_calls`).
+                # (`only_waited`, WP-257), nor a call that never ran as it waited its turn (`NOT_RUN`, WP-260); a
+                # search a model's host made always is (`host_calls`).
                 if started is not None and not started.permit and not only_waited(ours) and \
+                        ours.get('code') != NOT_RUN and \
                         (ours.get('allowedBy') or ours.get('confirmed') or ours.get('hosted') is True):
                     found.made += 1
                 cost = ours.get('cost')
