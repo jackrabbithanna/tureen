@@ -2392,6 +2392,11 @@ msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
 msgstr "{0} 不是已授予的文件夹，因此新智能体运行无法在其中工作。"
 
 #: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not the id of a saved prompt recipe, so this run cannot offer it to its sub-agents."
+msgstr "{0} 不是已保存的提示配方的 ID，因此此运行无法将其提供给它的子代理。"
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "绑定到角色 orchestrator 的模型在此处不被允许。请绑定一个允许的模型，或指定主机和模型。"
 

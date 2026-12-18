@@ -80,7 +80,8 @@ The record is written again with every stretch, so what a client sends is bounde
 at `MOST_VALUES` as JSON, `document` at a recipe's own most (`recipe.MOST_BYTES`).
 
 What the player reads of the log for itself (its checks, its last reply, its steps, what they stored, the answer) is
-the run's own agent's (`agent.owner.mine`, owner None).
+the run's own agent's (`agent.owner.mine`, owner None); a prompt's loop reads its own agent's (`owner.of`), which is a
+sub-agent's where a recipe runs as one (step 10, WP-261, `RecipeLoop`).
 """
 from gettext import gettext as _
 import json
@@ -176,9 +177,11 @@ def _unfit(context, text: str, checked: dict, spent: Spent):
 
 
 def _check_calls(context) -> list:
-    """The ids of the run's calls of its recipe's check, in the order they were written."""
+    """The ids of the calls of the recipe's check of the agent of `context` (`agent.owner`), in the order they were
+    written."""
+    owner = owners.of(context)
     return [event['toolCallId'] for _s, event in context.history()
-            if event['type'] == ev.TOOL_CALL_START and owners.mine(event)
+            if event['type'] == ev.TOOL_CALL_START and owners.mine(event, owner)
             and _ours(event).get(CHECK_MARK) is True]
 
 
@@ -223,11 +226,13 @@ def _closing_of(context) -> Optional[dict]:
 
 
 def _last_reply(context) -> Optional[str]:
-    """The message id of the run's last reply of its own model, which a check run at an ending is written as."""
+    """The message id of the last reply of the model of the agent of `context`, which a check run at an ending is
+    written as."""
+    owner = owners.of(context)
     found = None
     for _s, event in context.history():
         if event['type'] == ev.TEXT_MESSAGE_START and event.get('role', 'assistant') == 'assistant' \
-                and owners.mine(event):
+                and owners.mine(event, owner):
             found = event.get('messageId')
     return found
 
@@ -295,7 +300,7 @@ def _fits(document: dict, text: str) -> Optional[dict]:
 class _PromptLoop(AgentKind):
     """The agent's loop as a prompt recipe runs it: its answer checked against the recipe's `result`, and a call
     nobody could be asked about refused, the run carrying on, or failing it at once (`whenUnattended`). A recipe's run
-    never has the tools of sub-agents (WP-257; a recipe as a sub-agent is WP-261's)."""
+    never has the tools of sub-agents (WP-257); a recipe runs as a sub-agent through `RecipeLoop` (WP-261)."""
     offers_agents = False
 
     def _round_ended(self, context, made, ending, spent):
@@ -377,12 +382,13 @@ class _PromptLoop(AgentKind):
         waiting = _check_waits(context)
         if waiting is None:
             return super()._waiting(context, tools, target, spent, wire, turn)
+        owner = owners.of(context)
         with context.step(f'{CHECK_STEP} {len(_check_calls(context))}'):
             made = self.app.executor.resume(context, self.tool_set(context.request),
-                                            caller=Caller(target['hostId'], target['model'], None))
+                                            caller=Caller(target['hostId'], target['model'], None), owner=owner)
         if made is None:
             return None
-        return self._checked(context, made, spent, _said_last(context))
+        return self._checked(context, made, spent, _said_last(context, owner=owner))
 
     def _checked(self, context, made, spent, text):
         """What the check's round `made` comes to. It ended `ok` (exit status 0): the run completes with the answer,
@@ -431,6 +437,15 @@ class _PromptLoop(AgentKind):
                 usage=spent.usage(), metadata=spent.metadata(answer=text))
         return context.fail(_('The recipe’s check did not run, so the run failed: {reason}').format(
             reason=settled.content) + ended, CHECK, usage=spent.usage(), metadata=spent.metadata(answer=text))
+
+
+class RecipeLoop(_PromptLoop):
+    """A prompt recipe run as a sub-agent of an agent's run (step 10, WP-261, `agent.subagents`): the prompt's loop on
+    the sub-agent's context, whose record its spawn made as a recipe's run's (`Agents._record`), each stretch's ending
+    marked as a recipe's run alone marks it (`unchecked`)."""
+
+    def _stretch(self, context):
+        return unchecked(context.request['document'], super()._stretch(context))
 
 
 class RecipeKind(RunKind):
@@ -759,5 +774,5 @@ class _Steps:
         return content if isinstance(content, str) else ''
 
 
-__all__ = ['CHECK', 'CHECK_STEP', 'KIND', 'MOST_VALUES', 'RecipeKind', 'STEP', 'nobody_raises', 'step_name',
-           'unattended']
+__all__ = ['CHECK', 'CHECK_STEP', 'KIND', 'MOST_VALUES', 'RecipeKind', 'RecipeLoop', 'STEP', 'nobody_raises',
+           'step_name', 'unattended']

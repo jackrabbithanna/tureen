@@ -2396,6 +2396,11 @@ msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
 msgstr "{0}은(는) 허용된 폴더가 아니어서 새 에이전트 실행이 그 안에서 작업할 수 없습니다."
 
 #: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not the id of a saved prompt recipe, so this run cannot offer it to its sub-agents."
+msgstr "{0}은(는) 저장된 프롬프트 레시피의 ID가 아니어서 이 실행은 그것을 하위 에이전트에게 제공할 수 없습니다."
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "orchestrator 역할에 연결된 모델은 여기에서 허용되지 않습니다. 허용된 모델을 연결하거나 호스트와 모델을 지정하세요."
 

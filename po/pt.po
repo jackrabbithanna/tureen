@@ -2500,6 +2500,11 @@ msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
 msgstr "{0} não é uma pasta concedida, por isso uma execução de Novo agente não pode trabalhar nela."
 
 #: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not the id of a saved prompt recipe, so this run cannot offer it to its sub-agents."
+msgstr "{0} não é o id de uma receita de prompt guardada, por isso esta execução não a pode oferecer aos seus subagentes."
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "O modelo associado à função orchestrator não é permitido aqui. Associe um permitido, ou indique um host e um modelo."
 

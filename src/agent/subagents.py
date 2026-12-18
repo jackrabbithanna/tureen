@@ -120,6 +120,27 @@ this one read it (`tools.os_write`); a child's changes are the run's, which Reve
 that works in folders the parent is told to divide the work so that no two agents write the same files, and a child
 that it is not alone there (`PARENT_FOLDERS`, `CHILD_FOLDERS`, `words`).
 
+**A recipe as a sub-agent** (WP-261). `spawn_agent` takes `recipe`, a saved prompt recipe by its name, and its
+`variables`, in place of `task` (both or neither, and `role`, `model` or `tools` with it, are the call's error in
+words). The recipes a run offers are its record's `agentRecipes` (ids, filled as its tools are, `AgentKind.fill`,
+checked as it starts, `AgentKind.refuse`); each that can run under it is named in the parent's system prompt after its
+words (`recipes_words`), in the record's order, read from the store as each stretch starts. One can only narrow, decided
+as the prompt names it and again at the spawn, the recipe as stored then (`_shaped`): a list of steps never runs; one
+for the New Agent runs only under a New Agent, in the run's folders, and a Conductor's under either, given no folder;
+its tools are its own, each one the parent has on (and `shell` for its check), or the parent's that its preset lists;
+its model is the role orchestrator's as its roles and allowed models narrow the run's (`recipeLayer`, which the
+executor reads for every call of the sub-agent), one the run may use; its settings are the run's with each of its own
+that tightens (`_tightened`, the sub-agent's `Child.settings`), but for the limits counted over the run (`RUN_LIMITS`:
+Maximum tool calls, the cost budget, the sub-agents at once), which stay the run's for every agent. A file variable is a handle of the session, or, for a
+recipe for the New Agent, a path, decided as a `read` of it is: the call's risk carries where it lies and whether it may
+hold keys (`_Prepared.risk`), so a path outside the folders or a guarded file is asked about, as `read` would be, and
+the prompt reads its full path. The spawn's record keeps the recipe's id, name and version, its document as it was then
+and the values (`KEY`), so a later stretch and a new engine start it again the same, whatever was saved since. Its
+loop is the recipe's own (`agent.player.RecipeLoop`): its first message the prompt filled, its `system` the editable
+part, its answer checked against its schema and its check run as for a recipe's run alone, an answer that does not fit
+or a check that fails past its tries a failure for the parent. `wait_agent` gives an answer its schema checked as JSON,
+and it and `list_agents` name the recipe (`recipe`).
+
 **Known limits.** The cost budget is checked against the log before each request and as calls are checked, so the
 requests in flight in other agents may pass it, each by what one request costs; it is not held. A `wait_agent` call in
 flight is held as one call toward Maximum tool calls until its result says it waited for nothing. A sub-agent
@@ -141,11 +162,15 @@ from ..engine import events as ev
 from ..engine import records as rec
 from ..engine.run import Ask, Cancel, Fail, Finish, Paused, Stopped
 from ..settings_policy import AGENTS_AT_ONCE
-from ..tools import policy
+from ..structured import parse_json
+from ..tools import handles, policy
 from ..tools.executor import CONTENT_BYTES
+from ..tools.os import Read
 from ..tools.tureen import MODEL, SHOWN, _AsksAModel
 from ..tools.types import PAID, READ, ROLE, WAITING, Risk, Tool, ToolContext, ToolError, ToolResult
 from . import owner as owners
+from . import presets
+from . import recipe as recipes
 
 log = logging.getLogger(__name__)
 
@@ -195,18 +220,38 @@ ENDED_WORDS = ('Sub-agent {name} has ended. Its answer is kept as {handle}: use 
                '{{{{{handle}}}}} on.')
 FAILED_WORDS = 'Sub-agent {name} failed: {error}.'
 STOPPED_WORDS = 'Sub-agent {name} was stopped.'
+# What a parent offered recipes is told of them, after its words, each recipe on its lines below (proposed by the lead
+# for WP-261; the user reads them at the stop).
+RECIPES = ('Recipes: in place of a task, spawn_agent can start a sub-agent that runs a saved recipe. Give recipe, its '
+           'name, and variables, an object of its variables\' values; a file is a path in your folders, or a handle '
+           'such as text#1. A recipe has its own instructions, tools and model, and where it has a schema its answer is '
+           'JSON that fits it. The recipes you may start:')
+# What a run's record keeps of its folders: a Conductor's recipe run as a sub-agent is given none (`agent.player`).
+FOLDERS = ('folder', 'allowedFolders', 'runGrants')
+# The limits counted over the whole run, every agent's calls, cost and sub-agents together: each the run's for every
+# agent, so a recipe's value for one of them is never put in its sub-agent's settings (`_tightened`); a budget for one
+# sub-agent is not this part's. A limit of one agent's own loop (Maximum turns, ...) is tightened by the recipe.
+RUN_LIMITS = (policy.MAX_TOOL_CALLS, policy.COST_BUDGET, AGENTS_AT_ONCE)
 
+# Exactly one of `task` and `recipe` (WP-261): said in the words, since a host takes no `oneOf` at the top of a tool's
+# schema; both or neither is the call's error in words.
 SPAWN_INPUT = {
     'type': 'object',
     'properties': {
         'task': {'type': 'string', 'minLength': 1,
-                 'description': 'The whole task: the sub-agent sees nothing of this conversation but this.'},
+                 'description': 'The whole task: the sub-agent sees nothing of this conversation but this. Give task '
+                                'or recipe, not both.'},
+        'recipe': {'type': 'string', 'minLength': 1,
+                   'description': 'A recipe your instructions list, by its name: the sub-agent runs it in place of a '
+                                  'task, with its own instructions, tools and model. Give task or recipe, not both.'},
+        'variables': {'type': 'object',
+                      'description': 'With recipe: its variables\' values, by name; a file is a path in your folders '
+                                     'or a handle such as text#1.'},
         'name': {'type': 'string', 'minLength': 1, 'maxLength': 64,
                  'description': 'A name for it, free in this run; agent-N by default.'},
         'role': ROLE, 'model': MODEL,
         'tools': {'type': 'array', 'items': {'type': 'string', 'minLength': 1},
                   'description': 'Some of your tools by name, the only ones it may use; all of yours by default.'}},
-    'required': ['task'],
     'additionalProperties': False,
 }
 WAIT_INPUT = {
@@ -280,8 +325,10 @@ class SpawnAgent(_AsksAModel):
     name = SPAWN
     description = ('Start a sub-agent: another agent of this run that works on its task while you go on, and sees '
                    'nothing of this conversation but its task. Its model is yours unless role or model names another; '
-                   'tools gives it some of your tools by name, all of them by default. Answers at once with its agent '
-                   'id and name. wait_agent gives its answer. A sub-agent cannot start others.')
+                   'tools gives it some of your tools by name, all of them by default. In place of a task, recipe '
+                   'runs a recipe your instructions list, with its variables: role, model and tools are then the '
+                   'recipe\'s own. Answers at once with its agent id and name. wait_agent gives its answer. A '
+                   'sub-agent cannot start others.')
     input_schema = SPAWN_INPUT
     role = 'orchestrator'
     model_kind = 'chat'
@@ -294,6 +341,12 @@ class SpawnAgent(_AsksAModel):
     def risk(self, args, ctx: ToolContext):
         if self.agents is None:
             raise ToolError(placeholder(self.name))
+        if 'recipe' in args:
+            return self.agents.recipe(args, ctx).risk(self.settings)
+        if 'task' not in args:
+            raise ToolError('Give spawn_agent a task, or a recipe by its name.')
+        if 'variables' in args:
+            raise ToolError('variables go with a recipe, not with a task.')
         if 'model' in args or 'role' in args:
             host_id, model = self.target(args, ctx)
         elif ctx.caller is not None:
@@ -310,6 +363,29 @@ class SpawnAgent(_AsksAModel):
         except ToolError as exc:
             return ToolResult(error=str(exc))
         return self.agents.spawn(args, ctx, host, model)
+
+
+class _Prepared:
+    """A recipe to start as a sub-agent (WP-261), worked out from a `spawn_agent` call: the recipe's row as the store
+    has it, its variables' values as its prompt reads them (`shown`: a file's checked path, or its handle), the tools
+    it is given and the model it runs on (`target`, host id and model), and, where a file is given by its path, the
+    risk a `read` of it has (`read`: the one asked about where any is, else the first)."""
+
+    def __init__(self, row: dict, shown: dict, tools: list, target: tuple, read: Optional[Risk]):
+        self.row, self.shown, self.tools, self.target, self.read = row, shown, tools, target, read
+
+    @property
+    def document(self) -> dict:
+        return self.row['document']
+
+    def risk(self, settings) -> Risk:
+        """The call's risk: the class of its model's host (`paid`, else `read`) with, for a file given by its path,
+        where that path lies and whether it is asked about every time, as a `read` of it is decided by the policy."""
+        host_id, model = self.target
+        found = self.read
+        return Risk(PAID if settings.is_paid(host_id) else READ, host_id=host_id, model=model,
+                    where=found.where if found is not None else None,
+                    ask_every=found.ask_every if found is not None else False)
 
 
 class WaitAgent(Tool):
@@ -486,6 +562,9 @@ class Child(owners.Owned):
         super().__init__(agents.context, child.id, child.name)
         self.agents = agents
         self.request = record
+        if 'document' in record:  # a recipe's: the run's settings as the recipe tightens them (`Agents._record`)
+            self.settings = {key: item['value'] for key, item in (record.get('settings') or {}).items()
+                             if isinstance(item, dict)}
         self.message = {'parts': [{'text': task}]}
         self.first = False
         self.resumed = resumed
@@ -659,6 +738,7 @@ class Agents:
         self._started = False  # the children working when the stretch before ended were started again
         self._askers: Optional[set] = None  # the children whose questions the stretch ends with, once `gate` decided
         self.parent_tools: list = []  # the parent's tools switched on, those of this part left out
+        self._recipe_loop: Any = None  # the loop a recipe's sub-agent runs (`agent.player`), made once it is needed
         self._spent: dict = {}  # owner -> (usage, metadata), what each agent's loop said last
         self._banked: list = []  # (usage, metadata) each earlier loop of a child in this stretch ended with
 
@@ -806,8 +886,56 @@ class Agents:
                 child.told = True
 
     def _record(self, ours: dict) -> dict:
-        """A child's record: the parent's, with the child's target and tools."""
-        return {**self.context.request, 'target': ours.get('target'), 'tools': list(ours.get('tools') or ())}
+        """A child's record: the parent's, with the child's target and tools; a recipe's as `_recipe_record` makes
+        it."""
+        made = {**self.context.request, 'target': ours.get('target'), 'tools': list(ours.get('tools') or ())}
+        document = ours.get('document')
+        return self._recipe_record(made, document, ours) if isinstance(document, dict) else made
+
+    def _recipe_record(self, made: dict, document: dict, ours: dict) -> dict:
+        """A recipe's sub-agent's record, as a recipe's run alone has it (`agent.player.RecipeKind.begin`), from what
+        its spawn kept (`ours`): the recipe's document as it was then and its values; its preset; its `system`
+        filled, else none (the preset's setting); thinking off; its layer of roles and allowed models
+        (`recipeLayer`), which the executor narrows the run's with; the run's settings as it tightens them
+        (`_tightened`); a Conductor's recipe no folder. Never the recipes the run offers."""
+        values = dict(ours.get('values') or {})
+        dropped = ('system', 'agentRecipes', *(() if recipes.works_in_folder(document) else FOLDERS))
+        made = {key: value for key, value in made.items() if key not in dropped}
+        made.update(preset=recipes.preset_of(document), document=document, values=values, thinking=False,
+                    settings=self._tightened(document))
+        if isinstance(ours.get('recipe'), dict):
+            made['recipe'] = dict(ours['recipe'])
+        if isinstance(document.get('system'), str):
+            made['system'] = recipes.fill(document['system'], values)
+        layer = recipes.layer(document)
+        if layer:
+            made['recipeLayer'] = layer
+        return made
+
+    def _tightened(self, document: dict) -> dict:
+        """The run's settings as a recipe's sub-agent has them: each the recipe gives in place of the run's, as a
+        recipe's layer is put over those below it (`settings_store`'s Rule 2), but for one that would loosen the
+        run's, where the run's stands, and for the limits counted over the run (`RUN_LIMITS`), which are the run's
+        whatever the recipe says. A key the run's record lacks (a run recorded before the setting was) is compared with
+        what the run reads for it, its built-in default for the run's profile (`policy.setting_of`)."""
+        resolved = dict(self.context.request.get('settings') or {})
+        registry = self.kind.settings.registry
+        profile = getattr(self.context, 'profile', None)
+        for key, value in (document.get('settings') or {}).items():
+            if key in RUN_LIMITS:
+                continue
+            try:
+                descriptor = registry.get(key)
+            except (KeyError, ValueError):
+                continue  # none such now: the recipe's check refuses it
+            was = resolved.get(key)
+            before = was.get('value') if isinstance(was, dict) else \
+                descriptor.profile_defaults.get(profile, descriptor.default) if descriptor.per_profile else \
+                descriptor.default
+            if descriptor.looser(value, before):
+                continue
+            resolved[key] = {'value': value, 'layer': 'recipe'}
+        return resolved
 
     def _named(self, one: Any) -> Optional[_Child]:
         return next((child for child in self.children.values() if one in (child.id, child.name)), None)
@@ -820,6 +948,140 @@ class Agents:
 
     def _working(self) -> int:
         return sum(1 for child in self.children.values() if child.state == WORKING)
+
+    # Recipes (WP-261).
+
+    def _chosen(self) -> list:
+        """The saved recipes the run's record offers its sub-agents (`agentRecipes`), as the store has them now, in the
+        record's order; one no longer kept left out."""
+        store = self.kind.recipe_store()
+        found = []
+        for recipe_id in self.context.request.get('agentRecipes') or ():
+            row = store.get(recipe_id) if store is not None else None
+            if row is not None:
+                found.append(row)
+        return found
+
+    def _shaped(self, row: dict) -> tuple:
+        """(the tools, (host id, model)) a sub-agent running the recipe `row` has under this run: it may only narrow.
+        ToolError, in words a model reads, where it cannot run here: a list of steps; a recipe that no longer passes its
+        checks; one for the New Agent under a Conductor; one that needs a tool the parent lacks (its own tools, or
+        `shell` for its check); one whose model, the role orchestrator's as its roles and allowed models narrow the
+        run's (`executor.role`), the run may not use or that has none."""
+        document, name = row['document'], row['name']
+        if not isinstance(document, dict) or recipes.form(document) != recipes.PROMPT:
+            raise ToolError(f'The recipe {name} is a list of steps, not a prompt, and cannot run as a sub-agent.')
+        if recipes.check(document, self.kind.app.tools):
+            raise ToolError(f'The recipe {name} cannot run: it no longer passes its checks.')
+        preset = presets.preset(recipes.preset_of(document))
+        if presets.works_in_folders(preset) and \
+                not presets.works_in_folders(presets.preset(self.context.request.get('preset'))):
+            raise ToolError(f'The recipe {name} is for the New Agent, and runs only under a New Agent.')
+        own = document.get('tools')
+        needed = list(own) if isinstance(own, list) else []
+        if recipes.check_of(document) is not None and recipes.SHELL not in needed:
+            needed.append(recipes.SHELL)
+        for tool in needed:
+            if tool not in self.parent_tools:
+                raise ToolError(f'The recipe {name} needs the tool {tool}, which you do not have.')
+        mode = self.kind._mode()
+        listed = set(presets.listed(preset, self.kind.app.tools, presets.has_shell(mode), mode))
+        tools = [tool for tool in (own if isinstance(own, list) else self.parent_tools) if tool in listed]
+        looking = owners.Owned(self.context)
+        layer = recipes.layer(document)
+        # The run's context as the executor reads it, its request with the recipe's layer (roles, allowed models).
+        looking.request = {**self.context.request, **({'recipeLayer': layer} if layer else {})}  # type: ignore[attr-defined]
+        executor = self.kind.app.executor
+        target = executor.role(looking, recipes.ORCHESTRATOR)
+        if target is None:
+            if executor.binding(looking, recipes.ORCHESTRATOR) is not None:
+                raise ToolError(f'The recipe {name} cannot run: the model bound to its role orchestrator is not one '
+                                'this run may use.')
+            raise ToolError(f'The recipe {name} cannot run: no model is bound to its role orchestrator.')
+        return tools, tuple(target)
+
+    def _runs(self, row: dict) -> bool:
+        try:
+            self._shaped(row)
+        except ToolError:
+            return False
+        return True
+
+    def recipes_words(self) -> str:
+        """What the parent's system prompt says of the recipes it may start (`RECIPES`): each the run offers that can
+        run under it, in the record's order, with its name, its description and its variables (name, type, whether
+        it needs a value, its label); '' for none. Words a model reads: English."""
+        lines = []
+        for row in self._chosen():
+            if not self._runs(row):
+                continue  # why is not the model's business
+            document = row['document']
+            about = ' '.join(str(document.get('description') or '').split())
+            lines.append(f'- {row["name"]}' + (f': {about}' if about else ''))
+            for variable in document.get('variables') or ():
+                kind = variable.get('type')
+                if kind == 'choice':
+                    kind = 'choice of ' + ', '.join(str(choice) for choice in variable.get('choices') or ())
+                label = ' '.join(str(variable.get('label') or '').split())
+                lines.append(f'  - {variable.get("name")} ({kind}; '
+                             f'{"optional" if "default" in variable else "required"})' + (f': {label}' if label else ''))
+        return '\n'.join([RECIPES, *lines]) if lines else ''
+
+    def recipe(self, args: dict, ctx: ToolContext) -> _Prepared:
+        """The recipe a `spawn_agent` call names (`recipe`, `variables`), worked out for this run (`_Prepared`):
+        ToolError, in words a model reads, for a task given too, a role, model or tools given (the recipe says its
+        own), a recipe the run does not offer, one that cannot run here (`_shaped`), and values that do not fit."""
+        if 'task' in args:
+            raise ToolError('Give spawn_agent a task or a recipe, not both.')
+        for key in ('role', 'model', 'tools'):
+            if key in args:
+                raise ToolError(f'{key} is not given with a recipe: the recipe says its own.')
+        wanted = str(args['recipe'])
+        rows = self._chosen()
+        # The exact name first; else one that matches without case, where it is the only one.
+        row = next((row for row in rows if row['name'] == wanted), None)
+        if row is None:
+            alike = [row for row in rows if row['name'].casefold() == wanted.casefold()]
+            row = alike[0] if len(alike) == 1 else None
+        if row is None:
+            offered = [row['name'] for row in rows if self._runs(row)]
+            raise ToolError(f'No recipe named {wanted} is offered to this run. '
+                            + (f'Those that are: {", ".join(offered)}.' if offered else 'None is.'))
+        tools, target = self._shaped(row)
+        document = row['document']
+        try:
+            values = recipes.values(document, args.get('variables') or {})
+        except recipes.RecipeError as exc:
+            raise ToolError(str(exc)) from None
+        shown, reads = dict(values), []
+        for variable in document.get('variables') or ():
+            if variable.get('type') == 'file':
+                shown[variable['name']], read = self._file(row, variable['name'], values[variable['name']], ctx)
+                if read is not None:
+                    reads.append(read)
+        asked = next((read for read in reads if read.ask_every or not read.where.inside), None)
+        return _Prepared(row, shown, tools, target, asked or (reads[0] if reads else None))
+
+    def _file(self, row: dict, name: str, value: Any, ctx: ToolContext) -> tuple:
+        """A file variable's value as the recipe's prompt reads it, and the risk of a `read` of it: a handle (`text#1`,
+        or `{"ref": "text#1"}`) of what this session keeps, as it is, with none; else a path, for a recipe for the New
+        Agent alone, taken as `read` takes it among the run's folders (`tools.os.Read.risk`: where it lies, and whether
+        it may hold keys), its full path; ToolError, in words a model reads, for anything else."""
+        field = f'variables.{name}'
+        # `{"ref": handle}` reaches the tool as the executor resolved it (its `artifactId` beside it).
+        given = value.get('ref') if isinstance(value, dict) else value
+        handle = given if isinstance(given, str) and handles.HANDLE.fullmatch(given) else None
+        if handle is not None:
+            if self.context.artifact_named(handle) is None:
+                raise ToolError(f'{field}: {handle} names nothing kept in this session.')
+            return handle, None
+        if not isinstance(value, str) or not value:
+            raise ToolError(f'{field}: a file is given as a path, or as a handle such as text#1.')
+        if not recipes.works_in_folder(row['document']):
+            raise ToolError(f'{field}: the recipe {row["name"]} works in no folder, so a file is given to it as a '
+                            'handle, such as text#1.')
+        read = Read().risk({'path': value}, ctx)
+        return read.where.path, read
 
     # Starting one.
 
@@ -834,15 +1096,28 @@ class Agents:
                                 f'with wait_agent, then {then}.')
 
     def spawn(self, args: dict, ctx: ToolContext, host: dict, model: str) -> ToolResult:
-        """Start a child on `args['task']` with the model the policy checked (`host`, `model`): its id and name, or why
-        not in words."""
+        """Start a child on `args['task']`, or on the recipe `args['recipe']` names (its prompt filled its task), with
+        the model the policy checked (`host`, `model`): its id and name, or why not in words."""
         self.start_again()  # its count is of children that run
-        named = args.get('tools')
-        names = list(dict.fromkeys(named)) if named is not None else list(self.parent_tools)
-        lacking = [name for name in names if name not in self.parent_tools]
-        if lacking:
-            return ToolResult(error=f'{lacking[0]} is not among your tools, so a sub-agent cannot have it. Yours are: '
-                                    f'{", ".join(self.parent_tools) or "none"}.')
+        kept: dict = {}
+        if 'recipe' in args:
+            try:
+                prepared = self.recipe(args, ctx)
+                task = recipes.fill(prepared.document['prompt'], prepared.shown)
+            except (ToolError, recipes.RecipeError) as exc:
+                return ToolResult(error=str(exc))
+            names = prepared.tools
+            row = prepared.row
+            kept = {'recipe': {'id': row['id'], 'name': row['name'], 'updatedAt': rec.timestamp(row['updated_at'])},
+                    'document': prepared.document, 'values': prepared.shown}
+        else:
+            task = args['task']
+            named = args.get('tools')
+            names = list(dict.fromkeys(named)) if named is not None else list(self.parent_tools)
+            lacking = [name for name in names if name not in self.parent_tools]
+            if lacking:
+                return ToolResult(error=f'{lacking[0]} is not among your tools, so a sub-agent cannot have it. Yours '
+                                        f'are: {", ".join(self.parent_tools) or "none"}.')
         with self.lock:
             working = self._working()
             if working >= self.most():
@@ -859,18 +1134,18 @@ class Agents:
                 name = f'agent-{free}'
             child_id = str(uuid.uuid4())
             target = rec.target(host['id'], model, host.get('name'), host.get('hostname'))
-            ours = {'name': name, 'number': number, 'target': target, 'tools': names}
+            ours = {'name': name, 'number': number, 'target': target, 'tools': names, **kept}
             child = _Child(child_id, name, number, ours, ctx.call_id, WORKING, ev.tureen_metadata(**{KEY: ours}))
             self.children[child_id] = child
         try:
             self.context.subagent(name, child_id, metadata=child.metadata, parent_tool_call_id=ctx.call_id)
             with owners.Owned(self.context, child_id).text(role='user') as message:
-                message.write(args['task'])
+                message.write(task)
         except BaseException:
             with self.lock:
                 child.state = FAILED
             raise
-        self._begin(child, self._record(ours), args['task'])
+        self._begin(child, self._record(ours), task)
         return ToolResult(structured={'agent': child_id, 'name': name}, host=host['id'], model=model)
 
     def _begin(self, child: _Child, record: dict, task: str = '', resumed: bool = False) -> None:
@@ -908,7 +1183,7 @@ class Agents:
                 context = child.context
                 assert context is not None
                 try:
-                    outcome: Any = self.kind._stretch(context)
+                    outcome: Any = self._loop_of(context)._stretch(context)
                 except Suspend as suspended:
                     outcome = suspended
                 except Stopped:
@@ -948,6 +1223,18 @@ class Agents:
                         child.state = STOPPED if child.context is not None and child.context.stopping else FAILED
                     child.finishing = False
                 self.lock.notify_all()
+
+    def _loop_of(self, context: 'Child') -> Any:
+        """The loop a child's stretch runs: a recipe's sub-agent the recipe's own (`agent.player`'s, its answer checked
+        against its schema and its check run as for a recipe's run alone, `unchecked` marking an answer not checked);
+        any other the parent's."""
+        if 'document' not in context.request:
+            return self.kind
+        with self.lock:
+            if self._recipe_loop is None:
+                from .player import RecipeLoop  # late: the player imports the loop, which imports this module
+                self._recipe_loop = RecipeLoop(self.kind.app)
+            return self._recipe_loop
 
     def _rest(self, child: _Child, outcome: Any) -> bool:
         """Whether the child came to rest as its stretch ends to wait: at its safe point (`Suspend`), or asking
@@ -1151,8 +1438,8 @@ class Agents:
         self.start_again()
         with self.lock:
             states = [(child, child.state) for child in self.children.values()]
-        return ToolResult(structured={'agents': [{'agent': child.id, 'name': child.name, 'state': state,
-                                                  'turns': turns(self.context, owner=child.id)}
+        return ToolResult(structured={'agents': [{'agent': child.id, 'name': child.name, **_recipe_of(child),
+                                                  'state': state, 'turns': turns(self.context, owner=child.id)}
                                                  for child, state in states]})
 
     # Telling the parent, and waiting with it.
@@ -1241,10 +1528,10 @@ class Agents:
 
     def _state(self, child: _Child, state: str) -> dict:
         from .loop import turns  # late: the loop imports this module
-        found: dict = {'agent': child.id, 'name': child.name, 'state': state,
+        found: dict = {'agent': child.id, 'name': child.name, **_recipe_of(child), 'state': state,
                        'turns': turns(self.context, owner=child.id)}
         if state == ENDED and child.result is not None:
-            found['answer'] = self._answer(child)
+            found['answer'] = self._given(child)
             found['handle'] = child.result.get('handle')
             said = note(child.figures)
             if said:
@@ -1252,6 +1539,17 @@ class Agents:
         elif state == FAILED and child.error:
             found['error'] = child.error  # a stopped one's state says it all: no translated word goes to the model
         return found
+
+    def _given(self, child: _Child) -> Any:
+        """A child's answer as `wait_agent` gives it: as JSON where a recipe's schema checked it (`resultChecked`),
+        else its text."""
+        text = self._answer(child)
+        if child.figures.get('resultChecked') is not True:
+            return text
+        try:
+            return parse_json(text)
+        except (ValueError, RecursionError):
+            return text
 
     def _answer(self, child: _Child) -> str:
         """A child's answer: as it ended in this stretch, else read from its text."""
@@ -1274,6 +1572,9 @@ class Agents:
             made = []
             for found in states:
                 text = whole[id(found)]
+                if text is not None and not isinstance(text, str):  # a recipe's JSON, cut as its text where too long
+                    written = json.dumps(text, ensure_ascii=False)
+                    text = written if len(written) > most else None
                 if isinstance(text, str) and len(text) > most:
                     found = dict(found, answer=text[:most] + f'\n… (cut here; the whole answer is {found["handle"]})')
                 made.append(found)
@@ -1447,6 +1748,12 @@ class Agents:
         return made, ids
 
 
+def _recipe_of(child: _Child) -> dict:
+    """`{recipe: name}` for a recipe's sub-agent, as `list_agents` and `wait_agent` name it; else nothing."""
+    found = (child.record or {}).get('recipe')
+    return {'recipe': found['name']} if isinstance(found, dict) and isinstance(found.get('name'), str) else {}
+
+
 def words(child: bool, folders: bool) -> str:
     """The words of this part in an agent's system prompt: a child's (`CHILD`) or a parent's (`PARENT`), each with
     those for a run that works in folders (`folders`) after it."""
@@ -1460,6 +1767,6 @@ def delegates(record: dict) -> bool:
 
 
 __all__ = ['Agents', 'Asking', 'CHILD', 'CHILD_FOLDERS', 'CLOSE', 'Child', 'CloseAgent', 'ENDED_WORDS', 'FAILED_WORDS',
-           'KEY', 'LIST', 'ListAgents', 'NAMES', 'PARENT', 'PARENT_FOLDERS', 'Parent', 'SEND', 'SPAWN', 'STOPPED_WORDS',
-           'SendInput', 'SpawnAgent', 'Suspend', 'TOLD', 'WAIT', 'WaitAgent', 'agent_tools', 'delegates', 'placeholder',
-           'words']
+           'KEY', 'LIST', 'ListAgents', 'NAMES', 'PARENT', 'PARENT_FOLDERS', 'Parent', 'RECIPES', 'RUN_LIMITS', 'SEND', 'SPAWN',
+           'STOPPED_WORDS', 'SendInput', 'SpawnAgent', 'Suspend', 'TOLD', 'WAIT', 'WaitAgent', 'agent_tools', 'delegates',
+           'placeholder', 'words']

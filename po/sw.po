@@ -2489,6 +2489,11 @@ msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
 msgstr "{0} si folda iliyotolewa, kwa hivyo uendeshaji wa Wakala Mpya hauwezi kufanya kazi ndani yake."
 
 #: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not the id of a saved prompt recipe, so this run cannot offer it to its sub-agents."
+msgstr "{0} si kitambulisho cha mapishi ya maelekezo yaliyohifadhiwa, kwa hivyo uendeshaji huu hauwezi kuyatoa kwa mawakala wake wasaidizi."
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "Modeli iliyofungwa kwenye jukumu orchestrator hairuhusiwi hapa. Funga inayoruhusiwa, au taja seva pangishi na modeli."
 

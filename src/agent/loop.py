@@ -105,7 +105,9 @@ after it are not the model's calls). A reply with nothing at all in it, to a req
 tell the parent that a child ended, is nothing to add: neither nudged nor a failure, its end asks nothing of the next,
 and the run goes on as after the answer, which stays its last that said something (`_said_last`). The run ends on a
 reply with no call when no child works and every ending was told; one that ends otherwise (a limit nobody raised, a stuck loop, a
-full context, a failure, a stop) stops each child still working. A recipe's run has none of this (`offers_agents`).
+full context, a failure, a stop) stops each child still working. A recipe's run has none of this (`offers_agents`);
+a recipe may run as a sub-agent of an agent's run (WP-261): the record's `agentRecipes` say which, each checked as the
+run starts (`refuse`), and those that can run are named after the parent's words (`subagents.Agents.recipes_words`).
 """
 from dataclasses import dataclass, replace
 from gettext import gettext as _
@@ -141,6 +143,7 @@ from . import context as contexts
 from . import owner as owners
 from . import presets
 from . import questions
+from . import recipe as recipes
 from . import stuck as stuck_loops
 from . import subagents
 from . import summary as summaries
@@ -756,12 +759,16 @@ class AgentKind(RunKind):
         names = record.get('tools') or []
         if len(set(names)) != len(names):
             raise rec.InvalidRequest('tools: a tool is named more than once', ('tools',))
+        chosen = record.get('agentRecipes') or []
+        if len(set(chosen)) != len(chosen):
+            raise rec.InvalidRequest('agentRecipes: a recipe is named more than once', ('agentRecipes',))
 
     def fill(self, record, session):
-        """The run's preset, tools, system prompt, thinking and folders, fixed as it starts: the request's; else, in
-        an agent's session of the same preset, the session's settings' (`presets.requested`); else the preset's, its
-        default tools (the system prompt is then left out, and the preset's setting is read from the run's settings),
-        thinking off, and no folder. The folders are taken together: a request that names one names the run's."""
+        """The run's preset, tools, system prompt, thinking, folders and the recipes its sub-agents may run
+        (`agentRecipes`), fixed as it starts: the request's; else, in an agent's session of the same preset, the
+        session's settings' (`presets.requested`); else the preset's, its default tools (the system prompt is then left
+        out, and the preset's setting is read from the run's settings), thinking off, no folder and no recipe. The
+        folders are taken together: a request that names one names the run's."""
         given = presets.requested(session['settings']) if session is not None and session['kind'] == KIND else {}
         name = record.get('preset') or given.get('preset') or presets.CONDUCTOR
         if given.get('preset', presets.CONDUCTOR) != name:
@@ -776,6 +783,11 @@ class AgentKind(RunKind):
             filled['thinking'] = given.get('thinking', False)  # off unless the request or the session says
         if 'folder' not in filled and 'allowedFolders' not in filled:  # the folders go together
             filled.update({field: given[field] for field in ('folder', 'allowedFolders') if field in given})
+        if 'agentRecipes' not in filled and 'agentRecipes' in given:
+            # The session's: one deleted or made a list of steps since it was chosen is left out, the run starting
+            # with those that remain (the request's own are refused instead, `refuse`).
+            filled['agentRecipes'] = [recipe_id for recipe_id in given['agentRecipes']
+                                      if self._prompt_recipe(recipe_id)]
         return filled
 
     def refuse(self, record, settings):
@@ -785,9 +797,24 @@ class AgentKind(RunKind):
         for name in record.get('tools') or []:
             if name not in registered:
                 return _('There is no tool named {0}.').format(name)
+        for recipe_id in record.get('agentRecipes') or []:
+            if not self._prompt_recipe(recipe_id):
+                return _('{0} is not the id of a saved prompt recipe, so this run cannot offer it to its '
+                         'sub-agents.').format(recipe_id)
         if presets.works_in_folders(found):
             return self._unfoldered(record)
         return None
+
+    def _prompt_recipe(self, recipe_id) -> bool:
+        """Whether `recipe_id` is the id of a saved prompt recipe."""
+        store = self.recipe_store()
+        row = store.get(recipe_id) if store is not None else None
+        return row is not None and isinstance(row['document'], dict) and \
+            recipes.form(row['document']) == recipes.PROMPT
+
+    def recipe_store(self) -> Any:
+        """The saved recipes (`recipe_store.RecipeDatabase`), where the application has an engine; else None."""
+        return getattr(getattr(self.app, 'engine', None), 'recipe_store', None)
 
     def _unfoldered(self, record) -> Optional[str]:
         """Why a run with the OS tools cannot start in the folder its record names: it names none, or one no granted
@@ -926,6 +953,10 @@ class AgentKind(RunKind):
         child = owners.of(context) is not None
         part = subagents.words(child, presets.works_in_folders(presets.preset(record.get('preset')))) \
             if child or subagents.SPAWN in tools.names() else None
+        agents = getattr(context, 'agents', None)
+        if part is not None and not child and isinstance(agents, subagents.Agents):
+            named = agents.recipes_words()  # the recipes a sub-agent may run, after the parent's words (WP-261)
+            part = f'{part}\n\n{named}' if named else part
         system = system_prompt(editable if isinstance(editable, str) else '', self._roles(context),
                                self._allowed(context), self._folder_rules(context, form), part)
         return WireOptions(system=system, tools=tools.wire_tools() or None)

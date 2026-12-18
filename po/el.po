@@ -2503,6 +2503,11 @@ msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
 msgstr "Ο {0} δεν είναι παραχωρημένος φάκελος, οπότε μια εκτέλεση Νέου πράκτορα δεν μπορεί να δουλέψει σε αυτόν."
 
 #: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not the id of a saved prompt recipe, so this run cannot offer it to its sub-agents."
+msgstr "Το {0} δεν είναι το αναγνωριστικό μιας αποθηκευμένης συνταγής προτροπής, οπότε αυτή η εκτέλεση δεν μπορεί να την προσφέρει στους υποπράκτορές της."
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "Το μοντέλο που είναι δεμένο στον ρόλο orchestrator δεν επιτρέπεται εδώ. Δέστε ένα επιτρεπόμενο, ή ορίστε έναν διακομιστή και ένα μοντέλο."
 

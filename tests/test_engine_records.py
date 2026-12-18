@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 import walkthroughs as walks
+from src.agent import request as agent_request
 from src.artifact_ids import artifact_url, parse_artifact_url
 from src.database import DatabaseManager
 from src.engine import events as ev
@@ -667,6 +668,21 @@ class RecordTests(unittest.TestCase):
         with self.assertRaises(rec.InvalidRequest):
             rec.check_request(dict(talk, participants=[{'target': target, 'editor': {}}, {'target': pair[1]}],
                                    editor={}))
+
+    def test_an_agent_s_recipes_for_its_sub_agents(self):
+        # `agentRecipes` (WP-261): the ids of the saved prompt recipes an agent's run's sub-agents may run; an agent's
+        # alone, a list of ids.
+        made = rec.request_record('agent', agent_recipes=['r1', 'r2'])
+        self.assertEqual(made['agentRecipes'], ['r1', 'r2'])
+        self.assertEqual(agent_request.request_record(agent_recipes=['r1'])['agentRecipes'], ['r1'])
+        self.assertEqual(agent_request.send_params('Go.', agent_recipes=('r1',))['metadata'][rec.EXT]['agentRecipes'],
+                         ['r1'])
+        for value in ('r1', [1], [''], {'r1': True}):
+            with self.subTest(agentRecipes=value), self.assertRaises(rec.InvalidRequest):
+                rec.check_request({'kind': 'agent', 'agentRecipes': value})
+        for kind in ({'kind': 'recipe', 'recipeName': 'x'}, {'kind': 'chat', 'target': walks.TARGET}):
+            with self.subTest(kind=kind['kind']), self.assertRaises(rec.InvalidRequest):
+                rec.check_request({**kind, 'agentRecipes': ['r1']})
 
     def test_a_command_s_fields_and_the_typed_mark(self):
         # `canAnswer`, `askWindow`, `yes` and `keep` are any kind's (whether the sender may send them is the engine's

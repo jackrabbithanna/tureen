@@ -8,8 +8,9 @@ A recipe's run has one of these presets too: Conductor's, or the New Agent's for
 `preset`, step 9, WP-230).
 
 What a session records for its next run is in its settings' `request`, in the request record's fields for kind
-`agent`: `preset`, `tools` (the names switched on), `system`, `thinking`, and its folders: `folder`, the working
-folder, and `allowedFolders`, the further ones (step 7). A run records what it uses in its own
+`agent`: `preset`, `tools` (the names switched on), `system`, `thinking`, its folders: `folder`, the working
+folder, and `allowedFolders`, the further ones (step 7), and `agentRecipes`, the ids of the saved prompt recipes its
+runs' sub-agents may run (step 10, WP-261). A run records what it uses in its own
 record, fixed as it starts (`loop.AgentKind.fill`), which checks a request's preset against `PRESETS`. Pure and light."""
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -113,7 +114,8 @@ def names(value: Any) -> Optional[list]:
 
 def requested(settings: Any) -> dict:
     """What an agent session's settings (`sessions.settings`) name for its next run: `preset`, `tools`, `system`,
-    `thinking`, `folder` and `allowedFolders` from their `request`, each when it reads as the request record takes it;
+    `thinking`, `folder`, `allowedFolders` and `agentRecipes` from their `request`, each when it reads as the request
+    record takes it;
     a session's request is not checked when it is written (`settings_store.check_session`), so one that does not read
     is left out."""
     request = settings.get('request') if isinstance(settings, dict) else None
@@ -134,6 +136,9 @@ def requested(settings: Any) -> dict:
     folders = names(request.get('allowedFolders'))
     if folders is not None:
         found['allowedFolders'] = folders
+    recipes = names(request.get('agentRecipes'))
+    if recipes is not None:
+        found['agentRecipes'] = recipes
     return found
 
 

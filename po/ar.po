@@ -2472,6 +2472,11 @@ msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
 msgstr "{0} ليس مجلدًا ممنوحًا، لذا لا يمكن لتشغيل الوكيل الجديد أن يعمل فيه."
 
 #: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not the id of a saved prompt recipe, so this run cannot offer it to its sub-agents."
+msgstr "{0} ليس معرّف وصفة موجّه محفوظة، لذا لا يمكن لهذا التشغيل أن يقدّمها لوكلائه الفرعيين."
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "النموذج المرتبط بالدور orchestrator غير مسموح به هنا. اربط نموذجًا مسموحًا به، أو سمِّ مضيفًا ونموذجًا."
 

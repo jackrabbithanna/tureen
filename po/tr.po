@@ -2470,6 +2470,11 @@ msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
 msgstr "{0} izin verilen bir klasör değil, bu yüzden Yeni Ajan çalıştırması orada çalışamaz."
 
 #: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not the id of a saved prompt recipe, so this run cannot offer it to its sub-agents."
+msgstr "{0} kayıtlı bir istem tarifinin kimliği değil, bu yüzden bu çalıştırma onu alt aracılarına sunamaz."
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "orchestrator rolüne bağlı modele burada izin verilmiyor. İzin verilen bir model bağlayın ya da bir sunucu ve bir model belirtin."
 

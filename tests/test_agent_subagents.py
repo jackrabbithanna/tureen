@@ -25,6 +25,7 @@ import test_engine
 import test_tool_run
 from engine_kind import WAIT
 from host_kit import MemoryKeys
+from src.agent import owner as owners
 from src.agent import presets, subagents
 from src.agent import loop
 from src.agent.loop import replies, send_params, state
@@ -37,10 +38,12 @@ from src.engine import records as rec
 from src.tools import registry as tool_registry
 from src.providers import LOCAL_SERVER, OllamaProvider
 from src.tools import os_write, questions
+from src.tools import executor as executors
 from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE, Executor
 from src.tools.types import PAID, READ, WAITING, WRITE as WRITE_CLASS, Risk, ToolResult, only_waited
 from test_agent_loop import TARGET, AgentCase, serialised
 from test_agent_stuck import gated
+from test_new_agent import BY_RULE
 from test_chat_run import answering, bare, broken, call, done, piece, waiting
 from tool_kit import KitTool, Roled, Waiting
 
@@ -1828,6 +1831,34 @@ class SearchPermitTests(QuestionCase):
             self.assertFalse(any(tool.get('type') == 'web_search' for tool in request.get('tools') or ()))
         self.assertWellFormed(task['id'])
 
+    def test_a_permit_answered_before_an_agent_takes_the_lock_is_waited_for_by_nobody(self):
+        """CI's fault in WP-259 (fixed in 5113a5c): another agent's permit was answered between this agent's look at
+        the log and the lock; the wait loop then waited `PERMIT_WAIT` for a result already written. Called directly,
+        the log holding an answered permit: it comes back at once with an empty round and writes nothing."""
+        ending = threading.Event()
+        holding = owners.Held(threading.Condition(), ending.is_set)
+        context = SimpleNamespace(held=holding)
+        executor = Executor.__new__(Executor)
+        written: list = []
+        found: list = []
+        with patch.object(executors, 'PERMIT_WAIT', 600.0), \
+                patch.object(Executor, '_permit_of', return_value=executors._PERMIT_ANSWERED), \
+                patch.object(Executor, 'write_calls', side_effect=lambda *args, **kwargs: written.append(args)):
+            thread = threading.Thread(target=lambda: found.append(executor.permit(context, None, 'web_search')),
+                                      daemon=True)
+            began = time.monotonic()
+            thread.start()
+            thread.join(5)
+            waited = time.monotonic() - began
+            ending.set()  # with the fault, the wait ends at the stretch's end: a deadline for the thread
+            with holding.lock:
+                holding.lock.notify_all()
+            thread.join(WAIT)
+        self.assertFalse(thread.is_alive())
+        self.assertLess(waited, 5)
+        self.assertEqual(found, [executors.Round()])
+        self.assertEqual(written, [])
+
 
 class MergedTests(unittest.TestCase):
     def test_one_interrupt_for_each_limit_its_calls_every_agent_s(self):
@@ -2122,10 +2153,16 @@ class RestTests(QuestionCase):
 
     def test_the_cost_budget_reached_by_a_child_is_asked_once_as_the_run_s(self):
         self.db.settings.set('limits.cost_budget', 0.5)
-        self.child('Task A.', answering(piece(calls=[call('kit_priced', cost=1.0)]), done()),
+        go = threading.Event()
+        self.child('Task A.', gated(threading.Event(), go, piece(calls=[call('kit_priced', cost=1.0)]), done()),
                    answering(piece('A.'), done()))
-        task = self.go([piece(calls=[spawn('Task A.', name='a')]), done()],
-                       [piece(calls=[wait('a', seconds=600)]), done()], tools=[*ON, 'kit_priced'])
+        task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()],
+                          [piece(calls=[wait('a', seconds=600)]), done()], tools=[*ON, 'kit_priced'])
+        # The child spends only once the parent waits, so that it is the child that meets the budget, at its next
+        # request, and not the parent before its own (which is asked the same, with the child at rest and no asker).
+        test_engine.until(lambda: self.calls_of(task['id'], None, subagents.WAIT))
+        go.set()
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
         self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
         item, = self.interrupts(task['id'])
         self.assertEqual((item['reason'], self.ours(item)['limit']['key']), (ev.LIMIT, 'limits.cost_budget'))
@@ -2354,6 +2391,435 @@ class FolderTests(FolderCase):
         self.assertIn(f'{subagents.CHILD} {subagents.CHILD_FOLDERS}', child)
         self.assertNotIn(subagents.PARENT_FOLDERS, child)
         self.assertEqual(self.offered(request), ['edit', 'read', 'write'])
+
+
+ROLES = {'orchestrator': {'hostId': TARGET['hostId'], 'model': TARGET['model']}}
+
+
+def recipe_doc(name='Summarise', prompt='Sum up {{topic}}.', **more):
+    """A saved prompt recipe, run by the orchestrator's model (the parent's own here)."""
+    return {'format': 1, 'name': name, 'description': 'Sums a topic up.', 'prompt': prompt, 'roles': ROLES,
+            'variables': [{'name': 'topic', 'type': 'text', 'label': 'What to sum up'}], **more}
+
+
+def spawn_recipe(recipe, variables=None, **fields):
+    arguments = {'recipe': recipe, **({'variables': variables} if variables is not None else {}), **fields}
+    return {'function': {'name': subagents.SPAWN, 'arguments': arguments}}
+
+
+class RecipeChildCase(SubagentCase):
+    """A recipe as a sub-agent (WP-261): the recipes the run offers are the record's `agentRecipes`, `chosen`."""
+
+    def setUp(self):
+        super().setUp()
+        self.chosen: list = []
+
+    def keep(self, document, recipe_id=None):
+        """Save `document` (in place of the recipe `recipe_id`); its row as the engine gives it."""
+        return self.engine.put_recipe({'document': document, **({'id': recipe_id} if recipe_id else {})})['recipe']
+
+    def start(self, *replies, tools=ON, prompt='Do it.', profile='tab'):
+        self.script += [answering(*chunks) for chunks in replies]
+        return self.sent(send_params(prompt, TARGET, tools=tools, agent_recipes=self.chosen or None), profile)
+
+    def spawned(self, task_id):
+        """The parent's spawn results, in order: structured where it started one, else its words."""
+        return self.results_of(task_id, subagents.SPAWN)
+
+    def ours_of(self, task_id, name):
+        """What a sub-agent's announce keeps of it (`subagents.KEY`), at its first announce."""
+        return next(event['metadata'][ev.TUREEN][subagents.KEY] for event in self.started(task_id)
+                    if event['name'] == name)
+
+
+class RecipeChildTests(RecipeChildCase):
+    def test_a_recipe_runs_as_a_child_with_its_variables_and_the_parent_reads_its_answer(self):
+        document = recipe_doc(system='One line about {{topic}}.')
+        row = self.keep(document)
+        self.chosen = [row['id']]
+        self.child('Sum up tides.', answering(piece('Tides rise twice a day.'), done()))
+        task = self.go([piece(calls=[spawn_recipe('Summarise', {'topic': 'tides'}, name='s')]), done()],
+                       [piece(calls=[wait('s', seconds=30)]), done()], [piece(calls=[listing()]), done()],
+                       [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        task_id = task['id']
+        waited, = self.results_of(task_id, subagents.WAIT)
+        self.assertEqual([(one['name'], one['recipe'], one['state'], one['answer']) for one in waited['agents']],
+                         [('s', 'Summarise', 'ended', 'Tides rise twice a day.')])
+        listed, = self.results_of(task_id, subagents.LIST)
+        self.assertEqual([(one['name'], one['recipe']) for one in listed['agents']], [('s', 'Summarise')])
+        # Its record: the recipe's id, name and version, its document as it was, and the values.
+        ours = self.ours_of(task_id, 's')
+        self.assertEqual(ours['recipe']['id'], row['id'])
+        self.assertEqual(ours['recipe']['name'], 'Summarise')
+        self.assertEqual((ours['values'], ours['document']), ({'topic': 'tides'}, document))
+        self.assertEqual(ours['target']['model'], TARGET['model'])
+        self.assertEqual(ours['tools'], ['kit_read', 'kit_write'])
+        # Its first message is the prompt filled; its system prompt the child's words, then the recipe's system.
+        request, = self.asked['Sum up tides.']
+        self.assertEqual(request['messages'][1:], [{'role': 'user', 'content': 'Sum up tides.'}])
+        system = request['messages'][0]['content']
+        self.assertIn(subagents.CHILD, system)
+        self.assertTrue(system.endswith('\n\nOne line about tides.'), system[-100:])
+        self.assertNotIn(subagents.RECIPES, system)
+        # It is offered none of the five tools.
+        self.assertEqual(self.offered(request), ['kit_read', 'kit_write'])
+        # The parent is told of the recipes it may start, after its words.
+        parent = self.calls[0]['messages'][0]['content']
+        self.assertIn(f'{subagents.PARENT}\n\n{subagents.RECIPES}\n- Summarise: Sums a topic up.\n'
+                      '  - topic (text; required): What to sum up', parent)
+        self.assertWellFormed(task_id)
+
+    def test_the_recipes_are_named_in_the_record_s_order_the_same_in_every_request_and_none_that_cannot_run(self):
+        second = self.keep(recipe_doc('Second', variables=[{'name': 'topic', 'type': 'choice', 'choices': ['a', 'b'],
+                                                            'default': 'a'}]))
+        first = self.keep(recipe_doc('First'))
+        lacking = self.keep(recipe_doc('Writes', tools=['kit_write']))
+        agent = self.keep(recipe_doc('Folder', preset='agent'))
+        self.chosen = [second['id'], lacking['id'], first['id'], agent['id']]
+        task = self.go([piece(calls=[call('kit_read', key='x')]), done()], [piece('Done.'), done()],
+                       tools=['kit_read', *subagents.NAMES])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        one, two = (request['messages'][0]['content'] for request in self.calls)
+        self.assertEqual(one, two)
+        self.assertIn(f'{subagents.PARENT}\n\n{subagents.RECIPES}\n- Second: Sums a topic up.\n'
+                      '  - topic (choice of a, b; optional)\n- First: Sums a topic up.\n'
+                      '  - topic (text; required): What to sum up\n\nRoles:', one)
+        for name in ('Writes', 'Folder'):
+            self.assertNotIn(f'- {name}', one)
+        # Neither may be started: each in words that say why; a recipe not chosen in words that name those that are.
+        self.tasks.clear()
+        task = self.go([piece(calls=[spawn_recipe('Writes', {'topic': 'x'}), spawn_recipe('Folder', {'topic': 'x'}),
+                                     spawn_recipe('Absent')]), done()], [piece('Done.'), done()],
+                       tools=['kit_read', *subagents.NAMES])
+        self.assertEqual(self.spawned(task['id']), [
+            'The recipe Writes needs the tool kit_write, which you do not have.',
+            'The recipe Folder is for the New Agent, and runs only under a New Agent.',
+            'No recipe named Absent is offered to this run. Those that are: Second, First.'])
+        self.assertEqual(self.started(task['id']), [])
+
+    def test_a_task_and_a_recipe_together_neither_and_what_a_recipe_says_itself_are_the_call_s_error(self):
+        row = self.keep(recipe_doc())
+        self.chosen = [row['id']]
+        task = self.go([piece(calls=[spawn_recipe('Summarise', {'topic': 'x'}, task='Also this.'),
+                                     {'function': {'name': subagents.SPAWN, 'arguments': {'name': 'n'}}},
+                                     spawn_recipe('Summarise', {'topic': 'x'}, tools=['kit_read']),
+                                     spawn_recipe('Summarise', {'topic': 'x'}, role='orchestrator'),
+                                     spawn_recipe('Summarise', {'topic': 3}),
+                                     spawn_recipe('Summarise'),
+                                     spawn('A task.', variables={'topic': 'x'})]), done()],
+                       [piece('Done.'), done()])
+        self.assertEqual(self.spawned(task['id']), [
+            'Give spawn_agent a task or a recipe, not both.', 'Give spawn_agent a task, or a recipe by its name.',
+            'tools is not given with a recipe: the recipe says its own.',
+            'role is not given with a recipe: the recipe says its own.',
+            'variables.topic: this does not fit the type text.', 'variables.topic: this variable needs a value.',
+            'variables go with a recipe, not with a task.'])
+        self.assertEqual(self.started(task['id']), [])
+
+    def test_its_answer_fits_its_schema_and_is_given_as_json_and_one_that_does_not_fit_fails_it(self):
+        schema = {'type': 'object', 'properties': {'count': {'type': 'integer'}}, 'required': ['count']}
+        row = self.keep(recipe_doc(result=schema))
+        self.chosen = [row['id']]
+        self.child('Sum up tides.', answering(piece('{"count": 2}'), done()))
+        self.child('Sum up waves.', answering(piece('Two.'), done()))
+        task = self.go([piece(calls=[spawn_recipe('Summarise', {'topic': 'tides'}, name='t'),
+                                     spawn_recipe('Summarise', {'topic': 'waves'}, name='w')]), done()],
+                       [piece(calls=[wait('t', seconds=30)]), done()], [piece(calls=[wait('w', seconds=30)]), done()],
+                       [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        found = {one['name']: one for result in self.results_of(task['id'], subagents.WAIT)
+                 for one in result['agents']}
+        self.assertEqual((found['t']['state'], found['t']['answer']), ('ended', {'count': 2}))
+        finished, = self.ended_of(task['id'], found['t']['agent'])
+        self.assertIs(finished['metadata'][ev.TUREEN]['resultChecked'], True)
+        self.assertEqual(found['w']['state'], 'failed')
+        self.assertTrue(found['w']['error'].startswith('The answer does not fit the recipe’s result'), found['w'])
+        failed, = self.ended_of(task['id'], found['w']['agent'])
+        self.assertEqual((failed['type'], failed['code']), (ev.SUBAGENT_ERROR, 'result'))
+        self.assertWellFormed(task['id'])
+
+    def test_a_file_variable_takes_a_handle_this_session_keeps_and_no_path_for_a_conductor_s_recipe(self):
+        row = self.keep(recipe_doc('Read', prompt='Read {{source}}.',
+                                   variables=[{'name': 'source', 'type': 'file', 'label': 'The text'}]))
+        self.chosen = [row['id']]
+        self.child('Read text#1.', answering(piece('Read it.'), done()), answering(piece('Read it too.'), done()))
+        task = self.go([piece(calls=[call('kit_store', kind='text', text='blue')]), done()],
+                       [piece(calls=[spawn_recipe('Read', {'source': 'text#1'}, name='r'),
+                                     spawn_recipe('Read', {'source': 'text#9'}),
+                                     spawn_recipe('Read', {'source': {'ref': 'text#1'}}, name='q'),
+                                     spawn_recipe('Read', {'source': 'notes.txt'})]), done()],
+                       [piece(calls=[wait('r', 'q', seconds=30)]), done()],
+                       [piece(calls=[wait('r', 'q', seconds=30)]), done()], [piece('Done.'), done()],
+                       tools=['kit_store', *ON])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        started, refused, again, path = self.spawned(task['id'])
+        self.assertEqual((started['name'], again['name']), ('r', 'q'))
+        self.assertEqual(refused, 'variables.source: text#9 names nothing kept in this session.')
+        self.assertEqual(path, 'variables.source: the recipe Read works in no folder, so a file is given to it as a '
+                               'handle, such as text#1.')
+        self.assertEqual(self.ours_of(task['id'], 'r')['values'], {'source': 'text#1'})
+        self.assertEqual(self.ours_of(task['id'], 'q')['values'], {'source': 'text#1'})
+        self.assertEqual(len(self.asked['Read text#1.']), 2)
+
+    def test_a_pause_and_a_new_engine_go_on_with_the_recipe_as_it_was_at_the_spawn(self):
+        document = recipe_doc(system='Old words.')
+        row = self.keep(document)
+        self.chosen = [row['id']]
+        entered, go = threading.Event(), threading.Event()
+        self.child('Sum up tides.', gated(entered, go, piece(calls=[call('kit_read', key='x')]), done()),
+                   answering(piece('Tides.'), done()))
+        task = self.start([piece(calls=[spawn_recipe('Summarise', {'topic': 'tides'}, name='s')]), done()],
+                          [piece(calls=[wait('s', seconds=60)]), done()])
+        self.assertTrue(entered.wait(WAIT))
+        self.assertEqual(self.engine.pause({'taskId': task['id']}), {})
+        go.set()
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.keep(recipe_doc(prompt='Now {{topic}}.', system='New words.', tools=['kit_read']), row['id'])
+        self.restart()
+        self.script += [answering(piece(calls=[wait('s', seconds=60)]), done()), answering(piece('Done.'), done())]
+        task = self.carry_on(task['id'])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        first, second = self.asked['Sum up tides.']
+        for request in (first, second):
+            self.assertTrue(request['messages'][0]['content'].endswith('\n\nOld words.'))
+            self.assertEqual(self.offered(request), ['kit_read', 'kit_write'])
+        self.assertEqual([message['role'] for message in second['messages']], ['system', 'user', 'assistant', 'tool'])
+        announced = [event for event in self.started(task['id']) if event['name'] == 's']
+        self.assertEqual(len(announced), 2)
+        self.assertEqual({json.dumps(event['metadata'][ev.TUREEN][subagents.KEY]['document'], sort_keys=True)
+                          for event in announced}, {json.dumps(document, sort_keys=True)})
+        waited = self.results_of(task['id'], subagents.WAIT)
+        self.assertEqual([(one['recipe'], one['state'], one.get('answer')) for one in waited[-1]['agents']],
+                         [('Summarise', 'ended', 'Tides.')])
+        self.assertWellFormed(task['id'])
+
+    def test_send_input_gives_a_recipe_child_more_to_do_on_its_history(self):
+        row = self.keep(recipe_doc())
+        self.chosen = [row['id']]
+        self.child('Sum up tides.', answering(piece('Tides.'), done()), answering(piece('Tides, and the moon.'), done()))
+        task = self.go([piece(calls=[spawn_recipe('Summarise', {'topic': 'tides'}, name='s')]), done()],
+                       [piece(calls=[wait('s', seconds=30)]), done()],
+                       [piece(calls=[send('s', 'And the moon?')]), done()],
+                       [piece(calls=[wait('s', seconds=30)]), done()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        waited = self.results_of(task['id'], subagents.WAIT)
+        self.assertEqual([one['answer'] for found in waited for one in found['agents']],
+                         ['Tides.', 'Tides, and the moon.'])
+        _first, again = self.asked['Sum up tides.']
+        self.assertEqual([message['content'] for message in again['messages'][1:]],
+                         ['Sum up tides.', 'Tides.', 'And the moon?'])
+        self.assertTrue(again['messages'][0]['content'].startswith(loop.RULES))
+        self.assertWellFormed(task['id'])
+
+    def test_its_settings_tighten_the_run_s_and_never_loosen_them(self):
+        row = self.keep(recipe_doc(settings={'limits.max_turns': 1}))
+        self.chosen = [row['id']]
+        self.child('Sum up tides.', answering(piece(calls=[call('kit_read', key='x')]), done()),
+                   answering(piece('Never.'), done()))
+        task = self.go([piece(calls=[spawn_recipe('Summarise', {'topic': 'tides'}, name='s')]), done()],
+                       [piece(calls=[wait('s', seconds=30)]), done()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        waited, = self.results_of(task['id'], subagents.WAIT)
+        one, = waited['agents']
+        self.assertEqual((one['state'], one['turns']), ('ended', 1))
+        self.assertIn('limits.max_turns (1)', one['note'])
+        self.assertEqual(len(self.asked['Sum up tides.']), 1)
+        hub = self.hubs[-1]
+        looser = hub._tightened({'settings': {'limits.max_turns': 10 ** 6, 'limits.max_tool_calls': 1,
+                                              'limits.cost_budget': 0, subagents.AGENTS_AT_ONCE: 1}})
+        run = self.db.runs.get_run(task['id'])['request']['settings']
+        for key in ('limits.max_turns', *subagents.RUN_LIMITS):
+            self.assertEqual(looser[key], run[key], key)  # looser, or a limit of the run's
+        self.assertEqual(set(subagents.RUN_LIMITS), {'limits.max_tool_calls', 'limits.cost_budget',
+                                                     subagents.AGENTS_AT_ONCE})
+        # A run's record that lacks a key (one recorded before the setting was) is compared with its default.
+        older = SimpleNamespace(context=SimpleNamespace(request={'settings': {}}, profile='tab'), kind=hub.kind)
+        self.assertNotIn('limits.max_turns', subagents.Agents._tightened(older, {'settings': {'limits.max_turns': 99}}))
+        self.assertEqual(subagents.Agents._tightened(older, {'settings': {'limits.max_turns': 3}})['limits.max_turns'],
+                         {'value': 3, 'layer': 'recipe'})
+
+    def test_a_recipe_s_lower_maximum_tool_calls_is_not_its_own_the_run_s_stands(self):
+        row = self.keep(recipe_doc(settings={'limits.max_tool_calls': 1}))
+        self.chosen = [row['id']]
+        self.child('Sum up tides.', answering(piece(calls=[call('kit_read', key='x'), call('kit_read', key='y')]),
+                                              done()), answering(piece('Tides.'), done()))
+        task = self.go([piece(calls=[call('kit_read', key='a'), call('kit_read', key='b')]), done()],
+                       [piece(calls=[spawn_recipe('Summarise', {'topic': 'tides'}, name='s')]), done()],
+                       [piece(calls=[wait('s', seconds=30)]), done()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)  # nothing asked, no limit reached
+        waited, = self.results_of(task['id'], subagents.WAIT)
+        self.assertEqual([(one['state'], one['answer']) for one in waited['agents']], [('ended', 'Tides.')])
+        child_id = self.child_id(task['id'], 's')
+        found = FolderCase.child_results(self, task['id'], child_id)
+        self.assertEqual([(name, ending) for name, ending, _content in found], [('kit_read', 'ok'), ('kit_read', 'ok')])
+
+    def test_the_exact_name_first_and_one_without_case_only_where_it_is_the_only_one(self):
+        """Two saved recipes are never named alike but for case (the store's index on the folded name), so a name
+        without case finds the one; the exact name is taken first all the same (`Agents.recipe`)."""
+        row = self.keep(recipe_doc())
+        with self.assertRaises(Exception) as raised:
+            self.keep(recipe_doc('summarise'))
+        self.assertIn('another recipe is named', str(raised.exception))
+        self.chosen = [row['id']]
+        self.child('Sum up tides.', answering(piece('Tides.'), done()))
+        task = self.go([piece(calls=[spawn_recipe('SUMMARISE', {'topic': 'tides'}, name='s')]), done()],
+                       [piece(calls=[wait('s', seconds=30)]), done()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ours_of(task['id'], 's')['recipe']['id'], row['id'])
+        alike = [{'name': 'Summarise'}, {'name': 'summarise'}]
+        stub = SimpleNamespace(_chosen=lambda: alike, _runs=lambda found: True,
+                               _shaped=lambda found: (_ for _ in ()).throw(LookupError(found['name'])))
+        for wanted, taken in (('summarise', 'summarise'), ('Summarise', 'Summarise')):
+            with self.subTest(wanted=wanted), self.assertRaises(LookupError) as raised:
+                subagents.Agents.recipe(stub, {'recipe': wanted}, None)
+            self.assertEqual(str(raised.exception), taken)
+        with self.assertRaises(subagents.ToolError) as refused:
+            subagents.Agents.recipe(stub, {'recipe': 'SUMMARISE'}, None)
+        self.assertEqual(str(refused.exception), 'No recipe named SUMMARISE is offered to this run. '
+                                                 'Those that are: Summarise, summarise.')
+
+
+class RecipeChoiceTests(RecipeChildCase):
+    def test_an_id_that_is_no_saved_prompt_recipe_is_refused_as_the_run_starts(self):
+        steps = self.keep({'format': 1, 'name': 'Steps', 'steps': [{'tool': 'kit_read', 'args': {'key': 'x'}}]})
+        for recipe_id in ('no-such-id', steps['id']):
+            with self.subTest(recipe_id=recipe_id):
+                self.chosen = [recipe_id]
+                task = self.go()
+                self.assertEqual(task['status']['state'], rec.REJECTED)
+                self.assertEqual(task['status']['message']['parts'][0]['text'],
+                                 f'{recipe_id} is not the id of a saved prompt recipe, so this run cannot offer it to '
+                                 'its sub-agents.')
+        with self.assertRaises(rec.InvalidRequest):
+            self.kinds_agent().check({'kind': 'agent', 'agentRecipes': ['a', 'a']})
+
+    def test_the_session_s_recipes_deleted_or_made_steps_since_are_left_out_and_the_run_starts(self):
+        first = self.go()
+        context_id = first['contextId']
+        kept, gone, stepped = (self.keep(recipe_doc(name)) for name in ('Kept', 'Gone', 'Stepped'))
+        self.engine.update_session({'contextId': context_id, 'settings': {'request': {
+            'kind': 'agent', 'agentRecipes': [gone['id'], kept['id'], stepped['id']]}}})
+        self.engine.delete_recipe({'id': gone['id']})
+        self.keep({'format': 1, 'name': 'Stepped', 'steps': [{'tool': 'kit_read', 'args': {'key': 'x'}}]},
+                  stepped['id'])
+        self.script += [answering(piece('Done.'), done())]
+        task = self.sent(send_params('Again.', TARGET, tools=ON, context_id=context_id))
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.db.runs.get_run(task['id'])['request']['agentRecipes'], [kept['id']])
+        self.assertIn('- Kept: Sums a topic up.', self.calls[-1]['messages'][0]['content'])
+
+    def kinds_agent(self):
+        return loop.AgentKind(self.runtime.context)
+
+    def test_the_request_s_else_the_session_s_else_none(self):
+        one, two = self.keep(recipe_doc('One')), self.keep(recipe_doc('Two'))
+        self.assertEqual(presets.requested({'request': {'agentRecipes': [one['id'], one['id'], two['id']]}}),
+                         {'agentRecipes': [one['id'], two['id']]})
+        self.assertNotIn('agentRecipes', presets.requested({'request': {'agentRecipes': 'x'}}))
+        kind = self.kinds_agent()
+        session = {'kind': 'agent', 'settings': {'request': {'agentRecipes': [two['id']]}}}
+        self.assertEqual(kind.fill({'kind': 'agent'}, session)['agentRecipes'], [two['id']])
+        self.assertEqual(kind.fill({'kind': 'agent', 'agentRecipes': [one['id']]}, session)['agentRecipes'],
+                         [one['id']])
+        self.assertNotIn('agentRecipes', kind.fill({'kind': 'agent'}, None))
+        self.assertNotIn('agentRecipes', kind.fill({'kind': 'agent', 'preset': presets.AGENT}, session))
+
+
+RECIPE_ON = ['read', 'write', 'edit', 'shell', *subagents.NAMES]
+
+
+class RecipeFolderCase(FolderCase, RecipeChildCase):
+    """A New Agent's run with sub-agents that run recipes for the New Agent (WP-261), commands asked by rule."""
+
+    def setUp(self):
+        super().setUp()
+        self.runtime.engine.containment = BY_RULE
+
+    def go(self, *replies, tools=RECIPE_ON):
+        return super().go(*replies, tools=tools)
+
+    def start(self, *replies, tools=RECIPE_ON, prompt='Do it.', profile='tab'):
+        self.script += [answering(*chunks) for chunks in replies]
+        return self.sent(send_params(prompt, TARGET, tools=tools, preset=presets.AGENT, folder=self.work,
+                                     agent_recipes=self.chosen or None), profile)
+
+
+def tidy(**more):
+    return recipe_doc('Tidy', prompt='Tidy {{file}}.', preset='agent',
+                      variables=[{'name': 'file', 'type': 'file', 'label': 'The file'}], **more)
+
+
+class RecipeFolderTests(RecipeFolderCase):
+    def test_a_file_inside_the_folders_is_read_as_read_would_and_its_full_path_given(self):
+        self.chosen = [self.keep(tidy())['id']]
+        path = os.path.join(self.work, 'notes.txt')
+        self.child(f'Tidy {path}.', answering(piece('Tidied.'), done()))
+        task = self.go([piece(calls=[spawn_recipe('Tidy', {'file': 'notes.txt'}, name='t')]), done()],
+                       [piece(calls=[wait('t', seconds=30)]), done()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ours_of(task['id'], 't')['values'], {'file': path})
+        request, = self.asked[f'Tidy {path}.']
+        self.assertIn(f'Your working folder is {self.work};', request['messages'][0]['content'])
+        self.assertIn(f'{subagents.CHILD} {subagents.CHILD_FOLDERS}', request['messages'][0]['content'])
+        self.assertEqual(self.offered(request), ['edit', 'read', 'shell', 'write'])
+
+    def test_a_file_outside_the_folders_or_that_may_hold_keys_is_asked_about_and_a_no_starts_nothing(self):
+        self.chosen = [self.keep(tidy())['id']]
+        outside = os.path.join(self.home, 'notes.txt')
+        with open(outside, 'w', encoding='utf-8') as stream:
+            stream.write('far\n')
+        self.put('.env', 'KEY=1\n')
+        for given, path in ((outside, outside), ('.env', os.path.join(self.work, '.env'))):
+            with self.subTest(given=given):
+                self.tasks.clear()
+                task = self.go([piece(calls=[spawn_recipe('Tidy', {'file': given}, name='t')]), done()])
+                self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+                item, = self.closing(task['id'])['outcome']['interrupts']
+                self.assertEqual(self.ours(item)['tool'], subagents.SPAWN)
+                self.assertIn(path, json.dumps(item))
+                self.script += [answering(piece('Not then.'), done())]
+                task = self.respond(task['id'], 'reject_once')
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                self.assertEqual(self.started(task['id']), [])
+                self.assertEqual(self.asked, {})
+
+    def test_a_check_that_fails_once_is_given_back_to_the_child_which_fixes_the_work(self):
+        self.put('check.sh', 'echo checking\ntest -f done.txt\n')
+        self.db.rules.add('command', prefix=['sh', 'check.sh'])
+        self.chosen = [self.keep(tidy(check={'command': 'sh check.sh'}))['id']]
+        path = os.path.join(self.work, 'notes.txt')
+        self.child(f'Tidy {path}.', answering(piece('Done.'), done()),
+                   answering(piece(calls=[file_call('write', 'done.txt', content='ok\n')]), done()),
+                   answering(piece('Fixed.'), done()))
+        task = self.go([piece(calls=[spawn_recipe('Tidy', {'file': 'notes.txt'}, name='t')]), done()],
+                       [piece(calls=[wait('t', seconds=30)]), done()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        child_id = self.child_id(task['id'], 't')
+        self.assertEqual([(name, ending) for name, ending, _content in self.child_results(task['id'], child_id)],
+                         [('shell', 'error'), ('write', 'ok'), ('shell', 'ok')])
+        _first, fixing, _last = self.asked[f'Tidy {path}.']
+        self.assertEqual(fixing['messages'][-1]['role'], 'user')
+        self.assertIn('Fix the work so that the check passes', fixing['messages'][-1]['content'])
+        waited, = self.results_of(task['id'], subagents.WAIT)
+        self.assertEqual([(one['state'], one['answer']) for one in waited['agents']], [('ended', 'Fixed.')])
+        checks = [event for event in self.stored_of(task['id'], ev.TOOL_CALL_START) if self.ours(event).get('check')]
+        self.assertEqual({event.get('subagentRunId') for event in checks}, {child_id})
+        self.assertWellFormed(task['id'])
+
+    def test_a_conductor_s_recipe_under_a_new_agent_has_no_folder_and_no_os_tools(self):
+        self.chosen = [self.keep(recipe_doc())['id']]
+        self.child('Sum up tides.', answering(piece('Tides.'), done()))
+        task = self.go([piece(calls=[spawn_recipe('Summarise', {'topic': 'tides'}, name='s')]), done()],
+                       [piece(calls=[wait('s', seconds=30)]), done()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        request, = self.asked['Sum up tides.']
+        self.assertNotIn('Your working folder', request['messages'][0]['content'])
+        self.assertNotIn(subagents.CHILD_FOLDERS, request['messages'][0]['content'])
+        self.assertEqual(self.offered(request), [])
+        self.assertEqual(self.ours_of(task['id'], 's')['tools'], [])
 
 
 class SinceAnswerTests(unittest.TestCase):
