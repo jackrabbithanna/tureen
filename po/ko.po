@@ -272,6 +272,11 @@ msgstr "프롬프트: {0}토큰"
 msgid "Cached: {0} tokens"
 msgstr "캐시됨: {0}토큰"
 
+#: src/bubbles.py:211
+#, python-brace-format
+msgid "Written to cache: {0} tokens"
+msgstr "캐시에 기록됨: {0}토큰"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"

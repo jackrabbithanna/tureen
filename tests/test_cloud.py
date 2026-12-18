@@ -527,6 +527,35 @@ class CloudTransportTests(unittest.TestCase):
         self.assertNotIn('credentials', rendered)
 
 
+class NoCacheMarkerTests(unittest.TestCase):
+    """A prompt cache's markers are sent by three types alone (WP-251): every other one's chat body holds none."""
+    MARKING = {'anthropic', 'openrouter', 'vercel'}
+
+    def test_every_other_type_s_chat_body_holds_no_marker(self):
+        from test_settings import RecordingTransport
+        tools = [{'type': 'function', 'function': {'name': 'lookup', 'description': 'Look one up.',
+                                                   'parameters': {'type': 'object', 'properties': {}}}}]
+        messages = [{'role': 'system', 'content': 'Be brief.'}, {'role': 'user', 'content': 'hello'},
+                    {'role': 'assistant', 'content': '', 'tool_calls': [
+                        {'id': 'call_1', 'function': {'name': 'lookup', 'arguments': {}}}]},
+                    {'role': 'tool', 'content': 'found', 'tool_call_id': 'call_1'}]
+        walked = []
+        for kind, cls in PROVIDERS.items():
+            if kind in self.MARKING:
+                continue
+            with self.subTest(kind=kind):
+                recording = RecordingTransport()
+                provider = cls(cls.fixed_url or 'http://localhost:11434', 'host', transport=recording)
+                list(provider.chat('test', messages, tools=tools))
+                body, = recording.bodies
+                self.assertIn('Be brief.', json.dumps(body))
+                self.assertIn('lookup', json.dumps(body))
+                self.assertNotIn('cache_control', json.dumps(body))
+                walked.append(kind)
+        self.assertEqual(set(walked), set(PROVIDERS) - self.MARKING)
+        self.assertGreaterEqual(len(walked), 7)
+
+
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
 class CloudUITests(CloudStorageFixture, unittest.TestCase):
     def setUp(self):

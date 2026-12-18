@@ -272,6 +272,11 @@ msgstr "プロンプト: {0} トークン"
 msgid "Cached: {0} tokens"
 msgstr "キャッシュ済み: {0} トークン"
 
+#: src/bubbles.py:211
+#, python-brace-format
+msgid "Written to cache: {0} tokens"
+msgstr "キャッシュに書き込み: {0} トークン"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"

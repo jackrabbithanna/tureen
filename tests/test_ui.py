@@ -266,10 +266,13 @@ class UITests(unittest.TestCase):
     def test_statistics_distinguish_missing_zero_and_speed(self):
         # A zero duration is reported, but gives no rate; a missing count is left out, a zero one is not.
         self.assertEqual(format_statistics({'eval_duration': 0}), 'Generation: 0.00s')
-        present = format_statistics({'prompt_eval_cached_count': 0, 'eval_count': 20,
-                                     'eval_duration': 2_000_000_000, 'done_reason': 'stop'})
+        # A zero written to a cache gives no line, where a zero cached does (WP-251).
+        present = format_statistics({'prompt_eval_cached_count': 0, 'prompt_eval_cache_write_count': 0,
+                                     'eval_count': 20, 'eval_duration': 2_000_000_000, 'done_reason': 'stop'})
         self.assertEqual(present, 'Cached: 0 tokens | Generated: 20 tokens | Generation: 2.00s | '
                                   'Tokens/s: 10.00 | Finish: stop')
+        self.assertEqual(format_statistics({'prompt_eval_cache_write_count': 1}), 'Written to cache: 1 tokens')
+        self.assertEqual(format_statistics({'prompt_eval_cache_write_count': -1}), '')
         # WP-245: another model than the one asked answered; said last, and never for what is no name.
         self.assertEqual(format_statistics({'eval_count': 4, 'done_reason': 'stop', 'answered_by': 'claude-opus-5'}),
                          'Generated: 4 tokens | Finish: stop | Answered by: claude-opus-5')
@@ -278,10 +281,10 @@ class UITests(unittest.TestCase):
 
     def test_statistics_show_what_was_reported_and_local_timing_otherwise(self):
         full = dict(total_duration=5_000_000_000, load_duration=1_000_000_000, prompt_eval_count=12,
-                    prompt_eval_cached_count=4, prompt_eval_duration=500_000_000, eval_count=20,
-                    eval_duration=2_000_000_000, done_reason='stop')
-        line = ('Total: 5.00s | Load: 1.00s | Prompt: 12 tokens | Cached: 4 tokens | Prompt evaluation: 0.50s | '
-                'Generated: 20 tokens | Generation: 2.00s | Tokens/s: 10.00 | Finish: stop')
+                    prompt_eval_cached_count=4, prompt_eval_cache_write_count=6, prompt_eval_duration=500_000_000,
+                    eval_count=20, eval_duration=2_000_000_000, done_reason='stop')
+        line = ('Total: 5.00s | Load: 1.00s | Prompt: 12 tokens | Cached: 4 tokens | Written to cache: 6 tokens | '
+                'Prompt evaluation: 0.50s | Generated: 20 tokens | Generation: 2.00s | Tokens/s: 10.00 | Finish: stop')
         self.assertEqual(format_statistics(full), line)
         # The server's own durations are never mixed with the local clock.
         self.assertEqual(format_statistics(full, 9.0, 1.0), line)

@@ -311,6 +311,11 @@ msgstr "प्रॉम्प्ट टोकन: {0}"
 msgid "Cached: {0} tokens"
 msgstr "कैश किए गए टोकन: {0}"
 
+#: src/bubbles.py:211
+#, python-brace-format
+msgid "Written to cache: {0} tokens"
+msgstr "कैश में लिखे गए टोकन: {0}"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"

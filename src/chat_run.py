@@ -967,12 +967,18 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
 
 def _usage(provider, model, metrics):
     """The turn's token usage, from the counts its host gave on its last chunk; None without them."""
-    counted = [metrics.get(name) for name in ('prompt_eval_count', 'eval_count', 'prompt_eval_cached_count')]
+    counted = [metrics.get(name) for name in ('prompt_eval_count', 'eval_count', 'prompt_eval_cached_count',
+                                              'prompt_eval_cache_write_count')]
     counted = [value if type(value) is int and value >= 0 else None for value in counted]
     if counted[0] is None and counted[1] is None:
         return None
-    cached = counted[2] if counted[2] is not None and counted[0] is not None and counted[2] <= counted[0] else None
-    return ev.token_usage(provider, model, counted[0], counted[1], cached_input_tokens=cached)
+    cached, written = (value if value is not None and counted[0] is not None and value <= counted[0] else None
+                       for value in counted[2:])
+    # The two parts are disjoint: a written count that does not fit beside the cached one is left out.
+    if written is not None and (cached or 0) + written > counted[0]:
+        written = None
+    return ev.token_usage(provider, model, counted[0], counted[1], cached_input_tokens=cached,
+                          cache_write_input_tokens=written)
 
 
 def _piece(chunk):
@@ -1297,7 +1303,8 @@ def reply_figures(provider, model, reply, done):
 def reply_cost(details, usage, done):
     """What a reply cost in US dollars: what its host said on its last chunk `done` (`cost`), else its token `usage`
     at the prices its model's `details` list per token (`prompt`, `completion`, and `input_cache_read` for the input
-    read from a cache, where listed); None where neither says, which is a cost not known, never a free one."""
+    read from a cache and `input_cache_write` for the input written to one, where listed); None where neither says,
+    which is a cost not known, never a free one."""
     said = done.get('cost') if isinstance(done, dict) else None
     if type(said) in (int, float) and math.isfinite(said) and said >= 0:
         return float(said)
@@ -1310,8 +1317,10 @@ def reply_cost(details, usage, done):
         return None
     cached = entry.get('cachedInputTokens') if 'input_cache_read' in costs else None
     cached = cached if type(cached) is int and 0 <= cached <= given else 0
-    amount = (costs['prompt'] * (given - cached) + costs.get('input_cache_read', 0) * cached
-              + costs['completion'] * made)
+    written = entry.get('cacheWriteInputTokens') if 'input_cache_write' in costs else None
+    written = written if type(written) is int and 0 <= written <= given - cached else 0
+    amount = (costs['prompt'] * (given - cached - written) + costs.get('input_cache_read', 0) * cached
+              + costs.get('input_cache_write', 0) * written + costs['completion'] * made)
     return float(amount)
 
 

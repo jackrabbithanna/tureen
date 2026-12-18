@@ -16,6 +16,9 @@ LEVELS = ('low', 'medium', 'high', 'max')
 # The prices kept, by the name the application uses. The units of the others are not known.
 PRICES = {'input': 'prompt', 'output': 'completion', 'input_cache_read': 'input_cache_read',
           'input_cache_write': 'input_cache_write'}
+# The models a prompt cache's markers are sent to, by how their id begins: Anthropic's alone. A Gemini model through
+# the gateway lets a marker pass and caches by itself (measured).
+CACHE_MARKED = ('anthropic/',)
 
 # The most images one request to the images API asks for. The gateway takes ten; few models make that many.
 IMAGE_COUNT = 4
@@ -178,6 +181,9 @@ class VercelProvider(OpenAICompatibleProvider):
 
     def model_capabilities(self, details):
         return narrowed(self.capabilities, details)
+
+    def caches(self, model):
+        return isinstance(model, str) and model.startswith(CACHE_MARKED)
 
     def thinking_fields(self, thinking):
         return {'reasoning': {'enabled': True} if thinking is True else {'effort': effort(thinking, EFFORTS)}}

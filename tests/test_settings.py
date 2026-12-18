@@ -223,7 +223,8 @@ class StoredSettingsTests(unittest.TestCase):
         inference_manager = dict(lmstudio, names=lmstudio['names'] - {'reasoning_effort'} | {'chat_template_kwargs'},
                                  sent=dict(lmstudio['sent'], chat_template_kwargs={'enable_thinking': True}))
         del inference_manager['sent']['reasoning_effort']
-        # Anthropic's Messages API: no sampling, the cap always, thinking with its binding, the schema made fit.
+        # Anthropic's Messages API: no sampling, the cap always, thinking with its binding, the schema made fit; with
+        # no system prompt, a prompt cache's marker on the last tool (and one on the history's end).
         anthropic = dict(
             kinds=('chat',), wire=replace(wire, options={'num_predict': 64, 'stop': ['x']}, thinking='high',
                                           keep_alive=None, logprobs=False, top_logprobs=None),
@@ -234,7 +235,10 @@ class StoredSettingsTests(unittest.TestCase):
                                 'block_binding': {'prefix_mismatch_behavior': 'drop_block'}},
                       output_config={'effort': 'high', 'format': {'type': 'json_schema', 'schema': dict(
                           SCHEMA, additionalProperties=False)}},
-                      tools=[{'name': 'lookup', 'input_schema': {'type': 'object'}}]))
+                      tools=[{'name': 'lookup', 'input_schema': {'type': 'object'},
+                              'cache_control': {'type': 'ephemeral'}}],
+                      messages=[{'role': 'user', 'content': [{'type': 'text', 'text': 'hello',
+                                                              'cache_control': {'type': 'ephemeral'}}]}]))
         # Google's Interactions API: nothing stored, the options and thinking in generation_config, JSON by a schema.
         gemini = dict(
             kinds=('chat',), wire=replace(wire, keep_alive=None, logprobs=False, top_logprobs=None),

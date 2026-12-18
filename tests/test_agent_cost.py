@@ -11,7 +11,8 @@ import engine_modes
 import test_engine
 from src.agent import context as contexts
 from src.agent import loop
-from src.chat_run import reply_cost
+from src import chat_run, comparison, model_conversation
+from src.chat_run import reply_cost, usage_of
 from src.engine import events as ev
 from src.engine import records as rec
 from src.providers import LOCAL_SERVER, OllamaProvider, thinking_values
@@ -67,12 +68,49 @@ class PureTests(unittest.TestCase):
         cached = priced(pricing=dict(PRICES, input_cache_read='0.0000001'))
         self.assertAlmostEqual(reply_cost(cached, [usage], done()), 600e-6 + 400e-7 + 0.001)
         self.assertEqual(reply_cost(None, usage, dict(done(), cost=0.25)), 0.25)
+        # Written to a cache (WP-251): at its own price where listed, taken from those at the prompt's; without one,
+        # at the prompt's; a count that does not fit beside the cached one is left out; the host's own cost wins.
+        both = priced(pricing=dict(PRICES, input_cache_read='0.0000001', input_cache_write='0.00000125'))
+        written = ev.token_usage('openrouter', 'm', 1000, 500, cached_input_tokens=400, cache_write_input_tokens=100)
+        self.assertAlmostEqual(reply_cost(both, written, done()), 500e-6 + 400e-7 + 100 * 125e-8 + 0.001)
+        self.assertAlmostEqual(reply_cost(cached, written, done()), 600e-6 + 400e-7 + 0.001)
+        self.assertAlmostEqual(reply_cost(priced(), written, done()), 0.001 + 0.001)
+        alone = priced(pricing=dict(PRICES, input_cache_write='0.00000125'))
+        self.assertAlmostEqual(reply_cost(alone, written, done()), 900e-6 + 100 * 125e-8 + 0.001)
+        for count in (601, -1):
+            entry = dict(written, cacheWriteInputTokens=count)
+            self.assertAlmostEqual(reply_cost(both, entry, done()), 600e-6 + 400e-7 + 0.001)
+        self.assertEqual(reply_cost(both, written, dict(done(), cost=0.5)), 0.5)
         # Not known: no prices, a price missing, no counts, or a figure that is no amount.
         for details, given, last in (({'capabilities': CAPABLE}, usage, done()),
                                      ({'pricing': {'prompt': '0.1'}}, usage, done()),
                                      (priced(), None, done()), (priced(), ev.token_usage('o', 'm', 10), done()),
                                      (None, usage, dict(done(), cost=float('nan')))):
             self.assertIsNone(reply_cost(details, given, last))
+
+    def test_a_reply_s_usage_holds_what_was_written_to_a_cache_within_its_prompt(self):
+        last = dict(done(1000, 500), prompt_eval_cached_count=400, prompt_eval_cache_write_count=100)
+        self.assertEqual(usage_of('openrouter', 'm', last), ev.token_usage(
+            'openrouter', 'm', 1000, 500, cached_input_tokens=400, cache_write_input_tokens=100))
+        # A zero is a count; one above the prompt's, or none to measure it against, is left out.
+        self.assertEqual(usage_of('openrouter', 'm', dict(last, prompt_eval_cache_write_count=0))['cacheWriteInputTokens'],
+                         0)
+        for count, prompt in ((1001, 1000), (-1, 1000), (5, None), (601, 1000)):
+            given = dict(last, prompt_eval_count=prompt, prompt_eval_cache_write_count=count)
+            self.assertNotIn('cacheWriteInputTokens', usage_of('openrouter', 'm', given))
+        # The two parts are disjoint: a usage whose parts overlap, as a marked Gemini request through OpenRouter gave
+        # (WP-242), keeps the cached count and leaves the written one out, in each of the three that make a usage.
+        overlap = {'prompt_eval_count': 7035, 'eval_count': 5, 'prompt_eval_cached_count': 7033,
+                   'prompt_eval_cache_write_count': 7033}
+        for make in (chat_run._usage, comparison._usage, model_conversation._usage):
+            with self.subTest(module=make.__module__):
+                made = make('openrouter', 'm', overlap)
+                self.assertEqual((made['inputTokens'], made['cachedInputTokens']), (7035, 7033))
+                self.assertNotIn('cacheWriteInputTokens', made)
+                made = make('openrouter', 'm', dict(overlap, prompt_eval_cached_count=None))
+                self.assertEqual(made['cacheWriteInputTokens'], 7033)  # no cached count: it fits alone
+                made = make('openrouter', 'm', dict(overlap, prompt_eval_cached_count=2, prompt_eval_cache_write_count=2))
+                self.assertEqual((made['cachedInputTokens'], made['cacheWriteInputTokens']), (2, 2))
 
     def test_the_estimate_counts_text_tools_and_images_and_takes_the_host_s_count_when_higher(self):
         messages = [{'role': 'system', 'content': 'x' * 400}, {'role': 'user', 'content': 'y' * 40, 'images': ['Zm9v']}]

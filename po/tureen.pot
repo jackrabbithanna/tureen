@@ -1407,6 +1407,11 @@ msgstr ""
 
 #: src/bubbles.py:211
 #, python-brace-format
+msgid "Written to cache: {0} tokens"
+msgstr ""
+
+#: src/bubbles.py:211
+#, python-brace-format
 msgid "Prompt evaluation: {0}"
 msgstr ""
 

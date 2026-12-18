@@ -1,7 +1,8 @@
 """The Anthropic host type (WP-244) against a loopback server that answers as the Messages API did when it was measured
 (WP-242): the model list and its pages, recorded streams of text, of thinking, of calls and of a dropped block, each
 stop reason and error, the history as the API takes it, thinking by model from the list's own tree, what is left out,
-and what a reply carries sent back at its place. No GTK."""
+and what a reply carries sent back at its place; a prompt cache's markers and the count of what was written to one
+(WP-251). No GTK."""
 import base64
 import copy
 import json
@@ -19,7 +20,7 @@ from src.providers import (PROVIDERS, REFUSAL, AnthropicProvider, Declined, Prov
                            carried_for, failure_code, supports, thinking_values)
 from src.providers import anthropic, base
 from src.providers.anthropic import (BINDING_BETA, FALLBACK_BETA, NOT_RUN, URL, VERSION, describe, fit_schema,
-                                     history, messages_body, thinking_field)
+                                     history, mark_history, messages_body, thinking_field)
 from src.providers.registry import ProviderRegistry
 from src.providers.transport import ANSWER, STATUS, too_long
 from src.records import WireOptions
@@ -39,6 +40,7 @@ TOOLS = [{'type': 'function', 'function': {'name': 'get_weather', 'description':
 BINDING = {'prefix_mismatch_behavior': 'drop_block'}
 SECRET = 'sk-ant-secret'
 HOLD = 'hold'  # In a stream the server sends: wait here until the test lets it go on.
+MARK = {'type': 'ephemeral'}  # A prompt cache's marker, five minutes.
 # What each model's entry names as the models that may answer for it, given only with the fallback's beta (measured,
 # WP-242: `out/anthropic-models-with-fallback-header.json`).
 FALLBACKS = {'claude-fable-5-2': ['claude-fable-5-1', 'claude-opus-4-8', 'claude-opus-5'],
@@ -394,10 +396,11 @@ class RequestTests(unittest.TestCase):
 
     def test_tools_are_sent_whole_with_the_choice_left_to_the_model(self):
         data = self.body(tools=TOOLS + [{'type': 'function', 'function': {'name': 'bare'}}])[0]
+        # No system prompt: the last tool has the cache marker (`CacheTests`).
         self.assertEqual(data['tools'], [
             {'name': 'get_weather', 'description': 'The weather in one city.',
              'input_schema': TOOLS[0]['function']['parameters']},
-            {'name': 'bare', 'input_schema': {'type': 'object', 'properties': {}}}])
+            {'name': 'bare', 'input_schema': {'type': 'object', 'properties': {}}, 'cache_control': MARK}])
         self.assertNotIn('tool_choice', data)
         self.assertNotIn('strict', json.dumps(data))
         with self.assertRaisesRegex(ProviderError, 'does not accept: web_search'):
@@ -442,7 +445,11 @@ class RequestTests(unittest.TestCase):
         _system, sent = history(USER, images=[PNG])
         self.assertEqual(sent, [{'role': 'user', 'content': [{'type': 'text', 'text': 'hello'}, image_block]}])
         data = messages_body(HAIKU, BY_ID[HAIKU], given)[0]
-        self.assertEqual((data['system'], data['messages']), (system, history(given)[1]))
+        # The system prompt as one block, and the last block of the last message, each with a cache marker.
+        marked = history(given)[1]
+        marked[-1]['content'][-1]['cache_control'] = MARK
+        self.assertEqual((data['system'], data['messages']),
+                         ([{'type': 'text', 'text': system, 'cache_control': MARK}], marked))
         self.assertNotIn('system', messages_body(HAIKU, BY_ID[HAIKU], USER)[0])
 
 
@@ -534,7 +541,8 @@ class CarriedTests(Loopback):
         self.assertEqual(headers, {'x-api-key': SECRET, 'anthropic-version': VERSION, 'anthropic-beta': BINDING_BETA,
                                    'Authorization': None})
         self.assertEqual(body['thinking'], dict(ADAPTIVE, block_binding=BINDING))
-        self.assertEqual(body['messages'], [{'role': 'user', 'content': 'hello'}])
+        self.assertEqual(body['messages'], [{'role': 'user', 'content': [{'type': 'text', 'text': 'hello',
+                                                                          'cache_control': MARK}]}])
 
     def test_a_dropped_block_is_counted(self):
         last = self.chat(STREAMS['drop'], messages=carried_history())[-1]
@@ -595,7 +603,7 @@ class StreamTests(Loopback):
         self.assertEqual([chunk['message']['content'] for chunk in chunks[:-1]], ['Red\nY', 'ellow\nBlue'])
         self.assertEqual({key: value for key, value in chunks[-1].items() if key != 'message'},
                          {'done': True, 'done_reason': 'stop', 'prompt_eval_count': 20, 'prompt_eval_cached_count': 0,
-                          'eval_count': 13, 'eval_reasoning_count': 0})
+                          'prompt_eval_cache_write_count': 0, 'eval_count': 13, 'eval_reasoning_count': 0})
         self.assertEqual(chunks[-1]['message'], {'content': '', 'thinking': ''})
         # The model's entry was asked for once, and is kept for the next requests.
         self.chat(STREAMS['text'])
@@ -619,8 +627,10 @@ class StreamTests(Loopback):
                                                                 {'name': 'get_weather', 'arguments': {'city': 'Lima'}}])
         self.assertTrue(all(call['id'].startswith('toolu_test_') for call in calls))
         self.assertNotEqual(calls[0]['id'], calls[1]['id'])
+        # No system prompt: the last tool has the cache marker.
         self.assertEqual(self.sent()[0]['tools'], [{'name': 'get_weather', 'description': 'The weather in one city.',
-                                                   'input_schema': TOOLS[0]['function']['parameters']}])
+                                                   'input_schema': TOOLS[0]['function']['parameters'],
+                                                   'cache_control': MARK}])
         one = [start(), block(0, type='tool_use', id='toolu_1', name='get_weather', input={}),
                delta(0, type='input_json_delta', partial_json='{"city": '),
                delta(0, type='input_json_delta', partial_json='"Oslo"}'), stop(0)] + end('tool_use')
@@ -667,12 +677,13 @@ class StreamTests(Loopback):
                  'output_tokens': 12, 'output_tokens_details': {'thinking_tokens': 4}}
         last = self.chat([start(usage={'input_tokens': 67, 'output_tokens': 1})] + said()[1:-2] + end(usage=usage))[-1]
         self.assertEqual({key: last[key] for key in ('prompt_eval_count', 'prompt_eval_cached_count', 'eval_count',
-                                                     'eval_reasoning_count')},
+                                                     'eval_reasoning_count', 'prompt_eval_cache_write_count')},
                          {'prompt_eval_count': 6359, 'prompt_eval_cached_count': 6192, 'eval_count': 12,
-                          'eval_reasoning_count': 4})
-        # As a reply's usage: the cached count within the prompt's.
+                          'eval_reasoning_count': 4, 'prompt_eval_cache_write_count': 100})
+        # As a reply's usage: the cached and the written counts within the prompt's.
         usage = chat_run.usage_of('anthropic', HAIKU, last)
-        self.assertEqual((usage['inputTokens'], usage['cachedInputTokens'], usage['outputTokens']), (6359, 6192, 12))
+        self.assertEqual((usage['inputTokens'], usage['cachedInputTokens'], usage['cacheWriteInputTokens'],
+                          usage['outputTokens']), (6359, 6192, 100, 12))
 
     def test_a_reply_cut_as_it_reasoned_with_an_empty_summary_is_seen(self):
         # The summary of a block may be empty: the count of its tokens says the model reasoned.
@@ -810,7 +821,8 @@ class ForeignHistoryTests(unittest.TestCase):
         # API takes the first and refuses the second ("prefill"), in its own words.
         data = messages_body(HAIKU, BY_ID[HAIKU], given[:3] + [{'role': 'assistant', 'content': 'So'}])[0]
         self.assertNotIn('tools', data)
-        self.assertEqual(data['messages'][-1], {'role': 'assistant', 'content': [{'type': 'text', 'text': 'So'}]})
+        self.assertEqual(data['messages'][-1], {'role': 'assistant', 'content': [{'type': 'text', 'text': 'So',
+                                                                                  'cache_control': MARK}]})
 
     def test_a_result_no_call_in_the_history_asked_for_is_not_sent(self):
         given = [{'role': 'user', 'content': 'One'}, {'role': 'tool', 'content': 'orphan', 'tool_call_id': 'call_9'},
@@ -1163,6 +1175,172 @@ class ServedTests(Loopback):
         # Served by the model asked itself, by the host's word: nothing to name.
         lines = served(*text_block(0, 'Hello.'), iterations=('fallback_message',), model=SONNET)
         self.assertNotIn('answered_by', self.chat(lines, model=SONNET, fallback=True)[-1])
+
+
+def marks(data):
+    """Where a body holds a cache marker, in order: the system prompt's block, a tool by its place, a message's block
+    by the message's place and the block's; each marker the five minutes' one, and none anywhere else."""
+    found = []
+    system = data.get('system')
+    found += [('system', place) for place, part in enumerate(system if isinstance(system, list) else [])
+              if 'cache_control' in part]
+    found += [('tool', place) for place, tool in enumerate(data.get('tools') or []) if 'cache_control' in tool]
+    for place, message in enumerate(data['messages']):
+        content = message['content']
+        found += [('message', place, index) for index, part in enumerate(content if isinstance(content, list) else [])
+                  if 'cache_control' in part]
+    text = json.dumps(data)
+    if not text.count('"cache_control"') == len(found) == text.count(json.dumps({'cache_control': MARK})[1:-1]):
+        raise AssertionError(f'a marker out of its place, or not the five minutes\' one: {text}')
+    return found
+
+
+def unmarked(data):
+    """A body with its cache markers taken out, a text block made for one sent as the string it was."""
+    data = copy.deepcopy(data)
+    for message in data['messages']:
+        content = message['content']
+        for part in content if isinstance(content, list) else []:
+            part.pop('cache_control', None)
+        if isinstance(content, list) and len(content) == 1 and set(content[0]) == {'type', 'text'} and (
+                message['role'] == 'user'):
+            message['content'] = content[0]['text']
+    return data['messages']
+
+
+# The usage of the second request of a loop on Haiku 5.5 with both markers, as kept (WP-242, `c2.py`): the tokens
+# written to the cache, the system prompt's read from it.
+KEPT_USAGE = {'input_tokens': 2, 'cache_creation_input_tokens': 161, 'cache_read_input_tokens': 2682,
+              'cache_creation': {'ephemeral_5m_input_tokens': 161, 'ephemeral_1h_input_tokens': 0},
+              'output_tokens': 76, 'output_tokens_details': {'thinking_tokens': 25}}
+
+
+class CacheTests(unittest.TestCase):
+    """A prompt cache's markers, by one rule: at the end of the system prompt, or of the tools where there is none,
+    and at the end of the history; never on a thinking block or an empty text (WP-251)."""
+    SYSTEM = {'role': 'system', 'content': 'Be brief.'}
+
+    def body(self, messages, **kwargs):
+        return messages_body(HAIKU, BY_ID[HAIKU], messages, **kwargs)[0]
+
+    def test_the_system_prompt_is_one_marked_block_and_the_history_s_end_is_marked(self):
+        data = self.body([self.SYSTEM] + USER)
+        self.assertEqual(data['system'], [{'type': 'text', 'text': 'Be brief.', 'cache_control': MARK}])
+        self.assertEqual(data['messages'], [{'role': 'user', 'content': [{'type': 'text', 'text': 'hello',
+                                                                          'cache_control': MARK}]}])
+        self.assertEqual(marks(data), [('system', 0), ('message', 0, 0)])
+        # The system prompt is still one: two system messages are joined, then marked.
+        data = self.body([self.SYSTEM, {'role': 'system', 'content': 'Be kind.'}] + USER)
+        self.assertEqual(data['system'], [{'type': 'text', 'text': 'Be brief.\n\nBe kind.', 'cache_control': MARK}])
+
+    def test_a_system_prompt_of_spaces_alone_is_sent_no_block_and_no_marker(self):
+        # Before WP-251 it went as the string of spaces; a text block of spaces is refused, so nothing is sent.
+        spaces = {'role': 'system', 'content': '  \n '}
+        data = self.body([spaces] + USER)
+        self.assertNotIn('system', data)
+        self.assertEqual(marks(data), [('message', 0, 0)])
+        data = self.body([spaces] + USER, tools=TOOLS)
+        self.assertNotIn('system', data)
+        self.assertEqual(marks(data), [('tool', 0), ('message', 0, 0)])
+
+    def test_the_last_block_of_the_last_message_for_a_text_an_image_and_a_tool_result(self):
+        image = {'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/png', 'data': PNG}}
+        data = self.body([self.SYSTEM, {'role': 'user', 'content': 'Look.', 'images': [PNG]}])
+        self.assertEqual(data['messages'][-1]['content'], [{'type': 'text', 'text': 'Look.'},
+                                                           dict(image, cache_control=MARK)])
+        results = [self.SYSTEM] + USER + [CALLED, {'role': 'tool', 'content': '4', 'tool_call_id': 'toolu_1'},
+                                          {'role': 'tool', 'content': '20', 'tool_call_id': 'toolu_2'}]
+        data = self.body(results, tools=TOOLS)
+        self.assertEqual(data['messages'][-1]['content'], [
+            {'type': 'tool_result', 'tool_use_id': 'toolu_1', 'content': '4'},
+            {'type': 'tool_result', 'tool_use_id': 'toolu_2', 'content': '20', 'cache_control': MARK}])
+        self.assertEqual(marks(data), [('system', 0), ('message', 2, 1)])
+        # A result with an image: the result's block is marked, not what is inside it.
+        results[-1] = {'role': 'tool', 'content': '20', 'tool_call_id': 'toolu_2', 'images': [PNG]}
+        last = self.body(results)['messages'][-1]['content'][-1]
+        self.assertEqual(last, {'type': 'tool_result', 'tool_use_id': 'toolu_2', 'cache_control': MARK,
+                                'content': [{'type': 'text', 'text': '20'}, image]})
+
+    def test_never_a_thinking_block_nor_an_empty_text(self):
+        thinking = {'type': 'thinking', 'thinking': 'Hm.', 'signature': 's'}
+        for content, marked in (
+                ([{'type': 'text', 'text': 'A'}, thinking], 0),
+                ([{'type': 'text', 'text': 'A'}, {'type': 'redacted_thinking', 'data': 'x'}], 0),
+                ([{'type': 'text', 'text': 'A'}, {'type': 'text', 'text': ''}], 0),
+                ([{'type': 'image', 'source': {}}, {'type': 'text', 'text': '  '}, thinking], 0),
+                ([thinking, {'type': 'tool_use', 'id': 't', 'name': 'n', 'input': {}}], 1),
+                ([thinking], None), ([{'type': 'text', 'text': ''}], None), ([], None)):
+            with self.subTest(content=content):
+                sent = [{'role': 'assistant', 'content': copy.deepcopy(content)}]
+                mark_history(sent)
+                self.assertEqual([place for place, part in enumerate(sent[0]['content']) if 'cache_control' in part],
+                                 [] if marked is None else [marked])
+        # A history that ends in a reply of thinking alone, or one that said nothing: no marker on the history.
+        alone = [{'role': 'user', 'content': 'Hi'}, {'role': 'assistant', 'content': '', 'carried': [
+            {'value': json.dumps(thought('Hm.')), 'type': 'thinking'}]}]
+        data = self.body([self.SYSTEM] + alone, thinking=True)
+        self.assertEqual(data['messages'][-1]['content'], [thought('Hm.')])
+        self.assertEqual(marks(data), [('system', 0)])
+        data = self.body([self.SYSTEM] + USER + [{'role': 'assistant', 'content': ''}])
+        self.assertEqual(marks(data), [('system', 0)])
+        # A user message left with nothing is sent in words, which are marked.
+        data = self.body([{'role': 'user', 'content': ' '}])
+        self.assertEqual(data['messages'], [{'role': 'user', 'content': [
+            {'type': 'text', 'text': anthropic.EMPTY_USER, 'cache_control': MARK}]}])
+
+    def test_with_no_system_prompt_the_last_tool_or_only_the_history(self):
+        tools = TOOLS + [{'type': 'function', 'function': {'name': 'bare'}}]
+        data = self.body(USER, tools=tools)
+        self.assertNotIn('system', data)
+        self.assertEqual(marks(data), [('tool', 1), ('message', 0, 0)])
+        self.assertEqual(data['tools'][1], {'name': 'bare', 'input_schema': {'type': 'object', 'properties': {}},
+                                            'cache_control': MARK})
+        self.assertEqual(marks(self.body(USER)), [('message', 0, 0)])
+        # With a system prompt, the tools are not marked: they come before it, and its marker holds them.
+        self.assertEqual(marks(self.body([self.SYSTEM] + USER, tools=tools)), [('system', 0), ('message', 0, 0)])
+        # Never more than two, whatever the request.
+        for messages in ([self.SYSTEM] + USER, USER, carried_history(), [self.SYSTEM] + carried_history()):
+            for given in (None, tools):
+                for setting in (None, False, 'high'):
+                    with self.subTest(messages=len(messages), tools=bool(given), thinking=setting):
+                        self.assertLessEqual(len(marks(self.body(messages, tools=given, thinking=setting))), 2)
+
+    def test_a_loop_s_next_request_has_the_marker_at_its_new_end_and_none_where_the_first_had_it(self):
+        first = [self.SYSTEM] + carried_history()
+        second = first + [{'role': 'assistant', 'content': '', 'tool_calls': [
+            {'id': 'toolu_3', 'function': {'name': 'get_weather', 'arguments': {'city': 'Rome'}}}], 'carried': [
+            {'value': json.dumps(thought('Rome.')), 'type': 'thinking', 'call': 0}]},
+            {'role': 'tool', 'content': '18', 'tool_call_id': 'toolu_3'}]
+        one, two = self.body(first, tools=TOOLS, thinking=True), self.body(second, tools=TOOLS, thinking=True)
+        self.assertEqual(marks(one), [('system', 0), ('message', 2, 1)])
+        self.assertEqual(marks(two), [('system', 0), ('message', 4, 0)])
+        self.assertNotIn('cache_control', json.dumps(two['messages'][:4]))
+        # Up to the marker, the second sends what the first did, the same blocks in the same order.
+        self.assertEqual(unmarked(two)[:3], unmarked(one))
+        self.assertEqual((two['system'], two['tools']), (one['system'], one['tools']))
+        self.assertEqual(two['messages'][3]['content'][0], thought('Rome.'))
+
+
+
+class CacheCountTests(Loopback):
+    def test_the_written_count_from_a_kept_reply_and_a_zero_kept_as_the_cached_one_is(self):
+        last = self.chat([start(usage={'input_tokens': 2, 'output_tokens': 1})] + said()[1:-2]
+                         + end(usage=KEPT_USAGE))[-1]
+        self.assertEqual({key: last[key] for key in ('prompt_eval_count', 'prompt_eval_cached_count',
+                                                     'prompt_eval_cache_write_count')},
+                         {'prompt_eval_count': 2845, 'prompt_eval_cached_count': 2682,
+                          'prompt_eval_cache_write_count': 161})
+        usage = chat_run.usage_of('anthropic', HAIKU, last)
+        self.assertEqual((usage['inputTokens'], usage['cachedInputTokens'], usage['cacheWriteInputTokens']),
+                         (2845, 2682, 161))
+        # A zero is a figure, as the cached count's zero is; a count that is not a whole number of zero or more is none.
+        self.assertEqual(anthropic.counts({'input_tokens': 5, 'cache_creation_input_tokens': 0,
+                                           'cache_read_input_tokens': 0}, 0, 0),
+                         {'prompt_eval_count': 5, 'prompt_eval_cached_count': 0, 'prompt_eval_cache_write_count': 0})
+        for written in (None, -1, 1.5, '3', True):
+            with self.subTest(written=written):
+                self.assertNotIn('prompt_eval_cache_write_count', anthropic.counts(
+                    {'input_tokens': 5, 'cache_creation_input_tokens': written}, 0, 0))
 
 
 class FixtureTests(unittest.TestCase):

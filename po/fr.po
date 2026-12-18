@@ -323,6 +323,11 @@ msgstr "Jetons de l’invite : {0}"
 msgid "Cached: {0} tokens"
 msgstr "Jetons en cache : {0}"
 
+#: src/bubbles.py:211
+#, python-brace-format
+msgid "Written to cache: {0} tokens"
+msgstr "Jetons écrits en cache : {0}"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"

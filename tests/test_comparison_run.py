@@ -45,9 +45,10 @@ def piece(content='', thinking=''):
     return dict(message={'content': content, 'thinking': thinking}, done=False)
 
 
-def done(prompt=None, output=None, cached=None):
+def done(prompt=None, output=None, cached=None, written=None):
     counts = {key: value for key, value in (('prompt_eval_count', prompt), ('eval_count', output),
-                                            ('prompt_eval_cached_count', cached)) if value is not None}
+                                            ('prompt_eval_cached_count', cached),
+                                            ('prompt_eval_cache_write_count', written)) if value is not None}
     return dict(message={'content': ''}, done=True, done_reason='stop', **counts)
 
 
@@ -691,10 +692,12 @@ class ComparisonRunTests(ComparisonCase):
         self.assertNotIn('images', store_reads.export_snapshot(self.storage, task['contextId'])['messages'][0])
 
     def test_usage_is_each_columns_and_totalled_and_kept_by_a_stop(self):
-        self.answers.update(one=lambda kwargs: iter([piece('Blue.'), done(12, 5, 4)]),
-                            two=lambda kwargs: iter([piece('Corn.'), done(8, 3)]))
+        # What was read from a cache and written to one within the prompt's count; a count above it is left out.
+        self.answers.update(one=lambda kwargs: iter([piece('Blue.'), done(12, 5, 4, 2)]),
+                            two=lambda kwargs: iter([piece('Corn.'), done(8, 3, written=9)]))
         task = self.made()
-        expected = [ev.token_usage('ollama', 'one', 12, 5, cached_input_tokens=4), ev.token_usage('ollama', 'two', 8, 3)]
+        expected = [ev.token_usage('ollama', 'one', 12, 5, cached_input_tokens=4, cache_write_input_tokens=2),
+                    ev.token_usage('ollama', 'two', 8, 3)]
         self.assertEqual(self.stored(task['id'])[-1][1]['usage'], expected)
         self.assertEqual([column['usage'] for column in self.run_of(task['id'])['columns']], expected)
         self.assertEqual(self.changes(task['id'])[-1]['statusUpdate']['status']['state'], rec.COMPLETED)

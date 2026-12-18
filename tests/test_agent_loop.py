@@ -1,6 +1,6 @@
 """An agent's run without widgets (WP-100): the request, the system prompt, the loop through the engine with a scripted
 host and the kit's tools, its turns and their limit, the small-model rules, a stop, a failure, an approval across a
-restart, and the profile a run starts from."""
+restart, the profile a run starts from, and each request sending the one before it whole (WP-251)."""
 import json
 import subprocess
 import sys
@@ -181,6 +181,48 @@ class LoopTests(AgentCase):
                          (ev.LIMIT, TURNS, 2))
         self.assertEqual(self.kit['kit_read'].calls, [])
         self.assertWellFormed(task['id'])
+
+
+def serialised(request):
+    """A request as its bytes: the tools offered, the system prompt, and each message, in order."""
+    return (json.dumps(request.get('tools')), json.dumps(request['messages'][0]),
+            [json.dumps(message) for message in request['messages'][1:]])
+
+
+class SameBytesTests(AgentCase):
+    """What an agent sends is the same from one request to the next up to what is new (WP-251), so that a host's prompt
+    cache reads all that came before: the tools, the system prompt and every message the request before sent are
+    sent again, the same bytes in the same order, by each request of a stretch and by the first of the next turn."""
+
+    def assertPrefix(self, before, after):
+        tools, system, messages = serialised(before)
+        later_tools, later_system, later = serialised(after)
+        self.assertEqual(later_tools, tools)
+        self.assertEqual(later_system, system)
+        self.assertGreater(len(later), len(messages))
+        self.assertEqual(later[:len(messages)], messages)
+
+    def test_each_request_sends_the_one_before_it_whole_and_so_does_the_next_turn(self):
+        task = self.run_agent([piece('Reading.', calls=[call('kit_read', key='a')]), done(10, 2)],
+                              [piece(calls=[bare('kit_counted')]), done(12, 3)],
+                              [piece('One more.', calls=[call('kit_read', key='b'), bare('kit_counted')]), done(14, 3)],
+                              [piece('All done.'), done(20, 4)])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.calls), 4)
+        for before, after in zip(self.calls, self.calls[1:]):
+            with self.subTest(request=self.calls.index(after)):
+                self.assertPrefix(before, after)
+        # The next turn of the session: its first request sends the last one of the turn before whole.
+        later = self.run_agent([piece(calls=[call('kit_read', key='c')]), done(30, 2)], [piece('Done.'), done(31, 2)],
+                               prompt='And c?', context_id=task['contextId'])
+        self.assertEqual(later['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.calls), 6)
+        self.assertPrefix(self.calls[3], self.calls[4])
+        self.assertPrefix(self.calls[4], self.calls[5])
+        # What came between: the last reply of the first turn and the new message, nothing else.
+        self.assertEqual([message['role'] for message in self.calls[4]['messages'][len(self.calls[3]['messages']):]],
+                         ['assistant', 'user'])
+        self.assertWellFormed(later['id'])
 
 
 class LimitTests(AgentCase):

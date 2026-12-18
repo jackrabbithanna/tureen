@@ -63,6 +63,9 @@ NOT_RUN = 'This call was not run, and has no result.'
 # What a call's id may hold, and what a user message with nothing left in it is sent as (the API refuses it empty).
 ID_UNFIT = re.compile(r'[^a-zA-Z0-9_-]')
 EMPTY_USER = '(empty)'
+# A prompt cache's marker, kept five minutes: on the system prompt (on the last tool where there is none) and on the
+# history's end, so that each request reads from the cache all that the one before it sent.
+CACHED = {'type': 'ephemeral'}
 
 # The model's own entry in the list, kept a while for the requests that read it, from the list, a look at one model
 # or a request (`AnthropicProvider._entry`).
@@ -322,6 +325,23 @@ def history(messages, images=None, carry=True):
     return '\n\n'.join(part for part in system if isinstance(part, str) and part), sent
 
 
+def mark_history(sent):
+    """The cache marker on the last block of the last message that can take one: never a thinking block, nor a text
+    that is empty, which the API refuses; a text sent as a string made a block to take it. None where none can."""
+    if not sent:
+        return
+    last = sent[-1]
+    if isinstance(last['content'], str):
+        if said_something(last['content']):
+            last['content'] = [{'type': 'text', 'text': last['content'], 'cache_control': dict(CACHED)}]
+        return
+    for block in reversed(last['content']):
+        if block.get('type') in CARRIED or (block.get('type') == 'text' and not said_something(block.get('text'))):
+            continue
+        block['cache_control'] = dict(CACHED)
+        return
+
+
 def tool_definitions(tools):
     """Tureen's tools as the API takes them, whole; no `strict`, which refuses some of them."""
     result = []
@@ -352,6 +372,8 @@ def messages_body(model, entry, messages, options=None, thinking=None, logprobs=
     """(a streamed Messages API request, its betas) for `model`, whose list entry is `entry`. Where thinking is on,
     `drop_block` is asked for and what a reply carried is sent; never beside thinking that is off, where the API
     refuses the binding and takes every block left out, nor where not `carry`, a request sent again without them.
+    Two cache markers at most: the system prompt's, or the last tool's where there is no system prompt, and the
+    history's end (`mark_history`); a marker that moves with each request drops no bound block (measured).
     Where `fallback` (the host's switch) and the entry names a model that may answer for it, the host is asked to
     let that model answer a request this one declines (`fallbacks: "default"`, by its beta)."""
     refused = sorted(set(options or {}) - set(OPTION_NAMES)) + (['keep_alive'] if keep_alive is not None else [])
@@ -363,8 +385,9 @@ def messages_body(model, entry, messages, options=None, thinking=None, logprobs=
     on = table(sent_thinking).get('type') in ('adaptive', 'enabled')
     system, sent = history(messages, images, carry and on)
     data: dict = {'model': model, 'max_tokens': cap, 'stream': True}
-    if system:
-        data['system'] = system
+    if said_something(system):
+        data['system'] = [{'type': 'text', 'text': system, 'cache_control': dict(CACHED)}]
+    mark_history(sent)
     data['messages'] = sent
     betas = []
     if sent_thinking is not None:
@@ -389,6 +412,8 @@ def messages_body(model, entry, messages, options=None, thinking=None, logprobs=
         data['stop_sequences'] = [stop] if isinstance(stop, str) else copy.deepcopy(stop)
     if tools:
         data['tools'] = tool_definitions(tools)
+        if not said_something(system):
+            data['tools'][-1]['cache_control'] = dict(CACHED)
     if fallback and fallback_models(entry):
         data['fallbacks'] = 'default'
         betas.append(FALLBACK_BETA)
@@ -450,7 +475,8 @@ def refusal(details):
 
 def counts(usage, dropped, resent):
     """The last chunk's figures: the prompt as sent (the API's `input_tokens` leaves out what was cached or written to
-    a cache), what was read from a cache, the output with its thinking, the thinking alone (`eval_reasoning_count`),
+    a cache), what was read from a cache, what was written to one (`prompt_eval_cache_write_count`), the output with
+    its thinking, the thinking alone (`eval_reasoning_count`),
     the blocks the host dropped (`reasoning_dropped_count`) and whether the request was sent again without them
     (`reasoning_resent_count`)."""
     given = [usage.get(name) for name in ('input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens')]
@@ -461,6 +487,9 @@ def counts(usage, dropped, resent):
                ('eval_count', usage.get('output_tokens')),
                ('eval_reasoning_count', table(usage.get('output_tokens_details')).get('thinking_tokens')))
     found.update({key: value for key, value in figures if type(value) is int})
+    written = usage.get('cache_creation_input_tokens')
+    if type(written) is int and written >= 0:
+        found['prompt_eval_cache_write_count'] = written
     if dropped:
         found['reasoning_dropped_count'] = dropped
     if resent:

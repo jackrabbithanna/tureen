@@ -316,6 +316,11 @@ msgstr "Token προτροπής: {0}"
 msgid "Cached: {0} tokens"
 msgstr "Token στην κρυφή μνήμη: {0}"
 
+#: src/bubbles.py:211
+#, python-brace-format
+msgid "Written to cache: {0} tokens"
+msgstr "Token που γράφτηκαν στην κρυφή μνήμη: {0}"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"

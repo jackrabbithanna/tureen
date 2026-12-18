@@ -600,14 +600,16 @@ class ConversationRunTests(ConversationCase):
                 self.calls.clear()
 
     def test_usage_is_each_turns_and_totalled_by_model(self):
-        self.answers.update(one=lambda kwargs: iter([piece('A.'), done(10, 2, 4)]),
-                            two=lambda kwargs: iter([piece('B.'), done(8, 3)]))
+        # What was read from a cache and written to one within the prompt's count; a count above it is left out.
+        self.answers.update(one=lambda kwargs: iter([piece('A.'), done(10, 2, 4, 1)]),
+                            two=lambda kwargs: iter([piece('B.'), done(8, 3, written=9)]))
         task = self.reach(self.send(rounds=2)['id'], rec.COMPLETED)
-        expected = [ev.token_usage('ollama', 'one', 20, 4, cached_input_tokens=8), ev.token_usage('ollama', 'two', 16, 6)]
+        expected = [ev.token_usage('ollama', 'one', 20, 4, cached_input_tokens=8, cache_write_input_tokens=2),
+                    ev.token_usage('ollama', 'two', 16, 6)]
         self.assertEqual(self.stored(task['id'])[-1][1]['usage'], expected)
         self.assertEqual(self.run_of(task['id'])['usage'], expected)
         self.assertEqual([t['usage'] for t in self.run_of(task['id'])['turns']],
-                         [ev.token_usage('ollama', 'one', 10, 2, cached_input_tokens=4),
+                         [ev.token_usage('ollama', 'one', 10, 2, cached_input_tokens=4, cache_write_input_tokens=1),
                           ev.token_usage('ollama', 'two', 8, 3)] * 2)
         self.assertEqual(total_usage([None]), None)
 

@@ -318,6 +318,11 @@ msgstr "Prompt-Tokens: {0}"
 msgid "Cached: {0} tokens"
 msgstr "Zwischengespeicherte Tokens: {0}"
 
+#: src/bubbles.py:211
+#, python-brace-format
+msgid "Written to cache: {0} tokens"
+msgstr "In den Zwischenspeicher geschriebene Tokens: {0}"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
