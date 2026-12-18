@@ -45,6 +45,7 @@ from typing import Optional
 from ..chat_run import NOTE, context_of, message_order
 from ..engine import events as ev
 from . import context as contexts
+from . import owner as owners
 
 # The step a summary's request is made in.
 STEP = 'summary'
@@ -132,25 +133,26 @@ class Cut:
     covered: Optional[tuple]
 
 
-def latest(details) -> Optional[Summary]:
-    """The session's latest summary in `details` (`RunStore.context_details`), by its runs' order and its sequence: a
-    custom event of the run's own (no subagent's) whose value is a summary's; None when there is none."""
+def latest(details, owner=None) -> Optional[Summary]:
+    """The session's latest summary in `details` (`RunStore.context_details`) of the agent `owner` (`agent.owner`;
+    None, the run's first agent), by its runs' order and its sequence: a custom event of its own whose value is a
+    summary's; None when there is none."""
     found = None
     for event in details['events']:
-        if (event['type'] == ev.CUSTOM and event.get('owner') is None and isinstance(event.get('ours'), dict)
+        if (event['type'] == ev.CUSTOM and owners.mine(event, owner) and isinstance(event.get('ours'), dict)
                 and isinstance(event['ours'].get('text'), str)):
             found = Summary(event['run_id'], event['sequence'], event['ours'])
     return found
 
 
-def sequences(details) -> dict:
+def sequences(details, owner=None) -> dict:
     """The sequence of the event that made each message row (its uid): a message given to a stretch as it started,
-    that start (`given`); a reply's or a message sent to the working run, its start; a result, its event. A row with
-    none follows the row before it in its run, the run's first its first event."""
+    that start (`given`); a reply's or a message sent to the working run, its start; a result, its event; of the
+    agent `owner`'s events. A row with none follows the row before it in its run, the run's first its first event."""
     found: dict = dict(details.get('given') or {})
     for event in details['events']:
         if (event['type'] in (ev.TEXT_MESSAGE_START, ev.TOOL_CALL_RESULT) and event.get('message_id')
-                and event.get('owner') is None):
+                and owners.mine(event, owner)):
             found.setdefault(event['message_id'], event['sequence'])
     last: dict = {}
     for row in message_order(details):
@@ -173,11 +175,12 @@ def covers(value: dict, run_id: str, sequence: int) -> bool:
     return run_id == value.get('taskId') and type(through) is int and start <= sequence <= through
 
 
-def without(details, summary: Optional[Summary]):
-    """`details` without the message rows `summary` covers: what the model is sent after the summary."""
+def without(details, summary: Optional[Summary], owner=None):
+    """`details` without the message rows `summary` covers: what the model of the agent `owner` is sent after the
+    summary."""
     if summary is None:
         return details
-    known = sequences(details)
+    known = sequences(details, owner=owner)
     return dict(details, messages=[row for row in details['messages']
                                    if not covers(summary.value, row['run_id'], known[row['uid']])])
 
@@ -214,16 +217,17 @@ def keep(limit: int, output: int, fixed: int) -> int:
     return max(0, int((limit - output - fixed) * KEPT))
 
 
-def sent(details, task_id: str, notes=None, given=None) -> list:
-    """The messages a request of the run `task_id` sends of `details`, as `Sent`, in order; `notes`, what the model
-    was told after its replies (`chat_run.context_of`), among them; `given`, what the request's host is given of what
-    the replies carried (`providers.carried_for`, one message for each), so that each is measured as it is sent."""
+def sent(details, task_id: str, notes=None, given=None, owner=None) -> list:
+    """The messages a request of the agent `owner` in the run `task_id` sends of `details`, as `Sent`, in order;
+    `notes`, what the model was told after its replies (`chat_run.context_of`), among them; `given`, what the
+    request's host is given of what the replies carried (`providers.carried_for`, one message for each), so that each
+    is measured as it is sent."""
     origins: list = []
-    messages = context_of(details, task_id, origins, notes)[0]
+    messages = context_of(details, task_id, origins, notes, owner=owner)[0]
     if given is not None:
         messages = given(messages)
     rows = {row['uid']: row for row in details['messages']}
-    known = sequences(details)
+    known = sequences(details, owner=owner)
     return [Sent(message, rows[uid]['run_id'], rows[uid]['role'], known[uid]) for message, uid in zip(messages, origins)]
 
 
@@ -240,13 +244,13 @@ def _allowed(item: Sent) -> bool:
 
 
 def cut(details, summary: Optional[Summary], task_id: str, room: int, scale: float = 1.0,
-        notes=None, given=None, page_tokens: int = 0) -> Optional[Cut]:
+        notes=None, given=None, page_tokens: int = 0, owner=None) -> Optional[Cut]:
     """Where the older part ends, for `details` with what `summary` covers left out already (`without`), the run
     `task_id`'s, and `room`, the tokens the kept part may fill (`keep`), the run's task among it, each message's
     estimate counted `scale` times (where the host counted the request higher than the estimate); None when there is
     nothing older to summarise, or the task alone does not fit. `notes` and `given` are the request's (`sent`); a PDF's
-    page is counted at `page_tokens`."""
-    items = sent(details, task_id, notes, given)
+    page is counted at `page_tokens`. Of the agent `owner`'s messages (`agent.owner`)."""
+    items = sent(details, task_id, notes, given, owner=owner)
     count = len(items)
     sizes = [0] * (count + 1)
     for index in range(count - 1, -1, -1):

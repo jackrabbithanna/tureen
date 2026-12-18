@@ -81,6 +81,11 @@ run on from the log; one that walks away stops it), and the log is read for a lo
 a run completes as one at a limit nobody raised does, its last reply its answer, with `stuck` naming the rule. The
 messages are taken before every end the kind writes, so one taken is in the log; one that came while the answer was
 said is answered by another turn instead.
+
+The loop is one agent of its run (`agent.owner`): it reads the log as the agent whose events it writes, the owner of
+what it is handed (`owner.of`: None, the run's first agent, for a `RunContext`), and writes through it. Its turns,
+replies, summaries, measure, stuck check and context are that agent's; the run's tool calls, cost, answers and limits
+raised are counted over every agent (`Executor`).
 """
 from dataclasses import dataclass, replace
 from gettext import gettext as _
@@ -113,6 +118,7 @@ from ..tools.policy import EDIT_TOOL
 from ..tools.types import Caller
 from . import blocks
 from . import context as contexts
+from . import owner as owners
 from . import presets
 from . import questions
 from . import stuck as stuck_loops
@@ -314,22 +320,22 @@ def turn_of(name) -> int:
     return int(number) if head == TURN and number.isdigit() else 0
 
 
-def turns(context) -> int:
-    """How many turns the run has made: the last turn's number among its steps."""
+def turns(context, owner=None) -> int:
+    """How many turns the agent `owner` (`agent.owner`) has made: the last turn's number among its steps."""
     return max((turn_of(event.get('stepName')) for _s, event in context.history()
-                if event['type'] == ev.STEP_STARTED and not event.get('subagentRunId')), default=0)
+                if event['type'] == ev.STEP_STARTED and owners.mine(event, owner)), default=0)
 
 
 def _ours(item: dict) -> dict:
     return (item.get('metadata') or {}).get(ev.TUREEN) or {}
 
 
-def replies(context) -> list:
-    """The run's replies in the order they began, each as (message id, Tureen's metadata on its end: `status`,
-    `again`, ...)."""
+def replies(context, owner=None) -> list:
+    """The replies of the agent `owner` (`agent.owner`) in the order they began, each as (message id, Tureen's
+    metadata on its end: `status`, `again`, ...)."""
     started, ended = [], {}
     for _s, event in context.history():
-        if event.get('subagentRunId'):
+        if not owners.mine(event, owner):
             continue
         if event['type'] == ev.TEXT_MESSAGE_START and event.get('role') != 'user':
             started.append(event['messageId'])
@@ -338,13 +344,14 @@ def replies(context) -> list:
     return [(message_id, ended.get(message_id, {})) for message_id in started]
 
 
-def state(context) -> tuple:
-    """What the next request is to do, from the log: (how many requests in a row have failed, what the last reply
-    that did not fail asks of the next (`again`), the ids of the run's replies that failed). A request the host
+def state(context, owner=None) -> tuple:
+    """What the next request of the agent `owner` is to do, from the log: (how many of its requests in a row have
+    failed, what its last reply that did not fail asks of the next (`again`), the ids of its replies that failed). A
+    request the host
     refused as too long (`TOO_LONG`) is no failure in the count: it is summarised for and tried again once, so a turn
     makes at most three requests of the orchestrator (the refused one, and the try again with one more after it
     fails) and two of the summary's."""
-    found = replies(context)
+    found = replies(context, owner=owner)
     failed = 0
     for _id, ours in reversed(found):
         if ours.get('status') != FAILED:
@@ -396,13 +403,15 @@ def reasoning_cut_off(cap: int, marked: bool) -> str:
     return calls_as_text(words, marked)
 
 
-def _said_last(context) -> str:
-    """The text of the run's last reply that did not fail and said something: a reply that only called tools is
-    passed over for the one before it. Empty when no reply of the run said anything."""
-    dropped = state(context)[2]
+def _said_last(context, owner=None) -> str:
+    """The text of the last reply of the agent `owner` that did not fail and said something: a reply that only
+    called tools is passed over for the one before it. Empty when no reply of it said anything. A sub-agent's
+    messages are under its item in the run's tree, each marked with its owner."""
+    dropped = state(context, owner=owner)[2]
     found = ''
     for item in rd.find_all(context.tree(), rd.MESSAGE):
-        if item['fields'].get('role') != 'user' and item['id'].rpartition(rd.MESSAGE + ':')[2] not in dropped:
+        if item['fields'].get('role') != 'user' and owners.mine(item['fields'], owner) \
+                and item['id'].rpartition(rd.MESSAGE + ':')[2] not in dropped:
             text = item['fields'].get('text')
             if isinstance(text, str) and text.strip():
                 found = text
@@ -420,27 +429,27 @@ def sent_thinking(wish: Any, details: Any) -> Any:
 
 
 def fullness(context, messages: list, tools: Optional[list], limit: Optional[int],
-             output: int = 0, most: Optional[int] = None, page_tokens: int = 0) -> contexts.Fullness:
+             output: int = 0, most: Optional[int] = None, page_tokens: int = 0, owner=None) -> contexts.Fullness:
     """How full a request of `messages` and `tools` makes the model's context of `limit` tokens, the one it is
     loaded with (None where not known; `most`, the most it takes, only told), `output` kept for its reply: the
     estimate, made truer by what the host counted of the run's request before (`agent.context.measure`), since its
     latest summary; with no count since, by how much higher the host counted than the estimate before it.
     `Fullness.used` and `.limit` are what summarising asks. A PDF's page is counted at `page_tokens`, the host's
-    type's figure."""
-    previous, scale = _counted(context)
+    type's figure. What the host counted is of the agent `owner`'s requests (`agent.owner`)."""
+    previous, scale = _counted(context, owner=owner)
     return contexts.measure(messages, tools, limit, output, previous, most, scale, page_tokens)
 
 
-def _counted(context) -> tuple:
-    """(the estimate and the host's count of the run's latest request counted since its latest summary, or None;
-    where none, how much higher the host counted the latest request before it, `agent.context.ratio`)."""
+def _counted(context, owner=None) -> tuple:
+    """(the estimate and the host's count of the latest request of the agent `owner` counted since its latest summary,
+    or None; where none, how much higher the host counted its latest request before it, `agent.context.ratio`)."""
     since: list = []
     earlier: list = []
     for _s, event in context.history():
-        if _is_summary(event):
+        if _is_summary(event, owner=owner):
             earlier += since
             since = []
-        elif event['type'] == ev.TEXT_MESSAGE_END and not event.get('subagentRunId'):
+        elif event['type'] == ev.TEXT_MESSAGE_END and owners.mine(event, owner):
             since.append(_ours(event))
     previous = contexts.before(since)
     return previous, 1.0 if previous is not None else contexts.ratio(contexts.before(earlier))
@@ -462,51 +471,52 @@ def _loaded(connection, model: str, cancel) -> Optional[int]:
     return None
 
 
-def _near_before(context) -> bool:
-    """Whether the run's request before, since its latest summary, was in the last part of the context already: its
-    warning is not given again until a request falls below and crosses once more."""
-    kept = [ours[CONTEXT] for ours in _since_summary(context) if isinstance(ours.get(CONTEXT), dict)]
+def _near_before(context, owner=None) -> bool:
+    """Whether the request before of the agent `owner`, since its latest summary, was in the last part of the context
+    already: its warning is not given again until a request falls below and crosses once more."""
+    kept = [ours[CONTEXT] for ours in _since_summary(context, owner=owner) if isinstance(ours.get(CONTEXT), dict)]
     return bool(kept) and contexts.was_near(kept[-1])
 
 
-def _is_summary(event: dict) -> bool:
-    return event['type'] == ev.CUSTOM and event.get('name') == ev.SUMMARY and not event.get('subagentRunId')
+def _is_summary(event: dict, owner=None) -> bool:
+    return event['type'] == ev.CUSTOM and event.get('name') == ev.SUMMARY and owners.mine(event, owner)
 
 
-def _since_summary(context) -> list:
-    """Tureen's metadata on the ends of the run's messages since its latest summary, in order: what the host counted
-    of a request before the summary is no measure of one after it."""
+def _since_summary(context, owner=None) -> list:
+    """Tureen's metadata on the ends of the messages of the agent `owner` since its latest summary, in order: what
+    the host counted of a request before the summary is no measure of one after it."""
     ends: list = []
     for _s, event in context.history():
-        if _is_summary(event):
+        if _is_summary(event, owner=owner):
             ends = []
-        elif event['type'] == ev.TEXT_MESSAGE_END and not event.get('subagentRunId'):
+        elif event['type'] == ev.TEXT_MESSAGE_END and owners.mine(event, owner):
             ends.append(_ours(event))
     return ends
 
 
-def summarised(context) -> Optional[str]:
-    """Why the run's latest summary was made (`agent.summary.FULL` or `REFUSED`), when it was made since the run's
-    last turn began; None when a turn began since, or the run made none. A request that does not fit right after a
-    summary is not summarised again; one after a refusal's summary is that turn's request tried again."""
+def summarised(context, owner=None) -> Optional[str]:
+    """Why the latest summary of the agent `owner` was made (`agent.summary.FULL` or `REFUSED`), when it was made
+    since its last turn began; None when a turn began since, or it made none. A request that does not fit right after
+    a summary is not summarised again; one after a refusal's summary is that turn's request tried again."""
     found = None
     for _s, event in context.history():
-        if event['type'] == ev.STEP_STARTED and not event.get('subagentRunId') and turn_of(event.get('stepName')):
+        if event['type'] == ev.STEP_STARTED and owners.mine(event, owner) and turn_of(event.get('stepName')):
             found = None
-        elif _is_summary(event):
+        elif _is_summary(event, owner=owner):
             value = event.get('value')
             found = value.get('reason') if isinstance(value, dict) else summaries.FULL
     return found
 
 
-def _summarised_in(context, number: int) -> bool:
-    """Whether a summary was made since the turn `number` first began: its request was tried again after one."""
+def _summarised_in(context, number: int, owner=None) -> bool:
+    """Whether a summary of the agent `owner` was made since its turn `number` first began: its request was tried
+    again after one."""
     began = False
     for _s, event in context.history():
         if (event['type'] == ev.STEP_STARTED and event.get('stepName') == f'{TURN} {number}'
-                and not event.get('subagentRunId')):
+                and owners.mine(event, owner)):
             began = True
-        elif began and _is_summary(event):
+        elif began and _is_summary(event, owner=owner):
             return True
     return False
 
@@ -868,7 +878,9 @@ class AgentKind(RunKind):
         form = self.edit_form(context.request, target)
         tools = _formed(finding.offering(finding.searching(plain, search), context.history()), form)
         wire = self._wire(context, tools, form)
-        turn = turns(context)
+        # Whose events this loop reads and writes (`agent.owner`): None for the run's first agent.
+        owner = owners.of(context)
+        turn = turns(context, owner=owner)
         spent = Spent()
         if not fresh:
             outcome = self._waiting(context, tools, target, spent, wire, turn)
@@ -908,14 +920,14 @@ class AgentKind(RunKind):
                 raise
             context.steering()
             history = context.history()
-            rule = stuck_loops.stuck(history)
+            rule = stuck_loops.stuck(history, owner=owner)
             if rule is not None:
-                return self._completing(context, _said_last(context), stretch.spent, stuck=rule,
+                return self._completing(context, _said_last(context, owner=owner), stretch.spent, stuck=rule,
                                         note=stuck_loops.note(rule))
             self._suggest(context, stretch, history)
             # The request a host refused as too long, summarised for since, is tried again in the same turn: no
             # turn more is made, and only the budget can stop it.
-            again = summarised(context) == summaries.REFUSED
+            again = summarised(context, owner=owner) == summaries.REFUSED
             limited = app.executor.request_limit(context, turn - 1 if again else turn)
             if limited is not None:
                 if limited.ask is not None:
@@ -932,7 +944,7 @@ class AgentKind(RunKind):
                 return ask
             stretch.wire = replace(stretch.wire, tools=[*([entry] if entry else []),
                                                         *stretch.tools.wire_tools()] or None)
-            warn = stuck_loops.warning_due(history)
+            warn = stuck_loops.warning_due(history, owner=owner)
             request = self._request(context, stretch, warn, cancel)
             if not isinstance(request, _Request):
                 return request
@@ -994,9 +1006,11 @@ class AgentKind(RunKind):
     def _suggest(self, context, stretch, history):
         """Once a run, after `blocks.SUGGEST_AFTER` edits that did not match in the form the run uses, suggest the
         other form to the person (`ev.EDIT_FORMAT`, a `CUSTOM` event the timeline shows), naming the model."""
-        if not presets.works_in_folders(presets.preset(context.request.get('preset'))) or blocks.suggested(history):
+        owner = owners.of(context)
+        if not presets.works_in_folders(presets.preset(context.request.get('preset'))) or \
+                blocks.suggested(history, owner=owner):
             return
-        count = blocks.failures(history, stretch.form)
+        count = blocks.failures(history, stretch.form, owner=owner)
         if count < blocks.SUGGEST_AFTER:
             return
         with context.holding():
@@ -1016,9 +1030,11 @@ class AgentKind(RunKind):
     def _resumed(self, context, tools, target, spent, wire):
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
+        owner = owners.of(context)
         waited = self.app.executor.resume(context, tools, caller=Caller(target['hostId'], target['model'], None),
-                                          answerer=questions.answerer(self.app, target, wire, cancel))
-        return None if waited is None else self._after(context, waited, spent, _said_last)
+                                          answerer=questions.answerer(self.app, target, wire, cancel), owner=owner)
+        return None if waited is None else self._after(context, waited, spent,
+                                                       lambda context: _said_last(context, owner=owner))
 
     def _request(self, context, stretch, warn, cancel):
         """The next request, built from the log and measured against the model's context; or the run's failure.
@@ -1027,10 +1043,12 @@ class AgentKind(RunKind):
         sent with the request. Each note, once sent, is sent again in its place with every later request that sends
         its reply (`told`, through `chat_run.context_of`). Its reply's end keeps its size (`context`), and, the first
         time since the run's requests were below it, that it reached the last part of the context (`nearFull`)."""
-        failed, again, dropped = state(context)
+        owner = owners.of(context)
+        failed, again, dropped = state(context, owner=owner)
         details, found = self._details(context, dropped)
         notes = told(warn)
-        said = context_of(summaries.without(details, found), context.task_id, notes=notes)[0]
+        said = context_of(summaries.without(details, found, owner=owner), context.task_id, notes=notes,
+                          owner=owner)[0]
         if found is not None:
             said.insert(0, summaries.note(found.text, found.truncated, stretch.connection.kind in summaries.JOINED))
         if stretch.window.limit is None and stretch.lists_running and not stretch.first and not stretch.asked_loaded:
@@ -1048,8 +1066,8 @@ class AgentKind(RunKind):
         messages, base = prepared
         size = fullness(context, messages, stretch.wire.tools, stretch.window.limit, stretch.output,
                         stretch.window.most, stretch.connection.capabilities.page_tokens
-                        if reads_documents(stretch.connection, stretch.details) else 0)
-        near = size.near and not _near_before(context)
+                        if reads_documents(stretch.connection, stretch.details) else 0, owner=owner)
+        near = size.near and not _near_before(context, owner=owner)
         connection, model = stretch.connection, stretch.model
 
         def given(messages):
@@ -1059,23 +1077,24 @@ class AgentKind(RunKind):
 
     @staticmethod
     def _details(context, dropped):
-        """The session's context details (`RunContext.context_details`) without the run's replies that failed
+        """The session's context details (`RunContext.context_details`) without the agent's replies that failed
         (`dropped`), and its latest summary (`agent.summary.latest`), or None."""
         details = context.context_details()
         if dropped:
             details = dict(details, messages=[row for row in details['messages'] if row['uid'] not in dropped])
-        return details, summaries.latest(details)
+        return details, summaries.latest(details, owner=owners.of(context))
 
     def _ended(self, context, stretch, note, figures):
         """The run completed, as at a limit nobody raised, because its next request does not fit: its last reply
         that said something its answer, `note` the words, `figures` the request's size (`contextFull`)."""
-        return self._completing(context, _said_last(context), stretch.spent, note=note, **{CONTEXT_FULL: figures})
+        return self._completing(context, _said_last(context, owner=owners.of(context)), stretch.spent, note=note,
+                                **{CONTEXT_FULL: figures})
 
     def _full(self, context, stretch, cancel, request):
         """A request that would not fit: the earlier work summarised (None, and the request is built again), or the
         run's end: where one summary was made for it already, or a summary cannot help."""
         figures = request.size.figures()
-        if summarised(context) is not None:
+        if summarised(context, owner=owners.of(context)) is not None:
             return self._ended(context, stretch, summaries.still_too_large(too_large(request.size)), figures)
         return self._summarise(context, stretch, cancel, request, summaries.FULL, stretch.window.limit,
                                lambda: self._ended(context, stretch, too_large(request.size), figures))
@@ -1086,7 +1105,7 @@ class AgentKind(RunKind):
         again after a summary, or a summary cannot help. A host that gives no context is taken to hold less than
         the request refused: its system prompt and tools, and three quarters of its messages, by estimate."""
         figures = dict(request.size.figures(), refused=True)
-        if _summarised_in(context, number):
+        if _summarised_in(context, number, owner=owners.of(context)):
             return self._ended(context, stretch, summaries.refused_again(error), figures)
         fixed = _fixed(stretch)
         limit = fixed + max(0, request.size.used - fixed) * 3 // 4
@@ -1101,7 +1120,8 @@ class AgentKind(RunKind):
         summarising (`agent.summary.worth`) or the run's task alone does not fit; the run's end, in words, where the
         summary's request would not fit however shortened, failed twice running, was refused as too long, or gave no
         summary; or its stop."""
-        details, found = self._details(context, state(context)[2])
+        owner = owners.of(context)
+        details, found = self._details(context, state(context, owner=owner)[2])
         fixed = _fixed(stretch)
         # Where the host counted the request higher than the estimate, the difference is laid on the messages, the
         # system prompt and the tools being the same in every request: each message is counted as much higher.
@@ -1110,9 +1130,9 @@ class AgentKind(RunKind):
         # A PDF's pages, as the request's measure counted them: none for a model that reads none (they are not sent).
         pages = stretch.connection.capabilities.page_tokens if reads_documents(stretch.connection,
                                                                                stretch.details) else 0
-        made = summaries.cut(summaries.without(details, found), found, context.task_id,
+        made = summaries.cut(summaries.without(details, found, owner=owner), found, context.task_id,
                              summaries.keep(limit, stretch.output, fixed), scale, request.notes,
-                             request.given, pages)
+                             request.given, pages, owner=owner)
         size = summaries.cap(stretch.output, limit)
         if made is None or not summaries.worth(made, found, size, scale, pages):
             return helpless()
@@ -1188,7 +1208,7 @@ class AgentKind(RunKind):
         given = ask_model(app, context, stretch.connection, stretch.model, request.messages, stretch.wire, cancel, base)
         if isinstance(given, Fail):
             # A refusal as too long is summarised for, not asked again as it was (`_refused`).
-            found = replies(context)
+            found = replies(context, owner=owners.of(context))
             if found and found[-1][1].get(TOO_LONG):
                 return _TooLong(given.message)
             # A request the model declined is not asked again: the run fails with its code.
@@ -1270,7 +1290,8 @@ class AgentKind(RunKind):
     def _limited(self, context, limit, spent):
         """The run's end at a limit of its requests (turns, the budget) nobody raised: it completes with its last
         reply that said something. A kind built on the loop may end it otherwise."""
-        return self._completing(context, _said_last(context), spent, limit=limit, note=_('Limit reached'))
+        return self._completing(context, _said_last(context, owner=owners.of(context)), spent, limit=limit,
+                                note=_('Limit reached'))
 
     def _completing(self, context, text, spent, **figures):
         """The run completes with `text` as its answer and `figures` (a limit, stuck, its context full, a question

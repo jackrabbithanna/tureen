@@ -226,6 +226,7 @@ from typing import Any, Callable, Iterable, Optional
 
 from gi.repository import Gio
 
+from ..agent import owner as owners
 from ..agent import presets
 from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from ..cli.output import MARK, clean
@@ -419,7 +420,8 @@ class Written:
     `write_calls(filled=True)`), handles in text among them, so no `{{handle}}` in its text is read again. `block`: the
     number of the search/replace block of the reply's text it was made for (WP-181), None for a call the model made.
     `check`: the call is a recipe's check (WP-231, `write_calls(check=True)`), which its question says. `permit`: the call
-    Tureen makes to ask once for a run whether a model's host may run its tool (`permit`, WP-254)."""
+    Tureen makes to ask once for a run whether a model's host may run its tool (`permit`, WP-254). `owner`: the agent
+    of the run whose call it is, as its start says (`agent.owner`; None for the run's first)."""
     call_id: str
     name: str
     arguments: str
@@ -429,6 +431,7 @@ class Written:
     block: Optional[int] = None
     check: bool = False
     permit: bool = False
+    owner: Optional[str] = None
 
 
 @dataclass
@@ -1266,10 +1269,11 @@ class Executor:
         return (found['hostId'], found['model']) if found else None
 
     def resume(self, context, tools: ToolSet, caller: Optional[Caller] = None,
-               answerer: Optional[Callable] = None) -> Optional[Round]:
-        """At the start of a stretch: take up the calls the stretch before left waiting on the executor's own
-        interrupts, with the answers given, and finish their reply's round (or ask again). None when the stretch
-        before asked nothing of the executor's."""
+               answerer: Optional[Callable] = None, owner: Optional[str] = None) -> Optional[Round]:
+        """At the start of a stretch: take up the calls of the agent `owner` (`agent.owner`; None, the run's first)
+        the stretch before left waiting on the executor's own interrupts, with the answers given, and finish their
+        reply's round (or ask again); another agent's calls are left for it. None when the stretch before asked
+        nothing of the executor's."""
         entries = {entry.get('interruptId'): entry for entry in context.resume}
         approvals: dict = {}
         questions_: dict = {}
@@ -1300,11 +1304,11 @@ class Executor:
             option, _message = _chosen(entries.get(limit_item['id']), _offered(limit_item))
             if option != LIMIT_RAISE:
                 finishing = {'key': limit.get('key'), 'value': limit.get('value')}
-        waiting = [call_id for call_id in found.starts
-                   if call_id in approvals or call_id in on_limit or call_id in questions_ or call_id in elicited]
+        waiting = [call_id for call_id, written in found.starts.items() if owners.mine(written, owner)
+                   and (call_id in approvals or call_id in on_limit or call_id in questions_ or call_id in elicited)]
         marks = {found.starts[call_id].round_id for call_id in waiting} - {None}
-        members = [call_id for call_id, written in found.starts.items()
-                   if call_id in waiting or (marks and written.round_id in marks)]
+        members = [call_id for call_id, written in found.starts.items() if owners.mine(written, owner)
+                   and (call_id in waiting or (marks and written.round_id in marks))]
         calls = []
         for call_id in members:
             call = _Call(found.starts[call_id])
@@ -2293,7 +2297,9 @@ class Executor:
 
     @staticmethod
     def _fold(rows) -> _Log:
-        """One run's log rows, read in one pass (`_read`)."""
+        """One run's log rows, read in one pass (`_read`). Its counts are the run's, over every agent of it whatever
+        its owner (`agent.owner`): the calls made, the cost, the answers, the limits raised, the failed edits; each
+        call keeps its owner (`Written.owner`), for what is one agent's (`resume`)."""
         found = _Log()
         costs = []
         asked: Optional[list] = None
@@ -2312,7 +2318,7 @@ class Executor:
                                                             ours.get('filled') is True,
                                                             block if type(block) is int else None,
                                                             ours.get('check') is True,
-                                                            ours.get('permit') is True)
+                                                            ours.get('permit') is True, owners.whose(event))
             elif kind == ev.TOOL_CALL_RESULT:
                 ours = _ours(event)
                 found.results[event['toolCallId']] = event

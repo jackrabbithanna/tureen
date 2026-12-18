@@ -78,6 +78,9 @@ the run completed at it with `refuse`, and failed (code `limit`) with `fail`.
 
 The record is written again with every stretch, so what a client sends is bounded before anything is stored: `values`
 at `MOST_VALUES` as JSON, `document` at a recipe's own most (`recipe.MOST_BYTES`).
+
+What the player reads of the log for itself (its checks, its last reply, its steps, what they stored, the answer) is
+the run's own agent's (`agent.owner.mine`, owner None).
 """
 from gettext import gettext as _
 import json
@@ -95,6 +98,7 @@ from ..tool_run import code_of
 from ..tools import handles, starting
 from ..tools.executor import ATTACHMENT, can_ask, lookup, released, spent_by
 from ..tools.types import Caller
+from . import owner as owners
 from . import presets
 from . import recipe as recipes
 from .loop import AgentKind, _said_last, abandoned
@@ -174,7 +178,7 @@ def _unfit(context, text: str, checked: dict, spent: Spent):
 def _check_calls(context) -> list:
     """The ids of the run's calls of its recipe's check, in the order they were written."""
     return [event['toolCallId'] for _s, event in context.history()
-            if event['type'] == ev.TOOL_CALL_START and not event.get('subagentRunId')
+            if event['type'] == ev.TOOL_CALL_START and owners.mine(event)
             and _ours(event).get(CHECK_MARK) is True]
 
 
@@ -223,7 +227,7 @@ def _last_reply(context) -> Optional[str]:
     found = None
     for _s, event in context.history():
         if event['type'] == ev.TEXT_MESSAGE_START and event.get('role', 'assistant') == 'assistant' \
-                and not event.get('subagentRunId'):
+                and owners.mine(event):
             found = event.get('messageId')
     return found
 
@@ -583,7 +587,7 @@ class _Steps:
     def written(self) -> int:
         """How many steps have their call in the log: the calls the run wrote, one a step."""
         return sum(1 for _s, event in self.context.history()
-                   if event['type'] == ev.TOOL_CALL_START and not event.get('subagentRunId')
+                   if event['type'] == ev.TOOL_CALL_START and owners.mine(event)
                    and _ours(event).get('origin') != ev.ENGINE)
 
     def run(self):
@@ -670,7 +674,7 @@ class _Steps:
         """What the run's steps stored so far, by kind, in order: the session's handle of each (`image#7`)."""
         found: dict = {}
         for _s, event in self.context.history():
-            if event['type'] != ev.TOOL_CALL_RESULT or event.get('subagentRunId'):
+            if event['type'] != ev.TOOL_CALL_RESULT or not owners.mine(event):
                 continue
             urls = _ours(event).get('artifactUrls')  # what the call stored, in order; not one it named
             for url in urls if isinstance(urls, list) else ():
@@ -736,7 +740,7 @@ class _Steps:
         else what a model reads of it; '' when none did."""
         last = None
         for _s, event in self.context.history():
-            if (event['type'] == ev.TOOL_CALL_RESULT and not event.get('subagentRunId')
+            if (event['type'] == ev.TOOL_CALL_RESULT and owners.mine(event)
                     and _ours(event).get('ending') == ev.ENDED_OK):
                 last = event
         if last is None:

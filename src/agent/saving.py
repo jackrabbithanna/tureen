@@ -1,8 +1,9 @@
 """A recipe made in the window (WP-115): a finished run's calls as fixed steps, or a tab's task as a prompt. Pure: no
 widgets, nothing of the engine. The save dialog fills these and sends the document to `recipes/put`, which checks it.
 
-**Steps.** Each call of the run that ended `ok`, in order, is a step (`Call`, gathered by the view; a subagent's
-calls and the engine's own are not steps): its tool and its arguments as they were written. A handle the arguments
+**Steps.** Each call of the run that ended `ok`, in order, is a step (`Call`, gathered by the view; the engine's own
+are not steps): its tool and its arguments as they were written. The steps are the run's own agent's, the owner None
+that `agent.owner.mine` tests: a sub-agent's calls are not steps. A handle the arguments
 name (`{{text#3}}` in text, `{"ref": "image#2"}`) is numbered again as a recipe counts it, as the player does
 (`agent.player`): `text#k` is the k-th text the kept steps stored. What a call stored is what its result's
 `artifactUrls` lists, in order (`made_by`); a call that only names an artifact (its `artifact`, with nothing in

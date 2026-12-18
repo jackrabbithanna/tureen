@@ -55,6 +55,7 @@ from .model_summary import prices
 from .settings_policy import CHAT_TOOL_ROUNDS, DESCRIPTORS
 from .structured import schema_validator, validate_response
 from .tool_calling import InvalidTools, inspect_calls, parse_tools, valid_call
+from .agent import owner as owners
 from .agent.blocks import result_note
 from .agent.recipe import fix_note
 from .tools import host_search
@@ -494,7 +495,28 @@ def message_order(details):
     return sorted(details['messages'], key=lambda row: (first[row['run_id']], row['position']))
 
 
-def context_of(details, run_id=None, origins=None, notes=None):
+def _makers(details):
+    """A function that gives the event of `details` (`RunStore.context_details`) that made a message row, whose owner
+    is the row's (`agent.owner`): a text message's start; a result's event, else its call's start; an assistant row
+    made for a call that names no reply, its call's start; {} for none (a user's message given with `RUN_STARTED`,
+    the run's own)."""
+    made, calls = {}, {}
+    for event in details['events']:
+        if event['type'] in (ev.TEXT_MESSAGE_START, ev.TOOL_CALL_RESULT) and event.get('message_id'):
+            made.setdefault(event['message_id'], event)
+        elif event['type'] == ev.TOOL_CALL_START:
+            calls.setdefault(event['call_id'], event)
+
+    def maker(row):
+        if row['uid'] in made:
+            return made[row['uid']]
+        if row['role'] == 'tool':
+            return calls.get(row['tool_call_id']) or {}
+        return next((calls[call['id']] for call in row['tool_calls'] or () if call.get('id') in calls), {})
+    return maker
+
+
+def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     """The messages a turn's context is built from, as a model is sent them, from `RunStore.context_details`:
     each a chat message whose `images` are artifact ids yet. Where `origins` is a list, it is given, for each
     message in turn, the uid of the message row it was made from (a result's, for what is added after a result;
@@ -537,12 +559,19 @@ def context_of(details, run_id=None, origins=None, notes=None):
     ends (`{message id: Tureen's metadata on its end, as `context_details` reads it}`, in order) and of the calls'
     replies (`{call id: its reply's message id}`) that gives `{reply message id: [words, ...]}`. Each note follows
     its reply, after its results and what was added beside them, as the user's words marked `NOTE`, in every request
-    that sends the reply's place, a reply with nothing said among them; it goes with its reply."""
+    that sends the reply's place, a reply with nothing said among them; it goes with its reply.
+
+    The context is one agent's (`agent.owner`): `owner`'s, None for the run's first. Only its events are read, and
+    only its message rows are sent, each row's owner that of the event that made it (`_makers`): a sub-agent's
+    context is its own messages, calls and results alone. Before WP-256 the events of any owner but None were passed
+    over already, and the rows were not: a row of another owner's text message would have been sent as it stood, its
+    calls and their results not (their starts were passed over). No run of a chat or an agent writes such a row (a
+    comparison's columns do, in sessions of their own that no request reads this way)."""
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
     parts, ends, summary = {}, {}, None
     for index, event in enumerate(details['events']):
-        kind, owner = event['type'], event['owner']
-        if owner is not None:
+        kind = event['type']
+        if not owners.mine(event, owner):
             continue
         stretch = (event['run_id'], event['stretch_id'])
         if kind == ev.REASONING_ENCRYPTED_VALUE:
@@ -585,8 +614,11 @@ def context_of(details, run_id=None, origins=None, notes=None):
     origin = {}
     retrieval = None
     told = notes(ends, {call_id: event.get('parent') for call_id, event in calls.items()}) if notes else {}
+    maker = _makers(details)
     for row in ordered:
         if row['run_id'] in dropped or (before is not None and first[row['run_id']] > before):
+            continue
+        if not owners.mine(maker(row), owner):
             continue
         uid, role = row['uid'], row['role']
         added = []

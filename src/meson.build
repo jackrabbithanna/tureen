@@ -335,6 +335,7 @@ tureen_agent_sources = [
   'agent/blocks.py',
   'agent/context.py',
   'agent/loop.py',
+  'agent/owner.py',
   'agent/player.py',
   'agent/presets.py',
   'agent/questions.py',

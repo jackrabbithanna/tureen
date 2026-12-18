@@ -28,6 +28,7 @@ from typing import Any, Iterable, Optional
 from ..engine import events as ev
 from ..settings_descriptors import Descriptor
 from ..tools.policy import EDIT_NO_MATCH, EDIT_TOOL
+from . import owner as owners
 
 # The per-model setting (`settings_store.model_setting`) and its two values.
 KEY = 'edit_format'
@@ -237,14 +238,15 @@ def _ours(event: dict) -> dict:
     return (event.get('metadata') or {}).get(ev.TUREEN) or {}
 
 
-def failures(history: Iterable, form: str) -> int:
-    """How many edits of the run did not match (`policy.EDIT_NO_MATCH`) in `form`: its blocks' (marked `block`) for
-    `BLOCK`, the model's own calls of `edit` for `TOOL`. `history` is the run's log as `RunContext.history()` gives it."""
+def failures(history: Iterable, form: str, owner: Optional[str] = None) -> int:
+    """How many edits of the agent `owner` (`agent.owner`) did not match (`policy.EDIT_NO_MATCH`) in `form`: its
+    blocks' (marked `block`) for `BLOCK`, the model's own calls of `edit` for `TOOL`. `history` is the run's log as
+    `RunContext.history()` gives it."""
     calls: dict = {}
     count = 0
     for item in history:
         event = item[1] if isinstance(item, tuple) else item
-        if event.get('subagentRunId'):
+        if not owners.mine(event, owner):
             continue
         if event['type'] == ev.TOOL_CALL_START and event.get('toolCallName') == EDIT_TOOL:
             calls[event['toolCallId']] = _ours(event).get('block') is not None
@@ -256,11 +258,11 @@ def failures(history: Iterable, form: str) -> int:
     return count
 
 
-def suggested(history: Iterable) -> bool:
-    """Whether the run has suggested the other form already (`ev.EDIT_FORMAT`): once a run."""
+def suggested(history: Iterable, owner: Optional[str] = None) -> bool:
+    """Whether the agent `owner` has suggested the other form already (`ev.EDIT_FORMAT`): once an agent."""
     for item in history:
         event = item[1] if isinstance(item, tuple) else item
-        if event['type'] == ev.CUSTOM and event.get('name') == ev.EDIT_FORMAT and not event.get('subagentRunId'):
+        if event['type'] == ev.CUSTOM and event.get('name') == ev.EDIT_FORMAT and owners.mine(event, owner):
             return True
     return False
 

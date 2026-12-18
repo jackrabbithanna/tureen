@@ -9,7 +9,8 @@ content is, and a result is an error when its call did not end `ok`. A recipe's 
 after an answer, is no move of the model's: its answer is, as a reply that called something (its check), so that
 answers given back by a failing check are not taken for a monologue, nor the check's runs for a repeated call. The
 searches a model's host made (`hosted`, WP-254) and the run's permit for them (`permit`) are no moves either: they
-are not the model's calls, and each would look like the same call.
+are not the model's calls, and each would look like the same call. The moves are one agent's (`agent.owner`): its
+owner's, the run's first agent's unless another is named.
 
 - `repeated_call`: the last four calls are one call, with one result.
 - `repeated_error`: the same, the result an error. At the third the model is warned (`warning_due`): the request
@@ -24,6 +25,7 @@ import json
 from typing import Optional
 
 from ..engine import events as ev
+from . import owner as owners
 
 # How many of the run's latest moves are looked at.
 WINDOW = 20
@@ -76,13 +78,14 @@ def _call_of(event: dict) -> tuple:
     return function.get('name', event.get('toolCallName')), _canonical(function.get('arguments'))
 
 
-def _read(history) -> tuple:
-    """(the run's moves since the last message from the user, the ids of the calls a warning was sent for)."""
+def _read(history, owner=None) -> tuple:
+    """(the moves of the agent `owner` since its last message from the user, the ids of the calls a warning was sent
+    for)."""
     moves: list = []
     replies: dict = {}
     users, starts, warned = set(), {}, set()
     for _sequence, event in history:
-        if event.get('subagentRunId'):
+        if not owners.mine(event, owner):
             continue
         kind = event['type']
         if kind == ev.TEXT_MESSAGE_START and event.get('role') == 'user':
@@ -119,9 +122,9 @@ def _calls(moves) -> list:
     return [move for move in moves if move['move'] == _CALL]
 
 
-def stuck(history) -> Optional[str]:
-    """The rule the run's log `history` (`RunContext.history()`) shows it stuck by, or None."""
-    moves, _warned = _read(history)
+def stuck(history, owner=None) -> Optional[str]:
+    """The rule the run's log `history` (`RunContext.history()`) shows the agent `owner` stuck by, or None."""
+    moves, _warned = _read(history, owner)
     calls = _calls(moves)
     last = calls[-4:]
     if len(last) == 4 and all(_same(move, last[0]) for move in last):
@@ -139,11 +142,11 @@ def stuck(history) -> Optional[str]:
     return None
 
 
-def warning_due(history) -> Optional[str]:
+def warning_due(history, owner=None) -> Optional[str]:
     """The id of the third of three calls running that are one call failing the same way, when no reply that did not
     fail was sent the warning for it; else None. The next request is sent `WARNING` after the call's result, and its
-    reply marked with it; every later request that sends the call keeps it there."""
-    moves, warned = _read(history)
+    reply marked with it; every later request that sends the call keeps it there. Of the agent `owner`'s moves."""
+    moves, warned = _read(history, owner)
     calls = _calls(moves)
     last = calls[-3:]
     if len(last) < 3 or not last[0]['error'] or not all(_same(move, last[0]) for move in last):
