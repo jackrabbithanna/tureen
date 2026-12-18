@@ -94,8 +94,9 @@ from gi.repository import Gio
 
 from .. import flatpak
 from ..chat_run import (COMPLETE, FAILED, TOO_LONG, Spent, agui_tools, ask_model, asking, calls_as_text,
-                        chat_title, check_target, close, context_of, cut_reasoning, encoder, exported_runs, prepare,
-                        reply_cost, reply_figures, round_end, said_nothing, stream_model, transcript, usage_of)
+                        chat_title, check_target, close, context_of, cut_reasoning, encoder, exported_runs,
+                        found_on_end, prepare, reply_cost, reply_figures, round_end, said_nothing, search_offered,
+                        stream_model, transcript, usage_of, write_searches)
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
@@ -922,7 +923,14 @@ class AgentKind(RunKind):
             if search:
                 # What the model found so far is offered from here on, and counted in the request's size.
                 stretch.tools = finding.offering(stretch.tools, history)
-                stretch.wire = replace(stretch.wire, tools=stretch.tools.wire_tools() or None)
+            # The host's search, where the session has it on, the model can, calls are left and the run's permit let
+            # it: asked once for the run, before the first request that would offer it (`chat_run.search_offered`).
+            entry, ask = search_offered(app, context, stretch.connection, stretch.details, stretch.tools,
+                                        stretch.caller)
+            if ask is not None:
+                return ask
+            stretch.wire = replace(stretch.wire, tools=[*([entry] if entry else []),
+                                                        *stretch.tools.wire_tools()] or None)
             warn = stuck_loops.warning_due(history)
             request = self._request(context, stretch, warn, cancel)
             if not isinstance(request, _Request):
@@ -1218,7 +1226,9 @@ class AgentKind(RunKind):
             reply.end(FAILED if failure else COMPLETE, error=failure, metrics=metrics or None,
                       doneReason=done.get('done_reason'), cost=ev.cost(cost) if cost is not None else None,
                       cutCalls=cut or None, **{AGAIN: mark, CALLS_AS_TEXT: True if cutting else None,
-                                               stuck_loops.WARNED: warn})
+                                               stuck_loops.WARNED: warn}, **found_on_end(done))
+            # Each search the host made is a call of the run's, written after the fact and counted.
+            write_searches(app, context, reply, done)
         if failure:
             return context.fail(failure, 'length' if cut or cutting is not None else 'empty',
                                 usage=stretch.spent.usage(), metadata=stretch.spent.metadata())

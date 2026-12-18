@@ -16,7 +16,8 @@ from urllib.parse import quote
 from gi.repository import Soup
 
 from ..keys import CredentialError
-from .base import Capabilities, Provider, forget_refused, keep_refused, refused_before, supports
+from .base import (SEARCHES_LEFT, WEB_SEARCH, Capabilities, Provider, forget_refused, function_tools, host_search, keep_refused,
+                   refused_before, supports)
 from .openai import fingerprint, table, text, whole_calls, wire_messages
 from .transport import (ANSWER, STATUS, Declined, ProviderError, RequestCancelled, error_text, too_long,
                         validate_url)
@@ -51,12 +52,23 @@ ONE_SCHEMA = ('items', 'additionalProperties', 'not', 'contains', 'if', 'then', 
 SCHEMA_LISTS = ('anyOf', 'oneOf', 'allOf', 'prefixItems', 'items')
 SCHEMA_MAPS = ('properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas')
 
-# Why a reply stopped, in the words a finish reason uses elsewhere. `pause_turn` comes only with the server's own
-# tools, which Tureen does not send: it ends as `end_turn` does.
+# Why a reply stopped, in the words a finish reason uses elsewhere. `pause_turn` comes only with the host's own
+# search: the turn is sent again to go on (`PAUSED`), and one paused once too often ends as `end_turn` does.
 STOPPED = {'end_turn': 'stop', 'stop_sequence': 'stop', 'pause_turn': 'stop', 'tool_use': 'tool_calls',
            'max_tokens': 'length', 'model_context_window_exceeded': 'length'}
-# A block of a reply the host wants back unread, whole, at its place in the reply.
-CARRIED = ('thinking', 'redacted_thinking')
+PAUSED = 'pause_turn'
+# How many times one reply the host paused is sent again to go on, at most (proposed).
+PAUSES = 5
+# The blocks of a reply the host wants back unread, whole, at their place in the reply: its thinking, sent only beside
+# thinking that is on, and a search it made with what it found (`SEARCHED`), sent whenever what the reply carried is
+# (measured: left out, the thinking after them is dropped; a result without its `encrypted_content` is refused).
+THOUGHTS = ('thinking', 'redacted_thinking')
+SEARCHED = ('server_tool_use', 'web_search_tool_result')
+CARRIED = THOUGHTS + SEARCHED
+# The host's search as the request's tools name it: the older of the two, which needs no container and no code run
+# (measured: about half the tokens of the newer one). Its page fetching is not offered.
+SEARCH_TOOL = 'web_search_20250305'
+SEARCH_NAME = 'web_search'
 # What a call with no result in the history is answered with, for the model: the API refuses a call left open.
 NOT_RUN = 'This call was not run, and has no result.'
 
@@ -123,6 +135,8 @@ def describe(model):
                     + (['thinking'] if levels else []),
                     'supports': {'structured_output': _supported(tree, 'structured_outputs')},
                     'thinking_levels': levels}
+    if _supported(tree, 'server_tools', 'web_search'):
+        result['supports']['web_search'] = True
     for name, key in (('max_input_tokens', 'context_length'), ('max_tokens', 'max_completion_tokens')):
         if type(model.get(name)) is int and model[name] > 0:
             result[key] = model[name]
@@ -248,9 +262,10 @@ def fit_ids(ids):
     return sent
 
 
-def carried_blocks(message, carry):
+def carried_blocks(message, carry, thinking=True):
     """The blocks a reply carried, as they came, by their place: (those before its text, {a call's place: those
-    before that call}); none where they are not to be sent (`carry`)."""
+    before that call}); none where they are not to be sent (`carry`), and no thinking where thinking is off
+    (`thinking`): a search's blocks go without it."""
     first: list = []
     by_call: dict = {}
     for part in (message.get('carried') or []) if carry else ():
@@ -260,18 +275,19 @@ def carried_blocks(message, carry):
             block = json.loads(part['value'])
         except (KeyError, TypeError, AttributeError, ValueError, RecursionError):
             continue
-        if not isinstance(block, dict) or block.get('type') not in CARRIED:
+        if not isinstance(block, dict) or block.get('type') not in (CARRIED if thinking else SEARCHED):
             continue
         place = part.get('call')
         (by_call.setdefault(place, []) if type(place) is int else first).append(block)
     return first, by_call
 
 
-def history(messages, images=None, carry=True):
+def history(messages, images=None, carry=True, thinking=True):
     """(the system prompt, the messages) of a history in Ollama's shape, as the Messages API takes them: the system
     prompt apart; text, images and calls as content blocks; each call's result gathered, in the order of the calls,
     into one user message right after the reply that called, before anything else of the user's, a call with no
-    result answered as not run; what a reply carried at its place where `carry`. Two user messages in a row stay
+    result answered as not run; what a reply carried at its place where `carry`, its thinking only where `thinking`
+    (`carried_blocks`). Two user messages in a row stay
     two, and a history may begin with a reply: the API takes both. A history made on another host is made fit: each
     call's id as `fit_ids` makes it, the same in its result; no text of spaces alone; a user message left with
     nothing sent as `EMPTY_USER`. A history that ends with a reply is sent as it is: the API refuses it."""
@@ -290,7 +306,7 @@ def history(messages, images=None, carry=True):
             sent.append({'role': 'user', 'content': content if content and (
                 not isinstance(content, str) or said_something(content)) else EMPTY_USER})
             continue
-        first, by_call = carried_blocks(given, carry)
+        first, by_call = carried_blocks(given, carry, thinking)
         blocks = first + content_blocks(item['content'])
         calls = item.get('tool_calls') or []
         ids = fit_ids([call['id'] for call in calls])
@@ -326,8 +342,9 @@ def history(messages, images=None, carry=True):
 
 
 def mark_history(sent):
-    """The cache marker on the last block of the last message that can take one: never a thinking block, nor a text
-    that is empty, which the API refuses; a text sent as a string made a block to take it. None where none can."""
+    """The cache marker on the last block of the last message that can take one: never a block a reply carried (a
+    thinking block, a search's), nor a text that is empty, which the API refuses; a text sent as a string made a block
+    to take it. None where none can."""
     if not sent:
         return
     last = sent[-1]
@@ -343,9 +360,16 @@ def mark_history(sent):
 
 
 def tool_definitions(tools):
-    """Tureen's tools as the API takes them, whole; no `strict`, which refuses some of them."""
+    """Tureen's tools as the API takes them, whole; no `strict`, which refuses some of them. The host's search, where
+    the tools hold it (`base.host_search`), goes first, by one rule in every request, with the most searches it may
+    make (`max_uses`, at least one)."""
     result = []
-    for tool in tools:
+    found = host_search(tools)
+    if found is not None:
+        most = found.get('max_uses')
+        result.append({'type': SEARCH_TOOL, 'name': SEARCH_NAME,
+                       'max_uses': most if type(most) is int and most >= 1 else 1})
+    for tool in function_tools(tools):
         function = table(table(tool).get('function'))
         if table(tool).get('type') != 'function' or not function:
             raise ProviderError(_('This server does not accept: {0}.').format(table(tool).get('type')))
@@ -371,9 +395,11 @@ def messages_body(model, entry, messages, options=None, thinking=None, logprobs=
                   images=None, format=None, keep_alive=None, tools=None, *, carry=True, fallback=False):
     """(a streamed Messages API request, its betas) for `model`, whose list entry is `entry`. Where thinking is on,
     `drop_block` is asked for and what a reply carried is sent; never beside thinking that is off, where the API
-    refuses the binding and takes every block left out, nor where not `carry`, a request sent again without them.
-    Two cache markers at most: the system prompt's, or the last tool's where there is no system prompt, and the
-    history's end (`mark_history`); a marker that moves with each request drops no bound block (measured).
+    refuses the binding and takes every block left out, nor where not `carry`, a request sent again without them. A
+    search's blocks are sent whenever `carry`, beside thinking on or off (`history`).
+    Two cache markers at most: the system prompt's, or the last tool's where there is no system prompt and it is a
+    function (never the host's search), and the history's end (`mark_history`); a marker that moves with each request
+    drops no bound block (measured).
     Where `fallback` (the host's switch) and the entry names a model that may answer for it, the host is asked to
     let that model answer a request this one declines (`fallbacks: "default"`, by its beta)."""
     refused = sorted(set(options or {}) - set(OPTION_NAMES)) + (['keep_alive'] if keep_alive is not None else [])
@@ -383,7 +409,7 @@ def messages_body(model, entry, messages, options=None, thinking=None, logprobs=
     cap = output_cap(options, entry)
     sent_thinking, effort = thinking_field(thinking, entry, cap)
     on = table(sent_thinking).get('type') in ('adaptive', 'enabled')
-    system, sent = history(messages, images, carry and on)
+    system, sent = history(messages, images, carry, on)
     data: dict = {'model': model, 'max_tokens': cap, 'stream': True}
     if said_something(system):
         data['system'] = [{'type': 'text', 'text': system, 'cache_control': dict(CACHED)}]
@@ -412,7 +438,7 @@ def messages_body(model, entry, messages, options=None, thinking=None, logprobs=
         data['stop_sequences'] = [stop] if isinstance(stop, str) else copy.deepcopy(stop)
     if tools:
         data['tools'] = tool_definitions(tools)
-        if not said_something(system):
+        if not said_something(system) and data['tools'][-1].get('type') != SEARCH_TOOL:
             data['tools'][-1]['cache_control'] = dict(CACHED)
     if fallback and fallback_models(entry):
         data['fallbacks'] = 'default'
@@ -476,9 +502,9 @@ def refusal(details):
 def counts(usage, dropped, resent):
     """The last chunk's figures: the prompt as sent (the API's `input_tokens` leaves out what was cached or written to
     a cache), what was read from a cache, what was written to one (`prompt_eval_cache_write_count`), the output with
-    its thinking, the thinking alone (`eval_reasoning_count`),
-    the blocks the host dropped (`reasoning_dropped_count`) and whether the request was sent again without them
-    (`reasoning_resent_count`)."""
+    its thinking, the thinking alone (`eval_reasoning_count`), the searches the host made (`web_search_count`, where
+    there were any), the blocks the host dropped (`reasoning_dropped_count`) and whether the request was sent again
+    without them (`reasoning_resent_count`)."""
     given = [usage.get(name) for name in ('input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens')]
     found: dict = {}
     if type(given[0]) is int:
@@ -490,11 +516,117 @@ def counts(usage, dropped, resent):
     written = usage.get('cache_creation_input_tokens')
     if type(written) is int and written >= 0:
         found['prompt_eval_cache_write_count'] = written
+    searched = table(usage.get('server_tool_use')).get('web_search_requests')
+    if type(searched) is int and searched > 0:
+        found['web_search_count'] = searched
     if dropped:
         found['reasoning_dropped_count'] = dropped
     if resent:
         found['reasoning_resent_count'] = resent
     return found
+
+
+# The usage's counts a reply sent again after a pause adds up, by their paths in the usage.
+ADDED = (('input_tokens',), ('cache_creation_input_tokens',), ('cache_read_input_tokens',), ('output_tokens',),
+         ('output_tokens_details', 'thinking_tokens'), ('server_tool_use', 'web_search_requests'))
+
+
+def added(usages):
+    """The usage of a reply made of several responses (one paused, then sent again): each count of `ADDED` summed where
+    a response gave it; the last response's for anything else."""
+    made: dict = copy.deepcopy(usages[-1]) if usages else {}
+    for path in ADDED:
+        values = []
+        for usage in usages:
+            node = usage
+            for name in path:
+                node = table(node).get(name)
+            if type(node) is int:
+                values.append(node)
+        if not values:
+            continue
+        holder = made
+        for name in path[:-1]:
+            holder = holder.setdefault(name, {}) if isinstance(holder.get(name, {}), dict) else {}
+        holder[path[-1]] = sum(values)
+    return made
+
+
+def search_of(block, results):
+    """One search the host made, as the last chunk gives it (`searches`): its query, from its `server_tool_use` block,
+    and what it found, from its result block (`results`, None where none came): each result's title and address, or
+    the error's code where the search failed."""
+    query = table(block.get('input')).get('query')
+    made: dict = {'query': query if isinstance(query, str) else '', 'results': []}
+    content = results.get('content') if isinstance(results, dict) else None
+    if isinstance(content, list):
+        made['results'] = [{'title': text(item.get('title')), 'url': text(item.get('url'))} for item in map(table, content)
+                           if item.get('type') == 'web_search_result' and text(item.get('url'))]
+    elif isinstance(content, dict):
+        made['error'] = text(content.get('error_code')) or 'error'
+    else:
+        made['error'] = 'no_result'
+    return made
+
+
+def source_of(citation):
+    """A source a text cites, (its address, its title), or None for a citation that names no address."""
+    citation = table(citation)
+    url = text(citation.get('url'))
+    return (url, text(citation.get('title'))) if url else None
+
+
+def sources_of(found):
+    """The sources a reply cites, each once, in the order first cited: `[{'url', 'title'}]`."""
+    seen: dict = {}
+    for url, title in found:
+        if url not in seen or not seen[url]:
+            seen[url] = title
+    return [{'url': url, 'title': title} for url, title in seen.items()]
+
+
+def unpaired(carried, results):
+    """What a reply carried, but each `server_tool_use` with no `web_search_tool_result` in the turn (`results`, by
+    its search's id): a turn that ended paused, cut short or stopped; the API takes no search without its result."""
+    kept = []
+    for part in carried:
+        if part.get('type') == 'server_tool_use':
+            try:
+                made = json.loads(part['value'])
+            except (KeyError, TypeError, ValueError, RecursionError):
+                continue
+            if not isinstance(made, dict) or text(made.get('id')) not in results:
+                continue
+        kept.append(part)
+    return kept
+
+
+def whole_block(block):
+    """A block of a reply as it is sent back after a pause: as it came, with what streamed into it, and nothing of
+    Tureen's own."""
+    return {key: value for key, value in block.items() if key not in ('place', 'partial')}
+
+
+class _Turn:
+    """What a reply holds as it streams, across the responses of one reply the host paused and was sent again."""
+
+    def __init__(self):
+        self.calls: dict = {}  # The calls by their place among the reply's calls: id, name and arguments.
+        self.carried: list = []  # What the reply carried, each with its call's place where it came before one.
+        self.waiting: list = []  # Carried blocks since the last call, or the first text.
+        self.wrote = False  # Whether the reply's text began.
+        self.usages: list = []  # Each response's usage.
+        self.dropped = 0
+        self.finish: str | None = None
+        self.refused = None
+        self.thought = ''
+        self.answered = None  # The model that made the message, as the host names it.
+        self.switched = False  # A `fallback` block came: another model went on from there.
+        self.searched: list = []  # The `server_tool_use` blocks, in order.
+        self.results: dict = {}  # Each search's result block, by its search's id.
+        self.cited: list = []  # (address, title) of each citation, in order.
+        self.blocks: list = []  # The last response's blocks whole, in order: what a pause sends back.
+        self.paused = False
 
 
 @dataclass(frozen=True)
@@ -510,7 +642,7 @@ class AnthropicProvider(Provider):
     # Sampling is refused at this version of the API, and it has no seed; stop words are sent.
     capabilities = Capabilities(thinking_levels=True, structured_output=True, tools=True, thinking_text=True,
                                 carries_reasoning=True, carries_past_summary=False, refusal_fallback=True,
-                                left_out=('temperature', 'top_p', 'seed'))
+                                web_search=True, left_out=('temperature', 'top_p', 'seed'))
 
     @classmethod
     def check_url(cls, url):
@@ -604,7 +736,8 @@ class AnthropicProvider(Provider):
         thinks = supports(details, 'thinking') is True and bool(details.get('thinking_levels'))
         caps = self.capabilities
         return replace(caps, structured_output=caps.structured_output and supports(details, 'structured_output') is True,
-                       thinking_levels=caps.thinking_levels and thinks, thinking_text=caps.thinking_text and thinks)
+                       thinking_levels=caps.thinking_levels and thinks, thinking_text=caps.thinking_text and thinks,
+                       web_search=caps.web_search and supports(details, WEB_SEARCH) is True)
 
     def check(self, wire, host, model, details):
         super().check(wire, host, model, details)
@@ -661,25 +794,42 @@ class AnthropicProvider(Provider):
             resent = 1
             lines, first = self._stream(data, betas, timeout, cancellable)
             keep_refused(messages)  # Taken without them: from now on they are not sent, and nothing is sent twice.
-        yield from self._read(lines, first, resent, model)
+        turn = _Turn()
+        yield from self._read(lines, first, turn)
+        # A turn the host paused (its search took long) is sent again with what it made so far, to go on, as one
+        # reply: `PAUSES` times at most, and no more once its searches reached what was left of the run's count of
+        # calls when the turn began (the entry's `LEFT`, which is never sent).
+        found = host_search(tools)
+        left = found.get(SEARCHES_LEFT) if found is not None else None
+        for _pause in range(PAUSES):
+            if not turn.paused or turn.refused is not None:
+                break
+            if type(left) is int and len(turn.searched) >= left:
+                break
+            data = self._going_on(data, turn)
+            if data is None:
+                break
+            turn.paused, turn.finish = False, None
+            lines, first = self._stream(data, betas, timeout, cancellable)
+            yield from self._read(lines, first, turn)
+        yield from self._last(turn, resent, model)
 
-    def _read(self, lines, first, resent, asked):
-        """Tureen's chunks from the events of a reply to the model `asked`: text, thinking's summary, calls whole at
-        the end of their blocks, and a last chunk with the stop reason, the figures, the calls and what the reply
-        carried. A reply another model answered (`fallback`) keeps the text before the switch, has only the calls
-        made after it, carries nothing, and names that model on its last chunk (`answered_by`)."""
-        blocks: dict = {}  # The reply's blocks by their index, as they are made.
-        calls: dict = {}  # The calls by their place among the reply's calls: id, name and arguments.
-        carried: list = []  # What the reply carried, each with its call's place where it came before one.
-        waiting: list = []  # Carried blocks since the last call, or the first text.
-        wrote = False  # Whether the reply's text began.
+    @staticmethod
+    def _going_on(data, turn):
+        """The request that goes on with a paused turn: the one before with the response so far as the assistant's
+        message after it, its tools unchanged (measured: a changed `max_uses` is a changed tool list, which drops the
+        thinking carried)."""
+        made = copy.deepcopy(data)
+        made['messages'].append({'role': 'assistant', 'content': [whole_block(block) for block in turn.blocks]})
+        return made
+
+    def _read(self, lines, first, turn):
+        """Tureen's chunks from the events of one response, its state kept on `turn`: text, thinking's summary, and
+        what the last chunk is made of (`_last`). A response another model answered (`fallback`) keeps the text
+        before the switch and has only the calls made after it."""
+        blocks: dict = {}  # The response's blocks by their index, as they are made.
+        turn.blocks = []
         usage: dict = {}
-        dropped = 0
-        finish: str | None = None
-        refused = None
-        thought = ''
-        answered = None  # The model that made the message, as the host names it.
-        switched = False  # A `fallback` block came: another model went on from there.
         try:
             for event in _chain(first, lines):
                 if event is None:
@@ -689,32 +839,37 @@ class AnthropicProvider(Provider):
                 if kind == 'message_start':
                     message = table(event.get('message'))
                     usage.update(table(message.get('usage')))
-                    answered = text(message.get('model')) or answered
-                    dropped += sum(1 for change in message.get('input_transformations') or []
-                                   if table(change).get('type') == 'thinking_dropped')
+                    turn.answered = text(message.get('model')) or turn.answered
+                    turn.dropped += sum(1 for change in message.get('input_transformations') or []
+                                        if table(change).get('type') == 'thinking_dropped')
                 elif kind == 'content_block_start':
                     block = copy.deepcopy(table(event.get('content_block')))
                     index = event.get('index')
                     blocks[index] = block
+                    turn.blocks.append(block)
                     if block.get('type') == 'fallback':
                         # The model asked declined, and another goes on. Its calls and blocks are not the reply's:
                         # what it said stays, as the host passes it on to the model that answers.
-                        switched = True
-                        answered = text(table(block.get('to')).get('model')) or answered
-                        calls, carried, waiting = {}, [], []
+                        turn.switched = True
+                        turn.answered = text(table(block.get('to')).get('model')) or turn.answered
+                        # The searches made before it were made, and are counted and logged.
+                        turn.calls, turn.carried, turn.waiting = {}, [], []
+                        turn.cited = []
                     elif block.get('type') == 'tool_use':
-                        place = len(calls)
+                        place = len(turn.calls)
                         given = block.get('input')
-                        calls[place] = {'id': text(block.get('id')), 'name': text(block.get('name')),
-                                        'arguments': '', 'given': given}
+                        turn.calls[place] = {'id': text(block.get('id')), 'name': text(block.get('name')),
+                                             'arguments': '', 'given': given}
                         block['place'] = place
-                        carried += [dict(part, call=place) for part in waiting]
-                        waiting = []
-                    elif block.get('type') == 'text' and not wrote:
-                        carried += waiting  # Before the reply's text: sent before it.
-                        waiting = []
-                        wrote = True
-                    elif block.get('type') == 'thinking' and thought and not thought.endswith('\n\n'):
+                        turn.carried += [dict(part, call=place) for part in turn.waiting]
+                        turn.waiting = []
+                    elif block.get('type') == 'text':
+                        turn.cited += [found for found in map(source_of, block.get('citations') or ()) if found]
+                        if not turn.wrote:
+                            turn.carried += turn.waiting  # Before the reply's text: sent before it.
+                            turn.waiting = []
+                            turn.wrote = True
+                    elif block.get('type') == 'thinking' and turn.thought and not turn.thought.endswith('\n\n'):
                         chunk['message']['thinking'] = '\n\n'  # Each block of a summary is a paragraph of its own.
                 elif kind == 'content_block_delta':
                     found = blocks.get(event.get('index'))
@@ -722,56 +877,97 @@ class AnthropicProvider(Provider):
                     step = delta.get('type')
                     if step == 'text_delta':
                         chunk['message']['content'] = text(delta.get('text'))
+                        if found is not None:
+                            found['text'] = text(found.get('text')) + chunk['message']['content']
+                    elif step == 'citations_delta' and found is not None:
+                        citation = delta.get('citation')
+                        found.setdefault('citations', []).append(copy.deepcopy(citation))
+                        turn.cited += [cited for cited in [source_of(citation)] if cited]
                     elif step == 'thinking_delta' and found is not None:
                         found['thinking'] = text(found.get('thinking')) + text(delta.get('thinking'))
                         chunk['message']['thinking'] = text(delta.get('thinking'))
                     elif step == 'signature_delta' and found is not None:
                         found['signature'] = text(found.get('signature')) + text(delta.get('signature'))
-                    elif step == 'input_json_delta' and found is not None and 'place' in found:
-                        calls[found['place']]['arguments'] += text(delta.get('partial_json'))
+                    elif step == 'input_json_delta' and found is not None:
+                        found['partial'] = text(found.get('partial')) + text(delta.get('partial_json'))
+                        if 'place' in found:
+                            turn.calls[found['place']]['arguments'] += text(delta.get('partial_json'))
                 elif kind == 'content_block_stop':
                     found = blocks.get(event.get('index'))
+                    if found is not None and found.get('type') in ('tool_use', 'server_tool_use') and found.get('partial'):
+                        try:
+                            given = json.loads(found['partial'])
+                        except (ValueError, RecursionError):
+                            given = None
+                        if isinstance(given, dict):
+                            found['input'] = given
+                    if found is not None and found.get('type') == 'server_tool_use':
+                        turn.searched.append(found)
+                    elif found is not None and found.get('type') == 'web_search_tool_result':
+                        turn.results[text(found.get('tool_use_id'))] = found
                     if found is not None and found.get('type') in CARRIED:
-                        waiting.append({'value': json.dumps(found, ensure_ascii=False), 'type': found['type']})
+                        kept = whole_block(found)
+                        turn.waiting.append({'value': json.dumps(kept, ensure_ascii=False), 'type': found['type']})
                 elif kind == 'message_delta':
                     delta = table(event.get('delta'))
                     usage.update(table(event.get('usage')))
                     reason = delta.get('stop_reason')
                     if reason == 'refusal':
-                        refused = refusal(delta.get('stop_details'))
+                        turn.refused = refusal(delta.get('stop_details'))
+                    elif reason == PAUSED:
+                        turn.paused = True
+                        turn.finish = STOPPED[PAUSED]
                     elif isinstance(reason, str) and reason:
-                        finish = STOPPED.get(reason, reason)
+                        turn.finish = STOPPED.get(reason, reason)
                 elif kind == 'message_stop':
                     break
-                thought += chunk['message']['thinking']
+                turn.thought += chunk['message']['thinking']
                 if chunk['message']['content'] or chunk['message']['thinking']:
                     yield chunk
         finally:
             lines.close()
-        if refused is not None:
-            raise Declined(refused, kind=ANSWER)
+            if usage:
+                turn.usages.append(usage)
+
+    def _last(self, turn, resent, asked):
+        """The last chunk of a reply to the model `asked`: the stop reason, the figures, the calls, what the reply
+        carried, the searches the host made and the sources its text cites. A reply another model answered carries
+        nothing, and names that model (`answered_by`)."""
+        if turn.refused is not None:
+            raise Declined(turn.refused, kind=ANSWER)
         last: dict = {'message': {'content': '', 'thinking': ''}}
+        calls = turn.calls
         if calls:
             for call in calls.values():
                 if not call['arguments'] and isinstance(call['given'], dict) and call['given']:
                     call['arguments'] = json.dumps(call['given'])
             last['message']['tool_calls'] = whole_calls(calls)
-        if finish is None:
+        if turn.finish is None:
             # Ended early: hand over what arrived and let the caller report the missing end.
             if calls:
                 yield last
             return
-        if not wrote:
-            carried += waiting  # A reply with no text: its blocks last are sent first.
-        served = switched or served_by_fallback(usage)
-        # A block after the text began and before no call is not carried: it has no place the API takes back. Nor
-        # is any of a reply another model answered: a block's place beside the switch cannot be kept.
+        carried = turn.carried
+        if not turn.wrote or any(part['type'] in SEARCHED for part in turn.waiting):
+            # A reply with no text: its blocks last are sent first. Blocks after the text began and before no call
+            # that hold a search are carried too, before the text, in the order they came; thinking alone there is
+            # not, as before (it has no place the API takes back).
+            carried = carried + turn.waiting
+        carried = unpaired(carried, turn.results)
+        usage = added(turn.usages)
+        served = turn.switched or served_by_fallback(usage)
+        # None is carried of a reply another model answered: a block's place beside the switch cannot be kept.
         if carried and not served:
             last['message']['carried'] = carried
-        if served and answered and answered != asked:
-            last['answered_by'] = answered
-        last.update(done=True, done_reason=finish)
-        last.update(counts(usage, dropped, resent))
+        if turn.searched:
+            last['message']['searches'] = [search_of(block, turn.results.get(text(block.get('id'))))
+                                           for block in turn.searched]
+        if turn.cited:
+            last['message']['sources'] = sources_of(turn.cited)
+        if served and turn.answered and turn.answered != asked:
+            last['answered_by'] = turn.answered
+        last.update(done=True, done_reason=turn.finish)
+        last.update(counts(usage, turn.dropped, resent))
         yield last
 
 

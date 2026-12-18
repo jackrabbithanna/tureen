@@ -271,6 +271,9 @@ class ChatReplyRow(tl.RowWidget):
         ours = _ours(fields)
         round_ = said.get('round')
         if ours.get('status') and not self._ended:
+            found = tl.web_found(ours)
+            if found is not None:  # what the host found as it searched the web, kept with the reply
+                bubble.bubble_box.append(found)
             self._ended = True
             bubble.show_response_metadata(legacy_metadata(ours, round_ and round_['state']),
                                           said.get('show_stats', True))

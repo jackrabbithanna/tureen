@@ -4,6 +4,7 @@ import math
 from typing import Dict, Any, Callable, List, Optional
 from gi.repository import Adw, Gtk, GObject, GLib, Pango
 from ..structured import request_format
+from ..tools.host_search import NAME as WEB_SEARCH
 from .json_view import SchemaEditor
 from .tool_switches import ToolSwitches
 from .tool_view import ToolsEditor
@@ -56,6 +57,16 @@ class OptionsPanel(Gtk.Box):
         # switched on, in the order chosen. A name the list does not have is dropped once the list is read.
         # A chat's: an outside tool its server does not mark read-only is listed and cannot be turned on.
         self.tool_switches = ToolSwitches(self.tureen_tools_list, self._tool_switched, chat=True)
+        # The host's search (WP-254): a switch of its own, off to begin with, shown for a model whose host can search
+        # alone; on, the turn's tools name it (`tools.host_search`), and the run asks once as Network access says.
+        self.web_search_row = Adw.SwitchRow(title=_('Let the host search the web'),
+                                            subtitle=_('The host runs each search and charges for it beside the '
+                                                       'tokens.'))
+        self.web_search_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'],
+                                           visible=False)
+        self.web_search_list.append(self.web_search_row)
+        self.tools_box.insert_child_after(self.web_search_list, self.tureen_tools_list)
+        self.web_search_row.connect('notify::active', lambda *args: self._tool_switched())
         self.output_modes = ['text', 'json', 'schema']
         self.keep_alive_values = [None, 0, 300, 1800, -1, 'custom']
         self.output_dropdown.set_model(Gtk.StringList.new([_('Text'), _('JSON'), _('JSON Schema')]))
@@ -95,6 +106,7 @@ class OptionsPanel(Gtk.Box):
             widget.set_sensitive(capabilities.tools)
         self.tureen_tools_list.set_sensitive(capabilities.tools)
         self.tureen_tools_list.set_tooltip_text(None if capabilities.tools else self._why('tools'))
+        self.web_search_list.set_visible(bool(capabilities.web_search))
         self.update_tools_notice()
         self.provider_notice.set_text(_(capabilities.options_notice) if capabilities.options_notice else '')
         self.provider_notice.set_visible(bool(capabilities.options_notice))
@@ -386,19 +398,29 @@ class OptionsPanel(Gtk.Box):
 
     def set_tool_names(self, names):
         """Switch on Tureen's tools `names` and no other: a draft's, or a turn's as it was sent. Before the list is
-        read they are kept as given."""
-        self.tool_switches.set_names(names)
+        read they are kept as given. The host's search among them is its own switch's."""
+        names = list(names or ())
+        restoring, self._restoring_options = self._restoring_options, True
+        try:
+            self.web_search_row.set_active(WEB_SEARCH in names)
+        finally:
+            self._restoring_options = restoring
+        self.tool_switches.set_names([name for name in names if name != WEB_SEARCH])
 
     def _tool_switched(self):
         if not self._restoring_options:
             self.emit('tools-options-changed')
 
     def tool_names(self):
-        """The names of Tureen's tools a turn is sent with: those switched on, in the list's order; none where the
-        host or model cannot call tools."""
+        """The names of Tureen's tools a turn is sent with: those switched on, in the list's order, then the host's
+        search where its switch is on and the model can (`searches`); none where the host or model cannot call tools."""
         if not self.tools_available or not self.capabilities.tools:
             return []
-        return self.tool_switches.on()
+        return [*self.tool_switches.on(), *([WEB_SEARCH] if self.searches() else [])]
+
+    def searches(self):
+        """Whether the host's search is switched on, for a model whose host can search."""
+        return bool(self.capabilities.web_search) and self.web_search_row.get_active()
 
     def tools_unread(self):
         """Whether Tureen's tools are switched on (by a draft, or a turn reopened) while their list is not read:
@@ -410,7 +432,7 @@ class OptionsPanel(Gtk.Box):
         found = {tool['name']: tool for tool in self.tool_list or ()}
         return [{'type': 'function', 'function': {'name': name, 'description': found[name]['description'],
                                                   'parameters': found[name]['inputSchema']}}
-                for name in self.tool_names()]
+                for name in self.tool_names() if name in found]
 
     def edit_tools(self, *args, error=None):
         if not self.tools_available or not isinstance(self.get_root(), Gtk.Window):

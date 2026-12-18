@@ -247,7 +247,9 @@ class Tool:
     `input_schema` is a JSON Schema of object type; `output_schema`, when set, is one too. `kind` is the kind
     of artifact the tool makes (`ARTIFACT_KINDS`), or None. `read_only` says that every call of the tool only looks
     things up, its risk `READ` whatever the arguments: MCP's `readOnlyHint`. A tool whose risk depends on the call
-    leaves it false. `server_id` is the outside MCP server a tool is from (`tools.mcp`); None for Tureen's own."""
+    leaves it false. `server_id` is the outside MCP server a tool is from (`tools.mcp`); None for Tureen's own.
+    `by_host` marks a tool a model's host runs as it answers (`tools.host_search`): its definition is never offered as
+    a function, and a call of it is never run."""
     name: str = ''
     title: str = ''
     description: str = ''
@@ -256,6 +258,7 @@ class Tool:
     kind: Optional[str] = None
     read_only: bool = False
     server_id: Optional[str] = None
+    by_host: bool = False
 
     def risk(self, args: dict, ctx: ToolContext) -> Union[str, Risk]:
         """The risk of this call: its class, one of `RISKS`, or a `Risk` where the call is always asked about,

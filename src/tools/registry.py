@@ -24,8 +24,11 @@ OUTSIDE_JOIN = '__'
 # (`agent.presets`, WP-180), and never offered to an outside MCP client (`mcp.server`, and a run of the `mcp` profile
 # refuses them, `executor`); a call the user typed reaches them too (`tool_run`).
 OS = 'os'
+# The source of the tools a model's host runs as it answers (`tools.host_search`, WP-254): listed only where it is named
+# (an agent's presets, a chat's own switch), never offered as functions, nor to an outside MCP client.
+HOST = 'host'
 # The sources whose tools `ToolRegistry.listed` leaves out unless it is given them by name.
-NAMED_ONLY = (OS,)
+NAMED_ONLY = (OS, HOST)
 # Why `ToolRegistry.replace` left a tool out: it is unfit (its name, schema or another field), or its name is given
 # twice or is another tool's.
 UNFIT = 'unfit'
@@ -152,8 +155,13 @@ class ToolSet:
         return [name for name in self._tools if name not in self._off]
 
     def offered(self) -> list:
-        """The tools whose definitions are offered: those switched on and not held back."""
-        return [name for name in self.names() if name not in self._held]
+        """The tools whose definitions are offered: those switched on and not held back, and none a model's host runs
+        (`hosted`)."""
+        return [name for name in self.names() if name not in self._held and not self._tools[name].by_host]
+
+    def hosted(self) -> list:
+        """The tools switched on that a model's host runs as it answers (`Tool.by_host`): never offered as functions."""
+        return [name for name in self.names() if self._tools[name].by_host]
 
     def is_held(self, name: str) -> bool:
         """Whether `name` is a tool of the set switched on whose definition is held back."""

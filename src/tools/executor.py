@@ -115,6 +115,12 @@ covers it (`_covered`: what the card showed, and no always-ask mark the card did
 confirmed it counts toward `limits.max_tool_calls` whatever came of it (`confirmed` in its result's metadata), so the
 lookups a run makes are bounded by the limit.
 
+A model's host's own tool (`tools.host_search`, WP-254), which the host runs as the model answers. Its calls are never
+run: a call of it from a model, a client or a command ends invalid (`HOSTED`). The run asks once whether the host may
+run it (`permit`): one call of it Tureen writes, checked and asked about as any call of its class, never counted.
+Each search the host made is written after the reply as a call with its result (`host_calls`), marked `hosted`,
+and counts toward `limits.max_tool_calls` as a call allowed does; `calls_left` says what is left for the next request.
+
 Progress. A running tool may say how far its call has come (`ToolContext.progress`, an outside MCP server's progress
 notices): an `ACTIVITY_SNAPSHOT` of the type `progress`, one activity for the call, thinned to one a second; one that
 carries the latest of a command's output (`output`, `tools.runner`, from a tool of the source `os` alone) to one each
@@ -228,7 +234,7 @@ from ..model_summary import amount as _amount
 from ..settings_registry import MCP_TOOLS
 from . import commands, handles, paths, policy, questions
 from .registry import OS, ToolSet
-from .types import (ARTIFACT_KINDS, READ, RISKS, SENT, WRITE, Caller, Preview, Risk, RoleUnbound, Tool,
+from .types import (ARTIFACT_KINDS, NETWORK, READ, RISKS, SENT, WRITE, Caller, Preview, Risk, RoleUnbound, Tool,
                     ToolContext, ToolError, ToolResult, as_risk)
 from .types import notes as note_list
 
@@ -374,6 +380,7 @@ ARGUMENTS = 'arguments'  # the arguments do not fit the tool's schema
 RAISED = 'raised'  # the tool raised
 NOT_A_RESULT = 'not_a_result'  # the tool returned something that is not a ToolResult
 BLOCK = 'block'  # a search/replace block of the model's text that is no edit (WP-181, `agent.blocks`)
+HOSTED = 'hosted'  # a call of a tool a model's host runs (`tools.host_search`), which is never run
 # The media types what a tool stores as text, and as structured data, is kept under.
 # A call's progress in the run's log (`ToolContext.progress`): the activity's type, how often at most, and the most
 # of a message kept; how often at most one that carries the latest of a command's output, and the most of it kept (its
@@ -411,7 +418,8 @@ class Written:
     it came in (`round_id`). `filled`: its arguments were filled already by whoever wrote it (a recipe's player,
     `write_calls(filled=True)`), handles in text among them, so no `{{handle}}` in its text is read again. `block`: the
     number of the search/replace block of the reply's text it was made for (WP-181), None for a call the model made.
-    `check`: the call is a recipe's check (WP-231, `write_calls(check=True)`), which its question says."""
+    `check`: the call is a recipe's check (WP-231, `write_calls(check=True)`), which its question says. `permit`: the call
+    Tureen makes to ask once for a run whether a model's host may run its tool (`permit`, WP-254)."""
     call_id: str
     name: str
     arguments: str
@@ -420,6 +428,7 @@ class Written:
     filled: bool = False
     block: Optional[int] = None
     check: bool = False
+    permit: bool = False
 
 
 @dataclass
@@ -1066,7 +1075,7 @@ class Executor:
 
     def write_calls(self, context, calls: Iterable[Any], parent: Optional[str] = None, filled: bool = False,
                     tools: Optional[ToolSet] = None, blocks: Iterable[tuple] = (), check: bool = False,
-                    closing: Optional[dict] = None) -> list:
+                    closing: Optional[dict] = None, permit: bool = False) -> list:
         """Write each call into the run's log, in order; the `Written` calls. Each gets a new id of the log's own,
         whatever id the model gave, and keeps the model's call under Tureen's key as `call` (the chat's way) and the
         reply's mark as `round`. A call with no name is written with the name ''. With `filled`, calls whose arguments
@@ -1079,7 +1088,9 @@ class Executor:
         (WP-231, `agent.player`), which Tureen makes after the model's answer: marked `check` and with no model's call
         kept; it is checked, asked about and run as any call of its tool, and only its question and its card say what
         it is. `closing`, for a check run as a run would otherwise complete (at a limit, stuck), is what the run
-        completes with should it pass, kept on the call for the stretch that takes its answer up."""
+        completes with should it pass, kept on the call for the stretch that takes its answer up. With `permit`, the
+        call is the one Tureen makes to ask whether a model's host may run its tool in the run (`permit`): marked so,
+        with no model's call kept, and never counted toward `limits.max_tool_calls`."""
         written = []
         round_id = str(uuid.uuid4())
         for number, call in [*blocks, *((None, call) for call in calls)]:
@@ -1089,14 +1100,15 @@ class Executor:
             text = _text(function.get('arguments') if isinstance(function, dict) else None)
             given = call.get('id') if isinstance(call, dict) and number is None else None
             model_id = given if isinstance(given, str) and given else None
-            model_call = _model_call(call) if number is None and not check else None
+            model_call = _model_call(call) if number is None and not check and not permit else None
             call_id = context.tool_call(name, text, parent=parent,
                                         metadata=ev.tureen_metadata(call=model_call, round=round_id, block=number,
                                                                     filled=True if filled else None,
                                                                     check=True if check else None,
                                                                     closing=closing if check else None,
+                                                                    permit=True if permit else None,
                                                                     outside=outside_of(tools, name)))
-            written.append(Written(call_id, name, text, model_id, round_id, filled, number, check))
+            written.append(Written(call_id, name, text, model_id, round_id, filled, number, check, permit))
         return written
 
     def open_calls(self, context) -> list:
@@ -1118,6 +1130,65 @@ class Executor:
         """Check, decide, run and answer calls already in the log, as one reply's: the `Round`."""
         return self._settle(context, tools, [_Call(one) for one in written], self._read(context), caller=caller,
                             answerer=answerer)
+
+    # A model's host's own tool (`tools.host_search`, WP-254).
+
+    def permit(self, context, tools: ToolSet, name: str, caller: Optional[Caller] = None) -> Round:
+        """Ask, once for the run, whether the model's host may run its tool `name` (one of `tools`, on): one call of it
+        Tureen makes, with no parent and no arguments (`write_calls(permit=True)`), checked, asked about and settled
+        as any call of its class, never counted. Its result in the log says the answer (`permitted`)."""
+        written = self.write_calls(context, [{'function': {'name': name, 'arguments': {}}}], tools=tools, permit=True)
+        return self.settle(context, tools, written, caller=caller)
+
+    def permitted(self, context, name: str) -> Optional[bool]:
+        """Whether the run's permit for the host's tool `name` let it run (`permit`): True where its result ended
+        `ok`, False where it ended otherwise, None where no permit has a result yet (none asked, or one waiting)."""
+        found = None
+        for row in self._rows(context):
+            if row['type'] == ev.TOOL_CALL_START and _ours(row['event']).get('permit') is True \
+                    and row['event']['toolCallName'] == name:
+                found = row['event']['toolCallId']
+            elif found is not None and row['type'] == ev.TOOL_CALL_RESULT and row['event']['toolCallId'] == found:
+                return _ours(row['event']).get('ending') == ev.ENDED_OK
+        return None
+
+    def call_limit(self, context) -> Optional[int]:
+        """The run's Maximum tool calls setting (`limits.max_tool_calls`), as set, nothing raised; None where the run
+        has no such limit."""
+        most = policy.setting_of(dict(context.settings), context.profile, policy.MAX_TOOL_CALLS)
+        return int(most) if _number(most) else None
+
+    def calls_left(self, context) -> Optional[int]:
+        """How many calls the run may still make under `limits.max_tool_calls`, with what was raised in it (none below
+        zero); None where the run has no such limit."""
+        most = self.call_limit(context)
+        if most is None:
+            return None
+        found = self._read(context)
+        return max(0, int(most + found.raised_calls) - found.made)
+
+    def host_calls(self, context, name: str, searches: Iterable[dict], parent: Optional[str] = None) -> int:
+        """Write each search a model's host made as it answered (`tools.host_search`) as a call of its tool `name`
+        with its result, after the fact, in order, under the reply `parent`: the query its arguments, what it found
+        its result, marked as text from outside, ending `error` where the search failed; one whose host does not say
+        what it found (`host_search.unsaid`) ends `ok` and says so, its results None. Each is marked `hosted`, on
+        its start and its result, and counts toward `limits.max_tool_calls` as a call allowed does. How many were
+        written."""
+        from . import host_search
+        made = 0
+        for search in searches:
+            text = json.dumps(host_search.arguments(search), ensure_ascii=False)
+            call_id = context.tool_call(name, text, parent=parent, metadata=ev.tureen_metadata(hosted=True))
+            failed = host_search.failure(search)
+            found = host_search.results(search)
+            context.tool_result(call_id, failed if failed is not None else host_search.words(search),
+                                metadata=ev.tureen_metadata(
+                                    ending=ev.ENDED_ERROR if failed is not None else ev.ENDED_OK, hosted=True,
+                                    risk=NETWORK, code=HOSTED if failed is not None else None,
+                                    structured={'query': host_search.arguments(search)['query'],
+                                                'results': None if host_search.unsaid(search) else found}))
+            made += 1
+        return made
 
     def request_limit(self, context, turns: int) -> Optional[Round]:
         """Before a run's next request of its model, `turns` made: None while it may make one more, under
@@ -1420,6 +1491,12 @@ class Executor:
         except handles.HandleError as exc:
             call.settled = self._ended(call, ev.ENDED_INVALID, str(exc), code=ARGUMENTS)
             return
+        if checked.tool.by_host and not written.permit:
+            # A model's host runs it as it answers (`tools.host_search`): a call of it, from a model, a client or a
+            # command, is never run.
+            from .host_search import called
+            call.settled = self._ended(call, ev.ENDED_INVALID, called(), code=HOSTED)
+            return
         call.tool, call.arguments, call.source = checked.tool, resolved, tools.source(name)
         call.off = (tools.is_off(name) or outside_off(tool_context, name)
                     or tool_context.profile == 'mcp' and (checked.tool.server_id is not None or call.source == OS))
@@ -1639,6 +1716,9 @@ class Executor:
                 notes.append({'kind': SENT, 'text': _('The change comes from {0} on {1}; what the file holds is not '
                                                       'sent to it.').format(
                     clean(caller.model), clean(self._host_name(caller.host_id)))})
+        elif call.tool.by_host and caller is not None:
+            message = _('Allow {0} to search the web as the model answers, in this run? The host charges for each '
+                        'search beside the tokens.').format(clean(self._host_name(caller.host_id)))
         elif verdict.site and verdict.always_ask:
             message = _('Allow {0} to reach {1}? This address is on this computer or your local network.').format(
                 title, verdict.site)
@@ -2182,8 +2262,8 @@ class Executor:
 
     def _read(self, context) -> _Log:
         """The run's log, read in one pass (`_Log`). A call counts toward `limits.max_tool_calls` when its result
-        says what allowed it (`allowedBy`); calls the engine made itself (`origin: engine`), refused ones, unfit ones
-        and ones not yet settled do not. An answer is an executor's approval interrupt with the resume entry the next
+        says what allowed it (`allowedBy`), and a search a model's host made (`hosted`) always; calls the engine made
+        itself (`origin: engine`), a permit (`permit`), refused ones, unfit ones and ones not yet settled do not. An answer is an executor's approval interrupt with the resume entry the next
         stretch was given for it, resolved with an option it offered; a raise, its limit interrupt answered so.
 
         A run of a profile whose limits are its session's (`SESSION_LIMITS`) also counts what the session's other
@@ -2231,13 +2311,17 @@ class Executor:
                                                             mark if isinstance(mark, str) else None,
                                                             ours.get('filled') is True,
                                                             block if type(block) is int else None,
-                                                            ours.get('check') is True)
+                                                            ours.get('check') is True,
+                                                            ours.get('permit') is True)
             elif kind == ev.TOOL_CALL_RESULT:
                 ours = _ours(event)
                 found.results[event['toolCallId']] = event
                 if isinstance(ours.get('unfitRole'), str):
                     found.roles.pop(ours['unfitRole'], None)  # the answer was refused: it is no choice
-                if event['toolCallId'] in found.starts and (ours.get('allowedBy') or ours.get('confirmed')):
+                started = found.starts.get(event['toolCallId'])
+                # A permit is never counted (`permit`); a search a model's host made always is (`host_calls`).
+                if started is not None and not started.permit and (ours.get('allowedBy') or ours.get('confirmed')
+                                                                    or ours.get('hosted') is True):
                     found.made += 1
                 cost = ours.get('cost')
                 if isinstance(cost, dict) and _number(cost.get('amount')):

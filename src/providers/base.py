@@ -47,6 +47,9 @@ class Capabilities:
     # The host may let another of its models answer a request the model asked declines, where the host's switch for
     # it is on (`Provider.refusal_fallback`).
     refusal_fallback: bool = False
+    # The host searches the web for a model that says it can (`supports(details, 'web_search')`), offered as a tool of
+    # the type `WEB_SEARCH` among the request's tools (`host_search`); the searches come back on the last chunk.
+    web_search: bool = False
     # Sampling options one model does not take, by the names in a WireOptions. No provider lacks them.
     left_out: tuple = ()
     # Untranslated; shown beside the options this provider lacks.
@@ -63,6 +66,7 @@ class Capabilities:
             (self.keep_alive, wire.keep_alive is not None, _('Model Retention')),
             (self.tools, bool(wire.tools), _('Tool Calling')),
             (self.logprobs, bool(wire.logprobs), _('Return token probabilities (logprobs)')),
+            (self.web_search, host_search(wire.tools) is not None, _('Web search by the host')),
         ] + [(False, name in options, _(label)) for name, label in OPTION_LABELS.items() if name in self.left_out]
         return [name for offered, used, name in checks if used and not offered]
 
@@ -93,6 +97,24 @@ LOCAL_SERVER = Capabilities(model_management=True, running_models=True, embeddin
                             sampling_extras=True, context_size=True, thinking_text=True,
                             timing_stats=True, model_verification=True, refuses_long_input=True,
                             image_embeddings=True, decisions=True, decision_images=True, decision_question_limit=64)
+
+
+# The type of the entry among a request's tools that lets the host search the web (`host_search`): `{'type':
+# WEB_SEARCH, 'max_uses': n, SEARCHES_LEFT: m}`, `max_uses` the most searches the host may make for one request,
+# where it takes a limit, the same in every request of a run; `SEARCHES_LEFT` what was left of the run's count of
+# calls when the turn began (None where none), which a provider reads to bound a turn it sends again, and never sends.
+WEB_SEARCH = 'web_search'
+SEARCHES_LEFT = 'left'
+
+
+def host_search(tools):
+    """The entry among a request's `tools` that lets the host search the web, or None."""
+    return next((tool for tool in tools or () if isinstance(tool, dict) and tool.get('type') == WEB_SEARCH), None)
+
+
+def function_tools(tools):
+    """A request's `tools` without the host's search: the functions alone."""
+    return [tool for tool in tools or () if not (isinstance(tool, dict) and tool.get('type') == WEB_SEARCH)]
 
 
 # The sampling options without a flag, and the names the options panel gives them.

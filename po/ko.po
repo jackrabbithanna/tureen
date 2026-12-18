@@ -12152,3 +12152,41 @@ msgstr "레시피의 검사가 실행되기 전에 실행이 한도 {0}에 도�
 #: src/rule_words.py
 msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
 msgstr "이 변경을 한 번 또는 이번 실행에서 허용하면, 이번 실행에서 이 폴더의 파일에 대한 이후 변경도 묻지 않고 진행됩니다. 커밋도 포함되지만, pull처럼 네트워크에도 접근하는 변경은 포함되지 않습니다."
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr "호스트의 웹 검색"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr "이번 실행에서 모델이 답하는 동안 {0}이(가) 웹을 검색하도록 허용할까요? 호스트는 토큰과 별도로 검색마다 요금을 부과합니다."
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr "웹 검색: {0}"
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr "호스트가 웹을 검색하도록 허용"
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr "호스트가 각 검색을 수행하고 토큰과 별도로 요금을 부과합니다."
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr "웹 출처"
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr "Google 검색 추천"
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr "검색 결과가 없습니다."
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr "호스트가 검색에서 무엇을 찾았는지 알려 주지 않습니다."

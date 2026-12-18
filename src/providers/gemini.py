@@ -9,6 +9,7 @@ looked up before a chat; a model the table does not have is offered thinking on 
 import copy
 import json
 import math
+from html.parser import HTMLParser
 from dataclasses import dataclass, replace
 from gettext import gettext as _
 from urllib.parse import quote
@@ -17,8 +18,8 @@ from gi.repository import Soup
 
 from ..keys import CredentialError
 from . import imaging, systemone
-from .base import (Capabilities, Provider, check_vectors, embedding_inputs, forget_refused, keep_refused, mark_refused,
-                   named, refused_before, supports)
+from .base import (WEB_SEARCH, Capabilities, Provider, check_vectors, embedding_inputs, forget_refused,
+                   function_tools, host_search, keep_refused, mark_refused, named, refused_before, supports)
 from .openai import fingerprint, image_url, table, text, whole_calls, wire_messages
 from .transport import (ANSWER, STATUS, ProviderError, RequestCancelled, error_code, error_text, too_long,
                         validate_url)
@@ -62,6 +63,16 @@ FAILED = ('failed', 'cancelled')
 
 # A step of a reply the host wants back unread, whole, at its place in the reply.
 THOUGHT = 'thought'
+# The host's search as the request's tools name it (every chat model takes it, measured on 2026-12-17), its steps in a
+# reply, and its count in the usage. Nothing of a search goes back (measured: every way is taken, and what it read is
+# not counted): its steps are read for the log and the sources, and dropped.
+SEARCH_TOOL = 'google_search'
+SEARCH_CALL, SEARCH_RESULT = 'google_search_call', 'google_search_result'
+# Where a search suggestion of Google's leads: an anchor of its block to any other address is not one. Google's terms
+# want a grounded answer shown with them: they are kept with the reply and shown as links, never sent back.
+SUGGESTED = 'https://www.google.com/search?'
+# The longest block of search suggestions read; a longer one gives none, not parsed (Google's are a few thousand).
+SUGGESTIONS_MOST = 200_000
 # A signature the API takes in place of a thought's own (measured, WP-242): for a call of the turn still open that
 # has no thought before it, which the API refuses.
 SKIP = 'skip_thought_signature_validator'
@@ -340,7 +351,7 @@ def describe(model):
     images said only for a Gemini model and silent for any other; the thinking levels, as every chat model thinks;
     the limits the list gives."""
     name = bare(model['name'])
-    said: dict = {'tools': True, 'structured_output': True, 'thinking': True}
+    said: dict = {'tools': True, 'structured_output': True, 'thinking': True, WEB_SEARCH: True}
     if name.startswith('gemini-'):
         said['vision'] = True
     result: dict = {'supports': said, 'thinking_levels': thinking_levels(name)}
@@ -574,13 +585,14 @@ def steps_of(made, written=False):
 
 
 def tool_definitions(tools):
-    """Tureen's tools as the API takes them, whole: where it refuses one, its words name the field."""
-    result = []
-    for tool in tools:
+    """Tureen's tools as the API takes them, whole: where it refuses one, its words name the field. The host's search,
+    where the tools hold it (`base.host_search`), goes first, by one rule in every request; it takes no limit."""
+    result: list = [{'type': SEARCH_TOOL}] if host_search(tools) is not None else []
+    for tool in function_tools(tools):
         function = table(table(tool).get('function'))
         if table(tool).get('type') != 'function' or not function:
             raise ProviderError(_('This server does not accept: {0}.').format(table(tool).get('type')))
-        made = {'type': 'function', 'name': function.get('name')}
+        made: dict = {'type': 'function', 'name': function.get('name')}
         if function.get('description'):
             made['description'] = function['description']
         made['parameters'] = copy.deepcopy(function.get('parameters') or {'type': 'object', 'properties': {}})
@@ -707,8 +719,8 @@ def decode_event(line):
 def counts(usage, resent):
     """The last chunk's figures: the prompt (what was cached is within it), what was read from a cache, the output
     with its thoughts (the API's output count leaves them out, and they are charged as output), the thoughts alone
-    (`eval_reasoning_count`), and whether the request was sent again without what it carried
-    (`reasoning_resent_count`)."""
+    (`eval_reasoning_count`), the searches the host made (`web_search_count`, where there were any), and whether the
+    request was sent again without what it carried (`reasoning_resent_count`)."""
     found: dict = {}
     for key, name in (('prompt_eval_count', 'total_input_tokens'), ('prompt_eval_cached_count', 'total_cached_tokens'),
                       ('eval_reasoning_count', 'total_thought_tokens')):
@@ -717,6 +729,10 @@ def counts(usage, resent):
     made, thought = usage.get('total_output_tokens'), usage.get('total_thought_tokens')
     if type(made) is int:
         found['eval_count'] = made + (thought if type(thought) is int else 0)
+    searched = sum(item['count'] for item in map(table, usage.get('grounding_tool_count') or ())
+                   if item.get('type') == SEARCH_TOOL and type(item.get('count')) is int)
+    if searched > 0:
+        found['web_search_count'] = searched
     if resent:
         found['reasoning_resent_count'] = resent
     return found
@@ -736,7 +752,8 @@ class GeminiProvider(Provider):
     capabilities = Capabilities(embeddings=True, thinking_levels=True, structured_output=True, tools=True,
                                 thinking_text=True, image_embeddings=True, image_generation=True,
                                 image_references=True, carries_reasoning=True, carries_past_summary=True,
-                                decisions=True, decision_images=True, decision_question_limit=DECISION_QUESTIONS)
+                                decisions=True, decision_images=True, decision_question_limit=DECISION_QUESTIONS,
+                                web_search=True)
 
     @classmethod
     def check_url(cls, url):
@@ -799,7 +816,8 @@ class GeminiProvider(Provider):
         thinking = supports(details, 'thinking') is True and bool(details.get('thinking_levels'))
         caps = self.capabilities
         return replace(caps, thinking_levels=caps.thinking_levels and thinking,
-                       thinking_text=caps.thinking_text and thinking)
+                       thinking_text=caps.thinking_text and thinking,
+                       web_search=caps.web_search and supports(details, WEB_SEARCH) is True)
 
     def probe(self, cancellable=None):
         return _('Connected\nAvailable models: {0}').format(len(self.list_models(cancellable=cancellable)))
@@ -931,7 +949,8 @@ class GeminiProvider(Provider):
 
     def _read(self, lines, first, resent):
         """Tureen's chunks from the events of a reply: text, the thoughts' summaries, calls whole at the end of
-        their steps, and a last chunk with the status, the figures, the calls and what the reply carried."""
+        their steps, and a last chunk with the status, the figures, the calls, what the reply carried, the searches the
+        host made and the sources its text cites. A search's steps are not carried."""
         steps: dict = {}  # The reply's steps by their index, as they are made.
         calls: dict = {}  # The calls by their place among the reply's calls: id, name and arguments.
         carried: list = []  # What the reply carried, each with its call's place where it came before one.
@@ -940,6 +959,9 @@ class GeminiProvider(Provider):
         interaction: dict = {}
         status = None
         thought = ''
+        searches: list = []  # Each search: its queries and whether it failed.
+        cited: list = []  # (address, title) of each citation, in order.
+        suggested: list = []  # Google's search suggestions, (address, words), in order.
         try:
             for event in _chain(first, lines):
                 if event is None:
@@ -963,6 +985,15 @@ class GeminiProvider(Provider):
                         steps[event.get('index')] = {'type': step, 'place': place}
                         carried += [dict(part, call=place) for part in waiting]
                         waiting = []
+                    elif step == SEARCH_CALL:
+                        search = {'queries': given.get('arguments'), 'failed': False}
+                        searches.append(search)
+                        steps[event.get('index')] = {'type': step, 'search': search}
+                    elif step == SEARCH_RESULT:
+                        steps[event.get('index')] = {'type': step, 'search': searches[-1] if searches else {}}
+                        if given.get('is_error') is True and searches:
+                            searches[-1]['failed'] = True
+                        suggested += suggested_in(given)
                     elif step == 'model_output':
                         steps[event.get('index')] = {'type': step}
                         if not wrote:
@@ -988,6 +1019,16 @@ class GeminiProvider(Provider):
                         found['signature'] += text(delta.get('signature'))
                     elif step == 'arguments_delta' and found.get('type') == 'function_call':
                         calls[found['place']]['arguments'] += text(delta.get('arguments'))
+                    elif step == SEARCH_CALL and found.get('type') == SEARCH_CALL and delta.get('arguments'):
+                        found['search']['queries'] = delta['arguments']
+                    elif step == SEARCH_RESULT and found.get('type') == SEARCH_RESULT:
+                        if delta.get('is_error') is True:
+                            found['search']['failed'] = True
+                        suggested += suggested_in(delta)
+                    elif step == 'text_annotation_delta' and found.get('type') == 'model_output':
+                        cited += [(text(item.get('url')), text(item.get('title')))
+                                  for item in map(table, delta.get('annotations') or ())
+                                  if item.get('type') == 'url_citation' and text(item.get('url'))]
                 elif kind == 'step.stop':
                     found = table(steps.get(event.get('index')))
                     # A thought with no signature, a reply cut as it thought, is not carried: nothing takes it back.
@@ -1027,9 +1068,98 @@ class GeminiProvider(Provider):
         # A thought after the text began and before no call is not carried: it has no place the API takes back.
         if carried:
             last['message']['carried'] = carried
+        sources = sources_of(cited)
+        if searches:
+            last['message']['searches'] = searches_of(searches, sources)
+        if sources:
+            last['message']['sources'] = sources
+        kept: dict = {}
+        for url, words in suggested:
+            kept.setdefault(url, words)
+        if kept:
+            last['message']['suggestions'] = [{'url': url, 'title': words} for url, words in kept.items()]
         last.update(done=True, done_reason=STOPPED.get(status, status))
         last.update(counts(table(interaction.get('usage')), resent))
         yield last
+
+
+def searches_of(steps, sources):
+    """The searches the host made, as the last chunk gives them (`searches`): one for each query of each search step
+    (`google_search_call`), in order, a step with none one search of no query. The host lists nothing a search found:
+    the sources the reply cites go with the first search that did not fail, once (`results`); every other search, and
+    that one where the reply cites none, has `results` None, which says the host does not say what it found
+    (`tools.host_search.unsaid`); a step that failed fails each of its queries."""
+    made: list = []
+    given = False
+    for step in steps:
+        queries = table(step.get('queries')).get('queries')
+        queries = [item for item in queries if isinstance(item, str)] if isinstance(queries, list) else []
+        for query in queries or ['']:
+            if step.get('failed'):
+                made.append({'query': query, 'results': [], 'error': 'error'})
+                continue
+            found = [dict(source) for source in sources] if sources and not given else None
+            given = True
+            made.append({'query': query, 'results': found})
+    return made
+
+
+class _Chips(HTMLParser):
+    """The anchors of a block of Google's search suggestions that lead to its search (`SUGGESTED`): (address, words)."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.found: list = []
+        self._open = None  # the address of the anchor being read, and its words so far
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'a':
+            href = dict(attrs).get('href') or ''
+            self._open = (href, []) if href.startswith(SUGGESTED) else None
+
+    def handle_data(self, data):
+        if self._open is not None:
+            self._open[1].append(data)
+
+    def handle_endtag(self, tag):
+        if tag == 'a' and self._open is not None:
+            words = ' '.join(''.join(self._open[1]).split())
+            if words:
+                self.found.append((self._open[0], words))
+            self._open = None
+
+
+def suggestions(block):
+    """Google's search suggestions in a search result's block of HTML (`search_suggestions`): each anchor to its
+    search, its address and words, read with the standard library's parser and nothing rendered; none from a block
+    that is not text or does not parse."""
+    if not isinstance(block, str) or not block or len(block) > SUGGESTIONS_MOST:
+        return []  # none, or too long to read
+    reader = _Chips()
+    try:
+        reader.feed(block)
+        reader.close()
+    except Exception:
+        return []
+    return reader.found
+
+
+def suggested_in(result):
+    """The search suggestions of a search's result step, or of a delta of it: each of its `result` list's blocks of
+    HTML read (`suggestions`)."""
+    found = result.get('result')
+    return [chip for item in found if isinstance(item, dict) for chip in suggestions(item.get('search_suggestions'))] \
+        if isinstance(found, list) else []
+
+
+def sources_of(found):
+    """The sources a reply cites, each once by address, in the order first cited: `[{'url', 'title'}]`. The address is
+    a redirect of the host's, and the title the site's name (measured)."""
+    seen: dict = {}
+    for url, title in found:
+        if url not in seen or not seen[url]:
+            seen[url] = title
+    return [{'url': url, 'title': title} for url, title in seen.items()]
 
 
 def _chain(first, lines):

@@ -12375,3 +12375,41 @@ msgstr "Uendeshaji ulifikia kikomo {0} kabla ukaguzi wa mapishi yake haujaweza k
 #: src/rule_words.py
 msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
 msgstr "Kuruhusu badiliko hili, mara moja au kwa uendeshaji huu, pia huruhusu mabadiliko ya baadaye ya faili katika folda hii wakati wa uendeshaji huu kupita bila kuulizwa, ikiwemo commit, lakini si badiliko linalofikia pia mtandao, kama pull."
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr "Utafutaji wa wavuti na seva"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr "Ruhusu {0} kutafuta kwenye wavuti modeli inapojibu, katika uendeshaji huu? Seva hutoza kila utafutaji pamoja na tokeni."
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr "Utafutaji wa wavuti: {0}"
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr "Ruhusu seva itafute kwenye wavuti"
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr "Seva hufanya kila utafutaji na kuutoza pamoja na tokeni."
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr "Vyanzo vya wavuti"
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr "Mapendekezo ya utafutaji kutoka Google"
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr "Utafutaji haukupata chochote."
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr "Mwenyeji hasemi utafutaji ulipata nini."

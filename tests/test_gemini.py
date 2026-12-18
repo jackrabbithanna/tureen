@@ -35,6 +35,9 @@ ERRORS = STREAMS['errors']
 EMBEDDINGS = json.loads((FIXTURES / 'gemini_embeddings.json').read_text())
 IMAGES = json.loads((FIXTURES / 'gemini_images.json').read_text())
 DECISIONS = json.loads((FIXTURES / 'gemini_decisions.json').read_text())
+# A search's stream, cut down by hand from the kept one (WP-242: `out/google-search-stream.json`): ids, signatures and
+# the redirect's address made up again, Google's block of HTML cut to its anchor, a style and a logo.
+SEARCH = json.loads((FIXTURES / 'gemini_search.json').read_text())
 BY_NAME = {model['name'].removeprefix('models/'): model for model in MODELS['models']}
 LITE = 'gemini-3.5-flash-lite'  # The model measured for every point but the levels.
 USER = [{'role': 'user', 'content': 'hello'}]
@@ -226,7 +229,7 @@ class DeclarationTests(unittest.TestCase):
         offered = {name for name, value in vars(caps).items() if value is True}
         self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'thinking_text',
                                    'image_embeddings', 'image_generation', 'image_references', 'carries_reasoning',
-                                   'carries_past_summary', 'decisions', 'decision_images'})
+                                   'carries_past_summary', 'decisions', 'decision_images', 'web_search'})
         # No box questions; the sampling options it takes are all of Tureen's but Top K and Min P.
         self.assertFalse(caps.decision_boxes or caps.refusal_fallback or caps.refuses_long_input)
         self.assertEqual(caps.left_out, ())
@@ -272,7 +275,7 @@ class ModelTests(Loopback):
         show = self.provider().show_model
         details = show(LITE)
         self.assertEqual(details, {'supports': {'tools': True, 'structured_output': True, 'thinking': True,
-                                                'vision': True},
+                                                'web_search': True, 'vision': True},
                                    'thinking_levels': [False, True, 'low', 'medium', 'high'],
                                    'context_length': 1048576, 'max_completion_tokens': 65536})
         self.assertEqual(self.server.received[-1][1], '/v1beta/models/' + LITE)
@@ -306,7 +309,8 @@ class ModelTests(Loopback):
         # Every chat model of the list says it thinks (measured, 2026-12-13): one with no flag is taken to as well.
         other = describe({'name': 'models/gemini-other', 'inputTokenLimit': 1000})
         self.assertEqual(other, {'supports': {'tools': True, 'structured_output': True, 'thinking': True,
-                                              'vision': True}, 'thinking_levels': [True], 'context_length': 1000})
+                                              'web_search': True, 'vision': True}, 'thinking_levels': [True],
+                                 'context_length': 1000})
         self.assertEqual(thinking_values(other), [None, True])
         # Details that say no thinking, from wherever, still narrow the record.
         quiet = {'supports': {'tools': True, 'structured_output': True, 'thinking': False}, 'thinking_levels': []}
@@ -407,7 +411,7 @@ class RequestTests(unittest.TestCase):
             {'type': 'function', 'name': 'bare', 'parameters': {'type': 'object', 'properties': {}}}])
         self.assertNotIn('tool_choice', data)
         with self.assertRaisesRegex(ProviderError, 'does not accept: google_search'):
-            interaction_body(LITE, USER, tools=[{'type': 'google_search'}])
+            interaction_body(LITE, USER, tools=[{'type': 'google_search'}])  # Tureen's name for it is another.
 
     def test_nothing_is_stored_by_any_request_the_module_builds(self):
         given = carried_history() + [{'role': 'user', 'content': 'And?', 'images': [PNG]}]
@@ -1660,10 +1664,112 @@ class DecisionTests(Loopback):
         self.assertEqual([request[:2] for request in self.server.received], [('POST', '/v1beta/decisions')] * 2)
 
 
+SEARCHED = {'type': 'web_search', 'max_uses': 3}  # The host's search as Tureen's tools give it (`tools.host_search`).
+SUGGESTION = {'url': 'https://www.google.com/search?q=tallest+mountain+in+Norway&client=app-vertex-grounding'
+                     '&safesearch=active', 'title': 'tallest mountain in Norway'}
+CITED = {'url': 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/test-1', 'title': 'lifeinnorway.net'}
+
+
+class SearchTests(Loopback):
+    """The host's search (WP-254): `google_search` first beside the functions with no limit, its steps read into the
+    query, the sources the text cites, Google's search suggestions and the count; nothing of it sent back."""
+
+    def test_the_tool_goes_first_beside_the_functions_with_no_limit(self):
+        data = interaction_body(LITE, USER, tools=TOOLS + [SEARCHED])
+        self.assertEqual(data['tools'][0], {'type': 'google_search'})
+        self.assertEqual([tool.get('name') for tool in data['tools'][1:]], ['get_weather'])
+        self.assertEqual(interaction_body(LITE, USER, tools=[SEARCHED])['tools'], [{'type': 'google_search'}])
+
+    def test_every_chat_model_can_and_details_that_say_no_cannot(self):
+        provider = GeminiProvider(URL)
+        self.assertTrue(provider.model_capabilities(describe({'name': 'models/' + LITE})).web_search)
+        quiet = {'supports': {'tools': True, 'structured_output': True, 'thinking': True}, 'thinking_levels': []}
+        self.assertFalse(provider.model_capabilities(quiet).web_search)
+        with self.assertRaisesRegex(ValueError, 'Web search by the host'):
+            provider.check(WireOptions(tools=[SEARCHED]), {'name': 'Gemini'}, LITE, quiet)
+
+    def test_one_search_read_into_its_query_the_sources_the_suggestions_and_the_count(self):
+        chunks = self.chat(SEARCH['found'], tools=[SEARCHED])
+        last = chunks[-1]
+        self.assertEqual(''.join(chunk['message']['content'] for chunk in chunks),
+                         'The tallest mountain in Norway is Galdhøpiggen, standing at 2,469 meters (8,100 feet) above '
+                         'sea level. Source: Wikipedia.')
+        self.assertEqual(last['message']['searches'], [{'query': 'tallest mountain in Norway', 'results': [CITED]}])
+        self.assertEqual(last['message']['sources'], [CITED])
+        self.assertEqual(last['message']['suggestions'], [SUGGESTION])
+        self.assertEqual(last['web_search_count'], 1)
+        # A search's steps are not carried: the thought after them is, before the text.
+        self.assertEqual([part['type'] for part in last['message']['carried']], ['thought'])
+        self.assertEqual(self.sent()['tools'], [{'type': 'google_search'}])
+
+    def test_the_next_request_has_no_step_of_the_search(self):
+        last = self.chat(SEARCH['found'], tools=[SEARCHED])[-1]
+        made = {'provider': 'gemini', 'hostId': 'host', 'model': LITE, 'summarised': False}
+        history = [{'role': 'user', 'content': 'Norway?'},
+                   {'role': 'assistant', 'content': 'Galdhøpiggen.',
+                    'carried': [dict(made, **part) for part in last['message']['carried']]},
+                   {'role': 'user', 'content': 'County?'}]
+        given = carried_for(history, GeminiProvider.capabilities, 'host', 'gemini', LITE)
+        body = json.dumps(interaction_body(LITE, given, tools=[SEARCHED]))
+        for word in ('google_search_call', 'google_search_result', 'search_suggestions', 'call_test_s'):
+            self.assertNotIn(word, body)
+
+    def test_a_failed_search_and_one_whose_result_came_whole(self):
+        lines = begun() + [step_start(0, id='c1', type='google_search_call', arguments={'queries': ['a', 'b']}),
+                           step_stop(0), step_start(1, call_id='c1', type='google_search_result', is_error=True),
+                           step_stop(1)] + text_step(2, 'None.') + [completed(), 'data: [DONE]']
+        last = self.chat(lines, tools=[SEARCHED])[-1]
+        # A step that failed fails each of its queries.
+        self.assertEqual(last['message']['searches'], [{'query': 'a', 'results': [], 'error': 'error'},
+                                                       {'query': 'b', 'results': [], 'error': 'error'}])
+        self.assertNotIn('sources', last['message'])
+        self.assertNotIn('web_search_count', last)
+
+    def test_a_search_for_each_query_and_the_reply_s_sources_on_the_first_alone(self):
+        cited = [{'url': 'https://a.example/', 'title': 'a'}]
+        steps = [{'queries': {'queries': ['a', 'b']}, 'failed': False}, {'queries': {'queries': ['c']}, 'failed': True},
+                 {'queries': {'queries': ['d']}, 'failed': False}, {'queries': None, 'failed': False}]
+        self.assertEqual(gemini.searches_of(steps, cited), [
+            {'query': 'a', 'results': cited}, {'query': 'b', 'results': None},
+            {'query': 'c', 'results': [], 'error': 'error'}, {'query': 'd', 'results': None},
+            {'query': '', 'results': None}])
+        # The first that did not fail has them; a reply that cites none says nothing of any.
+        failed_first = [steps[1], steps[3]]
+        self.assertEqual(gemini.searches_of(failed_first, cited), [{'query': 'c', 'results': [], 'error': 'error'},
+                                                                   {'query': '', 'results': cited}])
+        self.assertEqual(gemini.searches_of(steps[:1], []), [{'query': 'a', 'results': None},
+                                                             {'query': 'b', 'results': None}])
+        # From a stream: two queries in one step, the reply's source on the first.
+        lines = begun() + [step_start(0, id='c1', type='google_search_call', arguments={'queries': ['a', 'b']}),
+                           step_stop(0), step_start(1, call_id='c1', type='google_search_result'), step_stop(1)] + \
+            text_step(2, 'None.') + [completed(), 'data: [DONE]']
+        self.assertEqual(self.chat(lines, tools=[SEARCHED])[-1]['message']['searches'],
+                         [{'query': 'a', 'results': None}, {'query': 'b', 'results': None}])
+
+    def test_suggestions_are_the_anchors_to_google_s_search_alone(self):
+        block = json.loads(SEARCH['found'][6][5:])['delta']['result'][0]['search_suggestions']
+        self.assertEqual(gemini.suggestions(block), [(SUGGESTION['url'], SUGGESTION['title'])])
+        other = ('<div><a class="chip" href="https://example.com/search?q=x">x</a>'
+                 '<a href="https://www.google.com/search?q=two&amp;x=1">  two\n words </a>'
+                 '<a class="chip" href="http://www.google.com/search?q=plain">plain</a>'
+                 '<a href="https://www.google.com/search?q=empty"></a><script>var a = "<a>";</script></div>')
+        self.assertEqual(gemini.suggestions(other), [('https://www.google.com/search?q=two&x=1', 'two words')])
+        # A block that does not parse, or is no text, gives none and fails nothing.
+        for broken in ('<a href="https://www.google.com/search?q=1"', '<<<>>>&#', '', None, 3, ['<a>']):
+            with self.subTest(broken=broken):
+                self.assertIsInstance(gemini.suggestions(broken), list)
+        self.assertEqual(gemini.suggestions('<a href="https://www.google.com/search?q=1"'), [])
+        # A block too long to read gives none, not parsed.
+        long = '<a href="https://www.google.com/search?q=1">one</a>' + ' ' * gemini.SUGGESTIONS_MOST
+        self.assertEqual(gemini.suggestions(long), [])
+        self.assertEqual(gemini.suggestions(long[:gemini.SUGGESTIONS_MOST]),
+                         [('https://www.google.com/search?q=1', 'one')])
+
+
 class FixtureTests(unittest.TestCase):
     def test_the_fixtures_hold_no_key_and_no_id(self):
         for name in ('gemini_models.json', 'gemini_streams.json', 'gemini_embeddings.json', 'gemini_images.json',
-                     'gemini_decisions.json'):
+                     'gemini_decisions.json', 'gemini_search.json'):
             raw = (FIXTURES / name).read_text()
             for word in ('AIza', 'request_id', 'x-goog', 'organization', 'project'):
                 self.assertNotIn(word, raw, name)

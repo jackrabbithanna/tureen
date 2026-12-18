@@ -12401,3 +12401,41 @@ msgstr "Запуск досяг обмеження {0}, перш ніж пере
 #: src/rule_words.py
 msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
 msgstr "Дозвіл на цю зміну, один раз або для цього запуску, також пропускає без запитання подальші зміни файлів у цій теці під час цього запуску, зокрема коміт, але не зміну, що також звертається до мережі, як-от pull."
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr "Вебпошук на боці хоста"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr "Дозволити {0} шукати в інтернеті, поки модель відповідає, у цьому запуску? Хост стягує плату за кожен пошук окремо від токенів."
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr "Вебпошуки: {0}"
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr "Дозволити хосту шукати в інтернеті"
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr "Хост виконує кожен пошук і стягує за нього плату окремо від токенів."
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr "Вебджерела"
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr "Пошукові підказки від Google"
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr "Пошук нічого не знайшов."
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr "Хост не повідомляє, що знайшов пошук."

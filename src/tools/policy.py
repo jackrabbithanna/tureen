@@ -250,10 +250,15 @@ Verdict = Union[Allow, Ask, Refuse, Limit]
 
 def _setting(call: Call, key: str) -> Any:
     """The run's value for `key`; the built-in default for the profile where the run has none."""
-    if key in call.settings:
-        return call.settings[key]
+    return setting_of(call.settings, call.profile, key)
+
+
+def setting_of(settings, profile: str, key: str) -> Any:
+    """A run's value for `key` among its `settings`; the built-in default for its `profile` where it has none."""
+    if key in settings:
+        return settings[key]
     descriptor = DEFAULTS[key]
-    return descriptor.profile_defaults.get(call.profile, descriptor.default)
+    return descriptor.profile_defaults.get(profile, descriptor.default)
 
 
 def _site(site: Optional[str]) -> Optional[str]:

@@ -12383,3 +12383,41 @@ msgstr "L’esecuzione ha raggiunto il limite {0} prima che il controllo della s
 #: src/rule_words.py
 msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
 msgstr "Consentire questa modifica, una volta o per questa esecuzione, lascia passare senza chiedere anche le successive modifiche ai file di questa esecuzione in questa cartella, un commit compreso, ma non una che raggiunge anche la rete, come un pull."
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr "Ricerca web dell’host"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr "Consentire a {0} di cercare sul web mentre il modello risponde, in questa esecuzione? L’host addebita ogni ricerca oltre ai token."
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr "Ricerche web: {0}"
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr "Lascia che l’host cerchi sul web"
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr "L’host esegue ogni ricerca e la addebita oltre ai token."
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr "Fonti web"
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr "Suggerimenti di ricerca di Google"
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr "La ricerca non ha trovato nulla."
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr "Il server non dice che cosa ha trovato la ricerca."

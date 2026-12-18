@@ -12336,3 +12336,41 @@ msgstr "Çalıştırma, tarifinin denetimi çalışamadan önce {0} sınırına 
 #: src/rule_words.py
 msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
 msgstr "Bu değişikliğe bir kez ya da bu çalıştırma için izin vermek, bu çalıştırmanın bu klasördeki dosyalarda yapacağı sonraki değişikliklerin de sorulmadan geçmesini sağlar; bir commit de bunlara dahildir, ancak pull gibi ağa da erişen bir değişiklik dahil değildir."
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr "Sunucunun web araması"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr "Bu çalıştırmada, model yanıt verirken {0} web’de arama yapabilsin mi? Sunucu her arama için jetonlardan ayrı ücret alır."
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr "Web aramaları: {0}"
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr "Sunucunun web’de arama yapmasına izin ver"
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr "Sunucu her aramayı yapar ve jetonlardan ayrı olarak ücretlendirir."
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr "Web kaynakları"
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr "Google’dan arama önerileri"
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr "Arama hiçbir şey bulamadı."
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr "Sunucu, aramanın ne bulduğunu söylemiyor."

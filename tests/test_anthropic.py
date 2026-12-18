@@ -26,6 +26,10 @@ from src.providers.transport import ANSWER, STATUS, too_long
 from src.records import WireOptions
 
 FIXTURES = Path(__file__).parent / 'fixtures'
+# A search's stream, cut down by hand from the kept reply (WP-242: `out/anthropic-search-web_search_20250305-1.json`,
+# streamed in the shapes of `out/anthropic-search-stream.json`), and the stream of two failed searches
+# (`out/anthropic-search-stream.json`): ids, signatures and encrypted values made up again.
+SEARCH = json.loads((FIXTURES / 'anthropic_search.json').read_text())
 MODELS = json.loads((FIXTURES / 'anthropic_models.json').read_text())
 STREAMS = json.loads((FIXTURES / 'anthropic_streams.json').read_text())
 BY_ID = {model['id']: model for model in MODELS['data']}
@@ -203,7 +207,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(cls.key_url, 'https://platform.claude.com/settings/keys')
         offered = {name for name, value in vars(caps).items() if value is True}
         self.assertEqual(offered, {'thinking_levels', 'structured_output', 'tools', 'thinking_text',
-                                   'carries_reasoning', 'refusal_fallback'})
+                                   'carries_reasoning', 'refusal_fallback', 'web_search'})
         # No Knowledge, Images or Decisions on this type, and nothing carried past a summary.
         self.assertFalse(caps.embeddings or caps.image_generation or caps.decisions or caps.carries_past_summary)
         self.assertEqual(caps.left_out, ('temperature', 'top_p', 'seed'))
@@ -241,7 +245,7 @@ class ModelTests(Loopback):
         show = self.provider().show_model
         self.assertEqual(self.server.received, [])
         self.assertEqual(show(FABLE), {'capabilities': ['completion', 'tools', 'vision', 'thinking'],
-                                       'supports': {'structured_output': True},
+                                       'supports': {'structured_output': True, 'web_search': True},
                                        'thinking_levels': [True, 'low', 'medium', 'high', 'max'],
                                        'context_length': 1000000, 'max_completion_tokens': 128000})
         self.assertEqual(self.server.received[-1][1], '/v1/models/' + FABLE)
@@ -403,8 +407,8 @@ class RequestTests(unittest.TestCase):
             {'name': 'bare', 'input_schema': {'type': 'object', 'properties': {}}, 'cache_control': MARK}])
         self.assertNotIn('tool_choice', data)
         self.assertNotIn('strict', json.dumps(data))
-        with self.assertRaisesRegex(ProviderError, 'does not accept: web_search'):
-            self.body(tools=[{'type': 'web_search'}])
+        with self.assertRaisesRegex(ProviderError, 'does not accept: code_execution'):
+            self.body(tools=[{'type': 'code_execution'}])
 
     def test_a_history_of_every_shape(self):
         given = [
@@ -1350,6 +1354,257 @@ class FixtureTests(unittest.TestCase):
             for word in ('wrkspc_', 'workspace', 'request_id', 'organization', 'sk-ant'):
                 self.assertNotIn(word, raw, name)
         self.assertEqual(copy.deepcopy(MODELS)['data'][0]['id'], FABLE)
+
+
+SEARCHED = {'type': 'web_search', 'max_uses': 3}  # The host's search as Tureen's tools give it (`tools.host_search`).
+SEARCH_SENT = {'type': 'web_search_20250305', 'name': 'web_search', 'max_uses': 3}
+NORWAY = 'Search the web once: what is the tallest mountain in Norway? One line, with the source.'
+
+
+def searched_reply(last, model=HAIKU, host='host'):
+    """The reply a last chunk makes, as a chat keeps it and `carried_for` reads it: its text, and its parts marked
+    with the host, type and model that made them."""
+    made = {'provider': 'anthropic', 'hostId': host, 'model': model, 'summarised': False}
+    return {'role': 'assistant', 'content': 'Galdhøpiggen.',
+            'carried': [dict(made, **part) for part in last['message']['carried']]}
+
+
+class SearchTests(Loopback):
+    """The host's search (WP-254): the older tool sent first with the searches left, a search read into its query,
+    what it found, the sources its text cites and the count, the blocks carried back whole in the order they came,
+    and a turn the host paused sent again as one reply."""
+
+    def test_the_tool_goes_first_with_what_is_left_and_the_marker_stays_on_a_function(self):
+        data = messages_body(HAIKU, BY_ID[HAIKU], USER, tools=[SEARCHED] + TOOLS)[0]
+        self.assertEqual(data['tools'][0], SEARCH_SENT)
+        self.assertEqual(data['tools'][1]['name'], 'get_weather')
+        # Where it is given after the functions it still goes first: one rule in every request.
+        self.assertEqual(messages_body(HAIKU, BY_ID[HAIKU], USER, tools=TOOLS + [SEARCHED])[0]['tools'], data['tools'])
+        # No system prompt: the cache's marker is on the last function, never on the search.
+        self.assertEqual(marks(data), [('tool', 1), ('message', 0, 0)])
+        alone = messages_body(HAIKU, BY_ID[HAIKU], USER, tools=[SEARCHED])[0]
+        self.assertEqual(alone['tools'], [SEARCH_SENT])
+        self.assertEqual(marks(alone), [('message', 0, 0)])
+        system = [{'role': 'system', 'content': 'Be brief.'}] + USER
+        self.assertEqual(marks(messages_body(HAIKU, BY_ID[HAIKU], system, tools=[SEARCHED] + TOOLS)[0]),
+                         [('system', 0), ('message', 0, 0)])
+        # At least one search; a limit that is no number is one.
+        for given, most in ((0, 1), (-2, 1), ('5', 1), (5, 5)):
+            sent = messages_body(HAIKU, BY_ID[HAIKU], USER, tools=[dict(SEARCHED, max_uses=given)])[0]['tools'][0]
+            self.assertEqual(sent['max_uses'], most)
+
+    def test_a_model_the_list_does_not_say_searches_is_never_sent_it(self):
+        provider = AnthropicProvider(URL)
+        self.assertTrue(provider.model_capabilities(describe(BY_ID[HAIKU])).web_search)
+        tree = copy.deepcopy(BY_ID[HAIKU])
+        del tree['capabilities']['server_tools']['web_search']
+        details = describe(tree)
+        self.assertNotIn('web_search', details['supports'])
+        self.assertFalse(provider.model_capabilities(details).web_search)
+        with self.assertRaisesRegex(ValueError, 'Web search by the host'):
+            provider.check(WireOptions(tools=[SEARCHED]), {'name': 'Claude'}, HAIKU, details)
+        provider.check(WireOptions(tools=[SEARCHED]), {'name': 'Claude'}, HAIKU, describe(BY_ID[HAIKU]))
+
+    def test_one_search_read_into_its_query_what_it_found_the_sources_and_the_count(self):
+        chunks = self.chat(SEARCH['found'], messages=[{'role': 'user', 'content': NORWAY}], thinking='high',
+                           tools=[SEARCHED])
+        last = chunks[-1]
+        self.assertEqual(''.join(chunk['message']['content'] for chunk in chunks),
+                         "Galdhøpiggen, rising 2,469 m in Jotunheimen, is the country's highest peak, according to "
+                         "VisitNorway's mountains guide.\n\nSource: "
+                         "https://www.visitnorway.com/things-to-do/nature-attractions/mountains/")
+        self.assertEqual(last['message']['searches'], [{'query': 'tallest mountain in Norway', 'results': [
+            {'title': 'Highest Mountains in Norway - Swedish Nomad',
+             'url': 'https://www.swedishnomad.com/highest-mountains-in-norway/'},
+            {'title': 'The Highest Mountains In Norway',
+             'url': 'https://www.worldatlas.com/articles/the-highest-mountains-in-norway.html'},
+            {'title': 'Mountains in Norway',
+             'url': 'https://www.visitnorway.com/things-to-do/nature-attractions/mountains/'}]}])
+        self.assertEqual(last['message']['sources'], [
+            {'url': 'https://www.visitnorway.com/things-to-do/nature-attractions/mountains/',
+             'title': 'Mountains in Norway'}])
+        self.assertEqual(last['web_search_count'], 1)
+        self.assertEqual(last['eval_reasoning_count'], 359)
+        # Every block before the text is carried, in the order it came, whole: the result with what it found.
+        parts = last['message']['carried']
+        self.assertEqual([part['type'] for part in parts],
+                         ['thinking', 'server_tool_use', 'web_search_tool_result', 'thinking'])
+        self.assertTrue(all('call' not in part for part in parts))
+        blocks = [json.loads(part['value']) for part in parts]
+        self.assertEqual(blocks[1], {'type': 'server_tool_use', 'id': 'srvtoolu_test_1', 'name': 'web_search',
+                                     'input': {'query': 'tallest mountain in Norway'}, 'caller': {'type': 'direct'}})
+        self.assertEqual([item['encrypted_content'] for item in blocks[2]['content']], ['enc-1', 'enc-2', 'enc-3'])
+        self.assertEqual(blocks[2]['tool_use_id'], 'srvtoolu_test_1')
+        self.assertEqual([blocks[0]['signature'], blocks[3]['signature']], ['sig-a', 'sig-b'])
+        # The request offered the tool first.
+        self.assertEqual(self.sent()[0]['tools'], [SEARCH_SENT])
+
+    def test_a_failed_search_is_read_as_failed(self):
+        last = self.chat(SEARCH['failed'], thinking='high', tools=[SEARCHED])[-1]
+        self.assertEqual(last['message']['searches'], [
+            # The model wrote its query under another name (measured): the host refused it, and it names none.
+            {'query': '', 'results': [], 'error': 'invalid_tool_input'},
+            {'query': 'tallest mountain in Norway', 'results': [], 'error': 'max_uses_exceeded'}])
+        self.assertNotIn('sources', last['message'])
+        # A search with no result block came to nothing.
+        lines = [start(), block(0, type='server_tool_use', id='s1', name='web_search', input={'query': 'q'}),
+                 stop(0), block(1, type='text', text=''), delta(1, type='text_delta', text='None.'), stop(1)] + end()
+        self.assertEqual(self.chat(lines, tools=[SEARCHED])[-1]['message']['searches'],
+                         [{'query': 'q', 'results': [], 'error': 'no_result'}])
+
+    def test_the_next_request_has_the_blocks_in_the_order_measured_with_thinking_on_and_off(self):
+        last = self.chat(SEARCH['found'], thinking='high', tools=[SEARCHED])[-1]
+        history = [{'role': 'user', 'content': NORWAY}, searched_reply(last),
+                   {'role': 'user', 'content': 'Without searching again: in which county is it?'}]
+        given = carried_for(history, AnthropicProvider.capabilities, 'host', 'anthropic', HAIKU)
+        # As measured (`out/anthropic-search-back-carried-then-one-text.json`): thinking, the search, its result,
+        # thinking, then the text.
+        data, betas = messages_body(HAIKU, BY_ID[HAIKU], given, thinking='high', tools=[SEARCHED])
+        content = data['messages'][1]['content']
+        self.assertEqual([part['type'] for part in content],
+                         ['thinking', 'server_tool_use', 'web_search_tool_result', 'thinking', 'text'])
+        self.assertEqual(content[2], json.loads(last['message']['carried'][2]['value']))
+        self.assertEqual(betas, [BINDING_BETA])
+        # Thinking off: the search's blocks still go, and no thinking
+        # (`out/anthropic-search-back-search-blocks-no-thinking-tool-gone.json`).
+        data, betas = messages_body(HAIKU, BY_ID[HAIKU], given, thinking=False, tools=[SEARCHED])
+        self.assertEqual([part['type'] for part in data['messages'][1]['content']],
+                         ['server_tool_use', 'web_search_tool_result', 'text'])
+        self.assertEqual(betas, [])
+        # The search no longer offered: the blocks go all the same.
+        for thinking, kinds in (('high', ['thinking', 'server_tool_use', 'web_search_tool_result', 'thinking',
+                                          'text']),
+                                (False, ['server_tool_use', 'web_search_tool_result', 'text'])):
+            data = messages_body(HAIKU, BY_ID[HAIKU], given, thinking=thinking, tools=TOOLS)[0]
+            self.assertEqual([part['type'] for part in data['messages'][1]['content']], kinds)
+            self.assertEqual([tool.get('name') for tool in data['tools']], ['get_weather'])
+        # The cache's markers are where they were: the last function, the history's end.
+        self.assertEqual(marks(messages_body(HAIKU, BY_ID[HAIKU], given, thinking='high', tools=[SEARCHED] + TOOLS)[0]),
+                         [('tool', 1), ('message', 2, 0)])
+
+    def test_after_a_change_of_model_or_host_none_of_it_is_sent(self):
+        last = self.chat(SEARCH['found'], thinking='high', tools=[SEARCHED])[-1]
+        history = [{'role': 'user', 'content': NORWAY}, searched_reply(last), {'role': 'user', 'content': 'County?'}]
+        for host, model in (('host', SONNET), ('other', HAIKU)):
+            given = carried_for(history, AnthropicProvider.capabilities, host, 'anthropic', model)
+            data = messages_body(model, BY_ID[model], given, thinking='high', tools=[SEARCHED])[0]
+            self.assertEqual(data['messages'][1]['content'], [{'type': 'text', 'text': 'Galdhøpiggen.'}])
+
+    def test_a_paused_turn_is_sent_again_with_what_it_made_and_read_as_one_reply(self):
+        first = [start(), block(0, type='server_tool_use', id='s1', name='web_search', input={}),
+                 delta(0, type='input_json_delta', partial_json='{"query": "Norway"}'), stop(0),
+                 block(1, type='web_search_tool_result', tool_use_id='s1', content=[
+                     {'type': 'web_search_result', 'title': 'A', 'url': 'https://a.example/', 'encrypted_content': 'e'}]),
+                 stop(1)] + end('pause_turn', usage={'output_tokens': 3, 'server_tool_use': {'web_search_requests': 1}})
+        second = [start(), block(0, type='text', text=''), delta(0, type='text_delta', text='Galdhøpiggen.'),
+                  stop(0)] + end(usage={'output_tokens': 4, 'server_tool_use': {'web_search_requests': 0}})
+        self.server.replies = [(200, first), (200, second)]
+        chunks = self.chat(tools=[SEARCHED])
+        self.assertEqual([chunk.get('done') for chunk in chunks], [None, True])
+        last = chunks[-1]
+        self.assertEqual((last['done_reason'], last['web_search_count'], last['eval_count']), ('stop', 1, 7))
+        self.assertEqual(last['message']['searches'], [{'query': 'Norway', 'results': [
+            {'title': 'A', 'url': 'https://a.example/'}]}])
+        one, two = [request[2] for request in self.server.received if request[1] == '/v1/messages']
+        # Sent again with the response so far as the assistant's message, its tools the same bytes (measured: a changed
+        # `max_uses` drops the thinking carried).
+        self.assertEqual(two['messages'][:-1], one['messages'])
+        self.assertEqual(two['messages'][-1], {'role': 'assistant', 'content': [
+            {'type': 'server_tool_use', 'id': 's1', 'name': 'web_search', 'input': {'query': 'Norway'}},
+            {'type': 'web_search_tool_result', 'tool_use_id': 's1', 'content': [
+                {'type': 'web_search_result', 'title': 'A', 'url': 'https://a.example/', 'encrypted_content': 'e'}]}]})
+        self.assertEqual(json.dumps(two['tools']), json.dumps(one['tools']))
+        self.assertEqual(two['tools'][0], SEARCH_SENT)
+        # The blocks of both responses are carried, in order.
+        self.assertEqual([part['type'] for part in last['message']['carried']],
+                         ['server_tool_use', 'web_search_tool_result'])
+
+    def test_a_pause_with_no_search_left_or_past_the_bound_ends_the_reply(self):
+        paused = [start(), block(0, type='server_tool_use', id='s1', name='web_search', input={'query': 'q'}),
+                  stop(0)] + end('pause_turn')
+        self.server.replies = [(200, paused)]
+        # What was left of the run's count when the turn began is read, and never sent.
+        last = self.chat(tools=[dict(SEARCHED, left=1)])[-1]
+        requests = [r[2] for r in self.server.received if r[1] == '/v1/messages']
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(requests[0]['tools'], [SEARCH_SENT])
+        self.assertEqual(last['done_reason'], 'stop')
+        # The search with no result (the turn ended paused) is not carried; it is a search that came to nothing.
+        self.assertNotIn('carried', last['message'])
+        self.assertEqual(last['message']['searches'], [{'query': 'q', 'results': [], 'error': 'no_result'}])
+        # A host that pauses each time is sent again `PAUSES` times at most.
+        self.server.received.clear()
+        paused = [start(), block(0, type='text', text=''), delta(0, type='text_delta', text='.'), stop(0)] + \
+            end('pause_turn')
+        self.server.replies = [(200, paused)] * (anthropic.PAUSES + 3)
+        self.chat(tools=[dict(SEARCHED, max_uses=50)])
+        self.assertEqual(len([r for r in self.server.received if r[1] == '/v1/messages']), anthropic.PAUSES + 1)
+
+    def paused_search(self, number, reason='pause_turn'):
+        """A response that made one search, `s<number>`, with its result, and ended `reason`."""
+        name = f's{number}'
+        return [start(), block(0, type='server_tool_use', id=name, name='web_search', input={'query': name}), stop(0),
+                block(1, type='web_search_tool_result', tool_use_id=name, content=[
+                    {'type': 'web_search_result', 'title': name, 'url': f'https://{name}.example/',
+                     'encrypted_content': 'e'}]),
+                stop(1)] + end(reason, usage={'output_tokens': 1, 'server_tool_use': {'web_search_requests': 1}})
+
+    def test_two_pauses_in_one_turn_keep_the_entry_count_each_search_once_and_stop_at_what_was_left(self):
+        answer = [start(), block(0, type='text', text=''), delta(0, type='text_delta', text='Done.'), stop(0)] + end(
+            usage={'output_tokens': 1, 'server_tool_use': {'web_search_requests': 0}})
+        self.server.replies = [(200, self.paused_search(1)), (200, self.paused_search(2)), (200, answer)]
+        last = self.chat(tools=[dict(SEARCHED, left=3)])[-1]
+        requests = [r[2] for r in self.server.received if r[1] == '/v1/messages']
+        self.assertEqual(len(requests), 3)
+        self.assertEqual({json.dumps(request['tools']) for request in requests}, {json.dumps([SEARCH_SENT])})
+        self.assertEqual([search['query'] for search in last['message']['searches']], ['s1', 's2'])
+        self.assertEqual(last['web_search_count'], 2)
+        self.assertEqual([part['type'] for part in last['message']['carried']],
+                         ['server_tool_use', 'web_search_tool_result'] * 2)
+        # Two searches were all that was left when the turn began: the second pause is not sent again.
+        self.server.received.clear()
+        self.server.replies = [(200, self.paused_search(1)), (200, self.paused_search(2)), (200, answer)]
+        last = self.chat(tools=[dict(SEARCHED, left=2)])[-1]
+        self.assertEqual(len([r for r in self.server.received if r[1] == '/v1/messages']), 2)
+        self.assertEqual((last['web_search_count'], len(last['message']['searches'])), (2, 2))
+
+    def test_a_search_with_no_result_is_not_carried_and_blocks_after_the_text_are(self):
+        found = {'type': 'web_search_result', 'title': 'A', 'url': 'https://a.example/', 'encrypted_content': 'e'}
+        lines = [start(), block(0, type='text', text=''), delta(0, type='text_delta', text='Looking. '), stop(0),
+                 block(1, type='server_tool_use', id='s1', name='web_search', input={'query': 'one'}), stop(1),
+                 block(2, type='web_search_tool_result', tool_use_id='s1', content=[found]), stop(2),
+                 block(3, type='text', text=''), delta(3, type='text_delta', text='Found.'), stop(3),
+                 block(4, type='server_tool_use', id='s2', name='web_search', input={'query': 'two'}), stop(4)] + \
+            end('max_tokens')
+        last = self.chat(lines, tools=[SEARCHED])[-1]
+        parts = last['message']['carried']
+        # The pair after the first text is carried, before the text as carried parts are; the search cut short is not.
+        self.assertEqual([(part['type'], json.loads(part['value']).get('id') or json.loads(part['value'])['tool_use_id'])
+                          for part in parts], [('server_tool_use', 's1'), ('web_search_tool_result', 's1')])
+        self.assertTrue(all('call' not in part for part in parts))
+        self.assertEqual([search['query'] for search in last['message']['searches']], ['one', 'two'])
+        given = carried_for([{'role': 'user', 'content': 'q'}, searched_reply(last), {'role': 'user', 'content': 'q2'}],
+                            AnthropicProvider.capabilities, 'host', 'anthropic', HAIKU)
+        content = messages_body(HAIKU, BY_ID[HAIKU], given, tools=[SEARCHED])[0]['messages'][1]['content']
+        self.assertEqual([part['type'] for part in content], ['server_tool_use', 'web_search_tool_result', 'text'])
+        # Before the call that follows them, where one does.
+        lines = lines[:-len(end('max_tokens'))] + [
+            block(5, type='web_search_tool_result', tool_use_id='s2', content=[found]), stop(5),
+            block(6, type='tool_use', id='t1', name='get_weather', input={}), stop(6)] + end('tool_use')
+        parts = self.chat(lines, tools=[SEARCHED] + TOOLS)[-1]['message']['carried']
+        self.assertEqual([(part['type'], part.get('call')) for part in parts],
+                         [('server_tool_use', 0), ('web_search_tool_result', 0), ('server_tool_use', 0),
+                          ('web_search_tool_result', 0)])
+
+    def test_a_switch_to_another_model_keeps_the_searches_made_before_it(self):
+        lines = self.paused_search(1, 'end_turn')[:-len(end())] + [
+            block(2, type='fallback', to={'model': SONNET}), stop(2),
+            block(3, type='text', text=''), delta(3, type='text_delta', text='Galdhøpiggen.'), stop(3)] + \
+            end(usage={'output_tokens': 1, 'server_tool_use': {'web_search_requests': 1}})
+        last = self.chat(lines, tools=[SEARCHED])[-1]
+        self.assertEqual([search['query'] for search in last['message']['searches']], ['s1'])
+        self.assertEqual(last['web_search_count'], 1)
+        self.assertNotIn('carried', last['message'])
 
 
 if __name__ == '__main__':

@@ -120,6 +120,26 @@ class RuleTests(unittest.TestCase):
         self.assertIsNone(stuck.stuck(list(enumerate(events))))
         self.assertIsNone(stuck.warning_due(list(enumerate(events))))
 
+    def test_the_host_s_searches_and_the_permit_are_no_moves(self):
+        """WP-254: four searches a model's host made for a reply, the same with the same result, are no repeated call, and
+        the run's permit is no call either; unmarked, the same four would be."""
+        def made(marked):
+            events = [ev.text_message_start('task', 'user'), ev.text_message_end('task'),
+                      ev.tool_call_start('permit', 'web_search', None,
+                                         metadata=ev.tureen_metadata(permit=True) if marked else None),
+                      ev.tool_call_end('permit'),
+                      ev.tool_call_result('r-permit', 'permit', 'Found.', metadata=ev.tureen_metadata(ending='ok'))]
+            events += [ev.text_message_start('reply'), ev.text_message_end('reply', metadata=ev.tureen_metadata(
+                status='complete'))]
+            for number in range(4):  # one reply's searches, written after it
+                call_id = f'search{number}'
+                events += [ev.tool_call_start(call_id, 'web_search', 'reply', metadata=ev.tureen_metadata(
+                    hosted=True) if marked else None), ev.tool_call_end(call_id),
+                    ev.tool_call_result(f'result{number}', call_id, 'Found.', metadata=ev.tureen_metadata(ending='ok'))]
+            return list(enumerate(events))
+        self.assertIsNone(stuck.stuck(made(True)))
+        self.assertEqual(stuck.stuck(made(False)), stuck.REPEATED_CALL)
+
 
 class StuckTests(StuckCase):
     def test_the_same_call_and_result_four_times_stops_the_run_with_the_last_reply(self):

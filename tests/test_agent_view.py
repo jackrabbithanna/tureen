@@ -491,6 +491,23 @@ class AgentViewTests(AgentCase):
         self.assertNotIn('kit_network', self.offered())
         self.assertIn('kit_site', self.offered())
 
+    def test_the_host_s_search_is_a_switch_of_its_own_off_by_default_and_never_a_function(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        # WP-254: listed beside Tureen's tools, never in the preset's default nor among the tools/list functions.
+        self.assertIn('web_search', tab.switches.switches)
+        self.assertEqual(tab.switches.switches['web_search'].get_title(), 'Web search by the host')
+        self.assertFalse(tab.switches.switches['web_search'].get_active())
+        self.assertNotIn('web_search', self.default())
+        self.begin(tab, 'Search.', answer('Fine.'), tools=('web_search',))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertIn('web_search', tab.tool_names())
+        # The test's host cannot search: nothing of it is offered, and nothing is asked.
+        self.assertNotIn('web_search', self.offered())
+        self.assertFalse([tool for tool in self.chat.call_args.kwargs.get('tools') or () if 'type' in tool
+                          and tool['type'] != 'function'])
+
     def test_the_presets_default_is_what_is_shown_listed_and_offered_and_stays_the_default(self):
         window, _first = self.window()
         tab = self.conductor(window)

@@ -323,6 +323,7 @@ tureen_tools_sources = [
   'tools/target.py',
   'tools/tureen.py',
   'tools/types.py',
+  'tools/host_search.py',
   'tools/web.py',
   'tools/workspace.py',
 ]

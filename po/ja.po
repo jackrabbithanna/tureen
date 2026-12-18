@@ -12151,3 +12151,41 @@ msgstr "レシピのチェックを実行できる前に実行が上限 {0} に�
 #: src/rule_words.py
 msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
 msgstr "この変更を 1 回だけ、またはこの実行中は許可すると、この実行でのこのフォルダー内のファイルへの以降の変更も確認なしで行われます。コミットも含まれますが、pull のようにネットワークにもアクセスする変更は含まれません。"
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr "ホストによるウェブ検索"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr "この実行で、モデルの回答中に {0} がウェブを検索することを許可しますか？ホストはトークンとは別に検索ごとに料金を請求します。"
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr "ウェブ検索: {0}"
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr "ホストにウェブを検索させる"
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr "ホストが各検索を実行し、トークンとは別に料金を請求します。"
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr "ウェブのソース"
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr "Google の検索候補"
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr "検索では何も見つかりませんでした。"
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr "ホストは検索で何が見つかったかを示していません。"

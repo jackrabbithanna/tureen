@@ -215,6 +215,65 @@ def _caption(text='', *classes) -> Gtk.Label:
     return label
 
 
+def _link(item: dict) -> Gtk.Widget:
+    """A source as a link that opens in the browser: its title (its address where it has none), the address in its
+    tooltip; an address that is not http or https is shown as text alone."""
+    url, title = item['url'], item.get('title') or item['url']
+    if not url.lower().startswith(('https://', 'http://')):
+        return _label(label=plain(title), css_classes=['caption'])
+    button = Gtk.LinkButton(uri=url, label=plain(title), halign=Gtk.Align.START, tooltip_text=url)
+    child = button.get_child()
+    if isinstance(child, Gtk.Label):
+        child.set_wrap(True)
+        child.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        child.set_xalign(0)
+    return button
+
+
+def links(heading: str, items: list) -> Optional[Gtk.Widget]:
+    """A heading over each of `items` (`[{'url', 'title'}]`) as a link (`_link`); None for none."""
+    if not items:
+        return None
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+    box.append(_label(label=heading, css_classes=['caption-heading']))
+    for item in items:
+        box.append(_link(item))
+    return box
+
+
+def _found(value: Any) -> list:
+    return [item for item in value if isinstance(item, dict) and isinstance(item.get('url'), str) and item['url']] \
+        if isinstance(value, list) else []
+
+
+class WebFound(Gtk.Box):
+    """What a reply's host found as it searched the web (WP-254), from the reply's end: the sources its text cites,
+    then the host's search suggestions (Google's), each as a link that opens in the browser, under a label of its
+    own. Kept with the reply, so shown again when the chat or the session is opened."""
+
+    def __init__(self, ours: dict) -> None:
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.key = (json.dumps(ours.get('webSources'), sort_keys=True),
+                    json.dumps(ours.get('searchSuggestions'), sort_keys=True))
+        for widget in (links(_('Web sources'), _found(ours.get('webSources'))),
+                       links(_('Search suggestions from Google'), _found(ours.get('searchSuggestions')))):
+            if widget is not None:
+                self.append(widget)
+
+
+def _ours(fields: dict) -> dict:
+    """Tureen's own metadata on a record's fields; empty where there is none."""
+    found = (fields.get('metadata') or {}).get(ev.TUREEN)
+    return found if isinstance(found, dict) else {}
+
+
+def web_found(ours: dict) -> Optional[WebFound]:
+    """The links of what a reply's host found as it searched (`WebFound`), or None where it found nothing."""
+    if not _found(ours.get('webSources')) and not _found(ours.get('searchSuggestions')):
+        return None
+    return WebFound(ours)
+
+
 def _cut(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[:limit] + '…'
 
@@ -477,7 +536,9 @@ class AssistantRow(RowWidget):
         self.more.connect('notify::expanded', self._toggled)
         self.copy = Gtk.Button(label=_('Copy Answer'), halign=Gtk.Align.END)
         self.copy.connect('clicked', lambda button: copy_text(button, self.row.fields.get('text', '') if self.row else ''))
-        for widget in (self.header, self.view, self.footer, self.more, self.copy):
+        # What the host found as it searched the web, kept with the reply (`WebFound`).
+        self.found = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, visible=False)
+        for widget in (self.header, self.view, self.footer, self.found, self.more, self.copy):
             self.bubble.append(widget)
         self.append(self.bubble)
         self._text: Optional[tuple] = None
@@ -495,6 +556,14 @@ class AssistantRow(RowWidget):
         self.more_text.set_text(text)
         self.more.set_expanded(bool(self.row.ui.get('more')))
         self.more.set_visible(bool(text))
+        found = web_found(_ours(fields))
+        current = self.found.get_first_child()
+        if (found.key if found else None) != (current.key if isinstance(current, WebFound) else None):
+            if current is not None:
+                self.found.remove(current)
+            if found is not None:
+                self.found.append(found)
+        self.found.set_visible(found is not None)
         shown = (self.row.id, fields.get('text') or '', bool(fields.get('open')) and not fields.get('ended'))
         if shown != self._text:
             self._text = shown

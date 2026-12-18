@@ -37,6 +37,7 @@ import uuid
 from types import SimpleNamespace
 from typing import Callable, Optional
 from gi.repository import GLib, GObject, Gio, Gtk, Pango
+from ..tools import host_search
 from ..agent import presets
 from ..agent.request import RECIPE, recipe_params, send_params, steer_params
 from ..decision import Answer, parse_questions
@@ -977,6 +978,9 @@ class AgentTab(Gtk.Box):
             # The tools only the preset lists (the New Agent's OS tools), after Tureen's list.
             known = {tool.get('name') for tool in listed}
             listed = [*listed, *(tool for tool in self._default_tools or () if tool.get('name') not in known)]
+            # The host's search (WP-254), never in a list of functions: off until the session turns it on.
+            if host_search.NAME not in known:
+                listed.append(host_search.listing())
         limit = getattr(self.context.directory, 'tool_limit', None)
         if listed != self.switches.tools or limit != self.switches.limit:
             self.switches.set_tool_list(listed, limit)

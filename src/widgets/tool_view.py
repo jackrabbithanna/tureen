@@ -267,6 +267,27 @@ def page_result(fields, host_name=lambda host_id: None):
                 if handle else None)
 
 
+def search_result(fields, host_name=lambda host_id: None):
+    """A search a model's host made (`tools.host_search`): its query, and each title and address it found, as text
+    (the reply's sources are its links)."""
+    ours = _ours(fields)
+    structured = ours.get('structured')
+    if not isinstance(structured, dict) or fields.get('ending') not in (None, ev.ENDED_OK):
+        return text_result(fields, host_name)
+    query = structured.get('query') if isinstance(structured.get('query'), str) else ''
+    found = [item for item in structured.get('results') or () if isinstance(item, dict)
+             and isinstance(item.get('url'), str)]
+    lines = [tl._label(label=query, css_classes=['heading']) if query else None]
+    for item in found:
+        title = item.get('title') if isinstance(item.get('title'), str) else ''
+        lines += [tl._label(label=title) if title else None, tl._label(label=item['url'], css_classes=['dim-label'])]
+    if structured.get('results') is None:  # the host does not say (Gemini's: the reply's sources are its first's)
+        lines.append(tl._label(label=_('The host does not say what the search found.'), css_classes=['dim-label']))
+    elif not found:
+        lines.append(tl._label(label=_('The search found nothing.'), css_classes=['dim-label']))
+    return _box(*lines)
+
+
 class WholeText(Adw.Dialog):
     """What a call kept whole as a text artifact (a diff, a command's output), read through the engine by its id on a
     worker (`read(artifact_id)`, which `submit` runs) and shown read-only, as plain text, in a fixed-width font, every
@@ -430,5 +451,5 @@ def tool_renderers(read, submit, host_name=lambda host_id: None):
     def ran(fields):
         return ran_result(fields, read, submit, host_name)
     return {'view_image': images, 'generate_image': images, 'search_collection': passages_result,
-            'fetch_url': page_result, 'generate_text': text, 'decide': text, 'list_models': text,
+            'fetch_url': page_result, 'web_search': search_result, 'generate_text': text, 'decide': text, 'list_models': text,
             'write': changed, 'edit': changed, 'shell': ran, 'git': ran}

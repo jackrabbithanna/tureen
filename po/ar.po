@@ -12419,3 +12419,41 @@ msgstr "بلغ التشغيل الحد {0} قبل أن يتمكن فحص وصف�
 #: src/rule_words.py
 msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
 msgstr "السماح بهذا التغيير، مرة واحدة أو لهذا التشغيل، يتيح أيضًا لتغييرات هذا التشغيل اللاحقة على الملفات في هذا المجلد أن تمر دون سؤال، ومنها الإيداع (commit)، لكن ليس تغييرًا يصل إلى الشبكة أيضًا، مثل السحب (pull)."
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr "البحث في الويب عبر المضيف"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr "هل تسمح لـ {0} بالبحث في الويب أثناء إجابة النموذج، في هذا التشغيل؟ يتقاضى المضيف رسومًا عن كل بحث إلى جانب الرموز."
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr "عمليات البحث في الويب: {0}"
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr "السماح للمضيف بالبحث في الويب"
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr "يجري المضيف كل بحث ويتقاضى رسومًا عنه إلى جانب الرموز."
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr "مصادر الويب"
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr "اقتراحات البحث من Google"
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr "لم يعثر البحث على شيء."
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr "لا يذكر المضيف ما وجده البحث."

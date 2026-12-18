@@ -13802,3 +13802,41 @@ msgid ""
 "Tureen’s background service cannot be started: this process was not started "
 "by the tureen launcher."
 msgstr ""
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr ""
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr ""
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr ""
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr ""
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr ""
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr ""

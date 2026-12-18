@@ -12412,3 +12412,41 @@ msgstr "Η εκτέλεση έφτασε στο όριο {0} πριν μπορέ
 #: src/rule_words.py
 msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
 msgstr "Αν επιτρέψετε αυτή την αλλαγή, μία φορά ή για αυτή την εκτέλεση, περνούν χωρίς ερώτηση και οι επόμενες αλλαγές αρχείων αυτής της εκτέλεσης σε αυτόν τον φάκελο, μαζί και ένα commit, αλλά όχι μια αλλαγή που φτάνει και στο δίκτυο, όπως ένα pull."
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr "Αναζήτηση στο διαδίκτυο από τον διακομιστή"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr "Να επιτραπεί στο {0} να αναζητά στο διαδίκτυο καθώς απαντά το μοντέλο, σε αυτήν την εκτέλεση; Ο διακομιστής χρεώνει κάθε αναζήτηση επιπλέον των tokens."
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr "Αναζητήσεις στο διαδίκτυο: {0}"
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr "Να επιτρέπεται στον διακομιστή η αναζήτηση στο διαδίκτυο"
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr "Ο διακομιστής εκτελεί κάθε αναζήτηση και τη χρεώνει επιπλέον των tokens."
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr "Πηγές στο διαδίκτυο"
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr "Προτάσεις αναζήτησης από την Google"
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr "Η αναζήτηση δεν βρήκε τίποτα."
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr "Ο διακομιστής δεν λέει τι βρήκε η αναζήτηση."

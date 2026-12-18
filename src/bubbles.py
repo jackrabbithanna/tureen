@@ -210,6 +210,8 @@ def format_statistics(stats, elapsed=None, first_token=None):
     add('prompt_eval_cached_count', _('Cached: {0} tokens'))
     if _measured(stats.get('prompt_eval_cache_write_count')) and stats['prompt_eval_cache_write_count'] > 0:
         add('prompt_eval_cache_write_count', _('Written to cache: {0} tokens'))  # A zero says nothing worth a line.
+    if _measured(stats.get('web_search_count')) and stats['web_search_count'] > 0:
+        add('web_search_count', _('Web searches: {0}'))  # The host's, each charged beside the tokens.
     add('prompt_eval_duration', _('Prompt evaluation: {0}'), duration)
     add('eval_count', _('Generated: {0} tokens'))
     add('eval_duration', _('Generation: {0}'), duration)

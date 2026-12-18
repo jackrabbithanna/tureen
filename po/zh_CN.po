@@ -12137,3 +12137,41 @@ msgstr "在配方的检查能够运行之前，运行已达到限制 {0}，因�
 #: src/rule_words.py
 msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
 msgstr "允许此更改（仅一次或本次运行中）后，本次运行之后对此文件夹中文件的更改也会无需询问即可进行，包括提交，但不包括同时访问网络的更改，例如 pull。"
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr "由主机进行网页搜索"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr "允许 {0} 在本次运行中于模型回答时搜索网页吗？主机会在令牌之外对每次搜索收费。"
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr "网页搜索：{0}"
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr "让主机搜索网页"
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr "主机执行每次搜索，并在令牌之外另行收费。"
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr "网页来源"
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr "来自 Google 的搜索建议"
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr "搜索没有找到任何结果。"
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr "主机未说明搜索找到了什么。"

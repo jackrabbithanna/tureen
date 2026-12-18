@@ -23,6 +23,9 @@ AGENT = 'agent'
 # commands (`tools.os_shell.Shell`) and the mode in which none can (`tools.contain.NO_SHELL`), named here so that this
 # module stays light.
 TUREEN, OS = 'tureen', 'os'
+# The source of the tools a model's host runs (`tools.host_search.SOURCE`, WP-254): listed for both presets, on in
+# none by default.
+HOST = 'host'
 SHELL = 'shell'
 GIT = 'git'
 NO_SHELL = 'no_shell'
@@ -30,14 +33,16 @@ NO_SHELL = 'no_shell'
 
 @dataclass(frozen=True)
 class Preset:
-    """`sources` are the sources of tools whose every tool is on when nothing names the tools; `prompt` the setting
-    that holds the editable part of the system prompt when nothing names one."""
+    """`sources` are the sources of tools a run of the preset may name, each of whose every tool is on when nothing
+    names the tools but the host's (`HOST`); `prompt` the setting that holds the editable part of the system prompt
+    when nothing names one."""
     name: str
     sources: tuple
     prompt: str
 
 
-PRESETS = {CONDUCTOR: Preset(CONDUCTOR, (TUREEN,), AGENT_PROMPT), AGENT: Preset(AGENT, (TUREEN, OS), AGENT_PROMPT)}
+PRESETS = {CONDUCTOR: Preset(CONDUCTOR, (TUREEN, HOST), AGENT_PROMPT),
+           AGENT: Preset(AGENT, (TUREEN, OS, HOST), AGENT_PROMPT)}
 
 
 def preset(name: Any) -> Preset:
@@ -78,10 +83,13 @@ def listed(found: Preset, registry, shell: bool = True, containment: Any = None)
 
 
 def default_tools(found: Preset, registry, shell: bool = True, containment: Any = None) -> list:
-    """The tools a preset has on by default: every tool of each of its sources the registry has, in order; `shell`
-    only where commands can run, `git` only where it is offered."""
+    """The tools a preset has on by default: every tool of each of its sources the registry has, in order, but those a
+    model's host runs (`HOST`), which a session turns on; `shell` only where commands can run, `git` only where it is
+    offered."""
     made: list = []
     for source in found.sources:
+        if source == HOST:
+            continue
         try:
             made += registry.names(source)
         except ValueError:  # a source not registered has no tools

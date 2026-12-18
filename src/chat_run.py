@@ -55,7 +55,9 @@ from .structured import schema_validator, validate_response
 from .tool_calling import InvalidTools, inspect_calls, parse_tools, valid_call
 from .agent.blocks import result_note
 from .agent.recipe import fix_note
+from .tools import host_search
 from .tools.executor import released
+from .tools.registry import HOST
 from .tools.tureen import GENERATE_TEXT, search
 from .tools.types import Caller
 
@@ -504,7 +506,9 @@ def context_of(details, run_id=None, origins=None, notes=None):
     (`agent.blocks.result_note`), its number and path, in the order the results were written. A recipe's check
     (marked `check`, WP-231), the call Tureen makes after a reply that answered, is not sent as a call either: where
     its command ran and failed, its result follows the reply as the user's words (`agent.recipe.fix_note`), the turn
-    that tells the model to fix the work; one that passed or was refused ended the run, and is not sent.
+    that tells the model to fix the work; one that passed or was refused ended the run, and is not sent. A search a
+    model's host made (marked `hosted`) and the permit that let it (`permit`, WP-254) are not sent either: what the
+    host wants back of a search goes as the reply carried it.
 
     What a reply carried for its provider (`REASONING_ENCRYPTED_VALUE`) goes with it, as `carried`: each part, in
     order, with the host, type and model that made it, whether it was made before the session's latest summary
@@ -577,8 +581,8 @@ def context_of(details, run_id=None, origins=None, notes=None):
             sent, own = [], []
             for call in row['tool_calls'] or []:
                 started = calls.get(call.get('id'))
-                if started is None or ((started['ours'] or {}).get('origin')) == ev.ENGINE:
-                    continue
+                if started is None or ((started['ours'] or {}).get('origin')) == ev.ENGINE or _by_host(started):
+                    continue  # the engine's own, or a host's search and its permit: what the host wants is carried
                 holder[call['id']] = uid
                 number = (started['ours'] or {}).get('block')
                 if number is not None:
@@ -688,6 +692,13 @@ def context_of(details, run_id=None, origins=None, notes=None):
     if origins is not None:
         origins.extend(origin[id(message)] for message in messages)
     return messages, retrieval
+
+
+def _by_host(started):
+    """Whether a call's start (as `context_details` reads it) is a search a model's host made, or the permit that let
+    it (`tools.host_search`): never sent back as a call."""
+    ours = started.get('ours') or {}
+    return ours.get('hosted') is True or ours.get('permit') is True
 
 
 def _carried(found, own, summary):
@@ -917,7 +928,8 @@ def transcript(tree, encoded, reply, custom=lambda fields: None) -> list:
                     metadata['retrieval'], found = found, None
                 uid = item['id'].rpartition(rd.MESSAGE + ':')[2]
                 calls = [call for call in rd.find_all(tree, rd.TOOL_CALL, parent=uid)
-                         if call['fields'].get('origin') != ev.ENGINE]
+                         if call['fields'].get('origin') != ev.ENGINE and not (
+                             (call['fields'].get('metadata') or {}).get(ev.TUREEN) or {}).get('hosted')]
                 message = reply(fields.get('text') or '', thinking, metadata)
                 sent = [((call['fields'].get('metadata') or {}).get(ev.TUREEN) or {}).get('call') for call in calls]
                 if any(sent):
@@ -1300,6 +1312,50 @@ def reply_figures(provider, model, reply, done):
     return metrics, usage, figures
 
 
+def searched(done):
+    """What a reply's last chunk `done` says of the searches its host made (`tools.host_search`): (the searches, the
+    sources its text cites, the host's search suggestions), each a list."""
+    message = done.get('message') if isinstance(done.get('message'), dict) else {}
+    return (host_search.searches(message.get('searches')), host_search.sources(message.get('sources')),
+            host_search.sources(message.get('suggestions'), host_search.MOST_SUGGESTIONS))
+
+
+def found_on_end(done):
+    """The figures a reply's end keeps of what its host's searches found: its sources (`webSources`) and the host's
+    search suggestions (`searchSuggestions`), kept with the reply and shown again as links; none where there are
+    none."""
+    _searches, sources, suggestions = searched(done)
+    return {'webSources': sources or None, 'searchSuggestions': suggestions or None}
+
+
+def write_searches(app, context, reply, done):
+    """Write each search the host made for the reply as a call with its result, after its end, under it
+    (`Executor.host_calls`): counted toward `limits.max_tool_calls`."""
+    searches = searched(done)[0]
+    if searches:
+        app.executor.host_calls(context, host_search.NAME, searches, parent=reply.message.id)
+
+
+def search_offered(app, context, connection, details, tools, caller):
+    """(the entry of the host's search among the next request's tools or None, the outcome that ends the stretch to
+    ask or None). Offered where the run's tools have it on (`ToolSet.hosted`), the model says its host can search,
+    calls are left under `limits.max_tool_calls`, and the run's permit let it: asked for once, before the first
+    request that would offer it (`Executor.permit`), as Network access says. Its `max_uses` is one number for the
+    run (`host_search.entry`), what is left beside it, never sent."""
+    if host_search.NAME not in tools.hosted() or not connection.model_capabilities(details).web_search:
+        return None, None
+    left = app.executor.calls_left(context)
+    if left is not None and left < 1:
+        return None, None
+    allowed = app.executor.permitted(context, host_search.NAME)
+    if allowed is None:
+        made = app.executor.permit(context, tools, host_search.NAME, caller)
+        if made.ask is not None:
+            return None, made.ask
+        allowed = app.executor.permitted(context, host_search.NAME)
+    return (host_search.entry(app.executor.call_limit(context), left), None) if allowed else (None, None)
+
+
 def reply_cost(details, usage, done):
     """What a reply cost in US dollars: what its host said on its last chunk `done` (`cost`), else its token `usage`
     at the prices its model's `details` list per token (`prompt`, `completion`, and `input_cache_read` for the input
@@ -1477,7 +1533,7 @@ class ChatKind(RunKind):
                 schema_validator(record['format'])
             except (ValueError, RecursionError) as exc:
                 return str(exc) if isinstance(exc, ValueError) else _('The schema nests too deep.')
-        registered = set(self.app.tools.listed())
+        registered = set(self.app.tools.listed((HOST,)))
         names = tool_names_of(record)
         for name in names:
             if name not in registered:
@@ -1515,9 +1571,10 @@ class ChatKind(RunKind):
 
     def _tool_set(self, record):
         """Tureen's tools the record switches on that are registered and listed now (`ToolRegistry.listed`: never
-        the OS tools); a name no longer registered is left out, and a call to it is settled as unknown."""
+        the OS tools), the host's search among them where the chat's switch is on (`tools.host_search`); a name no
+        longer registered is left out, and a call to it is settled as unknown."""
         registry = self.app.tools
-        known = set(registry.listed())
+        known = set(registry.listed((HOST,)))
         return registry.tool_set([name for name in tool_names_of(record) if name in known])
 
     def run(self, context):
@@ -1585,7 +1642,7 @@ class ChatKind(RunKind):
         parts = (context.message or {}).get('parts', [])
         attached = first_ask and any('url' in part for part in parts)
         try:
-            host, connection, sees, _details = check_target(app, record['target'], sending, attached, cancel)
+            host, connection, sees, details = check_target(app, record['target'], sending, attached, cancel)
             if first_ask and knowledge.get('enabled') and choice != WITHOUT:
                 validate_rag(knowledge)
         except RequestCancelled:
@@ -1615,7 +1672,12 @@ class ChatKind(RunKind):
             if search:
                 # What the model found so far is offered from here on, and counted in the request's estimate.
                 tools = finding.offering(tools, context.history())
-                sending = dataclasses.replace(sending, tools=[*(wire.tools or []), *tools.wire_tools()] or None)
+            # The host's search where the switch is on, the model can and the run's permit let it (asked once).
+            entry, ask = search_offered(app, context, connection, details, tools, caller)
+            if ask is not None:
+                return ask
+            sending = dataclasses.replace(sending, tools=[*([entry] if entry else []), *(wire.tools or []),
+                                                          *tools.wire_tools()] or None)
             prepared = prepare(app, context, said, sending, retrieval, sees, first_ask, connection, model)
             if not isinstance(prepared, tuple):
                 return prepared
@@ -1721,7 +1783,9 @@ class ChatKind(RunKind):
                       doneReason=done.get('done_reason'), validation=validation,
                       toolRound={'state': round_['state'], 'calls': calls, 'validation': round_['validation']}
                       if invalid else None,
-                      manualCalls=[{'call': call, 'check': check} for call, check in kept] or None)
+                      manualCalls=[{'call': call, 'check': check} for call, check in kept] or None,
+                      **found_on_end(done))
+            write_searches(self.app, context, reply, done)
             pending = []
             if not ours and round_ is not None and not invalid:
                 for call, check in zip(manual, round_['validation']):
@@ -1824,7 +1888,7 @@ def _rounds(context):
     each reply whose calls it was handed."""
     return len({_ours_of(event).get('round') for _s, event in context.history()
                 if event['type'] == ev.TOOL_CALL_START and _ours_of(event).get('origin') != ev.ENGINE
-                and isinstance(_ours_of(event).get('round'), str)})
+                and not _ours_of(event).get('permit') and isinstance(_ours_of(event).get('round'), str)})
 
 
 def _parent_of(context, made):

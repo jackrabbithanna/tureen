@@ -4255,6 +4255,106 @@ class QuestionRowTests(unittest.TestCase):
         self.assertFalse(any(button.has_css_class('suggested-action') for button in approval.buttons))
 
 
+def link_buttons(widget):
+    """Every link inside a widget, in order: (its words, its address)."""
+    found = []
+    child = widget.get_first_child()
+    while child is not None:
+        if isinstance(child, Gtk.LinkButton) and child.get_visible():
+            found.append((child.get_label(), child.get_uri()))
+        else:
+            found += link_buttons(child)
+        child = child.get_next_sibling()
+    return found
+
+
+def labels_in(widget):
+    """The text of every label inside a widget shown, in order."""
+    found = []
+    child = widget.get_first_child()
+    while child is not None:
+        if isinstance(child, Gtk.Label) and child.get_visible():
+            found.append(child.get_text())
+        found += labels_in(child)
+        child = child.get_next_sibling()
+    return found
+
+
+SEARCH_SOURCES = [{'url': 'https://www.visitnorway.com/mountains/', 'title': 'Mountains in Norway'}]
+SEARCH_SUGGESTIONS = [{'url': 'https://www.google.com/search?q=tallest+mountain', 'title': 'tallest mountain'}]
+
+
+def searching(**kwargs):
+    """A host that searched as it answered: the searches, sources, suggestions and count on its last chunk."""
+    yield piece('Galdhøpiggen.')
+    last = done(prompt_eval_count=7, eval_count=3, web_search_count=1)
+    last['message'].update(searches=[{'query': 'tallest mountain', 'results': SEARCH_SOURCES}],
+                           sources=SEARCH_SOURCES, suggestions=SEARCH_SUGGESTIONS)
+    yield last
+
+
+class HostSearchViewTests(ToolCase):
+    """The chat's switch of the host's search (WP-254): shown only for a model whose host can search, off to begin
+    with, asked about once for the turn as Network access says; what the host found shown with the reply as links,
+    sources then Google's suggestions, and again when the chat is opened again."""
+
+    def setUp(self):
+        able = patch.object(OllamaProvider, 'capabilities',
+                            dataclasses.replace(OllamaProvider.capabilities, web_search=True))
+        able.start()
+        self.addCleanup(able.stop)
+        super().setUp()
+
+    def test_the_switch_the_question_and_what_was_found_live_and_reopened(self):
+        window, tab = self.window()
+        panel = tab.options_panel
+        pump_until(lambda: panel.web_search_list.get_visible(), timeout=WAIT)
+        self.assertEqual(panel.web_search_row.get_title(), 'Let the host search the web')
+        self.assertFalse(panel.web_search_row.get_active())
+        self.assertNotIn('web_search', panel.tool_names())
+        panel.web_search_row.set_active(True)
+        self.assertEqual(panel.tool_names(), ['web_search'])
+        self.chat.side_effect = searching
+        self.send(tab, 'Tallest mountain in Norway?')
+        # Asked once, before the host is: the permit's card, answered with its own button.
+        self.waiting(tab)
+        self.assertEqual(self.chat.call_count, 0)
+        card = self.card(tab, 'web_search')
+        self.click(self.button(card, _('Allow Once')))
+        self.settled(tab)
+        bubble = self.reply(tab, 'Galdhøpiggen.')
+        self.assertEqual(self.chat.call_args.kwargs['tools'], [{'type': 'web_search', 'max_uses': 5, 'left': 20}])
+        expected = [('Mountains in Norway', 'https://www.visitnorway.com/mountains/'),
+                    ('tallest mountain', 'https://www.google.com/search?q=tallest+mountain')]
+        pump_until(lambda: link_buttons(bubble.bubble_box) == expected, timeout=WAIT)
+        words = labels_in(bubble.bubble_box)
+        self.assertLess(words.index('Web sources'), words.index('Search suggestions from Google'))
+        pump_until(lambda: hasattr(bubble, '_stats_label'), timeout=WAIT)
+        self.assertIn('Web searches: 1', bubble._stats_label.get_text())
+        # The search itself is a card of its own beside the permit's.
+        self.card(tab, 'web_search', count=2)
+        session = tab.session_id
+        self.close_tab(tab)
+        again = self.reopen(window, session)
+        bubble = self.reply(again, 'Galdhøpiggen.')
+        pump_until(lambda: link_buttons(bubble.bubble_box) == expected, timeout=WAIT)
+        # The switch is as the turn was sent.
+        pump_until(lambda: again.options_panel.web_search_row.get_active(), timeout=WAIT)
+
+    def test_hidden_for_a_model_whose_host_cannot_search_and_never_sent(self):
+        with patch.object(OllamaProvider, 'capabilities',
+                          dataclasses.replace(OllamaProvider.capabilities, web_search=False)):
+            _window, tab = self.window()
+            panel = tab.options_panel
+            pump_until(lambda: panel.capabilities.tools, timeout=WAIT)
+            self.assertFalse(panel.web_search_list.get_visible())
+            panel.web_search_row.set_active(True)
+            self.assertNotIn('web_search', panel.tool_names())
+            self.send(tab, 'Hi')
+            self.settled(tab)
+            self.reply(tab, 'An answer')
+            self.assertFalse(self.chat.call_args.kwargs.get('tools'))
+
 # The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
 # guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.
 NO_DATABASE = {'ChatViewTests': (

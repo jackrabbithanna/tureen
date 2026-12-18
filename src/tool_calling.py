@@ -149,7 +149,9 @@ def mismatch_words(error):
 
 
 def inspect_calls(calls, tools, status):
-    definitions = {t['function']['name']: t['function']['parameters'] for t in tools or []}
+    # Only functions: the entry that lets the host search (`providers.WEB_SEARCH`) defines no call.
+    definitions = {t['function']['name']: t['function']['parameters'] for t in tools or []
+                   if isinstance(t.get('function'), dict)}
     checks = []
     for call in calls:
         if not valid_call(call):

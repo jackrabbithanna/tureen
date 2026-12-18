@@ -12317,3 +12317,41 @@ msgstr "रेसिपी की जाँच चल पाने से पह
 #: src/rule_words.py
 msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
 msgstr "इस बदलाव की अनुमति देना, एक बार या इस रन के लिए, इस रन में इस फ़ोल्डर की फ़ाइलों के बाद के बदलावों को भी बिना पूछे होने देता है, जिनमें एक commit भी है, पर ऐसे बदलाव को नहीं जो नेटवर्क तक भी पहुँचता है, जैसे pull।"
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr "होस्ट द्वारा वेब खोज"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr "क्या {0} को इस रन में, मॉडल के उत्तर देते समय वेब पर खोजने की अनुमति दें? होस्ट टोकन के अलावा हर खोज का शुल्क लेता है।"
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr "वेब खोजें: {0}"
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr "होस्ट को वेब पर खोजने दें"
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr "होस्ट हर खोज करता है और टोकन के अलावा उसका शुल्क लेता है।"
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr "वेब स्रोत"
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr "Google से खोज सुझाव"
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr "खोज में कुछ नहीं मिला।"
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr "होस्ट यह नहीं बताता कि खोज में क्या मिला।"
