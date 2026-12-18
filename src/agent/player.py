@@ -294,7 +294,9 @@ def _fits(document: dict, text: str) -> Optional[dict]:
 
 class _PromptLoop(AgentKind):
     """The agent's loop as a prompt recipe runs it: its answer checked against the recipe's `result`, and a call
-    nobody could be asked about refused, the run carrying on, or failing it at once (`whenUnattended`)."""
+    nobody could be asked about refused, the run carrying on, or failing it at once (`whenUnattended`). A recipe's run
+    never has the tools of sub-agents (WP-257; a recipe as a sub-agent is WP-261's)."""
+    offers_agents = False
 
     def _round_ended(self, context, made, ending, spent):
         document = context.request['document']

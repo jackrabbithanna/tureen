@@ -1592,6 +1592,14 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "स्वीकृत टूल कॉल में से कितने एक साथ चल सकते हैं।"
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "एक साथ एजेंट"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "एक रन के कितने उप-एजेंट एक ही समय में काम कर सकते हैं।"
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "लागत बजट"
 
@@ -9650,6 +9658,14 @@ msgstr "सर्वर {name} ने केवल ऐसी पंक्ति�
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "टूल खोजें"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "उप-एजेंट शुरू करें"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "उप-एजेंटों की प्रतीक्षा करें"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format

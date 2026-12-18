@@ -489,6 +489,10 @@ class _Run:
             return True
         return False
 
+    def pause_asked(self) -> bool:
+        """Whether a pause was asked and not yet taken (`take_pause`), which this leaves as it is."""
+        return self._pause.is_set()
+
     def ask_pause(self) -> bool:
         """Ask for a pause at the stretch's next safe point; False when no stretch is open to take it."""
         with self.lock:
@@ -680,6 +684,38 @@ class _Run:
                 if state == 'ended':
                     self._write(ev.tool_call_result(str(uuid.uuid4()), call, _('Stopped'),
                                                     metadata=ev.tureen_metadata(origin=ev.ENGINE, ending=ev.ENDED_CANCELLED)))
+
+    def close_owned(self, owner):
+        """End what one owner (a subagent, never None) left open in the stretch, as a stop ends it for all
+        (`_close_open('cancel')`): its open calls, messages (with what they gathered), reasoning and steps, and a
+        `Stopped` result for each of its calls ended with none. Its subagent's own end is the kind's to write. Raises
+        `Stopped` as `emit` does."""
+        with self.lock:
+            if (self.stop.is_set() and not self._held and not self._holds) or not self.stretch_open or self.terminal:
+                raise Stopped()
+            order = self.order
+            for call, who in list(order.open['call'].items()):
+                if who == owner:
+                    self._write(ev.tool_call_end(call, owner))
+            for message_id, who in list(order.open['message'].items()):
+                if who == owner:
+                    self._send_gathered(message_id)
+                    self._write(self._closing_end(message_id, owner))
+            for message_id, who in list(order.open['reasoning'].items()):
+                if who == owner:
+                    self._send_gathered(message_id)
+                    self._write(ev.reasoning_message_end(message_id, owner))
+            for message_id, who in list(order.open['span'].items()):
+                if who == owner:
+                    self._write(ev.reasoning_end(message_id, owner))
+            for who, name in sorted(order.steps, key=lambda step: str(step[1])):
+                if who == owner:
+                    self._write(ev.step_finished(name, owner))
+            for call, state in list(order.calls.items()):
+                if state == 'ended' and order.made['call'].get(call, (None,))[0] == owner:
+                    self._write(ev.tool_call_result(str(uuid.uuid4()), call, _('Stopped'), owner,
+                                                    metadata=ev.tureen_metadata(origin=ev.ENGINE,
+                                                                                ending=ev.ENDED_CANCELLED)))
 
     def add_stream(self, streamed):
         self._streams[streamed.id] = streamed

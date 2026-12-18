@@ -26,6 +26,10 @@ TUREEN, OS = 'tureen', 'os'
 # The source of the tools a model's host runs (`tools.host_search.SOURCE`, WP-254): listed for both presets, on in
 # none by default.
 HOST = 'host'
+# The source of an agent's loop's own tools (`tools.registry.AGENTS`, `agent.subagents`, WP-257): in no preset's
+# sources, so no recipe names them; listed for an agent's run of either preset (`listed(agents=True)`), on in none by
+# default until WP-262.
+AGENTS = 'agents'
 SHELL = 'shell'
 GIT = 'git'
 NO_SHELL = 'no_shell'
@@ -74,12 +78,14 @@ def _offered(name: str, registry, shell: bool, git: bool) -> bool:
     return registry.source(name) != OS or (name != SHELL or shell) and (name != GIT or git)
 
 
-def listed(found: Preset, registry, shell: bool = True, containment: Any = None) -> list:
-    """The tools a run of the preset may name: those listed with its sources (`ToolRegistry.listed`), and `shell`
-    only where commands can run (`shell`), `git` only where it is offered (`has_git`): with none, it is not offered at
-    all, and a call of it is an unknown tool's."""
+def listed(found: Preset, registry, shell: bool = True, containment: Any = None, agents: bool = False) -> list:
+    """The tools a run of the preset may name: those listed with its sources (`ToolRegistry.listed`), with `agents`
+    an agent's loop's own too (`AGENTS`: an agent's run, never a recipe's), and `shell` only where commands can run
+    (`shell`), `git` only where it is offered (`has_git`): with none, it is not offered at all, and a call of it is an
+    unknown tool's."""
     git = has_git(containment)
-    return [name for name in registry.listed(found.sources) if _offered(name, registry, shell, git)]
+    sources = (*found.sources, AGENTS) if agents else found.sources
+    return [name for name in registry.listed(sources) if _offered(name, registry, shell, git)]
 
 
 def default_tools(found: Preset, registry, shell: bool = True, containment: Any = None) -> list:

@@ -1529,6 +1529,14 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "已批准的工具调用可同时运行的数量。"
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "同时运行的代理"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "一次运行中可同时工作的子代理数量。"
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "费用预算"
 
@@ -9492,6 +9500,14 @@ msgstr "服务器 {name} 只写出了不是 JSON-RPC 消息的行，并且未在
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "查找工具"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "启动子代理"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "等待子代理"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format

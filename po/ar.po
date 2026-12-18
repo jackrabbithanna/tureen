@@ -1594,6 +1594,14 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "عدد استدعاءات الأدوات الموافق عليها التي يمكن تشغيلها في الوقت نفسه."
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "الوكلاء في وقت واحد"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "عدد الوكلاء الفرعيين لتشغيل واحد الذين يمكنهم العمل في الوقت نفسه."
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "ميزانية التكلفة"
 
@@ -9664,6 +9672,14 @@ msgstr "كتب الخادم {name} أسطرًا ليست رسائل JSON-RPC ف�
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "البحث عن الأدوات"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "بدء وكيل فرعي"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "انتظار الوكلاء الفرعيين"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format

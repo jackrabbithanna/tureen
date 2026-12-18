@@ -1637,6 +1637,14 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "Πόσες εγκεκριμένες κλήσεις εργαλείων μπορούν να εκτελούνται ταυτόχρονα."
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "Ταυτόχρονοι πράκτορες"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "Πόσοι υποπράκτορες μιας εκτέλεσης μπορούν να εργάζονται ταυτόχρονα."
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "Προϋπολογισμός κόστους"
 
@@ -9745,6 +9753,14 @@ msgstr "Ο διακομιστής {name} έγραψε μόνο γραμμές π
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "Εύρεση εργαλείων"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "Έναρξη υποπράκτορα"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "Αναμονή για υποπράκτορες"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format

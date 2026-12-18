@@ -1604,6 +1604,14 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "Onaylanan araç çağrılarından kaçının aynı anda çalışabileceği."
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "Aynı anda aracı"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "Bir çalıştırmanın kaç alt aracısının aynı anda çalışabileceği."
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "Maliyet bütçesi"
 
@@ -9669,6 +9677,14 @@ msgstr "{name} sunucusu yalnızca JSON-RPC iletisi olmayan satırlar yazdı ve {
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "Araç bul"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "Alt aracı başlat"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "Alt aracıları bekle"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format

@@ -25,7 +25,7 @@ import math
 import re
 from collections import Counter
 from gettext import gettext as _
-from typing import Any, Iterable
+from typing import Any, Iterable, Optional
 
 from ..engine import events as ev
 from ..settings_registry import MCP_MAX_TOOLS
@@ -174,14 +174,14 @@ def _ours(event: dict) -> dict:
     return (event.get('metadata') or {}).get(ev.TUREEN) or {}
 
 
-def found(events: Iterable) -> list:
-    """The names `find_tools` gave in a run, in the order given, from its stored events (`(sequence, event)` or
-    events): what its later requests are offered."""
+def found(events: Iterable, owner: Optional[str] = None) -> list:
+    """The names `find_tools` gave the agent `owner` of a run (`agent.owner`; None, the run's first), in the order
+    given, from its stored events (`(sequence, event)` or events): what its later requests are offered."""
     calls: set = set()
     names: list = []
     for item in events:
         event = item[1] if isinstance(item, tuple) else item
-        if event.get('subagentRunId'):
+        if (event.get('subagentRunId') or None) != owner:
             continue
         if event['type'] == ev.TOOL_CALL_START and event.get('toolCallName') == NAME:
             calls.add(event['toolCallId'])
@@ -193,11 +193,12 @@ def found(events: Iterable) -> list:
     return list(dict.fromkeys(names))
 
 
-def offering(tools: ToolSet, events: Iterable) -> ToolSet:
-    """`tools` with what `find_tools` found in the run offered, where it is a tool `find_tools` finds among."""
+def offering(tools: ToolSet, events: Iterable, owner: Optional[str] = None) -> ToolSet:
+    """`tools` with what `find_tools` found for the agent `owner` offered, where it is a tool `find_tools` finds
+    among."""
     finder = tools.get(NAME)
     if not isinstance(finder, FindTools):
         return tools
     pool = {tool.name for tool in finder.pool}
-    return tools.offering(name for name in found(events) if name in pool)
+    return tools.offering(name for name in found(events, owner) if name in pool)
 

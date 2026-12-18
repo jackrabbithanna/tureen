@@ -283,6 +283,8 @@ class Shown:
                 made.append(lead + _('Reasoning: {0}').format(summary(fields['text'])))
             elif kind == 'tool_call':
                 made += self.call(fields, record, lead)
+                # What the call started, under it: a sub-agent's work (WP-257), a server's question put to nobody.
+                made += self.items(item['children'], record, lead + INDENT)
             elif kind == 'interrupt':
                 made += self.question(fields, lead)
             elif kind == 'step' and step_lead(fields.get('name')) != step_words(fields.get('name')):
@@ -302,6 +304,8 @@ class Shown:
             elif kind == 'subagent':
                 made.append(lead + _('Subagent {0}').format(summary(fields.get('name') or fields.get('subagentRunId'))))
                 made += self.items(item['children'], record, lead + INDENT)
+                if fields.get('error'):
+                    made.append(lead + INDENT + _('Why: {0}').format(summary(fields['error'])))
             elif kind == 'custom':
                 from .runner import note_text
                 said = note_text({'type': 'CUSTOM', 'name': fields.get('name'), 'value': fields.get('value')})

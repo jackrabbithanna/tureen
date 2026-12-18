@@ -1634,6 +1634,14 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "Quantas chamadas de ferramentas aprovadas podem ser executadas ao mesmo tempo."
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "Agentes em simultâneo"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "Quantos subagentes de uma execução podem trabalhar ao mesmo tempo."
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "Orçamento de custo"
 
@@ -9711,6 +9719,14 @@ msgstr "O servidor {name} escreveu apenas linhas que não são mensagens JSON-RP
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "Encontrar ferramentas"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "Iniciar um subagente"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "Aguardar os subagentes"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format

@@ -27,8 +27,12 @@ OS = 'os'
 # The source of the tools a model's host runs as it answers (`tools.host_search`, WP-254): listed only where it is named
 # (an agent's presets, a chat's own switch), never offered as functions, nor to an outside MCP client.
 HOST = 'host'
+# The source of the tools an agent's loop has of its own (`agent.subagents`, WP-257): `spawn_agent` and `wait_agent`,
+# registered as placeholders the loop puts its own in place of; listed only for an agent's run, never offered to an
+# outside MCP client, and a call that reaches a placeholder ends in words.
+AGENTS = 'agents'
 # The sources whose tools `ToolRegistry.listed` leaves out unless it is given them by name.
-NAMED_ONLY = (OS, HOST)
+NAMED_ONLY = (OS, HOST, AGENTS)
 # Why `ToolRegistry.replace` left a tool out: it is unfit (its name, schema or another field), or its name is given
 # twice or is another tool's.
 UNFIT = 'unfit'
@@ -183,6 +187,16 @@ class ToolSet:
         if not found & self._held:
             return self
         return ToolSet(list(self._tools.values()), self._validators, self._off, self._held - found, self._sources)
+
+    def putting(self, tools: Iterable[Tool]) -> 'ToolSet':
+        """This set with each of `tools` in place of its tool of the same name, on, off or held back as that one was,
+        its validator and source kept (an agent's loop's own tools in place of their placeholders, WP-257); a tool
+        the set does not hold is left out."""
+        given = {tool.name: tool for tool in tools if tool.name in self._tools}
+        if not given:
+            return self
+        return ToolSet([given.get(name, tool) for name, tool in self._tools.items()], self._validators, self._off,
+                       self._held, self._sources)
 
     def holding(self, names: Iterable[str]) -> 'ToolSet':
         """This set with the tools `names` that are on held back too: callable, not offered (an agent's `edit` in

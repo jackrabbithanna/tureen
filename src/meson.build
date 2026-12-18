@@ -343,6 +343,7 @@ tureen_agent_sources = [
   'agent/request.py',
   'agent/saving.py',
   'agent/stuck.py',
+  'agent/subagents.py',
   'agent/summary.py',
 ]
 

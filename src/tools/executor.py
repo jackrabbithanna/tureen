@@ -142,7 +142,9 @@ Who is asked. A run has somebody to ask by its profile (`APPROVERS`), or, for a 
 `askWindow` (a window may answer) or `canAnswer` while the command that started it is still there (`answerable`); or,
 for an outside client that cannot ask its own user (`ANSWERED_BY_WINDOW`, the `mcp` profile), while a person at a
 window can be asked now: a window attached, or a notification the daemon can send (`RunContext.window_reachable`),
-found as the calls are checked (`can_ask`). With nobody, the policy refuses where it would ask. An outside client that
+found as the calls are checked (`can_ask`). With nobody, the policy refuses where it would ask. A sub-agent of an agent's run (step 10,
+WP-257: an agent not the run's first, `agent.owner`) has nobody to ask until WP-259: its calls that would be asked
+about are refused, no role is asked about, a limit is not raised, and a server's question in its call is declined. An outside client that
 asks its own user (`asks_client`: the run's `askClient`, WP-137) is somebody always: its question offers a yes for this
 call and a no (`CLIENT_OPTIONS`), never a rule nor an answer for the session, and a limit it reaches is refused at
 once, not raised, as with nobody to ask. Such a run asks no
@@ -236,7 +238,7 @@ from ..settings_registry import MCP_TOOLS
 from . import commands, handles, paths, policy, questions
 from .registry import OS, ToolSet
 from .types import (ARTIFACT_KINDS, NETWORK, READ, RISKS, SENT, WRITE, Caller, Preview, Risk, RoleUnbound, Tool,
-                    ToolContext, ToolError, ToolResult, as_risk)
+                    ToolContext, ToolError, ToolResult, as_risk, only_waited)
 from .types import notes as note_list
 
 log = logging.getLogger(__name__)
@@ -318,7 +320,10 @@ def can_ask(context) -> bool:
     """Whether a run has somebody to ask now (`answerable`), as the engine knows it: whether the command that started
     it is here, and, for a profile a window alone answers, whether a person at a window can be asked (a window
     attached, or a notification the daemon can send; asked only for such a profile, and not when its outside client
-    asks its own user)."""
+    asks its own user). An agent of the run that is not its first (a sub-agent, `agent.owner`) has nobody to ask
+    (WP-257; WP-259 replaces this)."""
+    if owners.of(context) is not None:
+        return False
     window = (context.window_reachable() if context.profile in ANSWERED_BY_WINDOW
               and not asks_client(context.profile, context.request) else False)
     return answerable(context.profile, context.request, context.starter_here(), window)
@@ -1350,7 +1355,7 @@ class Executor:
         # A call already asked about was answered by whoever could (a window, after its command went): the answer
         # stands as it would have, and only a new question needs somebody here now.
         was_asked = answerable(context.profile, context.request, window=True)
-        ask_role = asks_roles(context.profile, context.request)
+        ask_role = asks_roles(context.profile, context.request) and owners.of(context) is None
         # A limit is not put to an outside client's user: a raise is the user of Tureen's alone (WP-137).
         no_raise = asks_client(context.profile, context.request)
         # An answer kept before answers named their tool's source (step 7) takes the source its tool has now.
@@ -1799,6 +1804,8 @@ class Executor:
         why: Optional[tuple] = None
         if question.schema is None:
             why = (f'The question was declined: {question.unfit}.', UNFIT)
+        elif owners.of(context) is not None:
+            why = ('The question was declined: a sub-agent cannot ask the user anything.', NOBODY)
         elif context.profile in ANSWERED_BY_WINDOW:
             why = ('The question was declined: a call of an outside MCP client is never asked another server\'s '
                    'question.', NOBODY)
@@ -2267,7 +2274,8 @@ class Executor:
     def _read(self, context) -> _Log:
         """The run's log, read in one pass (`_Log`). A call counts toward `limits.max_tool_calls` when its result
         says what allowed it (`allowedBy`), and a search a model's host made (`hosted`) always; calls the engine made
-        itself (`origin: engine`), a permit (`permit`), refused ones, unfit ones and ones not yet settled do not. An answer is an executor's approval interrupt with the resume entry the next
+        itself (`origin: engine`), a permit (`permit`), a wait that came back with nothing it waited for (its facts
+        marked `waiting`, `tools.types.only_waited`, WP-257), refused ones, unfit ones and ones not yet settled do not. An answer is an executor's approval interrupt with the resume entry the next
         stretch was given for it, resolved with an option it offered; a raise, its limit interrupt answered so.
 
         A run of a profile whose limits are its session's (`SESSION_LIMITS`) also counts what the session's other
@@ -2298,7 +2306,7 @@ class Executor:
     @staticmethod
     def _fold(rows) -> _Log:
         """One run's log rows, read in one pass (`_read`). Its counts are the run's, over every agent of it whatever
-        its owner (`agent.owner`): the calls made, the cost, the answers, the limits raised, the failed edits; each
+        its owner (`agent.owner`): the calls made (a wait marked `waiting` is none), the cost, the answers, the limits raised, the failed edits; each
         call keeps its owner (`Written.owner`), for what is one agent's (`resume`)."""
         found = _Log()
         costs = []
@@ -2325,9 +2333,10 @@ class Executor:
                 if isinstance(ours.get('unfitRole'), str):
                     found.roles.pop(ours['unfitRole'], None)  # the answer was refused: it is no choice
                 started = found.starts.get(event['toolCallId'])
-                # A permit is never counted (`permit`); a search a model's host made always is (`host_calls`).
-                if started is not None and not started.permit and (ours.get('allowedBy') or ours.get('confirmed')
-                                                                    or ours.get('hosted') is True):
+                # A permit is never counted (`permit`), nor a wait that came back with nothing it waited for
+                # (`only_waited`, WP-257); a search a model's host made always is (`host_calls`).
+                if started is not None and not started.permit and not only_waited(ours) and \
+                        (ours.get('allowedBy') or ours.get('confirmed') or ours.get('hosted') is True):
                     found.made += 1
                 cost = ours.get('cost')
                 if isinstance(cost, dict) and _number(cost.get('amount')):

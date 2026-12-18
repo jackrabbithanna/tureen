@@ -125,6 +125,18 @@ class ToolResult:
     facts: Optional[dict] = None  # kept in the result's metadata as `facts`, never read by a model
 
 
+# The mark a result keeps in its `facts` when its call only waited and nothing it waited for came (`wait_agent` whose
+# seconds passed, or that a pause cut short, WP-257): no move of the model's for the stuck check (`agent.stuck`), and
+# not counted toward Maximum tool calls (`Executor._fold`).
+WAITING = 'waiting'
+
+
+def only_waited(ours: Any) -> bool:
+    """Whether a result's metadata under Tureen's key (`ours`) carries the `WAITING` mark in its facts."""
+    facts = ours.get('facts') if isinstance(ours, dict) else None
+    return isinstance(facts, dict) and facts.get(WAITING) is True
+
+
 class ToolError(ValueError):
     """Raised by `Tool.risk` for a call that cannot be made as it stands (a role with no binding, a host that does
     not exist): the call ends as an error whose words, these alone, a model reads."""

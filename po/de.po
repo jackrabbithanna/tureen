@@ -1646,6 +1646,14 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "Wie viele genehmigte Werkzeugaufrufe gleichzeitig laufen dürfen."
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "Gleichzeitige Agenten"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "Wie viele Unteragenten eines Laufs gleichzeitig arbeiten dürfen."
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "Kostenbudget"
 
@@ -9753,6 +9761,14 @@ msgstr "Der Server {name} hat nur Zeilen geschrieben, die keine JSON-RPC-Nachric
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "Werkzeuge finden"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "Unteragent starten"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "Auf Unteragenten warten"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format

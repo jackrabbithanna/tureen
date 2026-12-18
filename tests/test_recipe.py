@@ -209,6 +209,10 @@ class CheckTests(Fixture):
 
     def test_the_tools_name_tools_there_are_and_a_step_uses_only_those(self):
         self.refused(changed(PROMPT, tools=['kit_read', 'kit_nothing']), 'tools[2]', 'no tool named kit_nothing')
+        # An agent's loop's own tools (WP-257), registered as placeholders, are no recipe's to name.
+        from src.agent.subagents import agent_tools
+        self.tools.register('agents', agent_tools())
+        self.refused(changed(PROMPT, tools=['kit_read', 'spawn_agent']), 'tools[2]', 'no tool named spawn_agent')
         self.refused(changed(PROMPT, tools=['kit_read', 'kit_read']), 'tools[2]', 'named twice')
         self.refused(changed(PROMPT, tools='kit_read'), 'tools', 'list')
         self.refused(changed(STEPS, tools=['kit_read']), 'steps[2].tool', 'kit_take is not among the recipe’s tools')

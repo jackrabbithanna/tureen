@@ -9,7 +9,9 @@ content is, and a result is an error when its call did not end `ok`. A recipe's 
 after an answer, is no move of the model's: its answer is, as a reply that called something (its check), so that
 answers given back by a failing check are not taken for a monologue, nor the check's runs for a repeated call. The
 searches a model's host made (`hosted`, WP-254) and the run's permit for them (`permit`) are no moves either: they
-are not the model's calls, and each would look like the same call. The moves are one agent's (`agent.owner`): its
+are not the model's calls, and each would look like the same call. Nor is a wait that came back with nothing it waited
+for (`wait_agent` whose seconds passed, its result marked `waiting` in its facts, `tools.types.only_waited`, WP-257):
+waiting again is no repeated move; a wait that gave an ending is a call as any. The moves are one agent's (`agent.owner`): its
 owner's, the run's first agent's unless another is named.
 
 - `repeated_call`: the last four calls are one call, with one result.
@@ -25,6 +27,7 @@ import json
 from typing import Optional
 
 from ..engine import events as ev
+from ..tools.types import only_waited
 from . import owner as owners
 
 # How many of the run's latest moves are looked at.
@@ -80,7 +83,7 @@ def _call_of(event: dict) -> tuple:
 
 def _read(history, owner=None) -> tuple:
     """(the moves of the agent `owner` since its last message from the user, the ids of the calls a warning was sent
-    for)."""
+    for). A wait whose result is marked `waiting` (`only_waited`) is passed over, as a search the host made is."""
     moves: list = []
     replies: dict = {}
     users, starts, warned = set(), {}, set()
@@ -108,6 +111,9 @@ def _read(history, owner=None) -> tuple:
                 continue  # a recipe's check, Tureen's call after an answer (WP-231): the model's move is the answer
             starts[event['toolCallId']] = _call_of(event)
         elif kind == ev.TOOL_CALL_RESULT and event['toolCallId'] in starts:
+            if only_waited(_ours(event)):
+                del starts[event['toolCallId']]  # a wait that came back with nothing: no move (WP-257)
+                continue
             moves.append({'move': _CALL, 'id': event['toolCallId'], 'call': starts[event['toolCallId']],
                           'result': _canonical(event.get('content')),
                           'error': _ours(event).get('ending') != ev.ENDED_OK})

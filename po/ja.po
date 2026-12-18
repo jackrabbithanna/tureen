@@ -1534,6 +1534,14 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "承認されたツール呼び出しを同時にいくつ実行できるか。"
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "同時に動くエージェント"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "1 回の実行で同時に作業できるサブエージェントの数。"
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "費用の予算"
 
@@ -9506,6 +9514,14 @@ msgstr "サーバー {name} は JSON-RPC メッセージではない行しか書
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "ツールを探す"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "サブエージェントを開始"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "サブエージェントを待つ"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format

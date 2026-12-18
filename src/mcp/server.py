@@ -44,8 +44,8 @@ the order they came, on a thread of the session's own; each is answered as it en
 `tools/list` is the engine's own call (`engine.tools`): every registered tool in MCP's shape, the same for every
 connection, but for those the user switched off for outside clients (`mcp_server.tools`, read at each request, so a
 switch reaches the next list and call with no restart), and never another MCP server's tool (`tools.mcp`, step 6)
-nor an OS tool (`tools.os`, step 7), nor the search a model's host runs (`tools.host_search`, WP-254), which are
-neither listed nor called. A tool switched off is not listed, and a
+nor an OS tool (`tools.os`, step 7), nor the search a model's host runs (`tools.host_search`, WP-254), nor an agent's
+loop's own (`agent.subagents`, WP-257), which are neither listed nor called. A tool switched off is not listed, and a
 call to it is refused as one of a tool not registered is; the executor refuses it too, for a run of the `mcp` profile however it
 was started (`executor.outside_off`). `tools/call` is one run of kind `tool` (`tool_run.send_params`) with the `mcp` profile, followed by its
 events; its answer goes once the run has ended. The run's result becomes `content` (the text a model reads, the
@@ -111,7 +111,7 @@ from ..engine.errors import (ArtifactNotFoundError, EngineError, InvalidParamsEr
 from ..engine.names import MARKED
 from ..settings_registry import MCP_TOOLS
 from ..tools import policy
-from ..tools.registry import HOST, OS
+from ..tools.registry import AGENTS, HOST, OS
 from . import jsonrpc
 
 log = logging.getLogger(__name__)
@@ -645,12 +645,13 @@ class Connection:
 
     def _outside(self, name: str) -> bool:
         """Whether `name` is an outside MCP server's tool (`tools.mcp`), one of the OS tools (`tools.os`, step 7), or
-        one a model's host runs (`tools.host_search`, WP-254), which this server never offers nor calls."""
+        one a model's host runs (`tools.host_search`, WP-254), or an agent's loop's own (`agent.subagents`, WP-257),
+        which this server never offers nor calls."""
         registry = self.engine.context.tools if self.engine.context is not None else None
         tool = registry.get(name) if registry is not None else None
         if tool is None or registry is None:
             return False
-        return tool.server_id is not None or registry.source(name) in (OS, HOST) or tool.by_host
+        return tool.server_id is not None or registry.source(name) in (OS, HOST, AGENTS) or tool.by_host
 
     def _schema_of(self, name) -> bool:
         """Whether the tool `name` declares an output schema, which its structured result must fit as it is."""

@@ -911,8 +911,11 @@ class RunReader:
             raise Fatal(f'SUBAGENT_STARTED for subagent {subagent} names parent {parent}, which was not announced')
         fields = _subagent_fields(subagent, parent, ACTIVE, event.get('name'), event.get('parentToolCallId'),
                                   event.get('parentMessageId'), event.get('metadata'))
+        # Under the call that started it, where the reader holds that call (in this stretch or an earlier one: a
+        # sub-agent announced again in each stretch it works in, WP-257); else where its parent's items go.
+        call = self._calls.get(event.get('parentToolCallId'))
         if found is None:
-            self._subagents[subagent] = self._add(self._container(parent), Item(
+            self._subagents[subagent] = self._add(call if call is not None else self._container(parent), Item(
                 self._id(SUBAGENT, self._run_id(), subagent), SUBAGENT, fields))
         else:
             self._set(found, **fields)

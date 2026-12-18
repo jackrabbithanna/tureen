@@ -86,6 +86,12 @@ The loop is one agent of its run (`agent.owner`): it reads the log as the agent 
 what it is handed (`owner.of`: None, the run's first agent, for a `RunContext`), and writes through it. Its turns,
 replies, summaries, measure, stuck check and context are that agent's; the run's tool calls, cost, answers and limits
 raised are counted over every agent (`Executor`).
+
+Sub-agents (step 10, WP-257, `agent.subagents`): a run whose record switches on `spawn_agent` or `wait_agent` has the
+loop's own of them in place of their placeholders, and its system prompt says when to delegate (`subagents.PARENT`).
+A child is this loop on a thread of its own (`_stretch`, handed a `subagents.Child`), with the words for a child
+(`subagents.CHILD`), never the tools of this part, and never asking for the host's search. A recipe's run has none of
+this (`offers_agents`).
 """
 from dataclasses import dataclass, replace
 from gettext import gettext as _
@@ -105,12 +111,12 @@ from ..chat_run import (COMPLETE, FAILED, TOO_LONG, Spent, agui_tools, ask_model
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
-from ..engine.run import Fail, Paused, RunKind
+from ..engine.run import Ask, Fail, Paused, RunKind
 from ..providers import REFUSAL, ProviderError, RequestCancelled, carried_for, thinking_values, too_long
 from ..records import WireOptions
 from ..settings_registry import DEFAULT_AGENT_PROMPT, MAX_OUTPUT
 from ..settings_store import ORCHESTRATOR
-from ..tools import contain, finding, paths, starting
+from ..tools import contain, finding, host_search, paths, starting
 from ..tools import git as git_tool
 from ..tools import target as targets
 from ..tools.executor import released, spent_by
@@ -122,6 +128,7 @@ from . import owner as owners
 from . import presets
 from . import questions
 from . import stuck as stuck_loops
+from . import subagents
 from . import summary as summaries
 from .request import KIND, request_message, request_record, send_params
 
@@ -297,12 +304,15 @@ def _model(host: Optional[str], model: Optional[str]) -> str:
     return f'{model} on {host}'
 
 
-def system_prompt(editable: str, roles: list, allowed: list, folder: Optional[str] = None) -> str:
-    """The orchestrator's system prompt: the rules of tools and handles, the roles with the model each is bound to,
-    the models a call may name, the folder's rules where the run has the OS tools (`folder`, `folder_rules`), then
-    `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are (host or None, model or None), None for
-    any. Words a model reads: English."""
-    lines = [RULES, '', 'Roles: a tool that asks a model takes a role, and uses the model bound to it.']
+def system_prompt(editable: str, roles: list, allowed: list, folder: Optional[str] = None,
+                  part: Optional[str] = None) -> str:
+    """The orchestrator's system prompt: the rules of tools and handles, the words of sub-agents where there are any
+    (`part`: `agent.subagents.CHILD` for a sub-agent, `PARENT` for an agent offered `spawn_agent`), the roles with the
+    model each is bound to, the models a call may name, the folder's rules where the run has the OS tools (`folder`,
+    `folder_rules`), then `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are (host or None,
+    model or None), None for any. Words a model reads: English."""
+    lines = [RULES, *(['', part] if part else []), '',
+             'Roles: a tool that asks a model takes a role, and uses the model bound to it.']
     for name, kind, bound in roles:
         lines.append(f'- {name} ({kind}): ' + (_model(*bound) if bound else 'bound to no model'))
     lines += ['', 'A tool also takes a model by name, as {"model": {"host": ..., "name": ...}}. You may name '
@@ -658,6 +668,8 @@ class AgentKind(RunKind):
     name = KIND
     steerable = True
     pausable = True
+    # Whether the run may have the tools of sub-agents (`agent.subagents`, WP-257): an agent's run, never a recipe's.
+    offers_agents = True
 
     def released(self, task_id: str) -> None:
         released(task_id)  # a server's question it held (WP-159)
@@ -697,7 +709,8 @@ class AgentKind(RunKind):
 
     def refuse(self, record, settings):
         found = presets.preset(record.get('preset'))
-        registered = set(self.app.tools.listed(found.sources))
+        registered = set(self.app.tools.listed((*found.sources, presets.AGENTS) if self.offers_agents
+                                               else found.sources))
         for name in record.get('tools') or []:
             if name not in registered:
                 return _('There is no tool named {0}.').format(name)
@@ -759,15 +772,32 @@ class AgentKind(RunKind):
         and a call to it is settled as unknown."""
         registry = self.app.tools
         mode = self._mode()
-        registered = presets.listed(presets.preset(record.get('preset')), registry, presets.has_shell(mode), mode)
+        registered = presets.listed(presets.preset(record.get('preset')), registry, presets.has_shell(mode), mode,
+                                    agents=self.offers_agents)
         on = [name for name in presets.run_tools(record, registry) if name in registered]
         return registry.tool_set(on, off=[name for name in registered if name not in on])
 
     def run(self, context):
-        """One stretch; what was sent to the run meanwhile is taken before it ends, so that it is in the log."""
+        """One stretch; what was sent to the run meanwhile is taken before it ends, so that it is in the log. A run with
+        the tools of sub-agents on has them for the stretch (`agent.subagents.Agents`): those working when the stretch
+        before ended go on first, and each is brought to its end before the stretch's (`Agents.settle`)."""
         if abandoned(context):
             return context.cancelled()
-        outcome = self._stretch(context)
+        if not (self.offers_agents and subagents.delegates(context.request)):
+            outcome = self._stretch(context)
+            context.steering()
+            return outcome
+        agents = subagents.Agents(self, context)
+        try:
+            agents.resume()
+            outcome = self._stretch(agents.parent)
+        except Paused:
+            agents.settle(None, waiting=True)
+            raise
+        except BaseException:
+            agents.settle(None, waiting=False)
+            raise
+        outcome = agents.settle(outcome, waiting=isinstance(outcome, Ask))
         context.steering()
         return outcome
 
@@ -812,8 +842,10 @@ class AgentKind(RunKind):
         record = context.request
         prompt = presets.preset(record.get('preset')).prompt
         editable = record['system'] if 'system' in record else context.settings.get(prompt, DEFAULT_AGENT_PROMPT)
+        part = subagents.CHILD if owners.of(context) is not None else \
+            subagents.PARENT if subagents.SPAWN in tools.names() else None
         system = system_prompt(editable if isinstance(editable, str) else '', self._roles(context),
-                               self._allowed(context), self._folder_rules(context, form))
+                               self._allowed(context), self._folder_rules(context, form), part)
         return WireOptions(system=system, tools=tools.wire_tools() or None)
 
     def _folder_rules(self, context, form=blocks.TOOL) -> Optional[str]:
@@ -859,7 +891,15 @@ class AgentKind(RunKind):
 
     def _run(self, context, target):
         app = self.app
+        # Whose events this loop reads and writes (`agent.owner`): None for the run's first agent.
+        owner = owners.of(context)
         tools = self.tool_set(context.request)
+        agents = getattr(context, 'agents', None)
+        if owner is not None:
+            tools = tools.without(subagents.NAMES)  # no children of children, whatever its record names
+        elif isinstance(agents, subagents.Agents):
+            tools = tools.putting(agents.tools())
+            agents.offered(tools.names())
         # Over the most outside tools a run may send, they are held back and the model finds among them, the run's
         # tools as it started deciding (`tools.finding`).
         search = finding.over(tools, context.settings)
@@ -876,10 +916,8 @@ class AgentKind(RunKind):
         plain = tools
         # The model's edit format (WP-181): in blocks, `edit` is held back, callable and not offered.
         form = self.edit_form(context.request, target)
-        tools = _formed(finding.offering(finding.searching(plain, search), context.history()), form)
+        tools = _formed(finding.offering(finding.searching(plain, search), context.history(), owner), form)
         wire = self._wire(context, tools, form)
-        # Whose events this loop reads and writes (`agent.owner`): None for the run's first agent.
-        owner = owners.of(context)
         turn = turns(context, owner=owner)
         spent = Spent()
         if not fresh:
@@ -905,11 +943,14 @@ class AgentKind(RunKind):
             plain, started = starting.start(app, context, plain, question, not_asked)
             if started is not None:
                 return started
-            tools = _formed(finding.offering(finding.searching(plain, search), context.history()), form)
+            tools = _formed(finding.offering(finding.searching(plain, search), context.history(), owner), form)
             wire = replace(wire, tools=tools.wire_tools() or None)
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
                            details)
-        stretch.first = fresh
+        # Whether this agent has not asked its host yet: the run's first stretch, or a sub-agent with no turn of its own
+        # (its `context.first` is False, as it has none of the run's first-stretch duties), so that what the host has
+        # loaded is asked after its first request, not before it (WP-257).
+        stretch.first = fresh or (owner is not None and turn == 0)
         stretch.form = form
         while True:
             # The safe point: a pause asked is taken, and what was sent to the run, before the log is read.
@@ -935,11 +976,13 @@ class AgentKind(RunKind):
                 return self._limited(context, limited.limit, stretch.spent)
             if search:
                 # What the model found so far is offered from here on, and counted in the request's size.
-                stretch.tools = finding.offering(stretch.tools, history)
+                stretch.tools = finding.offering(stretch.tools, history, owner)
             # The host's search, where the session has it on, the model can, calls are left and the run's permit let
             # it: asked once for the run, before the first request that would offer it (`chat_run.search_offered`).
+            # A sub-agent never asks for it: it is offered one only where the run's permit says so already.
             entry, ask = search_offered(app, context, stretch.connection, stretch.details, stretch.tools,
-                                        stretch.caller)
+                                        stretch.caller) \
+                if owner is None or app.executor.permitted(context, host_search.NAME) else (None, None)
             if ask is not None:
                 return ask
             stretch.wire = replace(stretch.wire, tools=[*([entry] if entry else []),

@@ -1533,6 +1533,14 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "승인된 도구 호출을 동시에 몇 개까지 실행할 수 있는지입니다."
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "동시 에이전트"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "한 실행의 하위 에이전트가 동시에 몇 개까지 작업할 수 있는지입니다."
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "비용 예산"
 
@@ -9507,6 +9515,14 @@ msgstr "서버 {name}이(가) JSON-RPC 메시지가 아닌 줄만 썼고 {second
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "도구 찾기"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "하위 에이전트 시작"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "하위 에이전트 기다리기"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format

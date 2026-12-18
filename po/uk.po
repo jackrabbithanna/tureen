@@ -1621,6 +1621,14 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "Скільки схвалених викликів інструментів може виконуватися одночасно."
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "Агентів одночасно"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "Скільки субагентів одного запуску можуть працювати одночасно."
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "Бюджет витрат"
 
@@ -9712,6 +9720,14 @@ msgstr "Сервер {name} писав лише рядки, які не є по�
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "Знайти інструменти"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "Запустити субагента"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "Чекати на субагентів"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format

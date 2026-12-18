@@ -153,6 +153,7 @@ KEYS = {
     'limits.max_tool_calls': (20, {'mcp': 50}, True, True),
     'limits.max_turns': (12, {}, True, True),
     'limits.parallel_tool_calls': (2, {}, True, True),
+    'limits.agents_at_once': (3, {}, True, True),
     'limits.cost_budget': (None, {}, True, True),
     'limits.chat_tool_rounds': (8, {}, True, True),
     'approval.paid': ('always', {}, True, True),
@@ -189,7 +190,7 @@ KEYS = {
 IMPORTS = {
     'default_model': 'confirm', 'quick_ask.model': 'confirm', 'quick_ask.shortcut': 'confirm',
     'limits.max_tool_calls': 'confirm', 'limits.max_turns': 'confirm', 'limits.parallel_tool_calls': 'confirm',
-    'limits.cost_budget': 'confirm', 'limits.chat_tool_rounds': 'confirm',
+    'limits.agents_at_once': 'confirm', 'limits.cost_budget': 'confirm', 'limits.chat_tool_rounds': 'confirm',
     'approval.paid': 'confirm', 'approval.read': 'confirm', 'approval.write': 'confirm',
     'approval.execute': 'confirm', 'approval.network': 'confirm', 'approval.wait_seconds': 'confirm',
     'notify.approval': 'apply', 'notify.run_finished': 'apply', 'notify.reply_finished': 'apply',

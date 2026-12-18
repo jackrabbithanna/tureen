@@ -508,6 +508,16 @@ class RunContext:
         if self._run.take_pause():
             raise Paused()
 
+    def pause_asked(self) -> bool:
+        """Whether a pause was asked that no safe point has taken yet; looking does not take it."""
+        return self._run.pause_asked()
+
+    def close_owned(self, owner: str):
+        """End what the subagent `owner` left open in the stretch, as a stop ends it: its open calls, messages,
+        reasoning and steps, and a `Stopped` result for each of its calls with none; the subagent's own end is the
+        kind's to write. Raises `Stopped` once the run is stopped."""
+        self._run.close_owned(owner)
+
     def steering(self) -> list:
         """Take the messages sent to the working run since the last call, writing each into the log here as a
         `user` text message. Returns the messages, as A2A messages."""

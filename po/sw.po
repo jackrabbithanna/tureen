@@ -1623,6 +1623,14 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "Idadi ya miito ya zana iliyoidhinishwa inayoweza kuendeshwa kwa wakati mmoja."
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "Mawakala kwa wakati mmoja"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "Ni mawakala wasaidizi wangapi wa uendeshaji mmoja wanaweza kufanya kazi kwa wakati mmoja."
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "Bajeti ya gharama"
 
@@ -9708,6 +9716,14 @@ msgstr "Seva {name} iliandika mistari ambayo si ujumbe wa JSON-RPC pekee, na hai
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "Tafuta zana"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "Anzisha wakala msaidizi"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "Subiri mawakala wasaidizi"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format

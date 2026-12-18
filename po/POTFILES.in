@@ -9,6 +9,7 @@ src/agent/player.py
 src/agent/recipe.py
 src/agent/saving.py
 src/agent/stuck.py
+src/agent/subagents.py
 src/agent/summary.py
 src/agent_folders.py
 src/ai_bubble.ui

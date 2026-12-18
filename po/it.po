@@ -1631,6 +1631,14 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "Quante chiamate a strumenti approvate possono essere eseguite contemporaneamente."
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "Agenti contemporanei"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "Quanti sottoagenti di un’esecuzione possono lavorare contemporaneamente."
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "Budget di spesa"
 
@@ -9716,6 +9724,14 @@ msgstr "Il server {name} ha scritto solo righe che non sono messaggi JSON-RPC e 
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "Trova strumenti"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "Avvia un sottoagente"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "Attendi i sottoagenti"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format

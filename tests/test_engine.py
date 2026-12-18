@@ -3109,6 +3109,80 @@ class CancelOutcomeTests(EngineCase):
         self.assertEqual(self.stored(task['id'])[-1][1]['usage'], own)
 
 
+class CloseOwnedTests(EngineCase):
+    """`RunContext.close_owned` ends what one subagent left open as a stop ends it, and nothing of another's; and
+    `RunContext.pause_asked` says that a pause waits without taking it (WP-257)."""
+
+    ONE, TWO = '0b6a8f3e-0000-4000-8000-0000000000a1', '0b6a8f3e-0000-4000-8000-0000000000a2'
+
+    def test_a_subagent_s_open_step_message_reasoning_and_calls_are_closed_and_each_call_stopped(self):
+        made = {}
+        def leave_open(context):
+            context.subagent('one', subagent_run_id=self.ONE)
+            context.subagent('two', subagent_run_id=self.TWO)
+            context.emit(ev.step_started('turn 1', self.ONE))
+            context.reasoning(subagent=self.ONE).write('Hmm.')
+            made['ended'] = context.tool_call('kit_read', {'key': 'a'}, subagent=self.ONE)
+            context.emit(ev.tool_call_start('open-call', 'kit_read', None, self.ONE))
+            context.text(subagent=self.ONE).write('Half')
+            other = context.text(subagent=self.TWO)
+            other.write('Other')
+            context.close_owned(self.ONE)
+            context.emit(ev.subagent_error(self.ONE, 'Stopped', 'cancelled'))
+            other.end()
+            context.emit(ev.subagent_finished(self.TWO))
+        task = self.start([[leave_open, finishing]])
+        self.reach(task['id'], rec.COMPLETED)
+        events = self.assertWellFormed(task['id'])
+        start = next(index for index, event in enumerate(events) if event.get('toolCallId') == 'open-call')
+        closed = events[start + 1:]
+        closed = closed[:next(index for index, event in enumerate(closed) if event['type'] == ev.SUBAGENT_ERROR)]
+        self.assertEqual([(event['type'], event.get('subagentRunId')) for event in closed
+                          if event['type'] != ev.TEXT_MESSAGE_CONTENT],
+                         [(ev.TEXT_MESSAGE_START, self.ONE), (ev.TEXT_MESSAGE_START, self.TWO),
+                          (ev.TOOL_CALL_END, self.ONE), (ev.TEXT_MESSAGE_END, self.ONE),
+                          (ev.REASONING_MESSAGE_END, self.ONE), (ev.REASONING_END, self.ONE),
+                          (ev.STEP_FINISHED, self.ONE), (ev.TOOL_CALL_RESULT, self.ONE),
+                          (ev.TOOL_CALL_RESULT, self.ONE)])
+        results = [event for event in closed if event['type'] == ev.TOOL_CALL_RESULT]
+        self.assertEqual(sorted(event['toolCallId'] for event in results), sorted([made['ended'], 'open-call']))
+        for event in results:
+            self.assertEqual((event['content'], event['metadata'][ev.TUREEN]['ending']), ('Stopped', ev.ENDED_CANCELLED))
+        # The other subagent's message was left open, and its own end written by the kind.
+        self.assertEqual([event['type'] for event in events if event.get('subagentRunId') == self.TWO][-2:],
+                         [ev.TEXT_MESSAGE_END, ev.SUBAGENT_FINISHED])
+
+    def test_close_owned_raises_stopped_once_the_run_is_stopped(self):
+        gate, raised = Gate(), []
+        def after_stop(context):
+            try:
+                context.close_owned(self.ONE)
+            except Stopped:
+                raised.append(True)
+        def announce(context):
+            context.subagent('one', subagent_run_id=self.ONE)
+        task = self.start([[announce, gate, after_stop, finishing]])
+        gate.wait_reached()
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        until(lambda: raised == [True])
+        self.assertWellFormed(task['id'])
+
+    def test_pause_asked_says_a_pause_waits_and_does_not_take_it(self):
+        gate, seen = Gate(), []
+        def look(context):
+            seen.append(context.pause_asked())
+        task = self.start([[look, gate, look, look, safe_point, finishing], [finishing]])
+        gate.wait_reached()
+        self.engine.pause({'taskId': task['id']})
+        gate.open()
+        task = self.reach(task['id'], rec.INPUT_REQUIRED)
+        self.assertEqual(seen, [False, True, True])
+        item, = self.stored(task['id'])[-1][1]['outcome']['interrupts']
+        self.assertEqual(item['reason'], ev.PAUSED)
+        self.assertWellFormed(task['id'])
+
+
 
 # The tests that cannot apply over the socket: the mark in each one's source, and why (see `engine_modes`).
 CALLER_THREAD = ('Holds the engine on the thread the test calls from, to force one order of two calls; over the '
