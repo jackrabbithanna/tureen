@@ -6,7 +6,7 @@
 
 **Native GNOME client for local and cloud AI**
 
-[Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai), [Ubuntu Inference Manager](https://github.com/canonical/inference), [OpenAI](https://openai.com), [OpenRouter](https://openrouter.ai), the [Vercel AI Gateway](https://vercel.com/ai-gateway), and more.<br>
+[Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai), [Ubuntu Inference Manager](https://github.com/canonical/inference), [OpenAI](https://openai.com), [Anthropic](documentation/hosts-and-providers.md#anthropic), [Google Gemini](documentation/hosts-and-providers.md#google-gemini), [OpenRouter](https://openrouter.ai), the [Vercel AI Gateway](https://vercel.com/ai-gateway), and more.<br>
 Chat, compare models, generate images, and create local RAG collections.
 
 *Formerly known as Gnollama.*
@@ -27,7 +27,9 @@ Whether you are developing, experimenting, or chatting with local models, Tureen
 Connect to any mix of local and cloud hosts, and pick a different one in every tab.
 
 - Local servers: Ollama, LM Studio, Ubuntu Inference Manager, and other OpenAI-compatible servers
-- Cloud services: Ollama Cloud, OpenAI, OpenRouter, and the Vercel AI Gateway
+- Cloud services: Ollama Cloud, OpenAI, Anthropic, Google Gemini, OpenRouter, and the Vercel AI Gateway
+- Prompt caching wherever a host takes it, and a model's reasoning carried between turns on OpenAI, Anthropic, and Google Gemini
+- [What Anthropic and Google say they keep](documentation/hosts-and-providers.md#what-each-company-keeps-and-sees) of what you send, from their own pages
 - API keys kept in the desktop keyring, never in the database or exports
 - Each model's capabilities (vision, tools, thinking) checked before sending
 - Pull, inspect, unload, and delete models on Ollama servers
@@ -38,6 +40,8 @@ Connect to any mix of local and cloud hosts, and pick a different one in every t
 
 - Multi-turn chats, and single responses for prompt testing
 - Image attachments for vision models, including pasting from the clipboard
+- PDF attachments for Anthropic and Google Gemini models that read documents
+- Web search by the host on Anthropic and Google Gemini, with the sources as links
 - Markdown, syntax-highlighted code, and typeset TeX math
 - Separate thinking display, generation statistics, and logprobs
 - Stop any response and keep the partial answer
@@ -65,7 +69,7 @@ Ask decision models yes/no, choice, score, and box questions about text, JSON, o
 
 ### Image generation
 
-Generate images from a prompt on OpenAI, OpenRouter, and the Vercel AI Gateway, with reference images and model settings.
+Generate images from a prompt on OpenAI, OpenRouter, the Vercel AI Gateway, and Google Gemini, with reference images and model settings.
 
 [Read more →](documentation/images.md)
 

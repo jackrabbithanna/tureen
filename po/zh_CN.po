@@ -40,11 +40,9 @@ msgstr "通过原生 GNOME 界面，与在您的计算机、其他计算机或�
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""
 "Connect to Ollama, LM Studio, Ubuntu Inference Manager, and other OpenAI-"
-"compatible servers, or to Ollama "
-"Cloud, OpenAI, OpenRouter, and the Vercel AI Gateway."
-msgstr ""
-"连接到 Ollama、LM Studio、Ubuntu Inference Manager 及其他兼容 OpenAI 的服务器，或连接到 Ollama Cloud、OpenAI、OpenRouter 和 Vercel "
-"AI Gateway。"
+"compatible servers, or to Ollama Cloud, OpenAI, Anthropic, Google Gemini, "
+"OpenRouter, and the Vercel AI Gateway."
+msgstr "连接到 Ollama、LM Studio、Ubuntu Inference Manager 及其他兼容 OpenAI 的服务器，或连接到 Ollama Cloud、OpenAI、Anthropic、Google Gemini、OpenRouter 和 Vercel AI Gateway。"
 
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""

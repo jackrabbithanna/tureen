@@ -42,11 +42,9 @@ msgstr ""
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""
 "Connect to Ollama, LM Studio, Ubuntu Inference Manager, and other OpenAI-"
-"compatible servers, or to Ollama "
-"Cloud, OpenAI, OpenRouter, and the Vercel AI Gateway."
-msgstr ""
-"Ollama, LM Studio, Ubuntu Inference Manager ve diğer OpenAI uyumlu sunuculara ya da Ollama Cloud, OpenAI, "
-"OpenRouter ve Vercel AI Gateway’e bağlanın."
+"compatible servers, or to Ollama Cloud, OpenAI, Anthropic, Google Gemini, "
+"OpenRouter, and the Vercel AI Gateway."
+msgstr "Ollama, LM Studio, Ubuntu Inference Manager ve diğer OpenAI uyumlu sunuculara ya da Ollama Cloud, OpenAI, Anthropic, Google Gemini, OpenRouter ve Vercel AI Gateway’e bağlanın."
 
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""

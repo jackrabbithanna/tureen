@@ -19,8 +19,19 @@ An agent's run can use Tureen's own tools:
 | **View Image** | `view_image` | Shows the orchestrator an image |
 | **Search Collection** | `search_collection` | Finds passages in a [knowledge collection](knowledge.md) |
 | **Fetch Web Page** | `fetch_url` | Reads a web page |
+| **Web search by the host** | `web_search` | Lets the model's host search the web as the model answers, on Anthropic and Google Gemini hosts |
 
 It can also use the tools of outside MCP servers you added in Preferences, chosen for each session: see [Outside MCP servers](mcp-client.md). Their calls are asked about by each server's trust level. A New Agent run also has the tools that list, search, read, write and edit files, run commands and use git, in the folders you grant it: see [Files, commands and git](os-agent.md). What a tool makes, such as a text or an image, is kept under a handle like `text#1` or `image#2`, which later calls can use.
+
+### Web search by the host
+
+**Web search by the host** is not run by Tureen: the orchestrator's host runs each search as the model answers, where the host is an Anthropic or Google Gemini one and the model can search. It is off in a new session; switch it on under **Tools**. A [recipe](recipes.md) may name it, `web_search`, like any tool, and it is used only where the session has it on.
+
+- **Asked once for the run,** before the first request that offers it, as **Network access** says, since no one search can be stopped to ask: **Allow … to search the web as the model answers, in this run? The host charges for each search beside the tokens.**
+- **Counted.** Each search the host made is written to the run after the reply, as a call with its query and what it found, and counts against **Maximum tool calls**. One request may make at most five searches, or as many as **Maximum tool calls** where it is lower; once the count is spent the search is not offered again, and a reply that made more searches than were left has them all counted.
+- **Not counted:** a reply stopped, or one that failed before its end, has its searches neither counted nor written to the run, though the host may still charge for them; a request tried again may search again.
+- **Never** for an outside client of [Tureen's MCP server](mcp-server.md), nor from `tureen chat --tool`.
+- The host charges for each search beside the tokens: see [What each company keeps and sees](hosts-and-providers.md#what-each-company-keeps-and-sees) for each company's price and where the words of a search go.
 
 ## Starting a run
 
@@ -28,7 +39,7 @@ It can also use the tools of outside MCP servers you added in Preferences, chose
 
 1. Describe the task in the entry at the bottom: **Describe the task for the orchestrator.**
 2. Choose the **Orchestrator**'s host and model. It must be a model that can call tools, unless every tool is switched off.
-3. Open **Tools** to switch tools off or on for this session. All of Tureen's tools are on in a new session, and no outside server's tool is: each server's tools are in a group of their own (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)).
+3. Open **Tools** to switch tools off or on for this session. All of Tureen's tools are on in a new session but **Web search by the host**, and no outside server's tool is: each server's tools are in a group of their own (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)).
 4. Click **Run**, or press Enter in the task.
 
 The run's turns appear above the task as they happen. Each turn is a heading, **Turn 1**, **Turn 2** and so on, with the orchestrator's text and a card for each tool call: its title, the role, host and model it used, its arguments (collapsed), and its result drawn as the tool's own result, such as a decision's answers, an image, a list of passages or text. A turn that showed nothing says under its heading what happened instead: the reply held only reasoning and the model was asked again, the reply was empty and the model was nudged, the reply was cut off as the model reasoned and the model was told, or the request failed.
@@ -50,6 +61,8 @@ The status under the timeline says **Working…**, **Waiting for an answer**, **
 - **Stop** ends the run. What was already said is kept.
 
 Closing the tab stops a working run. A run that waits for an answer keeps waiting, and the question can be answered when the session is opened again.
+
+On an Anthropic host, a request the model declines ends the run at once, failed, with **The model declined to answer.** or the same words with the host's category, unless the host let another model answer (see [A request the model declines](chats.md#a-request-the-model-declines)). It is not asked again.
 
 ## Approvals
 
@@ -83,7 +96,7 @@ When a call needs a role that has no model, the run asks on a **Model needed** c
 | --- | --- | --- |
 | **Maximum turns** (`limits.max_turns`) | 12 | Requests to the orchestrator in one run. A retry after a failed request, the re-ask after a reply of reasoning alone, the nudge after an empty reply and the note after a reply cut off as the model reasoned each count as a turn |
 | **Maximum tool calls** (`limits.max_tool_calls`) | 20 | Tool calls in one run |
-| **Cost budget** (`limits.cost_budget`) | None | What a run may spend on paid hosts, in US dollars |
+| **Cost budget** (`limits.cost_budget`) | None | What a run may spend on paid hosts, in US dollars, of the replies whose cost is known |
 | **Tool calls at once** (`limits.parallel_tool_calls`) | 2 | Approved calls of one turn that run at the same time |
 | **Maximum reply length (tokens)** (`agent.max_output_tokens`) | Automatic | Each reply of the orchestrator. Empty is automatic, 0 leaves it to the host, a number is a fixed cap |
 
@@ -91,8 +104,8 @@ They are on the **Tools** page of Preferences under **Limits**. A [recipe](recip
 
 **Maximum reply length** has three meanings:
 
-- **Empty, Automatic** (the default, which the row shows as **Automatic**): worked out for each model, as the least of the most the model writes in a reply (where its details say: OpenRouter, the Vercel AI Gateway and the OpenAI platform give it), a quarter of the context it is loaded with, and 32,768 tokens. Where neither the model's most nor its context is known, the cap is 8192. On Ollama, where the context is learned after the run's first request, the cap is worked out again then.
-- **0:** no cap is sent, and the host decides. An empty field does not do this: it is automatic.
+- **Empty, Automatic** (the default, which the row shows as **Automatic**): worked out for each model, as the least of the most the model writes in a reply (where its details say: OpenRouter, the Vercel AI Gateway, the OpenAI platform, Anthropic and Google Gemini give it), a quarter of the context it is loaded with, and 32,768 tokens. Where neither the model's most nor its context is known, the cap is 8192. On Ollama, where the context is learned after the run's first request, the cap is worked out again then.
+- **0:** no cap is sent, and the host decides. An empty field does not do this: it is automatic. An Anthropic host refuses a request with no cap, so there 0 sends the model's own most, or 8192 where that is not known.
 - **A number:** a fixed cap, brought down to the most the model writes where that is lower, so that the host does not refuse the request. It is not brought down to fit the context: a request that does not fit with it is not sent.
 
 A host or model that takes no cap is sent none, whatever the setting. The cap counts in the context's size, so a larger one leaves less room for the run's history.
@@ -107,14 +120,20 @@ After a reply that is only reasoning, cut off at its length limit before the mod
 
 The status shows what the run has spent, **Spent so far: $…**, with the budget when one is set. A reply's cost is what the host reports, or its tokens at the prices the model's details list. OpenRouter and the Vercel AI Gateway give one; elsewhere the cost is not known, which the status says, and an unknown cost never stops a run.
 
+**Cost budget does not count a host that gives no cost and lists no prices.** Anthropic and Google Gemini hosts are such hosts: they report no cost with a reply, and their model lists give no prices, so a run on them is never stopped by the budget, whatever it spends. Nor does the budget count a host's web searches, on which Tureen puts no price.
+
+On a host that caches (see [Prompt caching](hosts-and-providers.md#prompt-caching)), each request of a run after the first reads from the cache what the one before it sent, and each reply's figures say how much: **Cached: … tokens**, and **Written to cache: … tokens**. The run's tools, system prompt and earlier messages are sent the same way in each request, so that they can be read from the cache.
+
 Before each request the run estimates its size from its characters and compares it with the model's context:
 
 | Host | The context compared with |
 | --- | --- |
 | Ollama | The size the model is loaded with |
 | LM Studio | The loaded instance's, else the model's maximum |
-| OpenRouter, Vercel AI Gateway, OpenAI | The model's declared maximum |
+| OpenRouter, Vercel AI Gateway, OpenAI, Anthropic, Google Gemini | The model's declared maximum |
 | Inference Manager, other OpenAI-compatible servers | None: nothing is checked |
+
+A PDF, which a [recipe](recipes.md)'s file can send, counts by its pages (see [Attaching a PDF](chats.md#attaching-a-pdf)).
 
 The first request that reaches 80% of the context says so under its turn: **This request fills about 85% of the model's context: …**. A request that would not fit is not sent.
 

@@ -40,3 +40,8 @@ Text, JSON, and JSON Schema output can all be combined with tools. Final-output 
 ## What to expect
 
 Tool-capability notices are advisory, so you can test how a server behaves. Model and server support vary: a model may answer without calling a tool, or a server may reject the `tools` parameter.
+
+## On Anthropic and Google Gemini hosts
+
+- **Anthropic** is sent your definitions as they are, and the model chooses whether to call. A chat begun on another host can go on here: each call's id is made to fit what the host takes as it is sent, and the history keeps the ids as they were.
+- **Google Gemini** is sent your definitions as they are; one the host refuses fails the request in the host's words, which name the field. Each call must go back with the model's reasoning, which Tureen keeps for it (see [Reasoning carried between turns](hosts-and-providers.md#reasoning-carried-between-turns)); where the host refuses a request for it, the request is sent once more with the calls written as text.

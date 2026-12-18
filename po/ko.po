@@ -40,11 +40,9 @@ msgstr "네이티브 GNOME 인터페이스로 내 컴퓨터, 다른 컴퓨터 �
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""
 "Connect to Ollama, LM Studio, Ubuntu Inference Manager, and other OpenAI-"
-"compatible servers, or to Ollama "
-"Cloud, OpenAI, OpenRouter, and the Vercel AI Gateway."
-msgstr ""
-"Ollama, LM Studio, Ubuntu Inference Manager 및 기타 OpenAI 호환 서버나 Ollama Cloud, OpenAI, OpenRouter, Vercel AI "
-"Gateway에 연결합니다."
+"compatible servers, or to Ollama Cloud, OpenAI, Anthropic, Google Gemini, "
+"OpenRouter, and the Vercel AI Gateway."
+msgstr "Ollama, LM Studio, Ubuntu Inference Manager 및 기타 OpenAI 호환 서버나 Ollama Cloud, OpenAI, Anthropic, Google Gemini, OpenRouter, Vercel AI Gateway에 연결합니다."
 
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""

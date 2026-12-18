@@ -64,13 +64,13 @@ The answer is printed on standard output as it arrives; `--no-stream` prints it 
   A script that leaves a pipe open without writing to it should give `< /dev/null`, or the command waits for its end.
 - `--system TEXT` sets the system prompt.
 - `--image FILE` sends a PNG, JPEG, GIF or WebP image, told by its bytes and not by its name. `--file FILE` puts a UTF-8 text file in the prompt after a line naming it. Both may be given more than once.
-- `--document FILE` sends a PDF, told by its bytes, to a model that reads documents (Anthropic's and Google's); it may be given more than once.
+- `--document FILE` sends a PDF, told by its bytes, to a model that reads documents (Anthropic's and Google's); it may be given more than once. A file that is not a PDF, one that cannot be read and one with a password are refused before anything is sent, and so are the hosts' limits, as in the window (see [Attaching a PDF](chats.md#attaching-a-pdf)). To a model that reads none, a PDF is refused; with `--continue`, the session's earlier PDFs are left out, and the command says so on standard error: **Earlier PDFs were left out: this model does not read documents.**
 - `--schema FILE` asks for a reply as JSON that fits a JSON Schema. The daemon checks the schema before any host is asked. The reply is printed as it came; when it does not fit, or the chat ended with no reply to check, the command says so on standard error and ends with status 1.
 
   ```sh
   tureen chat --host lab --model small-model --schema shape.json "List the planets." > planets.json
   ```
-- `--tool NAME` lets the model call one of Tureen's tools, as `tureen tools list` names it. It may be given more than once. Each call the model makes is asked about on the terminal (see [Approval](#approval)). A model that cannot call tools, and an unknown tool, are refused before anything is sent.
+- `--tool NAME` lets the model call one of Tureen's tools, as `tureen tools list` names it. It may be given more than once. The host's web search (see [Web search by the host](chats.md#web-search-by-the-host)) is not one of them, and the command line has no switch for it. Each call the model makes is asked about on the terminal (see [Approval](#approval)). A model that cannot call tools, and an unknown tool, are refused before anything is sent.
 - `--continue ID` sends a new turn in a chat session, one a command made or one the window made: `tureen history list` gives the id. The last turn's model and system prompt are used unless given; nothing else of it is carried over. A session with a run still going is refused with status 1, and one that is not there, or not a chat, with status 2.
 
 There is no interactive chat: the window is the place for conversations, and `--continue` gives a follow-up.

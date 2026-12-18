@@ -23,7 +23,7 @@ A variable is a value given each time the recipe runs, written `{{name}}` where 
 | `choice` | One of its choices, which the recipe lists | Optional, one of the choices |
 | `file` | A file sent with the run | Never, so that a recipe never reads a file its author chose |
 
-A variable with no default must be given a value. In a step, an argument whose whole value is one placeholder takes the variable's value with its type: `{"count": "{{count}}"}` sends a number. Inside other text, the value is put in as text. A file variable is sent as the file itself in a step, and is named by its file's name in a prompt.
+A variable with no default must be given a value. In a step, an argument whose whole value is one placeholder takes the variable's value with its type: `{"count": "{{count}}"}` sends a number. Inside other text, the value is put in as text. A file variable is sent as the file itself in a step, and is named by its file's name in a prompt; a prompt's file that is a PDF goes to the model as a document, so its model must read documents (see [Attaching a PDF](chats.md#attaching-a-pdf)).
 
 A step can also use what an earlier step made, by its handle: `{{text#1}}` in text puts in the first text this run's steps stored, and `{"ref": "image#1"}` as a value passes the first image. A recipe's handles count only what its own steps stored, whatever the session held before.
 
@@ -139,7 +139,7 @@ A recipe is a layer of settings over the session's: it may only make a run stric
 
 - **`settings`** may hold the settings a session may set: the limits **Maximum tool calls**, **Maximum turns**, **Cost budget**, **Tool calls at once**, **Rounds of tool calls in a chat**, **Maximum reply length (tokens)**, and when to ask for **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**. A limit may only be lowered and asking may only be made more frequent (Allow Without Asking, then Ask Once per Run, then Ask Every Time). **Tool calls at once** and **Maximum reply length** have no direction: the recipe's value replaces yours. For **Maximum reply length**, a recipe's empty value (`null`) is automatic, worked out for each model, and shows as **Automatic** under **Changes**; 0 sends no cap; a number is a fixed cap (see [Limits](agents.md#limits)).
 - **`allowedModels`** may only narrow the models the run may use.
-- **`tools`** may only narrow the tools the session has switched on.
+- **`tools`** may only narrow the tools the session has switched on. It may name `web_search`, the host's search, like any tool: it is used only where the session has it on and the model's host can search (see [Web search by the host](agents.md#web-search-by-the-host)).
 
 The form and the import dialog list under **Tightens** each setting the recipe makes stricter, with the value it replaces (**5, was 12**), the models it narrows to, and the tools when they leave out one the session has; under **Changes**, each setting it only replaces with another value, and for a recipe for the New Agent that it works in a folder you choose, and its check. A setting the recipe gives the same value it would replace is under neither.
 

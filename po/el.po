@@ -42,11 +42,9 @@ msgstr ""
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""
 "Connect to Ollama, LM Studio, Ubuntu Inference Manager, and other OpenAI-"
-"compatible servers, or to Ollama "
-"Cloud, OpenAI, OpenRouter, and the Vercel AI Gateway."
-msgstr ""
-"Συνδεθείτε στο Ollama, στο LM Studio, στο Ubuntu Inference Manager και σε άλλους διακομιστές συμβατούς με το "
-"OpenAI, ή στο Ollama Cloud, στο OpenAI, στο OpenRouter και στο Vercel AI Gateway."
+"compatible servers, or to Ollama Cloud, OpenAI, Anthropic, Google Gemini, "
+"OpenRouter, and the Vercel AI Gateway."
+msgstr "Συνδεθείτε στο Ollama, στο LM Studio, στο Ubuntu Inference Manager και σε άλλους διακομιστές συμβατούς με το OpenAI, ή στο Ollama Cloud, στο OpenAI, στην Anthropic, στο Google Gemini, στο OpenRouter και στο Vercel AI Gateway."
 
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""

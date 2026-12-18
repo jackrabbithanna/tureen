@@ -16,28 +16,36 @@ Open **Manage Hosts**, add a host, and choose its type. Give it a name you will 
 | **OpenAI** | Filled in automatically | Required | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) |
 | **OpenRouter** | Filled in automatically | Required | [openrouter.ai/keys](https://openrouter.ai/keys) |
 | **Vercel AI Gateway** | Filled in automatically | Required | Your Vercel dashboard, under **AI Gateway → API Keys** |
+| **Anthropic** | Filled in automatically | Required | [platform.claude.com/settings/keys](https://platform.claude.com/settings/keys) |
+| **Google Gemini** | Filled in automatically | Required | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
 
 Host records keep their name and address labels, validate the address as you type, and show a **Test Connection** action.
 
-**Test Connection** lists the host's models. For Ubuntu Inference Manager it first checks that the address really is that service, and suggests the OpenAI-Compatible Server type if it isn't. For OpenAI and the Vercel AI Gateway it also confirms the key is accepted. Ollama Cloud and OpenRouter publish their model lists, so for them a successful test confirms only that the service is reachable, and the key is checked when you first generate a response.
+**Test Connection** lists the host's models. For Ubuntu Inference Manager it first checks that the address really is that service, and suggests the OpenAI-Compatible Server type if it isn't. For OpenAI, Anthropic, Google Gemini and the Vercel AI Gateway it also confirms the key is accepted, since their model lists need it. Ollama Cloud and OpenRouter publish their model lists, so for them a successful test confirms only that the service is reachable, and the key is checked when you first generate a response.
 
 ![Manage Hosts listing Ollama, Ollama Cloud, LM Studio, OpenRouter, and Vercel AI Gateway servers](../screenshots/tureen-manage-hosts.png)
 
 ## What each host type supports
 
-| | Ollama Server | LM Studio | Ubuntu Inference Manager | OpenAI-Compatible | Ollama Cloud | OpenAI | OpenRouter | Vercel AI Gateway |
-| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| Chat, tools, thinking | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Structured output | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ | ✓ |
-| Single responses (`/api/generate`) | ✓ | | | | ✓ | | | |
-| Embeddings for Knowledge | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ | ✓ |
-| Image embeddings | ✓ | | | ✓ | | | ✓ | |
-| Decisions | ✓ | ✓ | ✓ | | | ✓ | ✓ | ✓ |
-| Image generation | | | | | | ✓ | ✓ | ✓ |
-| Pull, delete, and unload models | ✓ | | | | | | | |
-| Model retention | ✓ | | | | | | | |
+| | Ollama Server | LM Studio | Ubuntu Inference Manager | OpenAI-Compatible | Ollama Cloud | OpenAI | OpenRouter | Vercel AI Gateway | Anthropic | Google Gemini |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| Chat, tools, thinking | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Structured output | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Single responses (`/api/generate`) | ✓ | | | | ✓ | | | | | |
+| Embeddings for Knowledge | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ | ✓ | | ✓ |
+| Image embeddings | ✓ | | | ✓ | | | ✓ | | | ✓ |
+| Decisions | ✓ | ✓ | ✓ | | | ✓ | ✓ | ✓ | | ✓ |
+| Image generation | | | | | | ✓ | ✓ | ✓ | | ✓ |
+| Pull, delete, and unload models | ✓ | | | | | | | | | |
+| Model retention | ✓ | | | | | | | | | |
+| [Reasoning carried between turns](#reasoning-carried-between-turns) | | | | | | ✓ | | | ✓ | ✓ |
+| [PDFs in a chat](chats.md#attaching-a-pdf) | | | | | | | | | ✓ | ✓ |
+| [Web search by the host](chats.md#web-search-by-the-host) | | | | | | | | | ✓ | ✓ |
+| [Another model answers a declined request](chats.md#a-request-the-model-declines) | | | | | | | | | ✓ | |
 
-Model names come directly from each host. Image input, tool calling, and thinking controls follow each model's reported capabilities. OpenAI-compatible servers don't report these, so Tureen doesn't check them there; hosts without capability metadata keep manual image support, marked as unknown. If a tab uses a setting the selected host can't take, such as structured output on Ollama Cloud, Tureen names it instead of sending the request. The setting stays saved in the tab for hosts that support it.
+Model names come directly from each host. Image input, tool calling, and thinking controls follow each model's reported capabilities. OpenAI-compatible servers don't report these, so Tureen doesn't check them there; hosts without capability metadata keep manual image support, marked as unknown. If a tab uses a setting the selected host can't take, such as structured output on Ollama Cloud or Temperature on an Anthropic host, Tureen names it instead of sending the request. The setting stays saved in the tab for hosts that support it.
+
+[Prompt caching](#prompt-caching) is used wherever a host takes it, with no setting.
 
 ### Ubuntu Inference Manager
 
@@ -64,9 +72,69 @@ Tureen learns what a model can do from files on the computer the service runs on
 
 A provider's server sizes the model's context to the memory that is free, so a model can take far more memory than its size on disk: on a 16 GB computer, Qwen 3.5 4B took 12 GB. Installing a provider installs its default model; choose a smaller one with the provider's own command, for example `sudo qwen3-5 use-model qwen3.5-0.8b`, then `qwen3-5 prune-cache`.
 
+### Anthropic
+
+**Anthropic** is Anthropic's own API, at the fixed address `https://api.anthropic.com`. It needs a key, from the address in the table above. Its models chat, compare, talk to each other and run agents; it has no embedding, image or decision models, so **Knowledge**, **Images** and **Decisions** do not use it.
+
+- **The models** and what each takes come from Anthropic's model list: the context, the most a reply may hold, images, PDFs, structured output, the web search, and the thinking levels.
+- **No sampling options.** Temperature, Top P and the seed are not sent: the options say so beside them, and a request that asks for one is refused before it is sent.
+- **A cap is always sent,** since the host refuses a request without one: **Maximum output tokens** where it is set, else the model's own most.
+- **Thinking** is offered by model. **Off** is missing on models whose thinking cannot be turned off. **Model default** asks for the host's adaptive thinking, with a summary, on every model that has it, so such a model thinks also where its own default is not to; choose **Off** for none. A model the list does not describe offers **Model default** alone.
+- **Structured output** takes a JSON Schema only: see [Structured output](structured-output.md#on-anthropic-and-google-gemini-hosts).
+- **A declined request.** A model may decline to answer, and the host may then let another of its models answer: see [A request the model declines](chats.md#a-request-the-model-declines). The host editor's switch **Let another model answer a declined request** is shown for this type alone, and is on for a new host.
+- **Cost.** The host reports no cost and its model list gives no prices, so a reply's cost is not known, and an agent's **Cost budget** does not count it (see [Cost and context](agents.md#cost-and-context)).
+
+### Google Gemini
+
+**Google Gemini** is Google's Gemini API, at the fixed address `https://generativelanguage.googleapis.com`. It needs a key, from the address in the table above. Beside its chat models it has embedding models for **Knowledge** ([On a Google Gemini host](knowledge.md#on-a-google-gemini-host)), image models ([On a Google Gemini host](images.md#on-a-google-gemini-host)) and a decision model ([On a Google Gemini host](decisions.md#on-a-google-gemini-host)), each listed only where it is used.
+
+- **Nothing stored, by Tureen's request.** Every chat and image request asks Google to store nothing (`store: false`); what Google keeps all the same is under [What each company keeps and sees](#what-each-company-keeps-and-sees).
+- **Thinking** is offered by model, from levels Tureen keeps for each family of models. **Off** is offered only where the model takes Google's lowest level, and a model Tureen does not know offers **On** alone. **Model default** sends no level, and the model thinks as it does by default, which differs by model.
+- **The reasoning sent back.** A model's call of a tool must be sent back with the model's reasoning. Where the host refuses a request that held it, Tureen sends the request once more with no reasoning and the latest calls and their results written as text, which the host takes: such a request is sent twice.
+- **A blocked request.** Where the host blocks a request or its reply, it fails with **The host blocked this request or its reply (…).**, naming Google's reason.
+- **Models no longer served.** Google's list holds some models it no longer serves to new users. A request to one fails in the host's words, which name the model to use instead.
+- **The free tier.** Google's terms for its free tier differ from those for paid use: see [What Google keeps and sees](#what-google-keeps-and-sees).
+- **Cost.** The host reports no cost and its model list gives no prices, so a reply's cost is not known, and an agent's **Cost budget** does not count it.
+
 ### Model lists
 
 Model lists appear before capability checks, and only the selected model is checked. Models known to be embedding-only are left out of every generation mode, but stay available in **Knowledge** and **Manage Models**. Decision and image models are listed only in their own tabs. Opening an empty model selector retries discovery. Unknown capabilities remain supported for older servers.
+
+## Prompt caching
+
+A host that caches keeps the start of a request for a short while, and a later request that begins the same way reads that part from the cache instead of the host working through it again. A chat's later turns and an agent's requests each begin with everything the one before sent, so most of each request can be read from the cache.
+
+- **Always on, with no switch.** Tureen marks two places in each request, the end of the system prompt and the end of the conversation, where the host takes markers: on an **Anthropic** host for every model, and on **OpenRouter** and the **Vercel AI Gateway** for Anthropic's models, those whose name begins `anthropic/`. Every other host and model is sent what it was sent before. Google's models cache by themselves, on a **Google Gemini** host and through the gateways, with no marker.
+- **In a reply's figures,** **Cached: … tokens** is the part of the prompt read from a cache, and **Written to cache: … tokens** the part written to one for the next request to read. The second is shown only where it is above zero.
+- **What it costs,** as measured on these hosts: a request sent once, with nothing after it to read what it wrote, cost a little more with the markers than without; an agent's run of several requests cost much less, since each request after the first read nearly all of itself from the cache. An agent's summary of its earlier work, **Generate Text** and a comparison's columns are requests sent once.
+- **What ends it.** A change near the start of a request, such as other tools or another system prompt, means the rest is written again. In a chat that uses [knowledge](knowledge.md), each turn's passages go with that turn only, so a later turn reads only the system prompt from the cache.
+
+## Reasoning carried between turns
+
+On **OpenAI**, **Anthropic** and **Google Gemini** hosts, a model's reasoning comes back beside its reply, signed or encrypted by the host, and Tureen keeps it as it came and sends it back, unread, in its place in the later turns of the chat or the run. The model then goes on from its own reasoning, rather than from its answers alone.
+
+- It goes back only to the host and the model that made it. After a change of host or model, none is sent.
+- It is not shown (the thinking a reply shows is the host's summary), and it is not in an export or the sidebar's search.
+- Where the host refuses a request for what it carried, such as after the host's key was changed to another account's, the request is sent once more without it, and that reasoning is not sent again.
+
+## What each company keeps and sees
+
+A cloud host is sent everything a request holds: the system prompt, the conversation so far, its images and PDFs, the tools offered, and in an agent's run each tool's result, such as a file the agent read. What a company keeps of it, and for how long, is that company's own: Tureen cannot change it. Below is what each company's pages said when they were read, on 17 December 2026; pages change, so read them again before sending anything private. For anything that must stay on your computer, use a local host.
+
+### What Anthropic keeps and sees
+
+- **How long.** Anthropic says it deletes inputs and outputs on its backend within 30 days of receipt or generation. Its exceptions: a service with longer keeping under your control, such as its Files API, which Tureen does not use; an agreement that says otherwise, such as one for zero data retention; enforcing its Usage Policy; and the law. Inputs and outputs flagged by its automated systems are kept for up to 2 years, and their trust and safety classification scores for up to 7 years. ([Anthropic's privacy page on how long it stores an organization's data](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), dated July 1, 2026, read on 17 December 2026.)
+- **Training.** Anthropic says it will not use inputs or outputs from its commercial products to train its models by default, unless you report feedback on them or choose to allow it; feedback is kept for up to 5 years. ([Anthropic's privacy page on model training](https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training), dated August 18, 2026, read on 17 December 2026.)
+- **A web search.** With the host's search on, the words of each search go to Anthropic: "The API runs the searches and provides Claude with the results." The page does not say which search service runs them, or where the queries go from there. On the Claude API a search costs $10 per 1,000 searches, beside the tokens, and a search that failed is not billed. ([Anthropic's page on the web search tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool), no date shown, read on 17 December 2026.)
+
+### What Google keeps and sees
+
+- **Nothing stored, by Tureen's request.** Every chat and image request asks Google to store nothing (`store: false`); a decision's request has no such field. The pages read say nothing of what that changes. What follows is Google's own all the same.
+- **Paid use.** Google says it does not use your prompts or responses to improve its products, and "logs prompts and responses for a limited period of time, solely for detecting and preventing violations". ([Gemini API Additional Terms of Service](https://ai.google.dev/gemini-api/terms), effective March 23, 2026, read on 17 December 2026.)
+- **Logs.** Google says it keeps the data it uses to detect violations for 55 days ([Gemini API usage policies](https://ai.google.dev/gemini-api/docs/usage-policies), no date shown, read on 17 December 2026). Logging is on by default for calls of the Interactions API, which Tureen's chats and images use, and logs are kept for at most 55 days by default, or 7, 14 or 28 days as set ([Gemini API logs policy](https://ai.google.dev/gemini-api/docs/logs-policy), no date shown, read on 17 December 2026).
+- **The free tier is different.** For its unpaid services, Google says it uses what you send and the responses "to provide, improve, and develop Google products", and that "human reviewers may read, annotate, and process your API input and output". Which terms apply is a matter of your Google account, not of Tureen. ([Gemini API Additional Terms of Service](https://ai.google.dev/gemini-api/terms), effective March 23, 2026, read on 17 December 2026.)
+- **A web search.** With the host's search on, the model writes one or more search queries and Google runs them on Google Search. Google bills each search query the model decides to run: $14 per 1,000, with 5,000 a month free on Gemini 3 and later models. ([Grounding with Google Search](https://ai.google.dev/gemini-api/docs/google-search), no date shown, read on 17 December 2026.) Google's terms ask that an answer grounded on a search be shown with its search suggestions; Tureen shows them as links under the reply, not in Google's own styling ([Gemini API Additional Terms of Service](https://ai.google.dev/gemini-api/terms), effective March 23, 2026, read on 17 December 2026).
+- **Images.** "All generated images include a SynthID watermark." ([Gemini API image generation](https://ai.google.dev/gemini-api/docs/image-generation), no date shown, read on 17 December 2026.)
 
 ## API keys
 
