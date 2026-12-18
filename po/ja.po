@@ -9523,6 +9523,18 @@ msgstr "サブエージェントを開始"
 msgid "Wait for Sub-agents"
 msgstr "サブエージェントを待つ"
 
+#: src/agent/subagents.py
+msgid "Send to a Sub-agent"
+msgstr "サブエージェントに送る"
+
+#: src/agent/subagents.py
+msgid "Close a Sub-agent"
+msgstr "サブエージェントを閉じる"
+
+#: src/agent/subagents.py
+msgid "List Sub-agents"
+msgstr "サブエージェントの一覧"
+
 #: src/widgets/tool_switches.py
 #, python-brace-format
 msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."

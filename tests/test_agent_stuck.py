@@ -9,7 +9,7 @@ import uuid
 import engine_modes
 import test_engine
 from engine_kind import WAIT
-from src.agent import stuck
+from src.agent import stuck, subagents
 from src.agent.loop import AgentKind, send_params
 from src.engine import events as ev
 from src.engine import records as rec
@@ -95,6 +95,18 @@ class RuleTests(unittest.TestCase):
         made += [(9, ev.text_message_start('steer', 'user')), (10, ev.text_message_end('steer'))]
         made += [(11 + index, event) for index, (_s, event) in enumerate(self.log(same)[2:])]
         self.assertIsNone(stuck.stuck(made))
+
+    def test_a_message_telling_that_a_sub_agent_ended_begins_nothing_again(self):
+        """WP-258: the run's words telling the parent a sub-agent ended (`subagents.TOLD`) are no message from the
+        user: the moves before it count, and a warning due after it is sent."""
+        failing = ('kit_read', {'a': 1}, 'No such key.', 'error')
+        for mark, due in ((ev.tureen_metadata(**{subagents.TOLD: 'child'}), 'call2'), (None, None)):
+            with self.subTest(told=mark is not None):
+                made = self.log(failing, failing, failing)
+                made += [(9, ev.text_message_start('between', 'user', metadata=mark)), (10, ev.text_message_end('between'))]
+                self.assertEqual(stuck.warning_due(made), due)
+                made += [(11 + index, event) for index, (_s, event) in enumerate(self.log(failing)[2:])]
+                self.assertEqual(stuck.stuck(made), stuck.REPEATED_ERROR if mark else None)
 
     def test_only_the_last_twenty_moves_are_looked_at(self):
         # Two calls taking turns, two replies with no call between each: the first call is the twenty-second move

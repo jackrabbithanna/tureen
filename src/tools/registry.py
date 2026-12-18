@@ -27,9 +27,10 @@ OS = 'os'
 # The source of the tools a model's host runs as it answers (`tools.host_search`, WP-254): listed only where it is named
 # (an agent's presets, a chat's own switch), never offered as functions, nor to an outside MCP client.
 HOST = 'host'
-# The source of the tools an agent's loop has of its own (`agent.subagents`, WP-257): `spawn_agent` and `wait_agent`,
-# registered as placeholders the loop puts its own in place of; listed only for an agent's run, never offered to an
-# outside MCP client, and a call that reaches a placeholder ends in words.
+# The source of the tools an agent's loop has of its own (`agent.subagents`, WP-257, WP-258): `spawn_agent`,
+# `wait_agent`, `send_input`, `close_agent` and `list_agents`, registered as placeholders the loop puts its own in place
+# of; listed only for an agent's run, never offered to an outside MCP client, and a call that reaches a placeholder ends
+# in words.
 AGENTS = 'agents'
 # The sources whose tools `ToolRegistry.listed` leaves out unless it is given them by name.
 NAMED_ONLY = (OS, HOST, AGENTS)

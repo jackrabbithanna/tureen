@@ -9762,6 +9762,18 @@ msgstr "Έναρξη υποπράκτορα"
 msgid "Wait for Sub-agents"
 msgstr "Αναμονή για υποπράκτορες"
 
+#: src/agent/subagents.py
+msgid "Send to a Sub-agent"
+msgstr "Αποστολή σε υποπράκτορα"
+
+#: src/agent/subagents.py
+msgid "Close a Sub-agent"
+msgstr "Κλείσιμο υποπράκτορα"
+
+#: src/agent/subagents.py
+msgid "List Sub-agents"
+msgstr "Λίστα υποπρακτόρων"
+
 #: src/widgets/tool_switches.py
 #, python-brace-format
 msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."

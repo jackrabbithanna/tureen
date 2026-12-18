@@ -8941,6 +8941,18 @@ msgstr ""
 msgid "Wait for Sub-agents"
 msgstr ""
 
+#: src/agent/subagents.py
+msgid "Send to a Sub-agent"
+msgstr ""
+
+#: src/agent/subagents.py
+msgid "Close a Sub-agent"
+msgstr ""
+
+#: src/agent/subagents.py
+msgid "List Sub-agents"
+msgstr ""
+
 #: src/tools/git.py:1188
 msgid "Git"
 msgstr ""

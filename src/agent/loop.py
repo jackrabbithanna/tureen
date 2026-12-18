@@ -43,7 +43,7 @@ stretch under the same step's name, so a turn's step may be in two stretches (on
 ask, or no answer, the run completes with the limit named.
 
 What the next request is to do is read from the log, so a question between two requests changes nothing: how many
-requests in a row have failed (a failed reply's end), and what the last reply that did not fail asks of the next (its
+requests in a row have failed since the agent's last `user` message (a failed reply's end), and what the last reply that did not fail asks of the next (its
 end's `again`: `reasoned`, asked again once; `empty`, nudged once; `cut`, its calls cut off at the output cap; or
 `cutReasoning`, cut off there as the model reasoned). A reply of this run that ended failed is never sent back to the
 model, though it is kept in the log.
@@ -87,11 +87,20 @@ what it is handed (`owner.of`: None, the run's first agent, for a `RunContext`),
 replies, summaries, measure, stuck check and context are that agent's; the run's tool calls, cost, answers and limits
 raised are counted over every agent (`Executor`).
 
-Sub-agents (step 10, WP-257, `agent.subagents`): a run whose record switches on `spawn_agent` or `wait_agent` has the
-loop's own of them in place of their placeholders, and its system prompt says when to delegate (`subagents.PARENT`).
-A child is this loop on a thread of its own (`_stretch`, handed a `subagents.Child`), with the words for a child
-(`subagents.CHILD`), never the tools of this part, and never asking for the host's search. A recipe's run has none of
-this (`offers_agents`).
+Sub-agents (step 10, WP-257 and WP-258, `agent.subagents`): a run whose record switches on one of the tools of
+sub-agents has the loop's own of them in place of their placeholders, and its system prompt says when to delegate
+(`subagents.PARENT`). A child is this loop on a thread of its own (`_stretch`, handed a `subagents.Child`), with the
+words for a child (`subagents.CHILD`), never the tools of this part, and never asking for the host's search; what the
+parent sends it is taken at its safe point as the run's steering is. The run waits for its agents (decision 30): the
+parent is told at its safe point of each child that ended (`subagents.Parent.steering`), and a reply of the parent's
+that calls nothing while a child works is kept as it is and is not the run's end: the loop waits, with no request and
+no turn, until a child ends, a message comes for the run, a pause is asked or the run is stopped, and goes round
+(`subagents.Agents.wait_for_any`); a stretch that begins after such a reply waits first (the host's searches written
+after it are not the model's calls). A reply with nothing at all in it, to a request made after such an answer only to
+tell the parent that a child ended, is nothing to add: neither nudged nor a failure, its end asks nothing of the next,
+and the run goes on as after the answer, which stays its last that said something (`_said_last`). The run ends on a
+reply with no call when no child works and every ending was told; one that ends otherwise (a limit nobody raised, a stuck loop, a
+full context, a failure, a stop) stops each child still working. A recipe's run has none of this (`offers_agents`).
 """
 from dataclasses import dataclass, replace
 from gettext import gettext as _
@@ -104,8 +113,8 @@ from typing import Any, Optional
 from gi.repository import Gio
 
 from .. import flatpak
-from ..chat_run import (COMPLETE, FAILED, TOO_LONG, Spent, agui_tools, ask_model, asking, attached_kinds,
-                        calls_as_text, chat_title, check_target, close, context_of, cut_reasoning, encoder,
+from ..chat_run import (COMPLETE, FAILED, INTERRUPTED, TOO_LONG, Spent, agui_tools, ask_model, asking,
+                        attached_kinds, calls_as_text, chat_title, check_target, close, context_of, cut_reasoning, encoder,
                         exported_runs, found_on_end, prepare, reads_documents, reply_cost, reply_figures, round_end,
                         said_nothing, search_offered, stream_model, transcript, usage_of, write_searches)
 from ..engine import events as ev
@@ -354,22 +363,39 @@ def replies(context, owner=None) -> list:
     return [(message_id, ended.get(message_id, {})) for message_id in started]
 
 
+def _since_user(context, owner=None) -> set:
+    """The ids of the replies of the agent `owner` begun after its last `user` message."""
+    since: set = set()
+    for _s, event in context.history():
+        if event['type'] == ev.TEXT_MESSAGE_START and owners.mine(event, owner):
+            if event.get('role') == 'user':
+                since = set()
+            else:
+                since.add(event['messageId'])
+    return since
+
+
 def state(context, owner=None) -> tuple:
     """What the next request of the agent `owner` is to do, from the log: (how many of its requests in a row have
-    failed, what its last reply that did not fail asks of the next (`again`), the ids of its replies that failed). A
-    request the host
-    refused as too long (`TOO_LONG`) is no failure in the count: it is summarised for and tried again once, so a turn
-    makes at most three requests of the orchestrator (the refused one, and the try again with one more after it
-    fails) and two of the summary's."""
-    found = replies(context, owner=owner)
+    failed since its last `user` message, what its last reply that did not fail asks of the next (`again`), the ids
+    of its replies that failed or an interrupt cut, none of which is sent back). A request the host refused as too
+    long (`TOO_LONG`) is no failure in the count: it is summarised for and tried again once, so a turn makes at most
+    three requests of the orchestrator (the refused one, and the try again with one more after it fails) and two of
+    the summary's. A sub-agent's reply an interrupt cut (`chat_run.INTERRUPTED` on its end, WP-258) is passed over: no
+    failure in the count, and nothing it asks of the next. A message to the agent begins the count again: a sub-agent
+    started again after failed requests (`send_input`) has its tries again."""
+    every = replies(context, owner=owner)
+    found = [(message_id, ours) for message_id, ours in every if not ours.get(INTERRUPTED)]
+    since = _since_user(context, owner)
     failed = 0
-    for _id, ours in reversed(found):
-        if ours.get('status') != FAILED:
+    for message_id, ours in reversed(found):
+        if ours.get('status') != FAILED or message_id not in since:
             break
         if not ours.get(TOO_LONG):
             failed += 1
     again = next((ours.get(AGAIN) for _id, ours in reversed(found) if ours.get('status') != FAILED), None)
-    return failed, again, {message_id for message_id, ours in found if ours.get('status') == FAILED}
+    cut = {message_id for message_id, ours in every if ours.get(INTERRUPTED)}
+    return failed, again, {message_id for message_id, ours in found if ours.get('status') == FAILED} | cut
 
 
 def told(warn: Optional[str] = None):
@@ -426,6 +452,38 @@ def _said_last(context, owner=None) -> str:
             if isinstance(text, str) and text.strip():
                 found = text
     return found
+
+
+# What follows the last answer of the run's first agent (`_since_answer`): nothing, or only tellings of its
+# sub-agents' endings.
+NOTHING, TELLINGS = 'nothing', 'tellings'
+
+
+def _since_answer(context) -> Optional[str]:
+    """What came after the last reply of the run's first agent where that reply called nothing and was whole (no
+    failure, no note asked of the next, no call of the model's after it: the host's searches and their permit are
+    not): `NOTHING`, or `TELLINGS` where only messages telling it that a sub-agent ended came (`subagents.TOLD`).
+    None where its last reply is no such answer, or a message of the person's came after it (WP-258)."""
+    last, after = None, NOTHING
+    for _s, event in context.history():
+        if not owners.mine(event):
+            continue
+        kind = event['type']
+        if kind == ev.TEXT_MESSAGE_START and event.get('role') != 'user':
+            last, after = event['messageId'], NOTHING
+        elif kind == ev.TEXT_MESSAGE_START:
+            if subagents.TOLD in _ours(event):
+                after = TELLINGS
+            else:
+                last = None
+        elif kind == ev.TEXT_MESSAGE_END and event['messageId'] == last:
+            ours = _ours(event)
+            if ours.get('status') != COMPLETE or ours.get(AGAIN) or ours.get(INTERRUPTED):
+                last = None
+        elif kind == ev.TOOL_CALL_START and not (_ours(event).get('hosted') is True
+                                                 or _ours(event).get('permit') is True):
+            last = None
+    return after if last is not None else None
 
 
 def sent_thinking(wish: Any, details: Any) -> Any:
@@ -643,6 +701,7 @@ class _Stretch:
         self.asked_loaded = False
         self.asked_at: Optional[float] = None
         self.form = blocks.TOOL  # the model's edit format (`AgentKind.edit_form`)
+        self.telling = False  # the request only tells the parent, after its answer, that a sub-agent ended
 
 
 @dataclass(frozen=True)
@@ -780,7 +839,8 @@ class AgentKind(RunKind):
     def run(self, context):
         """One stretch; what was sent to the run meanwhile is taken before it ends, so that it is in the log. A run with
         the tools of sub-agents on has them for the stretch (`agent.subagents.Agents`): those working when the stretch
-        before ended go on first, and each is brought to its end before the stretch's (`Agents.settle`)."""
+        before ended go on first, and each is brought to its end before the stretch's (`Agents.settle`): to its safe
+        point where the stretch ends to ask, else stopped."""
         if abandoned(context):
             return context.cancelled()
         if not (self.offers_agents and subagents.delegates(context.request)):
@@ -952,6 +1012,9 @@ class AgentKind(RunKind):
         # loaded is asked after its first request, not before it (WP-257).
         stretch.first = fresh or (owner is not None and turn == 0)
         stretch.form = form
+        hub = agents if owner is None and isinstance(agents, subagents.Agents) else None
+        if hub is not None and not fresh and _since_answer(context) == NOTHING:
+            hub.wait_for_any()  # the stretch before ended as the parent waited for its agents: it waits on first
         while True:
             # The safe point: a pause asked is taken, and what was sent to the run, before the log is read.
             try:
@@ -1001,6 +1064,9 @@ class AgentKind(RunKind):
                 continue
             if not again:
                 turn += 1
+            # A request made only to tell the parent, after its answer, that a sub-agent ended: an empty reply to it
+            # is nothing to add (WP-258).
+            stretch.telling = hub is not None and _since_answer(context) == TELLINGS
             with context.step(f'{TURN} {turn}'):
                 outcome = self._turn(context, stretch, cancel, warn, request)
             if isinstance(outcome, _TooLong):
@@ -1011,6 +1077,10 @@ class AgentKind(RunKind):
                 # Said with no call: the answer, unless a message came as it was said; then another turn has it. A
                 # kind built on the loop may give the model another turn instead (a recipe's check that failed).
                 if context.steering():
+                    continue
+                # The run waits for its agents (WP-258): the reply is kept as it is, and the parent goes round once a
+                # child has ended or a message, a pause or a stop came.
+                if hub is not None and hub.wait_for_any():
                     continue
                 ended = self._answered(context, outcome, stretch)
                 if ended is None:
@@ -1271,9 +1341,11 @@ class AgentKind(RunKind):
             reply.write(*piece)
             unsaid, reasoned, failure = said_nothing(reply, done, again == REASONED, stretch.host_name)
             # Nothing at all, not cut short at its length: nudged once before it is a failure (the nudge stays after it).
+            # Said to a telling after the parent's answer, it is nothing to add: neither (WP-258).
             empty = unsaid and not reasoned and not reply.thought and done.get('done_reason') != 'length'
-            nudge = empty and again != EMPTY
-            if nudge:
+            quiet = empty and stretch.telling
+            nudge = empty and again != EMPTY and not quiet
+            if nudge or quiet:
                 failure = None
             elif empty and failure is None:
                 failure = _('The model gave no answer and called no tool, even when told to.')
@@ -1304,6 +1376,9 @@ class AgentKind(RunKind):
             return None
         # In the block form, the reply's search/replace blocks are its edits, applied before its calls in one round.
         found = blocks.parse(reply.text) if stretch.form == blocks.BLOCK else []
+        if quiet:
+            # Nothing to add: the run goes on as after its answer, which stays the last that said something.
+            return _Answer(_said_last(context), reply.message.id)
         if not reply.calls and not found:
             return _Answer(reply.text, reply.message.id)
         made = app.executor.run_calls(context, stretch.tools, reply.calls, parent=reply.message.id,

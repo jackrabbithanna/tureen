@@ -316,6 +316,37 @@ class SubagentTests(unittest.TestCase):
                          ['x/subagent:r1:s2'])
         self.assertEqual([item['kind'] for item in two['children']], [])
 
+    def test_a_subagent_that_ended_is_announced_again_in_its_stretch_as_a_further_item_and_one_active_is_refused(self):
+        # WP-258: a sub-agent sent more to do after it ended goes on under the same id, announced again in the same
+        # stretch: a further item under the same call. One announced while it is active is still refused.
+        thread, first = 't', 'r1'
+        record = {'kind': 'agent'}
+        reader = RunReader('x')
+        fed(reader, stream(
+            ev.run_started(thread, first, ev.run_input(thread, first, 'x', record)),
+            ev.tool_call_start('c1', 'spawn_agent'), ev.tool_call_end('c1'),
+            ev.subagent_started('s1', 'a', parent_tool_call_id='c1'),
+            ev.tool_call_result('r', 'c1', '{}'),
+            ev.text_message_start('m1', subagent_run_id='s1'), ev.text_message_content('m1', 'One.', 's1'),
+            ev.text_message_end('m1', 's1'), ev.subagent_finished('s1'),
+            ev.subagent_started('s1', 'a', parent_tool_call_id='c1'),
+            ev.text_message_start('m2', subagent_run_id='s1'), ev.text_message_content('m2', 'Two.', 's1'),
+            ev.text_message_end('m2', 's1'), ev.subagent_finished('s1'),
+            ev.run_finished(thread, first, ev.success())))
+        self.assertIsNone(reader.fault)
+        call = reader.tree()['children'][0]['children'][0]
+        under = [child for child in call['children'] if child['kind'] == reader_module.SUBAGENT]
+        self.assertEqual([(child['id'], child['fields']['state']) for child in under],
+                         [('x/subagent:r1:s1', reader_module.DONE), ('x/subagent:r1:s1:2', reader_module.DONE)])
+        self.assertEqual([[item['fields']['text'] for item in child['children']] for child in under],
+                         [['One.'], ['Two.']])
+        refused = RunReader('y')
+        fed(refused, stream(
+            ev.run_started(thread, first, ev.run_input(thread, first, 'y', record)),
+            ev.subagent_started('s1', 'a'), ev.subagent_started('s1', 'a')))
+        self.assertIsNotNone(refused.fault)
+        self.assertIn('announced already', refused.fault)
+
 
 def stream(*events):
     """A bare stream, numbered as the store numbers it: a passing event has no number."""

@@ -451,11 +451,20 @@ class _Run:
         if stopped:
             self._call(hook)
 
+    def _announced(self, subagent) -> None:
+        """A subagent announced, again where it ended in the stretch and goes on (Tureen, WP-258): the run forgets
+        that it was stopped and the hooks it gave before, so that it can be stopped alone again by those it gives
+        now. Called with `lock` held."""
+        with self._hooks_lock:
+            self._stopped_subagents.discard(subagent)
+            self._subagent_hooks.pop(subagent, None)
+
     def stop_subagent(self, subagent) -> str:
         """Stop one subagent of the open stretch and every working one that descends from it: their hooks are
         called, and the kind ends each as it says, while the run goes on. Says `stopped`; `not-working` when no
         such subagent is working (or the run is being stopped); `no-hook` when the kind gave it no hook, so
-        nothing would stop it. A subagent stopped already is not stopped again, and says `stopped`."""
+        nothing would stop it. A subagent stopped already is not stopped again, and says `stopped`, until it is
+        announced again (`_announced`)."""
         with self.lock:
             if not self.stretch_open or self.terminal or subagent not in self.order.active:
                 return 'not-working'
@@ -534,6 +543,8 @@ class _Run:
                 self.fault = exc
                 self._reset()
                 raise
+            if event['type'] == ev.SUBAGENT_STARTED:
+                self._announced(event['subagentRunId'])
             if event['type'] in ev.PASSING:
                 self._passing(event)
                 return None

@@ -32,7 +32,7 @@ from src.engine import records as rec
 from src.engine.errors import (ContentTypeNotSupportedError, EngineError, InvalidParamsError, TaskGenerationMismatchError,
                                TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, from_error)
 from src.engine.feed import MainLoopReader, key_of
-from src.engine.ordering import StreamOrder
+from src.engine.ordering import OrderViolation, StreamOrder
 from src import run_store as run_store_module
 from src.run_derived import derive_run
 from src.run_store import RunFinished, replay
@@ -3182,6 +3182,89 @@ class CloseOwnedTests(EngineCase):
         self.assertEqual(item['reason'], ev.PAUSED)
         self.assertWellFormed(task['id'])
 
+
+class AnnouncedAgainTests(EngineCase):
+    """A subagent that has ended in a stretch may be announced again under its id to go on, and one still active may
+    not (WP-258)."""
+
+    ONE = '0b6a8f3e-0000-4000-8000-0000000000b1'
+
+    def test_one_that_ended_is_announced_again_in_its_stretch(self):
+        def again(context):
+            context.subagent('one', subagent_run_id=self.ONE)
+            context.emit(ev.subagent_finished(self.ONE))
+            context.subagent('one', subagent_run_id=self.ONE)
+            message = context.text(subagent=self.ONE)
+            message.write('Again.')
+            message.end()
+            context.emit(ev.subagent_finished(self.ONE))
+        task = self.start([[again, finishing]])
+        self.reach(task['id'], rec.COMPLETED)
+        events = self.assertWellFormed(task['id'])
+        self.assertEqual([event['type'] for event in events if event.get('subagentRunId') == self.ONE
+                          and event['type'] in ev.SUBAGENT_EVENTS],
+                         [ev.SUBAGENT_STARTED, ev.SUBAGENT_FINISHED, ev.SUBAGENT_STARTED, ev.SUBAGENT_FINISHED])
+
+    def test_one_still_active_is_refused(self):
+        refused = []
+
+        def twice(context):
+            context.subagent('one', subagent_run_id=self.ONE)
+            try:
+                context.subagent('one', subagent_run_id=self.ONE)
+            except OrderViolation as exc:
+                refused.append(str(exc))
+                raise
+        task = self.start([[twice, finishing]])
+        self.reach(task['id'], rec.FAILED)
+        self.assertEqual(len(refused), 1)
+        self.assertIn('announced twice while active', refused[0])
+
+    def test_one_stopped_alone_and_announced_again_is_stopped_alone_again_by_the_hooks_it_gives_then(self):
+        stopped, again, ready, later = threading.Event(), threading.Event(), threading.Event(), threading.Event()
+        earlier: list = []
+        seen: dict = {}
+
+        def twice(context):
+            context.subagent('one', subagent_run_id=self.ONE)
+            context.on_cancel(lambda: (earlier.append(1), stopped.set()), subagent=self.ONE)
+            ready.set()
+            if not stopped.wait(WAIT):
+                raise AssertionError('The subagent was not stopped')
+            context.emit(ev.subagent_error(self.ONE, 'Stopped', 'cancelled'))
+            context.subagent('one', subagent_run_id=self.ONE)
+            context.on_cancel(again.set, subagent=self.ONE)
+            seen['at once'] = again.is_set()  # the stop before is forgotten: not called as it is given
+            later.set()
+            seen['again'] = again.wait(WAIT)
+            seen['earlier'] = len(earlier)  # the hooks given before are dropped
+            context.emit(ev.subagent_error(self.ONE, 'Stopped', 'cancelled'))
+        task = self.start([[twice, finishing]])
+        self.assertTrue(ready.wait(WAIT))
+        self.assertEqual(self.engine.stop_subagent({'taskId': task['id'], 'subagentRunId': self.ONE}), {})
+        self.assertTrue(later.wait(WAIT))
+        self.assertEqual(self.engine.stop_subagent({'taskId': task['id'], 'subagentRunId': self.ONE}), {})
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(seen, {'at once': False, 'again': True, 'earlier': 1})
+        self.assertWellFormed(task['id'])
+
+    def test_one_announced_again_names_the_same_parent(self):
+        refused = []
+        two = '0b6a8f3e-0000-4000-8000-0000000000b2'
+
+        def elsewhere(context):
+            context.subagent('two', subagent_run_id=two)
+            context.subagent('one', subagent_run_id=self.ONE)
+            context.emit(ev.subagent_finished(self.ONE))
+            try:
+                context.subagent('one', subagent_run_id=self.ONE, parent_subagent_run_id=two)
+            except OrderViolation as exc:
+                refused.append(str(exc))
+                raise
+        task = self.start([[elsewhere, finishing]])
+        self.reach(task['id'], rec.FAILED)
+        self.assertEqual(len(refused), 1)
+        self.assertIn('announced again with another parent', refused[0])
 
 
 # The tests that cannot apply over the socket: the mark in each one's source, and why (see `engine_modes`).

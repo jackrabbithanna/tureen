@@ -11,8 +11,9 @@ answers given back by a failing check are not taken for a monologue, nor the che
 searches a model's host made (`hosted`, WP-254) and the run's permit for them (`permit`) are no moves either: they
 are not the model's calls, and each would look like the same call. Nor is a wait that came back with nothing it waited
 for (`wait_agent` whose seconds passed, its result marked `waiting` in its facts, `tools.types.only_waited`, WP-257):
-waiting again is no repeated move; a wait that gave an ending is a call as any. The moves are one agent's (`agent.owner`): its
-owner's, the run's first agent's unless another is named.
+waiting again is no repeated move; a wait that gave an ending is a call as any. A message telling the agent that a
+sub-agent ended (`subagents.TOLD`, WP-258) is the run's words, not the user's: it begins nothing again. The moves are
+one agent's (`agent.owner`): its owner's, the run's first agent's unless another is named.
 
 - `repeated_call`: the last four calls are one call, with one result.
 - `repeated_error`: the same, the result an error. At the third the model is warned (`warning_due`): the request
@@ -29,6 +30,7 @@ from typing import Optional
 from ..engine import events as ev
 from ..tools.types import only_waited
 from . import owner as owners
+from .subagents import TOLD
 
 # How many of the run's latest moves are looked at.
 WINDOW = 20
@@ -93,7 +95,8 @@ def _read(history, owner=None) -> tuple:
         kind = event['type']
         if kind == ev.TEXT_MESSAGE_START and event.get('role') == 'user':
             users.add(event['messageId'])
-            moves, replies = [], {}
+            if TOLD not in _ours(event):
+                moves, replies = [], {}
         elif kind == ev.TEXT_MESSAGE_END and event['messageId'] not in users:
             ours = _ours(event)
             if ours.get('status') == _FAILED:

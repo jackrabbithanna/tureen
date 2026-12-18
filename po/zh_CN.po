@@ -9509,6 +9509,18 @@ msgstr "启动子代理"
 msgid "Wait for Sub-agents"
 msgstr "等待子代理"
 
+#: src/agent/subagents.py
+msgid "Send to a Sub-agent"
+msgstr "发送给子代理"
+
+#: src/agent/subagents.py
+msgid "Close a Sub-agent"
+msgstr "关闭子代理"
+
+#: src/agent/subagents.py
+msgid "List Sub-agents"
+msgstr "列出子代理"
+
 #: src/widgets/tool_switches.py
 #, python-brace-format
 msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."

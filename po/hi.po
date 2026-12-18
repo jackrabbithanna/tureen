@@ -9667,6 +9667,18 @@ msgstr "उप-एजेंट शुरू करें"
 msgid "Wait for Sub-agents"
 msgstr "उप-एजेंटों की प्रतीक्षा करें"
 
+#: src/agent/subagents.py
+msgid "Send to a Sub-agent"
+msgstr "उप-एजेंट को भेजें"
+
+#: src/agent/subagents.py
+msgid "Close a Sub-agent"
+msgstr "उप-एजेंट बंद करें"
+
+#: src/agent/subagents.py
+msgid "List Sub-agents"
+msgstr "उप-एजेंटों की सूची"
+
 #: src/widgets/tool_switches.py
 #, python-brace-format
 msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."

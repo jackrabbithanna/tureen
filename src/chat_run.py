@@ -105,6 +105,9 @@ NO_RESULT = 'This call has no result.'
 CHECK_RAN = 'exit'
 # The mark on a failed reply's end whose host refused the request as too long for the model's context (`ask_model`).
 TOO_LONG = 'tooLong'
+# The mark on the end of a sub-agent's reply that an interrupt cut (`send_input`, `agent.subagents`, WP-258): kept in
+# the log, stopped, never sent back to the model (`context_of`), and no failed request (`agent.loop.state`).
+INTERRUPTED = 'interrupted'
 
 
 def _not_asked():
@@ -547,7 +550,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     its command ran and failed, its result follows the reply as the user's words (`agent.recipe.fix_note`), the turn
     that tells the model to fix the work; one that passed or was refused ended the run, and is not sent. A search a
     model's host made (marked `hosted`) and the permit that let it (`permit`, WP-254) are not sent either: what the
-    host wants back of a search goes as the reply carried it.
+    host wants back of a search goes as the reply carried it. A reply whose end is marked `INTERRUPTED`, a sub-agent's
+    that an interrupt cut (WP-258), is not sent, nor anything of its: it is kept in the log alone.
 
     What a reply carried for its provider (`REASONING_ENCRYPTED_VALUE`) goes with it, as `carried`: each part, in
     order, with the host, type and model that made it, whether it was made before the session's latest summary
@@ -632,6 +636,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
             if documents:
                 message['documents'] = documents
         elif role == 'assistant':
+            if (ends.get(uid) or {}).get(INTERRUPTED):
+                continue  # cut by an interrupt: kept, never sent, and its calls' results with it
             sent, own = [], []
             for call in row['tool_calls'] or []:
                 started = calls.get(call.get('id'))
