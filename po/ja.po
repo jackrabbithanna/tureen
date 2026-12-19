@@ -2313,6 +2313,39 @@ msgid "Run Command"
 msgstr "コマンドを実行"
 
 #: src/tools/os_shell.py
+msgid "Running Commands"
+msgstr "実行中のコマンド"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running in a sandbox: it can do no more there than the command could."
+msgstr "入力は、すでにサンドボックス内で実行中のこのコマンドに渡されます。そこではコマンドにできる以上のことはできません。"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time."
+msgstr "入力は、すでにこのコンピューター上でサンドボックスなしに実行中のこのコマンドに渡されます。それを読むプログラムは、コマンドにできることなら何でもできるため、毎回確認されます。"
+
+#: src/tools/os_shell.py
+msgid "Input: {0}"
+msgstr "入力: {0}"
+
+#: src/tools/os_shell.py
+msgid "Input ({0} byte in all, its beginning shown): {1}"
+msgid_plural "Input ({0} bytes in all, its beginning shown): {1}"
+msgstr[0] "入力(全体で {0} バイト、先頭のみ表示): {1}"
+
+#: src/tools/os_shell.py
+msgid "Its input is closed after this."
+msgstr "この後、入力は閉じられます。"
+
+#: src/tools/os_shell.py
+msgid "Nothing is sent: its input is closed."
+msgstr "何も送信されません。入力は閉じられます。"
+
+#: src/widgets/tool_view.py src/cli/runner.py
+msgid "Still running when the call returned."
+msgstr "呼び出しが戻ったときもまだ実行中でした。"
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with no network."
 msgstr "ネットワークなしのサンドボックスで実行されます。"
 

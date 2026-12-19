@@ -2308,6 +2308,39 @@ msgid "Run Command"
 msgstr "运行命令"
 
 #: src/tools/os_shell.py
+msgid "Running Commands"
+msgstr "运行中的命令"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running in a sandbox: it can do no more there than the command could."
+msgstr "输入将发送到这个已在沙盒中运行的命令：在那里，它能做的不会超过该命令本身能做的。"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time."
+msgstr "输入将发送到这个已在本计算机上运行、未受隔离的命令：读取它的程序可以用它做任何命令能做的事，因此每次都会询问。"
+
+#: src/tools/os_shell.py
+msgid "Input: {0}"
+msgstr "输入：{0}"
+
+#: src/tools/os_shell.py
+msgid "Input ({0} byte in all, its beginning shown): {1}"
+msgid_plural "Input ({0} bytes in all, its beginning shown): {1}"
+msgstr[0] "输入(共 {0} 字节，仅显示开头)：{1}"
+
+#: src/tools/os_shell.py
+msgid "Its input is closed after this."
+msgstr "之后会关闭它的输入。"
+
+#: src/tools/os_shell.py
+msgid "Nothing is sent: its input is closed."
+msgstr "不发送任何内容：关闭它的输入。"
+
+#: src/widgets/tool_view.py src/cli/runner.py
+msgid "Still running when the call returned."
+msgstr "调用返回时仍在运行。"
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with no network."
 msgstr "它将在没有网络的沙盒中运行。"
 

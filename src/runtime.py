@@ -25,6 +25,7 @@ from .tools import host_search
 from .tools import os as os_tools
 from .tools import os_shell
 from .tools import os_write
+from .tools import running
 from .tools import tureen as tureen_tools
 from .tools import web as web_tools
 from .tools.registry import AGENTS
@@ -96,6 +97,7 @@ class Runtime:
             raise RuntimeError('The runtime can start only once')
         self._started = True
         self._take_lock()
+        running.opened()  # commands may be kept again (a test's process starts many runtimes, a daemon one)
         try:
             self._context = AppContext(self.storage_dir, progress=self.progress, credentials=self.credentials)
         except BaseException:
@@ -219,6 +221,9 @@ class Runtime:
                 if self._engine is not None:
                     # Bounded: working runs are closed as cancelled, waiting ones left, and its threads joined.
                     self._engine.stop()
+                # Every command kept running past its call ends, a waiting run's too: each by its PID, on its own
+                # thread, waited for together within `running.END_SECONDS` (WP-266).
+                running.end_all()
                 context.cancel_requests()
                 self._settle(context)
                 context.shutdown()

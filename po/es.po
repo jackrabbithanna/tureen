@@ -2418,6 +2418,40 @@ msgid "Run Command"
 msgstr "Ejecutar comando"
 
 #: src/tools/os_shell.py
+msgid "Running Commands"
+msgstr "Comandos en ejecución"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running in a sandbox: it can do no more there than the command could."
+msgstr "La entrada va a este comando, que ya se está ejecutando en un entorno aislado: allí no puede hacer más de lo que podría el comando."
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time."
+msgstr "La entrada va a este comando, que ya se está ejecutando en este equipo, sin aislar: el programa que la lee puede hacer con ella todo lo que podría un comando, por eso se pregunta cada vez."
+
+#: src/tools/os_shell.py
+msgid "Input: {0}"
+msgstr "Entrada: {0}"
+
+#: src/tools/os_shell.py
+msgid "Input ({0} byte in all, its beginning shown): {1}"
+msgid_plural "Input ({0} bytes in all, its beginning shown): {1}"
+msgstr[0] "Entrada ({0} byte en total, se muestra su comienzo): {1}"
+msgstr[1] "Entrada ({0} bytes en total, se muestra su comienzo): {1}"
+
+#: src/tools/os_shell.py
+msgid "Its input is closed after this."
+msgstr "Después se cierra su entrada."
+
+#: src/tools/os_shell.py
+msgid "Nothing is sent: its input is closed."
+msgstr "No se envía nada: se cierra su entrada."
+
+#: src/widgets/tool_view.py src/cli/runner.py
+msgid "Still running when the call returned."
+msgstr "Seguía ejecutándose cuando la llamada volvió."
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with no network."
 msgstr "Se ejecutaría en un entorno aislado sin red."
 

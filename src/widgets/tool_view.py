@@ -384,10 +384,16 @@ def _number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def running_words() -> str:
+    """What a command's step says of one kept running past its call (WP-266), as the terminal says it too."""
+    return _('Still running when the call returned.')
+
+
 def ran_words(facts) -> list:
     """How a command or a git operation ended, from its result's facts (`ToolResult.facts`), as (words, warning)
     lines: its exit code or the signal that ended it, stopped at its time limit or cancelled, where it ran, for how
-    long, and the processes it started that were still running as it ended."""
+    long or that it was still running as its call returned, and the processes it started that were still running as it
+    ended."""
     lines = []
     if facts.get('timedOut'):
         lines.append((_('Stopped at its time limit.'), True))
@@ -407,7 +413,9 @@ def ran_words(facts) -> list:
     elif 'operation' in facts:
         lines.append((_('It ran on this computer, outside the sandbox.'), False))
     seconds = facts.get('seconds')
-    if _number(seconds):
+    if facts.get('running') is True:  # kept running past its call (WP-266)
+        lines.append((running_words(), False))
+    elif _number(seconds):
         whole = round(seconds)
         lines.append((ngettext('It took {0} second.', 'It took {0} seconds.', whole).format(whole) if whole >= 1
                       else _('It took less than a second.'), False))

@@ -6,9 +6,10 @@ sandbox (WP-176) puts bubblewrap's words in front of the same `sh -c`, and the F
 (WP-178) gives no command line: it starts git as a list of arguments, with no shell (`run`'s `argv`), and its form
 says only where it runs.
 
-**Starting** (`run`): through `reaper.spawn`, the form's words and the command line as one list of arguments; where
-it starts (`cwd`, the working folder unless the call says) set for that call alone; standard input `/dev/null` and no
-terminal. Standard error goes where standard output goes, one pipe, so the output is read in the order it was written
+**Starting** (`run`): through `reaper.spawn`, on the command's own watching thread, which lives as long as the command
+(bubblewrap's `--die-with-parent` is tied to the thread that started it, WP-266), the form's words and the command line
+as one list of arguments; where it starts (`cwd`, the working folder unless the call says) set for that call alone;
+standard input `/dev/null`, or a pipe where the call keeps it open (`stdin`), and no terminal. Standard error goes where standard output goes, one pipe, so the output is read in the order it was written
 and the two are not told apart. Every command starts in a session and a process group of its own
 (`start_new_session`), as an outside server does: one that signals its own group (`kill 0`) reaches its own processes
 and never the daemon's; the session has no controlling terminal. Bubblewrap's `--new-session` (WP-176) makes another
@@ -23,11 +24,22 @@ twice its time limit, then its ending.
 **The time limit** (`limit`): `agent.command_seconds` unless the call asks for longer, up to
 `agent.command_seconds_max`. At the limit, or when the call is cancelled, the command is ended by `reaper.end` on its
 one PID, the stages short (`ENDING_SECONDS`, `KILL_SECONDS`): its input is `/dev/null`, so the first stage, closing
-it, means nothing to a command and is not waited for; then SIGTERM and two seconds, then SIGKILL and two seconds.
+it, means nothing to a command and is not waited for (where its input is a pipe, `stdin`, it is closed and
+`INPUT_SECONDS` given); then SIGTERM and two seconds, then SIGKILL and two seconds.
 Only the runner's watching thread waits for the command, so the ending goes on whatever became of the call that
 started it (the executor gives a call up three seconds after a stop and leaves its thread to end by itself). `run`
 returns once the command has ended, or the ending's stages have run out, and its output has been read: at most the
-wait for its folder, the time limit, then `ENDING_SECONDS` and `KILL_SECONDS`, then `DRAIN_SECONDS`. A fault in the
+wait for its folder, the time limit, then `ENDING_SECONDS` and `KILL_SECONDS`, then `DRAIN_SECONDS`.
+
+**Kept running** (step 10, WP-266): given `keep` (a run whose tools have `command` on, `tools.running`), the time
+limit is how long the call waits. A command still running then is offered to `keep`, which gives its handle (`Ran`
+with `running` and `handle`, the end of its output so far, nothing stored) and its folder's turn is given back; or
+refuses it (`Unkept`, in words), and it is ended at its limit as without one. A kept command goes on under its own
+watching thread to at most `life` seconds from its start (`most`, `agent.command_seconds_max`), then is ended there;
+it is ended sooner where it is asked to (`_Keeping.ask_stop`: the `command` tool's stop, its agent's or its run's end,
+the daemon's close), the stages as above, its input closed first (given `INPUT_SECONDS` where it is a pipe). What it
+writes is read on into the bounded head and tail; `_Keeping.since` gives what it wrote after a point, and `send`
+writes to its input. A hook given to `_Keeping.then` runs once it has ended, on its watching thread. A fault in the
 watching thread ends the command there (it is the only one that waits for it), and the result says it could not be
 watched. The command's own children are never
 signalled (decision 3): those seen while it ran that are still there as it ends are named in the result (`left`),
@@ -79,7 +91,8 @@ log = logging.getLogger(__name__)
 # The time limit when the settings give none, and the most a call may ask for.
 COMMAND_SECONDS = 120.0
 COMMAND_SECONDS_MAX = 3600.0
-# `reaper.end`'s stages for a command: its input closed (it has none: not waited for), then SIGTERM, then SIGKILL.
+# `reaper.end`'s stages for a command: its input closed (none, or the runner's pipe closed before: `INPUT_SECONDS`),
+# then SIGTERM, then SIGKILL.
 ENDING_SECONDS = (0.0, 2.0)
 KILL_SECONDS = 2.0
 # How long the output is still read once the command has ended, for what a child of its own holds open.
@@ -115,6 +128,14 @@ NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 KILLED = 'killed'
 # Why a command was not run (`NotRun.reason`).
 BUSY, STOPPED, UNREAD, UNFIT, UNSTARTED = 'busy', 'stopped', 'unread', 'unfit', 'unstarted'
+# A command kept running (WP-266): how long one whose input is a pipe is given to end once it is closed, before
+# SIGTERM; how long a write to its input may wait for it to read; the most one write may send.
+INPUT_SECONDS = 1.0
+SEND_SECONDS = 5.0
+INPUT_BYTES = 64 * 1024
+# Why a write to a kept command's input sent less than it was given (`_Keeping.send`): its input already closed, or
+# not open; it read no more within `SEND_SECONDS`; it no longer reads it.
+CLOSED, BLOCKED, GONE = 'closed', 'blocked', 'gone'
 
 
 @dataclass(frozen=True)
@@ -126,6 +147,11 @@ class Form:
 
 
 PLAIN = Form(('/bin/sh', '-c'), 'on this computer, not contained')
+
+
+class Unkept(Exception):
+    """Raised by `run`'s `keep` for a command it does not keep running (WP-266): the words say why (the most a run
+    keeps at once), and it is ended at its time limit as without one."""
 
 
 class NotRun(Exception):
@@ -173,6 +199,11 @@ class Ran:
     failed: bool = False
     left_ended: bool = False
     unended: str = ''
+    running: bool = False
+    handle: Optional[str] = None
+    life: float = 0.0
+    stdin: bool = False
+    unkept: str = ''
 
     def status(self) -> str:
         """How it ended, in a sentence."""
@@ -183,9 +214,13 @@ class Ran:
                 return f'The runner could not watch the command to its end; it had ended with exit code {self.code}.'
             return 'The runner could not watch the command, so it was ended.'
         if self.timed_out or self.cancelled:
-            ended = (f'It was stopped at its time limit of {self.limit:g} seconds' if self.timed_out
-                     else 'It was stopped before it finished')
-            how = {reaper.TERMINATE: ' (it ended on SIGTERM)', reaper.KILL: ' (it did not end on SIGTERM and was killed)',
+            if self.timed_out and self.handle is not None:
+                ended = f'It was stopped at the longest a command may run, {self.limit:g} seconds after its start'
+            else:
+                ended = (f'It was stopped at its time limit of {self.limit:g} seconds' if self.timed_out
+                         else 'It was stopped before it finished')
+            how = {reaper.INPUT: ' (it ended once its input was closed)', reaper.TERMINATE: ' (it ended on SIGTERM)',
+                   reaper.KILL: ' (it did not end on SIGTERM and was killed)',
                    reaper.STUCK: ' (it did not end even on SIGKILL)',
                    KILLED: ' (it was killed with everything it started)'}.get(self.stage or '', '')
             return ended + how + '.'
@@ -195,8 +230,13 @@ class Ran:
 
     def words(self) -> str:
         """The result as the model reads it: how it ended, where and for how long, what it left, and its output's
-        tail, with where the whole is kept."""
+        tail, with where the whole is kept. A command kept running: that it runs on, its handle and what may be done with
+        it, and its output so far."""
+        if self.running:
+            return self._running_words()
         lines = [f'{self.status()} It ran {self.where}, in {self.folder}, for {self.seconds:.1f} seconds.']
+        if self.unkept:
+            lines.append(self.unkept)
         if self.waited > 1.0:
             lines.append(f'It first waited {self.waited:.1f} seconds for another command in the same folder to end.')
         if self.left:
@@ -216,6 +256,22 @@ class Ran:
         lines.append(self.tail.rstrip('\n'))
         return '\n'.join(lines)
 
+    def _running_words(self) -> str:
+        can = 'waits for it, reads what it writes, sends it input or stops it' if self.stdin else \
+            'waits for it, reads what it writes or stops it'
+        lines = [f'It is still running after {self.seconds:.1f} seconds, {self.where}, in {self.folder}, and is kept '
+                 f'as {self.handle}: the command tool {can}. It is ended when the run ends, and at the latest '
+                 f'{self.life:g} seconds after its start.']
+        if self.waited > 1.0:
+            lines.append(f'It first waited {self.waited:.1f} seconds for another command in the same folder to end.')
+        if not self.size:
+            lines.append('It has printed nothing yet.')
+            return '\n'.join(lines)
+        lines.append(f'The end of its output so far ({self.size} bytes in all):' if self.cut else
+                     'Its output so far:')
+        lines.append(self.tail.rstrip('\n'))
+        return '\n'.join(lines)
+
 
 def _fits(seconds) -> bool:
     """Whether `seconds` is a time: a finite number above 0."""
@@ -226,14 +282,18 @@ def _fits(seconds) -> bool:
 def limit(settings: Optional[dict], asked: Optional[float] = None) -> float:
     """A command's time limit: `agent.command_seconds` from the run's `settings`, or the longer time the call
     `asked` for, never past `agent.command_seconds_max`. An `asked` that is not a time is left out."""
-    settings = settings or {}
-    given: Any = settings.get(SECONDS_SETTING)
+    given: Any = (settings or {}).get(SECONDS_SETTING)
     seconds = float(given) if _fits(given) else COMMAND_SECONDS
-    given = settings.get(MOST_SETTING)
-    most = float(given) if _fits(given) else COMMAND_SECONDS_MAX
     if _fits(asked):
         seconds = max(seconds, float(asked))  # type: ignore[arg-type]
-    return min(seconds, most)
+    return min(seconds, most(settings))
+
+
+def most(settings: Optional[dict]) -> float:
+    """The longest a command may run, `agent.command_seconds_max` from the run's `settings`: a call's time limit at
+    most, and a command kept running past its call ended there (WP-266)."""
+    given: Any = (settings or {}).get(MOST_SETTING)
+    return float(given) if _fits(given) else COMMAND_SECONDS_MAX
 
 
 def environment(folder: Optional[dict], secrets, environ=None) -> tuple:
@@ -333,6 +393,18 @@ class _Output:
             if len(self.tail) >= most or self.size > len(self.head) + len(self.tail):
                 return bytes(self.tail[-most:])
             return bytes((self.head + self.tail)[-most:])
+
+    def since(self, size: int, most: int) -> tuple:
+        """(the last bytes of those written after the first `size`, at most `most` of them and of those still held;
+        how many were written in all), read together."""
+        with self.lock:
+            whole = self.size <= len(self.head) + len(self.tail)
+            take = min(max(0, self.size - size), most, len(self.head) + len(self.tail) if whole else len(self.tail))
+            if not take:
+                return b'', self.size
+            if take <= len(self.tail):
+                return bytes(self.tail[len(self.tail) - take:]), self.size
+            return bytes(self.head[len(self.head) - (take - len(self.tail)):]) + bytes(self.tail), self.size
 
     def whole(self) -> tuple:
         """(the head, the tail, the bytes left out between them)."""
@@ -461,13 +533,137 @@ def _cancelled(cancel) -> bool:
     return cancel is not None and cancel.is_cancelled()
 
 
-class _Command:
-    """One command running: its reading thread and its watching thread, the only one that waits for it."""
+class _Keeping:
+    """What a command that may be kept running past its call has, whatever form started it (WP-266, see the module):
+    `done` once it has ended and its output is read; `handle` once kept, with `life`; its input where it is a pipe
+    (`input`, written by `send` under `input_lock`); a stop asked of it (`stop_asked`, with why for the log), and its
+    call's time limit reached unkept (`expired`); `progress`, which the call that waits for it sets; and the hook
+    run once it has ended (`then`)."""
 
-    def __init__(self, child: reaper.Child, deadline: float, cancel, hidden: _Hidden, ending: tuple,
-                 kill_seconds: float, progress: Optional[Callable[[dict], None]]):
-        self.child, self.deadline, self.cancel, self.hidden = child, deadline, cancel, hidden
-        self.ending, self.kill_seconds, self.progress = ending, kill_seconds, progress
+    def _keeping(self, stdin: bool = False):
+        self.stdin = stdin
+        self.handle: Optional[str] = None
+        self.unkept = ''
+        self.life = 0.0
+        self.why = ''
+        self.stop_asked = threading.Event()
+        self.expired = threading.Event()
+        self.done = threading.Event()
+        self.input: Optional[int] = None
+        self.input_lock = threading.Lock()
+        self._then_lock = threading.Lock()
+        self._then: Optional[Callable[[], None]] = None
+        self._over = False
+
+    def ask_stop(self, why: str = ''):
+        """End it at once, on its own watching thread (`why`, for the log, where nobody asked for it)."""
+        self.why = self.why or why
+        self.stop_asked.set()
+
+    def _stopping(self) -> bool:
+        return _cancelled(self.cancel) or self.stop_asked.is_set()  # type: ignore[attr-defined]
+
+    def _over_time(self) -> bool:
+        return self.expired.is_set() or time.monotonic() >= self.deadline  # type: ignore[attr-defined]
+
+    def _reason(self) -> str:
+        """Why it was ended, for the log."""
+        if self.why:
+            return self.why
+        if self.cancelled:  # type: ignore[attr-defined]
+            return 'cancelled'
+        return 'at the longest a command may run' if self.handle is not None else 'at its time limit'
+
+    def _input_pipe(self) -> int:
+        """A pipe for its input: the end it reads, to be given to it and closed here once given; the other kept."""
+        read, self.input = os.pipe()
+        os.set_blocking(self.input, False)
+        return read
+
+    def close_input(self):
+        with self.input_lock:
+            self._close_input()
+
+    def _close_input(self):
+        if self.input is not None:
+            try:
+                os.close(self.input)
+            finally:
+                self.input = None
+
+    def send(self, data: bytes, close: bool = False) -> tuple:
+        """Write `data` to its input, then close it where `close`: (the bytes written, why not all of them, '' when
+        all: `CLOSED`, `BLOCKED` after `SEND_SECONDS`, `GONE`). Its input is closed once it no longer reads it."""
+        with self.input_lock:
+            if self.input is None:
+                return 0, CLOSED
+            written, why = 0, ''
+            until = time.monotonic() + SEND_SECONDS
+            looked = select.poll()
+            looked.register(self.input, select.POLLOUT | select.POLLERR)
+            while written < len(data):
+                left = until - time.monotonic()
+                if left <= 0:
+                    why = BLOCKED
+                    break
+                if not looked.poll(min(left, LOOK_SECONDS) * 1000):
+                    continue
+                try:
+                    written += os.write(self.input, data[written:written + READ_BYTES])
+                except BlockingIOError:
+                    continue
+                except OSError:
+                    why = GONE
+                    break
+            if close or why == GONE:
+                self._close_input()
+            return written, why
+
+    def since(self, size: int) -> tuple:
+        """(what it wrote after the first `size` bytes, as text, at most `TAIL_LINES` and `TAIL_BYTES` of its end;
+        the bytes of it left out; how many it wrote in all)."""
+        data, now = self.output.since(size, TAIL_BYTES)  # type: ignore[attr-defined]
+        shown, _cut = _lines(data, TAIL_LINES, TAIL_BYTES)
+        return shown, max(0, now - size - len(shown.encode('utf-8', 'replace'))), now
+
+    def then(self, hook: Callable[[], None]):
+        """Call `hook()` once it has ended: now, on this thread, where it has; else on its watching thread as it
+        ends."""
+        with self._then_lock:
+            if not self._over:
+                self._then = hook
+                return
+        hook()
+
+    def _ended(self):
+        """Its last step, on its watching thread: its input closed, `done`, then the hook (see `then`)."""
+        try:
+            self.close_input()
+        except OSError:
+            pass
+        self.done.set()
+        with self._then_lock:
+            self._over = True
+            hook, self._then = self._then, None
+        if hook is not None:
+            try:
+                hook()
+            except Exception:
+                log.exception('What follows the end of a kept command failed')
+
+
+class _Command(_Keeping):
+    """One command running: its watching thread, which starts it and is the only one that waits for it, and its
+    reading thread."""
+
+    def __init__(self, args: list, variables: dict, cwd: str, deadline: float, cancel, hidden: _Hidden, ending: tuple,
+                 kill_seconds: float, progress: Optional[Callable[[dict], None]], stdin: bool = False):
+        self._keeping(stdin)
+        self.args, self.variables, self.cwd = args, variables, cwd
+        self.child: Any = None
+        self.deadline, self.cancel, self.hidden = deadline, cancel, hidden
+        self.ending = (max(ending[0], INPUT_SECONDS), *ending[1:]) if stdin else ending
+        self.kill_seconds, self.progress = kill_seconds, progress
         self.output = _Output()
         self.code: Optional[int] = None
         self.stage: Optional[str] = None
@@ -477,22 +673,66 @@ class _Command:
         self.held_open = False
         self.failed = False  # the watching thread failed
         self.read_failed = False  # the reading thread failed
+        self.unstarted: Optional[str] = None  # why it could not be started or watched, in words
+        self.spawned = threading.Event()  # started, or not: `unstarted`
         self.started_at = time.monotonic()
         self.ended_at = 0.0
         self._stop = threading.Event()  # the reader is to stop reading
         self._read = threading.Event()  # the reader has stopped: the output's end, a fault, or `_stop`
         self._read_all = threading.Event()  # the reader came to the end of the output
-        self.done = threading.Event()  # the command has ended (or outlasted its ending) and its output is read
-        self.reader = threading.Thread(target=self._reading, name=f'TureenCommand-{child.pid}-output', daemon=True)
-        self.watcher = threading.Thread(target=self._watch, name=f'TureenCommand-{child.pid}', daemon=True)
+        self.reader: Optional[threading.Thread] = None
+        self.watcher = threading.Thread(target=self._run, name='TureenCommand', daemon=True)
 
     def start(self):
-        self.reader.start()
+        self.watcher.start()
+
+    def _spawn(self):
+        """Start it, on this thread (the watching one): its input `/dev/null`, or a pipe where kept open."""
+        given = self._input_pipe() if self.stdin else os.open(os.devnull, os.O_RDONLY | os.O_CLOEXEC)
         try:
-            self.watcher.start()
+            self.child = reaper.spawn(self.args, stdin=given, stdout=reaper.PIPE, stderr=reaper.STDOUT, bufsize=0,
+                                      env=self.variables, cwd=self.cwd, start_new_session=True)
         except BaseException:
-            self._stop.set()  # the reader ends too
+            self.close_input()
             raise
+        finally:
+            os.close(given)
+
+    def _run(self):
+        watched = False
+        try:
+            try:
+                self._spawn()
+            except (OSError, ValueError, TypeError) as error:
+                self.unstarted = f'The command could not be started: {error}'
+                return
+            except Exception as error:
+                log.exception('A command could not be started')
+                self.unstarted = f'The command could not be started: {error or type(error).__name__}'
+                return
+            threading.current_thread().name = f'TureenCommand-{self.child.pid}'
+            self.reader = threading.Thread(target=self._reading, name=f'TureenCommand-{self.child.pid}-output',
+                                           daemon=True)
+            try:
+                self.reader.start()
+            except Exception as error:  # no thread to be had: the command is ended here, and nothing reports on it
+                self.close_input()
+                reaper.end(self.child, self.ending, self.kill_seconds)
+                self.unstarted = f'The command could not be watched: {error}'
+                return
+            watched = True
+            self.spawned.set()
+            self._watch()
+        finally:
+            if not watched:  # whatever stopped it short of the watching, it is not started: never left waited for
+                if self.unstarted is None:
+                    self.unstarted = 'The command could not be started.'
+                try:
+                    self.close_input()
+                finally:
+                    self.spawned.set()
+                    self.done.set()
+            self.spawned.set()
 
     def _reading(self):
         assert self.child.stdout is not None
@@ -542,14 +782,14 @@ class _Command:
                 if code is not None:
                     self.code = code
                     break
-                self.cancelled = _cancelled(self.cancel)
-                self.timed_out = not self.cancelled and time.monotonic() >= self.deadline
+                self.cancelled = self._stopping()
+                self.timed_out = not self.cancelled and self._over_time()
                 if self.cancelled or self.timed_out:
                     self._look_at_children()  # while it is still held, so that its number is still its own
+                    self.close_input()
                     ended = reaper.end(self.child, self.ending, self.kill_seconds)
                     self.code, self.stage = ended.code, ended.stage
-                    log.info('Process %s was %s and ended at %s', self.child.pid,
-                             'cancelled' if self.cancelled else 'at its time limit', ended.stage)
+                    log.info('Process %s was ended (%s) at %s', self.child.pid, self._reason(), ended.stage)
                     break
                 now = time.monotonic()
                 every = (ACTIVITY_SECONDS if now - self.started_at < ACTIVITY_FAST_SECONDS
@@ -562,6 +802,7 @@ class _Command:
             if not self._read.wait(DRAIN_SECONDS):
                 self.held_open = True
                 self._stop.set()
+            assert self.reader is not None
             self.reader.join()
             self.held_open = self.held_open and not self.read_failed
             self.left = self._still_there()
@@ -579,19 +820,22 @@ class _Command:
             self.ended_at = self.ended_at or time.monotonic()
             if self.child.returncode is None:  # not yet waited for: this thread is the only one that may
                 try:
+                    self.close_input()
                     ended = reaper.end(self.child, self.ending, self.kill_seconds)
                     self.code, self.stage = ended.code, ended.stage
                 except Exception:
                     log.exception('Process %s could not be ended', self.child.pid)
         finally:
             self._stop.set()
-            self.done.set()
+            self._ended()
 
     def _tell(self, size: int):
-        assert self.progress is not None
+        progress = self.progress
+        if progress is None:
+            return
         shown, _cut = _lines(self.output.last(ACTIVITY_BYTES), ACTIVITY_LINES, ACTIVITY_BYTES)
         try:
-            self.progress({'progress': size, 'output': shown})
+            progress({'progress': size, 'output': shown})
         except Exception:
             log.debug('The output of process %s could not be told', self.child.pid, exc_info=True)
 
@@ -600,7 +844,8 @@ def run(command: str, folder: str, *, cwd: Optional[str] = None, form: Form = PL
         seconds: float = COMMAND_SECONDS, variables: Optional[dict] = None, hidden: Iterable[str] = (), cancel: Any = None,
         progress: Optional[Callable[[dict], None]] = None, store: Optional[Callable[..., str]] = None,
         ending: tuple = ENDING_SECONDS, kill_seconds: float = KILL_SECONDS, argv: Optional[Iterable[str]] = None,
-        started: Optional[Callable[[], None]] = None) -> Ran:
+        started: Optional[Callable[[], None]] = None, keep: Optional[Callable[[Any], str]] = None,
+        life: Optional[float] = None, stdin: bool = False) -> Ran:
     """Run `command` (a command line) in the working folder `folder` in `form`, for at most `seconds` from its start,
     and say how it went (see the module). With `argv`, those arguments are started as they are, a program and its
     arguments with no shell (the git tool's, WP-178): `form` then gives only where it runs, and `command` only how the
@@ -610,7 +855,8 @@ def run(command: str, folder: str, *, cwd: Optional[str] = None, form: Form = PL
     `progress` is told the latest of its output (`ToolContext.progress`); `store` keeps the whole as a `text`
     artifact and gives its handle (`ToolContext.store_artifact`). `started` is called once the command holds its
     folder, just before it starts (`shell`'s look at the repositories, WP-178): what it raises is the caller's, and the
-    command is not run. NotRun when it was not started; ValueError for `seconds` that is not a finite number above 0."""
+    command is not run. `keep`, `life` and `stdin`: a command kept running past `seconds` (WP-266, see the module), and
+    its input a pipe. NotRun when it was not started; ValueError for `seconds` that is not a finite number above 0."""
     if not _fits(seconds):
         raise ValueError(f'A time limit is a finite number of seconds above 0, not {seconds!r}')
     began = time.monotonic()
@@ -631,45 +877,79 @@ def run(command: str, folder: str, *, cwd: Optional[str] = None, form: Form = PL
             started()
         began_at = time.monotonic()
         started_with = list(argv) if argv is not None else [*form.front, command]
-        try:
-            with open(os.devnull, 'rb') as null:
-                child = reaper.spawn(started_with, stdin=null, stdout=reaper.PIPE, stderr=reaper.STDOUT, bufsize=0,
-                                     env=variables, cwd=cwd or folder, start_new_session=True)
-        except (OSError, ValueError, TypeError) as error:
-            raise NotRun(f'The command could not be started: {error}', UNSTARTED) from None
-        running = _Command(child, began_at + seconds, cancel, _Hidden(hidden), ending, kill_seconds, progress)
-        running.started_at = began_at
+        lasts = max(seconds, life) if keep is not None and life is not None and _fits(life) else seconds
+        running = _Command(started_with, variables, cwd or folder, began_at + lasts, cancel, _Hidden(hidden), ending,
+                           kill_seconds, progress, stdin)
+        running.started_at, running.life = began_at, lasts
         try:
             running.start()
-        except Exception as error:  # no thread to be had: the command is ended here, and nothing reports on it
-            reaper.end(child, ending, kill_seconds)
+        except Exception as error:  # no thread to be had: nothing was started
             raise NotRun(f'The command could not be watched: {error}', UNSTARTED) from None
-        running.done.wait()
+        running.spawned.wait()
+        if running.unstarted is not None:
+            raise NotRun(running.unstarted, UNSTARTED)
+        handed(running, began_at + seconds, keep)
     finally:
         _turns.give(folder)
     return _result(running, command, folder, form, seconds, (running.ended_at or time.monotonic()) - began_at,
-                   began_at - began, store)
+                   began_at - began, store, running.handle is not None)
 
 
-def _result(running: _Command, command: str, folder: str, form: Form, seconds: float, ran_for: float,
-            waited: float, store: Optional[Callable[..., str]]) -> Ran:
+def handed(running: Any, until: float, keep: Optional[Callable[[Any], str]]) -> None:
+    """Wait for `running` (a `_Keeping`) until `until`, its call's time limit; then, still running, offer it to
+    `keep`: kept, its handle set, its call's stop and progress no longer its own; else (no `keep`, or `Unkept`, whose
+    words it keeps) ended as at its limit, and waited for (see the module)."""
+    if running.done.wait(max(0.0, until - time.monotonic())):
+        return
+    if keep is not None:
+        try:
+            handle = keep(running)
+        except Unkept as exc:
+            running.unkept = str(exc)
+        else:
+            cancel = running.cancel
+            running.cancel = None
+            running.progress = None
+            running.handle = handle
+            if _cancelled(cancel):  # its call was stopped as it was kept: it ends, and its ending is held as any
+                running.ask_stop('its call was stopped')
+            return
+    running.expired.set()
+    running.done.wait()
+
+
+def ended(running: Any, command: str, folder: str, where: str, waited: float,
+          store: Optional[Callable[..., str]]) -> Ran:
+    """How a command kept running went, once it has ended (`running.done`), whatever form started it: its result as
+    `run`'s, its limit its `life`, the whole kept by `store` (WP-266)."""
+    return _result(running, command, folder, Form((), where), running.life,
+                   (running.ended_at or time.monotonic()) - running.started_at, waited, store)
+
+
+def _result(running: Any, command: str, folder: str, form: Form, seconds: float, ran_for: float,
+            waited: float, store: Optional[Callable[..., str]], still: bool = False) -> Ran:
+    """How the command went, or, `still` (kept as its call returns, WP-266), how it stands: nothing kept, and nothing
+    said of an ending it may have come to meanwhile, which a later report gives."""
     output = running.output
     tail, cut = _lines(output.last(TAIL_BYTES), TAIL_LINES, TAIL_BYTES)
     head, end, left_out = output.whole()
     cut = cut or output.size > TAIL_BYTES
     kept, left_out = _kept(head, end, left_out)
     handle = None
-    if output.size and store is not None:
+    if output.size and store is not None and not still:
         try:
             handle = store('text', text=kept)
         except Exception:
             log.warning('The output of process %s could not be kept', running.child.pid, exc_info=True)
-    code = running.code
+    code = None if still else running.code
     return Ran(command=command, where=form.where, folder=folder,
                code=code if code is not None and code >= 0 else None,
                signal=-code if code is not None and code < 0 else None,
-               timed_out=running.timed_out, cancelled=running.cancelled, stage=running.stage, tail=tail, cut=cut,
-               artifact=handle, size=output.size, left_out=left_out, seconds=ran_for, waited=waited, limit=seconds,
-               left=running.left, held_open=running.held_open, failed=running.failed,
-               unended=getattr(running, 'unended', ''),
-               left_ended=getattr(running, 'left_ended', False))
+               timed_out=running.timed_out and not still, cancelled=running.cancelled and not still,
+               stage=None if still else running.stage, tail=tail, cut=cut,
+               artifact=handle, size=output.size, left_out=left_out, seconds=ran_for, waited=waited,
+               limit=running.life if running.handle is not None else seconds,
+               left=() if still else running.left, held_open=running.held_open and not still,
+               failed=running.failed and not still, unended=getattr(running, 'unended', ''),
+               left_ended=getattr(running, 'left_ended', False), running=still, handle=running.handle,
+               life=running.life, stdin=running.stdin, unkept=running.unkept)

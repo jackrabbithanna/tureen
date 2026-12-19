@@ -40,7 +40,7 @@ from test_chat_run import answering, call, done, piece
 from test_contain_real import TEMPORARY, _why_not
 from test_mcp_server import McpCase
 
-OS_TOOLS = ['ls', 'find', 'grep', 'read', 'write', 'edit', 'shell', 'git']
+OS_TOOLS = ['ls', 'find', 'grep', 'read', 'write', 'edit', 'shell', 'command', 'git']
 CONTAINED = contain.Check(contain.CONTAINED)
 BY_RULE = contain.Check(contain.ASK_BY_RULE, contain.SWITCHED_OFF, 'Commands are not contained.')
 NO_SHELL = contain.Check(contain.NO_SHELL, contain.FLATPAK, 'Tureen runs as a Flatpak.')

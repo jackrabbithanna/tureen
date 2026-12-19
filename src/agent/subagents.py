@@ -170,7 +170,7 @@ from ..engine import records as rec
 from ..engine.run import Ask, Cancel, Fail, Finish, Paused, Stopped
 from ..settings_policy import AGENTS_AT_ONCE
 from ..structured import parse_json
-from ..tools import handles, policy
+from ..tools import handles, policy, running
 from ..tools.executor import CONTENT_BYTES
 from ..tools.os import Read
 from ..tools.tureen import MODEL, SHOWN, _AsksAModel
@@ -1187,7 +1187,10 @@ class Agents:
     def _work(self, child: _Child) -> None:
         """The child's loop on its thread, again for as long as it goes on (`_again`), then its end written: failed
         where going on raised, and its state an ending whatever happens, so that a parent waiting is woken; or, where
-        it came to rest as the stretch ends to wait (`_rest`), nothing written: `settle` writes it."""
+        it came to rest as the stretch ends to wait (`_rest`), nothing written: `settle` writes it. An end (ended,
+        failed, stopped, closed) ends the commands it keeps running, as every end is written (`_ending`, WP-266); one
+        that rests keeps them, and so does one that goes on after more was sent; one started again after its end has
+        none."""
         rested = False
         try:
             while True:
@@ -1315,6 +1318,10 @@ class Agents:
         context = self.context
         if isinstance(outcome, Suspend) and context.stopping:
             outcome = Cancel()  # a stop came as it waited: no sub-agent of a stopped run waits for the next stretch
+        if not isinstance(outcome, Suspend):
+            # Its end, however it came (ended, failed, stopped or closed, at work or at rest): the commands it keeps
+            # running are ended with it, before the end wakes a parent that waits for it (WP-266).
+            running.end_agent(context.task_id, child.id)
         if not (isinstance(outcome, Suspend) and outcome.ids):
             context.close_owned(child.id)  # one that asked keeps its calls open for their answers
         self._kept(child)

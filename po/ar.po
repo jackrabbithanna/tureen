@@ -2388,6 +2388,44 @@ msgid "Run Command"
 msgstr "تشغيل أمر"
 
 #: src/tools/os_shell.py
+msgid "Running Commands"
+msgstr "الأوامر الجارية"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running in a sandbox: it can do no more there than the command could."
+msgstr "يذهب الإدخال إلى هذا الأمر، الذي يعمل بالفعل في صندوق عزل: لا يمكنه هناك أن يفعل أكثر مما يستطيعه الأمر."
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time."
+msgstr "يذهب الإدخال إلى هذا الأمر، الذي يعمل بالفعل على هذا الحاسوب بلا عزل: يمكن للبرنامج الذي يقرؤه أن يفعل به كل ما يستطيعه أي أمر، لذا يُسأل عن ذلك في كل مرة."
+
+#: src/tools/os_shell.py
+msgid "Input: {0}"
+msgstr "الإدخال: {0}"
+
+#: src/tools/os_shell.py
+msgid "Input ({0} byte in all, its beginning shown): {1}"
+msgid_plural "Input ({0} bytes in all, its beginning shown): {1}"
+msgstr[0] "الإدخال ({0} بايت إجمالًا، تُعرض بدايته): {1}"
+msgstr[1] "الإدخال ({0} بايت إجمالًا، تُعرض بدايته): {1}"
+msgstr[2] "الإدخال ({0} بايت إجمالًا، تُعرض بدايته): {1}"
+msgstr[3] "الإدخال ({0} بايتات إجمالًا، تُعرض بدايته): {1}"
+msgstr[4] "الإدخال ({0} بايتًا إجمالًا، تُعرض بدايته): {1}"
+msgstr[5] "الإدخال ({0} بايت إجمالًا، تُعرض بدايته): {1}"
+
+#: src/tools/os_shell.py
+msgid "Its input is closed after this."
+msgstr "يُغلق إدخاله بعد ذلك."
+
+#: src/tools/os_shell.py
+msgid "Nothing is sent: its input is closed."
+msgstr "لا يُرسل شيء: يُغلق إدخاله."
+
+#: src/widgets/tool_view.py src/cli/runner.py
+msgid "Still running when the call returned."
+msgstr "كان لا يزال يعمل حين عاد الاستدعاء."
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with no network."
 msgstr "سيعمل في صندوق عزل بلا شبكة."
 

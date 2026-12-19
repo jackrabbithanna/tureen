@@ -336,6 +336,8 @@ FILTERED = ('add', 'commit', 'switch', 'restore', 'stash', 'pull')
 _FILTER = re.compile(r'(?:^|\s)filter=')
 # How many places a check after a command looks at, at most.
 WATCHED = 100
+# How long the look as a kept command ends waits for the look as it was handed back (`Watch.again`, WP-266).
+AGAIN_SECONDS = 30.0
 # Words the refusals and results share.
 LOOK_AGAIN = ('The user can have the folder looked at again in Tureen\'s window (its list of folders), which records '
               'the repositories it holds now.')
@@ -2238,7 +2240,8 @@ class Watch:
     """The check after one command (see the module): the places it looks at, from the run's `folders` (a
     `paths.Folders`) and the granted folders' rows in `store`, every folder of the run where the command is not
     `contained`, the writable ones where it is. `take` (the runner's `started`) takes the "before"; `after` gives
-    ({folder id: sentences to hold}, notes to say), nothing where `take` was not reached."""
+    ({folder id: sentences to hold}, notes to say), nothing where `take` was not reached; `again` makes what it saw the
+    "before" of the next look (a command kept running, WP-266)."""
 
     def __init__(self, working: str, folders: paths.Folders, store: Any, contained: bool):
         self.working, self.folders = working, folders
@@ -2255,6 +2258,8 @@ class Watch:
                        for entry in row['repositories'] or ()]  # a bare repository is looked at as its own folder
         self.places = list(dict.fromkeys(places))[:WATCHED]
         self.looks: Optional[dict] = None
+        self.seen: Optional[dict] = None  # what the last `after` saw
+        self.looked = threading.Event()  # an `after` has ended
 
     def take(self):
         try:
@@ -2267,12 +2272,20 @@ class Watch:
         return self.rows[max(holders, key=len)] if holders else None
 
     def after(self, cancel: Any = None) -> tuple:
+        try:
+            return self._after(cancel)
+        finally:
+            self.looked.set()
+
+    def _after(self, cancel: Any) -> tuple:
         held: dict = {}
         notes: list = []
         if self.looks is None:
             return held, notes
+        seen: dict = {}
         for (place, dot), before in self.looks.items():
-            said = changes(place, before, look(place, dot), dot)
+            seen[(place, dot)] = now = look(place, dot)
+            said = changes(place, before, now, dot)
             row = self._row(place)
             if said and row is not None:
                 held.setdefault(row['id'], []).extend(said)
@@ -2292,7 +2305,18 @@ class Watch:
             if new:
                 held.setdefault(row['id'], []).append(
                     f'There is a repository the folder did not hold when it was granted: {_plain(new[:5])}.')
+        self.seen = seen
         return held, notes
+
+    def again(self, seconds: float = AGAIN_SECONDS):
+        """What the last `after` saw becomes the "before" of the next: the look once a command kept running past its
+        call has ended, after the look as its call handed it back (WP-266), which it waits for (at most `seconds`: a
+        command that ends as it is handed back must not be looked at against the first "before" twice)."""
+        if not self.looked.wait(seconds):
+            log.warning('The look at the repositories of %s as its command was handed back did not end in time',
+                        self.working)
+        if self.seen is not None:
+            self.looks = self.seen
 
 
 def git_tools(folders: Any = None, submit: Optional[Callable] = None, hosts: Any = None,

@@ -44,6 +44,11 @@ class Risk:
     reply's calls by them with `where` (`executor._waits_for`); the policy never reads them, they are in no log,
     interrupt or rule, and they take no part in comparing two risks.
 
+    `unasked` marks a call of the class `read` that the policy lets run unasked once the limits have been met, whatever
+    the profile and the asking (`policy.BY_RUNNING`): a look at, or a stop of, a command its run keeps running (the
+    `command` tool's wait, read and stop, WP-266). It is counted toward Maximum tool calls and meets the limits as any
+    call; a switched-off tool and a deny rule refuse it as any. It takes no part in comparing two risks.
+
     `carried` is what a tool's `confirm` worked out and `run` must use (`ToolContext.risk`), as `fetch_url` carries
     the addresses it checked: the executor and the policy never read it, it is in no log, interrupt or rule, and it
     takes no part in comparing two risks."""
@@ -60,6 +65,7 @@ class Risk:
     reaches: bool = False
     ask_words: Optional[str] = field(default=None, compare=False)
     names: tuple = field(default=(), compare=False)
+    unasked: bool = field(default=False, compare=False)
     carried: Any = field(default=None, compare=False, repr=False)
 
     def __post_init__(self):
@@ -81,6 +87,9 @@ class Risk:
             raise ValueError('contained and network are true or false')
         if not isinstance(self.ask_every, bool):
             raise ValueError('ask_every is true or false')
+        if not isinstance(self.unasked, bool) or self.unasked and (self.risk_class != READ or self.always_ask
+                                                                     or self.ask_every):
+            raise ValueError('unasked is for a read alone, and never with always_ask or ask_every')
         if not isinstance(self.names, tuple) or not all(isinstance(name, str) and name for name in self.names):
             raise ValueError('The paths a call names are a tuple of paths')
         if not isinstance(self.reaches, bool) or self.reaches and (self.risk_class != WRITE or self.command is not None):
@@ -245,7 +254,11 @@ class ToolContext:
     `seen(path)`, given to `run` alone in a run of several agents (step 10, WP-260) and None in any other, says what
     the agent whose call this is last saw of a file, from the run's log: for a resolved path, (when its latest call of
     `read`, `edit` or `write` of it that ended ok was written, this call left out; the ids of its own calls in the run),
-    or None where it has none. `write` refuses to replace a file another agent changed since (`tools.os_write`)."""
+    or None where it has none. `write` refuses to replace a file another agent changed since (`tools.os_write`).
+
+    `commands` are the run's commands kept running past their call, as the agent whose call this is reaches them
+    (`tools.running.Commands`, step 10, WP-266), where the run's tools have `command` on; None in any other call, and in a
+    recipe's check, whose command is ended at its time limit (`tools.os_shell`)."""
     profile: Optional[str] = None
     session_id: Optional[str] = None
     run_id: Optional[str] = None
@@ -267,6 +280,7 @@ class ToolContext:
     # what it is about to push with them, WP-179); None where nobody was asked
     answered: Optional[dict] = None
     seen: Optional[Callable[[str], Optional[tuple]]] = None  # what this agent last saw of a file, handed to `run`
+    commands: Any = None  # the run's kept commands as this agent reaches them (`tools.running.Commands`)
 
 
 class Tool:

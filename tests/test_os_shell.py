@@ -526,7 +526,7 @@ class WhereItIsTests(ShellCase):
     def test_a_new_agent_has_it_where_commands_run_and_no_other_list_no_conductor_run_and_no_chat(self):
         registry = self.runtime.context.tools
         self.assertEqual(registry.names(os_tools.SOURCE),
-                         ['ls', 'find', 'grep', 'read', 'write', 'edit', 'shell', 'git'])
+                         ['ls', 'find', 'grep', 'read', 'write', 'edit', 'shell', 'command', 'git'])
         self.assertEqual(registry.source('shell'), 'os')
         for params in ({}, {'preset': presets.CONDUCTOR}):
             self.assertNotIn('shell', [tool['name'] for tool in self.engine.list_tools(params)['tools']])

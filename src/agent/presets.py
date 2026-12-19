@@ -2,7 +2,8 @@
 on when nothing names them, and the setting that holds the editable part of its system prompt: Conductor, with
 Tureen's own tools, and the New Agent (step 7, WP-180), with the OS tools beside them. The OS tools are listed for a
 run of a preset whose sources name them, and nowhere else (`tools.registry.NAMED_ONLY`): such a run needs a working
-folder, and is offered `shell` only where the daemon decided that commands can run (`has_shell`), and `git` only
+folder, and is offered `shell` (and `command` beside it, WP-266) only where the daemon decided that commands can run
+(`has_shell`), and `git` only
 outside the Flatpak, and there only with host access and this computer's git (`has_git`, WP-187; the tool refuses).
 A recipe's run has one of these presets too: Conductor's, or the New Agent's for a recipe for it (`agent.recipe`'s
 `preset`, step 9, WP-230).
@@ -38,6 +39,9 @@ PLAN = 'update_plan'
 # Every tool of an agent's loop's own, in the order a default lists them.
 OWN_TOOLS = (PLAN, *AGENT_TOOLS)
 SHELL = 'shell'
+# The OS tool that works with a command kept running past its `shell` call (`tools.os_shell.Command`, WP-266): offered
+# wherever `shell` is, and nowhere it is not.
+COMMAND = 'command'
 GIT = 'git'
 NO_SHELL = 'no_shell'
 
@@ -85,7 +89,7 @@ def has_git(containment: Any = None) -> bool:
 
 
 def _offered(name: str, registry, shell: bool, git: bool) -> bool:
-    return registry.source(name) != OS or (name != SHELL or shell) and (name != GIT or git)
+    return registry.source(name) != OS or (name not in (SHELL, COMMAND) or shell) and (name != GIT or git)
 
 
 def listed(found: Preset, registry, shell: bool = True, containment: Any = None, agents: bool = False) -> list:

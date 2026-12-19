@@ -9333,6 +9333,40 @@ msgstr ""
 msgid "Run Command"
 msgstr ""
 
+#: src/tools/os_shell.py
+msgid "Running Commands"
+msgstr ""
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running in a sandbox: it can do no more there than the command could."
+msgstr ""
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time."
+msgstr ""
+
+#: src/tools/os_shell.py
+msgid "Input: {0}"
+msgstr ""
+
+#: src/tools/os_shell.py
+msgid "Input ({0} byte in all, its beginning shown): {1}"
+msgid_plural "Input ({0} bytes in all, its beginning shown): {1}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/tools/os_shell.py
+msgid "Its input is closed after this."
+msgstr ""
+
+#: src/tools/os_shell.py
+msgid "Nothing is sent: its input is closed."
+msgstr ""
+
+#: src/widgets/tool_view.py src/cli/runner.py
+msgid "Still running when the call returned."
+msgstr ""
+
 #: src/tools/os_shell.py:265
 msgid "It would run in a sandbox on this computer with the network on."
 msgstr ""

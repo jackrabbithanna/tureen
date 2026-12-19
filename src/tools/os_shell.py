@@ -76,15 +76,33 @@ view of it) only where `host.dialog_fault` finds nothing: else it is as without 
 refused in words (`host.dialog_refused`) and a further one not shown, which its question says. A folder bound back
 that Tureen cannot see from the Flatpak is not given to the command, which its question says (`host.seeable`).
 
-`runner.run` starts the command on the thread that calls `run`, the executor's thread for the call, and returns only
-once the command has ended: bubblewrap's `--die-with-parent` is tied to that thread, which so lives as long as the
-command. When the executor gives a call up at a stop, the thread goes on until the runner has ended the command.
+The runner starts every command on a thread of the command's own that lives as long as it does (WP-266): bubblewrap's
+`--die-with-parent` is tied to the thread that started it, so a command the call's thread started would end with that
+thread. When the executor gives a call up at a stop, the runner still ends the command.
+
+**Kept running** (step 10, WP-266): in a run whose tools have `command` on (`ToolContext.commands`), a command still
+running at its time limit is not ended: the call returns with its handle (`tools.running`), how long it has run and its
+output so far (`runner.Ran.running`), the result not an error, its facts `running` and `handle` beside the usual; its
+folder's turn is given back, and the repositories are looked at as after any command, then again once it has ended,
+whoever asked or not, from what the first look saw (`git.Watch.again`). `stdin` keeps its input open as a pipe, for
+the `command` tool's `send` (refused in words in a run without that tool); every form gives one. In any other call
+(typed, a run with `command` off, the git tool, a recipe's check) a command is ended at its limit as before.
+
+**`command`** (`Command`, the source `os`, listed beside `shell` and offered where it is) works with a kept command by
+its handle, the calling agent's own alone: `wait` until it ends or `seconds` pass (a wait that only waited is marked
+`tools.types.WAITING`), `read` what it wrote since the last look, `send` text to its input (at most
+`runner.INPUT_BYTES`, given up after `runner.SEND_SECONDS`), `stop` it. An ending is reported once, as `shell`'s
+result, the whole output kept as `text#n`, and the handle is gone. `wait`, `read` and `stop` are of the class `read`
+and never asked about (`Risk.unasked`); `send` is of the class `execute`: contained, decided as a command contained in
+its folder is; not contained, asked about every time, since its input is no command line the lists or the rules can
+judge and the program that reads it may do with it whatever a command could.
 
 Words a model reads are English and not translated; a question's words are."""
 import logging
 import os
 import posixpath
 import stat
+import time
 from dataclasses import replace
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, Iterable, Optional
@@ -92,10 +110,11 @@ from typing import Any, Callable, Iterable, Optional
 from .. import flatpak
 from ..cli.output import clean
 from ..settings_registry import HIDE_HOME, NETWORK_PORTS
-from . import commands, contain, host, paths, portal, runner
+from . import commands, contain, host, paths, portal, runner, running
 from . import git as git_tool
 from . import os as reading
-from .types import EXECUTE, INFO, SENT, WHERE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult, note
+from .types import (EXECUTE, INFO, READ, SENT, WAITING, WHERE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult,
+                    note)
 
 log = logging.getLogger(__name__)
 
@@ -194,19 +213,26 @@ class Shell(Tool):
     the working folder's row; `settings` the settings store, for the global `agent.hide_home`; `secrets` gives the
     credential store a folder's secret values are read from; `hosts` names a model's host in a question."""
     name = 'shell'
-    description = ('Run a command line in the working folder, through sh, with no terminal and no input, and get its '
-                   'exit code and the end of its output (standard output and error together, the last 200 lines or '
-                   '16 KiB); a longer output is kept whole as text#n, which read pages. Where it runs is said in the '
-                   'result: in a sandbox, where only the run\'s folders can be changed, .git is read-only and the '
-                   'network is off unless the folder turns it on; or, where there is no sandbox, on this computer. '
-                   'It is stopped at its time limit; timeout asks for longer, in seconds. Some commands are refused '
-                   'whatever is allowed (those that end the session, use another user\'s rights or erase disks).')
+    description = ('Run a command line in the working folder, through sh, with no terminal and no input unless stdin '
+                   'keeps it open, and get its exit code and the end of its output (standard output and error '
+                   'together, the last 200 lines or 16 KiB); a longer output is kept whole as text#n, which read '
+                   'pages. Where it runs is said in the result: in a sandbox, where only the run\'s folders can be '
+                   'changed, .git is read-only and the network is off unless the folder turns it on; or, where there '
+                   'is no sandbox, on this computer. At its time limit a command is stopped, unless the run has the '
+                   'command tool: then it is left running and the result gives a handle for the command tool to wait '
+                   'for it, read its output, send it input or stop it. timeout asks for a longer time limit, in '
+                   'seconds. Some commands are refused whatever is allowed '
+                   '(those that end the session, use another user\'s rights or erase disks).')
     input_schema = {
         'type': 'object',
         'properties': {
             'command': {'type': 'string', 'minLength': 1, 'description': 'The command line to run, as sh reads it.'},
             'timeout': {'type': 'number', 'minimum': 1,
                         'description': 'Seconds it may take, when it needs longer than the usual limit.'},
+            'stdin': {'type': 'boolean',
+                      'description': 'Keep the command\'s standard input open, to send it input with the command tool; '
+                                     'only in a run that has the command tool. Without it the command\'s input is '
+                                     'empty.'},
         },
         'required': ['command'],
         'additionalProperties': False,
@@ -231,6 +257,9 @@ class Shell(Tool):
         command = args['command']
         if not isinstance(command, str) or not command.strip():
             raise ToolError('The command is empty.')
+        if args.get('stdin') is True and ctx.commands is None:
+            raise ToolError('stdin keeps a command\'s input open for the command tool, which this run does not have, so '
+                            'the command was not run. Run it without stdin.')
         _git(command)
         folders, working = _working(ctx)
         mode = self._mode()
@@ -429,18 +458,21 @@ class Shell(Tool):
             watch = git_tool.Watch(working, folders, self.folders, contained)
         except Exception:
             log.exception('The folders of a command could not be made ready to check')
+        def report(ran: runner.Ran, held: list, notes: list) -> ToolResult:
+            return _result(ran, contained, risk.network, held, notes, found, working)
         try:
             variables, hidden = runner.environment(row, self.secrets())
             ran = runner.run(risk.command, working, cwd=working, form=form,
                              seconds=runner.limit(ctx.settings, args.get('timeout')), variables=variables,
                              hidden=hidden, cancel=cancel, progress=ctx.progress, store=ctx.store_artifact,
-                             started=watch.take if watch is not None else None)
+                             started=watch.take if watch is not None else None,
+                             **self._keeping(args, ctx, risk, watch, working, form.where, report))
         except runner.NotRun as exc:
             return ToolResult(error=str(exc), code=exc.reason)
         if rules.active and contain.failed_closed(ran.code, ran.tail):
             return _unguarded(ran, risk.network)
         held, notes = self._checked(watch, cancel)
-        return _result(ran, contained, risk.network, held, notes, found, working)
+        return report(ran, held, notes)
 
     def _in_flatpak(self, args, ctx: ToolContext, cancel: Any, risk: Risk, folders: paths.Folders, working: str,
                     row: Optional[dict]) -> ToolResult:
@@ -457,18 +489,22 @@ class Shell(Tool):
             watch = git_tool.Watch(working, folders, self.folders, True)
         except Exception:
             log.exception('The folders of a command could not be made ready to check')
+        where = portal.NETWORK_WHERE if risk.network else portal.NO_NETWORK_WHERE
+
+        def report(ran: runner.Ran, held: list, notes: list) -> ToolResult:
+            return _result(ran, True, risk.network, held, notes)
         try:
             variables, hidden = portal.environment(row, self.secrets(), paths.home_folder())
-            ran = portal.run(risk.command or '', working, where=portal.NETWORK_WHERE if risk.network else
-                             portal.NO_NETWORK_WHERE, cwd=working,
+            ran = portal.run(risk.command or '', working, where=where, cwd=working,
                              seconds=runner.limit(ctx.settings, args.get('timeout')), variables=variables,
                              hidden=hidden, cancel=cancel, progress=ctx.progress, store=ctx.store_artifact,
                              network=risk.network, writable=writable, read_only=read_only, expected=identities,
-                             started=watch.take if watch is not None else None)
+                             started=watch.take if watch is not None else None,
+                             **self._keeping(args, ctx, risk, watch, working, where, report))
         except runner.NotRun as exc:
             return ToolResult(error=str(exc), code=exc.reason)
         held, notes = self._checked(watch, cancel)
-        return _result(ran, True, risk.network, held, notes)
+        return report(ran, held, notes)
 
     def _on_host(self, args, ctx: ToolContext, cancel: Any, risk: Risk, folders: paths.Folders, working: str,
                  row: Optional[dict], facts: Any) -> ToolResult:
@@ -482,22 +518,260 @@ class Shell(Tool):
             watch = git_tool.Watch(working, folders, self.folders, True)
         except Exception:
             log.exception('The folders of a command could not be made ready to check')
+        def report(ran: runner.Ran, held: list, notes: list) -> ToolResult:
+            return _result(ran, True, risk.network, held, notes, found, working)
         try:
             variables, hidden = host.environment(row, self.secrets(), call.home)
             ran = host.run(host.Contained(call, found, risk.command or '', facts), working, where=where,
                            seconds=runner.limit(ctx.settings, args.get('timeout')), variables=variables,
                            hidden=hidden, cancel=cancel, progress=ctx.progress, store=ctx.store_artifact,
-                           started=watch.take if watch is not None else None)
+                           started=watch.take if watch is not None else None,
+                           **self._keeping(args, ctx, risk, watch, working, where, report))
         except runner.NotRun as exc:
             return ToolResult(error=str(exc), code=exc.reason)
         if call.network and call.rules.active and contain.failed_closed(ran.code, ran.tail):
             return _unguarded(ran, risk.network)
         held, notes = self._checked(watch, cancel)
-        return _result(ran, True, risk.network, held, notes, found, working)
+        return report(ran, held, notes)
 
     def _checked(self, watch: Any, cancel: Any) -> tuple:
         """(what the check after the command found and holds, notes to say) (see the module, `git.checked`)."""
         return git_tool.checked(watch, self.folders, self.submit, cancel)
+
+    def _keeping(self, args, ctx: ToolContext, risk: Risk, watch: Any, working: str, where: str,
+                 report: Callable[[runner.Ran, list, list], ToolResult]) -> dict:
+        """The runner's `keep`, `life` and `stdin` for this call (see the module): kept running where the run has its
+        commands (`ctx.commands`), its ending reported by `report` with the look at the repositories once it ended."""
+        stdin = args.get('stdin') is True
+        commands = ctx.commands
+        if commands is None:
+            return {'stdin': stdin}
+        looked: dict = {}
+
+        def after():  # on the command's own thread, once it has ended, whoever asked or not
+            if watch is not None:
+                watch.again()
+            looked['found'] = self._checked(watch, None)
+
+        def made(ran: runner.Ran) -> ToolResult:
+            held, notes = looked.get('found', ([], []))
+            return report(ran, held, notes)
+
+        def keep(one: Any) -> str:
+            return commands.keep(one, command=risk.command or '', folder=os.path.realpath(working), where=where,
+                                 risk=risk, report=made, after=after)
+        return {'keep': keep, 'life': runner.most(ctx.settings), 'stdin': stdin}
+
+
+# The `command` tool's actions (WP-266).
+WAIT, READ_OUTPUT, SEND, STOP = 'wait', 'read', 'send', 'stop'
+ACTIONS = (WAIT, READ_OUTPUT, SEND, STOP)
+# How much of the input a question shows (`clean`ed first): its first characters.
+INPUT_SHOWN = 400
+# How long `stop` waits for the command to end: its ending's stages, the read of what is left and the look after it.
+STOP_SECONDS = 15.0
+
+
+class Command(Tool):
+    """`command`: works with a command its run keeps running past its `shell` call, by its handle (see the module)."""
+    name = 'command'
+    description = ('Work with a command that was still running when its shell call returned, by its handle: wait for '
+                   'it to end (up to "seconds"), read what it has written since you last looked, send text to its '
+                   'standard input (if it was started with stdin), or stop it. A command is ended when the run ends, '
+                   'and at the latest an hour after it started (the setting\'s time).')
+    input_schema = {
+        'type': 'object',
+        'properties': {
+            'handle': {'type': 'string', 'minLength': 1, 'description': 'The handle its shell result gave, such as c1.'},
+            'action': {'type': 'string', 'enum': list(ACTIONS),
+                       'description': 'wait, read, send or stop.'},
+            'seconds': {'type': 'number', 'minimum': 1,
+                        'description': 'wait only: the most seconds to wait for it to end.'},
+            'input': {'type': 'string',
+                      'description': 'send only: the text to write to its standard input; give the newline yourself.'},
+            'close': {'type': 'boolean',
+                      'description': 'send only: close its standard input after the text, or with no text, to end its '
+                                     'input.'},
+        },
+        'required': ['handle', 'action'],
+        'additionalProperties': False,
+    }
+    kind = 'text'
+
+    def __init__(self):
+        self.title = _('Running Commands')
+
+    def risk(self, args, ctx):
+        action = args['action']
+        given = [name for name in ('seconds', 'input', 'close') if name in args]
+        fits = {WAIT: ('seconds',), SEND: ('input', 'close')}.get(action, ())
+        wrong = [name for name in given if name not in fits]
+        if wrong:
+            raise ToolError(f'{" and ".join(wrong)} {"does" if len(wrong) == 1 else "do"} not go with {action}: seconds '
+                            'is for wait, input and close for send.')
+        if action != SEND:
+            return Risk(READ, unasked=True)
+        text = args.get('input')
+        if text is None and args.get('close') is not True:
+            raise ToolError('send needs input, or close: true to end its input.')
+        if text is not None and len(text.encode('utf-8', 'replace')) > runner.INPUT_BYTES:
+            raise ToolError(f'The input is longer than {runner.INPUT_BYTES} bytes, the most one send may write: send '
+                            'it in parts.')
+        kept = _held(ctx, args['handle'])
+        if not kept.running.stdin:
+            raise ToolError(f'{kept.handle} was not started with stdin, so it cannot be sent input: its input is '
+                            'empty. Run it again with stdin: true to send it input.')
+        if kept.ended:
+            raise ToolError(f'{kept.handle} has ended, so it cannot be sent input: wait or read gives how it ended.')
+        found = kept.risk
+        # Input never writes a rule nor is covered by one: asked every time, offered once or no, unless the command
+        # runs contained with its network off, where it is decided as a contained command is (it can do no more).
+        return Risk(EXECUTE, where=found.where, command=found.command, contained=found.contained,
+                    network=found.network, ask_every=not found.contained or found.network)
+
+    def preview(self, args, ctx, risk):
+        if risk.command is None:
+            return None
+        words: list = [note(WHERE, _('The input goes to this command, which is already running in a sandbox: it can do '
+                                     'no more there than the command could.')) if risk.contained
+                       else _('The input goes to this command, which is already running on this computer, not '
+                              'contained: the program that reads it may do with it whatever a command could, so this '
+                              'is asked about every time.')]
+        text = args.get('input')
+        if text:
+            shown = clean(text)
+            if len(shown) <= INPUT_SHOWN:
+                words.append(note(INFO, _('Input: {0}').format(shown)))
+            else:
+                size = len(text.encode('utf-8', 'replace'))
+                words.append(note(INFO, ngettext('Input ({0} byte in all, its beginning shown): {1}',
+                                                 'Input ({0} bytes in all, its beginning shown): {1}', size)
+                                  .format(size, shown[:INPUT_SHOWN] + '…')))
+            if args.get('close') is True:
+                words.append(note(INFO, _('Its input is closed after this.')))
+        else:
+            words.append(note(INFO, _('Nothing is sent: its input is closed.')))
+        try:
+            where = _held(ctx, args['handle']).where
+        except ToolError:
+            where = runner.PLAIN.where if not risk.contained else ''
+        return Preview({'where': where, 'stoppable': risk.contained}, tuple(words))
+
+    def run(self, args, ctx, cancel):
+        try:
+            kept = _held(ctx, args['handle'])
+        except ToolError as exc:
+            return ToolResult(error=str(exc))
+        action = args['action']
+        if action == STOP:
+            kept.running.ask_stop()
+            ended = kept.running.done.wait(STOP_SECONDS)
+            if runner._cancelled(cancel):
+                return _unreported(kept)
+            if not ended:
+                return ToolResult(error=f'{kept.handle} was asked to stop and has not yet ended; wait for it, or read '
+                                        'it, to see how it ends.', facts=_facts(kept))
+            return _reported(ctx, kept)
+        if action == SEND:
+            return _sent(kept, args)
+        if kept.ended:
+            return _unreported(kept) if runner._cancelled(cancel) else _reported(ctx, kept)
+        if action == READ_OUTPUT:
+            return _so_far(kept)
+        asked = args.get('seconds')
+        seconds = float(asked) if runner._fits(asked) else runner.limit(ctx.settings)
+        until = time.monotonic() + min(seconds, runner.most(ctx.settings))
+        progress = kept.running.progress = ctx.progress  # its activity is this call's while it waits
+        try:
+            while not kept.running.done.wait(max(0.0, min(runner.LOOK_SECONDS * 4, until - time.monotonic()))):
+                if runner._cancelled(cancel) or time.monotonic() >= until:
+                    break
+        finally:
+            if kept.running.progress is progress:
+                kept.running.progress = None
+        if runner._cancelled(cancel):
+            return _unreported(kept)
+        if kept.ended:
+            return _reported(ctx, kept)
+        return _so_far(kept, waited=True)
+
+
+def _held(ctx: ToolContext, handle: Any) -> running.Kept:
+    """The kept command `handle` of the run, the calling agent's; ToolError, in words, for one not held (a run with no
+    commands kept holds none) or another agent's."""
+    commands = ctx.commands
+    if commands is None:
+        raise ToolError(running.GONE.format(handle=clean(str(handle))))
+    try:
+        return commands.find(handle)
+    except LookupError as exc:
+        raise ToolError(str(exc)) from None
+
+
+def _facts(kept: running.Kept, **more) -> dict:
+    risk = kept.risk
+    return {'where': kept.where, 'contained': risk.contained, 'network': risk.network, 'stoppable': risk.contained,
+            'running': not kept.ended, running.FACT: kept.handle, **more}
+
+
+def _unreported(kept: running.Kept) -> ToolResult:
+    """The result of a `wait` or `stop` whose call was stopped: a result that is dropped, so its ending is left to be
+    reported by the next call, and nothing it wrote is taken as seen."""
+    return ToolResult(error=f'The call was stopped; {kept.handle} is still held.', code='cancelled', facts=_facts(kept))
+
+
+def _so_far(kept: running.Kept, waited: bool = False) -> ToolResult:
+    """What a command still running wrote since it was last looked at; a wait that only waited marked so."""
+    text, left_out, size = kept.running.since(kept.seen)
+    new = size - kept.seen
+    kept.seen = size
+    seconds = time.monotonic() - kept.running.started_at
+    lines = [f'{kept.handle} is still running, after {seconds:.1f} seconds.']
+    if not new:
+        lines.append('It wrote nothing since it was last looked at.')
+    else:
+        lines.append(f'What it wrote since it was last looked at ({new} bytes'
+                     + (f', of which the first {left_out} are left out here' if left_out else '') + '):')
+        lines.append(text.rstrip('\n'))
+    facts = _facts(kept, seconds=round(seconds, 3), outputBytes=size)
+    if waited:
+        facts[WAITING] = True
+    return ToolResult(summary='\n'.join(lines), facts=facts)
+
+
+def _reported(ctx: ToolContext, kept: running.Kept) -> ToolResult:
+    """How a kept command ended, as `shell`'s result, once (see the module); its handle gone after."""
+    with kept.lock:
+        if kept.reported:
+            return ToolResult(error=running.GONE.format(handle=kept.handle))
+        kept.checked.wait(running.CHECK_SECONDS)
+        ran = runner.ended(kept.running, kept.command, kept.folder, kept.where, 0.0, ctx.store_artifact)
+        result = kept.report(ran)
+        kept.reported = True
+    if ctx.commands is not None:
+        ctx.commands.forget(kept)
+    return result
+
+
+def _sent(kept: running.Kept, args: dict) -> ToolResult:
+    data = (args.get('input') or '').encode('utf-8', 'replace')
+    close = args.get('close') is True
+    if not kept.running.stdin:
+        return ToolResult(error=f'{kept.handle} was not started with stdin, so it cannot be sent input.')
+    written, why = kept.running.send(data, close)
+    facts = _facts(kept, sent=written)
+    if why == runner.CLOSED:
+        return ToolResult(error=f'The input of {kept.handle} is closed, or it has ended: nothing was sent.',
+                          facts=facts)
+    if why == runner.BLOCKED:
+        return ToolResult(error=f'{kept.handle} did not read its input: {written} of {len(data)} bytes were written in '
+                                f'{runner.SEND_SECONDS:g} seconds, and the rest was not sent.', facts=facts)
+    if why == runner.GONE:
+        return ToolResult(error=f'{kept.handle} no longer reads its input (it closed it, or ended): {written} of '
+                                f'{len(data)} bytes were written, and its input is now closed.', facts=facts)
+    said = f'Sent {written} bytes to {kept.handle}' if data else f'Nothing was sent to {kept.handle}'
+    return ToolResult(summary=said + ('; its input is now closed.' if close else '.')
+                      + ' read or wait gives what it writes.', facts=facts)
 
 
 def _flatpak(mode: Any) -> bool:
@@ -629,6 +903,10 @@ def _result(ran: runner.Ran, contained: bool, network: bool, found: Optional[lis
              'signal': ran.signal, 'timedOut': ran.timed_out, 'cancelled': ran.cancelled, 'stoppable': contained,
              'left': list(ran.left), 'seconds': round(ran.seconds, 3), 'outputBytes': ran.size,
              'gitFound': list(found or ()), 'covered': covered.covered}
+    if ran.handle is not None:
+        facts.update({'running': ran.running, running.FACT: ran.handle})
+    if ran.running:
+        return ToolResult(summary=words, facts=facts)
     if ran.timed_out or ran.cancelled or ran.failed or ran.code != 0:
         code = ('timed_out' if ran.timed_out else 'cancelled' if ran.cancelled else 'unwatched' if ran.failed
                 else 'exit')
@@ -639,9 +917,10 @@ def _result(ran: runner.Ran, contained: bool, network: bool, found: Optional[lis
 def shell_tools(containment: Optional[Callable[[], Any]] = None, folders: Any = None, settings: Any = None,
                 secrets: Optional[Callable[[], Any]] = None, hosts: Any = None,
                 submit: Optional[Callable] = None) -> list:
-    """The OS tool that runs commands, registered under `SOURCE` with the file tools (see `Shell`)."""
-    return [Shell(containment, folders, settings, secrets, hosts, submit)]
+    """The OS tools that run commands, registered under `SOURCE` with the file tools: `shell`, and `command` beside it
+    (see `Shell`, `Command`)."""
+    return [Shell(containment, folders, settings, secrets, hosts, submit), Command()]
 
 
-__all__ = ['COVERED_NAMED', 'NOT_STOPPABLE', 'NO_RULES', 'OUTSIDE', 'PROTECTED', 'SECRET', 'SOURCE', 'Shell', 'UNSURE',
-           'covered_words', 'shell_tools']
+__all__ = ['ACTIONS', 'COVERED_NAMED', 'Command', 'INPUT_SHOWN', 'NOT_STOPPABLE', 'NO_RULES', 'OUTSIDE', 'PROTECTED',
+           'SECRET', 'SOURCE', 'STOP_SECONDS', 'Shell', 'UNSURE', 'covered_words', 'shell_tools']

@@ -276,7 +276,7 @@ from ..cli.output import MARK, clean
 from ..engine import events as ev
 from ..model_summary import amount as _amount
 from ..settings_registry import MCP_TOOLS
-from . import commands, handles, paths, policy, questions
+from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
 from .types import (ARTIFACT_KINDS, NETWORK, READ, RISKS, SENT, WRITE, Caller, Preview, Risk, RoleUnbound, Tool,
                     ToolContext, ToolError, ToolResult, as_risk, only_waited, planned)
@@ -786,8 +786,10 @@ def _past(expires: Any) -> bool:
 
 
 def released(task_id: str) -> int:
-    """Let go of every server's question run `task_id` holds (see the module): for its kind to call once the run is
-    cancelled, deleted or ended (`RunKind.released`). How many there were."""
+    """Let go of every server's question run `task_id` holds (see the module), and end every command it keeps running
+    (`tools.running.release`, WP-266: asked, never waited for): for its kind to call once the run is cancelled, deleted
+    or ended (`RunKind.released`). How many questions there were."""
+    running.release(task_id)
     return questions.release(task_id)
 
 
@@ -1601,7 +1603,8 @@ class Executor:
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
                                    caller=caller, resolve_role=lambda name: self._role(context, session, name, found),
-                                   folders=self._folders(context), works_in_folders=works_in_folders(context))
+                                   folders=self._folders(context), works_in_folders=works_in_folders(context),
+                                   commands=self._commands(context, tools))
         found_handle = lookup(context)
         somebody = can_ask(context)
         # A call already asked about was answered by whoever could (a window, after its command went): the answer
@@ -2474,7 +2477,8 @@ class Executor:
                       answered=dict(call.asked.facts) if call.asked is not None and call.asked.option is not None
                       and call.asked.option in policy.ALLOWING else None,
                       seen=self._seen(context, tool_context.folders, call.written.call_id) if holding is not None
-                      else None)
+                      else None,
+                      commands=None if call.written.check else tool_context.commands)  # a check is never kept
         following = call.question
 
         def work():
@@ -2746,6 +2750,26 @@ class Executor:
     def _session(self, context) -> Optional[dict]:
         row = self.runs.get_session(context.context_id)
         return row['settings'] if row else None
+
+    def _commands(self, context, tools: ToolSet) -> Optional[running.Commands]:
+        """The run's commands kept running as the agent of `context` reaches them (`ToolContext.commands`, WP-266):
+        where its tools have the OS tool `command` on; else None, and a command is ended at its time limit."""
+        if presets.COMMAND not in tools.names() or tools.source(presets.COMMAND) != OS:
+            return None
+        return running.commands(context.task_id, owners.of(context), lambda: self._last_handle(context))
+
+    def _last_handle(self, context) -> int:
+        """The highest number of a kept command's handle the run's results name (`running.FACT` in their facts), 0
+        for none: where a new daemon goes on numbering them."""
+        most = 0
+        for row in self._rows(context):
+            if row['type'] != ev.TOOL_CALL_RESULT:
+                continue
+            facts = _ours(row['event']).get('facts')
+            found = running.number(facts.get(running.FACT)) if isinstance(facts, dict) else None
+            if found is not None:
+                most = max(most, found)
+        return most
 
     def _folders(self, context) -> paths.Folders:
         """The run's folders: its request's working folder and further folders, with the granted folders' trust

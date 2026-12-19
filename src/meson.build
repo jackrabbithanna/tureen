@@ -316,6 +316,7 @@ tureen_tools_sources = [
   'tools/paths.py',
   'tools/portal.py',
   'tools/runner.py',
+  'tools/running.py',
   'tools/policy.py',
   'tools/questions.py',
   'tools/registry.py',

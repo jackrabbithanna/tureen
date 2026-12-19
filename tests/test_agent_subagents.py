@@ -37,7 +37,8 @@ from src.engine import reader as rd
 from src.engine import records as rec
 from src.tools import registry as tool_registry
 from src.providers import LOCAL_SERVER, OllamaProvider
-from src.tools import os_write, questions
+from src.tools import os_write, questions, running
+from src.providers.transport import ProviderError
 from src.tools import executor as executors
 from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE, Executor
 from src.tools.types import PAID, READ, WAITING, WRITE as WRITE_CLASS, Risk, ToolResult, only_waited
@@ -69,6 +70,31 @@ def close(agent):
 
 def listing():
     return {'function': {'name': subagents.LIST, 'arguments': {}}}
+
+
+class Planted:
+    """A command kept running for an agent (`tools.running`), as the runner's are asked to end: why it first was."""
+
+    def __init__(self):
+        from src.tools import runner
+        self.done = threading.Event()
+        self.stopped = ''
+        self.output = runner._Output()
+
+    def ask_stop(self, why=''):
+        self.stopped = self.stopped or why
+        self.done.set()
+
+    def then(self, hook):
+        pass
+
+
+def plant(task_id, owner):
+    """A command kept for the agent `owner` (None for the run's first) of the run (WP-266)."""
+    one = Planted()
+    running.commands(task_id, owner, lambda: 0).keep(one, command='x', folder='/', where='here', risk=None,
+                                                      report=lambda made: made)
+    return one
 
 
 def first_user(messages):
@@ -359,6 +385,63 @@ class EndingTests(SubagentCase):
         stopped, = self.ended_of(task['id'], self.child_id(task['id'], 'a'))
         self.assertEqual((stopped['type'], stopped.get('code')), (ev.SUBAGENT_ERROR, 'cancelled'))
         self.assertWellFormed(task['id'])
+
+
+class KeptCommandsTests(SubagentCase):
+    """WP-266: an agent's commands kept running are ended as its end is written, however it ends, and another
+    agent's live on (here the first agent's, ended with the run)."""
+
+    def test_a_child_stopped_at_work_ends_its_commands_alone(self):
+        entered = threading.Event()
+        self.child('Task A.', waiting(entered))
+        task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()],
+                          [piece(calls=[wait('a', seconds=60)]), done()], [piece('Stopped it.'), done()])
+        self.assertTrue(entered.wait(WAIT))
+        child_id = self.child_id(task['id'], 'a')
+        its, parent = plant(task['id'], child_id), plant(task['id'], None)
+        self.engine.stop_subagent({'taskId': task['id'], 'subagentRunId': child_id})
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual((its.stopped, parent.stopped), ('its agent ended', 'its run ended'))
+
+    def test_a_child_closed_at_work_ends_its_commands_alone(self):
+        entered, in_parent, go_parent = threading.Event(), threading.Event(), threading.Event()
+        self.child('Task A.', waiting(entered))
+        self.script += [answering(piece(calls=[spawn('Task A.', name='a')]), done()),
+                        gated(in_parent, go_parent, piece(calls=[close('a')]), done()),
+                        answering(piece('Closed it.'), done())]
+        task = self.sent(send_params('Do it.', TARGET, tools=ON))
+        self.assertTrue(entered.wait(WAIT) and in_parent.wait(WAIT))
+        child_id = self.child_id(task['id'], 'a')
+        its, parent = plant(task['id'], child_id), plant(task['id'], None)
+        go_parent.set()
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        closed, = self.ended_of(task['id'], child_id)
+        self.assertEqual(closed.get('code'), 'closed')
+        self.assertEqual((its.stopped, parent.stopped), ('its agent ended', 'its run ended'))
+
+    def test_a_child_that_fails_ends_its_commands_alone(self):
+        entered, go = threading.Event(), threading.Event()
+
+        def failing(kwargs):
+            entered.set()
+            if not go.wait(WAIT):
+                raise AssertionError('The reply was never let go')
+            yield from ()
+            raise ProviderError('The model stopped answering.')
+        self.child('Task A.', failing, broken())  # its try again fails too: it has failed
+        task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()],
+                          [piece(calls=[wait('a', seconds=60)]), done()], [piece('It failed.'), done()])
+        self.assertTrue(entered.wait(WAIT))
+        child_id = self.child_id(task['id'], 'a')
+        its, parent = plant(task['id'], child_id), plant(task['id'], None)
+        go.set()
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        failed, = self.ended_of(task['id'], child_id)
+        self.assertEqual(failed['type'], ev.SUBAGENT_ERROR)
+        self.assertEqual((its.stopped, parent.stopped), ('its agent ended', 'its run ended'))
 
 
 class PauseTests(SubagentCase):
@@ -2003,6 +2086,8 @@ class RestTests(QuestionCase):
         child_id = self.child_id(task_id, name)
         test_engine.until(lambda: self.hubs and isinstance(
             getattr(self.hubs[-1].children.get(child_id), 'rested', None), loop.Ask))
+        if getattr(self, 'planting', None) is not None:  # commands kept for it and for the first agent (WP-266)
+            self.planting = (plant(task_id, child_id), plant(task_id, None))
         return child_id
 
     def stretches(self, task_id):
@@ -2078,6 +2163,18 @@ class RestTests(QuestionCase):
     def test_a_child_closed_at_rest_after_it_asked_asks_nothing_and_the_others_go_on(self):
         task, child_id = self.stopped_at_rest(closing=True)
         self.assertNotIn(child_id, self.assertToldOnce(task['id']))  # the parent closed it: not told
+
+    def test_a_child_stopped_at_rest_ends_its_commands_alone(self):
+        self.planting = ()
+        self.stopped_at_rest(closing=False)
+        its, parent = self.planting
+        self.assertEqual((its.stopped, parent.stopped), ('its agent ended', 'its run ended'))
+
+    def test_a_child_closed_at_rest_ends_its_commands_alone(self):
+        self.planting = ()
+        self.stopped_at_rest(closing=True)
+        its, parent = self.planting
+        self.assertEqual((its.stopped, parent.stopped), ('its agent ended', 'its run ended'))
 
     def test_a_round_that_would_ask_stopped_as_its_slow_call_runs_pauses_nobody(self):
         held = self.kit['kit_wait']

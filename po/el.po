@@ -2419,6 +2419,40 @@ msgid "Run Command"
 msgstr "Εκτέλεση εντολής"
 
 #: src/tools/os_shell.py
+msgid "Running Commands"
+msgstr "Εντολές σε εκτέλεση"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running in a sandbox: it can do no more there than the command could."
+msgstr "Η είσοδος πηγαίνει σε αυτή την εντολή, που ήδη εκτελείται σε απομονωμένο περιβάλλον: εκεί δεν μπορεί να κάνει περισσότερα από όσα θα μπορούσε η εντολή."
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time."
+msgstr "Η είσοδος πηγαίνει σε αυτή την εντολή, που ήδη εκτελείται σε αυτόν τον υπολογιστή, χωρίς απομόνωση: το πρόγραμμα που τη διαβάζει μπορεί να κάνει με αυτήν ό,τι θα μπορούσε μια εντολή, γι’ αυτό ερωτάται κάθε φορά."
+
+#: src/tools/os_shell.py
+msgid "Input: {0}"
+msgstr "Είσοδος: {0}"
+
+#: src/tools/os_shell.py
+msgid "Input ({0} byte in all, its beginning shown): {1}"
+msgid_plural "Input ({0} bytes in all, its beginning shown): {1}"
+msgstr[0] "Είσοδος ({0} byte συνολικά, φαίνεται η αρχή της): {1}"
+msgstr[1] "Είσοδος ({0} byte συνολικά, φαίνεται η αρχή της): {1}"
+
+#: src/tools/os_shell.py
+msgid "Its input is closed after this."
+msgstr "Μετά από αυτό η είσοδός της κλείνει."
+
+#: src/tools/os_shell.py
+msgid "Nothing is sent: its input is closed."
+msgstr "Δεν στέλνεται τίποτα: η είσοδός της κλείνει."
+
+#: src/widgets/tool_view.py src/cli/runner.py
+msgid "Still running when the call returned."
+msgstr "Εκτελούνταν ακόμη όταν επέστρεψε η κλήση."
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with no network."
 msgstr "Θα εκτελούνταν σε απομονωμένο περιβάλλον χωρίς δίκτυο."
 

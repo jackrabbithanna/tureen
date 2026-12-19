@@ -2430,6 +2430,40 @@ msgid "Run Command"
 msgstr "Exécuter une commande"
 
 #: src/tools/os_shell.py
+msgid "Running Commands"
+msgstr "Commandes en cours"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running in a sandbox: it can do no more there than the command could."
+msgstr "L’entrée va à cette commande, qui s’exécute déjà dans un bac à sable : elle ne peut rien y faire de plus que la commande."
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time."
+msgstr "L’entrée va à cette commande, qui s’exécute déjà sur cet ordinateur, hors bac à sable : le programme qui la lit peut en faire tout ce qu’une commande pourrait faire, c’est pourquoi la question est posée à chaque fois."
+
+#: src/tools/os_shell.py
+msgid "Input: {0}"
+msgstr "Entrée : {0}"
+
+#: src/tools/os_shell.py
+msgid "Input ({0} byte in all, its beginning shown): {1}"
+msgid_plural "Input ({0} bytes in all, its beginning shown): {1}"
+msgstr[0] "Entrée ({0} octet en tout, son début affiché) : {1}"
+msgstr[1] "Entrée ({0} octets en tout, son début affiché) : {1}"
+
+#: src/tools/os_shell.py
+msgid "Its input is closed after this."
+msgstr "Son entrée est ensuite fermée."
+
+#: src/tools/os_shell.py
+msgid "Nothing is sent: its input is closed."
+msgstr "Rien n’est envoyé : son entrée est fermée."
+
+#: src/widgets/tool_view.py src/cli/runner.py
+msgid "Still running when the call returned."
+msgstr "Toujours en cours quand l’appel est revenu."
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with no network."
 msgstr "Elle s’exécuterait dans un bac à sable sans réseau."
 

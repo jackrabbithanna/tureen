@@ -2374,6 +2374,40 @@ msgid "Run Command"
 msgstr "कमांड चलाएँ"
 
 #: src/tools/os_shell.py
+msgid "Running Commands"
+msgstr "चल रहे कमांड"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running in a sandbox: it can do no more there than the command could."
+msgstr "इनपुट इस कमांड को जाता है, जो पहले से एक सैंडबॉक्स में चल रहा है: वहाँ यह उससे अधिक कुछ नहीं कर सकता जितना कमांड कर सकता था।"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time."
+msgstr "इनपुट इस कमांड को जाता है, जो पहले से इस कंप्यूटर पर बिना सैंडबॉक्स के चल रहा है: इसे पढ़ने वाला प्रोग्राम इसके साथ वह सब कर सकता है जो कोई कमांड कर सकता था, इसलिए यह हर बार पूछा जाता है।"
+
+#: src/tools/os_shell.py
+msgid "Input: {0}"
+msgstr "इनपुट: {0}"
+
+#: src/tools/os_shell.py
+msgid "Input ({0} byte in all, its beginning shown): {1}"
+msgid_plural "Input ({0} bytes in all, its beginning shown): {1}"
+msgstr[0] "इनपुट (कुल {0} बाइट, इसकी शुरुआत दिखाई गई): {1}"
+msgstr[1] "इनपुट (कुल {0} बाइट, इसकी शुरुआत दिखाई गई): {1}"
+
+#: src/tools/os_shell.py
+msgid "Its input is closed after this."
+msgstr "इसके बाद इसका इनपुट बंद कर दिया जाता है।"
+
+#: src/tools/os_shell.py
+msgid "Nothing is sent: its input is closed."
+msgstr "कुछ नहीं भेजा जाता: इसका इनपुट बंद कर दिया जाता है।"
+
+#: src/widgets/tool_view.py src/cli/runner.py
+msgid "Still running when the call returned."
+msgstr "कॉल लौटने पर भी चल रहा था।"
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with no network."
 msgstr "यह बिना नेटवर्क वाले सैंडबॉक्स में चलेगा।"
 

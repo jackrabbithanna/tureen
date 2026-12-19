@@ -2386,6 +2386,40 @@ msgid "Run Command"
 msgstr "Komut çalıştır"
 
 #: src/tools/os_shell.py
+msgid "Running Commands"
+msgstr "Çalışan komutlar"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running in a sandbox: it can do no more there than the command could."
+msgstr "Girdi, korumalı bir alanda zaten çalışan bu komuta gider: orada komutun yapabileceğinden fazlasını yapamaz."
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time."
+msgstr "Girdi, bu bilgisayarda korumasız olarak zaten çalışan bu komuta gider: onu okuyan program onunla bir komutun yapabileceği her şeyi yapabilir, bu yüzden her seferinde sorulur."
+
+#: src/tools/os_shell.py
+msgid "Input: {0}"
+msgstr "Girdi: {0}"
+
+#: src/tools/os_shell.py
+msgid "Input ({0} byte in all, its beginning shown): {1}"
+msgid_plural "Input ({0} bytes in all, its beginning shown): {1}"
+msgstr[0] "Girdi (toplam {0} bayt, başı gösteriliyor): {1}"
+msgstr[1] "Girdi (toplam {0} bayt, başı gösteriliyor): {1}"
+
+#: src/tools/os_shell.py
+msgid "Its input is closed after this."
+msgstr "Bundan sonra girdisi kapatılır."
+
+#: src/tools/os_shell.py
+msgid "Nothing is sent: its input is closed."
+msgstr "Hiçbir şey gönderilmez: girdisi kapatılır."
+
+#: src/widgets/tool_view.py src/cli/runner.py
+msgid "Still running when the call returned."
+msgstr "Çağrı döndüğünde hâlâ çalışıyordu."
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with no network."
 msgstr "Ağı olmayan bir korumalı alanda çalışırdı."
 

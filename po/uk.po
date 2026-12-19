@@ -2406,6 +2406,41 @@ msgid "Run Command"
 msgstr "Виконати команду"
 
 #: src/tools/os_shell.py
+msgid "Running Commands"
+msgstr "Запущені команди"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running in a sandbox: it can do no more there than the command could."
+msgstr "Введення йде до цієї команди, яка вже виконується в пісочниці: там воно не може зробити більше, ніж могла б команда."
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time."
+msgstr "Введення йде до цієї команди, яка вже виконується на цьому комп’ютері поза пісочницею: програма, що його читає, може зробити з ним усе, що могла б команда, тому про це питають щоразу."
+
+#: src/tools/os_shell.py
+msgid "Input: {0}"
+msgstr "Введення: {0}"
+
+#: src/tools/os_shell.py
+msgid "Input ({0} byte in all, its beginning shown): {1}"
+msgid_plural "Input ({0} bytes in all, its beginning shown): {1}"
+msgstr[0] "Введення ({0} байт загалом, показано його початок): {1}"
+msgstr[1] "Введення ({0} байти загалом, показано його початок): {1}"
+msgstr[2] "Введення ({0} байтів загалом, показано його початок): {1}"
+
+#: src/tools/os_shell.py
+msgid "Its input is closed after this."
+msgstr "Після цього її введення закривається."
+
+#: src/tools/os_shell.py
+msgid "Nothing is sent: its input is closed."
+msgstr "Нічого не надсилається: її введення закривається."
+
+#: src/widgets/tool_view.py src/cli/runner.py
+msgid "Still running when the call returned."
+msgstr "Ще виконувалася, коли виклик повернувся."
+
+#: src/tools/os_shell.py
 msgid "It would run in a sandbox with no network."
 msgstr "Вона виконувалася б у пісочниці без мережі."
 

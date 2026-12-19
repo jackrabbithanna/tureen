@@ -147,7 +147,7 @@ from ..records import WireOptions
 from ..settings_policy import MAX_MINUTES
 from ..settings_registry import DEFAULT_AGENT_PROMPT, MAX_OUTPUT
 from ..settings_store import ORCHESTRATOR
-from ..tools import contain, finding, paths, starting
+from ..tools import contain, finding, paths, runner, starting
 from ..tools import git as git_tool
 from ..tools import target as targets
 from ..tools.executor import released, spent_by
@@ -217,6 +217,10 @@ FILES = ('Look before you change: ls, find and grep find files, and read reads o
          'and edit only from what read gave. write makes a new file, or replaces a whole one. An image that read '
          'finds is kept as image#n: look at it with view_image.')
 NO_INPUT = 'There is no terminal and no input, so a command must not wait for an answer.'
+# Said after it where the run has the `command` tool (WP-266), with the longest a command may run.
+KEPT = ('A command still running at its time limit is not ended: its result gives a handle, and the command tool waits '
+        'for it, reads what it writes, sends it input (one started with stdin) or stops it. It is ended when the run '
+        'ends, and at the latest {seconds} seconds after it started.')
 GIT = ('.git is read-only to commands. Use the git tool for status, diff, log, show, add, commit, branch, switch, '
        'restore and stash, and for fetch, pull (fast-forward only) and push (asked every time); remotes are reached '
        'over SSH with the user\'s SSH agent, or https for a public fetch.')
@@ -274,11 +278,13 @@ def uncommitted_words(folder: str) -> str:
              'changed.').format(folder)
 
 
-def folder_rules(folders: paths.Folders, mode: Any, edit: str = EDIT_FORMAT) -> str:
+def folder_rules(folders: paths.Folders, mode: Any, edit: str = EDIT_FORMAT, kept: Optional[float] = None) -> str:
     """The folder's rules (see `EDIT_FORMAT`): the working folder and the other folders of the run (`folders`, with
     their grants), read-only ones said so; reading before editing; the edit format's own part (`edit`); where
     commands run, from the daemon's `mode` and the working folder's network switch (in the Flatpak, none in a
-    working folder chosen in the file dialog, WP-186); git; files that hold keys. Words a model reads: English."""
+    working folder chosen in the file dialog, WP-186), and with `kept`, the longest a command may run, where the run
+    has the `command` tool, that one still running at its limit is kept (`KEPT`, WP-266); git; files that hold keys.
+    Words a model reads: English."""
     working = folders.working or ''
     grant = folders.where(working).grant if working else None
     lines = [f'Your working folder is {working}; a relative path is taken from there.'
@@ -294,9 +300,11 @@ def folder_rules(folders: paths.Folders, mode: Any, edit: str = EDIT_FORMAT) -> 
     refused = _host_dialog(folders, mode)
     hidden = presets.has_shell(mode) and mode.mode == contain.CONTAINED and not (grant and grant.show_secrets) \
         and not flat and refused is None
+    commands = _commands(mode, bool(grant and grant.network))
+    if kept is not None and presets.has_shell(mode):
+        commands += ' ' + KEPT.format(seconds=f'{kept:g}')
     lines += ['A path outside these folders is asked about every time, and may be refused.', FILES, edit,
-              NO_SHELL_DIALOG if dialog else refused if refused is not None
-              else _commands(mode, bool(grant and grant.network)),
+              NO_SHELL_DIALOG if dialog else refused if refused is not None else commands,
               *([] if refused is not None else [_git_rules(mode)]),
               GUARDED_HIDDEN if hidden else GUARDED_FLATPAK if flat and not dialog else GUARDED]
     return '\n'.join(lines)
@@ -1019,8 +1027,9 @@ class AgentKind(RunKind):
         if not presets.works_in_folders(presets.preset(record.get('preset'))):
             return None
         folders = self._run_folders(record)
+        kept = runner.most(context.settings) if presets.COMMAND in (record.get('tools') or ()) else None
         return folder_rules(folders, self._mode(),
-                            blocks.prompt(folders.working) if form == blocks.BLOCK else EDIT_FORMAT)
+                            blocks.prompt(folders.working) if form == blocks.BLOCK else EDIT_FORMAT, kept)
 
     @staticmethod
     def _project(context) -> Optional[str]:

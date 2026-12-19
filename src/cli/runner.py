@@ -382,6 +382,8 @@ def ran_words(name, arguments, facts) -> Optional[str]:
         return None
     if facts.get('timedOut'):
         said.append(_('Stopped at its time limit.'))
+    if facts.get('running') is True:  # kept running past its call (WP-266)
+        said.append(_('Still running when the call returned.'))
     code, number = facts.get('exitCode'), facts.get('signal')
     if isinstance(code, int) and not isinstance(code, bool):
         said.append(_('Exit code {0}').format(code))
