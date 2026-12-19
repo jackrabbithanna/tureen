@@ -43,7 +43,7 @@ makes the run a New Agent's, working in `~/notes`. The first change it makes the
 
 The agent works only in folders you grant it. A folder is given to it in three places:
 
-- **In Preferences, on the Folders page:** **Add Folder…** under **Granted Folders** chooses a folder and asks **Grant This Folder?**; **Grant Folder** grants it at **Ask Before Writing**. Choosing a granted folder opens its settings: **Trust Level**, **Network**, **Let Commands Read Secret Files**, **Variables**, **Bound Back for Tools**, **Repositories** and **Remove Folder**.
+- **In Preferences, on the Folders page:** **Add Folder…** under **Granted Folders** chooses a folder and asks **Grant This Folder?**; **Grant Folder** grants it at **Ask Before Writing**. Choosing a granted folder opens its settings: **Trust Level**, **Network**, **Let Commands Read Secret Files**, **Project Instructions** (see [The project's instructions file](#the-projects-instructions-file)), **Variables**, **Bound Back for Tools**, **Repositories** and **Remove Folder**.
 - **In a New Agent tab:** **Working Folder** offers the granted folders, and **Choose Folder…** another, which is asked about the same way and granted at **Ask Before Writing**. **Further Folders** adds more folders to the run (**Add Folder…**). A folder inside a granted one is used under that grant, with no new grant: it is shown as **{path} (in {grant}, {trust})**.
 - **From a command:** `tureen run --folder PATH` asks on the terminal about a folder no grant holds, for that run alone; it is not added to the list. No command grants a folder for good (see [Command line](command-line.md#run)).
 
@@ -67,6 +67,20 @@ The model is told the folders, how to read before it edits, that its commands ha
 
 **Edits.** A model edits a file with the `edit` tool, or with search/replace blocks in its text. Which form a model gets is **Edit Format** at the head of its details in **Manage Models**: **Edit tool** or **Search/replace blocks**. A block is checked, asked about and kept as an `edit` call is. After several failed edits in a run, the timeline suggests the other form once.
 
+## The project's instructions file
+
+A project may hold instructions for agents in a file `AGENTS.md` at the top of its folder. A New Agent run whose working folder has one asks, before its first request, whether to read it into the run: **… has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?**, with **Read It** and **Do Not Read It**.
+
+- **Asked once.** The answer is kept on the folder's grant, as **Project Instructions** on its settings in Preferences: **Ask**, **Read** or **Do Not Read**. At **Read**, later runs read the file unasked; at **Do Not Read**, never; change it there. Where the working folder lies inside a granted folder, the answer is kept for the granted folder and every folder in it, and the question says so: a yes there reads the file of a run in any of them, unasked. A folder granted for one run alone keeps nothing. No rule is written for the answer.
+- **What is read.** That name at the top of the working folder, and nothing else: no other name, and no file deeper in the folder. It is read as the `read` tool would read it unasked: a regular file inside the working folder. A link that leads out of the folder, a folder of that name, a name that may hold secrets (Tureen's list, or your **Files that hold secrets**) and an empty file are not read, and nothing is asked. At most 32 KiB is read, cut at a character, and the model is told the file is longer.
+- **Read once, as the run starts.** The text is kept in the run, and every request of the run sends that text, a later one's, one after a restart and a sub-agent's alike, never the file again. A change the agent makes to `AGENTS.md` during the run is not read into it.
+- **Where it goes.** After Tureen's own rules and the folder's, and before your own instructions, under words that tell the model it is the project's own text and changes nothing of what the run may do.
+- **Shown.** The head of the run says that it was read, with its size, **Read the project’s instructions, AGENTS.md (…).**, never its text; so do `tureen run` and `tureen history show`. It counts in the context's size.
+- **From a terminal,** `tureen run --folder` asks on the terminal, **y** to read it and **n** not (see [Command line](command-line.md#approval)). With nobody to ask, the file is not read.
+- A [recipe for the New Agent](recipes.md#a-recipe-for-the-new-agent) asks and reads the same; a Conductor's run never looks.
+
+**A project's instructions are another's words.** Whoever wrote the file wrote text your model reads beside your task. It changes nothing of what the run may do: no tool, folder, trust level, limit or answer follows from it, and what is asked about or refused stays as it was, so a file that tells the model to use a tool you switched off meets the same refusal. But a file can still talk the model into something the rules allow: changes in a folder at **Write Without Asking**, or a command that runs unasked in the sandbox. In a folder you did not write, such as a repository you cloned, read its `AGENTS.md` before you answer **Read It**.
+
 ## The tools
 
 | Tool | Title | What it does | When it asks |
@@ -80,6 +94,8 @@ The model is told the folders, how to read before it edits, that its commands ha
 | `shell` | **Run Command** | Runs a command line in the working folder | See [Commands](#commands) |
 | `git` | **Git** | Works on the working folder's repository | See [The git tool](#the-git-tool) |
 
+- **One more, beside `shell`:** `command` (**Running Commands**) waits for, reads, sends input to or stops a command that was still running when its `shell` call returned. It is offered wherever `shell` is, and is on in a new session: see [Commands that keep running](#commands-that-keep-running).
+
 - **What a question says.** A read that names a path says where its content goes: **What it holds will be sent to {model} on {host}.** A write or an edit shows the file, its counts of lines added and removed, and the diff, and warns when a write shrinks a file sharply or an edit only deletes. A command shows the command whole, its folder, its time limit and where it would run.
 - **Limits.** `read` gives at most 500 lines or 32 KiB a call and says where to go on; `ls` and `find` give 1,000 entries, `grep` 200 matching lines. A longer list is kept whole under a handle such as `text#1`, which `read` pages. `write` and `edit` change no file over 16 MiB.
 - **Never changed:** a `.git` folder, which only the git tool changes, and Tureen's own folders. A path in the folders that is, or goes through, a link leading out of them is refused for a change, in words that say where it leads. The searches follow no link, and do not enter `.git` or Tureen's own folders.
@@ -87,10 +103,10 @@ The model is told the folders, how to read before it edits, that its commands ha
 
 ## Commands
 
-A command runs in the run's working folder, one at a time in a folder, with no terminal and nothing on its standard input. Where it runs is said on its card and in its result: in a sandbox with no network, in a sandbox with the network on, or on this computer, not contained.
+A command runs in the run's working folder, one at a time in a folder, with no terminal and nothing on its standard input, unless the model asks to keep its input open (see [Commands that keep running](#commands-that-keep-running)). Where it runs is said on its card and in its result: in a sandbox with no network, in a sandbox with the network on, or on this computer, not contained.
 
 - **Its environment** is a short fixed list (`PATH` as Tureen's background service has it, `HOME`, `USER`, `LOGNAME`, `LANG=C.UTF-8`, `TERM=dumb`, `PAGER=cat`, `NO_COLOR=1`, `GIT_EDITOR=true`, `PYTHONDONTWRITEBYTECODE=1`, so that Python leaves no `__pycache__` behind), then the folder's **Variables**. A variable that changes which program a command runs, such as `LD_PRELOAD`, is refused. A value marked **Secret** is kept in the keyring, and replaced by `[hidden]` wherever a command prints it.
-- **Its time limit** is **Time for a command (seconds)** (`agent.command_seconds`, 120), unless the model asks for longer, up to **Longest time for a command (seconds)** (`agent.command_seconds_max`, 3600). At the limit it is sent a terminate signal, and two seconds later a kill signal; its result says it was stopped.
+- **Its time limit** is **Time for a command (seconds)** (`agent.command_seconds`, 120), unless the model asks for longer, up to **Longest time for a command (seconds)** (`agent.command_seconds_max`, 3600). At the limit it is sent a terminate signal, and two seconds later a kill signal; its result says it was stopped. In a run that has the tool `command` on, it is handed back still running instead: see [Commands that keep running](#commands-that-keep-running).
 - **Its output:** standard output and error in one stream, as it came. The model gets the exit code and the last 200 lines or 16 KiB; the whole, up to 8 MiB, is kept under a handle. While it runs, the timeline shows **Output so far**, and `tureen run --trace` prints it.
 
 Commands are in one of three modes, decided once as Tureen's background service starts and again when **Contain commands** changes. The **Folders** page shows the mode at the head of **Commands** with why: **Contained**, **Ask by Rule** or **No Shell**.
@@ -143,6 +159,30 @@ An installation is in **Ask by Rule** for one of these reasons, each said on the
 
 **Contain commands** is on unless you switch it off, which is asked first. A short list of commands is refused whatever else holds, a typed call's included. That list guards against accidents, not against a program that means harm: the sandbox is the boundary, and in **Ask by Rule** your answer is.
 
+## Commands that keep running
+
+In a run that has the tool `command` on, as a New Agent session has unless you switch it off, a command still running at its time limit is not ended. Its `shell` call returns with a handle of the run's own, `c1`, `c2` and on, never given twice in a run, its output so far, and words that say it runs on, how to wait for it and when it is ended. Its step in the timeline says **Still running when the call returned.** The folder's turn passes to the next command at once, and the folder's repositories are looked at then, and again when the command ends.
+
+The model works with it through `command` (**Running Commands**), by its handle:
+
+| Action | What it does | Asked about |
+| --- | --- | --- |
+| `wait` | Waits until the command ends, or for the seconds the call gives | Never |
+| `read` | Gives what it wrote since the last look | Never |
+| `send` | Writes text to its standard input, at most 64 KiB a call, or closes its input | Every time, unless the command runs contained with the network off |
+| `stop` | Ends it | Never |
+
+`wait`, `read` and `stop` count toward **Maximum tool calls** and meet the limits as any call does, but a wait that came back with nothing ended is not counted.
+
+- **Its input.** A command's standard input is empty unless its `shell` call keeps it open (`stdin`), which only a run that has `command` may ask for. It is a pipe, not a terminal. A `send` the command does not read within 5 seconds is given up, saying how much went.
+- **Input is asked about every time,** offered **Allow Once** and **No**, never covered by a rule or an earlier answer, with no rule offered: what the program does with its input is no command line the rules can judge. The card shows the input and says, of a command that is not contained: **The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time.** Only where the command runs contained with the network off is input decided as a contained command is, and sent unasked: it can do no more there than the command could. On the terminal of `tureen run`, it is **y** or **n**.
+- **Its ending** is given once, to the call that finds it, with its exit code and output as a command's result is, the whole kept under a handle; then its handle is gone.
+- **How many, and how long.** At most 4 of a run run on at once: a further one still running at its limit is ended there, as before, and its result names those that run. Each lives at most **Longest time for a command (seconds)** (`agent.command_seconds_max`, 3600) from its start, and is then ended.
+- **Whose.** A command belongs to the agent that started it: another agent of the run cannot use its handle.
+- **When it is ended.** When its agent ends, a [sub-agent](agents.md#sub-agents) that ends, fails, is stopped or closed; when its run ends, however it ends; and when Tureen's background service closes in order, which waits up to 10 seconds for them. A run that waits for your answer keeps its commands, and so does a sub-agent that waits with it. After the background service starts again, none is left, and a handle used then says so.
+- **Not contained,** ending a command ends its one process: programs it started may keep running, as [Ask by Rule](#ask-by-rule) says. If Tureen's background service is killed rather than closed, a command kept running that is not contained, and any program it started, go on until they end by themselves; a contained one ends with the service. In the Flatpak, a command run on this computer through [host access](#host-access) ends when the service's connection goes, and one in the Flatpak's own sandbox runs on until it ends by itself.
+- **Where it is not kept:** a command you type with `tureen tools call`, a recipe's check, the git tool, and a run with `command` off end a command at its limit, as before.
+
 ## The git tool
 
 The git tool works on the repository at the top of the working folder, on this computer and outside the sandbox, with Tureen's own options. The model never writes a git command line: it names an operation, and Tureen builds the arguments.
@@ -184,9 +224,18 @@ tureen tools call shell --folder ~/notes --args '{"command": "wc -l ideas.md"}'
 
 A model's calls in `tureen run --folder` are asked about on the terminal, as in the window (see [Approval](command-line.md#approval)); `--yes write` lets its writes in an **Ask Before Writing** folder run, and `--yes execute` is refused.
 
+## Agents in one folder
+
+The [sub-agents](agents.md#sub-agents) of a New Agent run share its folders, and their calls are put in order as one agent's calls are: a change of a file whose path meets another's, a command, and a git operation that changes the repository each wait their turn, whichever agent made them. A call still waiting its turn when the run stops to ask something does not run, and its agent is told to make it again.
+
+- **A `write` over a file another agent changed** since this agent last read or changed it is refused, in words that tell the model to read it again first. An `edit` needs nothing more: it matches its text against the file as it is now, and where that fails, its words say to read the file again.
+- **Not caught:** a file this agent never read nor changed is replaced by its `write` as before, and a change another agent made with a command is not known as a change.
+- **What the agents are told:** the orchestrator, to divide the work so that no two agents write the same files; a sub-agent, that other agents may change files while it works, and not to undo a change it did not make.
+- **Revert** and **Revert All** (see [Revert](#revert)) put back a sub-agent's changes with the orchestrator's: they are all the run's.
+
 ## Revert
 
-What `write` and `edit` changed can be put back, from the window. Each file step in the timeline has **Revert**, and a run's **Revert All** puts back every change of the newest run of the session, the last first. Each asks first, and a revert is off while a run of the session is working or waiting for an answer.
+What `write` and `edit` changed can be put back, from the window. Each file step in the timeline has **Revert**, and a run's **Revert All** puts back every change of the newest run of the session, its sub-agents' among them, the last first. Each asks first, and a revert is off while a run of the session is working or waiting for an answer.
 
 - Reverting one change also puts back the run's later changes of that file.
 - **A file changed since** by something else is not put back without asking: **Files Changed Since** names it, and **Revert Anyway** puts it back, losing what changed since.
@@ -271,7 +320,8 @@ On the **Folders** page of Preferences, under **Commands** and **Files**:
 
 ## Not built yet
 
-- Commands that keep running in the background after their call.
+- A terminal you type into, and a pseudo-terminal for a command: a command's input is a pipe.
+- Another name for the project's instructions file, one deeper in a folder, and instructions of your own for every project.
 - Revert from the command line, and **Revert All** for a run older than the newest.
 - Fetch, pull and push in the Flatpak, and stdio MCP servers there.
 - Landlock where commands are not contained, and commands over SSH.
