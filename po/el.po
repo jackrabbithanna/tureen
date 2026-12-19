@@ -12735,6 +12735,36 @@ msgstr "Υποπράκτορες"
 msgid "The agent may start other agents and give them work."
 msgstr "Ο πράκτορας μπορεί να ξεκινά άλλους πράκτορες και να τους αναθέτει εργασία."
 
+#: src/agent/plan.py
+msgid "Keep a Plan"
+msgstr "Τήρηση σχεδίου"
+
+#: src/widgets/timeline.py src/widgets/tool_switches.py
+msgid "Plan"
+msgstr "Σχέδιο"
+
+#: src/widgets/tool_switches.py
+msgid "The agent keeps a list of steps and marks them as it works."
+msgstr "Ο πράκτορας τηρεί μια λίστα βημάτων και τα σημειώνει καθώς εργάζεται."
+
+#. Translators: how many steps of an agent's plan are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} of {1} done"
+msgstr "{0} από {1} ολοκληρώθηκαν"
+
+#: src/run_words.py
+msgid "In progress"
+msgstr "Σε εξέλιξη"
+
+#: src/run_words.py
+msgid "Pending"
+msgstr "Σε αναμονή"
+
+#: src/cli/history.py src/cli/runner.py
+msgid "Plan:"
+msgstr "Σχέδιο:"
+
 #: src/widgets/tool_switches.py
 msgid "Recipes sub-agents may run"
 msgstr "Συνταγές που μπορούν να εκτελούν οι υποπράκτορες"

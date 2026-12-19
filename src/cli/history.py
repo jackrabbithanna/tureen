@@ -13,7 +13,8 @@ arguments as the terminal's approver cuts them); a file's change (its path and c
 (`runner.ran_words`, as a run says them as it goes); the notes a run gives a person (uncommitted changes where it
 started, the other edit format), each a line; a decision's state, its questions and the answers; an image's
 prompt and the files it made, by id, type and size (`artifacts/read` of no bytes); a tool run's tool, arguments,
-ending and result in full; and why a run did not complete. A session says where it is kept: in the history, or in
+ending and result in full; an agent's plan as it last stood, once, under its agent's heading (WP-265); and why a run
+did not complete. A session says where it is kept: in the history, or in
 the activity, made by a command or by an MCP client. A file is never read whole. With `--json`, one JSON object:
 `{"session": sessions/get's record, "runs": every run as sessions/read gives it, oldest first}`.
 
@@ -262,6 +263,8 @@ class Shown:
             made.append(INDENT + _('Model: {0} on {1}').format(
                 cell_text(target.get('model')),
                 cell_text(target.get('hostName') or self.hosts.get(target.get('hostId')) or target.get('hostId'))))
+        # The run's first agent's plan as it last stood (WP-265), once, under the run's heading.
+        made += self.plan(run_words.plan_of(tree['children']), INDENT)
         if self.kind == 'tool':
             made += self.tool_run(record, tree)
         else:
@@ -322,8 +325,8 @@ class Shown:
 
     def agent(self, item: dict, record: dict, lead: str) -> list:
         """A sub-agent the model started (WP-262), under the call that started it: once headed by its name (and its
-        recipe's), its state and its turns (its last item's: `run_words.agents`); its work, each time it was
-        announced, under that heading."""
+        recipe's), its state and its turns (its last item's: `run_words.agents`), and its plan as it last stood
+        (WP-265); its work, each time it was announced, under that heading."""
         fields = item['fields']
         agent = self.agents[fields['subagentRunId']]
         made: list = []
@@ -332,11 +335,19 @@ class Shown:
             name = ' · '.join(summary(part) for part in (agent.name, agent.recipe) if part)
             made.append(lead + _('Sub-agent {0}: {1}').format(name, ' · '.join(
                 (run_words.agent_state_words(agent.state), run_words.turns_words(agent.turns)))))
+            made += self.plan(run_words.plan_of(agent.items, agent.id), lead + INDENT)
         made += self.items(item['children'], record, lead + INDENT)
         # Why it failed, once, after the work of the item where it failed: the agent's last.
         if agent.error and item is agent.items[-1]:
             made.append(lead + INDENT + _('Why: {0}').format(summary(agent.error)))
         return made
+
+    @staticmethod
+    def plan(content, lead: str) -> list:
+        """An agent's plan as it last stood (WP-265), as `tureen run` says the whole: `Plan:`, then a line a step,
+        its mark and its text; none for no plan."""
+        lines = run_words.plan_lines(content)
+        return [lead + _('Plan:'), *(lead + INDENT + cell_text(line) for line in lines)] if lines else []
 
     def message(self, fields: dict, lead: str) -> list:
         made: list = []

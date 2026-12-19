@@ -27,12 +27,16 @@ TUREEN, OS = 'tureen', 'os'
 # The source of the tools a model's host runs (`tools.host_search.SOURCE`, WP-254): listed for both presets, on in
 # none by default.
 HOST = 'host'
-# The source of an agent's loop's own tools (`tools.registry.AGENTS`, `agent.subagents`, WP-257): in no preset's
-# sources, so no recipe names them; listed for an agent's run of either preset (`listed(agents=True)`). Their names
-# (`subagents.NAMES`), on together in the New Agent's default where the run's kind offers sub-agents (`default_tools`
-# with `agents`, `Preset.agents`, WP-262), and in no other default: never a recipe's run's, never Conductor's.
+# The source of an agent's loop's own tools (`tools.registry.AGENTS`): the tools of sub-agents (`agent.subagents`,
+# WP-257) and the agent's plan (`agent.plan`, WP-265); in no preset's sources, so no recipe names them; listed for an
+# agent's run of either preset (`listed(agents=True)`). Which are on by default is each preset's (`Preset.own`), where
+# the run's kind offers them (`default_tools` with `agents`): never in a recipe's run. The tools of sub-agents
+# (`subagents.NAMES`) go together, in the New Agent's default alone (WP-262); the plan in both presets'.
 AGENTS = 'agents'
 AGENT_TOOLS = ('spawn_agent', 'wait_agent', 'send_input', 'close_agent', 'list_agents')
+PLAN = 'update_plan'
+# Every tool of an agent's loop's own, in the order a default lists them.
+OWN_TOOLS = (PLAN, *AGENT_TOOLS)
 SHELL = 'shell'
 GIT = 'git'
 NO_SHELL = 'no_shell'
@@ -42,16 +46,17 @@ NO_SHELL = 'no_shell'
 class Preset:
     """`sources` are the sources of tools a run of the preset may name, each of whose every tool is on when nothing
     names the tools but the host's (`HOST`); `prompt` the setting that holds the editable part of the system prompt
-    when nothing names one; `agents` whether its default has the tools of sub-agents (`AGENT_TOOLS`) where the run's
-    kind offers them (decision 32 of step 10: the New Agent's, not Conductor's)."""
+    when nothing names one; `own` the loop's own tools its default has where the run's kind offers them
+    (`OWN_TOOLS`, in that order): the plan in both, the tools of sub-agents in the New Agent's alone (decision 32 of
+    step 10)."""
     name: str
     sources: tuple
     prompt: str
-    agents: bool = False
+    own: tuple = ()
 
 
-PRESETS = {CONDUCTOR: Preset(CONDUCTOR, (TUREEN, HOST), AGENT_PROMPT),
-           AGENT: Preset(AGENT, (TUREEN, OS, HOST), AGENT_PROMPT, agents=True)}
+PRESETS = {CONDUCTOR: Preset(CONDUCTOR, (TUREEN, HOST), AGENT_PROMPT, own=(PLAN,)),
+           AGENT: Preset(AGENT, (TUREEN, OS, HOST), AGENT_PROMPT, own=OWN_TOOLS)}
 
 
 def preset(name: Any) -> Preset:
@@ -96,9 +101,9 @@ def listed(found: Preset, registry, shell: bool = True, containment: Any = None,
 def default_tools(found: Preset, registry, shell: bool = True, containment: Any = None, agents: bool = False) -> list:
     """The tools a preset has on by default: every tool of each of its sources the registry has, in order, but those a
     model's host runs (`HOST`), which a session turns on; `shell` only where commands can run, `git` only where it is
-    offered; and with `agents` (the run's kind offers sub-agents: an agent's run, never a recipe's), the tools of
-    sub-agents after them where the preset has them (`Preset.agents`) and they are registered. Every reader of a
-    default asks here: the loop's `fill`, `tools/list` and the window's tab."""
+    offered; and with `agents` (the run's kind offers the loop's own tools: an agent's run, never a recipe's), the
+    loop's own tools after them that the preset has on (`Preset.own`) and are registered. Every reader of a default
+    asks here: the loop's `fill`, `tools/list` and the window's tab."""
     made: list = []
     for source in found.sources:
         if source == HOST:
@@ -109,9 +114,9 @@ def default_tools(found: Preset, registry, shell: bool = True, containment: Any 
             continue
     git = has_git(containment)
     made = [name for name in made if _offered(name, registry, shell, git)]
-    if agents and found.agents:
+    if agents and found.own:
         registered = set(registry.listed((AGENTS,)))
-        made += [name for name in AGENT_TOOLS if name in registered and name not in made]
+        made += [name for name in found.own if name in registered and name not in made]
     return made
 
 
@@ -154,7 +159,7 @@ def requested(settings: Any) -> dict:
 
 def session_tools(settings: Any, registry) -> list:
     """The tools an agent session has switched on: its settings' `tools`, else its preset's default, as its runs get
-    it (an agent's run offers sub-agents: the New Agent's default has their tools)."""
+    it (an agent's run offers the loop's own tools: the default has those of its preset, `Preset.own`)."""
     given = requested(settings)
     return given['tools'] if 'tools' in given else default_tools(preset(given.get('preset')), registry, agents=True)
 

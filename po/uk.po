@@ -12732,6 +12732,36 @@ msgstr "Субагенти"
 msgid "The agent may start other agents and give them work."
 msgstr "Агент може запускати інших агентів і давати їм роботу."
 
+#: src/agent/plan.py
+msgid "Keep a Plan"
+msgstr "Вести план"
+
+#: src/widgets/timeline.py src/widgets/tool_switches.py
+msgid "Plan"
+msgstr "План"
+
+#: src/widgets/tool_switches.py
+msgid "The agent keeps a list of steps and marks them as it works."
+msgstr "Агент веде список кроків і позначає їх під час роботи."
+
+#. Translators: how many steps of an agent's plan are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} of {1} done"
+msgstr "Виконано {0} з {1}"
+
+#: src/run_words.py
+msgid "In progress"
+msgstr "Виконується"
+
+#: src/run_words.py
+msgid "Pending"
+msgstr "Очікує"
+
+#: src/cli/history.py src/cli/runner.py
+msgid "Plan:"
+msgstr "План:"
+
 #: src/widgets/tool_switches.py
 msgid "Recipes sub-agents may run"
 msgstr "Рецепти, які можуть виконувати субагенти"

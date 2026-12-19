@@ -758,7 +758,7 @@ def every_kind(session_id):
     shown_run.add(ev.subagent_started('k-s1', 'Local / qwen')).text('k-sm', 'Corn', subagent_run_id='k-s1')
     shown_run.add(ev.subagent_finished('k-s1'))
     shown_run.add(ev.subagent_started('k-s2', 'Remote / gemma')).add(ev.subagent_error('k-s2', 'Connection refused'))
-    shown_run.add(ev.activity_snapshot('k-act', 'plan', {'steps': ['look', 'answer']}))
+    shown_run.add(ev.activity_snapshot('k-act', 'checklist', {'steps': ['look', 'answer']}))
     shown_run.finish()
     asking = Log('asking', session_id).start(ev.user_message('q-u', 'Push?'))
     asking.add(ev.tool_call_start('q-c', 'shell'), '{"command": "git push"}').add(ev.tool_call_end('q-c'))
@@ -830,7 +830,7 @@ class RowTests(unittest.TestCase):
                          [('Local / qwen', _('Done'), ''), ('Remote / gemma', _('Failed'), 'Connection refused')])
         self.assertEqual(widget('kinds/message:k-sm').get_margin_start(), tl.INDENT)
         note = widget(next(row_id for row_id, kind in timeline.rows() if kind == tl.NOTE))
-        self.assertEqual(note.title.get_text(), 'plan')
+        self.assertEqual(note.title.get_text(), 'checklist')
         # An approval: each option a button, and Stop; each says so by signal.
         asking = widget('asking/interrupt:asking-s1:q-i')
         self.assertEqual(asking.title.get_text(), _('Approval needed'))

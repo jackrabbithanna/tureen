@@ -935,9 +935,11 @@ class RecipeViewTests(AgentCase):
         # Every tool by its title, the OS tools' as Tureen's.
         titles = {tool['name']: tool['title'] for tool in self.runtime.engine.list_tools({'preset': 'agent'})['tools']}
         (shown, _none), = self.titles(dialog.tools)
-        # The tools of sub-agents, on in a New Agent (WP-262), are never a recipe's.
-        self.assertTrue(set(presets.AGENT_TOOLS) <= set(tab._offered()))
-        self.assertEqual(shown, ', '.join(titles[name] for name in tab._offered() if name not in presets.AGENT_TOOLS))
+        # The loop's own tools, the plan (WP-265) and the tools of sub-agents (WP-262), on in a New Agent, are never a
+        # recipe's.
+        self.assertTrue(set(presets.OWN_TOOLS) <= set(tab._offered()))
+        self.assertEqual(shown, ', '.join(titles[name] for name in tab._offered() if name not in presets.OWN_TOOLS))
+        self.assertNotIn(titles[presets.PLAN], shown)
         self.assertIn('Read File', shown)
         self.click(dialog.action_button)
         pump_until(lambda: dialog.closed, timeout=WAIT)

@@ -12659,6 +12659,36 @@ msgstr "Alt ajanlar"
 msgid "The agent may start other agents and give them work."
 msgstr "Ajan başka ajanlar başlatıp onlara iş verebilir."
 
+#: src/agent/plan.py
+msgid "Keep a Plan"
+msgstr "Plan tut"
+
+#: src/widgets/timeline.py src/widgets/tool_switches.py
+msgid "Plan"
+msgstr "Plan"
+
+#: src/widgets/tool_switches.py
+msgid "The agent keeps a list of steps and marks them as it works."
+msgstr "Ajan bir adım listesi tutar ve çalışırken adımları işaretler."
+
+#. Translators: how many steps of an agent's plan are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} of {1} done"
+msgstr "{1} adımdan {0} tanesi bitti"
+
+#: src/run_words.py
+msgid "In progress"
+msgstr "Sürüyor"
+
+#: src/run_words.py
+msgid "Pending"
+msgstr "Bekliyor"
+
+#: src/cli/history.py src/cli/runner.py
+msgid "Plan:"
+msgstr "Plan:"
+
 #: src/widgets/tool_switches.py
 msgid "Recipes sub-agents may run"
 msgstr "Alt ajanların çalıştırabileceği tarifler"

@@ -67,7 +67,9 @@ Nothing is kept between stretches that the log does not hold, so a new engine on
 
 **A child** is the same loop (`AgentKind._stretch`) on a thread of its own, handed a `Child`: the run's context as the
 child writes through it (`agent.owner.Owned`, its owner the child's `subagentRunId`), its record the parent's with its
-own target and tools, never the tools of this part, whatever its record names (no children of children). Its first
+own target and tools, never the tools of this part, whatever its record names (no children of children); the agent's
+plan (`agent.plan`, WP-265) is among its tools whenever the parent has it on, the fewer a spawn names or not, and it
+keeps a plan of its own. Its first
 message is its task, a `user` text message of its own; its turns are its own steps. It takes no message the person
 sent the run (they are the parent's) and never takes a pause. Its calls are decided as the parent's are, and asked
 about whenever the run has somebody to ask (`tools.executor`); so is the host's search, asked once for the run whoever
@@ -174,6 +176,7 @@ from ..tools.os import Read
 from ..tools.tureen import MODEL, SHOWN, _AsksAModel
 from ..tools.types import PAID, READ, ROLE, WAITING, Risk, Tool, ToolContext, ToolError, ToolResult
 from . import owner as owners
+from . import plan as plans
 from . import presets
 from . import recipe as recipes
 
@@ -1124,6 +1127,8 @@ class Agents:
             if lacking:
                 return ToolResult(error=f'{lacking[0]} is not among your tools, so a sub-agent cannot have it. Yours '
                                         f'are: {", ".join(self.parent_tools) or "none"}.')
+            if plans.NAME in self.parent_tools and plans.NAME not in names:
+                names.append(plans.NAME)  # a child keeps a plan of its own whenever the run has it on (WP-265)
         with self.lock:
             working = self._working()
             if working >= self.most():

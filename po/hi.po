@@ -12640,6 +12640,36 @@ msgstr "उप-एजेंट"
 msgid "The agent may start other agents and give them work."
 msgstr "एजेंट दूसरे एजेंट शुरू करके उन्हें काम दे सकता है।"
 
+#: src/agent/plan.py
+msgid "Keep a Plan"
+msgstr "योजना रखें"
+
+#: src/widgets/timeline.py src/widgets/tool_switches.py
+msgid "Plan"
+msgstr "योजना"
+
+#: src/widgets/tool_switches.py
+msgid "The agent keeps a list of steps and marks them as it works."
+msgstr "एजेंट चरणों की एक सूची रखता है और काम करते हुए उन पर निशान लगाता है।"
+
+#. Translators: how many steps of an agent's plan are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} of {1} done"
+msgstr "{1} में से {0} हो गए"
+
+#: src/run_words.py
+msgid "In progress"
+msgstr "जारी है"
+
+#: src/run_words.py
+msgid "Pending"
+msgstr "बाकी है"
+
+#: src/cli/history.py src/cli/runner.py
+msgid "Plan:"
+msgstr "योजना:"
+
 #: src/widgets/tool_switches.py
 msgid "Recipes sub-agents may run"
 msgstr "रेसिपी जो उप-एजेंट चला सकते हैं"

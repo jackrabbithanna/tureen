@@ -524,7 +524,8 @@ class AgentViewTests(AgentCase):
         self.begin(tab, 'With the default.', answer('Fine.'))
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
-        self.assertEqual(self.offered(), self.on(tab))
+        # The plan (WP-265), the loop's own and no switch of the list's, after them.
+        self.assertEqual(self.offered(), [*self.on(tab), presets.PLAN])
         self.assertNotIn('kit_read', self.offered())
         session = tab.strategy.chat_id
         # Nothing switched: the session names no tools, and its list is the preset's default.
@@ -551,7 +552,7 @@ class AgentViewTests(AgentCase):
         self.begin(again, 'Read.', answer('Read.'))
         self.reach(again, rec.COMPLETED)
         self.settled(again)
-        self.assertEqual(self.offered(), self.on(again))
+        self.assertEqual(self.offered(), [*self.on(again), presets.PLAN])
         self.assertIn('kit_read', self.offered())
 
     def test_a_call_that_asks_is_answered_from_its_row(self):
@@ -2401,15 +2402,50 @@ class SubagentPanelTests(AgentCase):
         self.assertTrue(set(presets.AGENT_TOOLS) <= set(agent._offered()))
         # Off is a choice, named in full with the others; on again is the default again, nothing named.
         agent.agent_switches.switch.set_active(False)
-        self.assertEqual(agent.tool_names(), agent.switches.on())
+        self.assertEqual(agent.tool_names(), [*agent.switches.on(), presets.PLAN])  # the plan kept on (WP-265)
         self.assertFalse(set(presets.AGENT_TOOLS) & set(agent.tool_names()))
-        self.assertEqual(agent.read_draft()['settings']['tools'], agent.switches.on())
+        self.assertEqual(agent.read_draft()['settings']['tools'], [*agent.switches.on(), presets.PLAN])
         agent.agent_switches.switch.set_active(True)
         self.assertIsNone(agent.tool_names())
         self.assertIsNone(agent.read_draft()['settings']['tools'])
-        # On in a Conductor is a choice: the five after the others.
+        # On in a Conductor is a choice: the five after the others and the plan, on in its default (WP-265).
         conductor.agent_switches.switch.set_active(True)
-        self.assertEqual(conductor.tool_names(), [*conductor.switches.on(), *presets.AGENT_TOOLS])
+        self.assertEqual(conductor.tool_names(), [*conductor.switches.on(), presets.PLAN, *presets.AGENT_TOOLS])
+
+    def test_the_plan_is_on_for_both_presets_switched_off_is_written_and_on_again_is_the_default(self):
+        window, _first = self.window()
+        agent = self.ready(self.opened(window.new_agent_tab()))
+        self.assertTrue(agent.agent_switches.plan_on())
+        self.assertEqual(agent.agent_switches.plan.get_title(), _('Plan'))
+        self.assertEqual(agent.agent_switches.plan.get_subtitle(),
+                         _('The agent keeps a list of steps and marks them as it works.'))
+        tab = self.ready(self.conductor(window))
+        self.assertTrue(tab.agent_switches.plan_on())
+        self.assertIsNone(tab.tool_names())
+        self.assertIn(presets.PLAN, tab._offered())
+        self.assertNotIn(presets.PLAN, tab.switches.switches)  # no switch of the list's own
+        # Off is a choice, written: the others named without it, and a run is not offered it.
+        tab.agent_switches.plan.set_active(False)
+        self.assertEqual(tab.tool_names(), tab.switches.on())
+        self.assertEqual(tab.read_draft()['settings']['tools'], tab.switches.on())
+        self.begin(tab, 'Look around.', answer('Looked.'))
+        self.settled(tab)
+        session = tab.strategy.chat_id
+        self.assertNotIn(presets.PLAN, self.offered())
+        self.assertNotIn(presets.PLAN, tab._newest().root.fields['request']['tools'])
+        pump_until(lambda: self.request(tab).get('tools') == tab.switches.on(), timeout=WAIT)
+        # Kept off for the session that stored its tools without it.
+        self.close_agent(tab)
+        tab = self.ready(self.reopen(window, session))
+        pump_until(lambda: not tab._tools_reading and tab._tools is not None, timeout=WAIT)
+        self.assertFalse(tab.agent_switches.plan_on())
+        # On again is the default again: what the session stored is cleared.
+        tab.agent_switches.plan.set_active(True)
+        self.assertIsNone(tab.tool_names())
+        pump_until(lambda: 'tools' not in self.request(tab), timeout=WAIT)
+        self.begin(tab, 'Again.', answer('Again.'))
+        self.settled(tab)
+        self.assertIn(presets.PLAN, self.offered())
 
     def test_switched_on_the_five_are_the_session_s_tools_and_switched_off_again_nothing_is_named(self):
         window, _first = self.window()

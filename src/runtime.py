@@ -18,6 +18,7 @@ from .image_run import ImageKind
 from .tool_run import ToolKind
 from .agent.loop import AgentKind
 from .agent.player import RecipeKind
+from .agent.plan import plan_tools
 from .agent.subagents import agent_tools
 from .tools import git as git_tools
 from .tools import host_search
@@ -106,8 +107,8 @@ class Runtime:
                                      [*tureen_tools.tureen_tools(self._context), *web_tools.web_tools()])
         # The search a model's host runs (WP-254): listed for an agent's presets alone, never offered as a function.
         self._context.tools.register(host_search.SOURCE, host_search.host_tools())
-        # The placeholders of an agent's loop's own tools (WP-257): the loop puts its own in their place.
-        self._context.tools.register(AGENTS, agent_tools())
+        # The placeholders of an agent's loop's own tools (WP-257, WP-265): the loop puts its own in their place.
+        self._context.tools.register(AGENTS, [*plan_tools(), *agent_tools()])
         # The OS tools (step 7), listed nowhere and offered to no MCP client until the New Agent: a typed call reaches
         # them (`ToolRegistry.listed`).
         storage = self._context.storage

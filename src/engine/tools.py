@@ -26,7 +26,8 @@ class ToolCalls(own.Part):
         order the tools were registered. With `contextId`, an agent session's tools switched on, in the order its settings name
         them: their request's `tools`, else its preset's default (`agent.presets.session_tools`), each still
         registered and listed for its preset; a session of another kind has every tool, and a session there is not is refused. With `preset`, the
-        tools that preset has on by default (`agent.presets.default_tools`, the tools of sub-agents in the New Agent's),
+        tools that preset has on by default (`agent.presets.default_tools`, with the loop's own the preset has on: the plan
+        in both, the tools of sub-agents in the New Agent's),
         what a new agent session starts with; a preset there is not is refused."""
         params = own.params('tools/list', self._in(params or {}))
         registry = self.context.tools if self.context is not None else None

@@ -117,6 +117,10 @@ reply with no call when no child works and every ending was told; one that ends 
 full context, a failure, a stop) stops each child still working. A recipe's run has none of this (`offers_agents`);
 a recipe may run as a sub-agent of an agent's run (WP-261): the record's `agentRecipes` say which, each checked as the
 run starts (`refuse`), and those that can run are named after the parent's words (`subagents.Agents.recipes_words`).
+
+The agent's plan (step 10, WP-265, `agent.plan`): a run whose record switches on `update_plan` has the live one in
+place of its placeholder, for its first agent and for each sub-agent, each writing its own plan; never a recipe's run.
+A summary that takes in an agent's newest plan keeps it, and its note gives it after the summary (`agent.summary`).
 """
 from dataclasses import dataclass, replace
 from gettext import gettext as _, ngettext
@@ -153,6 +157,7 @@ from . import blocks
 from . import context as contexts
 from . import instructions
 from . import owner as owners
+from . import plan as plans
 from . import presets
 from . import questions
 from . import recipe as recipes
@@ -660,8 +665,9 @@ def abandoned(context) -> bool:
 def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
     """What export writes of an agent's session: its title; the preset, the tools switched on and the editable part
     of the system prompt its last run used; and each run whose host was asked as its messages: the task and every
-    message sent while it worked, each reply with its calls, each call's result, and each summary of earlier work
-    where it was made (role `summary`), the messages it summarised still there. `runs` are the session's runs as
+    message sent while it worked, each reply with its calls, each call's result, each summary of earlier work
+    where it was made (role `summary`), the messages it summarised still there, and each agent's plan as it last stood
+    (role `plan`, `_with_plans`). `runs` are the session's runs as
     `read_session` gives them."""
     encoded = encoder(read_artifact)
     messages: list = []
@@ -670,9 +676,9 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
         record = tree['fields'].get('request') or {}
         target = record.get('target')
         model = {'model': target['model']} if isinstance(target, dict) and target.get('model') else {}
-        messages += transcript(tree, encoded, lambda text, thinking, metadata, model=model: dict(
+        messages += _with_plans(tree, transcript(tree, encoded, lambda text, thinking, metadata, model=model: dict(
             role='assistant', **model, content=text, thinking_content=thinking, response_metadata=metadata),
-            _summary_message)
+            _summary_message))
     found = presets.preset(record.get('preset'))
     system = record.get('system')
     if system is None:
@@ -681,6 +687,24 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
     return dict(id=session['id'], title=session['title'], kind=KIND, created_at=session['created_at'],
                 updated_at=session['updated_at'], preset=found.name, tools=presets.names(record.get('tools')) or [],
                 system=system if isinstance(system, str) else None, messages=messages)
+
+
+def _with_plans(tree: dict, made: list) -> list:
+    """A run's messages as export writes them (`made`) with each agent's plan as it last stood (WP-265), once, as a
+    message of the role `plan`: a line a step, its mark and its text (`run_words.plan_lines`), and the plan as written
+    (`plan`); a sub-agent's, marked with its name, after its last message, the run's first agent's after the run's."""
+    from ..run_words import agents, plan_lines, plan_of
+    for agent in agents(tree):
+        content = plan_of(agent.items, agent.id)
+        if content is not None:
+            at = max((index for index, message in enumerate(made) if message.get('agent') == agent.name),
+                     default=len(made) - 1)
+            made.insert(at + 1, dict(role='plan', agent=agent.name, content='\n'.join(plan_lines(content)),
+                                     plan=plans.written(content)))
+    content = plan_of(tree['children'])
+    if content is not None:
+        made.append(dict(role='plan', content='\n'.join(plan_lines(content)), plan=plans.written(content)))
+    return made
 
 
 def _summary_message(fields: dict) -> Optional[dict]:
@@ -782,8 +806,9 @@ class AgentKind(RunKind):
         """The run's preset, tools, system prompt, thinking, folders and the recipes its sub-agents may run
         (`agentRecipes`), fixed as it starts: the request's; else, in an agent's session of the same preset, the
         session's settings' (`presets.requested`); else the preset's, its default tools (the system prompt is then left
-        out, and the preset's setting is read from the run's settings; the New Agent's default with the tools of
-        sub-agents, `presets.default_tools`), thinking off, no folder and no recipe. The
+        out, and the preset's setting is read from the run's settings; with the loop's own tools the preset has on,
+        `presets.default_tools`: the plan, and the tools of sub-agents in the New Agent's), thinking off, no folder and
+        no recipe. The
         folders are taken together: a request that names one names the run's."""
         given = presets.requested(session['settings']) if session is not None and session['kind'] == KIND else {}
         name = record.get('preset') or given.get('preset') or presets.CONDUCTOR
@@ -1056,6 +1081,8 @@ class AgentKind(RunKind):
         elif agents is not None:
             tools = tools.putting(agents.tools())
             agents.offered(tools.names())
+        # The agent's plan (WP-265), the parent's or a sub-agent's own, where the run has it on.
+        tools = tools.putting([plans.UpdatePlan(context)])
         # Over the most outside tools a run may send, they are held back and the model finds among them, the run's
         # tools as it started deciding (`tools.finding`).
         search = finding.over(tools, context.settings)
@@ -1271,7 +1298,8 @@ class AgentKind(RunKind):
         said = context_of(summaries.without(details, found, owner=owner), context.task_id, notes=notes,
                           owner=owner)[0]
         if found is not None:
-            said.insert(0, summaries.note(found.text, found.truncated, stretch.connection.kind in summaries.JOINED))
+            said.insert(0, summaries.note(found.text, found.truncated, stretch.connection.kind in summaries.JOINED,
+                                          found.plan))
         if stretch.window.limit is None and stretch.lists_running and not stretch.first and not stretch.asked_loaded:
             # The context learned after the run's first request: the cap is worked out again for it, and the wire
             # and the measure follow, before the request is estimated.
@@ -1373,13 +1401,19 @@ class AgentKind(RunKind):
                 return self._ended(context, stretch, summaries.failed(error), request.size.figures())
             text = text.strip()
             truncated = spent.get('doneReason') == 'length'
+            # The agent's newest plan at or before what the summary takes in (WP-265): the run's own up to the
+            # summary's range, else what the earlier summary kept; it follows the note, word for word.
+            plan = plans.newest(context.history(), owner, made.through) \
+                if made.task_id == context.task_id and made.through is not None else None
+            if plan is None and found is not None:
+                plan = found.plan
             older = summaries.older_size(made, found, scale, pages)
-            shown = math.ceil(contexts.estimate([summaries.note(text, truncated)]) * scale)
+            shown = math.ceil(contexts.estimate([summaries.note(text, truncated, plan=plan)]) * scale)
             figures = {'summarised': older, 'summary': shown, 'before': request.size.used,
                        'after': max(0, request.size.used - older + shown)}
             with context.holding():
                 context.emit(ev.custom(ev.SUMMARY, summaries.value(text, truncated, reason, made, figures, fitted,
-                                                                   spent)))
+                                                                   spent, plan)))
         return None
 
     def _ask_summary(self, context, stretch, cancel, messages, size):

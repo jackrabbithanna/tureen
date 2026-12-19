@@ -12706,6 +12706,36 @@ msgstr "Sottoagenti"
 msgid "The agent may start other agents and give them work."
 msgstr "L’agente può avviare altri agenti e affidare loro del lavoro."
 
+#: src/agent/plan.py
+msgid "Keep a Plan"
+msgstr "Tenere un piano"
+
+#: src/widgets/timeline.py src/widgets/tool_switches.py
+msgid "Plan"
+msgstr "Piano"
+
+#: src/widgets/tool_switches.py
+msgid "The agent keeps a list of steps and marks them as it works."
+msgstr "L’agente tiene un elenco di passi e li spunta mentre lavora."
+
+#. Translators: how many steps of an agent's plan are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} of {1} done"
+msgstr "{0} di {1} fatti"
+
+#: src/run_words.py
+msgid "In progress"
+msgstr "In corso"
+
+#: src/run_words.py
+msgid "Pending"
+msgstr "In attesa"
+
+#: src/cli/history.py src/cli/runner.py
+msgid "Plan:"
+msgstr "Piano:"
+
 #: src/widgets/tool_switches.py
 msgid "Recipes sub-agents may run"
 msgstr "Ricette che i sottoagenti possono eseguire"

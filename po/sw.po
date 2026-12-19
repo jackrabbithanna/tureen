@@ -12698,6 +12698,36 @@ msgstr "Mawakala wasaidizi"
 msgid "The agent may start other agents and give them work."
 msgstr "Wakala anaweza kuanzisha mawakala wengine na kuwapa kazi."
 
+#: src/agent/plan.py
+msgid "Keep a Plan"
+msgstr "Weka mpango"
+
+#: src/widgets/timeline.py src/widgets/tool_switches.py
+msgid "Plan"
+msgstr "Mpango"
+
+#: src/widgets/tool_switches.py
+msgid "The agent keeps a list of steps and marks them as it works."
+msgstr "Wakala anaweka orodha ya hatua na kuziwekea alama anapofanya kazi."
+
+#. Translators: how many steps of an agent's plan are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} of {1} done"
+msgstr "{0} kati ya {1} zimekamilika"
+
+#: src/run_words.py
+msgid "In progress"
+msgstr "Inaendelea"
+
+#: src/run_words.py
+msgid "Pending"
+msgstr "Inasubiri"
+
+#: src/cli/history.py src/cli/runner.py
+msgid "Plan:"
+msgstr "Mpango:"
+
 #: src/widgets/tool_switches.py
 msgid "Recipes sub-agents may run"
 msgstr "Mapishi ambayo mawakala wasaidizi wanaweza kuendesha"

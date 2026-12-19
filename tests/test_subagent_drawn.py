@@ -245,6 +245,111 @@ class DrawnTests(unittest.TestCase):
         self.assertFalse([text for text in said if 'Sub-agent' in text], said)
 
 
+
+def plan(pairs, owner=None, explanation=None):
+    """An agent's plan (WP-265) as the loop writes it: the activity of its owner, `pairs` each (text, status)."""
+    content = {'steps': [{'step': text, 'status': status} for text, status in pairs], 'callId': 'c'}
+    if explanation is not None:
+        content['explanation'] = explanation
+    return ev.activity_snapshot('plan' if owner is None else f'plan-{owner}', 'plan', content,
+                                subagent_run_id=owner)
+
+
+def with_plans(run, *placed):
+    """`run` with each event of `placed`, (the id of the message whose end it follows, the event), put after it, the
+    rows numbered again."""
+    events = [row['event'] for row in run['events']]
+    contents = [row['content'] for row in run['events']]
+    for after, event in placed:
+        at = next(index for index, found in enumerate(events) if found['type'] == ev.TEXT_MESSAGE_END
+                  and found['messageId'] == after) + 1
+        events.insert(at, event)
+        contents.insert(at, None)
+    run['events'] = [{'sequence': number, 'type': event['type'], 'event': event, 'content': content}
+                     for number, (event, content) in enumerate(zip(events, contents), 1)]
+    return run
+
+
+FIRST = (('Start the agents', 'completed'), ('Wait for them', 'in_progress'), ('Answer', 'pending'))
+LATER = (('Start the agents', 'completed'), ('Wait for them', 'completed'), ('Answer', 'in_progress'))
+CHILD = (('Look in the box', 'in_progress'),)
+
+
+@unittest.skipUnless(DISPLAY, 'GTK tests require a display')
+class PlanTests(unittest.TestCase):
+    """An agent's plan (WP-265): one row at the head of its agent's work, after its first message, updated in place
+    and kept after the run ends; a sub-agent's in its group; the calls themselves rows as any."""
+    HEAD = f'plan:{T}/{tl.rd.ACTIVITY}:plan'
+    draw, widget = DrawnTests.draw, DrawnTests.widget
+
+    def plans(self):
+        return [(row_id, kind) for row_id, kind in self.timeline.rows() if kind == tl.PLAN]
+
+    def plan_widget(self, row_id):
+        widget = self.widget(row_id)
+        self.assertIsInstance(widget, tl.PlanRow)
+        return widget
+
+    def test_the_first_agent_s_plan_is_one_row_after_the_person_s_message_as_it_last_stood(self):
+        a = subagent_log.agent_id(T, 'a')
+        run = with_plans(subagent_log.run(T, S, carried=True), (f'{T}-p1', plan(FIRST, explanation='Three agents.')),
+                         (f'{T}-p3', plan(LATER)), (f'{T}-task-a', plan(CHILD, a)))
+        timeline = self.draw(run)
+        child = f'plan:{T}/{tl.rd.ACTIVITY}:plan-{a}'
+        self.assertEqual(self.plans(), [(self.HEAD, tl.PLAN), (child, tl.PLAN)])
+        rows = timeline.rows()
+        # At the head of the run, right after the person's message, however many times it was written.
+        self.assertEqual(rows[rows.index((self.HEAD, tl.PLAN)) - 1], (f'{T}/{tl.rd.MESSAGE}:{T}-u', tl.USER))
+        widget = self.plan_widget(self.HEAD)
+        self.assertEqual(texts(widget), ['Plan', '2 of 3 done', '✓', 'Start the agents', '✓', 'Wait for them', '▶',
+                                         'Answer'])
+        self.assertEqual(widget.shown(), [('✓', 'Done', 'Start the agents'), ('✓', 'Done', 'Wait for them'),
+                                          ('▶', 'In progress', 'Answer')])
+        # The child's in its group, after its task, at its depth; never in the head's row.
+        self.assertEqual(rows[rows.index((child, tl.PLAN)) - 1], (f'{T}/{tl.rd.MESSAGE}:{T}-task-a', tl.RUN_WORDS))
+        depth = {row.id: row.depth for row in timeline.store}
+        self.assertEqual(depth[child], depth[f'{T}/{tl.rd.MESSAGE}:{T}-task-a'])
+        self.assertGreater(depth[child], depth[self.HEAD])
+        self.assertEqual(texts(self.plan_widget(child)), ['Plan', '0 of 1 done', '▶', 'Look in the box'])
+        # No note of the activity's own.
+        self.assertFalse([row_id for row_id, kind in rows if kind == tl.NOTE and 'activity:plan' in row_id])
+
+    def test_a_plan_written_live_stands_in_place_and_stays_after_the_run_ends(self):
+        run = working()
+        timeline = self.draw(run)
+        reader = timeline.session.runs[T]
+        sequence = len(run['events'])
+        a = subagent_log.agent_id(T, 'a')
+
+        def fed(event):
+            nonlocal sequence
+            sequence += 1
+            timeline.apply(reader.feed(sequence, event))
+
+        fed(plan(FIRST, explanation='Three agents.'))
+        pump_until(lambda: self.plans() == [(self.HEAD, tl.PLAN)], WAIT)
+        widget = self.plan_widget(self.HEAD)
+        self.assertEqual(texts(widget)[:3], ['Plan', '1 of 3 done', 'Three agents.'])
+        fed(plan(LATER))
+        pump_until(lambda: texts(self.plan_widget(self.HEAD))[:2] == ['Plan', '2 of 3 done'], WAIT)
+        self.assertNotIn('Three agents.', texts(self.plan_widget(self.HEAD)))
+        self.assertEqual(self.plans(), [(self.HEAD, tl.PLAN)])
+        # A sub-agent's, beside it in its own group.
+        fed(plan(CHILD, a))
+        child = f'plan:{T}/{tl.rd.ACTIVITY}:plan-{a}'
+        pump_until(lambda: self.plans() == [(self.HEAD, tl.PLAN), (child, tl.PLAN)], WAIT)
+        rows = timeline.rows()
+        self.assertEqual(rows[rows.index((child, tl.PLAN)) - 1], (f'{T}/{tl.rd.MESSAGE}:{T}-task-a', tl.RUN_WORDS))
+        # The plan's call is a row as any.
+        fed(ev.tool_call_start(f'{T}-plan-call', 'update_plan', f'{T}-p2'))
+        fed(ev.tool_call_end(f'{T}-plan-call'))
+        pump_until(lambda: (f'{T}/{tl.rd.TOOL_CALL}:{T}-plan-call', tl.TOOL) in timeline.rows(), WAIT)
+        # The run ends (stopped here): the plan stays as it last stood.
+        timeline.apply(reader.know_task(rec.CANCELED))
+        pump_until(lambda: texts(self.plan_widget(self.HEAD))[:2] == ['Plan', '2 of 3 done'], WAIT)
+        self.assertEqual(self.plans(), [(self.HEAD, tl.PLAN), (child, tl.PLAN)])
+
+
 @unittest.skipUnless(DISPLAY, 'GTK tests require a display')
 class AgentsListTests(unittest.TestCase):
     def test_the_list_names_each_agent_its_state_and_stop_for_one_working(self):

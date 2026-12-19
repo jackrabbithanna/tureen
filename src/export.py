@@ -185,7 +185,11 @@ def export_markdown(snapshot):
         if model_conversation and 'turn' in message:
             heading = 'Round {} · Model {} · Attempt {} · {}'.format(
                 message['turn'] // 2 + 1, 'A' if message['participant'] == 0 else 'B', message['attempt'], heading)
-        parts += ['## ' + heading, '', message.get('content', ''), '']
+        content = message.get('content', '')
+        if message['role'] == 'plan':
+            # An agent's plan (WP-265): a step a line, as a list, so that each stays a line of its own.
+            content = '\n'.join('- ' + line for line in content.splitlines())
+        parts += ['## ' + heading, '', content, '']
         tokens = (message.get('summary') or {}).get('tokens') if message['role'] == 'summary' else None
         if isinstance(tokens, dict):
             parts += ['Summarised to fit the model’s context: about {} tokens became about {}.'.format(

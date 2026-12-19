@@ -12452,6 +12452,36 @@ msgstr "子代理"
 msgid "The agent may start other agents and give them work."
 msgstr "代理可以启动其他代理并给它们分配工作。"
 
+#: src/agent/plan.py
+msgid "Keep a Plan"
+msgstr "维护计划"
+
+#: src/widgets/timeline.py src/widgets/tool_switches.py
+msgid "Plan"
+msgstr "计划"
+
+#: src/widgets/tool_switches.py
+msgid "The agent keeps a list of steps and marks them as it works."
+msgstr "代理维护一个步骤列表，并在工作时逐项标记。"
+
+#. Translators: how many steps of an agent's plan are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} of {1} done"
+msgstr "已完成 {0}/{1}"
+
+#: src/run_words.py
+msgid "In progress"
+msgstr "进行中"
+
+#: src/run_words.py
+msgid "Pending"
+msgstr "待处理"
+
+#: src/cli/history.py src/cli/runner.py
+msgid "Plan:"
+msgstr "计划："
+
 #: src/widgets/tool_switches.py
 msgid "Recipes sub-agents may run"
 msgstr "子代理可以运行的配方"

@@ -8,7 +8,12 @@ module, so it loads nothing of the reader or the window's until a function asks.
 plain tree `tree()` gives) for the sub-agents the model started (`spawn_agent`, `agent.subagents`), each once however
 many times it was announced again, with its name, its recipe's name, its state (`agent_state`, said by
 `agent_state_words`), its turns and its items; `agents_words` says how many there are and how many work; `told` finds
-the message that told the run's first agent that one ended, the run's words and not the person's (`told_words`)."""
+the message that told the run's first agent that one ended, the run's words and not the person's (`told_words`).
+
+**An agent's plan** (WP-265, `agent.plan`): `plan_of` finds the plan of one agent among a run's items, the activity of
+the type `plan` that stands in place of each before it, and the plan is said the same everywhere: a step's mark
+(`plan_mark`: `[x]` done, `[>]` in progress, `[ ]` pending) and its text, a line each (`plan_lines`), how many are done
+(`plan_done_words`), and a status in words (`plan_status_words`), for a reader of the screen."""
 from gettext import gettext as _, ngettext
 import time
 from datetime import datetime
@@ -27,6 +32,11 @@ WORKING, ASKING, WAITING, ENDED, FAILED, STOPPED, CLOSED = (
     'working', 'asking', 'waiting', 'ended', 'failed', 'stopped', 'closed')
 # The codes of a sub-agent's `SUBAGENT_ERROR` for one stopped and one its parent closed.
 _CANCELLED, _CLOSED = 'cancelled', 'closed'
+# The type of the activity that holds an agent's plan, and a step's status there (`agent.plan.TYPE`, `STATUSES`),
+# named here so that a view loads nothing of the loop's; each status's mark, as every view writes it.
+PLAN = 'plan'
+PENDING, IN_PROGRESS, COMPLETED = 'pending', 'in_progress', 'completed'
+_MARKS = {COMPLETED: '[x]', IN_PROGRESS: '[>]', PENDING: '[ ]'}
 
 
 def when(value) -> str:
@@ -304,3 +314,50 @@ def agents_words(found: list) -> str:
     working = sum(1 for agent in found if agent.state == WORKING)
     return ngettext('{0} sub-agent, {1} working', '{0} sub-agents, {1} working', len(found)).format(
         len(found), working)
+
+
+def plan_of(items, owner: Optional[str] = None) -> Optional[dict]:
+    """The plan of the agent `owner` (None, the run's first) among `items` and all under them (a reader's items, or
+    the plain tree's), as it stands: the content of its activity of the type `PLAN`, `{steps, explanation?, callId}`;
+    None for none."""
+    found = None
+    for item in items:
+        for node in (item, *_all(item)):
+            kind, fields, _children = _parts(node)
+            if kind == 'activity' and fields.get('activityType') == PLAN and (fields.get('owner') or None) == owner \
+                    and plan_steps(fields.get('content')):
+                found = fields['content']
+    return found
+
+
+def plan_steps(content: Any) -> list:
+    """A plan's steps, each `(text, status)`, those that read as one."""
+    steps = content.get('steps') if isinstance(content, dict) else None
+    return [(step['step'], step['status']) for step in steps or () if isinstance(step, dict)
+            and isinstance(step.get('step'), str) and step.get('status') in _MARKS] if isinstance(steps, list) else []
+
+
+def plan_mark(status: str) -> str:
+    return _MARKS.get(status, _MARKS[PENDING])
+
+
+def plan_line(text: str, status: str) -> str:
+    """A step as one line: its mark and its text, on one line."""
+    return f'{plan_mark(status)} {" ".join(text.split())}'
+
+
+def plan_lines(content: Any) -> list:
+    """A plan, a line a step (`plan_line`)."""
+    return [plan_line(text, status) for text, status in plan_steps(content)]
+
+
+def plan_done_words(content: Any) -> str:
+    """How many of a plan's steps are done, of how many."""
+    steps = plan_steps(content)
+    # Translators: how many steps of an agent's plan are done, of how many.
+    return _('{0} of {1} done').format(sum(1 for _text, status in steps if status == COMPLETED), len(steps))
+
+
+def plan_status_words(status: str) -> str:
+    """A step's status in words, as a reader of the screen says its mark."""
+    return {COMPLETED: _('Done'), IN_PROGRESS: _('In progress')}.get(status, _('Pending'))

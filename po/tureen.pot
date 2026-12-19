@@ -14135,6 +14135,36 @@ msgstr ""
 msgid "The agent may start other agents and give them work."
 msgstr ""
 
+#: src/agent/plan.py
+msgid "Keep a Plan"
+msgstr ""
+
+#: src/widgets/timeline.py src/widgets/tool_switches.py
+msgid "Plan"
+msgstr ""
+
+#: src/widgets/tool_switches.py
+msgid "The agent keeps a list of steps and marks them as it works."
+msgstr ""
+
+#. Translators: how many steps of an agent's plan are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} of {1} done"
+msgstr ""
+
+#: src/run_words.py
+msgid "In progress"
+msgstr ""
+
+#: src/run_words.py
+msgid "Pending"
+msgstr ""
+
+#: src/cli/history.py src/cli/runner.py
+msgid "Plan:"
+msgstr ""
+
 #: src/widgets/tool_switches.py
 msgid "Recipes sub-agents may run"
 msgstr ""

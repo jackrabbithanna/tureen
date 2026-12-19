@@ -279,7 +279,7 @@ from ..settings_registry import MCP_TOOLS
 from . import commands, handles, paths, policy, questions
 from .registry import OS, ToolSet
 from .types import (ARTIFACT_KINDS, NETWORK, READ, RISKS, SENT, WRITE, Caller, Preview, Risk, RoleUnbound, Tool,
-                    ToolContext, ToolError, ToolResult, as_risk, only_waited)
+                    ToolContext, ToolError, ToolResult, as_risk, only_waited, planned)
 from .types import notes as note_list
 
 log = logging.getLogger(__name__)
@@ -1058,6 +1058,12 @@ def _end_of(text: str, most: int) -> str:
     return text.encode('utf-8', 'replace')[-most:].decode('utf-8', 'ignore')
 
 
+def _unasked(tools: ToolSet, name: str) -> bool:
+    """Whether `name` is a tool of the set that changes nothing but the run's own record (`Tool.unasked`, the agent's
+    plan, WP-265): never stopped at a limit nor counted toward Maximum tool calls."""
+    return bool(getattr(tools.get(tools.repaired(name)), 'unasked', False))
+
+
 def _progress(context, call_id: str, output: bool = False) -> Callable[[dict], None]:
     """`ToolContext.progress` for one call: an `ACTIVITY_SNAPSHOT` of the type `progress` in the run's log, one
     activity for the call, its content the call's id, `progress`, and `total` and `message` where given (the
@@ -1636,7 +1642,9 @@ class Executor:
                 if call.settled is not None or call.question is not None:
                     continue
                 asked = call.asked
-                if reached is not None:
+                # A tool that changes nothing but the run's own record (`Tool.unasked`, the agent's plan) runs past a
+                # limit reached, and is not counted.
+                if reached is not None and not _unasked(tools, call.written.name):
                     made -= asked is not None
                     if limit is not None:
                         call.settled = self._over(call, reached.key)
@@ -1661,7 +1669,7 @@ class Executor:
                 if isinstance(verdict, policy.Allow):
                     # Allowed on the risk its tool gave without the network: its tool confirms it, then it is decided.
                     call.pending = (verdict, counted, answers)
-                    made += asked is None
+                    made += asked is None and not getattr(call.tool, 'unasked', False)
                 elif isinstance(verdict, policy.Refuse):
                     made -= asked is not None and not call.confirmed
                     used.extend(verdict.rule_ids)
@@ -1685,6 +1693,7 @@ class Executor:
             if holding is not None:
                 holding.calls.update(call.written.call_id for call in calls
                                      if call.settled is None and not call.written.permit
+                                     and not _unasked(tools, call.written.name)
                                      and (call.pending is not None or call.waits == _APPROVAL
                                           or call.question is not None))
         # The calls allowed so far are confirmed by their tools (which may reach the network), and decided again.
@@ -2605,7 +2614,8 @@ class Executor:
         """The run's log, read in one pass (`_Log`). A call counts toward `limits.max_tool_calls` when its result
         says what allowed it (`allowedBy`), and a search a model's host made (`hosted`) always; calls the engine made
         itself (`origin: engine`), a permit (`permit`), a wait that came back with nothing it waited for (its facts
-        marked `waiting`, `tools.types.only_waited`, WP-257), a call that never ran as it waited its turn (`NOT_RUN`,
+        marked `waiting`, `tools.types.only_waited`, WP-257), the agent's plan (its facts marked `plan`,
+        `tools.types.planned`, WP-265), a call that never ran as it waited its turn (`NOT_RUN`,
         WP-260), refused ones, unfit ones and ones not yet settled do not. An answer is an executor's approval interrupt with the resume entry the next
         stretch was given for it, resolved with an option it offered; a raise, its limit interrupt answered so.
 
@@ -2669,9 +2679,9 @@ class Executor:
                     found.roles.pop(ours['unfitRole'], None)  # the answer was refused: it is no choice
                 started = found.starts.get(event['toolCallId'])
                 # A permit is never counted (`permit`), nor a wait that came back with nothing it waited for
-                # (`only_waited`, WP-257), nor a call that never ran as it waited its turn (`NOT_RUN`, WP-260); a
-                # search a model's host made always is (`host_calls`).
-                if started is not None and not started.permit and not only_waited(ours) and \
+                # (`only_waited`, WP-257), nor the agent's plan (`planned`, WP-265), nor a call that never ran as it
+                # waited its turn (`NOT_RUN`, WP-260); a search a model's host made always is (`host_calls`).
+                if started is not None and not started.permit and not only_waited(ours) and not planned(ours) and \
                         ours.get('code') != NOT_RUN and \
                         (ours.get('allowedBy') or ours.get('confirmed') or ours.get('hosted') is True):
                     found.made += 1

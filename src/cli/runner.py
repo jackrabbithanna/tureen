@@ -139,6 +139,8 @@ OVER_UNATTENDED = 'unattended'
 _REFUSALS = frozenset({names.REFUSED, names.NOBODY, names.REJECTED, names.UNANSWERED})
 # A tool's progress, an activity's type (`tools.executor.PROGRESS`), whose `output` is a command's latest tail.
 PROGRESS = 'progress'
+# An agent's plan, an activity's type (`agent.plan.TYPE`, `run_words.PLAN`, WP-265).
+PLAN = 'plan'
 # Each piece's type, and the field that names what it belongs to.
 _PIECES = {piece: key for piece, key in ev.CONTENT.values()}
 # What each end closes: its pieces' type.
@@ -418,7 +420,9 @@ the step under way, and the call under way in
     a line a step (each name once in a row: a turn taken up again after a question is not said twice) and a line a
     call that ended. Only the program's words and the tools' titles, cleaned. A sub-agent the model started (WP-262)
     has its steps, its calls and its end each a line of its own, never in place, marked with its name (`_agent`); an
-    outside server's subagent's are not shown."""
+    outside server's subagent's are not shown. An agent's plan (WP-265) is said as it changes (`_plan`): the whole, a
+    line a step under `Plan:`, the first time or where its steps' texts changed, else the steps whose status changed;
+    a sub-agent's marked with its name."""
 
     def __init__(self, output: Output, titles: dict, in_place: bool):
         self.output, self.titles, self.in_place = output, titles, in_place
@@ -427,6 +431,8 @@ the step under way, and the call under way in
         self.shown = 0                   # the cells of the line shown in place; 0 for none
         # The sub-agents the model started, by id: [its name, its step's words, its calls' lead].
         self.agents: dict = {}
+        # Each agent's plan as last said, by owner (None, the run's first agent): its steps, (text, status).
+        self.plans: dict = {}
 
     def take(self, kind: str, event: dict, calls: dict):
         if event.get('subagentRunId') or kind in ev.SUBAGENT_EVENTS:
@@ -450,6 +456,11 @@ the step under way, and the call under way in
             name, arguments = calls.get(event.get('toolCallId'), ['', ''])
             ran = ran_words(name, arguments, ours.get('facts'))
             self._say(self._lead(f'{said} · {ran}' if ran else said))
+            if self.in_place and self.step is not None:
+                self._place(self.step)
+        elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == PLAN:
+            for line in self._plan(None, event.get('content')):
+                self._say(line)
             if self.in_place and self.step is not None:
                 self._place(self.step)
         elif note_text(event) is not None:
@@ -482,6 +493,9 @@ the step under way, and the call under way in
             ran = ran_words(call, arguments, ours(event).get('facts'))
             said = f'{said} · {ran}' if ran else said
             self._agent_say(name, _('{0}: {1}').format(found[2], said) if found[2] else said)
+        elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == PLAN:
+            for line in self._plan(agent_id, event.get('content')):
+                self._agent_say(name, line)
         elif kind in (ev.SUBAGENT_FINISHED, ev.SUBAGENT_ERROR):
             state = agent_state({'state': 'failed' if kind == ev.SUBAGENT_ERROR else
                                  'suspended' if (event.get('outcome') or {}).get('type') == 'suspended' else 'finished',
@@ -489,6 +503,18 @@ the step under way, and the call under way in
             found[1] = None  # announced again, it says its step again
             if state != WAITING:  # at rest while the run waits: its question, or the pause, is said for the run
                 self._agent_say(name, agent_state_words(state))
+
+    def _plan(self, owner: Optional[str], content) -> list:
+        """The lines an agent's plan (`owner`'s) is said in as it changes (WP-265): the whole, under `Plan:`, the first
+        time or where its steps' texts changed; else the steps whose status changed alone."""
+        from ..run_words import plan_line, plan_steps
+        steps = plan_steps(content)
+        before = self.plans.get(owner)
+        self.plans[owner] = steps
+        if before is None or [text for text, _status in before] != [text for text, _status in steps]:
+            return [_('Plan:'), *(cell_text(plan_line(text, status)) for text, status in steps)]
+        return [cell_text(plan_line(text, status)) for (text, status), (_text, was) in zip(steps, before)
+                if status != was]
 
     def _agent_say(self, name: str, text: str):
         self._say(_('{0}: {1}').format(name, text))

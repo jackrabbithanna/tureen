@@ -14,8 +14,9 @@ In a chat (`chat`), a tool its server does not mark read-only is listed and cann
 are chosen and that the model will search among them (`over`): a run then starts with `find_tools` in their place
 (WP-160).
 
-`AgentSwitches` is the agent tab's group of the tools of sub-agents (WP-262), in a list of its own under the tools':
-one switch for the five (`presets.AGENT_TOOLS`), each listed under it by its title, and while it is on, a switch for
+`AgentSwitches` is the agent tab's switches of the loop's own tools, in a list of its own under the tools': the
+agent's plan (WP-265), one switch (`plan`, `presets.PLAN`); and the group of the tools of sub-agents (WP-262): one
+switch for the five (`presets.AGENT_TOOLS`), each listed under it by its title, and while it is on, a switch for
 each saved prompt recipe the session's sub-agents may run (`agentRecipes`), one that cannot run under the session
 listed and not to be turned on, with why (`recipe.unfit_words`).
 """
@@ -204,15 +205,19 @@ def agent_titles() -> dict:
 
 
 class AgentSwitches:
-    """The group of the tools of sub-agents in `listbox`; `changed()` called when the person switches the group or a
-    recipe, not when they are set. `recipes` the saved prompt recipes listed, each `(id, name, description, why)`,
-    `why` None for one that can run, else why not; `chosen` the ids of those switched on, kept as given while the
-    recipes are not read (None)."""
+    """The switch of the agent's plan and the group of the tools of sub-agents in `listbox`; `changed()` called when
+    the person switches the plan, the group or a recipe, not when they are set. `recipes` the saved prompt recipes
+    listed, each `(id, name, description, why)`, `why` None for one that can run, else why not; `chosen` the ids of
+    those switched on, kept as given while the recipes are not read (None)."""
 
     def __init__(self, listbox: Gtk.ListBox, changed: Callable[[], Any]):
         self.list = listbox
         self.changed = changed
         self.restoring = False
+        self.plan = Adw.SwitchRow(title=_('Plan'), use_markup=False, title_lines=2,
+                                  subtitle=_('The agent keeps a list of steps and marks them as it works.'))
+        self.plan.connect('notify::active', self._switched)
+        listbox.append(self.plan)
         self.group = Adw.ExpanderRow(title=_('Sub-agents'), use_markup=False,
                                      subtitle=_('The agent may start other agents and give them work.'))
         self.switch = Gtk.Switch(valign=Gtk.Align.CENTER)
@@ -233,6 +238,16 @@ class AgentSwitches:
 
     def on(self) -> bool:
         return self.switch.get_active()
+
+    def plan_on(self) -> bool:
+        return self.plan.get_active()
+
+    def set_plan(self, on: bool) -> None:
+        restoring, self.restoring = self.restoring, True
+        try:
+            self.plan.set_active(on)
+        finally:
+            self.restoring = restoring
 
     def set_on(self, on: bool) -> None:
         restoring, self.restoring = self.restoring, True

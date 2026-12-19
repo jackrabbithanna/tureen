@@ -137,6 +137,17 @@ def only_waited(ours: Any) -> bool:
     return isinstance(facts, dict) and facts.get(WAITING) is True
 
 
+# The mark a result keeps in its `facts` when its call kept the agent's plan (`update_plan`, WP-265, `agent.plan`): not
+# counted toward Maximum tool calls (`Executor._fold`); for the stuck check a call as any.
+PLAN = 'plan'
+
+
+def planned(ours: Any) -> bool:
+    """Whether a result's metadata under Tureen's key (`ours`) carries the `PLAN` mark in its facts."""
+    facts = ours.get('facts') if isinstance(ours, dict) else None
+    return isinstance(facts, dict) and facts.get(PLAN) is True
+
+
 class ToolError(ValueError):
     """Raised by `Tool.risk` for a call that cannot be made as it stands (a role with no binding, a host that does
     not exist): the call ends as an error whose words, these alone, a model reads."""
@@ -267,7 +278,9 @@ class Tool:
     things up, its risk `READ` whatever the arguments: MCP's `readOnlyHint`. A tool whose risk depends on the call
     leaves it false. `server_id` is the outside MCP server a tool is from (`tools.mcp`); None for Tureen's own.
     `by_host` marks a tool a model's host runs as it answers (`tools.host_search`): its definition is never offered as
-    a function, and a call of it is never run."""
+    a function, and a call of it is never run. `unasked` marks a tool of an agent's loop's own that changes nothing but
+    the run's own record (`update_plan`, WP-265): the policy lets its call run unasked, before the limits
+    (`policy.BY_OWN`), and the executor does not count it toward Maximum tool calls."""
     name: str = ''
     title: str = ''
     description: str = ''
@@ -277,6 +290,7 @@ class Tool:
     read_only: bool = False
     server_id: Optional[str] = None
     by_host: bool = False
+    unasked: bool = False
 
     def risk(self, args: dict, ctx: ToolContext) -> Union[str, Risk]:
         """The risk of this call: its class, one of `RISKS`, or a `Risk` where the call is always asked about,

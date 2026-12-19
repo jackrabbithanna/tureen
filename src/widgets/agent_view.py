@@ -1111,11 +1111,11 @@ class AgentTab(Gtk.Box):
         preset's default does while it is None."""
         listed = self.context.directory.tools
         if listed is not None:
-            # The tools only the preset lists (the New Agent's OS tools), after Tureen's list; the tools of sub-agents
-            # in its default are the group's (`agent_switches`), not switches of their own.
+            # The tools only the preset lists (the New Agent's OS tools), after Tureen's list; the loop's own in its
+            # default, the plan and the tools of sub-agents, are `agent_switches`', not switches of their own.
             known = {tool.get('name') for tool in listed}
             listed = [*listed, *(tool for tool in self._default_tools or ()
-                                 if tool.get('name') not in known and tool.get('name') not in presets.AGENT_TOOLS)]
+                                 if tool.get('name') not in known and tool.get('name') not in presets.OWN_TOOLS)]
             # The host's search (WP-254), never in a list of functions: off until the session turns it on.
             if host_search.NAME not in known:
                 listed.append(host_search.listing())
@@ -1126,6 +1126,7 @@ class AgentTab(Gtk.Box):
         self.tools_expander.set_visible(bool(self.switches.switches))
         self.agents_list.set_visible(self.recipe is None)
         self.agent_switches.set_on(self.agents_on())
+        self.agent_switches.set_plan(self.plan_on())
         self.agent_switches.set_chosen(self._agent_recipes or [])
         self._label_tools()
         self._recipes_for()
@@ -1137,32 +1138,38 @@ class AgentTab(Gtk.Box):
             self.tools_expander.set_label(_('Tools: {on}/{total}').format(
                 on=len(self.switches.on()), total=len(self.switches.switches)))
 
-    def _default_agents(self) -> list:
-        """The tools of sub-agents in the preset's default (`presets.default_tools` with `agents`): the New Agent's
-        five, where nothing names the tools; none for Conductor, and none in a recipe's run."""
-        return list(presets.AGENT_TOOLS) if self.recipe is None and presets.preset(self.preset).agents else []
+    def _default_own(self) -> list:
+        """The loop's own tools in the preset's default (`presets.default_tools` with `agents`, `Preset.own`), where
+        nothing names the tools: the plan in both presets', the five of sub-agents in the New Agent's; none in a
+        recipe's run."""
+        return list(presets.preset(self.preset).own) if self.recipe is None else []
 
-    def _agent_part(self) -> list:
-        """The tools of sub-agents a run would have: those `_tools` names (some, all or none, as stored), or the
-        preset's default's while it names none."""
+    def _own_part(self) -> list:
+        """The loop's own tools a run would have, the plan and the tools of sub-agents: those `_tools` names (some,
+        all or none, as stored), or the preset's default's while it names none."""
         if self._tools is None:
-            return self._default_agents()
-        return [name for name in self._tools if name in presets.AGENT_TOOLS]
+            return self._default_own()
+        return [name for name in self._tools if name in presets.OWN_TOOLS]
 
     def agents_on(self) -> bool:
         """Whether the tools of sub-agents are on: all five named, or nothing named and the preset's default has them
         (a New Agent's session, old or new). A session whose stored tools name only some shows them off, and keeps
         them as stored until a tool is switched."""
-        return self.recipe is None and set(presets.AGENT_TOOLS) <= set(self._agent_part())
+        return self.recipe is None and set(presets.AGENT_TOOLS) <= set(self._own_part())
+
+    def plan_on(self) -> bool:
+        """Whether the agent's plan is on (WP-265): named, or nothing named (the default of either preset, a session
+        old or new)."""
+        return self.recipe is None and presets.PLAN in self._own_part()
 
     def tool_names(self):
-        """The names of the tools switched on, in the list's order, the tools of sub-agents after them, as a run is
-        sent them; None for the preset's default (the New Agent's has the tools of sub-agents, `fill`)."""
+        """The names of the tools switched on, in the list's order, the loop's own after them, as a run is sent them;
+        None for the preset's default (with the loop's own the preset has on, `fill`)."""
         if self._tools is None:
             return None
         others = self.switches.on() if self.switches.tools is not None else [
-            name for name in self._tools if name not in presets.AGENT_TOOLS]
-        return [*others, *self._agent_part()]
+            name for name in self._tools if name not in presets.OWN_TOOLS]
+        return [*others, *self._own_part()]
 
     def agent_recipes(self, stored: bool = False) -> Optional[list]:
         """The ids of the recipes the session's sub-agents may run, while the tools of sub-agents are on and some
@@ -1178,16 +1185,19 @@ class AgentTab(Gtk.Box):
         """The names a run would be offered: those switched on, or the preset's default."""
         named = self.tool_names()
         return named if named is not None else [*(name for name in self._default or ()
-                                                  if name in self.switches.switches), *self._default_agents()]
+                                                  if name in self.switches.switches), *self._default_own()]
 
     def _agents_switched(self):
-        """The tools of sub-agents or a recipe switched. The group is a choice of tools, stored as any is: named
-        with the others; where that is the preset's default again, nothing is named."""
-        on = self.agent_switches.on()
-        if on != self.agents_on():
-            chosen = [*self.switches.on(), *(presets.AGENT_TOOLS if on else ())]
+        """The plan, the tools of sub-agents or a recipe switched. The plan and the group are a choice of tools,
+        stored as any is: named with the others; where that is the preset's default again, nothing is named. The
+        plan switched keeps the tools of sub-agents as they were, some of the five a session stored among them."""
+        on, plan = self.agent_switches.on(), self.agent_switches.plan_on()
+        if on != self.agents_on() or plan != self.plan_on():
+            agents = list(presets.AGENT_TOOLS) if on else [] if self.agents_on() else [
+                name for name in self._own_part() if name in presets.AGENT_TOOLS]
+            chosen = [*self.switches.on(), *([presets.PLAN] if plan else []), *agents]
             default = [*(name for name in self._default or () if name in self.switches.switches),
-                       *self._default_agents()]
+                       *self._default_own()]
             self._tools = None if set(chosen) == set(default) else chosen
             self._label_tools()
         self._agent_recipes = self.agent_switches.recipe_ids()
@@ -1255,7 +1265,7 @@ class AgentTab(Gtk.Box):
         self._call(work, read)
 
     def _switched(self):
-        self._tools = [*self.switches.on(), *self._agent_part()]
+        self._tools = [*self.switches.on(), *self._own_part()]
         self._label_tools()
         self._recipes_for()
         self.draft.changed()
@@ -1749,13 +1759,14 @@ class AgentTab(Gtk.Box):
 
     def _run_calls(self, reader):
         """The calls of a run a recipe's steps are saved from (`agent.saving.Call`): each that ended `ok`, in order;
-        a subagent's and the engine's own are not steps."""
+        a subagent's, the engine's own and the loop's own (the plan, the tools of sub-agents) are not steps."""
         from ..agent.saving import Call, made_by, takes_role
         calls = []
         for item in _walk(reader.root):
             fields = item.fields
             if (item.kind != rd.TOOL_CALL or fields.get('owner') or fields.get('origin') == ev.ENGINE
-                    or fields.get('ending') != ev.ENDED_OK or not fields.get('name')):
+                    or fields.get('ending') != ev.ENDED_OK or not fields.get('name')
+                    or fields['name'] in presets.OWN_TOOLS):
                 continue
             ours = _ours(fields)
             made, stored = made_by(ours)
@@ -1822,8 +1833,9 @@ class AgentTab(Gtk.Box):
             return None
         from .recipe_dialogs import SaveDialog
         own = self.guards.values()
-        # The tools of sub-agents are an agent's run's, never a recipe's (`presets.AGENTS`).
-        tools = [name for name in self._offered() if name not in presets.AGENT_TOOLS]
+        # The loop's own tools, the plan and the tools of sub-agents, are an agent's run's, never a recipe's
+        # (`presets.AGENTS`).
+        tools = [name for name in self._offered() if name not in presets.OWN_TOOLS]
         data = {'prompt': prompt, 'system': self._system, 'tools': tools,
                 'settings': dict(own.get('overrides') or {}), 'allowed': own.get('allowedModels'),
                 'roles': list(own.get('roles') or ()), 'preset': self.preset}

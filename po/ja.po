@@ -12466,6 +12466,36 @@ msgstr "サブエージェント"
 msgid "The agent may start other agents and give them work."
 msgstr "エージェントは他のエージェントを開始して作業を任せられます。"
 
+#: src/agent/plan.py
+msgid "Keep a Plan"
+msgstr "計画を管理"
+
+#: src/widgets/timeline.py src/widgets/tool_switches.py
+msgid "Plan"
+msgstr "計画"
+
+#: src/widgets/tool_switches.py
+msgid "The agent keeps a list of steps and marks them as it works."
+msgstr "エージェントは手順の一覧を管理し、作業しながら印を付けます。"
+
+#. Translators: how many steps of an agent's plan are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} of {1} done"
+msgstr "{1} 件中 {0} 件完了"
+
+#: src/run_words.py
+msgid "In progress"
+msgstr "進行中"
+
+#: src/run_words.py
+msgid "Pending"
+msgstr "未着手"
+
+#: src/cli/history.py src/cli/runner.py
+msgid "Plan:"
+msgstr "計画:"
+
 #: src/widgets/tool_switches.py
 msgid "Recipes sub-agents may run"
 msgstr "サブエージェントが実行できるレシピ"

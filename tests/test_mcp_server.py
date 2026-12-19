@@ -256,11 +256,11 @@ class ListTests(McpCase):
         self.assertEqual(other.calls, [])
 
     def test_an_agent_loop_s_own_tools_are_never_listed_nor_called(self):
-        # `spawn_agent`, `wait_agent` (WP-257), `send_input`, `close_agent` and `list_agents` (WP-258) are registered as
-        # placeholders, under a source of their own.
+        # `spawn_agent`, `wait_agent` (WP-257), `send_input`, `close_agent`, `list_agents` (WP-258) and `update_plan`
+        # (WP-265) are registered as placeholders, under a source of their own.
         client = self.client()
         listed = [tool['name'] for tool in client.result('tools/list')['tools']]
-        for name in ('spawn_agent', 'wait_agent', 'send_input', 'close_agent', 'list_agents'):
+        for name in ('spawn_agent', 'wait_agent', 'send_input', 'close_agent', 'list_agents', 'update_plan'):
             with self.subTest(tool=name):
                 self.assertIsNotNone(self.runtime.context.tools.get(name))
                 self.assertNotIn(name, listed)
