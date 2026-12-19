@@ -6676,6 +6676,14 @@ msgid "finish here"
 msgstr "завершити тут"
 
 #: src/cli/approver.py
+msgid "yes, read it"
+msgstr "так, прочитати"
+
+#: src/cli/approver.py
+msgid "no, do not read it"
+msgstr "ні, не читати"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "продовжити, збільшивши бюджет на ${0}"
 
@@ -10669,6 +10677,38 @@ msgstr "Скасувати все…"
 msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
 msgstr "Репозиторій у {0} має незафіксовані зміни. Git не може відрізнити їх від змін цього запуску, а Скасування повертає лише те, що змінили файлові інструменти Tureen, а не те, що змінили команди чи git."
 
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the first {0} of the project’s instructions, AGENTS.md. The file is longer."
+msgstr "Прочитано перші {0} інструкцій проєкту, AGENTS.md. Файл довший."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the project’s instructions, AGENTS.md ({0})."
+msgstr "Прочитано інструкції проєкту, AGENTS.md ({0})."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
+msgstr "У {0} є файл AGENTS.md — інструкції, які проєкт написав для агентів. Прочитати його в цьому запуску?"
+
+#: src/agent/instructions.py
+msgid "The answer is kept for this folder, and can be changed in Preferences, on the Folders page."
+msgstr "Відповідь зберігається для цієї теки, її можна змінити в Параметрах, на сторінці «Теки»."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "The answer is kept for the granted folder {0} and every folder in it, and can be changed in Preferences, on the Folders page."
+msgstr "Відповідь зберігається для дозволеної теки {0} і кожної теки в ній, її можна змінити в Параметрах, на сторінці «Теки»."
+
+#: src/agent/instructions.py
+msgid "Read It"
+msgstr "Прочитати"
+
+#: src/agent/instructions.py
+msgid "Do Not Read It"
+msgstr "Не читати його"
+
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
 msgstr "Відмінності"
@@ -11261,6 +11301,26 @@ msgstr "Вимкнено: команди в цій теці не мають до
 #: src/widgets/agent_folders.py
 msgid "Let Commands Read Secret Files"
 msgstr "Дозволити командам читати секретні файли"
+
+#: src/widgets/agent_folders.py src/widgets/timeline.py
+msgid "Project Instructions"
+msgstr "Інструкції проєкту"
+
+#: src/widgets/agent_folders.py
+msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
+msgstr "Чи читає запуск «Нового агента» в цій теці її файл AGENTS.md."
+
+#: src/widgets/agent_folders.py
+msgid "Ask"
+msgstr "Питати"
+
+#: src/widgets/agent_folders.py
+msgid "Read"
+msgstr "Читати"
+
+#: src/widgets/agent_folders.py
+msgid "Do Not Read"
+msgstr "Не читати"
 
 #: src/widgets/agent_folders.py
 msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."

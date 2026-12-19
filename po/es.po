@@ -6685,6 +6685,14 @@ msgid "finish here"
 msgstr "terminar aquí"
 
 #: src/cli/approver.py
+msgid "yes, read it"
+msgstr "sí, leerlo"
+
+#: src/cli/approver.py
+msgid "no, do not read it"
+msgstr "no, no leerlo"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "continuar, con el presupuesto ampliado en ${0}"
 
@@ -10675,6 +10683,38 @@ msgstr "Revertir todo…"
 msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
 msgstr "El repositorio en {0} tiene cambios sin confirmar. Git no puede distinguirlos de los cambios que hace esta ejecución, y Revertir solo devuelve lo que cambiaron las herramientas de archivos de Tureen, no lo que cambiaron los comandos o git."
 
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the first {0} of the project’s instructions, AGENTS.md. The file is longer."
+msgstr "Se leyeron los primeros {0} de las instrucciones del proyecto, AGENTS.md. El archivo es más largo."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the project’s instructions, AGENTS.md ({0})."
+msgstr "Se leyeron las instrucciones del proyecto, AGENTS.md ({0})."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
+msgstr "{0} tiene un archivo AGENTS.md, instrucciones que su proyecto escribió para los agentes. ¿Leerlo en esta ejecución?"
+
+#: src/agent/instructions.py
+msgid "The answer is kept for this folder, and can be changed in Preferences, on the Folders page."
+msgstr "La respuesta se guarda para esta carpeta y se puede cambiar en Preferencias, en la página Carpetas."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "The answer is kept for the granted folder {0} and every folder in it, and can be changed in Preferences, on the Folders page."
+msgstr "La respuesta se guarda para la carpeta autorizada {0} y cada carpeta que contiene, y se puede cambiar en Preferencias, en la página Carpetas."
+
+#: src/agent/instructions.py
+msgid "Read It"
+msgstr "Leerlo"
+
+#: src/agent/instructions.py
+msgid "Do Not Read It"
+msgstr "No leerlo"
+
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
 msgstr "Diff"
@@ -11254,6 +11294,26 @@ msgstr "Desactivada: los comandos de esta carpeta no pueden acceder a la red."
 #: src/widgets/agent_folders.py
 msgid "Let Commands Read Secret Files"
 msgstr "Permitir que los comandos lean archivos secretos"
+
+#: src/widgets/agent_folders.py src/widgets/timeline.py
+msgid "Project Instructions"
+msgstr "Instrucciones del proyecto"
+
+#: src/widgets/agent_folders.py
+msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
+msgstr "Si una ejecución de Nuevo agente en esta carpeta lee su archivo AGENTS.md."
+
+#: src/widgets/agent_folders.py
+msgid "Ask"
+msgstr "Preguntar"
+
+#: src/widgets/agent_folders.py
+msgid "Read"
+msgstr "Leer"
+
+#: src/widgets/agent_folders.py
+msgid "Do Not Read"
+msgstr "No leer"
 
 #: src/widgets/agent_folders.py
 msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."

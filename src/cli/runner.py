@@ -343,8 +343,9 @@ def step_lead(name) -> str:
 FILE_TOOLS, SHELL_TOOL, GIT_TOOL = ('write', 'edit'), 'shell', 'git'
 # The most characters of a command a step's line shows (its head and tail, `approver.middle_cut`).
 COMMAND_CHARS = 200
-# The notes a run gives a person and never its model (`events.UNCOMMITTED`, `events.EDIT_FORMAT`), said as notes.
-NOTES = (ev.UNCOMMITTED, ev.EDIT_FORMAT)
+# The notes a run gives a person and never its model (`events.UNCOMMITTED`, `events.EDIT_FORMAT`), said as notes; and
+# that it read its project's instructions file (`events.INSTRUCTIONS`, WP-264), its words alone, never the file's text.
+NOTES = (ev.UNCOMMITTED, ev.EDIT_FORMAT, ev.INSTRUCTIONS)
 
 
 def _arguments(text) -> dict:
@@ -389,7 +390,7 @@ def ran_words(name, arguments, facts) -> Optional[str]:
 
 def note_text(event: dict) -> Optional[str]:
     """The words of a note a run gives a person (`NOTES`: uncommitted changes where it started, the other edit
-    format), or None for any other event."""
+    format, the project's instructions file read), or None for any other event."""
     if event.get('type') != ev.CUSTOM or event.get('name') not in NOTES:
         return None
     value = event.get('value')

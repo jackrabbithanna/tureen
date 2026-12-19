@@ -6633,6 +6633,14 @@ msgid "finish here"
 msgstr "burada bitir"
 
 #: src/cli/approver.py
+msgid "yes, read it"
+msgstr "evet, oku"
+
+#: src/cli/approver.py
+msgid "no, do not read it"
+msgstr "hayır, okuma"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "devam et, bütçe ${0} artırılarak"
 
@@ -10622,6 +10630,38 @@ msgstr "Tümünü geri al…"
 msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
 msgstr "{0} içindeki depoda işlenmemiş değişiklikler var. Git bunları bu çalıştırmanın yaptığı değişikliklerden ayıramaz ve Geri al yalnızca Tureen’in dosya araçlarının değiştirdiklerini geri getirir, komutların ya da git’in değiştirdiklerini değil."
 
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the first {0} of the project’s instructions, AGENTS.md. The file is longer."
+msgstr "Projenin yönergeleri AGENTS.md dosyasının ilk {0} kısmı okundu. Dosya daha uzun."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the project’s instructions, AGENTS.md ({0})."
+msgstr "Projenin yönergeleri AGENTS.md okundu ({0})."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
+msgstr "{0} içinde bir AGENTS.md dosyası var; projesinin ajanlar için yazdığı yönergeler. Bu çalıştırmada okunsun mu?"
+
+#: src/agent/instructions.py
+msgid "The answer is kept for this folder, and can be changed in Preferences, on the Folders page."
+msgstr "Yanıt bu klasör için saklanır ve Tercihler’de, Klasörler sayfasında değiştirilebilir."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "The answer is kept for the granted folder {0} and every folder in it, and can be changed in Preferences, on the Folders page."
+msgstr "Yanıt, izin verilen {0} klasörü ve içindeki her klasör için saklanır ve Tercihler’de, Klasörler sayfasında değiştirilebilir."
+
+#: src/agent/instructions.py
+msgid "Read It"
+msgstr "Oku"
+
+#: src/agent/instructions.py
+msgid "Do Not Read It"
+msgstr "Okuma"
+
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
 msgstr "Fark"
@@ -11201,6 +11241,26 @@ msgstr "Kapalı: bu klasördeki komutlar ağa ulaşamaz."
 #: src/widgets/agent_folders.py
 msgid "Let Commands Read Secret Files"
 msgstr "Komutların Gizli Dosyaları Okumasına İzin Ver"
+
+#: src/widgets/agent_folders.py src/widgets/timeline.py
+msgid "Project Instructions"
+msgstr "Proje Yönergeleri"
+
+#: src/widgets/agent_folders.py
+msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
+msgstr "Bu klasördeki bir Yeni Ajan çalıştırmasının AGENTS.md dosyasını okuyup okumayacağı."
+
+#: src/widgets/agent_folders.py
+msgid "Ask"
+msgstr "Sor"
+
+#: src/widgets/agent_folders.py
+msgid "Read"
+msgstr "Okunsun"
+
+#: src/widgets/agent_folders.py
+msgid "Do Not Read"
+msgstr "Okunmasın"
 
 #: src/widgets/agent_folders.py
 msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."

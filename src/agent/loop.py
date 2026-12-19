@@ -89,6 +89,13 @@ what it is handed (`owner.of`: None, the run's first agent, for a `RunContext`),
 replies, summaries, measure, stuck check and context are that agent's; the run's tool calls, cost, answers and limits
 raised are counted over every agent (`Executor`).
 
+A project's instructions file (step 10, WP-264, `agent.instructions`): for a run with the OS tools, its first agent
+decides once, in a stretch before the run's first request (its first, or one that answers that question, which is
+`fresh` as one that answers a server's start is), after its target is checked and before the outside servers start,
+whether `AGENTS.md` at the top of its working folder is read: by the grant's switch, or a question that ends the
+stretch. Read, it is kept as a `CUSTOM` event `events.INSTRUCTIONS` before the run's first request, and every request
+of the run, every agent's, sends it from the log in its system prompt, after the folder's rules (`_project`).
+
 Sub-agents (step 10, WP-257 to WP-259, `agent.subagents`): a run whose record switches on one of the tools of
 sub-agents has the loop's own of them in place of their placeholders, and its system prompt says when to delegate
 (`subagents.PARENT`). A child is this loop on a thread of its own (`_stretch`, handed a `subagents.Child`), with the
@@ -144,6 +151,7 @@ from ..tools.policy import EDIT_TOOL
 from ..tools.types import Caller
 from . import blocks
 from . import context as contexts
+from . import instructions
 from . import owner as owners
 from . import presets
 from . import questions
@@ -326,12 +334,13 @@ def _model(host: Optional[str], model: Optional[str]) -> str:
 
 
 def system_prompt(editable: str, roles: list, allowed: list, folder: Optional[str] = None,
-                  part: Optional[str] = None) -> str:
+                  part: Optional[str] = None, project: Optional[str] = None) -> str:
     """The orchestrator's system prompt: the rules of tools and handles, the words of sub-agents where there are any
     (`part`: `agent.subagents.CHILD` for a sub-agent, `PARENT` for an agent offered `spawn_agent`), the roles with the
     model each is bound to, the models a call may name, the folder's rules where the run has the OS tools (`folder`,
-    `folder_rules`), then `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are (host or None,
-    model or None), None for any. Words a model reads: English."""
+    `folder_rules`), the project's instructions file where the run read one (`project`, `agent.instructions.block`),
+    then `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are (host or None, model or None), None
+    for any. Words a model reads: English."""
     lines = [RULES, *(['', part] if part else []), '',
              'Roles: a tool that asks a model takes a role, and uses the model bound to it.']
     for name, kind, bound in roles:
@@ -340,6 +349,8 @@ def system_prompt(editable: str, roles: list, allowed: list, folder: Optional[st
               + (', '.join(_model(host, model) for host, model in allowed) if allowed else 'no model') + '.']
     if folder:
         lines += ['', folder]
+    if project:
+        lines += ['', project]
     if editable.strip():
         lines += ['', editable.strip()]
     return '\n'.join(lines)
@@ -963,8 +974,18 @@ class AgentKind(RunKind):
             named = agents.recipes_words()  # the recipes a sub-agent may run, after the parent's words (WP-261)
             part = f'{part}\n\n{named}' if named else part
         system = system_prompt(editable if isinstance(editable, str) else '', self._roles(context),
-                               self._allowed(context), self._folder_rules(context, form), part)
+                               self._allowed(context), self._folder_rules(context, form), part,
+                               self._project(context))
         return WireOptions(system=system, tools=tools.wire_tools() or None)
+
+    def _run_folders(self, record) -> paths.Folders:
+        """The run's folders (`paths.run_folders`), from its record's and the granted folders as they are now, with
+        those granted for the run alone."""
+        store = self.app.executor.folders
+        grants = paths.with_run_grants(store.grants() if store is not None else (), record.get('runGrants'))
+        return paths.run_folders(record.get('folder'), record.get('allowedFolders') or (), grants,
+                                 store.own() if store is not None else (),
+                                 store.workspace() if store is not None else None)
 
     def _folder_rules(self, context, form=blocks.TOOL) -> Optional[str]:
         """The folder's rules for a run with the OS tools (`folder_rules`), from its record's folders and the
@@ -972,13 +993,29 @@ class AgentKind(RunKind):
         record = context.request
         if not presets.works_in_folders(presets.preset(record.get('preset'))):
             return None
-        store = self.app.executor.folders
-        grants = paths.with_run_grants(store.grants() if store is not None else (), record.get('runGrants'))
-        folders = paths.run_folders(record.get('folder'), record.get('allowedFolders') or (), grants,
-                                    store.own() if store is not None else (),
-                                    store.workspace() if store is not None else None)
+        folders = self._run_folders(record)
         return folder_rules(folders, self._mode(),
                             blocks.prompt(folders.working) if form == blocks.BLOCK else EDIT_FORMAT)
+
+    @staticmethod
+    def _project(context) -> Optional[str]:
+        """The project's instructions file as the run kept it, for a run with the OS tools (`agent.instructions`):
+        read from the log, every agent of the run alike; None where it read none, and for a run without them."""
+        if not presets.works_in_folders(presets.preset(context.request.get('preset'))):
+            return None
+        return instructions.block(instructions.kept(event for _s, event in context.history()))
+
+    def _instructions(self, context) -> Optional[Ask]:
+        """For a run with the OS tools, the decision on its project's instructions file, before its first request
+        (`agent.instructions.decide`): None once it is made, else the question that ends the stretch."""
+        record = context.request
+        if not record.get('folder'):
+            return None
+        try:
+            folders = self._run_folders(record)
+        except paths.PathError:
+            return None
+        return instructions.decide(context, self.app.executor.folders, folders)
 
     @staticmethod
     def _sending(context, connection, wire, details):
@@ -1026,7 +1063,8 @@ class AgentKind(RunKind):
         # on its first stretch, and on one that answers a start's question, which has not asked the host either
         # (`tools.starting`).
         question = starting.answered(context)
-        fresh = context.first or question is not None
+        # A stretch that answers whether to read the project's instructions file has not asked the host either.
+        fresh = context.first or question is not None or (owner is None and instructions.answered(context) is not None)
         if context.first:
             context.spent(None, ev.tureen_metadata(asked=False))  # a stop before the host is asked says so
             self._uncommitted(context)
@@ -1061,6 +1099,13 @@ class AgentKind(RunKind):
         except (ValueError, ProviderError) as exc:
             return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
         if fresh:
+            if owner is None and presets.works_in_folders(presets.preset(context.request.get('preset'))):
+                # The project's instructions file, decided once before the run's first request (WP-264): asked, or
+                # kept in the log, from which every request's system prompt reads it.
+                asked = self._instructions(context)
+                if asked is not None:
+                    return asked
+                wire = replace(wire, system=self._wire(context, tools, form).system)
             # The run's other checks passed: the servers its tools need are started, and those left out go from
             # what the host is offered.
             plain, started = starting.start(app, context, plain, question, not_asked)

@@ -32,7 +32,9 @@ calls (`folders/...`, `rules/...`) on a worker; the window holds no store and bu
   `networkSentence`, which says what the Landlock rules hold, read again when `agent.network_ports` changes, and only
   once the call succeeded), its switch that lets commands read the files that may hold
   secrets, which the sandbox otherwise covers (`showSecrets`, WP-191: turned on only after a question that says what
-  they then read and where it goes, and off at once), its variables (a secret one typed into a password entry, kept
+  they then read and where it goes, and off at once), whether a New Agent's run there reads its project's
+  instructions file, `AGENTS.md` (`instructions`, WP-264: Ask, Read or Do Not Read, the run's question's answer kept
+  here too), its variables (a secret one typed into a password entry, kept
   in the keyring and never shown again, only said to be kept and replaceable), the bind-backs Tureen suggests and the
   user confirms (`suggestedBinds`, `binds`; C32), its repositories and what holds the git tool (`repositories`,
   `gitHeld`, with Look Again: `folders/update {repositories: "rescan"}`, asked first where something is held or a
@@ -75,6 +77,16 @@ SECRET = {'secret': True}
 MODE_FOLLOW_MS, MODE_FOLLOW_TIMES = 1000, 12
 
 Chooser = Callable[[Gtk.Widget, Callable[[Optional[str]], None]], None]
+
+
+# Whether a New Agent's run in a folder reads its project's instructions file (WP-264, `agent_folders.INSTRUCTIONS`),
+# in the order the choice offers them.
+INSTRUCTIONS = ('ask', 'yes', 'no')
+
+
+def instructions_titles() -> list:
+    """The choice's words for `INSTRUCTIONS`, in order."""
+    return [_('Ask'), _('Read'), _('Do Not Read')]
 
 
 def trust_meaning(trust: str) -> str:
@@ -975,7 +987,11 @@ class FolderEditor:
         self._network_handler = self.network.connect('notify::active', lambda *_args: self._networked())
         self.secrets = Adw.SwitchRow(title=_('Let Commands Read Secret Files'), subtitle_lines=0)
         self._secrets_handler = self.secrets.connect('notify::active', lambda *_args: self._secrets_switched())
-        for widget in (self.path_row, self.own_row, self.trust, self.network, self.secrets):
+        self.instructions = Adw.ComboRow(title=_('Project Instructions'),
+                                         model=Gtk.StringList.new(instructions_titles()), subtitle_lines=0,
+                                         subtitle=_('Whether a New Agent run in this folder reads its AGENTS.md file.'))
+        self._instructions_handler = self.instructions.connect('notify::selected', lambda *_args: self._instructed())
+        for widget in (self.path_row, self.own_row, self.trust, self.network, self.secrets, self.instructions):
             head.add(widget)
         content.add(head)
         variables = Adw.PreferencesGroup(
@@ -1063,6 +1079,10 @@ class FolderEditor:
             _('On: commands in this folder can read files that may hold secrets, such as .env and key files.')
             if folder['showSecrets'] else _('Off: files that may hold secrets, such as .env and key files, are hidden '
                                             'from commands in this folder. The file tools ask before reading them.'))
+        self.instructions.handler_block(self._instructions_handler)
+        self.instructions.set_selected(INSTRUCTIONS.index(folder['instructions'])
+                                       if folder.get('instructions') in INSTRUCTIONS else 0)
+        self.instructions.handler_unblock(self._instructions_handler)
         self._fill_variables()
         self._fill_binds()
         self._fill_repositories()
@@ -1190,6 +1210,13 @@ class FolderEditor:
                           {'trust': trust})
             return
         self._update({'trust': trust})
+
+    def _instructed(self) -> None:
+        index = self.instructions.get_selected()
+        chosen = INSTRUCTIONS[index] if index < len(INSTRUCTIONS) else None
+        if chosen is None or chosen == self.folder.get('instructions') or self.question is not None:
+            return
+        self._update({'instructions': chosen})
 
     def _networked(self) -> None:
         on = self.network.get_active()

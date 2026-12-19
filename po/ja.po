@@ -6492,6 +6492,14 @@ msgid "finish here"
 msgstr "ここで終了"
 
 #: src/cli/approver.py
+msgid "yes, read it"
+msgstr "はい、読み込む"
+
+#: src/cli/approver.py
+msgid "no, do not read it"
+msgstr "いいえ、読み込まない"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "続行 (予算を ${0} 引き上げる)"
 
@@ -10455,6 +10463,38 @@ msgstr "すべて元に戻す…"
 msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
 msgstr "{0} のリポジトリにはコミットされていない変更があります。Git はそれをこの実行が行う変更と区別できず、「元に戻す」は Tureen のファイルツールが変更したものだけを戻し、コマンドや git が変更したものは戻しません。"
 
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the first {0} of the project’s instructions, AGENTS.md. The file is longer."
+msgstr "プロジェクトの指示 AGENTS.md の最初の {0} を読み込みました。ファイルはこれより長いです。"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the project’s instructions, AGENTS.md ({0})."
+msgstr "プロジェクトの指示 AGENTS.md を読み込みました ({0})。"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
+msgstr "{0} には AGENTS.md ファイルがあります。プロジェクトがエージェント向けに書いた指示です。この実行に読み込みますか?"
+
+#: src/agent/instructions.py
+msgid "The answer is kept for this folder, and can be changed in Preferences, on the Folders page."
+msgstr "回答はこのフォルダーに保存され、設定の「フォルダー」ページで変更できます。"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "The answer is kept for the granted folder {0} and every folder in it, and can be changed in Preferences, on the Folders page."
+msgstr "回答は許可されたフォルダー {0} とその中のすべてのフォルダーに保存され、設定の「フォルダー」ページで変更できます。"
+
+#: src/agent/instructions.py
+msgid "Read It"
+msgstr "読み込む"
+
+#: src/agent/instructions.py
+msgid "Do Not Read It"
+msgstr "読み込まない"
+
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
 msgstr "差分"
@@ -11021,6 +11061,26 @@ msgstr "オフ: このフォルダーのコマンドはネットワークに接�
 #: src/widgets/agent_folders.py
 msgid "Let Commands Read Secret Files"
 msgstr "コマンドに秘密のファイルの読み取りを許可"
+
+#: src/widgets/agent_folders.py src/widgets/timeline.py
+msgid "Project Instructions"
+msgstr "プロジェクトの指示"
+
+#: src/widgets/agent_folders.py
+msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
+msgstr "このフォルダーでの新しいエージェントの実行が AGENTS.md ファイルを読み込むかどうか。"
+
+#: src/widgets/agent_folders.py
+msgid "Ask"
+msgstr "確認する"
+
+#: src/widgets/agent_folders.py
+msgid "Read"
+msgstr "読み込む"
+
+#: src/widgets/agent_folders.py
+msgid "Do Not Read"
+msgstr "読み込まない"
 
 #: src/widgets/agent_folders.py
 msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."

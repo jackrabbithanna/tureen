@@ -365,6 +365,38 @@ msgid ""
 "file tools changed, not what commands or git changed."
 msgstr ""
 
+#: src/agent/instructions.py:133
+#, python-brace-format
+msgid "Read the first {0} of the project’s instructions, AGENTS.md. The file is longer."
+msgstr ""
+
+#: src/agent/instructions.py:135
+#, python-brace-format
+msgid "Read the project’s instructions, AGENTS.md ({0})."
+msgstr ""
+
+#: src/agent/instructions.py:142
+#, python-brace-format
+msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
+msgstr ""
+
+#: src/agent/instructions.py:145
+msgid "The answer is kept for this folder, and can be changed in Preferences, on the Folders page."
+msgstr ""
+
+#: src/agent/instructions.py:147
+#, python-brace-format
+msgid "The answer is kept for the granted folder {0} and every folder in it, and can be changed in Preferences, on the Folders page."
+msgstr ""
+
+#: src/agent/instructions.py:166
+msgid "Read It"
+msgstr ""
+
+#: src/agent/instructions.py:167
+msgid "Do Not Read It"
+msgstr ""
+
 #: src/agent/loop.py:465
 #, python-brace-format
 msgid ""
@@ -1682,6 +1714,14 @@ msgstr ""
 
 #: src/cli/approver.py:375
 msgid "finish here"
+msgstr ""
+
+#: src/cli/approver.py:382
+msgid "yes, read it"
+msgstr ""
+
+#: src/cli/approver.py:384
+msgid "no, do not read it"
 msgstr ""
 
 #: src/cli/approver.py:380
@@ -7886,6 +7926,26 @@ msgstr ""
 
 #: src/import_words.py:165 src/widgets/agent_folders.py:975
 msgid "Let Commands Read Secret Files"
+msgstr ""
+
+#: src/widgets/agent_folders.py:990 src/widgets/timeline.py:1133
+msgid "Project Instructions"
+msgstr ""
+
+#: src/widgets/agent_folders.py:992
+msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
+msgstr ""
+
+#: src/widgets/agent_folders.py:89
+msgid "Ask"
+msgstr ""
+
+#: src/widgets/agent_folders.py:89
+msgid "Read"
+msgstr ""
+
+#: src/widgets/agent_folders.py:89
+msgid "Do Not Read"
 msgstr ""
 
 #: src/import_words.py:183

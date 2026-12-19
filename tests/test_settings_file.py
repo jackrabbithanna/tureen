@@ -436,8 +436,10 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(tuple(defs['Folder']['properties']['trust']['enum']), paths.TRUST)
         self.assertEqual(settings_file.SERVER_FIELDS, server_calls.FIELDS)
         self.assertEqual(set(defs['Server']['properties']) - {'urlCredentials'}, set(server_calls.FIELDS))
+        # A folder's switch for its instructions file (WP-264) is no member: a file never answers that question.
         self.assertEqual(set(defs['Folder']['properties']),
-                         {'path', 'showSecrets', *(field for field in agent_folders.FIELDS if field != 'show_secrets')})
+                         {'path', 'showSecrets', *(field for field in agent_folders.FIELDS
+                                                   if field not in ('show_secrets', 'instructions'))})
         self.assertEqual(settings_file.SECRET, mcp_servers.SECRET)
 
 

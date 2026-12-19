@@ -15,7 +15,7 @@ from urllib.parse import quote
 from .history import HISTORY, LISTED, agent_column, agent_snippet, match_expression
 
 # The schema version it reads (`database.MIGRATIONS`' length and one): another version gives nothing.
-SCHEMA_VERSION = 35
+SCHEMA_VERSION = 36
 # The database's file in the data folder (`storage.ChatStorage`'s), and the switches, global layer, in `settings`.
 FILE = 'tureen.db'
 ENABLED = 'search.enabled'

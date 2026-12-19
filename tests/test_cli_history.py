@@ -704,9 +704,15 @@ class StepWordsTests(unittest.TestCase):
                      'folder': '/w', 'text': 'The repository in /w has uncommitted changes.'}}, 'children': []},
                  {'kind': 'custom', 'fields': {'name': ev.EDIT_FORMAT, 'value': {'text': 'Try the edit tool.'}},
                   'children': []},
+                 {'kind': 'custom', 'fields': {'name': ev.INSTRUCTIONS, 'value': {
+                     'folder': '/w', 'file': 'AGENTS.md', 'bytes': 9, 'cut': False, 'content': 'FILE-TEXT',
+                     'text': 'Read the project’s instructions, AGENTS.md (9 bytes).'}}, 'children': []},
                  {'kind': 'custom', 'fields': {'name': 'other', 'value': {'text': 'Not ours.'}}, 'children': []}]
-        self.assertEqual(shown.items(items, {}, '  '), ['  Note: The repository in /w has uncommitted changes.',
-                                                        '  Note: Try the edit tool.'])
+        shown_lines = shown.items(items, {}, '  ')
+        self.assertEqual(shown_lines, ['  Note: The repository in /w has uncommitted changes.',
+                                       '  Note: Try the edit tool.',
+                                       '  Note: Read the project’s instructions, AGENTS.md (9 bytes).'])
+        self.assertNotIn('FILE-TEXT', '\n'.join(shown_lines))
 
 
 class WordsTests(unittest.TestCase):

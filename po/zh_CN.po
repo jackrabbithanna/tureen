@@ -6485,6 +6485,14 @@ msgid "finish here"
 msgstr "在此结束"
 
 #: src/cli/approver.py
+msgid "yes, read it"
+msgstr "是，读取"
+
+#: src/cli/approver.py
+msgid "no, do not read it"
+msgstr "否，不读取"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "继续，预算提高 ${0}"
 
@@ -10441,6 +10449,38 @@ msgstr "全部还原…"
 msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
 msgstr "{0} 中的仓库有未提交的更改。Git 无法将它们与本次运行所做的更改区分开，而“还原”只恢复 Tureen 的文件工具所做的更改，不恢复命令或 git 所做的更改。"
 
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the first {0} of the project’s instructions, AGENTS.md. The file is longer."
+msgstr "已读取项目说明 AGENTS.md 的前 {0}。文件更长。"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the project’s instructions, AGENTS.md ({0})."
+msgstr "已读取项目说明 AGENTS.md（{0}）。"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
+msgstr "{0} 中有一个 AGENTS.md 文件，是其项目为智能体编写的说明。要在此次运行中读取它吗？"
+
+#: src/agent/instructions.py
+msgid "The answer is kept for this folder, and can be changed in Preferences, on the Folders page."
+msgstr "答复会为此文件夹保存，可在首选项的“文件夹”页面中更改。"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "The answer is kept for the granted folder {0} and every folder in it, and can be changed in Preferences, on the Folders page."
+msgstr "答复会为已授权的文件夹 {0} 及其中的每个文件夹保存，可在首选项的“文件夹”页面中更改。"
+
+#: src/agent/instructions.py
+msgid "Read It"
+msgstr "读取"
+
+#: src/agent/instructions.py
+msgid "Do Not Read It"
+msgstr "不读取"
+
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
 msgstr "差异"
@@ -11007,6 +11047,26 @@ msgstr "关闭：此文件夹中的命令无法访问网络。"
 #: src/widgets/agent_folders.py
 msgid "Let Commands Read Secret Files"
 msgstr "允许命令读取机密文件"
+
+#: src/widgets/agent_folders.py src/widgets/timeline.py
+msgid "Project Instructions"
+msgstr "项目说明"
+
+#: src/widgets/agent_folders.py
+msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
+msgstr "新建智能体在此文件夹中的运行是否读取其 AGENTS.md 文件。"
+
+#: src/widgets/agent_folders.py
+msgid "Ask"
+msgstr "询问"
+
+#: src/widgets/agent_folders.py
+msgid "Read"
+msgstr "读取"
+
+#: src/widgets/agent_folders.py
+msgid "Do Not Read"
+msgstr "不读取"
 
 #: src/widgets/agent_folders.py
 msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."

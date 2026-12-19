@@ -7,8 +7,8 @@ from pathlib import Path
 from typing import Callable, List, Optional, Union
 
 from . import legacy_tables
-from .agent_folders import (AgentFolderDatabase, migrate_folder_repositories, migrate_folder_secrets,
-                            migrate_folder_seen)
+from .agent_folders import (AgentFolderDatabase, migrate_folder_instructions, migrate_folder_repositories,
+                            migrate_folder_secrets, migrate_folder_seen)
 from .artifact_store import ArtifactDatabase
 from .collections_store import MIGRATION as COLLECTIONS_MIGRATION
 from .connections import ConnectionProvider
@@ -108,6 +108,8 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_refusal_fallback,
     # Version 35: a PDF's pages, kept with its artifact; null for every other artifact and every one kept before.
     migrate_artifact_pages,
+    # Version 36: whether a New Agent's run in each granted folder reads its AGENTS.md; asked for every folder.
+    migrate_folder_instructions,
 ]
 # The migrations that make again a table other tables' foreign keys name: run with foreign keys off, so that dropping
 # the old table deletes nothing that names it. Each checks the keys that name it before it commits.

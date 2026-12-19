@@ -48,9 +48,14 @@ from `agent.hide_home` as a New Agent's runs get it (profile `agent`).
 record, lets contained commands in the folder read them; off, as a folder is granted, they are covered
 (`tools.contain`). The window asks before it turns it on.
 
+**A project's instructions** (WP-264): `instructions`, shown in a record and given to `folders/update` (not to
+`folders/add`: a folder starts at `ask`), whether a New Agent's run in the folder reads its `AGENTS.md`: `ask`, `yes`
+or `no` (`agent_folders.INSTRUCTIONS`); any other value is the request's fault.
+
 **The notice** (WP-183): every listener of `listen_changes` is told `notifications/folders/list_changed` (`{}`: no
 path) once for each folder granted, changed, looked at again or forgotten here, and whenever a check after a command
-keeps what it found with a folder (`agent_folders.hold_git`, through the store's `git_held_changed`).
+keeps what it found with a folder (`agent_folders.hold_git`), and whenever a run keeps the answer about a folder's
+instructions file (`agent_folders.keep_instructions`), through the store's `changed`.
 
 **A folder granted for one run alone** (WP-184, `tureen run --folder` answered yes on a terminal): the run's request
 carries it (`runGrants`), checked here as the run starts as `folders/add` checks a folder (`_run_grants`), and nothing
@@ -95,7 +100,7 @@ log = logging.getLogger(__name__)
 
 # A folder's fields as a call names them, and as its row does.
 FIELDS = {'trust': 'trust', 'network': 'network', 'environment': 'environment', 'binds': 'binds',
-          'showSecrets': 'show_secrets'}
+          'showSecrets': 'show_secrets', 'instructions': 'instructions'}
 
 
 def folder(row: dict, suggested=(), holds_own: bool = False, remotes=(), rules: contain.Rules = contain.Rules(),
@@ -106,7 +111,7 @@ def folder(row: dict, suggested=(), holds_own: bool = False, remotes=(), rules: 
     return {'id': str(row['id']), 'path': row['path'], 'trust': row['trust'], 'network': row['network'],
             'environment': row['environment'], 'binds': row['binds'], 'addedBy': row['added_by'],
             'addedRef': row['added_ref'], 'addedAt': rec.timestamp(row['added_at']),
-            'showSecrets': row['show_secrets'], 'repositories': row['repositories'], 'gitHeld': row['git_held'],
+            'showSecrets': row['show_secrets'], 'instructions': row['instructions'], 'repositories': row['repositories'], 'gitHeld': row['git_held'],
             'suggestedBinds': list(suggested),
             'holdsOwn': holds_own, 'networkSentence': network or contain.local_services(rules),
             'remotes': list(remotes)}

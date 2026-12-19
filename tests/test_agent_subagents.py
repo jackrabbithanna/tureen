@@ -26,7 +26,7 @@ import test_tool_run
 from engine_kind import WAIT
 from host_kit import MemoryKeys
 from src.agent import owner as owners
-from src.agent import presets, subagents
+from src.agent import instructions, presets, subagents
 from src.agent import loop
 from src.agent.loop import replies, send_params, state
 from src import tool_run
@@ -2916,6 +2916,42 @@ class RecipeFolderTests(RecipeFolderCase):
         self.assertNotIn(subagents.CHILD_FOLDERS, request['messages'][0]['content'])
         self.assertEqual(self.offered(request), [])
         self.assertEqual(self.ours_of(task['id'], 's')['tools'], [])
+
+
+class InstructionsChildTests(RecipeFolderCase):
+    """A project's instructions file (WP-264): a sub-agent's requests, and those of a recipe run as one, carry the block
+    the run kept before its first request, read from the log: the file changed on disk meanwhile changes nothing."""
+
+    def test_a_child_and_a_recipe_child_send_the_block_the_run_kept(self):
+        folder_id = self.db.folders.folders()[0]['id']
+        self.engine.update_folder({'id': str(folder_id), 'instructions': 'yes'})
+        self.put('AGENTS.md', 'Use tabs.\n')
+        self.chosen = [self.keep(tidy())['id']]
+        path = os.path.join(self.work, 'notes.txt')
+        self.child('Plain task.', answering(piece('Did it.'), done()))
+        self.child(f'Tidy {path}.', answering(piece('Tidied.'), done()))
+
+        def changing(kwargs):
+            self.put('AGENTS.md', 'Changed since.\n')  # after the run read it, before any child asks
+            return answering(piece(calls=[spawn('Plain task.', name='p')]), done())(kwargs)
+        self.script.append(changing)
+        task = self.go([piece(calls=[wait('p', seconds=30)]), done()],
+                       [piece(calls=[spawn_recipe('Tidy', {'file': 'notes.txt'}, name='t')]), done()],
+                       [piece(calls=[wait('t', seconds=30)]), done()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        block = instructions.block({'content': 'Use tabs.\n', 'cut': False})
+        self.assertIn(block, self.calls[0]['messages'][0]['content'])
+        self.assertIn(block, self.calls[-1]['messages'][0]['content'])
+        for task_words in ('Plain task.', f'Tidy {path}.'):
+            with self.subTest(child=task_words):
+                system = self.asked[task_words][0]['messages'][0]['content']
+                self.assertIn(block, system)
+                self.assertNotIn('Changed since', system)
+                self.assertIn(subagents.CHILD, system)
+        kept = [event for _s, event in self.stored(task['id'])
+                if event['type'] == ev.CUSTOM and event['name'] == ev.INSTRUCTIONS]
+        self.assertEqual([event.get('subagentRunId') for event in kept], [None])
+        self.assertWellFormed(task['id'])
 
 
 class SinceAnswerTests(unittest.TestCase):

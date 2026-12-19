@@ -1020,7 +1020,8 @@ class NoteRow(RowWidget):
     how much it summarised, and opens to its text; the messages it summarised are still drawn above it. A command's
     progress shows its output as it comes (`progress_output`), each snapshot in place of the one before, in a
     fixed-width font, set as plain text; the view follows the end unless the person scrolled it up. The warning of
-    uncommitted changes (C10) says its words."""
+    uncommitted changes (C10) says its words, and so does the note that the run read its project's instructions file
+    (WP-264), never the file's text."""
     KIND = NOTE
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -1124,6 +1125,12 @@ class NoteRow(RowWidget):
             # The warning of uncommitted changes as a run starts (C10, step 7, WP-182), in the user's language.
             self.expander.set_visible(False)
             self.title.set_text(_('Uncommitted Changes'))
+            self.content.set_text(visible(value['text']))
+            return
+        if fields.get('name') == ev.INSTRUCTIONS and isinstance(value, dict) and isinstance(value.get('text'), str):
+            # That the run read its project's instructions file (WP-264): the note's words alone, never the file's.
+            self.expander.set_visible(False)
+            self.title.set_text(_('Project Instructions'))
             self.content.set_text(visible(value['text']))
             return
         if fields.get('name') == ev.SUMMARY and isinstance(value, dict):

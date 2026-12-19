@@ -6614,6 +6614,14 @@ msgid "finish here"
 msgstr "यहीं समाप्त करें"
 
 #: src/cli/approver.py
+msgid "yes, read it"
+msgstr "हाँ, इसे पढ़ें"
+
+#: src/cli/approver.py
+msgid "no, do not read it"
+msgstr "नहीं, इसे न पढ़ें"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "जारी रखें, बजट ${0} बढ़ाकर"
 
@@ -10603,6 +10611,38 @@ msgstr "सब वापस लाएँ…"
 msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
 msgstr "{0} की रिपॉज़िटरी में बिना कमिट किए बदलाव हैं। Git उन्हें इस रन के बदलावों से अलग नहीं कर सकता, और वापस लाएँ केवल वही लौटाता है जो Tureen के फ़ाइल टूल ने बदला, वह नहीं जो कमांड या git ने बदला।"
 
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the first {0} of the project’s instructions, AGENTS.md. The file is longer."
+msgstr "प्रोजेक्ट के निर्देश, AGENTS.md, के पहले {0} पढ़े गए। फ़ाइल इससे लंबी है।"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the project’s instructions, AGENTS.md ({0})."
+msgstr "प्रोजेक्ट के निर्देश, AGENTS.md, पढ़े गए ({0})।"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
+msgstr "{0} में AGENTS.md फ़ाइल है, जिसमें उसके प्रोजेक्ट ने एजेंटों के लिए निर्देश लिखे हैं। क्या इसे इस रन में पढ़ा जाए?"
+
+#: src/agent/instructions.py
+msgid "The answer is kept for this folder, and can be changed in Preferences, on the Folders page."
+msgstr "उत्तर इस फ़ोल्डर के लिए रखा जाता है, और इसे वरीयताएँ में, फ़ोल्डर पेज पर बदला जा सकता है।"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "The answer is kept for the granted folder {0} and every folder in it, and can be changed in Preferences, on the Folders page."
+msgstr "उत्तर अनुमति-प्राप्त फ़ोल्डर {0} और उसके भीतर के हर फ़ोल्डर के लिए रखा जाता है, और इसे वरीयताएँ में, फ़ोल्डर पेज पर बदला जा सकता है।"
+
+#: src/agent/instructions.py
+msgid "Read It"
+msgstr "इसे पढ़ें"
+
+#: src/agent/instructions.py
+msgid "Do Not Read It"
+msgstr "इसे न पढ़ें"
+
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
 msgstr "अंतर"
@@ -11182,6 +11222,26 @@ msgstr "बंद: इस फ़ोल्डर की कमांड नेट
 #: src/widgets/agent_folders.py
 msgid "Let Commands Read Secret Files"
 msgstr "कमांड को गुप्त फ़ाइलें पढ़ने दें"
+
+#: src/widgets/agent_folders.py src/widgets/timeline.py
+msgid "Project Instructions"
+msgstr "प्रोजेक्ट के निर्देश"
+
+#: src/widgets/agent_folders.py
+msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
+msgstr "क्या इस फ़ोल्डर में नया एजेंट रन इसकी AGENTS.md फ़ाइल पढ़ता है।"
+
+#: src/widgets/agent_folders.py
+msgid "Ask"
+msgstr "पूछें"
+
+#: src/widgets/agent_folders.py
+msgid "Read"
+msgstr "पढ़ें"
+
+#: src/widgets/agent_folders.py
+msgid "Do Not Read"
+msgstr "न पढ़ें"
 
 #: src/widgets/agent_folders.py
 msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."

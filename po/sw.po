@@ -6667,6 +6667,14 @@ msgid "finish here"
 msgstr "maliza hapa"
 
 #: src/cli/approver.py
+msgid "yes, read it"
+msgstr "ndiyo, isome"
+
+#: src/cli/approver.py
+msgid "no, do not read it"
+msgstr "hapana, usiisome"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "endelea, bajeti ikiongezwa kwa ${0}"
 
@@ -10661,6 +10669,38 @@ msgstr "Rejesha yote…"
 msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
 msgstr "Hazina katika {0} ina mabadiliko ambayo hayajahifadhiwa. Git haiwezi kuyatofautisha na mabadiliko ya uendeshaji huu, na Rejesha hurejesha tu kile ambacho zana za faili za Tureen zilibadilisha, si kile ambacho amri au git zilibadilisha."
 
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the first {0} of the project’s instructions, AGENTS.md. The file is longer."
+msgstr "{0} za kwanza za maagizo ya mradi, AGENTS.md, zimesomwa. Faili ni ndefu zaidi."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the project’s instructions, AGENTS.md ({0})."
+msgstr "Maagizo ya mradi, AGENTS.md, yamesomwa ({0})."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
+msgstr "{0} ina faili AGENTS.md, maagizo ambayo mradi wake uliandikia mawakala. Isomwe katika uendeshaji huu?"
+
+#: src/agent/instructions.py
+msgid "The answer is kept for this folder, and can be changed in Preferences, on the Folders page."
+msgstr "Jibu linahifadhiwa kwa folda hii, na linaweza kubadilishwa katika Mapendeleo, kwenye ukurasa wa Folda."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "The answer is kept for the granted folder {0} and every folder in it, and can be changed in Preferences, on the Folders page."
+msgstr "Jibu linahifadhiwa kwa folda iliyoruhusiwa {0} na kila folda iliyomo, na linaweza kubadilishwa katika Mapendeleo, kwenye ukurasa wa Folda."
+
+#: src/agent/instructions.py
+msgid "Read It"
+msgstr "Isome"
+
+#: src/agent/instructions.py
+msgid "Do Not Read It"
+msgstr "Usiisome"
+
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
 msgstr "Tofauti"
@@ -11240,6 +11280,26 @@ msgstr "Umezimwa: amri katika folda hii haziwezi kufikia mtandao."
 #: src/widgets/agent_folders.py
 msgid "Let Commands Read Secret Files"
 msgstr "Ruhusu Amri Kusoma Faili za Siri"
+
+#: src/widgets/agent_folders.py src/widgets/timeline.py
+msgid "Project Instructions"
+msgstr "Maagizo ya Mradi"
+
+#: src/widgets/agent_folders.py
+msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
+msgstr "Kama uendeshaji wa Wakala Mpya katika folda hii husoma faili yake AGENTS.md."
+
+#: src/widgets/agent_folders.py
+msgid "Ask"
+msgstr "Uliza"
+
+#: src/widgets/agent_folders.py
+msgid "Read"
+msgstr "Soma"
+
+#: src/widgets/agent_folders.py
+msgid "Do Not Read"
+msgstr "Usisome"
 
 #: src/widgets/agent_folders.py
 msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."

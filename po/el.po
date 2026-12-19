@@ -6694,6 +6694,14 @@ msgid "finish here"
 msgstr "τερματισμός εδώ"
 
 #: src/cli/approver.py
+msgid "yes, read it"
+msgstr "ναι, να διαβαστεί"
+
+#: src/cli/approver.py
+msgid "no, do not read it"
+msgstr "όχι, να μη διαβαστεί"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "συνέχεια, με τον προϋπολογισμό αυξημένο κατά ${0}"
 
@@ -10698,6 +10706,38 @@ msgstr "Επαναφορά όλων…"
 msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
 msgstr "Το αποθετήριο στο {0} έχει αλλαγές που δεν έχουν υποβληθεί. Το Git δεν μπορεί να τις ξεχωρίσει από τις αλλαγές αυτής της εκτέλεσης, και η Επαναφορά επαναφέρει μόνο ό,τι άλλαξαν τα εργαλεία αρχείων του Tureen, όχι ό,τι άλλαξαν οι εντολές ή το git."
 
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the first {0} of the project’s instructions, AGENTS.md. The file is longer."
+msgstr "Διαβάστηκαν τα πρώτα {0} των οδηγιών του έργου, AGENTS.md. Το αρχείο είναι μεγαλύτερο."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the project’s instructions, AGENTS.md ({0})."
+msgstr "Διαβάστηκαν οι οδηγίες του έργου, AGENTS.md ({0})."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
+msgstr "Ο φάκελος {0} έχει αρχείο AGENTS.md, οδηγίες που έγραψε το έργο του για πράκτορες. Να διαβαστεί σε αυτή την εκτέλεση;"
+
+#: src/agent/instructions.py
+msgid "The answer is kept for this folder, and can be changed in Preferences, on the Folders page."
+msgstr "Η απάντηση φυλάσσεται για αυτόν τον φάκελο και αλλάζει στις Προτιμήσεις, στη σελίδα Φάκελοι."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "The answer is kept for the granted folder {0} and every folder in it, and can be changed in Preferences, on the Folders page."
+msgstr "Η απάντηση φυλάσσεται για τον εγκεκριμένο φάκελο {0} και κάθε φάκελο μέσα του, και αλλάζει στις Προτιμήσεις, στη σελίδα Φάκελοι."
+
+#: src/agent/instructions.py
+msgid "Read It"
+msgstr "Να διαβαστεί"
+
+#: src/agent/instructions.py
+msgid "Do Not Read It"
+msgstr "Να μη διαβαστεί"
+
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
 msgstr "Διαφορές"
@@ -11277,6 +11317,26 @@ msgstr "Κλειστό: οι εντολές σε αυτόν τον φάκελο 
 #: src/widgets/agent_folders.py
 msgid "Let Commands Read Secret Files"
 msgstr "Ανάγνωση μυστικών αρχείων από εντολές"
+
+#: src/widgets/agent_folders.py src/widgets/timeline.py
+msgid "Project Instructions"
+msgstr "Οδηγίες έργου"
+
+#: src/widgets/agent_folders.py
+msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
+msgstr "Αν μια εκτέλεση Νέου πράκτορα σε αυτόν τον φάκελο διαβάζει το αρχείο του AGENTS.md."
+
+#: src/widgets/agent_folders.py
+msgid "Ask"
+msgstr "Ερώτηση"
+
+#: src/widgets/agent_folders.py
+msgid "Read"
+msgstr "Ανάγνωση"
+
+#: src/widgets/agent_folders.py
+msgid "Do Not Read"
+msgstr "Χωρίς ανάγνωση"
 
 #: src/widgets/agent_folders.py
 msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
