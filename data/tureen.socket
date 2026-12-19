@@ -1,0 +1,12 @@
+# Tureen's engine, started by systemd on the first connection: optional, and enabled by nothing.
+# Enable with `systemctl --user enable --now tureen.socket`; without it the first client starts the daemon.
+[Unit]
+Description=Tureen engine socket
+
+[Socket]
+ListenStream=%t/tureen/tureen.sock
+SocketMode=0600
+DirectoryMode=0700
+
+[Install]
+WantedBy=sockets.target

@@ -1,5 +1,9 @@
 name: Validation
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main, agentic-architecture]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -12,14 +16,63 @@ jobs:
           python-version: '3.11'
       - run: sudo apt-get update && sudo apt-get install -y libgirepository1.0-dev libcairo2-dev gir1.2-soup-3.0 gir1.2-secret-1
       - run: pip install PyGObject==3.50.0 -r requirements.lock ruff==0.17.6 mypy==2.4.1
+      - name: Report whether bubblewrap starts here (reports only, never fails; WP-170)
+        continue-on-error: true
+        run: |
+          ls -l /usr/bin/bwrap || true
+          /usr/bin/bwrap --version || true
+          for name in kernel/apparmor_restrict_unprivileged_userns kernel/unprivileged_userns_clone user/max_user_namespaces; do
+            echo "$name = $(cat /proc/sys/$name 2>&1)"
+          done
+          folder=$(mktemp -d)
+          python -c 'import sys; from src.tools import contain; print(contain.decide(True, sys.argv[1]))' "$folder" || true
+          python -c 'import shlex, sys; from src.tools import contain, paths; f = sys.argv[1]; print(shlex.join(contain.arguments(contain.Call(paths.Folders(f, (paths.Grant(f, "trusted"),)), sys.argv[2])) + ["true"]))' "$folder" "$HOME" > "$RUNNER_TEMP/bwrap-line" || true
+          cat "$RUNNER_TEMP/bwrap-line" || true
+          code=0; sh -c "$(cat "$RUNNER_TEMP/bwrap-line")" || code=$?; echo "exit code: $code"
+          rmdir "$folder" || true
       - run: ruff check .
       - run: mypy
       - run: python tests/run_core.py
+  conformance:
+    # The protocol's conformance suite, pinned in tools/conformance, against the MCP listener of a test daemon, at
+    # both revisions Tureen serves; tools/conformance/expected-failures.json says what may fail and why (WP-141).
+    # Then its client scenarios against Tureen's MCP client (tools/mcp_client_conformance.py), at both revisions;
+    # tools/conformance/expected-client-failures.json says what may fail there and why (WP-161).
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tools/conformance/package-lock.json
+      - run: sudo apt-get update && sudo apt-get install -y libgirepository1.0-dev libcairo2-dev gir1.2-soup-3.0 gir1.2-secret-1
+      - run: pip install PyGObject==3.50.0 -r requirements.lock
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: tools/conformance
+      - run: python tools/mcp_conformance.py --results conformance-results
+      - run: python tools/mcp_conformance.py --client --results conformance-client-results
+        if: ${{ !cancelled() }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conformance-results
+          path: |
+            conformance-results/
+            conformance-client-results/
   flatpak:
+    # The regression tests run as two jobs on each kind of runner, half of the test files each (tests/suite_parts.py):
+    # as one job the suite took 60 to 76 minutes on 2026-12-13, by the runner's speed, against meson's limit of 90.
+    # The numbers of `part` are 1 to the number after the stroke in TUREEN_TEST_PART; tests/test_suite_parts.py holds
+    # the two together. What is recorded but for the tests is recorded by part 1.
     strategy:
       fail-fast: false
       matrix:
         runner: [ubuntu-26.04, ubuntu-26.04-arm]
+        part: [1, 2]
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -28,21 +81,27 @@ jobs:
       - name: Install GNOME SDK
         run: |
           flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user --noninteractive flathub org.gnome.Sdk//51 org.gnome.Platform//51
+          # Tried once more after a minute: Flathub's CDN served its static deltas' superblocks as HTTP 503 for hours
+          # on 2026-12-04, and the install ran with --no-static-deltas from then until 2026-12-13.
+          flatpak install --user --noninteractive flathub org.gnome.Sdk//51 org.gnome.Platform//51 ||
+            (sleep 60 && flatpak install --user --noninteractive flathub org.gnome.Sdk//51 org.gnome.Platform//51)
       - name: Build and test
         run: |
           flatpak-builder --user --force-clean --disable-rofiles-fuse _flatpak io.github.jackrabbithanna.Tureen.json
-          xvfb-run -a flatpak build --readonly --share=network --socket=x11 --filesystem="$PWD" --build-dir="$PWD" --env=TUREEN_REQUIRE_DISPLAY=1 --env=GDK_BACKEND=x11 --env=GSK_RENDERER=cairo _flatpak sh -c 'python3 tools/check_dependencies.py && meson setup _build --prefix=/app && meson compile -C _build && meson test -C _build --print-errorlogs'
+          xvfb-run -a flatpak build --readonly --share=network --socket=x11 --filesystem="$PWD" --build-dir="$PWD" --env=TUREEN_REQUIRE_DISPLAY=1 --env=TUREEN_TEST_PART=${{ matrix.part }}/2 --env=GDK_BACKEND=x11 --env=GSK_RENDERER=cairo _flatpak sh -c 'python3 tools/check_dependencies.py && meson setup _build --prefix=/app && meson compile -C _build && meson test -C _build --print-errorlogs'
       - name: Capture GTK layouts
+        if: matrix.part == 1
         run: xvfb-run -a flatpak build --readonly --share=network --socket=x11 --filesystem="$PWD" --build-dir="$PWD" --env=GDK_BACKEND=x11 --env=GSK_RENDERER=cairo _flatpak python3 tools/review_layout.py --resource _build/src/tureen.gresource --output validation-screenshots
       - name: Record rendering benchmark
+        if: matrix.part == 1
         run: xvfb-run -a flatpak build --readonly --share=network --socket=x11 --filesystem="$PWD" --build-dir="$PWD" --env=GDK_BACKEND=x11 --env=GSK_RENDERER=cairo _flatpak python3 tools/benchmark_rendering.py --resource _build/src/tureen.gresource --output rendering-benchmark.json
       - name: Record performance and retrieval artifacts
+        if: matrix.part == 1
         run: flatpak build --readonly --share=network --socket=x11 --filesystem="$PWD" --build-dir="$PWD" _flatpak sh -c 'python3 tools/benchmark_workspace.py --output workspace-benchmark.json && python3 tools/evaluate_retrieval.py --output retrieval-evaluation.json'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: validation-${{ matrix.runner }}
+          name: validation-${{ matrix.runner }}-part${{ matrix.part }}
           path: |
             .flatpak-builder/build/tureen-*/_flatpak_build/meson-logs/
             _build/meson-logs/

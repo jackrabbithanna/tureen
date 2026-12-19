@@ -30,3 +30,8 @@ Completed responses show JSON syntax or schema errors with their locations.
 The raw response and its validation result are kept in the saved chat history.
 
 Structured output can be combined with [tool calling](tool-calling.md) and with [knowledge sources](knowledge.md#answers-and-sources); source information appears in a separate panel rather than as extra schema fields.
+
+## On Anthropic and Google Gemini hosts
+
+- **Anthropic** takes a JSON Schema only. **JSON** without one is refused before it is sent: **… takes structured output only with a JSON schema: it has no JSON mode.** The schema the host is sent is a copy made to fit what it takes: every object is closed to properties it does not name, and `minimum`, `maximum` and `maxItems` are left out. The reply is still checked against your own schema, so an answer outside one of those bounds shows as not matching it.
+- **Google Gemini** takes both: **JSON**, and **JSON Schema** with your schema as it is.

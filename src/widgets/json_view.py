@@ -1,6 +1,6 @@
 """JSON editor and response view, with portal-based import and export."""
 from gettext import gettext as _
-from gi.repository import Adw, Gtk, Gio, GLib
+from gi.repository import Adw, Gtk, Gio, GLib, Pango
 from ..markdown_view import GtkSource
 from ..structured import formatted_json, request_format
 
@@ -34,6 +34,62 @@ def code_view(editable=False, *, language='json'):
     view.set_top_margin(8)
     view.set_bottom_margin(8)
     return view
+
+
+def diff_kind(line: str, index: int) -> str:
+    """How the `index`-th line of a unified diff of one file is shown: `hunk` for its two headings (its first two lines,
+    `---` and `+++`) and a range's (`@@`), `added`, `removed`, or `same`. A removed line that begins `--` or an added
+    one that begins `++` is removed or added (`tools.os_write.diff_counts` counts them so)."""
+    if (index < 2 and line.startswith(('---', '+++'))) or line.startswith('@@'):
+        return 'hunk'
+    if line.startswith('+'):
+        return 'added'
+    if line.startswith('-'):
+        return 'removed'
+    return 'same'
+
+
+DIFF_CLASSES = {'added': 'diff-added', 'removed': 'diff-removed', 'hunk': 'dim-label'}
+
+
+def lines_view(lines, label: str, kinds=None, max_height: int = 360, kind: str = 'text-lines') -> Gtk.Widget:
+    """Lines from a run, read-only: a line each, in a fixed-width font, each set as plain text with every character
+    that could change how it reads shown as its code point (`timeline.visible`), selectable, scrolled past
+    `max_height`; `kinds(line, index)` gives a line's style (`DIFF_CLASSES`). Lines read left to right in any
+    interface. `kind` is a style class of its own beside `diff-view`: `unified-diff` for a diff."""
+    from .timeline import visible
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['diff-view', kind])
+    box.set_direction(Gtk.TextDirection.LTR)
+    for index, line in enumerate(lines):
+        made = Gtk.Label(label=visible(line), xalign=0, selectable=True, wrap=True,
+                         wrap_mode=Pango.WrapMode.WORD_CHAR, width_chars=20, css_classes=['monospace'])
+        made.set_direction(Gtk.TextDirection.LTR)
+        found = DIFF_CLASSES.get(kinds(line, index)) if kinds is not None else None
+        if found:
+            made.add_css_class(found)
+        box.append(made)
+    scrolled = Gtk.ScrolledWindow(child=box, max_content_height=max_height, propagate_natural_height=True,
+                                  hscrollbar_policy=Gtk.PolicyType.NEVER, css_classes=['editor-frame'])
+    scrolled.update_property([Gtk.AccessibleProperty.LABEL], [label])
+    return scrolled
+
+
+def diff_view(text: str, max_height: int = 360) -> Gtk.Widget:
+    """A unified diff (`lines_view`): added lines and removed ones coloured by their own style classes (`diff-added`,
+    `diff-removed`; the `+` and `-` stay, so the colour is never all that says it), its headings dim (`diff_kind`)."""
+    return lines_view(text.split('\n') if text else [], _('Diff'), diff_kind, max_height, 'unified-diff')
+
+
+def diff_lines(view: Gtk.Widget) -> list:
+    """The lines a `diff_view` shows, as (text, style class or None), for tests and readers."""
+    box = view.get_child().get_child() if isinstance(view.get_child(), Gtk.Viewport) else view.get_child()
+    found = []
+    child = box.get_first_child()
+    while child is not None:
+        classes = [name for name in ('diff-added', 'diff-removed', 'dim-label') if child.has_css_class(name)]
+        found.append((child.get_text(), classes[0] if classes else None))
+        child = child.get_next_sibling()
+    return found
 
 
 def editor_frame(view, **kwargs):

@@ -28,6 +28,7 @@ Enter an opening prompt for A. Its completed answer becomes B's first prompt, an
 - **Stop** cancels immediately and ends the run.
 - **Run Again** creates an editable copy.
 - A failed or interrupted response offers **Retry turn** with the same input. Partial answers are kept for inspection but never passed onward. Empty answers also need a retry.
+- A response that is only reasoning, cut off at its length limit before the model answered, fails the same way, and says why: it names the participant's **Maximum output tokens**, or the host where none was set, and suggests turning thinking off.
 - Earlier attempts at a retried turn stay visible in the transcript, but only the successful attempt advances the conversation.
 - Saved host and model selections are checked again before **Resume** or **Retry turn**. A missing model or a changed server address blocks continuation instead of substituting another destination.
 - Reopening a run never starts requests automatically.

@@ -1,0 +1,8 @@
+2025-11-25/schema.json and 2026-07-28/schema.json are the Model Context Protocol specification's
+schema/2025-11-25/schema.json and schema/2026-07-28/schema.json, copied unchanged. The tests check every
+message Tureen's MCP server writes against the revision it was written in (tests/mcp_schema.py).
+
+Repository: https://github.com/modelcontextprotocol/modelcontextprotocol
+Commit:     e1effa02221f6406a7ae04940df16801c9e16351 (2026-12-03), fetched 2026-12-04
+Licence:    Apache-2.0, or MIT for contributions not yet relicensed, as the repository's LICENSE says; that file
+            is in LICENSE beside this one. See also THIRD-PARTY-NOTICES at the top of Tureen's source.

@@ -6,15 +6,15 @@
 
 **Native GNOME client for local and cloud AI**
 
-[Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai), [Ubuntu Inference Manager](https://github.com/canonical/inference), [OpenAI](https://openai.com), [OpenRouter](https://openrouter.ai), the [Vercel AI Gateway](https://vercel.com/ai-gateway), and more.<br>
-Chat, compare models, generate images, and create local RAG collections.
+[Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai), [Ubuntu Inference Manager](https://github.com/canonical/inference), [OpenAI](https://openai.com), [Anthropic](documentation/hosts-and-providers.md#anthropic), [Google Gemini](documentation/hosts-and-providers.md#google-gemini), [OpenRouter](https://openrouter.ai), the [Vercel AI Gateway](https://vercel.com/ai-gateway), and more.<br>
+Chat, compare models, generate images, create local RAG collections, and give agents tasks.
 
 *Formerly known as Gnollama.*
 </div>
 
 ## Description
 
-**Tureen** is a native GNOME client for local and cloud AI models. It brings many model providers together in one responsive Linux desktop app: chat with any of them, compare their answers side by side, let two models talk to each other, generate images, and ground answers in local RAG collections built from your own documents.
+**Tureen** is a native GNOME client for local and cloud AI models. It brings many model providers together in one responsive Linux desktop app: chat with any of them, compare their answers side by side, let two models talk to each other, generate images, and ground answers in local RAG collections built from your own documents. Agents can work on a task with Tureen's tools, other MCP servers' tools, and the folders you grant them. All of it can also be used from a terminal, and other programs can use Tureen's tools over MCP.
 
 Whether you are developing, experimenting, or chatting with local models, Tureen makes it easy to run prompts across multiple local or remote hosts simultaneously.
 
@@ -27,7 +27,9 @@ Whether you are developing, experimenting, or chatting with local models, Tureen
 Connect to any mix of local and cloud hosts, and pick a different one in every tab.
 
 - Local servers: Ollama, LM Studio, Ubuntu Inference Manager, and other OpenAI-compatible servers
-- Cloud services: Ollama Cloud, OpenAI, OpenRouter, and the Vercel AI Gateway
+- Cloud services: Ollama Cloud, OpenAI, Anthropic, Google Gemini, OpenRouter, and the Vercel AI Gateway
+- Prompt caching wherever a host takes it, and a model's reasoning carried between turns on OpenAI, Anthropic, and Google Gemini
+- [What Anthropic and Google say they keep](documentation/hosts-and-providers.md#what-each-company-keeps-and-sees) of what you send, from their own pages
 - API keys kept in the desktop keyring, never in the database or exports
 - Each model's capabilities (vision, tools, thinking) checked before sending
 - Pull, inspect, unload, and delete models on Ollama servers
@@ -38,6 +40,8 @@ Connect to any mix of local and cloud hosts, and pick a different one in every t
 
 - Multi-turn chats, and single responses for prompt testing
 - Image attachments for vision models, including pasting from the clipboard
+- PDF attachments for Anthropic and Google Gemini models that read documents
+- Web search by the host on Anthropic and Google Gemini, with the sources as links
 - Markdown, syntax-highlighted code, and typeset TeX math
 - Separate thinking display, generation statistics, and logprobs
 - Stop any response and keep the partial answer
@@ -65,7 +69,7 @@ Ask decision models yes/no, choice, score, and box questions about text, JSON, o
 
 ### Image generation
 
-Generate images from a prompt on OpenAI, OpenRouter, and the Vercel AI Gateway, with reference images and model settings.
+Generate images from a prompt on OpenAI, OpenRouter, the Vercel AI Gateway, and Google Gemini, with reference images and model settings.
 
 [Read more →](documentation/images.md)
 
@@ -85,9 +89,87 @@ Generate images from a prompt on OpenAI, OpenRouter, and the Vercel AI Gateway, 
 
 [Structured output →](documentation/structured-output.md) · [Tool calling →](documentation/tool-calling.md)
 
+### Agents: Conductor and New Agent
+
+Give a model a task, and it works on it in turns, calling tools and reading their results until it answers. The Agents section has two kinds of session:
+
+- **Conductor** works with Tureen's own tools: it asks other models for text, decisions and images, searches your knowledge collections, fetches web pages, and uses the tools of outside MCP servers you choose
+- **New Agent** also works on your files, in folders you grant it: it reads, searches, writes and edits files, runs commands, and uses git
+- Every call is checked by your approval settings and rules, and the ones that must be asked about wait for you on a card in the timeline
+- Limits on turns, tool calls, cost, and run time, with spending shown as the run works
+- A plan the agent keeps and updates as it goes
+- Message the agent while it works, pause and continue, and get a desktop notification when it needs you or ends
+- The run and its settings are split by a handle you can drag
+
+[Agent runs →](documentation/agents.md) · [Files, commands and git →](documentation/os-agent.md)
+
+### Sub-agents
+
+An agent can start other agents of the same run to work on parts of the task at the same time. Each has its own task, model, and tools, which can be the agent's or fewer, and can be a saved recipe. Its work is grouped in the timeline under the call that started it. Up to eight work at once, and sub-agents in one folder take turns to change files.
+
+[Read more →](documentation/agents.md#sub-agents)
+
+### Files, commands and git
+
+- Folders are granted one by one, each with a trust level: **Read Only**, **Ask Before Writing**, or **Write Without Asking**
+- Commands run in a sandbox where one can be started, and only the agent's folders can be changed there; the network is off unless you switch it on for a folder
+- Long-running commands are handed back to the agent, which can wait for them, read their output, send them input, or stop them
+- A project's `AGENTS.md` is read into the run if you allow it
+- Every file change of a run can be reverted
+
+[Read more →](documentation/os-agent.md)
+
+### Recipes
+
+Save a finished run, or a task with variables, as a recipe and run it again with other values. Run it from a form in the window or from the command line. A sub-agent can also run it. Recipes can be imported and exported as JSON files.
+
+[Read more →](documentation/recipes.md)
+
+### Command line
+
+`tureen` with a command does from a terminal or a script what the window does: `chat`, `decide`, `image`, `run` an agent's task (with `--folder` for a New Agent), run a `recipe`, `search` a collection, and list `models`, `hosts`, `tools`, `history`, `settings`, and `rules`. The commands share the window's hosts, settings, and history through Tureen's background service. Approvals are asked on the terminal, `--json` gives output for scripts, and exit statuses are documented. Shell completion and a man page are included.
+
+[Read more →](documentation/command-line.md)
+
+### MCP clients: using outside MCP servers
+
+Add other MCP servers, over stdio or HTTP, and their tools are offered to Tureen's runs beside its own, with the same approval cards, limits, and record.
+
+- Test a server and accept its tools one by one; a changed tool must be accepted again
+- A trust level for each server and each tool decides when Tureen asks
+- Choose which servers' tools each session may use
+- Import and export servers in the `mcpServers` form other apps use; secrets are kept in the keyring and never exported
+- A stdio server can run in a sandbox, with its network switch
+- A server's questions are answered in Tureen's window, and each server has a log
+
+[Read more →](documentation/mcp-client.md)
+
+### Tureen as an MCP server
+
+Editors, coding assistants, and other agents can use Tureen's tools over the Model Context Protocol: list your models, ask one for text, a decision, or an image, search a collection, view an image, or fetch a web page. They use your hosts and keys, under rules you set for outside clients alone.
+
+- `tureen mcp` over standard input and output, or HTTP on `127.0.0.1` with a token, which is off until you switch it on
+- Choose which tools and which models outside clients may use
+- Calls to paid hosts and to web pages are asked about in Tureen's window
+- No tool offered to outside clients changes your files or runs a command
+
+[Read more →](documentation/mcp-server.md)
+
+### On the GNOME desktop
+
+Find your chats from the Activities overview and open images and documents in Tureen with **Open With** in Files. **Quick Ask** is a small window for one question, which a key can open.
+
+[Read more →](documentation/desktop.md)
+
+### The settings file
+
+Export your settings, rules, allowed models, roles, hosts, MCP servers, and granted folders to one JSON file, and import it on another computer. The file never holds a key or any other secret. An import never removes anything: a few settings apply at once, and everything else waits for you to confirm it, change by change.
+
+[Read more →](documentation/settings-file.md)
+
 ### A native GNOME app
 
-Built with GTK4 and Libadwaita: adaptive layouts for narrow windows, separate sections for Chats, Decisions, Images, and Knowledge, keyboard shortcuts, and 14 interface languages.
+Built with GTK4 and Libadwaita: adaptive layouts for narrow windows, separate sections for Chats, Decisions, Images, Agents, and Knowledge, keyboard shortcuts, and 14 interface languages.
 
 See the [full documentation](documentation/README.md) for every feature in detail.
 

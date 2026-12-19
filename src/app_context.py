@@ -1,9 +1,13 @@
 """The application's services, created together and shut down in order."""
 from .credentials import CredentialStore
-from .knowledge import KnowledgeService
+from .knowledge_service import KnowledgeService
 from .providers import ProviderRegistry, Transport
 from .services import Services
 from .storage import ChatStorage
+from .tools import ToolRegistry
+from .tools.executor import Executor
+from .tools.mcp import OutsideTools
+from .writer import write_guarded
 
 
 class AppContext:
@@ -15,8 +19,41 @@ class AppContext:
         self.services = Services()
         self.transport = Transport()
         self.providers = ProviderRegistry(self.transport, self.credentials)
-        self.storage.hosts_changed = self.services.catalog.invalidate
+        self.storage.hosts_changed = lambda host_id=None: self.services.catalog.invalidate()
         self.knowledge = KnowledgeService(self.storage.library, self.services, self.providers)
+        # Every tool the app has, by source, and the one way a call of any of them is run: what the kinds made from
+        # this context take a tool set from and hand their calls to.
+        self.tools = ToolRegistry()
+        db = self.storage.db
+        self.executor = Executor(db.settings, db.rules, db.runs, self.services, db.hosts, self.providers.connection,
+                                 db.folders)
+        # The outside MCP servers' tools in that registry, registered by `Runtime` as it starts and called over the
+        # daemon's connections once it attaches them.
+        self.outside_tools = OutsideTools(self.tools, db.servers, lambda job: write_guarded(self.storage.writer, job),
+                                          self._setting)
+        # The engine, set by `Runtime`; and, for a window over it in process (tests and tools alone), that window's
+        # copy of its hosts.
+        self.engine = None
+        self._directory = None
+
+    @property
+    def directory(self):
+        """A window's `Directory` over `engine` in process (`Runtime.window_context`), following its notices;
+        loaded where it was not yet. The daemon makes none."""
+        if self._directory is None:
+            from .directory import Directory
+            self._directory = Directory(self.engine, self.services).start()
+        self._directory.ensure_loaded()
+        return self._directory
+
+    def _setting(self, key: str):
+        """A setting's value as it is now, through the engine once there is one; None before, or when it fails."""
+        if self.engine is None:
+            return None
+        try:
+            return self.engine.get_settings({'keys': [key]})['values'][key]['value']
+        except Exception:
+            return None
 
     def connection(self, host):
         """Snapshot a host's destination without retrieving its secret."""
@@ -34,12 +71,10 @@ class AppContext:
         self.knowledge.cancel_all()
         self.transport.cancel_all()
 
-    def resume_requests(self):
-        self.knowledge.closed = False
-        self.transport.resume()
-
     def shutdown(self, wait=False):
         """Close everything; the writer refuses while changes are unsaved."""
+        if self._directory is not None:
+            self._directory.stop()
         self.knowledge.cancel_all()
         if not self.storage.writer.closed:
             self.storage.writer.shutdown()

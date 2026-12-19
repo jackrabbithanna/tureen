@@ -1,11 +1,12 @@
-"""One batch review dialog for URL imports; only explicit saves modify the library."""
+"""One batch review dialog for URL imports; only explicit saves modify the library. The engine fetches and extracts
+each page as a job (`documents/fetch`) and holds it for review; saving is its job too (`documents/saveWeb`)."""
 from gettext import gettext as _
-import tempfile
 
 from gi.repository import Adw, Gtk
 
-from ..knowledge import check_cancel, make_document
-from ..web_import import MAX_CACHE, MAX_DOWNLOAD, extract_download, fetch_url, parse_urls
+from ..directory import read_text, text_params, view_member
+from ..knowledge import make_document
+from ..web_import import MAX_CACHE, MAX_DOWNLOAD, parse_urls
 from .json_view import buffer_text, code_view, editor_frame
 from .collection_views import CollectionDestination
 from .knowledge_common import WorkDialog, actions, button, field, label, section
@@ -15,13 +16,11 @@ class URLImportDialog(WorkDialog):
     def __init__(self, context, collection_id=None, url=''):
         super().__init__(_('Add URLs'), width=800, height=760)
         self.context = context
-        self.storage = context.storage
-        self.collections = context.storage.library.knowledge_collections()
+        self.engine, self.directory = context.engine, context.directory
         self.collection_id = None
         self.items = []
         self.current = None
         self.active = 0
-        self.cache = tempfile.TemporaryDirectory(prefix='tureen-urls-')
         self.connect('closed', self._stop)
         self.setup = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         self.box.append(self.setup)
@@ -75,7 +74,7 @@ class URLImportDialog(WorkDialog):
             getattr(self.footer, 'set_margin_' + side)(12)
         self.footer.set_visible(False)
         self.toolbar.add_bottom_bar(self.footer)
-        self.context.knowledge.listeners.append(self.update_saved)
+        self._disconnect = self.directory.connect('knowledge', self.update_saved)
 
     def start(self, *args):
         try:
@@ -103,8 +102,9 @@ class URLImportDialog(WorkDialog):
             status = label(_('Queued'), selectable=False)
             box.append(status)
             row.set_child(box)
-            item = dict(url=url, row=row, status_label=status, status='queued', download=None,
-                        document=None, source=None, expected=None, selector='', title='', text='', error='', warnings=[], job=None)
+            item = dict(url=url, row=row, status_label=status, status='queued', preview=None, size=0,
+                        final_url='', content_type='', document=None, expected=None, selector='', title='', text='',
+                        error='', warnings=[], job=None, waiting=None)
             self.items.append(item)
             self.rows.append(row)
         self.rows.select_row(self.items[0]['row'])
@@ -122,7 +122,7 @@ class URLImportDialog(WorkDialog):
         if self.closed:
             return
         for item in self.items:
-            used = sum(max(i['download'].size if i['download'] else 0, i.get('reserved', 0)) for i in self.items)
+            used = sum(max(i['size'] if i['preview'] else 0, i.get('reserved', 0)) for i in self.items)
             if self.active >= 2 or used + MAX_DOWNLOAD > MAX_CACHE:
                 break
             if item['status'] == 'queued':
@@ -132,72 +132,76 @@ class URLImportDialog(WorkDialog):
                              _('Saved documents build embeddings in the background. Closing discards unsaved previews.'))
         self._refresh_actions()
 
+    def _discard(self, item):
+        """Let the engine go of the item's page."""
+        preview, item['preview'] = item['preview'], None
+        if preview:
+            self.directory.call(self.engine.discard_preview, lambda *args: None, {'previewId': preview})
+
     def _launch(self, item, extract_only=False):
         if self.closed or self.active >= 2:
             return
-        resource = item['download'] if extract_only else None
-        if not extract_only:
-            if item['download']:
-                item['download'].discard()
-                item['download'] = None
-            item['expected'] = self.storage.library.web_document(item['url'])
-            item['selector'] = (item['expected'] or {}).get('web_source', {}).get('selector', item['selector'])
-        selector = item['selector']
+        if extract_only:
+            params = {'previewId': item['preview'], 'selector': item['selector']}
+        else:
+            self._discard(item)
+            params = {'url': item['url'], 'selector': item['selector']}
         item['error'] = ''
         self._status(item, 'extracting' if extract_only else 'fetching')
-        item['reserved'] = resource.size if resource else MAX_DOWNLOAD
+        item['reserved'] = item['size'] if extract_only else MAX_DOWNLOAD
         self.active += 1
-        def task(cancel, progress):
-            downloaded = resource
-            handed_off = False
-            try:
-                if downloaded is None:
-                    downloaded = fetch_url(item['url'], self.cache.name, cancel, progress)
-                progress(_('Extracting content…'))
-                try:
-                    result = extract_download(downloaded, selector, cancel)
-                    error = ''
-                except ValueError as exc:
-                    result, error = None, str(exc)
-                check_cancel(cancel)
-                handed_off = True
-                return downloaded, result, error
-            finally:
-                if downloaded and not handed_off:
-                    downloaded.discard()
+        engine = self.engine
+
+        def read(record):
+            """The page as the dialog shows it: its text read whole, unless it could not be extracted."""
+            text = '' if record.get('error') else read_text(engine.read_preview, {'previewId': record['previewId']})
+            return dict(record, text=text)
+
         def completed(value, error):
+            item['waiting'] = None
             self.active -= 1
             item['reserved'] = 0
             if self.closed or item['status'] == 'skipped':
                 if value:
-                    value[0].discard()
-                if self.closed:
-                    if not self.active:
-                        self.cache.cleanup()
-                    return
-                self._schedule()
+                    self.directory.call(engine.discard_preview, lambda *args: None, {'previewId': value['previewId']})
+                if not self.closed:
+                    self._schedule()
                 return
             if value:
-                item['download'], result, item['error'] = value
-                if result:
-                    document, source, warnings = result
-                    item.update(document=document, source=source, warnings=warnings, text=document['text'])
+                item.update(preview=value['previewId'], size=value['size'], final_url=value.get('finalUrl', ''),
+                            content_type=value.get('contentType', ''), error=value.get('error', ''),
+                            selector=value.get('selector', item['selector']))
+                if not extract_only:
+                    item['expected'] = value.get('expected')
+                if not item['error']:
+                    item.update(document=dict(text=value['text'], content_hash=value['contentHash']),
+                                warnings=value['warnings'], text=value['text'])
                     if not extract_only:
-                        item['title'] = (item['expected'] or document)['title']
+                        item['title'] = value['title']
             else:
-                item['download'] = None  # The failed/cancelled task discarded its temporary file.
+                item['preview'] = None  # The failed or cancelled job let go of its page.
                 item['error'] = str(error)
             self._status(item, 'failed' if item['error'] else 'ready')
             if item is self.current:
                 self._render()
             self._schedule()
-        try:
-            item['job'] = self.context.knowledge.submit(_('Import URL: {0}').format(item['url']), task, completed, importing=True)
-        except ValueError as exc:
-            self.active -= 1
-            item['reserved'] = 0
-            item['error'] = str(exc)
-            self._status(item, 'failed')
+
+        def ended(job, error):
+            if error or job is None or job['state'] != 'completed':
+                completed(None, error or (job or {}).get('error') or _('Operation stopped'))
+            else:
+                self.directory.call(read, completed, job['result'])
+
+        def started(result, error):
+            if error:
+                completed(None, error)
+                return
+            item['job'] = result['jobId']
+            if self.closed or item['status'] == 'skipped':  # while its job was asked for: it is cancelled
+                self.directory.call(engine.cancel_job, lambda *args: None, {'id': result['jobId']})
+            # Followed still, so that a page it brings after all is let go (`completed`).
+            item['waiting'] = self.directory.wait_job(result['jobId'], ended)
+        self.directory.call(engine.fetch_document, started, params)
         if item is self.current:
             self._render()
 
@@ -224,11 +228,10 @@ class URLImportDialog(WorkDialog):
         self.editor.get_buffer().set_text(item['text'])
         self.editor.set_editable(editable)
         self.selector.set_text(item['selector'])
-        download = item['download']
-        html = download is not None and download.content_type in ('text/html', 'application/xhtml+xml')
+        html = item['preview'] is not None and item['content_type'] in ('text/html', 'application/xhtml+xml')
         self.selector_expander.set_visible(html)
         self.selector_box.set_sensitive(editable)
-        self.source_label.set_text(download.final_url if download else item['url'])
+        self.source_label.set_text(item['final_url'] if item['preview'] else item['url'])
         self.page_notice.set_text(item['error'] or '\n'.join(item['warnings']))
         self.save_button.set_sensitive(editable and item['document'] is not None and not item['error'])
         self.save_button.set_label(_('Replace Document…') if item['expected'] else _('Add to Collection'))
@@ -257,7 +260,7 @@ class URLImportDialog(WorkDialog):
     def reextract(self, *args):
         self._capture()
         item = self.current
-        if item and item['download'] and item['status'] in ('ready', 'failed'):
+        if item and item['preview'] and item['status'] in ('ready', 'failed'):
             self._discard_edits(lambda: self._launch(item, extract_only=True))
 
     def retry(self, *args):
@@ -265,9 +268,7 @@ class URLImportDialog(WorkDialog):
         item = self.current
         if item and item['status'] in ('ready', 'failed'):
             def queue():
-                if item['download']:
-                    item['download'].discard()
-                    item['download'] = None
+                self._discard(item)
                 self._status(item, 'queued')
                 self._render()
                 self._schedule()
@@ -277,15 +278,28 @@ class URLImportDialog(WorkDialog):
         item = self.current
         if not item or item['status'] in ('saved', 'saving', 'skipped'):
             return
-        if item['job']:
-            item['job']['cancel'].cancel()
-        if item['download'] and item['status'] != 'extracting':
-            item['download'].discard()
-        item['download'] = None
+        if item['job'] and item['status'] in ('fetching', 'extracting'):
+            self.directory.call(self.engine.cancel_job, lambda *args: None, {'id': item['job']})
+        if item['status'] != 'extracting':
+            self._discard(item)
+        item['preview'] = None
         self._status(item, 'skipped')
         item.update(text='', document=None)
         self._render()
         self._schedule()
+        self._advance(item)
+
+    def _advance(self, item):
+        """After a page is saved or skipped: the next one still to review is shown in its place; with none left,
+        and nothing a saved page has to say, the dialog has no more to do and closes."""
+        if self.closed:
+            return
+        left = [i for i in self.items if i['status'] not in ('saved', 'skipped')]
+        if left:
+            if item is self.current:
+                self.rows.select_row(left[0]['row'])
+        elif not any(i['warnings'] for i in self.items if i['status'] == 'saved'):
+            self.close()
 
     def save(self, *args):
         self._capture()
@@ -293,16 +307,18 @@ class URLImportDialog(WorkDialog):
         if not item or item['status'] not in ('ready', 'failed') or not item['document'] or item['error']:
             return
         try:
-            original = item['document']
-            edited = item['text'] != original['text']
-            document = make_document(item['title'], item['text'], original['filename'],
-                                     [] if edited else original['pages'], original['file_hash'])
-            source = dict(item['source'], edited=edited)
+            document = make_document(item['title'], item['text'])  # what the engine refuses, said at once
         except ValueError as exc:
             self.show_error(exc)
             return
+        params = {'previewId': item['preview'], 'collectionId': self.collection_id, 'title': item['title']}
+        text = item['text']
+        if item.get('asking'):  # the replacement's round trip is pending
+            return
+
         def commit():
             def done(result, error):
+                item['waiting'] = None
                 if self.closed:
                     return
                 if error:
@@ -312,41 +328,80 @@ class URLImportDialog(WorkDialog):
                     item['warnings'] = result['warnings']
                     item['saved_id'] = result['id']
                     self._status(item, 'saved')
-                    if item['download']:
-                        item['download'].discard()
-                        item['download'] = None
+                    item['preview'] = None  # let go by the engine once saved
                     item['document'] = None
                     item['text'] = ''
                 if item is self.current:
                     self._render()
                 self.update_saved()
                 self._schedule()
-            try:
-                item['job'] = self.context.knowledge.save_web_document(document, source, self.collection_id, item['expected'], done)
-                self.error.set_visible(False)
-                self._status(item, 'saving')
-                self._render()
-            except ValueError as exc:
-                self.show_error(exc)
+                if not error:
+                    self._advance(item)
+
+            def ended(job, error):
+                if error or job is None or job['state'] != 'completed':
+                    done(None, error or (job or {}).get('error') or _('Operation stopped'))
+                else:
+                    done(job['result'], None)
+
+            def started(result, error):
+                if self.closed:
+                    return
+                if error:
+                    self._status(item, 'ready' if not item['error'] else 'failed')
+                    self._render()
+                    self.show_error(error)
+                else:
+                    item['job'] = result['jobId']
+                    item['waiting'] = self.directory.wait_job(result['jobId'], ended)
+            self.error.set_visible(False)
+            self._status(item, 'saving')
+            self._render()
+            engine = self.engine
+            self.directory.call(lambda: engine.save_web_document(dict(params, **text_params(engine, text))), started)
         expected = item['expected']
-        if expected and expected['content_hash'] != document['content_hash']:
-            collections = self.storage.library.source_collections(document_id=expected['id'])
-            count = len(self.storage.library.knowledge_indexes(document_id=expected['id']))
-            dialog = Adw.AlertDialog(heading=_('Replace Document and Rebuild?'),
-                body=_('Replace “{0}” and rebuild {1} embedding indexes? Saved chat answers keep their original passages. Affected collections cannot search this content until rebuilding succeeds.').format(expected['title'], count)
-                     + '\n\n' + _('Collections: {0}').format(', '.join(c['name'] for c in collections) or _('None')))
-            dialog.add_response('cancel', _('Cancel'))
-            dialog.add_response('replace', _('Replace and Rebuild'))
-            dialog.set_response_appearance('replace', Adw.ResponseAppearance.DESTRUCTIVE)
-            dialog.connect('response', lambda d, r: commit() if r == 'replace' and not self.closed else None)
-            dialog.present(self)
+        if expected and expected['contentHash'] != document['content_hash']:
+            engine = self.engine
+
+            def affected(_params):
+                return (engine.list_collections({'documentId': expected['id']})['collections'],
+                        len(engine.list_indexes({'documentId': expected['id']})['indexes']))
+
+            def ask(found, error):
+                if self.closed:
+                    return
+                if error:
+                    item['asking'] = False
+                    self.show_error(error)
+                    return
+                collections, count = found
+                dialog = Adw.AlertDialog(heading=_('Replace Document and Rebuild?'),
+                    body=_('Replace “{0}” and rebuild {1} embedding indexes? Saved chat answers keep their original passages. Affected collections cannot search this content until rebuilding succeeds.').format(expected['title'], count)
+                         + '\n\n' + _('Collections: {0}').format(', '.join(c['name'] for c in collections) or _('None')))
+                dialog.add_response('cancel', _('Cancel'))
+                dialog.add_response('replace', _('Replace and Rebuild'))
+                dialog.set_response_appearance('replace', Adw.ResponseAppearance.DESTRUCTIVE)
+                def response(d, r):
+                    item['asking'] = False
+                    if r == 'replace' and not self.closed:
+                        commit()
+                dialog.connect('response', response)
+                dialog.present(self)
+            item['asking'] = True
+            self.directory.call(affected, ask, None)
         else:
             commit()
 
     def update_saved(self):
         if self.closed or not self.collection_id:
             return
-        members = {m['id']: m for m in self.storage.library.collection_documents(self.collection_id)}
+        if any(item['status'] == 'saved' for item in self.items):
+            self.directory.call(self.engine.get_collection, self._show_saved, {'id': self.collection_id})
+
+    def _show_saved(self, found, error):
+        if self.closed or error:
+            return
+        members = {m['id']: view_member(m) for m in (found or {}).get('documents', ())}
         for item in self.items:
             if item['status'] != 'saved':
                 continue
@@ -356,12 +411,9 @@ class URLImportDialog(WorkDialog):
             item['status_label'].set_text(_('Ready to Search') if ready else _('Added to Collection — Needs Attention') if failed else _('Added to Collection — Preparing'))
 
     def _stop(self, *args):
-        if self.update_saved in self.context.knowledge.listeners:
-            self.context.knowledge.listeners.remove(self.update_saved)
+        self._disconnect()
         for item in self.items:
             if item['job'] and item['status'] in ('fetching', 'extracting'):
-                item['job']['cancel'].cancel()
-            elif item['download']:
-                item['download'].discard()
-        if not self.active:
-            self.cache.cleanup()
+                self.directory.call(self.engine.cancel_job, lambda *args: None, {'id': item['job']})
+            elif item['preview']:
+                self._discard(item)

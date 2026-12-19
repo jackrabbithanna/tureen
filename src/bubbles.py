@@ -1,42 +1,7 @@
 from gettext import gettext as _
-import base64
-from typing import List, Optional, Any, Dict
-from gi.repository import Gtk, GLib, Gdk
+from typing import Optional, Any, Dict
+from gi.repository import Gtk
 from .markdown_view import MarkdownView
-
-@Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/user_bubble.ui')
-class UserBubble(Gtk.ListBoxRow):
-    """A chat bubble for user messages, supporting text and images."""
-    __gtype_name__ = 'UserBubble'
-
-    images_box: Gtk.Box = Gtk.Template.Child()
-    label: Gtk.Label = Gtk.Template.Child()
-
-    def __init__(self, text: str, images: Optional[List[str]] = None, **kwargs: Any) -> None:
-        super().__init__(**kwargs)
-        self.init_template()
-        self.label.set_text(text)
-        
-        if images:
-            self.images_box.set_visible(True)
-            for img_b64 in images:
-                try:
-                    start_idx = 0
-                    if "," in img_b64:
-                        start_idx = img_b64.find(",") + 1
-                    
-                    img_data = base64.b64decode(img_b64[start_idx:])
-                    bytes_data = GLib.Bytes.new(img_data)
-                    texture = Gdk.Texture.new_from_bytes(bytes_data)
-                    
-                    picture = Gtk.Picture.new_for_paintable(texture)
-                    picture.set_content_fit(Gtk.ContentFit.SCALE_DOWN)
-                    picture.set_size_request(200, 200)
-                    picture.set_can_shrink(True)
-                    
-                    self.images_box.append(picture)
-                except Exception as e:
-                    print(f"Failed to load image in bubble: {e}")
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/ai_bubble.ui')
 class AiBubble(Gtk.ListBoxRow):
@@ -72,10 +37,18 @@ class AiBubble(Gtk.ListBoxRow):
         
         self.full_text: str = ""
         self.thinking_text: str = ""
-        self.copy_button = Gtk.Button(label=_('Copy Answer'), halign=Gtk.Align.END)
+        self.copy_button = Gtk.Button(label=_('Copy Answer'))
         from .widgets.feedback import copy_text
         self.copy_button.connect('clicked', lambda button: copy_text(button, self.full_text))
-        self.bubble_box.append(self.copy_button)
+        # Beside Copy Answer, Run Again: hidden until a chat's own timeline offers it (`ChatReplyRow`), which
+        # connects it; every other view that draws this bubble leaves it hidden.
+        self.run_again_button = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text=_('Run Again'),
+                                           css_classes=['flat'], visible=False)
+        self.run_again_button.update_property([Gtk.AccessibleProperty.LABEL], [_('Run Again')])
+        self.actions = Gtk.Box(spacing=6, halign=Gtk.Align.END)
+        self.actions.append(self.run_again_button)
+        self.actions.append(self.copy_button)
+        self.bubble_box.append(self.actions)
 
     def set_api_details(self, details_dict: Dict[str, Any]) -> None:
         """Displays the raw API request details in an expander."""
@@ -134,6 +107,9 @@ class AiBubble(Gtk.ListBoxRow):
         if metadata.get('history_images_omitted'):
             self.bubble_box.append(Gtk.Label(label=_('Earlier images were omitted from the text-only request.'),
                                             xalign=0, wrap=True))
+        if metadata.get('history_documents_omitted'):
+            self.bubble_box.append(Gtk.Label(label=_('Earlier PDFs were left out: this model does not read documents.'),
+                                            xalign=0, wrap=True))
         status = metadata.get('status', 'complete')
         if status in ('stopped', 'failed'):
             label = Gtk.Label(xalign=0, wrap=True, selectable=True)
@@ -161,7 +137,7 @@ class AiBubble(Gtk.ListBoxRow):
             
             # Use ScrolledWindow + TextView for performance with large data
             scrolled = Gtk.ScrolledWindow()
-            scrolled.set_hscrollbar_policy(Gtk.PolicyType.NEVER)
+            scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
             scrolled.set_min_content_height(150)
             scrolled.set_propagate_natural_height(True)
             
@@ -235,6 +211,10 @@ def format_statistics(stats, elapsed=None, first_token=None):
     add('load_duration', _('Load: {0}'), duration)
     add('prompt_eval_count', _('Prompt: {0} tokens'))
     add('prompt_eval_cached_count', _('Cached: {0} tokens'))
+    if _measured(stats.get('prompt_eval_cache_write_count')) and stats['prompt_eval_cache_write_count'] > 0:
+        add('prompt_eval_cache_write_count', _('Written to cache: {0} tokens'))  # A zero says nothing worth a line.
+    if _measured(stats.get('web_search_count')) and stats['web_search_count'] > 0:
+        add('web_search_count', _('Web searches: {0}'))  # The host's, each charged beside the tokens.
     add('prompt_eval_duration', _('Prompt evaluation: {0}'), duration)
     add('eval_count', _('Generated: {0} tokens'))
     add('eval_duration', _('Generation: {0}'), duration)
@@ -247,4 +227,7 @@ def format_statistics(stats, elapsed=None, first_token=None):
             fields.append(_('Tokens/s (measured locally): {0}').format(f'{tokens / span:.2f}'))
     if stats.get('done_reason'):
         fields.append(_('Finish: {0}').format(stats['done_reason']))
+    # Another model than the one asked answered: the host let it, when the one asked declined.
+    if isinstance(stats.get('answered_by'), str) and stats['answered_by']:
+        fields.append(_('Answered by: {0}').format(stats['answered_by']))
     return ' | '.join(fields)

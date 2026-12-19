@@ -1,11 +1,12 @@
 """Image documents in Knowledge: provider wire formats, storage, indexing, search, and chat use."""
 import base64
-import copy
 import tempfile
 import unittest
 from types import SimpleNamespace
 
-from gi.repository import Gdk, GLib
+from gi.repository import Gdk, GLib, Gtk
+
+import image_kit
 
 from src.providers import OllamaProvider, ProviderError
 from src.providers.lmstudio import LMStudioProvider
@@ -16,8 +17,8 @@ from src.providers.openrouter import OpenRouterProvider, describe_embedding
 from src.app_context import AppContext
 from src.knowledge import (IMAGE_SIDE, augmented_messages, extract_document, image_mime,
                            make_document, new_config)
-from src.session import retrieved_images
 
+from host_kit import with_engine
 from provider_fixture import provider_patch
 from test_transport import Server as OllamaServer
 from test_openai import Server as OpenAIServer, vectors
@@ -89,6 +90,55 @@ class ExtractionTests(unittest.TestCase):
             extract_document('broken.png', PIXEL[:20])
 
 
+class BoundTests(unittest.TestCase):
+    """An image over the bound on pixels, at each place of the library that decodes one: refused where an image that
+    cannot be read is, and never handed to a decoder (`image_kit`)."""
+
+    def test_an_import_refuses_it_as_an_image_that_cannot_be_read(self):
+        self.assertEqual(image_mime(image_kit.HUGE), 'image/png')
+        with image_kit.watched_decoding() as seen:
+            with self.assertRaisesRegex(ValueError, 'cannot be read'):
+                extract_document('huge.png', image_kit.HUGE)
+            document, _warnings = extract_document('pixel.png', PIXEL)
+        self.assertFalse(image_kit.reached(seen))
+        self.assertEqual((document['media']['width'], document['media']['height']), (1, 1))
+
+    def test_a_search_hit_s_picture_says_it_is_no_longer_there(self):
+        from src.widgets.source_views import hit_picture
+        for data, shown in ((image_kit.HUGE, False), (PIXEL, True)):
+            media = {'mediaType': 'image/png', 'data': base64.b64encode(data).decode('ascii'), 'width': 1, 'height': 1}
+            context = SimpleNamespace(engine=SimpleNamespace(document_media=lambda params, media=media: media),
+                                      services=SimpleNamespace(control=SimpleNamespace(submit=lambda work: work())))
+            with self.subTest(shown=shown), image_kit.watched_decoding() as seen:
+                box = hit_picture(context, {'title': 'Photo', 'media': {'document_id': 'd'}})
+                picture, missing = box.get_first_child(), box.get_last_child()
+                pump_until(lambda: picture.get_visible() or missing.get_visible())
+                self.assertEqual((picture.get_visible(), missing.get_visible()), (shown, not shown))
+                self.assertFalse(image_kit.reached(seen))
+
+    def test_a_document_s_picture_is_hidden(self):
+        from src.widgets.knowledge_view import KnowledgeView
+        for data, shown in ((image_kit.HUGE, False), (PIXEL, True)):
+            view = SimpleNamespace(detail=Gtk.Box())
+            document = {'title': 'Photo', 'text': '', 'media': {'data': data, 'width': 1, 'height': 1}}
+            with self.subTest(shown=shown), image_kit.watched_decoding() as seen:
+                KnowledgeView._show_image(view, document)
+                self.assertEqual(view.detail.get_first_child().get_visible(), shown)
+                self.assertFalse(image_kit.reached(seen))
+
+    def test_add_files_preview_raises_as_for_an_image_that_cannot_be_read(self):
+        # The preview is of the PNG the engine made, never larger than IMAGE_SIDE; it has no way of its own for an
+        # image that cannot be read, and the decoder's error is raised as it was before the bound.
+        from src.widgets.knowledge_import import FileImportDialog
+        dialog = SimpleNamespace(picture=Gtk.Picture(), editor=Gtk.TextView(), content_label=Gtk.Label())
+        with image_kit.watched_decoding() as seen:
+            with self.assertRaises(GLib.Error):
+                FileImportDialog.show_image(dialog, {'data': image_kit.HUGE})
+            FileImportDialog.show_image(dialog, {'data': PIXEL})
+        self.assertFalse(image_kit.reached(seen))
+        self.assertEqual(dialog.picture.get_paintable().get_width(), 1)
+
+
 class ImageKnowledgeTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -96,6 +146,7 @@ class ImageKnowledgeTests(unittest.TestCase):
         self.storage = self.context.storage
         self.storage.add_host('Embedding host', HOST)
         self.knowledge = self.storage.db.knowledge
+        with_engine(self.context)  # the library's jobs are the engine's
 
     def tearDown(self):
         self.context.knowledge.cancel_all()
@@ -188,17 +239,6 @@ class ChatUseTests(unittest.TestCase):
         self.assertEqual(plain[-1]['images'], ['mine'])
         self.assertNotIn('Images attached', plain[0]['content'])
         self.assertEqual(messages[0]['images'], ['mine'])
-
-    def test_retrieved_images_go_only_to_a_model_that_sees_them(self):
-        def load(snapshot):
-            return ['found']
-
-        for support, expected in ((True, ['found']), (False, None), (None, None)):
-            state = SimpleNamespace(retrieval=copy.deepcopy(self.SNAPSHOT), image_support=support,
-                                    reference_images=load)
-            self.assertEqual(retrieved_images(state), expected)
-        state = SimpleNamespace(retrieval=None, image_support=True, reference_images=load)
-        self.assertIsNone(retrieved_images(state))
 
 
 if __name__ == '__main__':

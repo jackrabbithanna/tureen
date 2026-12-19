@@ -10,7 +10,8 @@ Document text and vectors are stored locally in Tureen's database. The embedding
    - On an Ollama server, use **Manage Models** to pull one, such as `qwen3-embedding:0.6b` or `embeddinggemma`.
    - In LM Studio, download one in LM Studio itself.
    - OpenAI, OpenRouter, the Vercel AI Gateway, and OpenAI-compatible servers list the embedding models they offer, such as `text-embedding-3-small`.
-   - Ollama Cloud has no embedding models.
+   - Google Gemini lists `gemini-embedding-2`, which embeds text and images, and `gemini-embedding-001`, text alone (see [On a Google Gemini host](#on-a-google-gemini-host)).
+   - Ollama Cloud and Anthropic have no embedding models.
 
    With a cloud host, the document text and images are sent to that service to be embedded. Use a local host for anything that must stay on your machine.
 2. **Create a collection.** Switch to **Knowledge**, which opens on **Collections**. Choose **New Collection…**, enter a name, and select the embedding host and model. Model-specific formatting defaults are selected automatically. Prefixes, dimensions, and chunk settings are under **Advanced Embedding Settings**.
@@ -89,6 +90,13 @@ Some embedding models expect an instruction before each document or query. Built
 ### Dimensions and chunks
 
 Dimensions must be between 1 and 8,192. The defaults are the model's native dimensions and paragraph-aware chunks of up to 1,600 characters with 200 characters of overlap.
+
+### On a Google Gemini host
+
+- **The models** are those Google's list marks as embedding models. `gemini-embedding-2` takes text and images; `gemini-embedding-001` takes text alone, and an image for it is refused before anything is sent. A model Tureen does not know is sent an image, and its answer shown.
+- **Dimensions.** Where the collection asks for none, 768: the models' own size, 3,072, would take 12 KiB a piece. Every vector is stored at unit length.
+- **Prefixes.** `gemini-embedding-2` is given the EmbeddingGemma retrieval preset, whose words are those Google gives for that model; `gemini-embedding-001` stays plain.
+- **Long input.** The host shortens input longer than the model takes without saying so, so Tureen checks each piece and each search query against the model's input limit from Google's list, as below.
 
 ### Text that is too long
 

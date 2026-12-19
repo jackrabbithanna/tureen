@@ -4,21 +4,29 @@ User documentation for Tureen, one page per area of the app.
 
 ## Getting started
 
-- [Hosts and providers](hosts-and-providers.md): connect Ollama, LM Studio, OpenAI-compatible servers, Ollama Cloud, OpenAI, OpenRouter, and the Vercel AI Gateway; what each supports; API keys; managing models
+- [Hosts and providers](hosts-and-providers.md): connect Ollama, LM Studio, OpenAI-compatible servers, Ollama Cloud, OpenAI, OpenRouter, the Vercel AI Gateway, Anthropic, and Google Gemini; what each supports; prompt caching; reasoning carried between turns; what each company keeps and sees; API keys; managing models
 
 ## Using Tureen
 
-- [Chats and responses](chats.md): writing prompts, attachments, drafts, Chat Settings, reading responses, history, search, and export
+- [Chats and responses](chats.md): writing prompts, image and PDF attachments, drafts, Run Again and Edit, earlier versions of a turn, Chat Settings, reading responses, a declined request, the host's web search, history, search, and export
 - [Comparisons](comparisons.md): one prompt, 2–4 models side by side
 - [Model-to-model conversations](model-conversations.md): two models talking to each other
 - [Decisions](decisions.md): yes/no, choice, score, and box questions for decision models
 - [Image generation](images.md): generating images from a prompt
 - [Knowledge and RAG](knowledge.md): document collections, embeddings, and sources for chat answers
 - [Structured output](structured-output.md): JSON and JSON Schema responses
-- [Tool calling playground](tool-calling.md): testing tool use with mock results
+- [Tool calling playground](tool-calling.md): testing tool use with mock results, and the tools an agent's run keeps to itself
+- [Agent runs](agents.md): the Agents section: a model working on a task with Tureen's tools and the host's web search, sub-agents, the plan an agent keeps, approvals, limits and the run time limit, cost and context, notifications, and the Activity window
+- [Files, commands and git](os-agent.md): the New Agent: granting folders and their trust levels, a project's AGENTS.md, the file tools, commands and their sandbox, the network switch, "ask by rule", commands that keep running, the git tool, agents in one folder, a call you type, revert, and the Flatpak's workspace, granted folders and host access
+- [Recipes](recipes.md): saving a run or a task to run again with other values, variables, a recipe for the New Agent and its check, a recipe as a sub-agent, import and export, what a recipe may tighten, and the file's format
+- [On the GNOME desktop](desktop.md): finding sessions in the Activities overview and its two switches, opening images and documents with Files' Open With, quick ask and its model, Continue in Tureen, and binding a key to it
+- [Command line](command-line.md): `tureen` commands from a terminal or a script, approval, JSON output, exit statuses, the activity, session links and desktop actions, the Flatpak alias, and shell completion
+- [MCP server](mcp-server.md): letting editors, assistants and other agents use Tureen's tools over the Model Context Protocol: `tureen mcp` and HTTP, what outside clients may use, approval, sessions, and who is trusted
+- [Outside MCP servers](mcp-client.md): using the tools of other MCP servers in Tureen's runs: adding a server over stdio or HTTP, testing it and accepting its tools, import and export, trust levels, choosing tools in a session, a call you type, a server's questions, telling a server the agent's folders, the log, secrets, a stdio server in a sandbox and its network switch, and the Flatpak's limit
 
 ## Reference
 
 - [Data and upgrades](data-and-upgrades.md): where data is stored and how database upgrades work
+- [The settings file](settings-file.md): carrying your settings, rules, allowed models, roles, hosts, servers and folders to another computer: export, import, and what an import applies at once and what waits for you
 - [Development](development.md): native builds, tests, architecture, and benchmarks
 - [Translations](../po/README.md): language coverage and translation maintenance

@@ -1,5 +1,6 @@
 """The OpenAI host type against a loopback server that answers with a recorded model list and recorded streams."""
 import json
+import re
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -7,13 +8,16 @@ from unittest.mock import patch
 from gi.repository import Gdk
 from src.credentials import CredentialError
 from src.host_manager import HostEditDialog
-from src.providers import PROVIDERS, ProviderError, generates, supports
+from src.providers import PROVIDERS, ProviderError, carried_for, generates, supports
+from src.providers.base import forget_refused, refused_before
 from src.providers.openai import fingerprint
 from src.providers.openai_platform import URL, OpenAIProvider, base_name, input_items, kind, thinking_levels
+from src.providers.transport import STATUS
 from src.records import WireOptions
 from test_lmstudio import SCHEMA, HostFixture, KeyChecks, Loopback
-from test_openai import PNG, TOOLS, USER, vectors
+from test_openai import PNG, TOOLS, USER, Handler, vectors
 from test_ui import pump_until
+from host_kit import host_types
 
 NANO, MINI41, LUNA, SOL, GPT5, LATEST = 'gpt-5.4-nano', 'gpt-4.1-mini', 'gpt-6-luna', 'gpt-6.2-sol', 'gpt-5', 'chat-latest'
 EMBEDDER, IMAGE = 'text-embedding-3-small', 'gpt-image-1-mini'
@@ -58,9 +62,9 @@ class Platform(Loopback):
     def body(self, model=NANO, **kwargs):
         return self.provider().request_body(model, USER, **kwargs)
 
-    def chat(self, lines, model=NANO, **kwargs):
+    def chat(self, lines, model=NANO, messages=USER, **kwargs):
         self.server.lines = lines
-        return list(self.provider().chat(model, USER, **kwargs))
+        return list(self.provider().chat(model, messages, **kwargs))
 
 
 class ModelTests(Platform, KeyChecks, unittest.TestCase):
@@ -184,7 +188,8 @@ class ModelTests(Platform, KeyChecks, unittest.TestCase):
     def test_request_is_a_responses_body_that_stores_nothing(self):
         body = self.body()
         self.assertEqual(body, {'model': NANO, 'input': [{'role': 'user', 'content': 'hello'}], 'stream': True,
-                                'store': False, 'reasoning': {'summary': 'auto'}})
+                                'store': False, 'reasoning': {'summary': 'auto'},
+                                'include': ['reasoning.encrypted_content']})
         self.assertNotIn('reasoning', self.body(MINI41))
         for model, setting, sent in ((NANO, False, 'none'), (NANO, 'low', 'low'), (NANO, 'max', 'xhigh'),
                                      (LUNA, 'max', 'max'), (SOL, 'high', 'high'), (LATEST, 'medium', 'medium')):
@@ -248,8 +253,11 @@ class ModelTests(Platform, KeyChecks, unittest.TestCase):
         self.assertIn('3', content)
         self.assertEqual({key: value for key, value in chunks[-1].items() if key != 'message'},
                          {'done': True, 'done_reason': 'stop', 'prompt_eval_count': 26, 'eval_count': 139,
-                          'prompt_eval_cached_count': 0})
+                          'prompt_eval_cached_count': 0, 'eval_reasoning_count': 103})
         self.assertNotIn('tool_calls', chunks[-1]['message'])
+        # Its reasoning item, kept unread for the next request, before the text.
+        part, = chunks[-1]['message']['carried']
+        self.assertEqual((sorted(part), part['type']), (['type', 'value'], 'reasoning'))
 
     def test_summary_parts_are_paragraphs(self):
         part = event('response.reasoning_summary_part.added', item_id='rs', summary_index=0)
@@ -333,6 +341,232 @@ class ModelTests(Platform, KeyChecks, unittest.TestCase):
         OpenAIProvider.check_url(self.url)
 
 
+REFUSED = {'error': {'code': 'invalid_encrypted_content', 'type': 'invalid_request_error', 'param': None, 'message': (
+    'The encrypted content for item rs_test_1 could not be verified. Reason: Encrypted content could not be '
+    'decrypted or parsed.')}}
+CALL = {'id': 'call_test_c1', 'function': {'name': 'get_weather', 'arguments': {'city': 'Oslo'}}}
+
+
+def reasoning(value):
+    """A reasoning item as it is sent back."""
+    return {'type': 'reasoning', 'encrypted_content': value, 'summary': []}
+
+
+def reasoned(encrypted, output_index=0):
+    """A reasoning item's end, as the stream gives it."""
+    item = {'type': 'reasoning', 'id': 'rs_test_x', 'summary': [], 'content': []}
+    if encrypted is not ...:
+        item['encrypted_content'] = encrypted
+    return event('response.output_item.done', output_index=output_index, item=item)
+
+
+def carried_history(*more):
+    """A reply that reasoned and called, its result, a reply that reasoned and said, and the user's next words."""
+    return [USER[0], {'role': 'assistant', 'content': '', 'tool_calls': [CALL],
+                      'carried': [{'value': 'enc-1', 'type': 'reasoning', 'call': 0}]},
+            {'role': 'tool', 'content': '4 degrees, snow', 'tool_call_id': 'call_test_c1'},
+            {'role': 'assistant', 'content': 'Snow in Oslo.', 'carried': [{'value': 'enc-2', 'type': 'reasoning'}]},
+            {'role': 'user', 'content': 'And tomorrow?'}, *more]
+
+
+SENT = [{'role': 'user', 'content': 'hello'}, reasoning('enc-1'),
+        {'type': 'function_call', 'call_id': 'call_test_c1', 'name': 'get_weather', 'arguments': '{"city": "Oslo"}'},
+        {'type': 'function_call_output', 'call_id': 'call_test_c1', 'output': '4 degrees, snow'},
+        reasoning('enc-2'), {'role': 'assistant', 'content': 'Snow in Oslo.'},
+        {'role': 'user', 'content': 'And tomorrow?'}]
+
+
+class Refusing(Handler):
+    """The loopback server, answering a request for a response with the next of `replies` while any is left."""
+    def do_POST(self):
+        server = self.server
+        if not (self.path.endswith('/responses') and server.replies):
+            return super().do_POST()
+        raw = self.rfile.read(int(self.headers.get('Content-Length', 0)))
+        server.received.append((self.path, json.loads(raw) if raw else None, self.headers.get('Authorization')))
+        status, body = server.replies.pop(0)
+        payload = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+
+class CarriedTests(Platform, unittest.TestCase):
+    """A reasoning model's encrypted reasoning, asked for, kept unread on the reply's last chunk with its place, and
+    sent back at that place; a request refused for an item it carried is sent once more without any (WP-250)."""
+
+    def setUp(self):
+        super().setUp()
+        self.server.RequestHandlerClass = Refusing
+        self.server.replies = []
+        forget_refused()
+        self.addCleanup(forget_refused)
+
+    def sent(self):
+        return [body for path, body, _key in self.server.received if path.endswith('/responses')]
+
+    def test_a_reply_s_reasoning_is_carried_with_the_place_of_its_call_or_before_its_text(self):
+        chunks = self.chat(recorded_stream('carry_call'), tools=TOOLS)
+        last = chunks[-1]
+        self.assertEqual(last['message']['tool_calls'], [CALL])
+        # The item's end holds the content to keep; the one it began with is not it.
+        self.assertEqual(last['message']['carried'], [{'value': 'enc-c-2', 'type': 'reasoning', 'call': 0}])
+        thinking = ''.join(chunk['message']['thinking'] for chunk in chunks)
+        self.assertTrue(thinking.startswith('**'), thinking)
+        self.assertNotIn('enc-c', thinking)
+        self.assertEqual({key: last[key] for key in ('done_reason', 'eval_count', 'eval_reasoning_count')},
+                         {'done_reason': 'tool_calls', 'eval_count': 44, 'eval_reasoning_count': 23})
+        last = self.chat(recorded_stream('carry_text'))[-1]
+        self.assertEqual(last['message']['carried'], [{'value': 'enc-t-2', 'type': 'reasoning'}])
+        self.assertEqual((last['eval_count'], last['eval_reasoning_count'], last['prompt_eval_count']), (41, 26, 22))
+        # Between a text and a call, and two before one call: each with the call it came before.
+        lines = [reasoned('a', 0), event('response.output_item.added', output_index=1, item={
+            'type': 'message', 'role': 'assistant', 'content': []}), event('response.output_text.delta', delta='Hm.'),
+                 reasoned('b', 2), reasoned('c', 3),
+                 event('response.output_item.added', output_index=4, item={
+                     'type': 'function_call', 'call_id': 'c1', 'name': 'lookup', 'arguments': ''}),
+                 event('response.function_call_arguments.delta', output_index=4, delta='{}'),
+                 reasoned('d', 5), event('response.output_item.done', output_index=6, item={
+                     'type': 'function_call', 'call_id': 'c2', 'name': 'lookup', 'arguments': '{}'}), COMPLETED]
+        last = self.chat(lines)[-1]
+        self.assertEqual([part.get('call') for part in last['message']['carried']], [None, 0, 0, 1])
+        self.assertEqual([part['value'] for part in last['message']['carried']], ['a', 'b', 'c', 'd'])
+        # A reply that ended early carries nothing.
+        chunks = self.chat([reasoned('a'), event('response.output_text.delta', delta='Hi')])
+        self.assertEqual([chunk['message'] for chunk in chunks], [{'content': 'Hi', 'thinking': ''}])
+
+    def test_an_item_with_no_encrypted_content_is_not_carried(self):
+        for encrypted in ('', None, ..., 7):
+            with self.subTest(encrypted=encrypted):
+                last = self.chat([reasoned(encrypted), event('response.output_text.delta', delta='Hi'), COMPLETED])[-1]
+                self.assertNotIn('carried', last['message'])
+        # Its beginning is not its end: only an item done is kept.
+        began = event('response.output_item.added', output_index=0, item={'type': 'reasoning',
+                                                                           'encrypted_content': 'early'})
+        self.assertNotIn('carried', self.chat([began, COMPLETED])[-1]['message'])
+
+    def test_the_next_request_holds_each_item_before_its_call_or_its_text(self):
+        self.chat(ANSWER, messages=carried_history())
+        self.assertEqual(self.sent()[-1]['input'], SENT)
+        self.assertEqual(input_items(carried_history()), SENT)
+        self.assertEqual(input_items(carried_history(), carry=False),
+                         [item for item in SENT if item.get('type') != 'reasoning'])
+        # A text sent as parts, two calls with one item each, one whose call is not there before the first call, and
+        # one of no call before the text.
+        reply = {'role': 'assistant', 'content': 'Let me look.', 'images': [PNG],
+                 'tool_calls': [CALL, dict(CALL, id='call_test_c2')],
+                 'carried': [{'value': 'one', 'type': 'reasoning', 'call': 1}, {'value': 'lost', 'call': 9},
+                             {'value': 'zero', 'call': 0}, {'value': 'text'}, {'value': ''}, {'value': None},
+                             {'value': 'odd', 'call': '0'}]}
+        made = input_items([USER[0], reply])
+        self.assertEqual([item.get('type', item.get('role')) if item.get('type') != 'reasoning'
+                          else item['encrypted_content'] for item in made],
+                         ['user', 'text', 'assistant', 'lost', 'odd', 'zero', 'function_call', 'one', 'function_call'])
+        self.assertEqual(made[2]['content'][0], {'type': 'output_text', 'text': 'Let me look.'})
+        # A user's message never sends what it holds.
+        self.assertEqual(input_items([dict(USER[0], carried=[{'value': 'x'}])]), USER)
+
+    def test_a_model_that_does_not_reason_is_asked_for_none(self):
+        self.assertEqual(self.body()['include'], ['reasoning.encrypted_content'])
+        self.assertEqual(self.body(thinking=False)['include'], ['reasoning.encrypted_content'])
+        self.assertNotIn('include', self.body(MINI41))
+        self.assertEqual(self.body(MINI41, logprobs=True)['include'], ['message.output_text.logprobs'])
+        self.assertEqual(self.body(thinking=False, logprobs=True)['include'],
+                         ['message.output_text.logprobs', 'reasoning.encrypted_content'])
+        for model in (LUNA, SOL, GPT5, LATEST, 'o3', 'some-new-model'):
+            with self.subTest(model=model):
+                self.assertEqual(self.body(model)['include'], ['reasoning.encrypted_content'])
+
+    def test_a_change_of_model_host_or_type_sends_none(self):
+        caps = OpenAIProvider.capabilities
+        made = {'provider': 'openai_official', 'hostId': 'host', 'model': NANO, 'summarised': True}
+        history = carried_history()
+        for message in history:
+            for part in message.get('carried', ()):
+                part.update(made)
+        given = carried_for(history, caps, 'host', 'openai_official', NANO)
+        self.assertEqual(input_items(given), SENT)  # also from before a summary
+        for host, made_by, model in (('other', 'openai_official', NANO), ('host', 'openai', NANO),
+                                     ('host', 'openai_official', MINI41), ('host', 'openai_official', 'gpt-5.4-mini')):
+            with self.subTest(host=host, kind=made_by, model=model):
+                given = carried_for(history, caps, host, made_by, model)
+                self.assertFalse(any('carried' in message for message in given))
+                self.chat(ANSWER, model=model, messages=given)
+                self.assertNotIn('reasoning', [item.get('type') for item in self.sent()[-1]['input']])
+
+    def test_a_request_refused_for_an_item_is_sent_once_more_without_any(self):
+        self.server.replies = [(400, REFUSED)]
+        chunks = self.chat(ANSWER, messages=carried_history(), tools=TOOLS)
+        first, second = self.sent()
+        self.assertEqual(first['input'], SENT)
+        self.assertEqual(second, dict(first, input=[item for item in SENT if item.get('type') != 'reasoning']))
+        self.assertEqual(second['include'], ['reasoning.encrypted_content'])  # this reply's own is still asked for
+        self.assertEqual((''.join(chunk['message']['content'] for chunk in chunks), chunks[-1]['reasoning_resent_count']),
+                         ('Hello', 1))
+        # Not carried again while the application runs: the next request of the same history is sent once, without.
+        self.server.received.clear()
+        last = self.chat(ANSWER, messages=carried_history())[-1]
+        sent, = self.sent()
+        self.assertNotIn('reasoning', [item.get('type') for item in sent['input']])
+        self.assertNotIn('reasoning_resent_count', last)
+        self.assertTrue(refused_before('enc-1') and refused_before('enc-2'))
+        # A part made later is carried as any other.
+        self.server.received.clear()
+        self.chat(ANSWER, messages=carried_history({'role': 'assistant', 'content': 'Rain.', 'carried': [
+            {'value': 'enc-3'}]}, {'role': 'user', 'content': 'Thanks'}))
+        self.assertEqual([item for item in self.sent()[-1]['input'] if item.get('type') == 'reasoning'],
+                         [reasoning('enc-3')])
+
+    def test_no_resend_but_for_that_refusal_of_a_request_that_carried(self):
+        # Refused again after the resend: its error, and no third request.
+        self.server.replies = [(400, REFUSED), (400, REFUSED)]
+        with self.assertRaisesRegex(ProviderError, 'could not be verified') as caught:
+            self.chat(ANSWER, messages=carried_history())
+        self.assertEqual((caught.exception.status, caught.exception.kind, len(self.sent())), (400, STATUS, 2))
+        other = {'error': {'code': 'missing_required_parameter', 'type': 'invalid_request_error', 'param':
+                           'input[1].summary', 'message': "Missing required parameter: 'input[1].summary'."}}
+        for replies, messages, says in (([(400, other)], carried_history(), 'Missing required parameter'),
+                                        ([(400, REFUSED)], USER, 'could not be verified'),  # nothing carried
+                                        ([(429, dict(REFUSED, error=dict(REFUSED['error'], code='rate_limit_exceeded')))],
+                                         carried_history(), 'usage or rate limit')):
+            with self.subTest(says=says):
+                forget_refused()
+                self.server.received.clear()
+                self.server.replies = list(replies)
+                with self.assertRaisesRegex(ProviderError, says):
+                    self.chat(ANSWER, messages=messages)
+                self.assertEqual(len(self.sent()), 1)
+                self.assertFalse(refused_before('enc-1'))
+        # The same code in the stream after bytes came: the request was taken, and is not sent again.
+        self.server.received.clear()
+        lines = [event('response.output_text.delta', delta='Hi'),
+                 event('error', code='invalid_encrypted_content', message='Could not be verified.')]
+        with self.assertRaisesRegex(ProviderError, 'Could not be verified'):
+            self.chat(lines, messages=carried_history())
+        self.assertEqual(len(self.sent()), 1)
+        self.assertFalse(refused_before('enc-1'))
+
+    def test_the_reasoning_tokens_in_the_usage(self):
+        for details, expected in (({'reasoning_tokens': 9}, 9), ({'reasoning_tokens': 0}, 0), ({}, None),
+                                  ({'reasoning_tokens': '9'}, None), (None, None)):
+            with self.subTest(details=details):
+                usage = {'input_tokens': 7, 'output_tokens': 12}
+                if details is not None:
+                    usage['output_tokens_details'] = details
+                last = self.chat([event('response.completed', response={'status': 'completed', 'usage': usage})])[-1]
+                self.assertEqual((last['eval_count'], last.get('eval_reasoning_count')), (12, expected))
+
+    def test_the_fixtures_hold_no_id_and_no_encrypted_content_of_openai_s(self):
+        for name in ('carry_call', 'carry_text'):
+            raw = (FIXTURES / f'openai_responses_{name}.txt').read_text()
+            self.assertEqual(re.findall(r'\b(?:rs|fc|call|msg|resp)_[0-9a-f]{8,}', raw), [], name)
+            self.assertNotIn('gAAAA', raw)
+            self.assertEqual(set(re.findall(r'"encrypted_content":"([^"]*)"', raw)),
+                             {f'enc-{name[6]}-1', f'enc-{name[6]}-2'})
+
+
 class DeclarationTests(unittest.TestCase):
     def test_class_declares_what_the_host_editor_and_panel_read(self):
         cls, caps = OpenAIProvider, OpenAIProvider.capabilities
@@ -346,14 +580,14 @@ class DeclarationTests(unittest.TestCase):
         offered = {name for name, value in vars(caps).items() if value is True}
         self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'logprobs',
                                    'thinking_text', 'image_generation', 'image_references', 'decisions',
-                                   'decision_images'})
+                                   'decision_images', 'carries_reasoning', 'carries_past_summary'})
         self.assertEqual((caps.options_notice, caps.left_out), ('', ('seed', 'stop')))
         self.assertIs(PROVIDERS['openai_official'], cls)
         self.assertEqual(list(PROVIDERS).index('openai_official'), list(PROVIDERS).index('vercel') + 1)
 
     @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
     def test_host_editor_fixes_the_address_and_demands_a_key(self):
-        dialog = HostEditDialog()
+        dialog = HostEditDialog(host_types())
         model = dialog.provider_dropdown.get_model()
         index = list(PROVIDERS).index('openai_official')
         self.assertEqual(model.get_string(index), 'OpenAI')
@@ -372,8 +606,9 @@ class HostTests(Platform, HostFixture, unittest.TestCase):
     def send(self, tab, text):
         self.server.lines = ANSWER
         tab.chat_input.entry.set_text(text)
-        tab.on_send_clicked()
-        pump_until(lambda: tab.request is None and self.storage.writer.idle)
+        tab.chat_input.entry.emit('activate')  # Enter
+        pump_until(lambda: tab.sending is None and tab.request is None and self.runtime.engine.idle
+                   and self.storage.writer.idle)
         return self.server.received[-1]
 
     def test_host_needs_a_key_and_the_fixed_address(self):

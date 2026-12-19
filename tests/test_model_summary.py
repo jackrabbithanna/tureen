@@ -294,7 +294,7 @@ class WidgetTests(unittest.TestCase):
                     # In the picker's own wrapping row, which may be as narrow as a comparison column.
                     self.assertIs(picker.input.connection_box.get_parent(), picker)
                     self.assertLess(picker.measure(Gtk.Orientation.HORIZONTAL, -1).minimum, 360)
-            tab = ComparisonTab(self.context)
+            tab = ComparisonTab(self.context, self.runtime.engine)
             self.tabs.append(tab)
             pump_until(lambda: all(p.input.get_selected_model() and not p.input.capabilities_loading for p in tab.targets))
             self.assertTrue(all(self.shown(p.input) for p in tab.targets))
@@ -333,6 +333,52 @@ class DetailsDialogTests(Dialog, unittest.TestCase):
         self.assertEqual(fields['Context Length'], '131072')
         self.assertEqual([name for name in fields if 'context' in name.lower()], ['Context Length'])
         self.assertEqual(fields['Capabilities'], '[\n  "completion",\n  "vision",\n  "tools"\n]')
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
+class ModelSettingsTests(unittest.TestCase):
+    """The model's own settings at the head of its details (step 7, WP-181): its edit format, a row of two forms."""
+    setUp = test_ui.UITests.setUp
+
+    def tearDown(self):
+        pump_until(lambda: self.context.services.idle)
+        self.runtime.stop()
+        self.stack.close()
+        self.temp.cleanup()
+
+    def test_the_edit_format_row_shows_the_model_s_value_and_writes_the_choice(self):
+        from unittest.mock import patch
+        from src.agent import blocks
+        from src.model_manager import ModelDetailsView, ModelManagerDialog
+        host = self.storage.get_all_hosts()[0]
+        settings = self.storage.db.settings
+        settings.set_model_setting(host['id'], 'test', blocks.KEY, blocks.BLOCK)
+        manager = ModelManagerDialog(self.context)
+        shown = []
+        with patch.object(ModelDetailsView, 'present', lambda view, parent: shown.append(view)):
+            manager.on_model_info_clicked(None, {'name': 'test'})
+        view, = shown
+        row = view.edit_format
+        pump_until(lambda: row.loaded and row.row.get_selected() == 1)
+        from gi.repository import Adw
+        self.assertIsInstance(view.main_box.get_first_child(), Adw.PreferencesGroup)
+        self.assertEqual(row.row.get_title(), 'Edit Format')
+        self.assertIn('search/replace blocks', row.row.get_subtitle())
+        self.assertEqual([row.row.get_model().get_string(i) for i in range(2)],
+                         ['Edit tool', 'Search/replace blocks'])
+        self.assertTrue(row.reset.get_visible())
+        row.row.set_selected(0)
+        pump_until(lambda: settings.model_setting(host['id'], 'test', blocks.KEY) is None
+                   and not row.reset.get_visible())
+        row.row.set_selected(1)
+        pump_until(lambda: settings.model_setting(host['id'], 'test', blocks.KEY) == blocks.BLOCK
+                   and row.reset.get_visible())
+        row.reset.emit('clicked')
+        pump_until(lambda: settings.model_setting(host['id'], 'test', blocks.KEY) is None
+                   and row.row.get_selected() == 0 and not row.reset.get_visible())
+        self.assertIsNone(row.error)
+        view.force_close()
+        manager.force_close()
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')

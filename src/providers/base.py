@@ -1,12 +1,14 @@
 """What every model provider offers, and what each one can do."""
+import hashlib
 import ipaddress
 import math
+import threading
 from dataclasses import dataclass, field, fields, replace
 from gettext import gettext as _
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
-from ..image_generation import ImageParameters, parameters_from_schema
+from ..image_generation import image_parameters
 from .transport import ProviderError, RequestCancelled, Transport
 
 
@@ -37,6 +39,21 @@ class Capabilities:
     decision_image_formats: tuple = ()
     image_generation: bool = False  # image models, asked through `generate_image`
     image_references: bool = False  # images sent beside the prompt, where a model takes them
+    # Takes back what its replies carried for it (`carried`, `carried_for`), from the host and model that made it.
+    carries_reasoning: bool = False
+    # Takes it back also with a reply kept word for word after an agent's summary; else nothing made before the latest
+    # summary is sent after it.
+    carries_past_summary: bool = False
+    # The host may let another of its models answer a request the model asked declines, where the host's switch for
+    # it is on (`Provider.refusal_fallback`).
+    refusal_fallback: bool = False
+    # The host searches the web for a model that says it can (`supports(details, 'web_search')`), offered as a tool of
+    # the type `WEB_SEARCH` among the request's tools (`host_search`); the searches come back on the last chunk.
+    web_search: bool = False
+    # Reads a PDF sent with a message (`documents`), for a model whose details say it does (`supports(details,
+    # 'documents')`); `page_tokens` is what one page is counted as in the context's measure, by the type's own figure.
+    documents: bool = False
+    page_tokens: int = 0
     # Sampling options one model does not take, by the names in a WireOptions. No provider lacks them.
     left_out: tuple = ()
     # Untranslated; shown beside the options this provider lacks.
@@ -53,6 +70,7 @@ class Capabilities:
             (self.keep_alive, wire.keep_alive is not None, _('Model Retention')),
             (self.tools, bool(wire.tools), _('Tool Calling')),
             (self.logprobs, bool(wire.logprobs), _('Return token probabilities (logprobs)')),
+            (self.web_search, host_search(wire.tools) is not None, _('Web search by the host')),
         ] + [(False, name in options, _(label)) for name, label in OPTION_LABELS.items() if name in self.left_out]
         return [name for offered, used, name in checks if used and not offered]
 
@@ -72,12 +90,109 @@ class Capabilities:
         formats = tuple(name for name in mine if name in theirs) if mine and theirs else mine or theirs
         return replace(self, **flags, left_out=tuple(dict.fromkeys(self.left_out + other.left_out)),
                        options_notice='', decision_question_limit=min(limits, default=0),
-                       decision_image_formats=formats)
+                       decision_image_formats=formats, page_tokens=max(self.page_tokens, other.page_tokens))
+
+
+# What a local server (Ollama) can be sent: what a host record with no type has, and what a view assumes before it
+# knows its host.
+LOCAL_SERVER = Capabilities(model_management=True, running_models=True, embeddings=True,
+                            thinking_levels=True, structured_output=True, tools=True,
+                            logprobs=True, keep_alive=True, raw_generate=True,
+                            sampling_extras=True, context_size=True, thinking_text=True,
+                            timing_stats=True, model_verification=True, refuses_long_input=True,
+                            image_embeddings=True, decisions=True, decision_images=True, decision_question_limit=64)
+
+
+# The type of the entry among a request's tools that lets the host search the web (`host_search`): `{'type':
+# WEB_SEARCH, 'max_uses': n, SEARCHES_LEFT: m}`, `max_uses` the most searches the host may make for one request,
+# where it takes a limit, the same in every request of a run; `SEARCHES_LEFT` what was left of the run's count of
+# calls when the turn began (None where none), which a provider reads to bound a turn it sends again, and never sends.
+WEB_SEARCH = 'web_search'
+SEARCHES_LEFT = 'left'
+
+
+def host_search(tools):
+    """The entry among a request's `tools` that lets the host search the web, or None."""
+    return next((tool for tool in tools or () if isinstance(tool, dict) and tool.get('type') == WEB_SEARCH), None)
+
+
+def function_tools(tools):
+    """A request's `tools` without the host's search: the functions alone."""
+    return [tool for tool in tools or () if not (isinstance(tool, dict) and tool.get('type') == WEB_SEARCH)]
 
 
 # The sampling options without a flag, and the names the options panel gives them.
 OPTION_LABELS = {'temperature': 'Temperature', 'top_p': 'Top P', 'seed': 'Seed', 'stop': 'Stop sequences',
                  'num_predict': 'Maximum output tokens'}
+
+
+def carried_for(messages, capabilities, host_id, kind, model):
+    """`messages` as a provider of the type `kind` is sent them for `model` on the host `host_id`: what a reply
+    carried (`carried`, from `chat_run.context_of`) is kept only where the type takes it back (`carries_reasoning`)
+    and only the parts that host, type and model made, never one made before an agent's latest summary unless the type
+    says it may (`carries_past_summary`); each kept part is given as the provider made it (`value`, `type`, `call`).
+    A connection with no host id is given nothing, and a part with none matches no host. The one place a message's
+    `carried` is taken out: no provider is sent a key it does not know."""
+    sent = []
+    for message in messages:
+        if not isinstance(message, dict) or 'carried' not in message:
+            sent.append(message)
+            continue
+        made = {key: value for key, value in message.items() if key != 'carried'}
+        if capabilities.carries_reasoning and isinstance(host_id, str) and host_id:
+            kept = [{key: part[key] for key in ('value', 'type', 'call') if key in part}
+                    for part in message['carried'] or ()
+                    if isinstance(part, dict) and isinstance(part.get('value'), str)
+                    and (part.get('hostId'), part.get('provider'), part.get('model')) == (host_id, kind, model)
+                    and (capabilities.carries_past_summary or not part.get('summarised'))]
+            if kept:
+                made['carried'] = kept
+        sent.append(made)
+    return sent
+
+
+# Fingerprints of what a reply carried that was in a request refused and then taken without it: never carried again,
+# so that each later request of the same history is not refused first. In memory only; shared by every type that
+# carries (`keep_refused`, `refused_before`).
+REFUSED_MOST = 4096
+_refused: set = set()
+_refused_lock = threading.Lock()
+
+
+def _mark(value):
+    return hashlib.sha256(value.encode('utf-8', 'surrogatepass')).hexdigest()
+
+
+def refused_before(value):
+    """Whether a carried value was in a request refused and then taken without it."""
+    with _refused_lock:
+        return _mark(value) in _refused
+
+
+def keep_refused(messages):
+    """Remember every value the reply messages of a history carry, after a request that held them was refused and
+    then taken without them: none is carried again. At most `REFUSED_MOST`; past it, the oldest are all forgotten."""
+    marks = {_mark(part['value']) for message in messages if isinstance(message, dict)
+             for part in (message.get('carried') or []) if isinstance(part, dict) and isinstance(part.get('value'), str)}
+    with _refused_lock:
+        if len(_refused | marks) > REFUSED_MOST:
+            _refused.clear()
+        _refused.update(marks)
+
+
+def mark_refused(value):
+    """Remember one value as `keep_refused` does: one a request held, refused and then taken without it."""
+    mark = _mark(value)
+    with _refused_lock:
+        if len(_refused) >= REFUSED_MOST and mark not in _refused:
+            _refused.clear()
+        _refused.add(mark)
+
+
+def forget_refused():
+    """Forget what `keep_refused` kept."""
+    with _refused_lock:
+        _refused.clear()
 
 
 def supports(details, name):
@@ -94,6 +209,28 @@ def supports(details, name):
         return known[name]
     listed = details.get('capabilities')
     return name in listed if isinstance(listed, list) else None
+
+
+# Every thinking setting, in the order offered: the model's default, off, on, then the levels.
+THINKING = (None, False, True, 'low', 'medium', 'high', 'max')
+
+
+def thinking_values(details):
+    """The thinking settings a model's details offer, in `THINKING`'s order, the model's default (None) always
+    among them: those its `thinking_levels` list; for gpt-oss, which cannot be turned off, its levels; none but the
+    default for a model whose details say it does not think; and every one where its details say nothing, or are
+    not known (None)."""
+    if not isinstance(details, dict):
+        return list(THINKING)
+    family = str((details.get('details') or {}).get('family') or '').replace('-', '').lower()
+    levels = details.get('thinking_levels')
+    if isinstance(levels, list):
+        return [value for value in THINKING if value is None or value in levels]
+    if family == 'gptoss':
+        return [None, 'low', 'medium', 'high']
+    if supports(details, 'thinking') is False:
+        return [None]
+    return list(THINKING)
 
 
 def generates(details):
@@ -149,6 +286,26 @@ def same_address(first, second, suffix=''):
     """
     try:
         return _address(first, suffix) == _address(second, suffix)
+    except (ValueError, KeyError, AttributeError, TypeError):
+        return False
+
+
+def _origin(url):
+    parts = urlsplit(url.strip())
+    port = parts.port if parts.port is not None else {'http': 80, 'https': 443}[parts.scheme]
+    if not parts.hostname:
+        raise ValueError(url)
+    return parts.scheme, parts.hostname, port
+
+
+def same_origin(first, second):
+    """Whether two URLs certainly name one server: the same scheme, host name and port; any doubt means they differ.
+
+    The scheme and host name compare without case and a default port equals
+    none. The path, a user and a password do not count.
+    """
+    try:
+        return _origin(first) == _origin(second)
     except (ValueError, KeyError, AttributeError, TypeError):
         return False
 
@@ -211,6 +368,28 @@ def check_vectors(vectors, count, dimensions=None):
                                   sizes.pop(), dimensions))
 
 
+def decision_capabilities(capabilities, details):
+    """`Provider.decision_capabilities` for a type's `capabilities`: without images and boxes where `details` say
+    the model does not see images."""
+    if supports(details, 'vision') is False:
+        return replace(capabilities, decision_images=False, decision_boxes=False)
+    return capabilities
+
+
+def keeps_key(kind, host, url, suffixes):
+    """`Provider.keeps_key` for `kind`, anything with a provider type's names, where `suffixes` gives each type's
+    `optional_suffix`: the host editor asks it of the types `hosts/list` gives."""
+    if not (kind.requires_key or kind.key_optional):
+        return False
+    previous = host.get('provider') or 'ollama'
+    if previous == kind.kind:
+        # Along the paths of one server; never to another (decision 9 of step 9).
+        return same_origin(host.get('hostname'), url)
+    # Only where the type left behind ignores the ending too; to any other it is part of the address.
+    shared = kind.optional_suffix == suffixes.get(previous)
+    return same_address(host.get('hostname'), url, kind.optional_suffix if shared else '')
+
+
 @dataclass(frozen=True)
 class Provider:
     """A request destination bound to its transport; never holds an API key.
@@ -224,12 +403,16 @@ class Provider:
     credential_id: str | None = None
     credentials: Any = field(default=None, repr=False, compare=False)
     transport: Transport = field(default_factory=Transport, repr=False, compare=False)
+    # The host's switch: a type whose capabilities say `refusal_fallback` asks for another model to answer a request
+    # the model declines (`hosts.refusal_fallback`, on to begin with).
+    refusal_fallback: bool = field(default=False, compare=False)
 
     kind = ''
     capabilities = Capabilities()
     fixed_url: ClassVar[str | None] = None  # The only URL this provider accepts, if any.
     requires_key = False
     key_optional = False  # Takes a key but works without one.
+    is_paid = False  # A hosted service that charges for use; a host's own answer wins over this.
     # What the host editor shows for this type. Label, name, and name example
     # are untranslated.
     label = ''
@@ -247,17 +430,11 @@ class Provider:
         """Whether the key of the host record `host` stays when it is saved as this type at `url`.
 
         Storage and the host editor both ask here. A key follows a host to
-        another type only at the same address, so it reaches no other server.
+        another type only at the same address, and within its type only at the
+        same origin (`same_origin`), so it reaches no other server.
         """
-        if not (cls.requires_key or cls.key_optional):
-            return False
-        kind = host.get('provider') or 'ollama'
-        if kind == cls.kind:
-            return True
         from .registry import PROVIDERS
-        # Only where the type left behind ignores the ending too; to any other it is part of the address.
-        shared = cls.optional_suffix == getattr(PROVIDERS.get(kind), 'optional_suffix', None)
-        return same_address(host.get('hostname'), url, cls.optional_suffix if shared else '')
+        return keeps_key(cls, host, url, {name: kind.optional_suffix for name, kind in PROVIDERS.items()})
 
     @classmethod
     def check_url(cls, url):
@@ -285,20 +462,11 @@ class Provider:
 
         Never more than the provider's own record, which also stands where the details are silent.
         """
-        if supports(details, 'vision') is False:
-            return replace(self.capabilities, decision_images=False, decision_boxes=False)
-        return self.capabilities
+        return decision_capabilities(self.capabilities, details)
 
     def image_parameters(self, entry):
-        """What one image model takes, from its entry in `list_image_models`.
-
-        Never more than the provider's own record: nothing without image generation, and no
-        reference images where the provider sends none.
-        """
-        if not self.capabilities.image_generation or not isinstance(entry, dict):
-            return ImageParameters()
-        return parameters_from_schema(entry.get('image_parameters'), self.capabilities.image_references,
-                                      entry.get('image_streaming') is True)
+        """What one image model takes, from its entry in `list_image_models` (`image_generation.image_parameters`)."""
+        return image_parameters(self.capabilities, entry)
 
     def check(self, wire, host, model, details):
         """Raise naming what `wire` asks that the host record `host`, or `model` on it, cannot do.

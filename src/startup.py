@@ -1,16 +1,31 @@
-"""Keep the application responsive while opening and upgrading its database."""
+"""The window shown while the window's engine is reached: attached to the daemon for the data folder, which is
+started when none serves it and may first upgrade the database, as it says (`show_progress`); or why it could not
+be, with Retry. Closed while it attaches, the application quits at once: the attaching thread does not hold it."""
 import threading
 from gettext import gettext as _
+
 from gi.repository import Adw, Gtk, GLib
-from .app_context import AppContext
+from .attach_failure import explain
+from .engine import attach
+
+# After this long, with nothing said by the daemon opening, the window says that opening takes a while.
+SLOW_SECONDS = 3
 
 
 class StartupWindow(Adw.ApplicationWindow):
-    def __init__(self, application, on_ready):
+    """`open_context()` makes the window's context on a thread of its own, for `on_ready(context)` on the main loop;
+    `data` is the data folder it opens, named in what the window says when it cannot."""
+
+    def __init__(self, application, open_context, on_ready, on_failed=None, data=None):
         super().__init__(application=application, title=_('Tureen'), default_width=480, default_height=360)
-        self.on_ready = on_ready
+        self.open_context, self.on_ready, self.on_failed = open_context, on_ready, on_failed
+        self.data = data or attach.data_folder()
         self.busy = False
         self.closing = False
+        # The attempt under way (each Retry is another), its timer, and whether its daemon has said anything.
+        self._attempt = 0
+        self._slow_source = 0
+        self._said = False
         self.toolbar = Adw.ToolbarView()
         self.toolbar.add_top_bar(Adw.HeaderBar())
         self.page = Adw.StatusPage(title=_('Opening Tureen'))
@@ -31,45 +46,73 @@ class StartupWindow(Adw.ApplicationWindow):
         self.start()
 
     def _close_requested(self, *args):
-        if self.busy:
-            self.closing = True
-            self.page.set_description(_('Finishing the database operation before closing…'))
-            self.close_button.set_sensitive(False)
-            return True
+        # Closed while it attaches: the application quits now (not while quick ask is open, which lets it go as it
+        # closes), and the connection made after all is let go at
+        # once (the thread is a daemon's: the process does not wait for it); the daemon, with no client, exits
+        # after its grace.
+        self.closing = True
+        self._stop_slow()
+        application = self.get_application()
+        if (self.busy and application is not None and getattr(application, 'main_window', lambda: None)() is None
+                and getattr(application, 'quick', None) is None):
+            GLib.idle_add(lambda: application.quit() and False)
         return False
+
+    def _stop_slow(self):
+        if self._slow_source:
+            GLib.source_remove(self._slow_source)
+            self._slow_source = 0
 
     def start(self):
         if self.busy or self.closing:
             return
         self.busy = True
+        self._attempt += 1
+        self._said = False
         self.retry.set_visible(False)
         self.spinner.set_visible(True)
         self.page.set_title(_('Opening Tureen'))
         self.page.set_description(_('Checking the database…'))
-
-        def progress(message):
-            def deliver():
-                if self.busy and not self.closing:
-                    self.page.set_description(message)
-                return False
-            GLib.idle_add(deliver)
+        self._stop_slow()
+        self._slow_source = GLib.timeout_add_seconds(SLOW_SECONDS, self._slow)
 
         def open_context():
             context, error = None, None
             try:
-                context = AppContext(progress=progress)
+                context = self.open_context()
+                context.directory.ensure_loaded()  # loaded here, once, and not on the window's loop
             except Exception as exc:
                 error = exc
+            if self.closing and context is not None:
+                context.close()
+                return
             GLib.idle_add(self._completed, context, error)
 
-        threading.Thread(target=open_context, name='TureenStartup', daemon=False).start()
+        threading.Thread(target=open_context, name='TureenStartup', daemon=True).start()
+
+    def _slow(self):
+        self._slow_source = 0
+        if self.busy and not self.closing and not self._said:
+            self.page.set_description(_('Still opening the database…'))
+        return False
+
+    def show_progress(self, message):
+        """What the daemon opening says it does (a backup, an upgrade of the database), from any thread."""
+        attempt = self._attempt
+
+        def show():
+            if self.busy and not self.closing and attempt == self._attempt:
+                self._said = True
+                self.page.set_description(message)
+            return False
+        GLib.idle_add(show)
 
     def _completed(self, context, error):
         self.busy = False
+        self._stop_slow()
         if self.closing:
             if context is not None:
-                context.shutdown()
-            self.destroy()
+                context.close()
             return False
         if error is None:
             try:
@@ -77,14 +120,14 @@ class StartupWindow(Adw.ApplicationWindow):
                 self.destroy()
                 return False
             except Exception as exc:
-                context.shutdown()
                 error = exc
+        if context is not None:
+            context.close()
+        if self.on_failed:
+            self.on_failed()
         self.spinner.set_visible(False)
         self.retry.set_visible(True)
-        self.page.set_title(_('Could Not Open the Database'))
-        message = str(error)
-        backup = getattr(error, 'backup_path', None)
-        if backup:
-            message += '\n\n' + _('Database backup: {0}').format(backup)
-        self.page.set_description(message)
+        title, text = explain(error, self.data)
+        self.page.set_title(title)
+        self.page.set_description(text)
         return False

@@ -12,3 +12,4 @@ validation-screenshots/
 /retrieval-evaluation.json
 /.venv/
 /repo/
+/tools/conformance/node_modules/

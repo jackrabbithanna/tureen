@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <!-- The window's state, and nothing else: only the window reads these, and losing them costs nothing. -->
+  <schema id="io.github.jackrabbithanna.Tureen" path="/io/github/jackrabbithanna/Tureen/">
+    <key name="window-width" type="i">
+      <default>1000</default>
+      <summary>Window width</summary>
+      <description>The width of the main window when it is not maximized.</description>
+    </key>
+    <key name="window-height" type="i">
+      <default>800</default>
+      <summary>Window height</summary>
+      <description>The height of the main window when it is not maximized.</description>
+    </key>
+    <key name="window-maximized" type="b">
+      <default>false</default>
+      <summary>Window maximized</summary>
+      <description>Whether the main window is maximized.</description>
+    </key>
+    <key name="sidebar-shown" type="b">
+      <default>true</default>
+      <summary>Sidebar shown</summary>
+      <description>Whether the sidebar of saved sessions is shown while the window is wide enough to show it beside the tabs.</description>
+    </key>
+  </schema>
+</schemalist>

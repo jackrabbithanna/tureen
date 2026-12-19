@@ -11,6 +11,10 @@ URL = 'https://openrouter.ai/api'
 
 # The thinking settings as `reasoning.effort` takes them. On has no effort of its own.
 EFFORTS = {False: 'none', 'low': 'low', 'medium': 'medium', 'high': 'high', 'max': 'max'}
+# The models a prompt cache's markers are sent to, by how their id begins after a leading `~` (an alias): Anthropic's
+# alone. A Gemini model is sent none: a marker that moves with each request makes it write a new cache of the whole
+# prompt every time, at more than the plain price (measured), and it caches by itself.
+CACHE_MARKED = ('anthropic/',)
 
 
 def _extracted():
@@ -103,6 +107,7 @@ class OpenRouterProvider(OpenAICompatibleProvider):
     key_url = 'https://openrouter.ai/keys'
     fixed_url = URL
     requires_key = True
+    is_paid = True
     key_optional = False
     # Not every model takes every option; the service leaves out what a model's provider lacks.
     capabilities = Capabilities(embeddings=True, thinking_levels=True, structured_output=True, tools=True,
@@ -129,6 +134,9 @@ class OpenRouterProvider(OpenAICompatibleProvider):
         # Left to itself the service may route to an upstream provider that lacks an option sent, which
         # ignores it and does not say so. This makes it choose one that takes them all, or refuse.
         return {**super().request_body(*settings, **named), 'provider': {'require_parameters': True}}
+
+    def caches(self, model):
+        return isinstance(model, str) and model.removeprefix('~').startswith(CACHE_MARKED)
 
     def thinking_fields(self, thinking):
         return {'reasoning': {'enabled': True} if thinking is True else {'effort': effort(thinking, EFFORTS)}}

@@ -1,6 +1,8 @@
 """Builds the provider for a host record."""
 from gettext import gettext as _
 
+from .anthropic import AnthropicProvider
+from .gemini import GeminiProvider
 from .ollama import OllamaCloudProvider, OllamaProvider
 from .inference_manager import InferenceManagerProvider
 from .lmstudio import LMStudioProvider
@@ -11,7 +13,7 @@ from .vercel import VercelProvider
 
 PROVIDERS = {cls.kind: cls for cls in (OllamaProvider, OllamaCloudProvider, OpenAICompatibleProvider,
                                        LMStudioProvider, InferenceManagerProvider, OpenRouterProvider, VercelProvider,
-                                       OpenAIProvider)}
+                                       OpenAIProvider, AnthropicProvider, GeminiProvider)}
 
 
 def provider_class(kind):
@@ -31,9 +33,11 @@ class ProviderRegistry:
         self.transport, self.credentials = transport, credentials
 
     def connection(self, host):
-        """Snapshot a host's destination without retrieving its secret."""
+        """Snapshot a host's destination without retrieving its secret, with its own switches (a record that names
+        none has them as a new host has)."""
         return provider_class(host.get('provider'))(host['hostname'], host['id'], host.get('credential_id'),
-                                                    credentials=self.credentials, transport=self.transport)
+                                                    credentials=self.credentials, transport=self.transport,
+                                                    refusal_fallback=bool(host.get('refusal_fallback', True)))
 
     def ollama_at(self, url):
         """An Ollama server known only by its URL, such as a stored embedding host."""

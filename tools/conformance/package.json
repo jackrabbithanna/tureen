@@ -1,0 +1,9 @@
+{
+  "name": "tureen-mcp-conformance",
+  "private": true,
+  "description": "The MCP conformance suite, pinned, for tools/mcp_conformance.py: its server scenarios (WP-141) and its client scenarios (WP-161). Installed by CI with npm ci; not part of the app.",
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "@modelcontextprotocol/conformance": "0.2.0-alpha.12"
+  }
+}
