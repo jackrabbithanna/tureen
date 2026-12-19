@@ -85,6 +85,7 @@ from ..keys import CredentialError
 from ..mcp_servers import DENIED
 from ..settings_registry import COMMAND_SECONDS as SECONDS_SETTING
 from ..settings_registry import COMMAND_SECONDS_MAX as MOST_SETTING
+from .running import Unkept
 
 log = logging.getLogger(__name__)
 
@@ -147,11 +148,6 @@ class Form:
 
 
 PLAIN = Form(('/bin/sh', '-c'), 'on this computer, not contained')
-
-
-class Unkept(Exception):
-    """Raised by `run`'s `keep` for a command it does not keep running (WP-266): the words say why (the most a run
-    keeps at once), and it is ended at its time limit as without one."""
 
 
 class NotRun(Exception):

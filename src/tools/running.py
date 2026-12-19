@@ -31,9 +31,14 @@ import time
 from collections import OrderedDict
 from typing import Any, Callable, Optional
 
-from . import runner
-
 log = logging.getLogger(__name__)
+
+
+class Unkept(Exception):
+    """Raised by `runner.run`'s `keep` for a command it does not keep running (`runner.Unkept` is this): the words
+    say why (the most a run keeps at once), and it is ended at its time limit as without one. It is here, and this
+    module imports nothing of the runner, because the executor and the sub-agents' hub import this module and the
+    window's process loads them: the runner, with the reaper it starts commands through, is the daemon's alone."""
 
 # The most commands of one run kept running at once; the most of a run's that ended unasked whose endings are held
 # for a later call (the oldest forgotten for a further one); the most runs remembered as released.
@@ -68,7 +73,7 @@ class Kept:
     `checked` is set once the look after its end is done."""
 
     def __init__(self, handle: str, owner: Optional[str], running: Any, command: str, folder: str, where: str,
-                 risk: Any, report: Callable[[runner.Ran], Any]):
+                 risk: Any, report: Callable[[Any], Any]):
         self.handle, self.owner, self.running = handle, owner, running
         self.command, self.folder, self.where, self.risk, self.report = command, folder, where, risk, report
         self.seen = running.output.size
@@ -116,18 +121,18 @@ class Holder:
                 start = None
         with self.lock:
             if self.closing:
-                raise runner.Unkept(CLOSING)
+                raise Unkept(CLOSING)
             if run_id in self.ended:
-                raise runner.Unkept('It was not kept running: its run has ended.')
+                raise Unkept('It was not kept running: its run has ended.')
             held = self.runs.setdefault(run_id, _Run())
             if held.next is None:
                 if start is None:
-                    raise runner.Unkept('It was not kept running: Tureen could not read which handles this run '
+                    raise Unkept('It was not kept running: Tureen could not read which handles this run '
                                         'gave before.')
                 held.next = start
             running_now = [kept.handle for kept in held.kept.values() if not kept.ended]
             if len(running_now) >= MOST_RUNNING:
-                raise runner.Unkept(f'It was not kept running: this run already keeps {MOST_RUNNING} commands running '
+                raise Unkept(f'It was not kept running: this run already keeps {MOST_RUNNING} commands running '
                                     f'({", ".join(running_now)}), the most at once.')
             handle = f'c{held.next}'
             held.next += 1
@@ -234,7 +239,7 @@ class Commands:
         self.holder, self.run_id, self.owner, self.last = holder, run_id, owner, last
 
     def keep(self, running: Any, *, command: str, folder: str, where: str, risk: Any,
-             report: Callable[[runner.Ran], Any], after: Optional[Callable[[], None]] = None) -> str:
+             report: Callable[[Any], Any], after: Optional[Callable[[], None]] = None) -> str:
         """Keep `running` (`runner.handed`'s `keep`): its handle, or `runner.Unkept`. `after` is called once it has
         ended, on its watching thread, before its ending can be reported."""
         made: dict = {}
@@ -291,5 +296,5 @@ def end_all(seconds: float = END_SECONDS) -> int:
 
 
 __all__ = ['CHECK_SECONDS', 'CLOSING', 'Commands', 'END_SECONDS', 'FACT', 'GONE', 'HANDLE', 'Holder', 'Kept',
-           'MOST_ENDED', 'MOST_RELEASED', 'MOST_RUNNING', 'OTHERS', 'commands', 'end_agent', 'end_all', 'number',
-           'opened', 'release']
+           'MOST_ENDED', 'MOST_RELEASED', 'MOST_RUNNING', 'OTHERS', 'Unkept', 'commands', 'end_agent', 'end_all',
+           'number', 'opened', 'release']

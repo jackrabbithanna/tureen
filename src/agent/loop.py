@@ -147,7 +147,7 @@ from ..records import WireOptions
 from ..settings_policy import MAX_MINUTES
 from ..settings_registry import DEFAULT_AGENT_PROMPT, MAX_OUTPUT
 from ..settings_store import ORCHESTRATOR
-from ..tools import contain, finding, paths, runner, starting
+from ..tools import contain, finding, paths, starting
 from ..tools import git as git_tool
 from ..tools import target as targets
 from ..tools.executor import released, spent_by
@@ -1027,7 +1027,12 @@ class AgentKind(RunKind):
         if not presets.works_in_folders(presets.preset(record.get('preset'))):
             return None
         folders = self._run_folders(record)
-        kept = runner.most(context.settings) if presets.COMMAND in (record.get('tools') or ()) else None
+        kept = None
+        if presets.COMMAND in (record.get('tools') or ()):
+            # The runner is the daemon's alone (it starts commands through the reaper): asked for here, where a run
+            # works, and not as this module loads, which the window's process does too.
+            from ..tools import runner
+            kept = runner.most(context.settings)
         return folder_rules(folders, self._mode(),
                             blocks.prompt(folders.working) if form == blocks.BLOCK else EDIT_FORMAT, kept)
 
