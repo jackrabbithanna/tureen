@@ -37,6 +37,11 @@ the folder is kept under the path as seen, with no `seen`. The granted folders' 
 (`set_views`), kept again at each read and change here. A folder whose mount is read-only (a filesystem permission
 given read-only) is a `read_only` grant whatever its row says (`grants`). Natively `seen` is NULL and nothing is
 mapped. Callers write on the writer thread.
+
+**A project's instructions** (WP-264, version 36): `instructions`, whether a New Agent's run whose working folder this
+grant holds reads its `AGENTS.md` (`agent.instructions`): `ask` (the first such run asks, and its answer is kept here),
+`yes` or `no`. Every folder starts at `ask`, one granted before version 36 and one a settings file brings alike: a file
+never answers the question for the person (`settings_file` leaves it out).
 """
 import json
 import os
@@ -57,7 +62,9 @@ from .tools.paths import (BIND_FORM, BIND_HOME, BIND_OWN, TRUST, Folders, Grant,
 SECRET = {'secret': True}
 ENVIRONMENT_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 # What a caller may change of a folder; its path stays.
-FIELDS = ('trust', 'network', 'environment', 'binds', 'show_secrets')
+FIELDS = ('trust', 'network', 'environment', 'binds', 'show_secrets', 'instructions')
+# Whether a run reads the project's instructions file in the folder (WP-264): asked, read, not read.
+INSTRUCTIONS = ('ask', 'yes', 'no')
 # Why a folder is refused, as `FolderRefused.reason` gives it.
 NOT_ABSOLUTE, MISSING, ROOT, OWN, HOME, TAKEN, UNFIT = 'notAbsolute', 'missing', 'root', 'own', 'home', 'taken', 'unfit'
 MOVED = 'moved'  # the path resolves elsewhere than the folder the person was shown (WP-183)
@@ -178,6 +185,8 @@ def check(changes: dict, environ: Optional[Mapping[str, str]] = None, data: Opti
     for flag in ('network', 'show_secrets'):
         if flag in made and not isinstance(made[flag], bool):
             raise FolderRefused(f'{flag} is true or false', UNFIT, flag)
+    if 'instructions' in made and made['instructions'] not in INSTRUCTIONS:
+        raise FolderRefused('instructions is one of ask, yes and no', UNFIT, 'instructions')
     if 'environment' in made:
         made['environment'] = _environment(made['environment'])
     if 'binds' in made:
@@ -226,6 +235,13 @@ def migrate_folder_seen(conn, progress=None):
     conn.execute('ALTER TABLE agent_folders ADD COLUMN seen TEXT')
 
 
+def migrate_folder_instructions(conn, progress=None):
+    """Version 36: whether a New Agent's run in each granted folder reads its project's instructions file (WP-264);
+    every folder granted before is asked about, as a folder granted now is."""
+    conn.execute("ALTER TABLE agent_folders ADD COLUMN instructions TEXT NOT NULL DEFAULT 'ask' "
+                 "CHECK(instructions IN ('ask', 'yes', 'no'))")
+
+
 def _text(value) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
 
@@ -238,9 +254,10 @@ class AgentFolderDatabase(Repository):
         super().__init__(connections)
         self.data = data
         self.environ: Optional[Mapping[str, str]] = None
-        # Told, on the writer, when a check after a command has kept what it found with a folder (`hold_git`): the
-        # engine tells its clients the folders changed.
-        self.git_held_changed: Callable[[], None] = lambda: None
+        # Told, on the writer, when a run has changed a folder: a check after a command has kept what it found with it
+        # (`hold_git`), or a run kept the answer about its instructions file (`keep_instructions`); the engine tells
+        # its clients the folders changed.
+        self.changed: Callable[[], None] = lambda: None
 
     # Reading.
 
@@ -389,7 +406,17 @@ class AgentFolderDatabase(Repository):
                 row = self._get(conn, folder_id)
             conn.commit()
         if row is not None:
-            self.git_held_changed()
+            self.changed()
+        return row
+
+    def keep_instructions(self, folder_id: int, value: str) -> Optional[dict]:
+        """Keep a run's answer about the project's instructions file in a folder (`INSTRUCTIONS`, WP-264); its row,
+        None for an id no folder has."""
+        try:
+            row = self.update(folder_id, {'instructions': value})
+        except FolderNotFound:
+            return None
+        self.changed()
         return row
 
     def remove(self, folder_id: int) -> bool:

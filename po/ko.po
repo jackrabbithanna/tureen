@@ -40,11 +40,9 @@ msgstr "네이티브 GNOME 인터페이스로 내 컴퓨터, 다른 컴퓨터 �
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""
 "Connect to Ollama, LM Studio, Ubuntu Inference Manager, and other OpenAI-"
-"compatible servers, or to Ollama "
-"Cloud, OpenAI, OpenRouter, and the Vercel AI Gateway."
-msgstr ""
-"Ollama, LM Studio, Ubuntu Inference Manager 및 기타 OpenAI 호환 서버나 Ollama Cloud, OpenAI, OpenRouter, Vercel AI "
-"Gateway에 연결합니다."
+"compatible servers, or to Ollama Cloud, OpenAI, Anthropic, Google Gemini, "
+"OpenRouter, and the Vercel AI Gateway."
+msgstr "Ollama, LM Studio, Ubuntu Inference Manager 및 기타 OpenAI 호환 서버나 Ollama Cloud, OpenAI, Anthropic, Google Gemini, OpenRouter, Vercel AI Gateway에 연결합니다."
 
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""
@@ -230,6 +228,10 @@ msgstr "응답 통계"
 msgid "Earlier images were omitted from the text-only request."
 msgstr "텍스트 전용 요청에서 이전 이미지를 제외했습니다."
 
+#: src/bubbles.py
+msgid "Earlier PDFs were left out: this model does not read documents."
+msgstr "이전 PDF는 제외되었습니다: 이 모델은 문서를 읽지 않습니다."
+
 #: src/bubbles.py:141 src/knowledge.py:296
 msgid "Stopped"
 msgstr "중지됨"
@@ -272,6 +274,11 @@ msgstr "프롬프트: {0}토큰"
 msgid "Cached: {0} tokens"
 msgstr "캐시됨: {0}토큰"
 
+#: src/bubbles.py:211
+#, python-brace-format
+msgid "Written to cache: {0} tokens"
+msgstr "캐시에 기록됨: {0}토큰"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -296,6 +303,11 @@ msgstr "토큰/초: {0}"
 #, python-brace-format
 msgid "Finish: {0}"
 msgstr "종료 사유: {0}"
+
+#: src/bubbles.py:225
+#, python-brace-format
+msgid "Answered by: {0}"
+msgstr "답한 모델: {0}"
 
 #: src/collections_store.py:96 src/collections_store.py:144
 msgid "A document was deleted. Choose documents again."
@@ -614,6 +626,14 @@ msgstr "서버 주소"
 #: src/host_edit_dialog.ui:71
 msgid "Set as default host"
 msgstr "기본 호스트로 설정"
+
+#: src/host_manager.py:13 src/import_words.py:144
+msgid "Let another model answer a declined request"
+msgstr "거절된 요청에 다른 모델이 답하도록 허용"
+
+#: src/host_manager.py:17
+msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
+msgstr "모델에 대체 모델이 있으면 거절한 요청이 이 호스트의 다른 모델로 넘어가며, 응답에 답한 모델의 이름이 표시됩니다."
 
 #: src/host_manager.py:24
 msgid "Edit Host"
@@ -1513,12 +1533,28 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "승인된 도구 호출을 동시에 몇 개까지 실행할 수 있는지입니다."
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "동시 에이전트"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "한 실행의 하위 에이전트가 동시에 몇 개까지 작업할 수 있는지입니다."
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "비용 예산"
 
 #: src/settings_policy.py
 msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "실행이 유료 서버에 쓸 수 있는 최대 금액입니다. 비워 두면 예산이 없습니다."
+
+#: src/settings_policy.py
+msgid "Run time limit"
+msgstr "실행 시간 한도"
+
+#: src/settings_policy.py
+msgid "How many minutes a run may work before it stops and asks. Time spent waiting for an answer does not count. Empty means no limit."
+msgstr "실행이 멈추고 묻기 전에 작업할 수 있는 분 수입니다. 답을 기다리는 시간은 세지 않습니다. 비워 두면 한도가 없습니다."
 
 #: src/settings_policy.py
 msgid "Rounds of tool calls in a chat"
@@ -2175,6 +2211,18 @@ msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "이 실행이 예산 ${0}을(를) 모두 사용했습니다. ${1}을(를) 더 허용할까요?"
 
 #: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its time limit of {0} minute. Allow {1} more?"
+msgid_plural "This run has reached its time limit of {0} minutes. Allow {1} more?"
+msgstr[0] "이 실행이 시간 한도 {0}분에 도달했습니다. {1}분 더 허용할까요?"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "This run reached its time limit of {0} minute."
+msgid_plural "This run reached its time limit of {0} minutes."
+msgstr[0] "이 실행이 시간 한도 {0}분에 도달했습니다."
+
+#: src/tools/executor.py
 msgid "Allow More"
 msgstr "더 허용"
 
@@ -2262,6 +2310,39 @@ msgstr "이 파일에는 다른 이름(하드 링크)이 있으며, 그 이름�
 #: src/tools/os_shell.py
 msgid "Run Command"
 msgstr "명령 실행"
+
+#: src/tools/os_shell.py
+msgid "Running Commands"
+msgstr "실행 중인 명령"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running in a sandbox: it can do no more there than the command could."
+msgstr "입력은 이미 샌드박스에서 실행 중인 이 명령으로 갑니다. 그곳에서는 명령이 할 수 있는 것 이상을 할 수 없습니다."
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time."
+msgstr "입력은 이미 이 컴퓨터에서 샌드박스 없이 실행 중인 이 명령으로 갑니다. 이를 읽는 프로그램은 명령이 할 수 있는 무엇이든 할 수 있으므로 매번 묻습니다."
+
+#: src/tools/os_shell.py
+msgid "Input: {0}"
+msgstr "입력: {0}"
+
+#: src/tools/os_shell.py
+msgid "Input ({0} byte in all, its beginning shown): {1}"
+msgid_plural "Input ({0} bytes in all, its beginning shown): {1}"
+msgstr[0] "입력(전체 {0}바이트, 앞부분만 표시): {1}"
+
+#: src/tools/os_shell.py
+msgid "Its input is closed after this."
+msgstr "이후 입력이 닫힙니다."
+
+#: src/tools/os_shell.py
+msgid "Nothing is sent: its input is closed."
+msgstr "아무것도 보내지 않습니다. 입력이 닫힙니다."
+
+#: src/widgets/tool_view.py src/cli/runner.py
+msgid "Still running when the call returned."
+msgstr "호출이 돌아왔을 때 아직 실행 중이었습니다."
 
 #: src/tools/os_shell.py
 msgid "It would run in a sandbox with no network."
@@ -2368,6 +2449,11 @@ msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
 msgstr "{0}은(는) 허용된 폴더가 아니어서 새 에이전트 실행이 그 안에서 작업할 수 없습니다."
 
 #: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not the id of a saved prompt recipe, so this run cannot offer it to its sub-agents."
+msgstr "{0}은(는) 저장된 프롬프트 레시피의 ID가 아니어서 이 실행은 그것을 하위 에이전트에게 제공할 수 없습니다."
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "orchestrator 역할에 연결된 모델은 여기에서 허용되지 않습니다. 허용된 모델을 연결하거나 호스트와 모델을 지정하세요."
 
@@ -2395,6 +2481,19 @@ msgstr "중지됨: 두 도구 호출이 같은 결과로 여섯 번 번갈아 �
 #, python-brace-format
 msgid "{0} sent an empty reply, though it counted {1} output tokens."
 msgstr "{0}이(가) 빈 응답을 보냈지만 출력 토큰은 {1}개로 집계했습니다."
+
+#: src/chat_run.py
+msgid "The model wrote its tool calls as text in its reasoning, which Tureen does not run."
+msgstr "모델이 도구 호출을 추론 안에 텍스트로 썼으며, Tureen은 이를 실행하지 않습니다."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The reply was cut off at its length limit of {0} tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off."
+msgstr "모델이 아직 추론하는 중에 응답이 길이 제한인 {0}개 토큰에서 잘려서 답변이 없었습니다. 최대 출력 토큰 수를 늘리거나 추론을 끄세요."
+
+#: src/chat_run.py
+msgid "The host cut the reply off at its length limit while the model was still reasoning, so it gave no answer. Turn thinking off, or use a model with more room for a reply."
+msgstr "모델이 아직 추론하는 중에 호스트가 응답을 길이 제한에서 잘라서 답변이 없었습니다. 추론을 끄거나 응답할 여유가 더 있는 모델을 사용하세요."
 
 #: src/chat_run.py
 msgid "Stopped: a question about a tool call was not answered."
@@ -2659,6 +2758,52 @@ msgstr "이미지 지원 여부를 확인한 뒤에 보내세요."
 #: src/tab.py:373 src/widgets/chat_input.py:121
 msgid "Remove draft images or select a vision model to send."
 msgstr "보내려면 초안에서 이미지를 제거하거나 이미지 지원 모델을 선택하세요."
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” cannot be read as a PDF."
+msgstr "“{0}”을(를) PDF로 읽을 수 없습니다."
+
+#: src/sent_files.py
+msgid "This PDF cannot be read."
+msgstr "이 PDF를 읽을 수 없습니다."
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” has a password. Attach a copy without one."
+msgstr "“{0}”에 암호가 있습니다. 암호가 없는 사본을 첨부하세요."
+
+#: src/sent_files.py
+msgid "This PDF has a password. Attach a copy without one."
+msgstr "이 PDF에 암호가 있습니다. 암호가 없는 사본을 첨부하세요."
+
+#: src/sent_files.py src/widgets/chat_input.py
+msgid "This model does not read documents."
+msgstr "이 모델은 문서를 읽지 않습니다."
+
+#: src/sent_files.py src/chat_run.py src/sending.py src/widgets/chat_input.py
+msgid "Remove the PDFs or select a model that reads documents to send."
+msgstr "보내려면 PDF를 제거하거나 문서를 읽는 모델을 선택하세요."
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs of this chat have {0} pages; this model reads at most {1} pages in one request. Start a new chat, or send fewer or shorter PDFs."
+msgstr "이 채팅의 PDF는 {0}페이지입니다. 이 모델은 한 요청에서 최대 {1}페이지를 읽습니다. 새 채팅을 시작하거나 더 적거나 짧은 PDF를 보내세요."
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs and images of this chat hold more than {0} MB, the most one request may hold. Start a new chat, or send fewer or smaller files."
+msgstr "이 채팅의 PDF와 이미지가 {0}MB를 넘습니다. 이는 한 요청에 담을 수 있는 최대 크기입니다. 새 채팅을 시작하거나 더 적거나 작은 파일을 보내세요."
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat has {0} pages; this model reads at most {1} pages of one PDF."
+msgstr "이 채팅의 PDF 하나가 {0}페이지입니다. 이 모델은 PDF 하나에서 최대 {1}페이지를 읽습니다."
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat holds more than {0} MB, the most this model reads of one PDF."
+msgstr "이 채팅의 PDF 하나가 {0}MB를 넘습니다. 이는 이 모델이 PDF 하나에서 읽는 최대 크기입니다."
 
 #: src/tab.py:413
 msgid "Retrieving sources…"
@@ -2962,6 +3107,22 @@ msgstr "채팅 모델을 찾지 못했습니다. 모델 관리에서 모델을 �
 msgid "Select Images"
 msgstr "이미지 선택"
 
+#: src/widgets/chat_input.py
+msgid "Select PDFs"
+msgstr "PDF 선택"
+
+#: src/widgets/chat_input.py
+msgid "Select Images or PDFs"
+msgstr "이미지 또는 PDF 선택"
+
+#: src/widgets/chat_input.py
+msgid "Images and PDFs"
+msgstr "이미지 및 PDF"
+
+#: src/widgets/chat_input.py
+msgid "PDFs"
+msgstr "PDF 파일"
+
 #: src/widgets/chat_input.py:268
 msgid "Images"
 msgstr "이미지"
@@ -2976,9 +3137,29 @@ msgid "{0} image selected"
 msgid_plural "{0} images selected"
 msgstr[0] "이미지 {0}개 선택됨"
 
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} file selected"
+msgid_plural "{0} files selected"
+msgstr[0] "파일 {0}개 선택됨"
+
 #: src/widgets/chat_input.py:390 src/widgets/chat_input.ui:124
 msgid "Clear Image"
 msgstr "이미지 제거"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} page"
+msgid_plural "{0} pages"
+msgstr[0] "{0}페이지"
+
+#: src/widgets/chat_input.py src/widgets/chat_view.py
+msgid "PDF"
+msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Remove PDF"
+msgstr "PDF 제거"
 
 #: src/widgets/chat_input.py:396
 msgid "Could not restore an image. Remove it before sending."
@@ -3007,6 +3188,14 @@ msgstr "추론 수준"
 #: src/widgets/chat_input.ui:110
 msgid "Attach Image"
 msgstr "이미지 첨부"
+
+#: src/widgets/chat_input.py
+msgid "Attach an Image or a PDF"
+msgstr "이미지 또는 PDF 첨부"
+
+#: src/widgets/chat_input.py
+msgid "Attach a PDF"
+msgstr "PDF 첨부"
 
 #: src/widgets/collection_views.py:20
 msgid ""
@@ -5308,6 +5497,46 @@ msgstr "OpenAI에는 {0}이(가) 필요합니다."
 msgid "{host} takes Temperature, Top P, and logprobs only with thinking Off."
 msgstr "{host}은(는) 생각이 끄기일 때만 온도, Top P, logprobs를 받습니다."
 
+#: src/providers/anthropic.py
+msgid "Anthropic"
+msgstr "Anthropic"
+
+#: src/providers/anthropic.py
+msgid "Anthropic requires {0}."
+msgstr "Anthropic에는 {0}이(가) 필요합니다."
+
+#: src/providers/anthropic.py
+msgid "The host has no such model, or this key may not use it: {0}"
+msgstr "호스트에 해당 모델이 없거나 이 키로는 사용할 수 없습니다: {0}"
+
+#: src/providers/anthropic.py
+msgid "The host is busy or could not answer. Try again later."
+msgstr "호스트가 바쁘거나 응답할 수 없습니다. 나중에 다시 시도하세요."
+
+#: src/providers/anthropic.py
+msgid "{host} takes structured output only with a JSON schema: it has no JSON mode."
+msgstr "{host}은(는) JSON 스키마가 있을 때만 구조화된 출력을 받습니다. JSON 모드는 없습니다."
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer (category: {0})."
+msgstr "모델이 답변을 거부했습니다(범주: {0})."
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer."
+msgstr "모델이 답변을 거부했습니다."
+
+#: src/providers/gemini.py
+msgid "Google Gemini"
+msgstr "Google Gemini"
+
+#: src/providers/gemini.py
+msgid "Google Gemini requires {0}."
+msgstr "Google Gemini에는 {0}이(가) 필요합니다."
+
+#: src/providers/gemini.py
+msgid "The host blocked this request or its reply ({0})."
+msgstr "호스트가 이 요청 또는 그 응답을 차단했습니다({0})."
+
 #: src/providers/openai_platform.py
 msgid "The response failed."
 msgstr "응답에 실패했습니다."
@@ -6297,6 +6526,14 @@ msgid "finish here"
 msgstr "여기서 마치기"
 
 #: src/cli/approver.py
+msgid "yes, read it"
+msgstr "예, 읽기"
+
+#: src/cli/approver.py
+msgid "no, do not read it"
+msgstr "아니요, 읽지 않기"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "계속, 예산을 ${0} 늘림"
 
@@ -6308,6 +6545,12 @@ msgstr "계속, 도구 호출 한도를 {0} 늘림"
 #, python-brace-format
 msgid "carry on, the limit of turns raised by {0}"
 msgstr "계속, 턴 한도를 {0} 늘림"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the time limit raised by {0} minute"
+msgid_plural "carry on, the time limit raised by {0} minutes"
+msgstr[0] "계속, 시간 한도를 {0}분 늘림"
 
 #: src/cli/approver.py
 #, python-brace-format
@@ -7017,6 +7260,10 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "프롬프트와 함께 보낼 이미지. 여러 번 지정할 수 있습니다"
 
 #: src/cli/chat.py
+msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
+msgstr "프롬프트와 함께 문서를 읽는 모델에 보낼 PDF. 여러 번 지정할 수 있습니다"
+
+#: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
 msgstr "프롬프트 다음에 보낼 텍스트 파일. 여러 번 지정할 수 있습니다"
 
@@ -7059,6 +7306,11 @@ msgstr "{0}은(는) UTF-8 텍스트가 아닙니다. --file은 텍스트 파일�
 #: src/cli/chat.py
 msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
 msgstr "{0}은(는) PNG, JPEG, GIF, WebP 이미지가 아닙니다. --image는 이것들을 받습니다. 텍스트 파일은 --file로 보내세요."
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "{0} is not a PDF. --document takes PDFs; an image goes with --image."
+msgstr "{0}은(는) PDF가 아닙니다. --document는 PDF를 받습니다. 이미지는 --image로 지정합니다."
 
 #: src/cli/chat.py src/cli/model_options.py
 msgid "{0} cannot be empty."
@@ -7133,6 +7385,10 @@ msgid "The most turns the model may take before it is asked whether to go on: no
 msgstr "계속할지 묻기 전에 모델이 할 수 있는 최대 턴 수. 설정 limits.max_turns보다 많을 수 없습니다"
 
 #: src/cli/run.py
+msgid "Stop the run after N minutes of work, at most the setting limits.max_minutes"
+msgstr "N분 동안 작업한 뒤 실행을 멈춤. 설정 limits.max_minutes보다 길 수 없습니다"
+
+#: src/cli/run.py
 msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
 msgstr "--no-log는 run과 함께 줄 수 없습니다: 실행은 무엇을 했는지 볼 수 있도록 항상 보관됩니다. 활동에, 또는 --save를 주면 기록에 보관됩니다."
 
@@ -7143,6 +7399,10 @@ msgstr "--tools에는 쉼표로 구분한 도구 이름, all 또는 none을 줍�
 #: src/cli/run.py
 msgid "--max-turns is a whole number, 1 or more."
 msgstr "--max-turns는 1 이상의 정수입니다."
+
+#: src/cli/run.py
+msgid "--max-minutes is a whole number, 1 or more."
+msgstr "--max-minutes는 1 이상의 정수입니다."
 
 #: src/cli/run.py
 msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
@@ -7162,6 +7422,12 @@ msgstr "{0}은(는) 도구를 호출할 수 없습니다. 도구 없이 실행�
 #, python-brace-format
 msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
 msgstr "--max-turns는 턴 한도를 낮출 수만 있으며, 명령의 한도는 {0}입니다."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for a command."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for a command."
+msgstr[0] "--max-minutes는 시간 한도를 낮출 수만 있으며, 명령의 한도는 {0}분입니다."
 
 #: src/cli/run.py
 #, python-brace-format
@@ -7958,6 +8224,11 @@ msgstr "임베딩"
 msgid "The role {0} has no model. Choose one for {1}."
 msgstr "{0} 역할에 모델이 없습니다. {1}에 사용할 모델을 선택하세요."
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Sub-agent {0}: {1}"
+msgstr "하위 에이전트 {0}: {1}"
+
 #: src/widgets/chat_view.py src/widgets/agent_view.py
 #, python-brace-format
 msgid "Chosen: {0} on {1}. Sent once every question here is answered."
@@ -8711,13 +8982,26 @@ msgstr "다음 요청을 보내지 않았습니다: 약 {0}개 토큰이 필요�
 msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
 msgstr "모델의 응답이 도구 호출을 쓰는 중에 길이 제한에서 잘렸습니다. 이를 알린 뒤에도 마찬가지였습니다."
 
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The model’s reply was cut off at its length limit of {0} tokens while it was still reasoning, even when told so. Raise Maximum reply length, or turn thinking off for this model."
+msgstr "모델의 응답이 아직 추론하는 중에 길이 제한인 {0}개 토큰에서 잘렸습니다. 이를 알린 뒤에도 마찬가지였습니다. 최대 응답 길이를 늘리거나 이 모델의 추론을 끄세요."
+
+#: src/agent/loop.py
+msgid "The host cut the model’s reply off at its length limit while it was still reasoning, even when told so. Turn thinking off for this model, or use a model with more room for a reply."
+msgstr "모델이 아직 추론하는 중에 호스트가 모델의 응답을 길이 제한에서 잘랐습니다. 이를 알린 뒤에도 마찬가지였습니다. 이 모델의 추론을 끄거나 응답할 여유가 더 있는 모델을 사용하세요."
+
 #: src/settings_registry.py
 msgid "Maximum reply length (tokens)"
 msgstr "최대 응답 길이(토큰)"
 
 #: src/settings_registry.py
-msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
-msgstr "에이전트 오케스트레이터의 각 응답이 담을 수 있는 토큰 수입니다. 0이거나 비어 있으면 호스트에 맡깁니다."
+msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty is automatic, worked out for each model from its context and the most it writes. 0 leaves it to the host. A number above the model’s own most is brought down to it."
+msgstr "에이전트 오케스트레이터의 각 응답이 담을 수 있는 토큰 수입니다. 비어 있으면 자동이며, 모델마다 컨텍스트와 모델이 쓸 수 있는 최대치로 정해집니다. 0이면 호스트에 맡깁니다. 모델 자체의 최대치보다 큰 수는 그 최대치로 낮춰집니다."
+
+#: src/settings_registry.py
+msgid "Automatic"
+msgstr "자동"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -8736,6 +9020,10 @@ msgstr "이 실행이 사용한 것 중 일부는 비용을 알 수 없습니다
 #: src/widgets/agent_view.py
 msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
 msgstr "응답이 도구 호출을 쓰는 중에 길이 제한에서 잘려서, 그 호출은 하나도 실행되지 않았습니다."
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off as the model reasoned. The model was told."
+msgstr "모델이 추론하는 중에 응답이 잘렸습니다. 모델에 이를 알렸습니다."
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -9318,6 +9606,26 @@ msgstr "서버 {name}이(가) JSON-RPC 메시지가 아닌 줄만 썼고 {second
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "도구 찾기"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "하위 에이전트 시작"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "하위 에이전트 기다리기"
+
+#: src/agent/subagents.py
+msgid "Send to a Sub-agent"
+msgstr "하위 에이전트에 보내기"
+
+#: src/agent/subagents.py
+msgid "Close a Sub-agent"
+msgstr "하위 에이전트 닫기"
+
+#: src/agent/subagents.py
+msgid "List Sub-agents"
+msgstr "하위 에이전트 목록"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
@@ -10189,6 +10497,38 @@ msgstr "모두 되돌리기…"
 msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
 msgstr "{0}의 저장소에 커밋되지 않은 변경 사항이 있습니다. Git은 이를 이 실행이 만드는 변경과 구별할 수 없으며, 되돌리기는 Tureen의 파일 도구가 바꾼 것만 되돌리고 명령이나 git이 바꾼 것은 되돌리지 않습니다."
 
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the first {0} of the project’s instructions, AGENTS.md. The file is longer."
+msgstr "프로젝트 지침 AGENTS.md의 처음 {0}을(를) 읽었습니다. 파일은 더 깁니다."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the project’s instructions, AGENTS.md ({0})."
+msgstr "프로젝트 지침 AGENTS.md를 읽었습니다({0})."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
+msgstr "{0}에 AGENTS.md 파일이 있습니다. 프로젝트가 에이전트를 위해 쓴 지침입니다. 이 실행에 읽어 들일까요?"
+
+#: src/agent/instructions.py
+msgid "The answer is kept for this folder, and can be changed in Preferences, on the Folders page."
+msgstr "답은 이 폴더에 저장되며, 기본 설정의 폴더 페이지에서 바꿀 수 있습니다."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "The answer is kept for the granted folder {0} and every folder in it, and can be changed in Preferences, on the Folders page."
+msgstr "답은 허용된 폴더 {0}와 그 안의 모든 폴더에 저장되며, 기본 설정의 폴더 페이지에서 바꿀 수 있습니다."
+
+#: src/agent/instructions.py
+msgid "Read It"
+msgstr "읽기"
+
+#: src/agent/instructions.py
+msgid "Do Not Read It"
+msgstr "읽지 않기"
+
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
 msgstr "차이"
@@ -10755,6 +11095,26 @@ msgstr "꺼짐: 이 폴더의 명령은 네트워크에 연결할 수 없습니�
 #: src/widgets/agent_folders.py
 msgid "Let Commands Read Secret Files"
 msgstr "명령이 비밀 파일을 읽도록 허용"
+
+#: src/widgets/agent_folders.py src/widgets/timeline.py
+msgid "Project Instructions"
+msgstr "프로젝트 지침"
+
+#: src/widgets/agent_folders.py
+msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
+msgstr "이 폴더에서 새 에이전트 실행이 AGENTS.md 파일을 읽는지 여부입니다."
+
+#: src/widgets/agent_folders.py
+msgid "Ask"
+msgstr "묻기"
+
+#: src/widgets/agent_folders.py
+msgid "Read"
+msgstr "읽음"
+
+#: src/widgets/agent_folders.py
+msgid "Do Not Read"
+msgstr "읽지 않음"
 
 #: src/widgets/agent_folders.py
 msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
@@ -11487,6 +11847,10 @@ msgid "This turn has images: select a vision model to run it again."
 msgstr "이 턴에는 이미지가 있습니다: 다시 실행하려면 이미지 지원 모델을 선택하세요."
 
 #: src/widgets/chat_view.py
+msgid "This turn has PDFs: select a model that reads documents to run it again."
+msgstr "이 차례에는 PDF가 있습니다: 다시 실행하려면 문서를 읽는 모델을 선택하세요."
+
+#: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "수신되지 않았습니다. 다시 실행을 한 번 더 누르세요."
 
@@ -12064,3 +12428,134 @@ msgstr "레시피의 검사가 실행되기 전에 실행이 한도 {0}에 도�
 #: src/rule_words.py
 msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
 msgstr "이 변경을 한 번 또는 이번 실행에서 허용하면, 이번 실행에서 이 폴더의 파일에 대한 이후 변경도 묻지 않고 진행됩니다. 커밋도 포함되지만, pull처럼 네트워크에도 접근하는 변경은 포함되지 않습니다."
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr "호스트의 웹 검색"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr "이번 실행에서 모델이 답하는 동안 {0}이(가) 웹을 검색하도록 허용할까요? 호스트는 토큰과 별도로 검색마다 요금을 부과합니다."
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr "웹 검색: {0}"
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr "호스트가 웹을 검색하도록 허용"
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr "호스트가 각 검색을 수행하고 토큰과 별도로 요금을 부과합니다."
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr "웹 출처"
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr "Google 검색 추천"
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr "검색 결과가 없습니다."
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr "호스트가 검색에서 무엇을 찾았는지 알려 주지 않습니다."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} ended and the agent was told."
+msgstr "{0}이(가) 끝났고 에이전트에게 알렸습니다."
+
+#: src/run_words.py
+msgid "Working"
+msgstr "작업 중"
+
+#: src/run_words.py
+msgid "Ended"
+msgstr "종료됨"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} turn"
+msgid_plural "{0} turns"
+msgstr[0] "{0}턴"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} sub-agent, {1} working"
+msgid_plural "{0} sub-agents, {1} working"
+msgstr[0] "하위 에이전트 {0}개, 작업 중 {1}개"
+
+#: src/widgets/agent_view.py
+msgid "Sub-agents"
+msgstr "하위 에이전트"
+
+#: src/widgets/tool_switches.py
+msgid "The agent may start other agents and give them work."
+msgstr "에이전트가 다른 에이전트를 시작하고 일을 맡길 수 있습니다."
+
+#: src/agent/plan.py
+msgid "Keep a Plan"
+msgstr "계획 관리"
+
+#: src/widgets/timeline.py src/widgets/tool_switches.py
+msgid "Plan"
+msgstr "계획"
+
+#: src/widgets/tool_switches.py
+msgid "The agent keeps a list of steps and marks them as it works."
+msgstr "에이전트가 단계 목록을 관리하고 작업하면서 표시합니다."
+
+#. Translators: how many steps of an agent's plan are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} of {1} done"
+msgstr "{1}개 중 {0}개 완료"
+
+#: src/run_words.py
+msgid "In progress"
+msgstr "진행 중"
+
+#: src/run_words.py
+msgid "Pending"
+msgstr "대기 중"
+
+#: src/cli/history.py src/cli/runner.py
+msgid "Plan:"
+msgstr "계획:"
+
+#: src/widgets/tool_switches.py
+msgid "Recipes sub-agents may run"
+msgstr "하위 에이전트가 실행할 수 있는 레시피"
+
+#: src/agent/recipe.py
+msgid "A list of steps cannot run as a sub-agent."
+msgstr "단계 목록은 하위 에이전트로 실행할 수 없습니다."
+
+#: src/agent/recipe.py
+msgid "It no longer passes its checks."
+msgstr "더 이상 검사를 통과하지 않습니다."
+
+#: src/agent/recipe.py
+msgid "It is for the New Agent, and runs only under a New Agent."
+msgstr "새 에이전트용이며 새 에이전트 아래에서만 실행됩니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "It needs the tool {0}, which is not on."
+msgstr "도구 {0}이(가) 필요하지만 켜져 있지 않습니다."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent to {0}:"
+msgstr "{0}에게 보냄:"
+
+#: src/agent/recipe.py
+msgid "No model is bound to its role orchestrator."
+msgstr "해당 orchestrator 역할에 연결된 모델이 없습니다."

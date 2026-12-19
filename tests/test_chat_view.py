@@ -21,8 +21,10 @@ from gi.repository import Gdk, GLib, Gtk
 import image_kit
 import test_ui
 from engine_kind import until
-from provider_fixture import LIMITED, limited_host, provider_patch
-from src import chat_run, run_words
+from pdf_kit import TWO_PAGES, encoded, locked
+from provider_fixture import LIMITED, READING, limited_host, provider_patch
+from src import chat_run, run_words, sent_files
+from src.drafts import read_draft
 from src.bubbles import AiBubble
 from src.engine import events as ev
 from src.engine import records as rec
@@ -40,6 +42,7 @@ from src.window import TureenWindow
 from test_ui import pump_until
 import store_reads
 import window_modes
+from test_chat_run import REPLAYED
 from src.engine.feed import LOST
 from src.engine.connection import ConnectionClosed
 from test_timeline import Log, shown
@@ -850,6 +853,17 @@ class ChatViewTests(ViewCase):
         self.assertEqual(self.task(tab)['status']['state'], rec.FAILED)
         # Its ending is the reply's, not a second card.
         self.assertEqual(self.shown(tab, tl.ENDING), [])
+
+    def test_a_reply_cut_off_as_it_reasoned_shows_its_failure_in_words(self):
+        # WP-241: failed at once, in words, and not asked again.
+        _window, tab = self.window()
+        self.chat.side_effect = cut_reasoning
+        self.send(tab, 'Make it executable')
+        self.settled(tab)
+        words = chat_run.cut_reasoning_words(None, True)
+        pump_until(lambda: f'Failed: {words}' in texts(tab.timeline), timeout=WAIT)
+        self.assertEqual(self.task(tab)['status']['state'], rec.FAILED)
+        self.assertEqual(self.chat.call_count, 1)
 
     def test_validation_the_context_estimate_and_omitted_images_are_noted(self):
         _window, tab = self.window()
@@ -2012,7 +2026,7 @@ class ChatViewTests(ViewCase):
         self.result(tab, 0, 'Rain')
         entered = threading.Event()
 
-        def checking(app, target, wire, attached, cancel):
+        def checking(app, target, wire, attached, cancel, documents=False):
             entered.set()
             until(cancel.is_cancelled, timeout=WAIT, message='The continuation was never stopped')
             raise RequestCancelled()
@@ -2070,7 +2084,7 @@ class ChatViewTests(ViewCase):
             checked.wait(WAIT)
             return task
 
-        def checking(app, target, wire, attached, cancel):  # the run's check, until it is stopped
+        def checking(app, target, wire, attached, cancel, documents=False):  # the run's check, until it is stopped
             checked.set()
             until(cancel.is_cancelled, timeout=WAIT, message='The turn was never stopped')
             raise RequestCancelled()
@@ -2409,6 +2423,200 @@ class ChatViewTests(ViewCase):
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class DocumentViewTests(ViewCase):
+    """A PDF in a chat's composer (WP-253): taken only where the host's type and the model read one, shown as a chip
+    with its name and pages, sent as a document; refused in words otherwise; and the reply's note when a later turn's
+    model reads none. The host of `ReadingProvider` reads one for a model whose details say `documents`."""
+
+    def setUp(self):
+        super().setUp()
+        self.stack.enter_context(patch.dict(PROVIDERS, READING))
+        self.stack.enter_context(provider_patch('show_model', return_value={
+            'capabilities': ['completion', 'thinking', 'tools', 'vision', 'documents']}))
+
+    def select(self, tab, host):
+        pump_until(lambda: self.context.directory.host(host['id']) is not None, timeout=WAIT)
+        tab.options_panel.update_hosts()
+        index = next(i for i, h in enumerate(tab.options_panel.host_list) if h['id'] == host['id'])
+        tab.options_panel.host_dropdown.set_selected(index)
+        test_ui.wait_for_model(tab)
+
+    def file(self, name, data):
+        path = os.path.join(self.temp.name, name)
+        Path(path).write_bytes(data)
+        return path
+
+    def test_a_pdf_is_taken_where_the_model_reads_one_and_refused_in_words_elsewhere(self):
+        _window, tab = self.window()
+        composer = tab.chat_input
+        local = self.storage.get_all_hosts()[0]
+        notes, locked_one = self.file('notes.pdf', TWO_PAGES), self.file('locked.pdf', locked())
+        said = []
+        with patch.object(composer, '_toast', side_effect=said.append):
+            # On a host whose type reads none: refused, and nothing attached.
+            self.assertFalse(composer.document_support)
+            self.assertEqual(composer.attach_button.get_tooltip_text(), 'Attach Image')
+            composer.import_images([notes])
+            pump_until(lambda: not composer.pending_imports and said, timeout=WAIT)
+            self.assertEqual((said, composer.restored_images), (['This model does not read documents.'], []))
+            # On one that reads them: taken, a locked one refused in words, the one taken drawn as a chip.
+            reading = self.storage.save_host('Reading', 'http://localhost:11434', provider='reading')
+            self.select(tab, reading)
+            pump_until(lambda: composer.document_support, timeout=WAIT)
+            self.assertEqual(composer.attach_button.get_tooltip_text(), 'Attach an Image or a PDF')
+            said.clear()
+            composer.import_images([notes, locked_one])
+            pump_until(lambda: not composer.pending_imports and said, timeout=WAIT)
+        self.assertEqual(said, ['“locked.pdf” has a password. Attach a copy without one.'])
+        self.assertEqual(composer.restored_images, [encoded()])
+        self.assertEqual(composer.document_pages(), {encoded(): 2})
+        self.assertEqual(composer.image_label.get_text(), '1 file selected')
+        self.assertTrue({'notes.pdf', '2 pages'} <= set(texts(composer.image_preview_box)))
+        self.assertFalse(composer.has_draft_images())
+        self.send(tab, 'What colour is the heron?')
+        self.settled(tab)
+        self.reply(tab, 'An answer')
+        self.assertEqual(self.given(), [{'role': 'user', 'content': 'What colour is the heron?',
+                                         'documents': [{'data': encoded(), 'pages': 2}]}])
+        user, = self.drawn(tab, tl.USER)
+        pump_until(lambda: 'PDF' in texts(user), timeout=WAIT)
+        # Back on a host that reads none: a PDF in the draft stops the send and says why.
+        self.select(tab, local)
+        pump_until(lambda: not composer.document_support, timeout=WAIT)
+        composer.restore_images([encoded()])
+        self.type(tab, 'Again')
+        pump_until(lambda: composer.capability_notice.get_text() ==
+                   'This model does not read documents. Remove the PDFs or select a model that reads documents to '
+                   'send.' and not composer.send_button.get_sensitive(), timeout=WAIT)
+        # Without it, the turn goes, the earlier PDF left out, and the reply says so.
+        composer.restore_images([])
+        self.send(tab, 'Which page spoke of the kettle?')
+        self.settled(tab)
+        bubble = self.reply(tab, 'An answer')
+        self.assertFalse(any('documents' in message for message in self.given()))
+        pump_until(lambda: 'Earlier PDFs were left out: this model does not read documents.' in texts(bubble),
+                   timeout=WAIT)
+
+
+    def reading_tab(self):
+        """A window's tab on a host of the reading type, its model reading PDFs: (window, tab)."""
+        window, tab = self.window()
+        reading = self.storage.save_host('Reading', 'http://localhost:11434', provider='reading')
+        self.select(tab, reading)
+        pump_until(lambda: tab.chat_input.document_support, timeout=WAIT)
+        return window, tab
+
+    def attached(self, composer, *paths):
+        composer.import_images(list(paths))
+        pump_until(lambda: not composer.pending_imports and composer.restored_images, timeout=WAIT)
+
+    def test_a_restored_pdf_is_counted_off_the_main_loop_and_let_go_when_it_goes(self):
+        _window, tab = self.window()
+        composer = tab.chat_input
+        on_main, real = [], sent_files.pdf_pages
+
+        def counted(data):
+            on_main.append(threading.current_thread() is threading.main_thread())
+            return real(data)
+        with patch.object(sent_files, 'pdf_pages', side_effect=counted):
+            for let_go in (lambda: composer._remove_restored(0), lambda: composer.on_clear_image_clicked(None),
+                           lambda: composer.restore_images([GIF]), lambda: tab.editor.clear_draft()):
+                composer.restore_images([encoded()])
+                pump_until(lambda: composer.document_pages() == {encoded(): 2}, timeout=WAIT)
+                let_go()
+                self.assertEqual(composer.documents, {})
+        self.assertEqual(set(on_main), {False})
+
+    def test_a_draft_restored_with_a_pdf_takes_the_pages_the_daemon_counted(self):
+        _window, tab = self.reading_tab()
+        composer = tab.chat_input
+        self.attached(composer, self.file('notes.pdf', TWO_PAGES))
+        self.type(tab, 'Draft words')
+        tab.draft.changed()
+        tab.draft.flush()
+        pump_until(lambda: tab.draft.id is not None and store_reads.settled(self.storage)
+                   and (read_draft(self.runtime.engine, tab.draft.id) or {}).get('text') == 'Draft words',
+                   timeout=WAIT)
+        found = read_draft(self.runtime.engine, tab.draft.id)
+        self.assertEqual((found['images'], found['pages']), ([encoded()], {encoded(): 2}))
+        composer.restore_images([])
+        with patch.object(sent_files, 'pdf_pages', side_effect=AssertionError('counted again')):
+            tab.restore_draft(found)
+            self.assertEqual(composer.document_pages(), {encoded(): 2})
+
+    def test_a_file_s_name_in_a_toast_is_plain_text(self):
+        window, tab = self.reading_tab()
+        toasts = []
+        with patch.object(window.toast_overlay, 'add_toast', side_effect=toasts.append):
+            tab.chat_input.import_images([self.file('a&b<c>.pdf', locked())])
+            pump_until(lambda: toasts and not tab.chat_input.pending_imports, timeout=WAIT)
+        self.assertEqual((toasts[0].get_title(), toasts[0].get_use_markup()),
+                         ('“a&b<c>.pdf” has a password. Attach a copy without one.', False))
+
+    def test_a_history_holding_only_a_pdf_says_nothing_of_images(self):
+        _window, tab = self.reading_tab()
+        composer = tab.chat_input
+        self.attached(composer, self.file('notes.pdf', TWO_PAGES))
+        self.send(tab, 'What colour is the heron?')
+        self.settled(tab)
+        self.reply(tab, 'An answer')
+        self.assertEqual(composer.documents, {})  # sent: let go
+        self.assertFalse(tab._history_images or composer.has_history_images)
+        composer.restore_images([GIF])
+        self.send(tab, 'And this?')
+        self.settled(tab)
+        self.reply(tab, 'An answer')
+        pump_until(lambda: tab._history_images and composer.has_history_images, timeout=WAIT)
+
+    def test_the_meter_counts_a_pdf_as_it_is_attached_and_only_for_a_model_that_reads_one(self):
+        _window, tab = self.window()
+        composer = tab.chat_input
+        tab.context_expander.set_expanded(True)  # the meter is measured while it is shown
+        self.type(tab, 'Look')
+        composer.restore_images([encoded()])
+        pump_until(lambda: composer.document_pages() == {encoded(): 2}, timeout=WAIT)
+        pump_until(lambda: 'prompt: 1;' in tab.editor.context_label.get_text(), timeout=WAIT)
+        composer.restore_images([])
+        reading = self.storage.save_host('Reading', 'http://localhost:11434', provider='reading')
+        self.select(tab, reading)
+        pump_until(lambda: composer.document_support, timeout=WAIT)
+        self.attached(composer, self.file('notes.pdf', TWO_PAGES))
+        pump_until(lambda: 'prompt: 201;' in tab.editor.context_label.get_text(), timeout=WAIT)
+
+    def test_the_chooser_s_title_and_filters_follow_the_model(self):
+        _window, tab = self.window()
+        composer = tab.chat_input
+        made = []
+
+        class Dialog:
+            def __init__(self):
+                made.append(self)
+
+            def set_title(self, title):
+                self.title = title
+
+            def set_filters(self, filters):
+                self.filters = [filters.get_item(n).get_name() for n in range(filters.get_n_items())]
+
+            def open_multiple(self, *args):
+                pass
+        reading = self.storage.save_host('Reading', 'http://localhost:11434', provider='reading')
+        with patch.object(Gtk, 'FileDialog', Dialog):
+            pump_until(lambda: composer.attach_button.get_sensitive(), timeout=WAIT)
+            composer.on_attach_clicked(composer.attach_button)
+            self.select(tab, reading)
+            pump_until(lambda: composer.document_support, timeout=WAIT)
+            composer.on_attach_clicked(composer.attach_button)
+            composer.set_model_details({'capabilities': ['completion', 'tools', 'documents']})
+            pump_until(lambda: composer.image_support is False and composer.attach_button.get_sensitive(),
+                       timeout=WAIT)
+            composer.on_attach_clicked(composer.attach_button)
+        self.assertEqual([(dialog.title, dialog.filters) for dialog in made],
+                         [('Select Images', ['Images']),
+                          ('Select Images or PDFs', ['Images and PDFs', 'Images', 'PDFs']),
+                          ('Select PDFs', ['PDFs'])])
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
 class GenerateViewTests(ViewCase):
     def single(self, window):
         tab = window.new_tab()
@@ -2490,6 +2698,22 @@ class GenerateViewTests(ViewCase):
         self.click(tab.discard_button)
         self.settled(tab)
         self.assertIsNone(store_reads.get_draft(self.storage, tab.draft.id))
+
+    def test_a_response_cut_off_as_it_reasoned_shows_its_failure_in_words(self):
+        # WP-241: the cap the tab named, in the words.
+        window, _chat = self.window()
+        tab = self.single(window)
+        generate = self.stack.enter_context(provider_patch('generate', side_effect=lambda **kwargs: iter([
+            {'response': '', 'thinking': REPLAYED, 'done': False},
+            {'response': '', 'done': True, 'done_reason': 'length', 'eval_count': 300}])))
+        tab.options_panel.num_predict_entry.set_text('300')
+        self.send(tab, 'Make it executable')
+        self.settled(tab)
+        self.assertEqual(generate.call_args.kwargs['options'], {'num_predict': 300})
+        words = chat_run.cut_reasoning_words(300, True)
+        pump_until(lambda: f'Failed: {words}' in texts(tab.timeline), timeout=WAIT)
+        self.assertEqual(self.task(tab)['status']['state'], rec.FAILED)
+        self.assertEqual(generate.call_count, 1)
 
     def test_a_host_without_single_responses_refuses_in_today_s_words(self):
         with patch.dict(PROVIDERS, LIMITED):
@@ -2677,6 +2901,12 @@ def reasoning_alone(**kwargs):
     """A host that thinks and says nothing."""
     yield piece(thinking='Thinking it over.')
     yield done(eval_count=4)
+
+
+def cut_reasoning(**kwargs):
+    """A host that thinks until its length cuts it off, its calls written as text in its reasoning (WP-241)."""
+    yield piece(thinking=REPLAYED)
+    yield dict(done(eval_count=4096), done_reason='length')
 
 
 class ToolCase(ViewCase):
@@ -4193,6 +4423,43 @@ class ReplaceTurnTests(ToolCase):
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class DocumentTurnTests(ToolCase):
+    """Run Again and Edit of a turn holding a PDF (WP-253): on a model that reads none, Run Again says the turn has
+    PDFs; Edit brings the PDF back into the composer, its pages counted."""
+    turns, row, run_again, edit = (ReplaceTurnTests.turns, ReplaceTurnTests.row, ReplaceTurnTests.run_again,
+                                   ReplaceTurnTests.edit)
+    READS = {'capabilities': ['completion', 'thinking', 'tools', 'vision', 'documents']}
+
+    def setUp(self):
+        super().setUp()
+        self.stack.enter_context(patch.dict(PROVIDERS, READING))
+        self.stack.enter_context(provider_patch('show_model', return_value=self.READS))
+
+    def test_run_again_says_the_turn_has_pdfs_and_edit_brings_the_pdf_back(self):
+        _window, tab = self.window()
+        reading = self.storage.save_host('Reading', 'http://localhost:11434', provider='reading')
+        DocumentViewTests.select(self, tab, reading)
+        composer = tab.chat_input
+        pump_until(lambda: composer.document_support, timeout=WAIT)
+        composer.restore_images([encoded()])
+        self.turns(tab, 'Look')
+        runs = len(self.stored(tab.session_id))
+        composer.set_model_details({'capabilities': ['completion', 'tools', 'vision']})
+        try:
+            pump_until(lambda: not composer.document_support, timeout=WAIT)
+            self.click(self.run_again(tab, -1))
+            pump_until(lambda: tab.notice.get_text() ==
+                       _('This turn has PDFs: select a model that reads documents to run it again.'), timeout=WAIT)
+        finally:
+            composer.set_model_details(self.READS)
+        self.settled(tab)
+        self.assertEqual(len(self.stored(tab.session_id)), runs)
+        self.click(self.edit(tab, 0))
+        self.given_back(tab, 'Look', [encoded()])
+        pump_until(lambda: composer.document_pages() == {encoded(): 2}, timeout=WAIT)
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
 class QuestionRowTests(unittest.TestCase):
     """A question of the executor's drawn on a line of its own: titled by what it asks."""
 
@@ -4220,6 +4487,106 @@ class QuestionRowTests(unittest.TestCase):
         self.assertEqual([button.get_label() for button in approval.buttons], ['Allow Once', 'No'])
         self.assertFalse(any(button.has_css_class('suggested-action') for button in approval.buttons))
 
+
+def link_buttons(widget):
+    """Every link inside a widget, in order: (its words, its address)."""
+    found = []
+    child = widget.get_first_child()
+    while child is not None:
+        if isinstance(child, Gtk.LinkButton) and child.get_visible():
+            found.append((child.get_label(), child.get_uri()))
+        else:
+            found += link_buttons(child)
+        child = child.get_next_sibling()
+    return found
+
+
+def labels_in(widget):
+    """The text of every label inside a widget shown, in order."""
+    found = []
+    child = widget.get_first_child()
+    while child is not None:
+        if isinstance(child, Gtk.Label) and child.get_visible():
+            found.append(child.get_text())
+        found += labels_in(child)
+        child = child.get_next_sibling()
+    return found
+
+
+SEARCH_SOURCES = [{'url': 'https://www.visitnorway.com/mountains/', 'title': 'Mountains in Norway'}]
+SEARCH_SUGGESTIONS = [{'url': 'https://www.google.com/search?q=tallest+mountain', 'title': 'tallest mountain'}]
+
+
+def searching(**kwargs):
+    """A host that searched as it answered: the searches, sources, suggestions and count on its last chunk."""
+    yield piece('Galdhøpiggen.')
+    last = done(prompt_eval_count=7, eval_count=3, web_search_count=1)
+    last['message'].update(searches=[{'query': 'tallest mountain', 'results': SEARCH_SOURCES}],
+                           sources=SEARCH_SOURCES, suggestions=SEARCH_SUGGESTIONS)
+    yield last
+
+
+class HostSearchViewTests(ToolCase):
+    """The chat's switch of the host's search (WP-254): shown only for a model whose host can search, off to begin
+    with, asked about once for the turn as Network access says; what the host found shown with the reply as links,
+    sources then Google's suggestions, and again when the chat is opened again."""
+
+    def setUp(self):
+        able = patch.object(OllamaProvider, 'capabilities',
+                            dataclasses.replace(OllamaProvider.capabilities, web_search=True))
+        able.start()
+        self.addCleanup(able.stop)
+        super().setUp()
+
+    def test_the_switch_the_question_and_what_was_found_live_and_reopened(self):
+        window, tab = self.window()
+        panel = tab.options_panel
+        pump_until(lambda: panel.web_search_list.get_visible(), timeout=WAIT)
+        self.assertEqual(panel.web_search_row.get_title(), 'Let the host search the web')
+        self.assertFalse(panel.web_search_row.get_active())
+        self.assertNotIn('web_search', panel.tool_names())
+        panel.web_search_row.set_active(True)
+        self.assertEqual(panel.tool_names(), ['web_search'])
+        self.chat.side_effect = searching
+        self.send(tab, 'Tallest mountain in Norway?')
+        # Asked once, before the host is: the permit's card, answered with its own button.
+        self.waiting(tab)
+        self.assertEqual(self.chat.call_count, 0)
+        card = self.card(tab, 'web_search')
+        self.click(self.button(card, _('Allow Once')))
+        self.settled(tab)
+        bubble = self.reply(tab, 'Galdhøpiggen.')
+        self.assertEqual(self.chat.call_args.kwargs['tools'], [{'type': 'web_search', 'max_uses': 5, 'left': 20}])
+        expected = [('Mountains in Norway', 'https://www.visitnorway.com/mountains/'),
+                    ('tallest mountain', 'https://www.google.com/search?q=tallest+mountain')]
+        pump_until(lambda: link_buttons(bubble.bubble_box) == expected, timeout=WAIT)
+        words = labels_in(bubble.bubble_box)
+        self.assertLess(words.index('Web sources'), words.index('Search suggestions from Google'))
+        pump_until(lambda: hasattr(bubble, '_stats_label'), timeout=WAIT)
+        self.assertIn('Web searches: 1', bubble._stats_label.get_text())
+        # The search itself is a card of its own beside the permit's.
+        self.card(tab, 'web_search', count=2)
+        session = tab.session_id
+        self.close_tab(tab)
+        again = self.reopen(window, session)
+        bubble = self.reply(again, 'Galdhøpiggen.')
+        pump_until(lambda: link_buttons(bubble.bubble_box) == expected, timeout=WAIT)
+        # The switch is as the turn was sent.
+        pump_until(lambda: again.options_panel.web_search_row.get_active(), timeout=WAIT)
+
+    def test_hidden_for_a_model_whose_host_cannot_search_and_never_sent(self):
+        with patch.object(OllamaProvider, 'capabilities',
+                          dataclasses.replace(OllamaProvider.capabilities, web_search=False)):
+            _window, tab = self.window()
+            panel = tab.options_panel
+            pump_until(lambda: panel.capabilities.tools, timeout=WAIT)
+            self.assertFalse(panel.web_search_list.get_visible())
+            panel.web_search_row.set_active(True)
+            self.assertNotIn('web_search', panel.tool_names())
+            self.send(tab, 'Hi')
+            self.settled(tab)
+            self.reply(tab, 'An answer')
+            self.assertFalse(self.chat.call_args.kwargs.get('tools'))
 
 # The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
 # guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.

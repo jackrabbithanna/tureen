@@ -244,7 +244,9 @@ class ConfirmTests(ImportWindowCase):
         pump_until(lambda: turns.row.get_value() == 7, timeout=WAIT)
         pump_until(lambda: 'Always allow commands starting with ls -l'
                    in [row.get_title() for row in rules.rows.values()], timeout=WAIT)
-        self.assertFalse(self.file_rows(dialog).waiting_row.get_visible())
+        # Waited for, as the others above: the page hears that nothing waits from a notice of its own.
+        waiting_row = self.file_rows(dialog).waiting_row
+        pump_until(lambda: not waiting_row.get_visible(), timeout=WAIT)
 
     def test_dismiss_applies_nothing_and_closing_otherwise_leaves_the_import_waiting_and_offered_on_the_page(self):
         dialog = self.preferences()

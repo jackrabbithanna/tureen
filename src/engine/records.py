@@ -676,9 +676,12 @@ KINDS: dict = {
     # never a request's (step 7). `runGrants`, a command's alone (WP-184): the run's folders the person at its terminal
     # granted for this run only, each `{path}` resolved, with `homeConfirmed` where the second question was answered;
     # checked as `folders/add` checks a folder as the run starts (`engine.folders.FolderCalls.run_grants`), kept in
-    # the run's record and never in the store (`tools.paths.with_run_grants`).
+    # the run's record and never in the store (`tools.paths.with_run_grants`). `agentRecipes` (WP-261): the ids of
+    # the saved prompt recipes its sub-agents may run (`spawn_agent`'s `recipe`), filled from the session as the tools
+    # are, each checked as the run starts (`agent.loop.AgentKind.refuse`).
     'agent': ({'target': _is_target, 'system': CHAT['system'], 'thinking': CHAT['thinking'], 'tools': _strings,
                'preset': _is_text, 'folder': _is_text, 'allowedFolders': _strings, 'runGrants': _is_run_grants,
+               'agentRecipes': _strings,
                'environment': lambda v: isinstance(v, dict) and all(isinstance(i, str) for i in v.values())}, ()),
     # A recipe's run (`agent.player`): a stored recipe by its `recipeId` or its `recipeName`, or a `document` carried
     # whole, exactly one of the three, and its variables' `values` (a file variable's, `attachment#k`: the k-th file

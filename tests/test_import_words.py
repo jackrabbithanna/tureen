@@ -59,6 +59,10 @@ class WordsTests(unittest.TestCase):
                          {'url': 'http://b:11434', 'paid': True})
         self.assertEqual(self.said(changed), ('Change the host Home (ollama)',
                                               ['Server address: http://a:11434 → http://b:11434', 'Paid: No → Yes']))
+        # WP-245: the host's switch for another model answering a declined request.
+        switched = change('hosts[3]', 'host', 'change', HOME, {'refusalFallback': True}, {'refusalFallback': False})
+        self.assertEqual(self.said(switched), ('Change the host Home (ollama)',
+                                               ['Let another model answer a declined request: Yes → No']))
 
     def test_a_server_added_and_changed_its_secret_kept_secret(self):
         added = change('mcpServers[1]', 'server', 'add', {'name': 'files'}, None,
@@ -117,6 +121,14 @@ class WordsTests(unittest.TestCase):
         unknown = change('settings[3]', 'setting', 'change', {'key': 'no.such', 'profile': ''}, {'value': 1},
                          {'value': 2})
         self.assertEqual(self.said(unknown), ('Set no.such (no.such)', ['2, was 1']))
+        # An empty value by the descriptor's word for it (WP-240): the reply's length, automatic, both ways.
+        emptied = change('settings[4]', 'setting', 'change', {'key': 'agent.max_output_tokens', 'profile': ''},
+                         {'value': 2000}, {'value': None})
+        self.assertEqual(self.said(emptied)[1], ['Automatic, was 2000'])
+        fixed = change('settings[5]', 'setting', 'add', {'key': 'agent.max_output_tokens', 'profile': 'cli'}, None,
+                       {'value': 0})
+        self.assertEqual(self.said(fixed)[1], ['0, was Automatic'])
+        self.assertEqual(words.value_words(self.registry.get(KEEP_DAYS), None), 'Not set')
 
     def test_rules_by_preferences_words_with_what_they_need(self):
         added = change('rules[1]', 'rule', 'add', {'kind': 'tool', 'profile': '', 'tool': 'kit_read'}, None,

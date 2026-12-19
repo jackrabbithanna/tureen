@@ -15,7 +15,7 @@ made (`shared`) waits for that one and is given its answer or its error, and one
 it began is not made.
 
 A host here is the record the views have always read: `id`, `name`, `hostname`, `provider`, `default`, and
-`has_key`, `session_key`, `short_name`, `paid`, `url_has_credentials`. Its `hostname` holds no user or password;
+`has_key`, `session_key`, `short_name`, `paid`, `refusal_fallback`, `url_has_credentials`. Its `hostname` holds no user or password;
 the host editor asks for the whole address (`hosts/address`) of a host whose had them.
 
 The collections (`collections`, `collection`) and the embedding configurations they use (`configs`) are read the same
@@ -41,6 +41,7 @@ from typing import Any, Callable, Optional
 from gi.repository import GLib
 
 from .engine import own
+from .tools import host_search
 from .engine.artifacts import write_whole
 from .engine.attach import HTTP_CHANGED
 from .providers import Capabilities, ProviderError, RequestCancelled, keeps_key
@@ -195,6 +196,7 @@ def view_host(record: dict) -> dict:
     return {'id': record['id'], 'name': record['name'], 'hostname': record['url'], 'provider': record['provider'],
             'default': record['isDefault'], 'has_key': record['hasKey'], 'session_key': record['keyForSessionOnly'],
             'short_name': record['shortName'], 'paid': record['paid'],
+            'refusal_fallback': record.get('refusalFallback', True),
             'url_has_credentials': record.get('urlHasCredentials', False)}
 
 
@@ -334,7 +336,12 @@ class Directory:
                 self._tools_reading = False
 
     def tool(self, name) -> Optional[dict]:
-        return next((tool for tool in self.tools or () if tool['name'] == name), None)
+        """A tool as `tools/list` gives it; the search a model's host runs (`tools.host_search`), which that list never
+        holds, as its own listing says, so its calls are named by its title."""
+        found = next((tool for tool in self.tools or () if tool['name'] == name), None)
+        if found is None and name == host_search.NAME:
+            return host_search.listing()
+        return found
 
     def collection(self, collection_id) -> Optional[dict]:
         return next((collection for collection in self.collections if collection['id'] == collection_id), None)

@@ -116,7 +116,7 @@ def add(commands):
 
 def preset_for(model: str) -> str:
     """The embedding format a model's name calls for, as the window chooses it (`IndexDialog._model_changed`)."""
-    if 'embeddinggemma' in model:
+    if 'embeddinggemma' in model or model.startswith('gemini-embedding-2'):
         return 'embeddinggemma'
     if 'nomic-embed-text' in model:
         return 'nomic'

@@ -424,7 +424,10 @@ class RunStoreTests(unittest.TestCase):
         held, stretch = self.make_run(session, [
             *self.reasoning(),
             {'type': 'TEXT_MESSAGE_START', 'messageId': reply, 'role': 'assistant'},
-            {'type': 'TEXT_MESSAGE_END', 'messageId': reply, 'metadata': {TUREEN: {'status': 'complete'}}},
+            {'type': 'REASONING_ENCRYPTED_VALUE', 'subtype': 'message', 'entityId': reply, 'encryptedValue': 'opaque',
+             'metadata': {TUREEN: {'provider': 'ollama', 'model': 'm'}}},
+            {'type': 'TEXT_MESSAGE_END', 'messageId': reply,
+             'metadata': {TUREEN: {'status': 'complete', 'logprobs': [{'token': 'x'}]}}},
             {'type': 'TOOL_CALL_START', 'toolCallId': call, 'toolCallName': 'look', 'parentMessageId': reply, **ours},
             {'type': 'TOOL_CALL_END', 'toolCallId': call},
             {'type': 'TOOL_CALL_RESULT', 'messageId': result, 'toolCallId': call, 'content': 'Found',
@@ -438,16 +441,23 @@ class RunStoreTests(unittest.TestCase):
         self.assertEqual(details['runs'], {held: FAILED})
         found = [(e['type'], e['message_id'] or e['call_id'], e['ours']) for e in details['events']]
         self.assertEqual([item[0] for item in found], ['REASONING_MESSAGE_START', 'TEXT_MESSAGE_START',
+                                                       'REASONING_ENCRYPTED_VALUE', 'TEXT_MESSAGE_END',
                                                        'TOOL_CALL_START', 'TOOL_CALL_RESULT', 'RUN_ERROR'])
         self.assertNotIn(empty, {e['run_id'] for e in details['events']})
-        self.assertEqual(found[2], ('TOOL_CALL_START', call, ours['metadata'][TUREEN]))
-        self.assertEqual(found[3], ('TOOL_CALL_RESULT', result, {'origin': 'engine'}))
-        self.assertEqual(found[4][2], {'asked': False})
-        self.assertEqual(details['events'][4]['code'], 'cut')
+        # A part a reply carried: on its message, its value and who made it.
+        self.assertEqual(found[2], ('REASONING_ENCRYPTED_VALUE', reply, {'provider': 'ollama', 'model': 'm'}))
+        self.assertEqual(details['events'][2]['value'], 'opaque')
+        # Of a message's end, only what the notes are made from (`END_KEYS`), those it has: no log probabilities.
+        self.assertEqual(found[3], ('TEXT_MESSAGE_END', reply, {'status': 'complete'}))
+        self.assertEqual(found[4], ('TOOL_CALL_START', call, ours['metadata'][TUREEN]))
+        self.assertEqual(found[5], ('TOOL_CALL_RESULT', result, {'origin': 'engine'}))
+        self.assertEqual(found[6][2], {'asked': False})
+        self.assertEqual(details['events'][6]['code'], 'cut')
+        self.assertIsNone(details['events'][1]['value'])
         # The text kept is read for reasoning alone, the one start whose text the rows do not hold.
         self.assertEqual(details['events'][0]['content'], f'text of {details["events"][0]["sequence"]}')
         self.assertIsNone(details['events'][1]['content'])
-        self.assertEqual((details['events'][1]['role'], details['events'][2]['parent']), ('assistant', reply))
+        self.assertEqual((details['events'][1]['role'], details['events'][4]['parent']), ('assistant', reply))
         self.assertEqual(self.runs.context_details(str(uuid.uuid4())), {'messages': [], 'runs': {}, 'events': [], 'given': {}})
 
     def test_deleting_a_session_removes_its_runs_events_and_changes(self):

@@ -13,10 +13,10 @@ from src import generate_run
 from src.engine import events as ev
 from src.engine import reader as rd
 from src.engine import records as rec
-from src.providers import RequestCancelled
+from src.providers import REFUSAL, Declined, RequestCancelled
 from src.providers.registry import PROVIDERS
 from src.records import ModelTarget, RequestSettings, ViewState, WireOptions
-from test_chat_run import ChatCase
+from test_chat_run import AS_TEXT, CUT_WORDS, DECLINED, DECLINED_PLAIN, HOST_CUT_WORDS, REPLAYED, ChatCase
 import store_reads
 
 PNG = base64.b64encode(b'\x89PNG\r\n\x1a\n' + b'a lantern').decode('ascii')
@@ -153,6 +153,44 @@ class RunTests(GenerateCase):
         end = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[-1]['metadata'][ev.TUREEN]
         self.assertEqual(end['status'], 'stopped')
         self.assertEqual(self.messages(task['id'])[-1]['text'], 'Half')
+
+    def test_reasoning_alone_cut_off_at_its_length_fails_in_words(self):
+        # WP-241: the stored run's second turn, replayed; the cap the tab named in the words, or the host.
+        for options, words in (({'num_predict': 4096}, CUT_WORDS.format(4096) + AS_TEXT),
+                               (None, HOST_CUT_WORDS + AS_TEXT)):
+            with self.subTest(options=options):
+                self.script_generate.append(lambda kwargs: iter([
+                    dict(thinking=REPLAYED, done=False),
+                    dict(response='', done=True, done_reason='length', prompt_eval_count=4, eval_count=4096)]))
+                task = self.single(settings=self.settings(thinking=True, options=options))
+                self.reach(task['id'], rec.FAILED)
+                closing = self.stored(task['id'])[-1][1]
+                self.assertEqual((closing['type'], closing['code'], closing['message']),
+                                 (ev.RUN_ERROR, 'length', words))
+                end = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[-1]['metadata'][ev.TUREEN]
+                self.assertEqual((end['status'], end['error'], end['doneReason']), ('failed', words, 'length'))
+                self.assertEqual(len(self.generated), 1)  # not asked again
+                self.generated.clear()
+                self.assertWellFormed(task['id'])
+
+    def test_a_response_the_model_declined_fails_with_its_code_and_keeps_what_came(self):
+        # WP-245: by a type whose single responses may be declined; before any output and mid-stream.
+        for before, text, words in (((), '', DECLINED), ((dict(response='Part', done=False),), 'Part', DECLINED_PLAIN)):
+            with self.subTest(text=text):
+                def refused(kwargs, before=before, words=words):
+                    yield from before
+                    raise Declined(words, kind='answer')
+                self.script_generate.append(refused)
+                task = self.single()
+                self.reach(task['id'], rec.FAILED)
+                closing = self.stored(task['id'])[-1][1]
+                self.assertEqual((closing['type'], closing['code'], closing['message']), (ev.RUN_ERROR, REFUSAL, words))
+                end = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[-1]['metadata'][ev.TUREEN]
+                self.assertEqual((end['status'], end['error']), ('failed', words))
+                self.assertEqual(self.messages(task['id'])[-1]['text'], text)
+                self.assertEqual(len(self.generated), 1)  # not asked again
+                self.generated.clear()
+                self.assertWellFormed(task['id'])
 
     def test_a_reply_that_ends_early_fails_with_what_it_said(self):
         self.script_generate.append(lambda kwargs: iter([dict(response='Cut', done=False)]))

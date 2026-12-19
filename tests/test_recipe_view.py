@@ -655,6 +655,25 @@ class RecipeViewTests(AgentCase):
             (label('limits.parallel_tool_calls'), _('{0}, was {1}').format('1', '2'))])
         dialog.close()
 
+    def test_a_recipe_s_empty_reply_length_is_automatic_under_changes_and_kept_as_null(self):
+        # WP-240: null in a recipe is automatic, said so where it replaces the person's number; 0 replaces automatic.
+        window, _first = self.window()
+        key = 'agent.max_output_tokens'
+        self.storage.db.settings.set(key, 2000)
+        document = steps(('kit_read', {'key': 'a'}), name='Automatic', settings={key: None})
+        dialog = self.import_file(window, self.write('automatic.json', json.dumps(document)))
+        pump_until(lambda: dialog.clean and dialog.changes.get_visible(), timeout=WAIT)
+        self.assertEqual(self.titles(dialog.changes), [(label(key), _('{0}, was {1}').format('Automatic', '2000'))])
+        dialog.close()
+        self.storage.db.settings.clear(key)
+        document = steps(('kit_read', {'key': 'a'}), name='None sent', settings={key: 0})
+        dialog = self.import_file(window, self.write('none.json', json.dumps(document)))
+        pump_until(lambda: dialog.clean and dialog.changes.get_visible(), timeout=WAIT)
+        self.assertEqual(self.titles(dialog.changes), [(label(key), _('{0}, was {1}').format('0', 'Automatic'))])
+        dialog.close()
+        stored = self.put(steps(('kit_read', {'key': 'a'}), name='Kept', settings={key: None}))
+        self.assertEqual(self.document(stored['id'])['settings'], {key: None})
+
     def test_a_recipe_that_changes_nothing_but_to_the_same_value_lists_no_changes(self):
         window, _first = self.window()
         document = steps(('kit_read', {'key': 'a'}), name='Same', settings={'approval.paid': 'always'})
@@ -916,7 +935,11 @@ class RecipeViewTests(AgentCase):
         # Every tool by its title, the OS tools' as Tureen's.
         titles = {tool['name']: tool['title'] for tool in self.runtime.engine.list_tools({'preset': 'agent'})['tools']}
         (shown, _none), = self.titles(dialog.tools)
-        self.assertEqual(shown, ', '.join(titles[name] for name in tab._offered()))
+        # The loop's own tools, the plan (WP-265) and the tools of sub-agents (WP-262), on in a New Agent, are never a
+        # recipe's.
+        self.assertTrue(set(presets.OWN_TOOLS) <= set(tab._offered()))
+        self.assertEqual(shown, ', '.join(titles[name] for name in tab._offered() if name not in presets.OWN_TOOLS))
+        self.assertNotIn(titles[presets.PLAN], shown)
         self.assertIn('Read File', shown)
         self.click(dialog.action_button)
         pump_until(lambda: dialog.closed, timeout=WAIT)

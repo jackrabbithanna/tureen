@@ -1,5 +1,7 @@
 """A single response on the engine: one prompt, and its images, sent to one model's raw generate with no
 history, tools or sources, its reply streamed with its reasoning and ended with the figures a chat's reply has.
+A reply of reasoning alone cut off at its length fails the run in words, with the code `length`
+(`chat_run.cut_reasoning`).
 
 The request record is `records.KINDS['generate']`: its target, system prompt, thinking, options, format, keep
 alive and log probabilities. A host that offers no raw generate refuses it in the words the tab has always used.
@@ -18,11 +20,11 @@ from gi.repository import Gio
 
 from .artifact_ids import artifact_url, parse_artifact_url
 from .chat_run import (COMPLETE, EDITOR, FAILED, HANDLE, STOPPED, _editor_of, _piece, _Reply, _usage, chat_title,
-                       check_target, record_target, target_of)
+                       check_target, cut_reasoning, cut_reasoning_words, record_target, target_of)
 from .engine import events as ev
 from .engine import records as rec
 from .engine.run import RunKind
-from .providers import ProviderError, RequestCancelled
+from .providers import ProviderError, RequestCancelled, failure_code
 from .records import METRIC_KEYS, RequestSettings, ViewState, WireOptions
 from .sending import unavailable
 from .structured import validate_response
@@ -124,7 +126,7 @@ class GenerateKind(RunKind):
         return self._ask(context, connection, record['target']['model'], prompt, images, wire, cancel)
 
     def _ask(self, context, connection, model, prompt, images, wire, cancel):
-        reply = _Reply(context, wire, {})
+        reply = _Reply(context, wire, {})  # no maker: a single response has no later turn, and keeps no part
         try:
             if cancel.is_cancelled():
                 raise RequestCancelled()
@@ -148,7 +150,7 @@ class GenerateKind(RunKind):
             context.check()
             error = str(exc) or _('Error occurred.')
             reply.end(FAILED, error=error)
-            return context.fail(error)
+            return context.fail(error, failure_code(exc))
         metrics = {key: done[key] for key in METRIC_KEYS if key in done}
         usage = _usage(connection.kind, model, metrics)
         figures = ev.figures(first_token_seconds=reply.first, elapsed_seconds=time.monotonic() - reply.started,
@@ -156,6 +158,12 @@ class GenerateKind(RunKind):
         context.spent([usage] if usage else None, figures)
         with context.holding():
             reply.write(*piece)
+            # Reasoning alone, cut off at its length: the response fails at once, in words (`chat_run.cut_reasoning`).
+            cutting = cut_reasoning(reply, done)
+            if cutting is not None:
+                failure = cut_reasoning_words((wire.options or {}).get('num_predict'), cutting)
+                reply.end(FAILED, error=failure, metrics=metrics or None, doneReason=done.get('done_reason'))
+                return context.fail(failure, 'length', usage=[usage] if usage else None, metadata=figures)
             validation = None
             if wire.format is not None:
                 try:

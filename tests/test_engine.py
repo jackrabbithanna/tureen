@@ -32,7 +32,7 @@ from src.engine import records as rec
 from src.engine.errors import (ContentTypeNotSupportedError, EngineError, InvalidParamsError, TaskGenerationMismatchError,
                                TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, from_error)
 from src.engine.feed import MainLoopReader, key_of
-from src.engine.ordering import StreamOrder
+from src.engine.ordering import OrderViolation, StreamOrder
 from src import run_store as run_store_module
 from src.run_derived import derive_run
 from src.run_store import RunFinished, replay
@@ -3108,6 +3108,190 @@ class CancelOutcomeTests(EngineCase):
         self.reach(task['id'], rec.CANCELED)
         self.assertEqual(self.stored(task['id'])[-1][1]['usage'], own)
 
+
+class CloseOwnedTests(EngineCase):
+    """`RunContext.close_owned` ends what one subagent left open as a stop ends it, and nothing of another's; and
+    `RunContext.pause_asked` says that a pause waits without taking it (WP-257)."""
+
+    ONE, TWO = '0b6a8f3e-0000-4000-8000-0000000000a1', '0b6a8f3e-0000-4000-8000-0000000000a2'
+
+    def test_a_subagent_s_open_step_message_reasoning_and_calls_are_closed_and_each_call_stopped(self):
+        made = {}
+        def leave_open(context):
+            context.subagent('one', subagent_run_id=self.ONE)
+            context.subagent('two', subagent_run_id=self.TWO)
+            context.emit(ev.step_started('turn 1', self.ONE))
+            context.reasoning(subagent=self.ONE).write('Hmm.')
+            made['ended'] = context.tool_call('kit_read', {'key': 'a'}, subagent=self.ONE)
+            context.emit(ev.tool_call_start('open-call', 'kit_read', None, self.ONE))
+            context.text(subagent=self.ONE).write('Half')
+            other = context.text(subagent=self.TWO)
+            other.write('Other')
+            context.close_owned(self.ONE)
+            context.emit(ev.subagent_error(self.ONE, 'Stopped', 'cancelled'))
+            other.end()
+            context.emit(ev.subagent_finished(self.TWO))
+        task = self.start([[leave_open, finishing]])
+        self.reach(task['id'], rec.COMPLETED)
+        events = self.assertWellFormed(task['id'])
+        start = next(index for index, event in enumerate(events) if event.get('toolCallId') == 'open-call')
+        closed = events[start + 1:]
+        closed = closed[:next(index for index, event in enumerate(closed) if event['type'] == ev.SUBAGENT_ERROR)]
+        self.assertEqual([(event['type'], event.get('subagentRunId')) for event in closed
+                          if event['type'] != ev.TEXT_MESSAGE_CONTENT],
+                         [(ev.TEXT_MESSAGE_START, self.ONE), (ev.TEXT_MESSAGE_START, self.TWO),
+                          (ev.TOOL_CALL_END, self.ONE), (ev.TEXT_MESSAGE_END, self.ONE),
+                          (ev.REASONING_MESSAGE_END, self.ONE), (ev.REASONING_END, self.ONE),
+                          (ev.STEP_FINISHED, self.ONE), (ev.TOOL_CALL_RESULT, self.ONE),
+                          (ev.TOOL_CALL_RESULT, self.ONE)])
+        results = [event for event in closed if event['type'] == ev.TOOL_CALL_RESULT]
+        self.assertEqual(sorted(event['toolCallId'] for event in results), sorted([made['ended'], 'open-call']))
+        for event in results:
+            self.assertEqual((event['content'], event['metadata'][ev.TUREEN]['ending']), ('Stopped', ev.ENDED_CANCELLED))
+        # The other subagent's message was left open, and its own end written by the kind.
+        self.assertEqual([event['type'] for event in events if event.get('subagentRunId') == self.TWO][-2:],
+                         [ev.TEXT_MESSAGE_END, ev.SUBAGENT_FINISHED])
+
+    def test_a_call_started_in_an_earlier_stretch_and_taken_up_is_stopped_too(self):
+        made, seen = {}, []
+        def ask(context):
+            context.subagent('one', subagent_run_id=self.ONE)
+            made['call'] = context.tool_call('kit_read', {'key': 'a'}, subagent=self.ONE)
+            item = context.interrupt(ev.QUESTION, 'Which?', made['call'], subagent=self.ONE)
+            context.emit(ev.subagent_finished(self.ONE, ev.subagent_suspended([item['id']])))
+            return context.ask([item])
+        def take_up(context):
+            context.subagent('one', subagent_run_id=self.ONE)
+            context.close_owned(self.ONE)
+            context.close_owned(self.TWO)  # another owner's: nothing
+            context.emit(ev.subagent_error(self.ONE, 'Stopped', 'cancelled'))
+            seen.append(True)
+        task = self.start([[ask], [take_up, finishing]])
+        task = self.reach(task['id'], *rec.WAITING)
+        item, = self.stored(task['id'])[-1][1]['outcome']['interrupts']
+        self.engine.send(answer(task['id'], [ev.resume_entry(item['id'], payload={'choice': 'a'})],
+                                int(task['generation'])))
+        self.reach(task['id'], rec.COMPLETED)
+        events = self.assertWellFormed(task['id'])
+        result, = [event for event in events if event['type'] == ev.TOOL_CALL_RESULT]
+        self.assertEqual((result['toolCallId'], result['subagentRunId'], result['content']),
+                         (made['call'], self.ONE, 'Stopped'))
+        self.assertEqual(result['metadata'][ev.TUREEN]['ending'], ev.ENDED_CANCELLED)
+        self.assertEqual(seen, [True])
+
+    def test_close_owned_raises_stopped_once_the_run_is_stopped(self):
+        gate, raised = Gate(), []
+        def after_stop(context):
+            try:
+                context.close_owned(self.ONE)
+            except Stopped:
+                raised.append(True)
+        def announce(context):
+            context.subagent('one', subagent_run_id=self.ONE)
+        task = self.start([[announce, gate, after_stop, finishing]])
+        gate.wait_reached()
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        until(lambda: raised == [True])
+        self.assertWellFormed(task['id'])
+
+    def test_pause_asked_says_a_pause_waits_and_does_not_take_it(self):
+        gate, seen = Gate(), []
+        def look(context):
+            seen.append(context.pause_asked())
+        task = self.start([[look, gate, look, look, safe_point, finishing], [finishing]])
+        gate.wait_reached()
+        self.engine.pause({'taskId': task['id']})
+        gate.open()
+        task = self.reach(task['id'], rec.INPUT_REQUIRED)
+        self.assertEqual(seen, [False, True, True])
+        item, = self.stored(task['id'])[-1][1]['outcome']['interrupts']
+        self.assertEqual(item['reason'], ev.PAUSED)
+        self.assertWellFormed(task['id'])
+
+
+class AnnouncedAgainTests(EngineCase):
+    """A subagent that has ended in a stretch may be announced again under its id to go on, and one still active may
+    not (WP-258)."""
+
+    ONE = '0b6a8f3e-0000-4000-8000-0000000000b1'
+
+    def test_one_that_ended_is_announced_again_in_its_stretch(self):
+        def again(context):
+            context.subagent('one', subagent_run_id=self.ONE)
+            context.emit(ev.subagent_finished(self.ONE))
+            context.subagent('one', subagent_run_id=self.ONE)
+            message = context.text(subagent=self.ONE)
+            message.write('Again.')
+            message.end()
+            context.emit(ev.subagent_finished(self.ONE))
+        task = self.start([[again, finishing]])
+        self.reach(task['id'], rec.COMPLETED)
+        events = self.assertWellFormed(task['id'])
+        self.assertEqual([event['type'] for event in events if event.get('subagentRunId') == self.ONE
+                          and event['type'] in ev.SUBAGENT_EVENTS],
+                         [ev.SUBAGENT_STARTED, ev.SUBAGENT_FINISHED, ev.SUBAGENT_STARTED, ev.SUBAGENT_FINISHED])
+
+    def test_one_still_active_is_refused(self):
+        refused = []
+
+        def twice(context):
+            context.subagent('one', subagent_run_id=self.ONE)
+            try:
+                context.subagent('one', subagent_run_id=self.ONE)
+            except OrderViolation as exc:
+                refused.append(str(exc))
+                raise
+        task = self.start([[twice, finishing]])
+        self.reach(task['id'], rec.FAILED)
+        self.assertEqual(len(refused), 1)
+        self.assertIn('announced twice while active', refused[0])
+
+    def test_one_stopped_alone_and_announced_again_is_stopped_alone_again_by_the_hooks_it_gives_then(self):
+        stopped, again, ready, later = threading.Event(), threading.Event(), threading.Event(), threading.Event()
+        earlier: list = []
+        seen: dict = {}
+
+        def twice(context):
+            context.subagent('one', subagent_run_id=self.ONE)
+            context.on_cancel(lambda: (earlier.append(1), stopped.set()), subagent=self.ONE)
+            ready.set()
+            if not stopped.wait(WAIT):
+                raise AssertionError('The subagent was not stopped')
+            context.emit(ev.subagent_error(self.ONE, 'Stopped', 'cancelled'))
+            context.subagent('one', subagent_run_id=self.ONE)
+            context.on_cancel(again.set, subagent=self.ONE)
+            seen['at once'] = again.is_set()  # the stop before is forgotten: not called as it is given
+            later.set()
+            seen['again'] = again.wait(WAIT)
+            seen['earlier'] = len(earlier)  # the hooks given before are dropped
+            context.emit(ev.subagent_error(self.ONE, 'Stopped', 'cancelled'))
+        task = self.start([[twice, finishing]])
+        self.assertTrue(ready.wait(WAIT))
+        self.assertEqual(self.engine.stop_subagent({'taskId': task['id'], 'subagentRunId': self.ONE}), {})
+        self.assertTrue(later.wait(WAIT))
+        self.assertEqual(self.engine.stop_subagent({'taskId': task['id'], 'subagentRunId': self.ONE}), {})
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(seen, {'at once': False, 'again': True, 'earlier': 1})
+        self.assertWellFormed(task['id'])
+
+    def test_one_announced_again_names_the_same_parent(self):
+        refused = []
+        two = '0b6a8f3e-0000-4000-8000-0000000000b2'
+
+        def elsewhere(context):
+            context.subagent('two', subagent_run_id=two)
+            context.subagent('one', subagent_run_id=self.ONE)
+            context.emit(ev.subagent_finished(self.ONE))
+            try:
+                context.subagent('one', subagent_run_id=self.ONE, parent_subagent_run_id=two)
+            except OrderViolation as exc:
+                refused.append(str(exc))
+                raise
+        task = self.start([[elsewhere, finishing]])
+        self.reach(task['id'], rec.FAILED)
+        self.assertEqual(len(refused), 1)
+        self.assertIn('announced again with another parent', refused[0])
 
 
 # The tests that cannot apply over the socket: the mark in each one's source, and why (see `engine_modes`).

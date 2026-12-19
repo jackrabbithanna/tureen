@@ -33,10 +33,10 @@ DEFAULT_AGENT_PROMPT = (
     'a tool, read its result, then decide the next step. Do not guess what a tool would return; call it. If a call '
     'fails or is refused, read why, then try another way or tell the user. When the task is done, or you cannot go '
     'further, answer the user plainly: what you did, what you found, and anything left to do.')
-# The most tokens each reply of an agent's orchestrator may hold (step 4, WP-106), sent as the request's maximum output
-# tokens (`num_predict`); 0 or empty leaves it to the host. Read by its loop (`agent.loop`).
+# The most tokens each reply of an agent's orchestrator may hold (step 4, WP-106; step 10, WP-240), sent as the
+# request's maximum output tokens (`num_predict`): empty is automatic, worked out for each model; 0 sends none; a
+# number is fixed, brought down to the model's own most. Read by its loop (`agent.loop`, `agent.context.output_cap`).
 MAX_OUTPUT = 'agent.max_output_tokens'
-DEFAULT_MAX_OUTPUT = 4096
 # The desktop's notifications (step 4, WP-109), read by the window and by the daemon (`notifications`): a run that
 # waits for an answer nobody sees; an agent's run that finished, or any run that finished with no window; a chat,
 # decision or image reply that finished.
@@ -160,10 +160,12 @@ DESCRIPTORS = (
                help=lambda: _('How long commands and tool runs are kept before they are removed. 0 keeps them '
                               'for ever.'),
                group=ACTIVITY, shown=True, imports='confirm'),
-    Descriptor(MAX_OUTPUT, 'number', DEFAULT_MAX_OUTPUT, integer=True, minimum=0, nullable=True,
+    Descriptor(MAX_OUTPUT, 'number', None, integer=True, minimum=0, nullable=True,
                label=lambda: _('Maximum reply length (tokens)'),
-               help=lambda: _('How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it '
-                              'to the host.'),
+               help=lambda: _('How many tokens each reply of an agent’s orchestrator may hold. Empty is '
+                              'automatic, worked out for each model from its context and the most it writes. 0 '
+                              'leaves it to the host. A number above the model’s own most is brought down to it.'),
+               empty=lambda: _('Automatic'),
                per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
     Descriptor(MCP_TOOLS, 'names', [],
                label=lambda: _('Tools switched off for MCP clients'),

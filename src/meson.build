@@ -204,7 +204,9 @@ install_data(tureen_widget_sources, install_dir: moduledir / 'widgets')
 
 tureen_provider_sources = [
   'providers/__init__.py',
+  'providers/anthropic.py',
   'providers/base.py',
+  'providers/gemini.py',
   'providers/imaging.py',
   'providers/inference_manager.py',
   'providers/lmstudio.py',
@@ -314,6 +316,7 @@ tureen_tools_sources = [
   'tools/paths.py',
   'tools/portal.py',
   'tools/runner.py',
+  'tools/running.py',
   'tools/policy.py',
   'tools/questions.py',
   'tools/registry.py',
@@ -321,6 +324,7 @@ tureen_tools_sources = [
   'tools/target.py',
   'tools/tureen.py',
   'tools/types.py',
+  'tools/host_search.py',
   'tools/web.py',
   'tools/workspace.py',
 ]
@@ -331,7 +335,10 @@ tureen_agent_sources = [
   'agent/__init__.py',
   'agent/blocks.py',
   'agent/context.py',
+  'agent/instructions.py',
   'agent/loop.py',
+  'agent/owner.py',
+  'agent/plan.py',
   'agent/player.py',
   'agent/presets.py',
   'agent/questions.py',
@@ -339,6 +346,7 @@ tureen_agent_sources = [
   'agent/request.py',
   'agent/saving.py',
   'agent/stuck.py',
+  'agent/subagents.py',
   'agent/summary.py',
 ]
 

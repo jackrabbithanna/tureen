@@ -4,11 +4,14 @@ data/io.github.jackrabbithanna.Tureen.metainfo.xml.in
 src/activity_window.py
 src/activity_window.ui
 src/agent/blocks.py
+src/agent/instructions.py
 src/agent/loop.py
+src/agent/plan.py
 src/agent/player.py
 src/agent/recipe.py
 src/agent/saving.py
 src/agent/stuck.py
+src/agent/subagents.py
 src/agent/summary.py
 src/agent_folders.py
 src/ai_bubble.ui
@@ -91,7 +94,9 @@ src/notifications.py
 src/model_details_view.ui
 src/model_manager.py
 src/model_manager.ui
+src/providers/anthropic.py
 src/providers/base.py
+src/providers/gemini.py
 src/providers/registry.py
 src/providers/ollama.py
 src/providers/openai.py
@@ -132,6 +137,7 @@ src/tools/executor.py
 src/tools/finding.py
 src/tools/git.py
 src/tools/host.py
+src/tools/host_search.py
 src/tools/mcp.py
 src/tools/os.py
 src/tools/os_shell.py

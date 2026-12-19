@@ -20,6 +20,8 @@ from src.widgets import timeline as tl
 from test_ui import pump_until
 import store_reads
 import window_modes
+from src import chat_run
+from test_chat_run import REPLAYED
 
 WAIT = 15
 
@@ -316,6 +318,35 @@ class ConversationUITests(unittest.TestCase):
         pump_until(lambda: self.headings(tab)[-1] == f'Round 1 · Model B · Attempt 3 · {self.host()} / test',
                    timeout=WAIT)
         pump_until(lambda: self.replies(tab)[1].footer.get_text() == 'Failed: Connection refused', timeout=WAIT)
+
+    def test_a_turn_cut_off_as_it_reasoned_fails_with_words_that_say_why(self):
+        # WP-241: shown where any failed turn is, its words naming the cause; retried by hand.
+        window, tab = self.make_conversation()
+        outcomes = ['cut', 'Now B.']
+
+        def chat(**kwargs):
+            if len(kwargs['messages']) == 1 and kwargs['messages'][0]['content'] == 'answer':
+                if outcomes.pop(0) == 'cut':
+                    yield dict(message={'content': '', 'thinking': REPLAYED}, done=False)
+                    yield dict(message={'content': ''}, done=True, done_reason='length', eval_count=4096)
+                    return
+                yield dict(message={'content': 'Now B.'}, done=True)
+                return
+            yield dict(message={'content': 'answer'}, done=True)
+        words = chat_run.cut_reasoning_words(None, True)
+        with provider_patch('chat', side_effect=chat):
+            self.click(tab.chat_input.send_button)
+            run = self.status(tab, 'paused')
+            self.assertTrue(run['retry'])
+            pump_until(lambda: tab.progress.get_text() == f'Failed: {words}', timeout=WAIT)
+            pump_until(lambda: self.card(tab).title.get_text() == 'Failed', timeout=WAIT)
+            # Its figures follow on the lines below.
+            pump_until(lambda: self.replies(tab)[1].footer.get_text().split('\n')[0] == f'Failed: {words}',
+                       timeout=WAIT)
+            self.click(tab.resume_button)
+            self.status(tab, 'complete')
+        self.assertEqual([(attempt, status) for attempt, status, _text in self.turns(tab)],
+                         [(1, 'complete'), (1, 'failed'), (2, 'complete')])
 
     def test_a_refusal_in_the_tab_or_by_the_engine_keeps_the_set_up(self):
         window, tab = self.make_conversation()

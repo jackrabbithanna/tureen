@@ -581,6 +581,17 @@ class OutputTests(unittest.TestCase):
         self.assertEqual(note.content.get_text(), f'The repository in {WORK}⟨U+202E⟩⟨U+001B⟩ has uncommitted changes.')
         raw(self, note)
 
+    def test_the_note_of_the_project_s_instructions_shows_its_words_and_never_the_file(self):
+        """WP-264: the note at the head of the run, plain, its words alone."""
+        note = self.note()
+        words = 'Read the project’s instructions, AGENTS.md (12 bytes).'
+        note.bind(tl.Row('t/custom:i', tl.NOTE, 't', {'name': ev.INSTRUCTIONS, 'value': {
+            'folder': WORK, 'file': 'AGENTS.md', 'bytes': 12, 'cut': False, 'content': 'FILE-TEXT\n', 'text': words}}))
+        self.assertEqual((note.title.get_text(), note.content.get_text()), (_('Project Instructions'), words))
+        self.assertFalse([label for label in find_labels(note) if 'FILE-TEXT' in label.get_text()])
+        self.assertEqual(styled(note, words), {'dim-label'})
+        raw(self, note)
+
     def test_output_shows_marks_and_controls_as_code_points_and_keeps_tabs_and_newlines(self):
         note = self.note()
         note.bind(tl.Row('t/activity:c-1-progress', tl.NOTE, 't', self.progress('a\tb\u202ec\x1b[0m\r\nd\n')))

@@ -412,6 +412,10 @@ class _Run:
             self.artifact_store.remove_files([file.id])  # the row's job never ran, or ran and was rolled back
             raise
 
+    def keep_pages(self, artifact_id, pages):
+        """Keep a PDF's pages, counted as it was first read to be sent, on its row where it has none."""
+        self.engine.write(lambda: self.artifact_store.set_pages(artifact_id, pages), until=self.write_until)
+
     def artifact_named(self, handle):
         """The row of the artifact of this run's session with the handle `handle`, one a run of the session took;
         None for none."""
@@ -447,11 +451,20 @@ class _Run:
         if stopped:
             self._call(hook)
 
+    def _announced(self, subagent) -> None:
+        """A subagent announced, again where it ended in the stretch and goes on (Tureen, WP-258): the run forgets
+        that it was stopped and the hooks it gave before, so that it can be stopped alone again by those it gives
+        now. Called with `lock` held."""
+        with self._hooks_lock:
+            self._stopped_subagents.discard(subagent)
+            self._subagent_hooks.pop(subagent, None)
+
     def stop_subagent(self, subagent) -> str:
         """Stop one subagent of the open stretch and every working one that descends from it: their hooks are
         called, and the kind ends each as it says, while the run goes on. Says `stopped`; `not-working` when no
         such subagent is working (or the run is being stopped); `no-hook` when the kind gave it no hook, so
-        nothing would stop it. A subagent stopped already is not stopped again, and says `stopped`."""
+        nothing would stop it. A subagent stopped already is not stopped again, and says `stopped`, until it is
+        announced again (`_announced`)."""
         with self.lock:
             if not self.stretch_open or self.terminal or subagent not in self.order.active:
                 return 'not-working'
@@ -484,6 +497,10 @@ class _Run:
             self._pause.clear()
             return True
         return False
+
+    def pause_asked(self) -> bool:
+        """Whether a pause was asked and not yet taken (`take_pause`), which this leaves as it is."""
+        return self._pause.is_set()
 
     def ask_pause(self) -> bool:
         """Ask for a pause at the stretch's next safe point; False when no stretch is open to take it."""
@@ -526,6 +543,8 @@ class _Run:
                 self.fault = exc
                 self._reset()
                 raise
+            if event['type'] == ev.SUBAGENT_STARTED:
+                self._announced(event['subagentRunId'])
             if event['type'] in ev.PASSING:
                 self._passing(event)
                 return None
@@ -676,6 +695,38 @@ class _Run:
                 if state == 'ended':
                     self._write(ev.tool_call_result(str(uuid.uuid4()), call, _('Stopped'),
                                                     metadata=ev.tureen_metadata(origin=ev.ENGINE, ending=ev.ENDED_CANCELLED)))
+
+    def close_owned(self, owner):
+        """End what one owner (a subagent, never None) left open in the stretch, as a stop ends it for all
+        (`_close_open('cancel')`): its open calls, messages (with what they gathered), reasoning and steps, and a
+        `Stopped` result for each of its calls ended with none, those it started in an earlier stretch and took up in
+        this one too (WP-259). Its subagent's own end is the kind's to write. Raises `Stopped` as `emit` does."""
+        with self.lock:
+            if (self.stop.is_set() and not self._held and not self._holds) or not self.stretch_open or self.terminal:
+                raise Stopped()
+            order = self.order
+            for call, who in list(order.open['call'].items()):
+                if who == owner:
+                    self._write(ev.tool_call_end(call, owner))
+            for message_id, who in list(order.open['message'].items()):
+                if who == owner:
+                    self._send_gathered(message_id)
+                    self._write(self._closing_end(message_id, owner))
+            for message_id, who in list(order.open['reasoning'].items()):
+                if who == owner:
+                    self._send_gathered(message_id)
+                    self._write(ev.reasoning_message_end(message_id, owner))
+            for message_id, who in list(order.open['span'].items()):
+                if who == owner:
+                    self._write(ev.reasoning_end(message_id, owner))
+            for who, name in sorted(order.steps, key=lambda step: str(step[1])):
+                if who == owner:
+                    self._write(ev.step_finished(name, owner))
+            for call, state in list(order.calls.items()):
+                if state == 'ended' and order.call_owners.get(call) == owner:
+                    self._write(ev.tool_call_result(str(uuid.uuid4()), call, _('Stopped'), owner,
+                                                    metadata=ev.tureen_metadata(origin=ev.ENGINE,
+                                                                                ending=ev.ENDED_CANCELLED)))
 
     def add_stream(self, streamed):
         self._streams[streamed.id] = streamed
@@ -1091,8 +1142,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self.connections, self.host_store, self.rule_store = stores.connections, stores.hosts, stores.rules
         self.recipe_store, self.server_store, self.folder_store = stores.recipes, stores.servers, stores.folders
         self.change_store = stores.changes
-        if hasattr(self.folder_store, 'git_held_changed'):
-            self.folder_store.git_held_changed = self._folders_changed
+        if hasattr(self.folder_store, 'changed'):
+            self.folder_store.changed = self._folders_changed
         self.max_running = max_running
         self.queue_limit = queue_limit
         # A test mode: every argument, result and delivered item goes through JSON and back.

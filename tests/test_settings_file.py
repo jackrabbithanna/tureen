@@ -223,13 +223,14 @@ class ExportTests(SettingsFileCase):
         self.assertEqual([host['name'] for host in document['hosts']], ['localhost', 'Locked', 'Plain', 'Router'])
         for name, host in hosts.items():
             record = self.host_record(name)
-            self.assertEqual({key: host[key] for key in ('shortName', 'isDefault', 'paid')},
-                             {key: record[key] for key in ('shortName', 'isDefault', 'paid')})
+            self.assertEqual({key: host[key] for key in ('shortName', 'isDefault', 'paid', 'refusalFallback')},
+                             {key: record[key] for key in ('shortName', 'isDefault', 'paid', 'refusalFallback')})
         self.assertEqual((hosts['Router']['url'], hosts['Router']['apiKey']), ('https://openrouter.ai/api', MARKER))
         self.assertNotIn('urlCredentials', hosts['Router'])
         self.assertEqual((hosts['Locked']['url'], hosts['Locked']['urlCredentials']), ('http://127.0.0.1:9', MARKER))
         self.assertNotIn('apiKey', hosts['Locked'])
-        self.assertEqual(set(hosts['Plain']), {'name', 'shortName', 'provider', 'url', 'isDefault', 'paid'})
+        self.assertEqual(set(hosts['Plain']), {'name', 'shortName', 'provider', 'url', 'isDefault', 'paid',
+                                               'refusalFallback'})
         self.assertEqual(document['mcpServers'], [
             {'name': 'local-files', 'transport': 'stdio', 'command': '/bin/true', 'arguments': ['--serve'],
              'workingFolder': self.work, 'environment': {'MODE': 'plain', 'API_TOKEN': MARKER}, 'url': None,
@@ -288,7 +289,8 @@ class ExportTests(SettingsFileCase):
         self.assertEqual({name: document[name] for name in settings_file.MEMBERS if name not in kept},
                          {name: [] for name in settings_file.MEMBERS if name not in kept})
         self.assertEqual(document['hosts'], [{'name': 'localhost', 'shortName': 'localhost', 'provider': 'ollama',
-                                              'url': 'http://localhost:11434', 'isDefault': True, 'paid': False}])
+                                              'url': 'http://localhost:11434', 'isDefault': True, 'paid': False,
+                                              'refusalFallback': True}])
         self.assertEqual(document['allowedModels'], [
             {'profile': profile, 'models': [] if profile == 'mcp' else [{'host': None, 'model': None}]}
             for profile in ('tab', 'cli', 'mcp', 'agent')])
@@ -434,8 +436,10 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(tuple(defs['Folder']['properties']['trust']['enum']), paths.TRUST)
         self.assertEqual(settings_file.SERVER_FIELDS, server_calls.FIELDS)
         self.assertEqual(set(defs['Server']['properties']) - {'urlCredentials'}, set(server_calls.FIELDS))
+        # A folder's switch for its instructions file (WP-264) is no member: a file never answers that question.
         self.assertEqual(set(defs['Folder']['properties']),
-                         {'path', 'showSecrets', *(field for field in agent_folders.FIELDS if field != 'show_secrets')})
+                         {'path', 'showSecrets', *(field for field in agent_folders.FIELDS
+                                                   if field not in ('show_secrets', 'instructions'))})
         self.assertEqual(settings_file.SECRET, mcp_servers.SECRET)
 
 

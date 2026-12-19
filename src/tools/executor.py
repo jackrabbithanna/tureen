@@ -43,7 +43,8 @@ How a reply's calls are settled, each step read from the run's log and from noth
    `grep`'s, a read-only git call's working folder, `Risk.names`), as an edit of a file and a `grep`, `ls` or `find`
    of its folder; and where one of the two runs a command or is a git call that does more than read, and the other is
    an OS call too, a file tool's, a command or a git call, whatever their paths. Two reads, and a call that is no OS
-   call (a web fetch, an MCP tool, Tureen's own tools), run beside any other. A call that waits for an answer is not
+   call (a web fetch, an MCP tool, Tureen's own tools), run beside any other. The same rule holds between the rounds
+   of the agents of one run (step 10, WP-260; see below). A call that waits for an answer is not
    waited for: it runs in a later stretch, after the calls of the reply that did not wait. Then
    TOOL_CALL_RESULT is written for each in the order of the calls, skipping the ones that wait. So the log holds a
    reply's results in call order, except that an asked call's result comes in a later stretch. The interrupts are
@@ -114,6 +115,12 @@ asked as always-ask); `Refuse` refuses it. A call a person answered is allowed o
 covers it (`_covered`: what the card showed, and no always-ask mark the card did not show). A call whose tool
 confirmed it counts toward `limits.max_tool_calls` whatever came of it (`confirmed` in its result's metadata), so the
 lookups a run makes are bounded by the limit.
+
+A model's host's own tool (`tools.host_search`, WP-254), which the host runs as the model answers. Its calls are never
+run: a call of it from a model, a client or a command ends invalid (`HOSTED`). The run asks once whether the host may
+run it (`permit`): one call of it Tureen writes, checked and asked about as any call of its class, never counted.
+Each search the host made is written after the reply as a call with its result (`host_calls`), marked `hosted`,
+and counts toward `limits.max_tool_calls` as a call allowed does; `calls_left` says what is left for the next request.
 
 Progress. A running tool may say how far its call has come (`ToolContext.progress`, an outside MCP server's progress
 notices): an `ACTIVITY_SNAPSHOT` of the type `progress`, one activity for the call, thinned to one a second; one that
@@ -197,6 +204,47 @@ does; a run cancelled, deleted or ended otherwise lets go of its questions (`rel
 answered `cancel`, its call stopped). After a restart nothing is held: the call ends `error`, saying so (`LOST`); a
 question this process let go of against a leak (`questions.SAFETY_SECONDS`) ends it saying that instead (`LET_GO`).
 
+The agents of one run (step 10, WP-259, `agent.owner`). A sub-agent's calls are decided as the run's first agent's
+are, by the same policy, and asked about whenever the run has somebody to ask; with nobody, refused as the first
+agent's are. Its question carries its id (`subagentRunId`, as its context writes every interrupt) and, among the facts,
+`agent` (`{id, name}`), and its message names it; a server's question in its call that is put to nobody is recorded as
+a subagent of the sub-agent's (`parentSubagentRunId`). The answers and the limits raised are the run's, read from the
+whole log, so an answer "for this run" covers every agent's later calls. A limit of the run (`_limit`) is the run's
+question, never an agent's: it carries no agent's id, and the agents' contexts make one of each that more than one
+reaches (`agent.subagents`). Maximum turns is each agent's (`request_limit`): a sub-agent's is the setting afresh,
+never raised and never asked about. Calls being settled side by side by several agents are counted together: what
+the agents hold (`agent.owner.Held`) is read, with the log, under their one lock as the calls are checked, and a call
+allowed is held from then until its result is written, so that no two agents pass Maximum tool calls together. The
+cost budget is not held so: it is checked against the log before each request and as the calls are checked, so the
+requests in flight in other agents at that moment may pass it, each by at most what one request costs. A round sure to
+end the stretch with a question says so before its tools run (`agent.owner.will_ask`), so that every other agent comes
+to its next safe point at once. At a run's end that a sub-agent waiting on such a question never reaches, its calls are
+refused (`close_waiting`).
+
+A time limit for a run (step 10, WP-263). `limits.max_minutes` bounds the time a run works, every agent's together:
+the sum over its stretches of the time from each one's first event to its last, read from the log's own times
+(`run_events.at`), the stretch open now counted to the present (`Executor.clock`), so the time between stretches, as
+the run waits for the person's answer or is paused, is not counted (`_worked`). It is the run's own, never its
+session's other runs'. It is met before any agent's next request (`request_limit`, after the turn limit, beside the
+budget, `policy.time_limit`) and asked about once as the run's as the budget is; a raise allows the setting's minutes
+of further work from where the run stands, what it worked past the limit included (`over`), read back from the log
+(`raised_minutes`, which may be a fraction). With nobody to ask, the run fails in words
+(`agent.loop`). A waiting parent is woken when it is due (`time_due`, `agent.subagents`). Nothing is cut in the middle:
+a request or a command in flight ends by its own limit, and the time is met at the next safe point.
+
+Agents in one folder (step 10, WP-260). The agents of a run settle rounds side by side, and `_waits_for`'s rule holds
+between them as within one reply: under their one lock (`agent.owner.Held`), the OS calls started and not ended
+(`flight`) and those waiting their turn (`queue`), in the order they came. A round's OS call starts once no other
+round's call in flight, and none that came before it and waits its turn, makes it wait (`_turn`); its round looks
+again as such a call ends (`_leave`). A call waits only for calls that are started or came first, and leaves its place
+as its tool ends, whether its result is written then or later, so no two rounds wait on each other. A stop of the run,
+of one agent or of the round frees the wait, and what that round left waiting its turn holds nobody back. When the
+stretch ends to wait (an agent asks, or a pause: `Held.ending`), a call waiting its turn does not run: it ends
+`cancelled` with the code `not_run` and words that say so, for its model to make it again; it is not counted
+toward Maximum tool calls (`_fold`). A run of one agent takes no
+lock for this. A tool of such a run may ask what the agent last saw of a file (`ToolContext.seen`, `_seen`): `write`
+refuses to replace a file another agent changed since (`tools.os_write`).
+
 Words a model reads are English and not translated; the questions and options shown to a person are.
 
 Decided, and not to change here: every call of a reply is checked before any tool starts, so a rule changed while
@@ -205,6 +253,7 @@ what the run's own model's replies cost, where the kind that knows it wrote it o
 loop); `risk()` runs on the kind's thread with no cancel, so a
 tool keeps it quick and off the network.
 """
+import contextlib
 import json
 import logging
 import math
@@ -215,21 +264,22 @@ import uuid
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from decimal import Decimal
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 from typing import Any, Callable, Iterable, Optional
 
 from gi.repository import Gio
 
+from ..agent import owner as owners
 from ..agent import presets
 from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from ..cli.output import MARK, clean
 from ..engine import events as ev
 from ..model_summary import amount as _amount
 from ..settings_registry import MCP_TOOLS
-from . import commands, handles, paths, policy, questions
+from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
-from .types import (ARTIFACT_KINDS, READ, RISKS, SENT, WRITE, Caller, Preview, Risk, RoleUnbound, Tool,
-                    ToolContext, ToolError, ToolResult, as_risk)
+from .types import (ARTIFACT_KINDS, NETWORK, READ, RISKS, SENT, WRITE, Caller, Preview, Risk, RoleUnbound, Tool,
+                    ToolContext, ToolError, ToolResult, as_risk, only_waited, planned)
 from .types import notes as note_list
 
 log = logging.getLogger(__name__)
@@ -311,7 +361,7 @@ def can_ask(context) -> bool:
     """Whether a run has somebody to ask now (`answerable`), as the engine knows it: whether the command that started
     it is here, and, for a profile a window alone answers, whether a person at a window can be asked (a window
     attached, or a notification the daemon can send; asked only for such a profile, and not when its outside client
-    asks its own user)."""
+    asks its own user). A sub-agent of the run (`agent.owner`) has the run's."""
     window = (context.window_reachable() if context.profile in ANSWERED_BY_WINDOW
               and not asks_client(context.profile, context.request) else False)
     return answerable(context.profile, context.request, context.starter_here(), window)
@@ -374,6 +424,7 @@ ARGUMENTS = 'arguments'  # the arguments do not fit the tool's schema
 RAISED = 'raised'  # the tool raised
 NOT_A_RESULT = 'not_a_result'  # the tool returned something that is not a ToolResult
 BLOCK = 'block'  # a search/replace block of the model's text that is no edit (WP-181, `agent.blocks`)
+HOSTED = 'hosted'  # a call of a tool a model's host runs (`tools.host_search`), which is never run
 # The media types what a tool stores as text, and as structured data, is kept under.
 # A call's progress in the run's log (`ToolContext.progress`): the activity's type, how often at most, and the most
 # of a message kept; how often at most one that carries the latest of a command's output, and the most of it kept (its
@@ -400,8 +451,24 @@ ROLE_SCHEMA = {'type': 'object', 'required': ['hostId', 'model', 'remember'], 'a
                               'remember': {'enum': [REMEMBER_RUN, REMEMBER_SESSION]}}}
 # The mark the executor's own interrupts carry under Tureen's key (`asker`), by which it knows them again.
 ASKER = 'executor'
+# What a sub-agent's question names it by under Tureen's key: `{id, name}` (WP-259).
+AGENT = 'agent'
+# How long an agent waits on another's permit of the host's search being taken up (`permit`), in seconds.
+PERMIT_WAIT = 30.0
+_PERMIT_NONE, _PERMIT_OPEN, _PERMIT_ANSWERED = 'none', 'open', 'answered'
+# The code of a call a sub-agent waited on that the run ended before it was taken up (`close_waiting`).
+RUN_ENDED = 'run_ended'
 # The risk a call whose role has no model is checked with before its model is chosen (`_facts`).
 _UNBOUND = Risk(READ)
+# A call waiting its turn behind another agent's (WP-260): how often it looks for the stretch's end, and how it ends
+# there, unrun (its code, and the words its model reads).
+TURN_SECONDS = 0.25
+NOT_RUN = 'not_run'
+NOT_RUN_WORDS = ('This call did not run: it was waiting its turn behind a call of another agent of this run on the '
+                 'same files when the run stopped to wait (for the user, or a pause). Nothing was done by it; make the '
+                 'call again if it is still needed.')
+# The calls by which an agent has seen a file (`_seen`): the file tools of the source `os` that read or change one.
+_SEEN = ('read', 'edit', 'write')
 
 
 @dataclass
@@ -411,7 +478,9 @@ class Written:
     it came in (`round_id`). `filled`: its arguments were filled already by whoever wrote it (a recipe's player,
     `write_calls(filled=True)`), handles in text among them, so no `{{handle}}` in its text is read again. `block`: the
     number of the search/replace block of the reply's text it was made for (WP-181), None for a call the model made.
-    `check`: the call is a recipe's check (WP-231, `write_calls(check=True)`), which its question says."""
+    `check`: the call is a recipe's check (WP-231, `write_calls(check=True)`), which its question says. `permit`: the call
+    Tureen makes to ask once for a run whether a model's host may run its tool (`permit`, WP-254). `owner`: the agent
+    of the run whose call it is, as its start says (`agent.owner`; None for the run's first)."""
     call_id: str
     name: str
     arguments: str
@@ -420,6 +489,8 @@ class Written:
     filled: bool = False
     block: Optional[int] = None
     check: bool = False
+    permit: bool = False
+    owner: Optional[str] = None
 
 
 @dataclass
@@ -499,7 +570,9 @@ class _Call:
 class _Log:
     """What the run's log says, read in one pass: each model's call (`Written`, by id) and each result (by call id);
     the answers given in the run, and those given to the stretch open now (`latest`); the limits raised; how many of
-    the model's calls the policy let run, and what results and replies cost in all (None when none said)."""
+    the model's calls the policy let run, and what results and replies cost in all (None when none said); and the
+    first and last time of each stretch (`stretches`, by its id, in the scale of `run_events.at`), for the time
+    worked."""
     starts: dict = field(default_factory=dict)
     results: dict = field(default_factory=dict)
     answers: list = field(default_factory=list)
@@ -507,10 +580,12 @@ class _Log:
     raised_calls: float = 0
     raised_budget: float = 0
     raised_turns: float = 0
+    raised_minutes: float = 0
     raised_edits: dict = field(default_factory=dict)  # a path: the failed edits of it allowed beyond the limit
     roles: dict = field(default_factory=dict)  # a role's name: the (host id, model) chosen for it in the run, the last
     made: int = 0
     spent: Optional[float] = None
+    stretches: dict = field(default_factory=dict)  # a stretch's id: [its first event's time, its last's]
 
 
 def _text(arguments: Any) -> str:
@@ -711,8 +786,10 @@ def _past(expires: Any) -> bool:
 
 
 def released(task_id: str) -> int:
-    """Let go of every server's question run `task_id` holds (see the module): for its kind to call once the run is
-    cancelled, deleted or ended (`RunKind.released`). How many there were."""
+    """Let go of every server's question run `task_id` holds (see the module), and end every command it keeps running
+    (`tools.running.release`, WP-266: asked, never waited for): for its kind to call once the run is cancelled, deleted
+    or ended (`RunKind.released`). How many questions there were."""
+    running.release(task_id)
     return questions.release(task_id)
 
 
@@ -770,6 +847,69 @@ def _waits_for(call: '_Call', ahead: list) -> bool:
         if (_in_order(call) or _in_order(other)) and (named or _in_order(call)) and (theirs or _in_order(other)):
             return True
     return False
+
+
+def _os_call(call: '_Call') -> bool:
+    """Whether a call is one `_waits_for` may order: a file tool's, a command or a git call."""
+    return bool(_paths_of(call)) or _in_order(call)
+
+
+def _turn(holding: owners.Held, token: object, call: '_Call', wake: threading.Condition) -> bool:
+    """Whether `call`, of the round `token`, may start beside the other agents' rounds (WP-260): none of their OS calls
+    in flight and none that came before it and waits its turn makes it wait (`_waits_for`). When it may, it is in flight
+    from now; else it waits its turn, kept in the order it came, its round woken (`wake`) as the others' calls end."""
+    with holding.lock:
+        queued = next((index for index, (round_, one, _wake) in enumerate(holding.queue) if one is call), None)
+        ahead = [one for round_, one, _wake in holding.queue[:queued] if round_ is not token]
+        if _waits_for(call, [*(one for round_, one in holding.flight if round_ is not token), *ahead]):
+            if queued is None:
+                holding.queue.append((token, call, wake))
+            return False
+        if queued is not None:
+            del holding.queue[queued]
+        holding.flight.append((token, call))
+        return True
+
+
+def _leave(holding: owners.Held, call: Optional['_Call'] = None, token: object = None, wake: bool = True) -> None:
+    """`call` is neither in flight nor waiting its turn any more; or, with `token`, the round has ended: none of its
+    calls waits its turn, and none is in flight but one whose tool still runs (given up on, it leaves as it ends), so
+    that a call put in flight and never started holds nobody back. Every round waiting its turn is woken to look again;
+    called with no round's condition held, or else with `wake` False (each looks again within `TURN_SECONDS`), so that
+    no two rounds' conditions are ever taken nested."""
+    with holding.lock:
+        if call is not None:
+            holding.flight[:] = [(round_, one) for round_, one in holding.flight if one is not call]
+        if token is not None:
+            holding.flight[:] = [(round_, one) for round_, one in holding.flight if round_ is not token
+                                 or (one.thread is not None and one.thread.is_alive())]
+        holding.queue[:] = [entry for entry in holding.queue
+                            if entry[1] is not call and (token is None or entry[0] is not token)]
+        wakes = list(dict.fromkeys(entry[2] for entry in holding.queue)) if wake else []
+    for condition in wakes:
+        with condition:
+            condition.notify_all()
+
+
+def _resolved(arguments: Any, folders: Optional[paths.Folders]) -> Optional[str]:
+    """The path a call's logged arguments name, resolved as the file tools resolve it (`Folders.where`); None for
+    none, or one that cannot be."""
+    parsed = _parsed(arguments)
+    given = parsed.get('path') if isinstance(parsed, dict) else None
+    if not isinstance(given, str) or not given or folders is None:
+        return None
+    try:
+        return folders.where(given).path
+    except (paths.PathError, ValueError, OSError):
+        return None
+
+
+def _waiting_turn(holding: Optional[owners.Held], token: object) -> list:
+    """The calls of the round `token` waiting their turn behind another agent's."""
+    if holding is None:
+        return []
+    with holding.lock:
+        return [one for round_, one, _wake in holding.queue if round_ is token]
 
 
 def _block_path(call: '_Call', tool_context: ToolContext) -> Optional[str]:
@@ -855,6 +995,17 @@ def _kept_work(facts: dict) -> tuple:
             facts.get('network'), bool(facts.get('askEvery')), bool(facts.get('reaches')))
 
 
+def _named_by(context, message: str, facts: dict) -> str:
+    """A question's message for a person as the agent of `context` asks it: as it is for the run's first agent; a
+    sub-agent's named, and `AGENT` (`{id, name}`) put among `facts` (WP-259)."""
+    owner = owners.of(context)
+    if owner is None:
+        return message
+    name = owners.name_of(context) or owner
+    facts[AGENT] = {'id': owner, 'name': name}
+    return _('Sub-agent {0}: {1}').format(clean(name), message)
+
+
 def _money(value: float) -> str:
     """An amount in US dollars, as the app shows a cost (with the dollar sign in the words around it)."""
     return _amount(Decimal(str(value)))
@@ -907,6 +1058,12 @@ _SURROGATE = re.compile('[\ud800-\udfff]')
 def _end_of(text: str, most: int) -> str:
     """The end of `text`, at most `most` bytes of it as UTF-8, whole characters."""
     return text.encode('utf-8', 'replace')[-most:].decode('utf-8', 'ignore')
+
+
+def _unasked(tools: ToolSet, name: str) -> bool:
+    """Whether `name` is a tool of the set that changes nothing but the run's own record (`Tool.unasked`, the agent's
+    plan, WP-265): never stopped at a limit nor counted toward Maximum tool calls."""
+    return bool(getattr(tools.get(tools.repaired(name)), 'unasked', False))
 
 
 def _progress(context, call_id: str, output: bool = False) -> Callable[[dict], None]:
@@ -1033,11 +1190,13 @@ class Executor:
     `runs` (the `RunDatabase`, for the session's settings and the run's log as stored), the app's `services`,
     handed to each tool, `hosts` (a `HostDatabase`, for a host's name on a question), `connection` (a host
     record's connection, for the host's lists of models as the catalog holds them) and `folders` (an
-    `AgentFolderDatabase`, for the folders a run may reach). Holds no run's state."""
+    `AgentFolderDatabase`, for the folders a run may reach). Holds no run's state. `clock` gives the present in the
+    scale of the log's own times (`run_events.at`), for the time a run has worked; a test hands it another."""
 
     def __init__(self, settings, rules, runs, services=None, hosts=None, connection=None, folders=None):
         self.settings, self.rules, self.runs, self.services, self.hosts = settings, rules, runs, services, hosts
         self.connection, self.folders = connection, folders
+        self.clock: Callable[[], float] = time.time
 
     def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None,
                   caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
@@ -1066,7 +1225,7 @@ class Executor:
 
     def write_calls(self, context, calls: Iterable[Any], parent: Optional[str] = None, filled: bool = False,
                     tools: Optional[ToolSet] = None, blocks: Iterable[tuple] = (), check: bool = False,
-                    closing: Optional[dict] = None) -> list:
+                    closing: Optional[dict] = None, permit: bool = False) -> list:
         """Write each call into the run's log, in order; the `Written` calls. Each gets a new id of the log's own,
         whatever id the model gave, and keeps the model's call under Tureen's key as `call` (the chat's way) and the
         reply's mark as `round`. A call with no name is written with the name ''. With `filled`, calls whose arguments
@@ -1079,7 +1238,9 @@ class Executor:
         (WP-231, `agent.player`), which Tureen makes after the model's answer: marked `check` and with no model's call
         kept; it is checked, asked about and run as any call of its tool, and only its question and its card say what
         it is. `closing`, for a check run as a run would otherwise complete (at a limit, stuck), is what the run
-        completes with should it pass, kept on the call for the stretch that takes its answer up."""
+        completes with should it pass, kept on the call for the stretch that takes its answer up. With `permit`, the
+        call is the one Tureen makes to ask whether a model's host may run its tool in the run (`permit`): marked so,
+        with no model's call kept, and never counted toward `limits.max_tool_calls`."""
         written = []
         round_id = str(uuid.uuid4())
         for number, call in [*blocks, *((None, call) for call in calls)]:
@@ -1089,14 +1250,15 @@ class Executor:
             text = _text(function.get('arguments') if isinstance(function, dict) else None)
             given = call.get('id') if isinstance(call, dict) and number is None else None
             model_id = given if isinstance(given, str) and given else None
-            model_call = _model_call(call) if number is None and not check else None
+            model_call = _model_call(call) if number is None and not check and not permit else None
             call_id = context.tool_call(name, text, parent=parent,
                                         metadata=ev.tureen_metadata(call=model_call, round=round_id, block=number,
                                                                     filled=True if filled else None,
                                                                     check=True if check else None,
                                                                     closing=closing if check else None,
+                                                                    permit=True if permit else None,
                                                                     outside=outside_of(tools, name)))
-            written.append(Written(call_id, name, text, model_id, round_id, filled, number, check))
+            written.append(Written(call_id, name, text, model_id, round_id, filled, number, check, permit))
         return written
 
     def open_calls(self, context) -> list:
@@ -1119,23 +1281,155 @@ class Executor:
         return self._settle(context, tools, [_Call(one) for one in written], self._read(context), caller=caller,
                             answerer=answerer)
 
+    # A model's host's own tool (`tools.host_search`, WP-254).
+
+    def permit(self, context, tools: ToolSet, name: str, caller: Optional[Caller] = None) -> Round:
+        """Ask, once for the run, whether the model's host may run its tool `name` (one of `tools`, on): one call of it
+        Tureen makes, with no parent and no arguments (`write_calls(permit=True)`), checked, asked about and settled
+        as any call of its class, never counted. Its result in the log says the answer (`permitted`). Where another
+        agent of the run asks it already (its permit written, with no result), nothing is written and nothing asked
+        (an empty `Round`) once its result is written or the stretch ends: looked at and written under the lock of the
+        run's agents (`agent.owner.Held`), so two agents never ask it at once, and one does not go on without the
+        answer another agent's question was given."""
+        holding = owners.held(context)
+        with holding.lock if holding is not None else contextlib.nullcontext():
+            state = self._permit_of(context, name) if holding is not None else _PERMIT_NONE
+            if holding is not None and state != _PERMIT_NONE:
+                # Another agent's: answered, taken up by it in this stretch (its answer given) or being asked.
+                # One still open is waited for until its result is written or the stretch ends; one answered
+                # already (its result written since this agent looked) is waited for by nobody. Nothing written
+                # either way. The log is read again only once a result was written (`Held.results`, told under
+                # the lock).
+                until = time.monotonic() + PERMIT_WAIT
+                seen = holding.results
+                while state == _PERMIT_OPEN and not holding.ending():
+                    left = until - time.monotonic()
+                    if left <= 0:
+                        break
+                    holding.lock.wait(min(left, 1.0))
+                    if holding.results != seen:
+                        seen = holding.results
+                        state = self._permit_of(context, name)
+                return Round()
+            written = self.write_calls(context, [{'function': {'name': name, 'arguments': {}}}], tools=tools,
+                                       permit=True)
+            return self.settle(context, tools, written, caller=caller)
+
+    def _permit_of(self, context, name: str) -> str:
+        """The state of the run's permit for the host's tool `name`, read in one pass of the log: none written
+        (`_PERMIT_NONE`), written with no result yet (`_PERMIT_OPEN`: being asked), or answered (`_PERMIT_ANSWERED`)."""
+        state, found = _PERMIT_NONE, None
+        for row in self._rows(context):
+            if row['type'] == ev.TOOL_CALL_START and _ours(row['event']).get('permit') is True \
+                    and row['event']['toolCallName'] == name:
+                state, found = _PERMIT_OPEN, row['event']['toolCallId']
+            elif found is not None and row['type'] == ev.TOOL_CALL_RESULT and row['event']['toolCallId'] == found:
+                return _PERMIT_ANSWERED
+        return state
+
+    def permitted(self, context, name: str) -> Optional[bool]:
+        """Whether the run's permit for the host's tool `name` let it run (`permit`): True where its result ended
+        `ok`, False where it ended otherwise, None where no permit has a result yet (none asked, or one waiting)."""
+        found = None
+        for row in self._rows(context):
+            if row['type'] == ev.TOOL_CALL_START and _ours(row['event']).get('permit') is True \
+                    and row['event']['toolCallName'] == name:
+                found = row['event']['toolCallId']
+            elif found is not None and row['type'] == ev.TOOL_CALL_RESULT and row['event']['toolCallId'] == found:
+                return _ours(row['event']).get('ending') == ev.ENDED_OK
+        return None
+
+    def call_limit(self, context) -> Optional[int]:
+        """The run's Maximum tool calls setting (`limits.max_tool_calls`), as set, nothing raised; None where the run
+        has no such limit."""
+        most = policy.setting_of(dict(context.settings), context.profile, policy.MAX_TOOL_CALLS)
+        return int(most) if _number(most) else None
+
+    def calls_left(self, context) -> Optional[int]:
+        """How many calls the run may still make under `limits.max_tool_calls`, with what was raised in it (none below
+        zero); None where the run has no such limit."""
+        most = self.call_limit(context)
+        if most is None:
+            return None
+        found = self._read(context)
+        return max(0, int(most + found.raised_calls) - found.made)
+
+    def host_calls(self, context, name: str, searches: Iterable[dict], parent: Optional[str] = None) -> int:
+        """Write each search a model's host made as it answered (`tools.host_search`) as a call of its tool `name`
+        with its result, after the fact, in order, under the reply `parent`: the query its arguments, what it found
+        its result, marked as text from outside, ending `error` where the search failed; one whose host does not say
+        what it found (`host_search.unsaid`) ends `ok` and says so, its results None. Each is marked `hosted`, on
+        its start and its result, and counts toward `limits.max_tool_calls` as a call allowed does. How many were
+        written."""
+        from . import host_search
+        made = 0
+        for search in searches:
+            text = json.dumps(host_search.arguments(search), ensure_ascii=False)
+            call_id = context.tool_call(name, text, parent=parent, metadata=ev.tureen_metadata(hosted=True))
+            failed = host_search.failure(search)
+            found = host_search.results(search)
+            context.tool_result(call_id, failed if failed is not None else host_search.words(search),
+                                metadata=ev.tureen_metadata(
+                                    ending=ev.ENDED_ERROR if failed is not None else ev.ENDED_OK, hosted=True,
+                                    risk=NETWORK, code=HOSTED if failed is not None else None,
+                                    structured={'query': host_search.arguments(search)['query'],
+                                                'results': None if host_search.unsaid(search) else found}))
+            made += 1
+        return made
+
     def request_limit(self, context, turns: int) -> Optional[Round]:
         """Before a run's next request of its model, `turns` made: None while it may make one more, under
         `limits.max_turns` (`policy.turn_limit`) and, with what the run spent so far, its replies' and its tools',
-        under `limits.cost_budget` (`policy.budget_limit`), each with what was raised in the run, and with fewer than
+        under `limits.cost_budget` (`policy.budget_limit`), with the time it has worked (`worked`) under
+        `limits.max_minutes` (`policy.time_limit`), each with what was raised in the run, and with fewer than
         `policy.EDIT_TRIES` failed edits of any one path beyond what was raised for it (`policy.edit_limit`). Else the
         limit's question, which `resume` takes up as it does a limit of calls (a `Round` with `ask`), or, with nobody to
-        ask, the limit itself, at which the kind finishes the run (a `Round` with `limit`)."""
+        ask, the limit itself, at which the kind finishes the run (a `Round` with `limit`), or fails it for the time
+        (`agent.loop`). The turns are the agent's of `context` (`agent.owner`): a sub-agent's limit is the setting,
+        none of what was raised for the run's first agent, and is never asked about. The budget and the time are the
+        run's, whichever agent meets them."""
         settings, found = dict(context.settings), self._read(context)
-        reached = (policy.turn_limit(settings, context.profile, turns, found.raised_turns)
-                   or policy.budget_limit(settings, context.profile, found.spent, found.raised_budget)
+        own = owners.of(context) is None
+        turned = policy.turn_limit(settings, context.profile, turns, found.raised_turns if own else 0)
+        reached = (turned or policy.budget_limit(settings, context.profile, found.spent, found.raised_budget)
+                   or policy.time_limit(settings, context.profile, self._worked(context, found), found.raised_minutes)
                    or policy.edit_limit(self._edit_failures(context, found), found.raised_edits))
         if reached is None:
             return None
-        if not can_ask(context) or asks_client(context.profile, context.request):
+        if (turned is not None and not own) or not can_ask(context) or asks_client(context.profile,
+                                                                                     context.request):
             limit = {'key': reached.key, 'value': reached.value}
             return Round(limit=dict(limit, path=reached.path) if reached.path is not None else limit)
         return Round(ask=context.ask([self._limit(context, reached, [])]))
+
+    def worked(self, context) -> float:
+        """The seconds the run has worked, read from its log (`_worked`)."""
+        return self._worked(context, self._read(context))
+
+    def time_due(self, context) -> Optional[float]:
+        """The moment, by `clock`, at which the run reaches `limits.max_minutes` with what was raised, worked out from
+        the log once (the time worked as it is read, and the present): what a wait for the run's agents waits for at
+        most (`agent.subagents`). None with no limit, the default, read before the log is."""
+        settings = dict(context.settings)
+        if policy.setting_of(settings, context.profile, policy.MAX_MINUTES) is None:
+            return None
+        found = self._read(context)
+        now = self.clock()
+        left = policy.time_left(settings, context.profile, self._worked(context, found, now),
+                                found.raised_minutes)
+        return None if left is None else now + left
+
+    def _worked(self, context, found: _Log, now: Optional[float] = None) -> float:
+        """The seconds the run has worked: over its stretches, each from its first event to its last, and the
+        stretch open now (`context.stretch_id`) to the present (`clock`). The time between stretches, as the run
+        waited for an answer or was paused, is not counted. The run's own, every agent's: never its session's other
+        runs'."""
+        now = self.clock() if now is None else now
+        total = 0.0
+        for stretch, (first, last) in found.stretches.items():
+            end = max(last, now) if stretch == context.stretch_id else last
+            total += max(0.0, end - first)
+        return total
 
     def _edit_failures(self, context, found: _Log) -> dict:
         """How many `edit` calls of the run in a row did not match (`policy.EDIT_NO_MATCH`), by the path each named,
@@ -1195,15 +1489,16 @@ class Executor:
         return (found['hostId'], found['model']) if found else None
 
     def resume(self, context, tools: ToolSet, caller: Optional[Caller] = None,
-               answerer: Optional[Callable] = None) -> Optional[Round]:
-        """At the start of a stretch: take up the calls the stretch before left waiting on the executor's own
-        interrupts, with the answers given, and finish their reply's round (or ask again). None when the stretch
-        before asked nothing of the executor's."""
+               answerer: Optional[Callable] = None, owner: Optional[str] = None) -> Optional[Round]:
+        """At the start of a stretch: take up the calls of the agent `owner` (`agent.owner`; None, the run's first)
+        the stretch before left waiting on the executor's own interrupts, with the answers given, and finish their
+        reply's round (or ask again); another agent's calls are left for it. None when the stretch before asked
+        nothing of the executor's."""
         entries = {entry.get('interruptId'): entry for entry in context.resume}
         approvals: dict = {}
         questions_: dict = {}
         elicited: dict = {}
-        limit_item = None
+        limit_items: list = []
         for item in context.asked():
             if _elicitation_of(item):
                 elicited[item['toolCallId']] = (item, entries.get(item['id']))
@@ -1217,23 +1512,29 @@ class Executor:
                     if isinstance(call_id, str):
                         questions_[call_id] = taken
             elif _limit_of(item):
-                limit_item = item
-        if not approvals and not questions_ and limit_item is None and not elicited:
+                limit_items.append(item)
+        if not approvals and not questions_ and not limit_items and not elicited:
             return None
         found = self._read(context)
         session = self._session(context) if questions_ else None
-        on_limit = [call_id for call_id in (_ours(limit_item)['calls'] if limit_item else ()) if isinstance(call_id, str)]
-        finishing = None  # the limit nobody raised: its key and value
-        if limit_item is not None:
-            limit = _ours(limit_item)['limit']
-            option, _message = _chosen(entries.get(limit_item['id']), _offered(limit_item))
+        # The calls waiting on a limit; a stretch may end on more than one where agents of the run reached the tool
+        # calls and the budget at once (WP-259). A call on a limit nobody raised is refused with it.
+        on_limit: list = []
+        finished: dict = {}  # a call id: the limit nobody raised that it waited on
+        finishing = None  # the first limit nobody raised: its key and value
+        for item in limit_items:
+            limit = _ours(item)['limit']
+            calls_on = [call_id for call_id in _ours(item)['calls'] if isinstance(call_id, str)]
+            on_limit += calls_on
+            option, _message = _chosen(entries.get(item['id']), _offered(item))
             if option != LIMIT_RAISE:
-                finishing = {'key': limit.get('key'), 'value': limit.get('value')}
-        waiting = [call_id for call_id in found.starts
-                   if call_id in approvals or call_id in on_limit or call_id in questions_ or call_id in elicited]
+                finishing = finishing or {'key': limit.get('key'), 'value': limit.get('value')}
+                finished.update({call_id: limit.get('key') for call_id in calls_on})
+        waiting = [call_id for call_id, written in found.starts.items() if owners.mine(written, owner)
+                   and (call_id in approvals or call_id in on_limit or call_id in questions_ or call_id in elicited)]
         marks = {found.starts[call_id].round_id for call_id in waiting} - {None}
-        members = [call_id for call_id, written in found.starts.items()
-                   if call_id in waiting or (marks and written.round_id in marks)]
+        members = [call_id for call_id, written in found.starts.items() if owners.mine(written, owner)
+                   and (call_id in waiting or (marks and written.round_id in marks))]
         calls = []
         for call_id in members:
             call = _Call(found.starts[call_id])
@@ -1245,10 +1546,39 @@ class Executor:
                 call.asked = approvals.get(call_id)
                 if call_id in questions_:
                     self._chose(context, call, session, *questions_[call_id])
-                if call.settled is None and finishing is not None and call_id in on_limit:
-                    call.settled = self._over(call, finishing['key'])
+                if call.settled is None and call_id in finished:
+                    call.settled = self._over(call, finished[call_id])
             calls.append(call)
         return self._settle(context, tools, calls, found, finishing, caller, answerer)
+
+    def close_waiting(self, context, owner: Optional[str]) -> int:
+        """At a run's end that the agent `owner` (a sub-agent, `agent.owner`) was not started again to reach: each of
+        its calls the executor's interrupts of the stretch before named, with no result yet, refused in its place,
+        with the limit where it waited on a limit nobody raised, else saying the run ended first. `context` writes as
+        that agent. How many."""
+        entries = {entry.get('interruptId'): entry for entry in context.resume}
+        named: set = set()
+        limited: dict = {}  # a call waiting on a limit nobody raised: the limit's key
+        for item in context.asked():
+            ours = _ours(item)
+            if ours.get('asker') not in (ASKER, questions.ASKER):
+                continue
+            named.update(call_id for call_id in [item.get('toolCallId'), *(ours.get('calls') or ())]
+                         if isinstance(call_id, str))
+            if _limit_of(item) and _chosen(entries.get(item['id']), _offered(item))[0] != LIMIT_RAISE:
+                limited.update({call_id: ours['limit'].get('key') for call_id in ours.get('calls') or ()})
+        found = self._read(context)
+        made = 0
+        for call_id, written in found.starts.items():
+            if call_id not in named or call_id in found.results or not owners.mine(written, owner):
+                continue
+            call = _Call(written)
+            call.settled = self._over(call, limited[call_id]) if call_id in limited else self._ended(
+                call, ev.ENDED_REFUSED, f'The run ended before {written.name} could be run, so it was not run.',
+                code=RUN_ENDED)
+            self._answer(context, call)
+            made += 1
+        return made
 
     def _settle(self, context, tools: ToolSet, calls: list, found: _Log, finishing: Optional[dict] = None,
                 caller: Optional[Caller] = None, answerer: Optional[Callable] = None) -> Round:
@@ -1261,7 +1591,11 @@ class Executor:
         `resume` hands in with its answer). A call asked about holds its place: it is counted when it is asked, for
         the calls after it in the reply, and checked again with the count of those and of every call that holds a
         place, itself left out, so the calls of its own reply that ran while it waited never put it over. A call
-        gives its place up when its answer refuses it, or when it is checked again and refused or limited."""
+        gives its place up when its answer refuses it, or when it is checked again and refused or limited.
+
+        With other agents of the run settling at the same time (`agent.owner.Held`), the checks are made under their
+        one lock, counting the calls the log holds as it is read again there and every call another agent holds; each
+        call this one lets run, or asks about, is held from then until its result is written."""
         made, spent = found.made, found.spent
         session = self._session(context)
         tool_context = ToolContext(profile=context.profile, session_id=context.context_id, run_id=context.task_id,
@@ -1269,7 +1603,8 @@ class Executor:
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
                                    caller=caller, resolve_role=lambda name: self._role(context, session, name, found),
-                                   folders=self._folders(context), works_in_folders=works_in_folders(context))
+                                   folders=self._folders(context), works_in_folders=works_in_folders(context),
+                                   commands=self._commands(context, tools))
         found_handle = lookup(context)
         somebody = can_ask(context)
         # A call already asked about was answered by whoever could (a window, after its command went): the answer
@@ -1297,57 +1632,73 @@ class Executor:
                     self._check(call, tools, tool_context, found_handle)
                 call.settled = self._unallowed(context, call, call.asked)
                 made -= not call.confirmed
-        # Checks next, one call at a time and in order, before any tool starts.
-        for call in calls:
-            if call.settled is not None or call.question is not None:
-                continue
-            asked = call.asked
-            if reached is not None:
-                made -= asked is not None
-                if limit is not None:
-                    call.settled = self._over(call, reached.key)
-                else:
-                    call.waits = _LIMIT
-                continue
-            self._check(call, tools, tool_context, found_handle, ask_role)
-            if call.settled is not None:
-                made -= asked is not None and not call.confirmed
-                continue
-            answers = found.answers if asked is None else earlier
-            counted = made - 1 if asked is not None else made
-            verdict = policy.check(self._facts(context, call, session, counted, spent, answers, found,
-                                               somebody if asked is None else was_asked))
-            if call.waits == _ROLE:
-                # A role with no model: what refuses the call whatever model is chosen (switched off, a deny rule
-                # of its tool), and a limit reached, come first, as for an approval; else the question.
-                if not isinstance(verdict, (policy.Refuse, policy.Limit)):
+        # Checks next, one call at a time and in order, before any tool starts: where other agents of the run settle
+        # calls too, under their one lock, with what the log and they hold now, and each call let run or asked about
+        # held for them to count until its result is written.
+        holding = owners.held(context)
+        with holding.lock if holding is not None else contextlib.nullcontext():
+            if holding is not None:
+                now = self._read(context)
+                made += now.made - found.made + sum(1 for call_id in holding.calls if call_id not in now.results)
+                spent = now.spent
+            for call in calls:
+                if call.settled is not None or call.question is not None:
+                    continue
+                asked = call.asked
+                # A tool that changes nothing but the run's own record (`Tool.unasked`, the agent's plan) runs past a
+                # limit reached, and is not counted.
+                if reached is not None and not _unasked(tools, call.written.name):
+                    made -= asked is not None
+                    if limit is not None:
+                        call.settled = self._over(call, reached.key)
+                    else:
+                        call.waits = _LIMIT
+                    continue
+                self._check(call, tools, tool_context, found_handle, ask_role)
+                if call.settled is not None:
                     made -= asked is not None and not call.confirmed
                     continue
-                call.waits = call.role = None
-            if isinstance(verdict, policy.Allow):
-                # Allowed on the risk its tool gave without the network: its tool confirms it, then it is decided.
-                call.pending = (verdict, counted, answers)
-                made += asked is None
-            elif isinstance(verdict, policy.Refuse):
-                made -= asked is not None and not call.confirmed
-                used.extend(verdict.rule_ids)
-                call.settled = self._ended(call, ev.ENDED_REFUSED, verdict.reason, code=verdict.code)
-            elif isinstance(verdict, policy.Limit):
-                # The answer, if any, is lost: once the limit is raised, the call is settled as a new one is.
-                made -= asked is not None
-                reached = verdict
-                none_allowed = verdict.key == policy.MAX_TOOL_CALLS and not verdict.value and not verdict.raised
-                if limit is None and (not somebody or none_allowed or no_raise):
-                    limit = {'key': verdict.key, 'value': verdict.value}
-                if limit is not None:
-                    call.settled = self._over(call, verdict.key)
+                answers = found.answers if asked is None else earlier
+                counted = made - 1 if asked is not None else made
+                verdict = policy.check(self._facts(context, call, session, counted, spent, answers, found,
+                                                   somebody if asked is None else was_asked))
+                if call.waits == _ROLE:
+                    # A role with no model: what refuses the call whatever model is chosen (switched off, a deny rule
+                    # of its tool), and a limit reached, come first, as for an approval; else the question.
+                    if not isinstance(verdict, (policy.Refuse, policy.Limit)):
+                        made -= asked is not None and not call.confirmed
+                        continue
+                    call.waits = call.role = None
+                if isinstance(verdict, policy.Allow):
+                    # Allowed on the risk its tool gave without the network: its tool confirms it, then it is decided.
+                    call.pending = (verdict, counted, answers)
+                    made += asked is None and not getattr(call.tool, 'unasked', False)
+                elif isinstance(verdict, policy.Refuse):
+                    made -= asked is not None and not call.confirmed
+                    used.extend(verdict.rule_ids)
+                    call.settled = self._ended(call, ev.ENDED_REFUSED, verdict.reason, code=verdict.code)
+                elif isinstance(verdict, policy.Limit):
+                    # The answer, if any, is lost: once the limit is raised, the call is settled as a new one is.
+                    made -= asked is not None
+                    reached = verdict
+                    none_allowed = verdict.key == policy.MAX_TOOL_CALLS and not verdict.value and not verdict.raised
+                    if limit is None and (not somebody or none_allowed or no_raise):
+                        limit = {'key': verdict.key, 'value': verdict.value}
+                    if limit is not None:
+                        call.settled = self._over(call, verdict.key)
+                    else:
+                        call.waits = _LIMIT
+                elif asked is not None and self._shown(call, asked.facts):
+                    call.pending = (verdict, counted, answers)
                 else:
-                    call.waits = _LIMIT
-            elif asked is not None and self._shown(call, asked.facts):
-                call.pending = (verdict, counted, answers)
-            else:
-                made += asked is None
-                call.waits, call.verdict = _APPROVAL, verdict
+                    made += asked is None
+                    call.waits, call.verdict = _APPROVAL, verdict
+            if holding is not None:
+                holding.calls.update(call.written.call_id for call in calls
+                                     if call.settled is None and not call.written.permit
+                                     and not _unasked(tools, call.written.name)
+                                     and (call.pending is not None or call.waits == _APPROVAL
+                                          or call.question is not None))
         # The calls allowed so far are confirmed by their tools (which may reach the network), and decided again.
         confirming = [call for call in calls if call.pending is not None]
         self._confirm(context, confirming, tool_context)
@@ -1360,6 +1711,8 @@ class Executor:
             except Exception:
                 # Only when a rule was last used is lost; the calls are settled all the same.
                 log.warning('The rules %s could not be marked used', ids, exc_info=True)
+        if any(call.waits is not None for call in calls):
+            owners.will_ask(context)  # the stretch ends to ask: the run's other agents need not wait for these tools
         self._run(context, calls, tool_context, answerer)
         # The questions are made once the tools have run, so the time to answer runs from when they are put.
         waiting = [call for call in calls if call.waits is not None]
@@ -1419,6 +1772,12 @@ class Executor:
             resolved = handles.resolve_refs(checked.arguments, lookup)
         except handles.HandleError as exc:
             call.settled = self._ended(call, ev.ENDED_INVALID, str(exc), code=ARGUMENTS)
+            return
+        if checked.tool.by_host and not written.permit:
+            # A model's host runs it as it answers (`tools.host_search`): a call of it, from a model, a client or a
+            # command, is never run.
+            from .host_search import called
+            call.settled = self._ended(call, ev.ENDED_INVALID, called(), code=HOSTED)
             return
         call.tool, call.arguments, call.source = checked.tool, resolved, tools.source(name)
         call.off = (tools.is_off(name) or outside_off(tool_context, name)
@@ -1639,6 +1998,9 @@ class Executor:
                 notes.append({'kind': SENT, 'text': _('The change comes from {0} on {1}; what the file holds is not '
                                                       'sent to it.').format(
                     clean(caller.model), clean(self._host_name(caller.host_id)))})
+        elif call.tool.by_host and caller is not None:
+            message = _('Allow {0} to search the web as the model answers, in this run? The host charges for each '
+                        'search beside the tokens.').format(clean(self._host_name(caller.host_id)))
         elif verdict.site and verdict.always_ask:
             message = _('Allow {0} to reach {1}? This address is on this computer or your local network.').format(
                 title, verdict.site)
@@ -1673,6 +2035,7 @@ class Executor:
         if notes:
             facts['notes'] = notes
             message = ' '.join([message, *(each['text'] for each in notes)])
+        message = _named_by(context, message, facts)
         return context.interrupt(ev.APPROVAL, message, call.written.call_id, ev.approval_schema(options), options,
                                  verdict.risk_class, metadata=facts)
 
@@ -1705,6 +2068,7 @@ class Executor:
             facts['allowedBy'] = call.allowed_by
         if call.answer is not None:
             facts['answer'] = call.answer
+        message = _named_by(context, message, facts)
         return context.interrupt(ev.ELICITATION, message, call.written.call_id,
                                  questions.response_schema(question.schema), None,
                                  call.risk.risk_class if call.risk is not None else None, metadata=facts)
@@ -1737,9 +2101,10 @@ class Executor:
         return True
 
     def _question_record(self, context, call: _Call, question: 'questions.Question'):
-        """The record of a question that is not put to a person: a subagent of the run named for its server."""
+        """The record of a question that is not put to a person: a subagent of the run named for its server, under
+        the sub-agent whose call it is where it is one's (`parentSubagentRunId`)."""
         return context.subagent(question.server, metadata=ev.tureen_metadata(**{questions.KEY: questions.fields(
-            question)}), parent_tool_call_id=call.written.call_id)
+            question)}), parent_tool_call_id=call.written.call_id, parent_subagent_run_id=owners.of(context))
 
     def _by_model(self, context, call: _Call, question: 'questions.Question', answerer: Callable):
         """The run's model answers the question (decision 8): its answer, checked against the requested schema, is
@@ -1798,10 +2163,10 @@ class Executor:
         assert call.role is not None and call.tool is not None
         role, kind = call.role
         message = _('The role {0} has no model. Choose one for {1}.').format(role, call.tool.title or call.tool.name)
-        return context.interrupt(ev.QUESTION, message, call.written.call_id, ROLE_SCHEMA, None, None,
-                                 metadata={'asker': ASKER, 'question': ROLE_QUESTION, 'role': role, 'roleKind': kind,
-                                           'tool': call.tool.name,
-                                           'calls': [one.written.call_id for one in waiting]})
+        facts = {'asker': ASKER, 'question': ROLE_QUESTION, 'role': role, 'roleKind': kind, 'tool': call.tool.name,
+                 'calls': [one.written.call_id for one in waiting]}
+        message = _named_by(context, message, facts)
+        return context.interrupt(ev.QUESTION, message, call.written.call_id, ROLE_SCHEMA, None, None, metadata=facts)
 
     def _chose(self, context, call: _Call, session: Optional[dict], facts: dict, picked: Optional[tuple]):
         """Take up the answer to a call's role question as it arrives: none (expired, walked away) refuses the call
@@ -1859,10 +2224,12 @@ class Executor:
             return None
 
     def _limit(self, context, reached: policy.Limit, waiting: list) -> dict:
-        """The `tureen:limit` interrupt: raise the limit, or finish here. A raise of the calls or the turns allows as
-        many again as the setting; of the budget, as much again as the budget beyond what the run has spent over it
-        (`over`), so the waiting calls have the whole budget again to spend. The question says the limit as it now
-        stands (the setting with what was granted beyond it in the run) and what a raise adds."""
+        """The `tureen:limit` interrupt: raise the limit, or finish here. A raise of the calls or the turns allows
+        as many again as the setting; of the budget, as much again as the budget beyond what the run has spent over it
+        (`over`), so the waiting calls have the whole budget again to spend; of the minutes, the setting's minutes beyond
+        what the run worked past the limit (`over`), so it has the setting's minutes of further work again. The question says the limit as it now
+        stands (the setting with what was granted beyond it in the run) and what a raise adds. It is the run's, whichever
+        agent reached it: written as the run's own, with no agent's id (`agent.owner.run_of`)."""
         if reached.key == policy.MAX_TOOL_CALLS:
             amount: float = int(reached.value)
             message = _('This run has reached its limit of tool calls: {0}. Allow {1} more?').format(
@@ -1875,6 +2242,12 @@ class Executor:
             amount = int(reached.value)
             message = _('Edits of {0} have failed {1} times in this run. Allow {2} more tries?').format(
                 clean(reached.path or ''), int(reached.value + reached.raised + reached.over), amount)
+        elif reached.key == policy.MAX_MINUTES:
+            amount = reached.value + reached.over  # the setting's minutes of further work from where the run stands
+            now = math.floor(reached.value + reached.raised)
+            message = ngettext('This run has reached its time limit of {0} minute. Allow {1} more?',
+                               'This run has reached its time limit of {0} minutes. Allow {1} more?', now).format(
+                now, int(reached.value))
         else:
             amount = reached.value + reached.over
             message = _('This run has spent its budget of ${0}. Allow ${1} more?').format(
@@ -1885,9 +2258,9 @@ class Executor:
                  'raise': amount}
         if reached.path is not None:
             limit['path'] = reached.path
-        return context.interrupt(ev.LIMIT, message, None, ev.approval_schema(options), options,
-                                 metadata={'asker': ASKER, 'limit': limit,
-                                           'calls': [call.written.call_id for call in waiting]})
+        return owners.run_of(context).interrupt(ev.LIMIT, message, None, ev.approval_schema(options), options,
+                                                metadata={'asker': ASKER, 'limit': limit,
+                                                          'calls': [call.written.call_id for call in waiting]})
 
     def _host_name(self, host_id: str) -> str:
         try:
@@ -1989,6 +2362,9 @@ class Executor:
         done = threading.Condition()
         running: list = []
         answered = 0
+        # Where the run has several agents, their rounds' OS calls are ordered between them as within this one (WP-260).
+        holding = owners.held(context)
+        token = object()
 
         def woken():
             with done:
@@ -2011,10 +2387,18 @@ class Executor:
                     call.outcome = None
                     if self._asked(context, call, question, answerer):
                         with done:
-                            self._start(context, call, tool_context, done)  # it goes on with the answer given
+                            self._start(context, call, tool_context, done, holding, token)  # goes on, answered
                             running.append(call)
                     else:
                         call.waits = _ELICIT
+                        owners.will_ask(context)
+                if holding is not None and not context.stopping and holding.ending():
+                    # The stretch ends to wait (an agent asks, or a pause): a call waiting its turn behind another
+                    # agent's does not run, and its result says so, for its model to make it again.
+                    for call in _waiting_turn(holding, token):
+                        _leave(holding, call)
+                        waiting.remove(call)
+                        call.settled = self._ended(call, ev.ENDED_CANCELLED, NOT_RUN_WORDS, code=NOT_RUN)
                 # Each result as soon as those before it have theirs: the log keeps the order of the calls. A call
                 # that waits for an answer gets its result in a later stretch; one already in the log is passed.
                 while answered < len(calls) and (calls[answered].settled is not None or calls[answered].waits):
@@ -2029,20 +2413,28 @@ class Executor:
                         context.check()  # no tool starts once the run is stopped
                         # A call waits for an earlier call of the round that has not ended when one of the two
                         # changes files where the other works, or one of the two is a command or a git call that does
-                        # more than read and the other an OS call: they run one after another, in their order.
+                        # more than read and the other an OS call: they run one after another, in their order. So it
+                        # waits for another agent's call in flight, or one that came first and waits its turn.
                         call = next((one for index, one in enumerate(waiting)
-                                     if not _waits_for(one, [*running, *waiting[:index]])), None)
+                                     if not _waits_for(one, [*running, *waiting[:index]])
+                                     and (holding is None or not _os_call(one) or _turn(holding, token, one, done))),
+                                    None)
                         if call is None:
                             break
                         waiting.remove(call)
                         failed = _failed_before(call, calls, tool_context)
                         if failed is not None:
+                            if holding is not None:
+                                _leave(holding, call, wake=False)
                             call.settled = self._ended(call, ev.ENDED_ERROR, _after_failed(failed), code=BLOCK)
                             continue
-                        self._start(context, call, tool_context, done)
+                        self._start(context, call, tool_context, done, holding, token)
                         running.append(call)
-                    if running and all(call.outcome is None for call in running) and not context.stopping:
-                        done.wait()
+                    turn = bool(_waiting_turn(holding, token))
+                    if (turn or running) and all(call.outcome is None for call in running) and not context.stopping:
+                        # Waiting its turn, it looks again as another agent's call ends, and now and then for the
+                        # stretch's end (`Held.ending`).
+                        done.wait(TURN_SECONDS if turn else None)
         except BaseException:
             for call in calls:
                 if call.question is not None:
@@ -2050,6 +2442,8 @@ class Executor:
             raise
         finally:
             self._give_up(running, done)
+            if holding is not None:
+                _leave(holding, token=token)  # what it left waiting or in flight with no tool holds nobody back
 
     @staticmethod
     def _give_up(running: list, done: threading.Condition):
@@ -2068,9 +2462,11 @@ class Executor:
                 elif call.thread is not None:
                     call.thread.join()
 
-    def _start(self, context, call: _Call, tool_context: ToolContext, done: threading.Condition):
+    def _start(self, context, call: _Call, tool_context: ToolContext, done: threading.Condition,
+               holding: Optional[owners.Held] = None, token: object = None):
         """Run the call's tool on a thread of its own; or, for a call whose server's question was answered, follow
-        the call on (`Question.follow`)."""
+        the call on (`Question.follow`). Where the run has several agents (`holding`), the call leaves the agents'
+        calls in flight as its tool ends (`_turn`), and its tool may ask what this agent last saw of a file (`_seen`)."""
         if call.cancel is None:
             call.cancel = Gio.Cancellable()
             context.on_cancel(call.cancel)  # a stop of the run cancels it at once
@@ -2079,7 +2475,10 @@ class Executor:
                       progress=_progress(context, call.written.call_id, call.source == OS),
                       call_id=call.written.call_id, whole_lines=call.written.block is not None,
                       answered=dict(call.asked.facts) if call.asked is not None and call.asked.option is not None
-                      and call.asked.option in policy.ALLOWING else None)
+                      and call.asked.option in policy.ALLOWING else None,
+                      seen=self._seen(context, tool_context.folders, call.written.call_id) if holding is not None
+                      else None,
+                      commands=None if call.written.check else tool_context.commands)  # a check is never kept
         following = call.question
 
         def work():
@@ -2095,14 +2494,43 @@ class Executor:
             with done:
                 call.outcome = (outcome, time.monotonic() - began)
                 done.notify_all()
+            if holding is not None:
+                _leave(holding, call)  # also for a tool given up on, once it ends by itself
         thread = threading.Thread(target=work, name=f'TureenTool {call.written.name}', daemon=True)
         try:
             thread.start()
         except Exception as exc:  # no thread to be had: the call failed, and nothing is left to join
             log.warning('The tool %s could not be started', call.written.name, exc_info=True)
             call.outcome = (exc, 0.0)
+            if holding is not None:
+                _leave(holding, call, wake=False)  # under this round's condition
             return
         call.thread = thread
+
+    def _seen(self, context, folders: Optional[paths.Folders], call_id: str) -> Callable[[str], Optional[tuple]]:
+        """What the agent of `context` last saw of a file, read from the run's log when a tool asks
+        (`ToolContext.seen`, WP-260): for a resolved path, (when its latest call of `read`, `edit` or `write` of
+        that path that ended ok was written, the call `call_id` left out; the ids of every call of this agent's in the
+        run), or None where it has no such call."""
+        owner = owners.of(context)
+
+        def seen(path: str) -> Optional[tuple]:
+            starts: dict = {}
+            mine: set = set()
+            since: Optional[float] = None
+            for row in self._rows(context):
+                event = row['event']
+                if row['type'] == ev.TOOL_CALL_START and owners.mine(event, owner):
+                    mine.add(event['toolCallId'])
+                    if event.get('toolCallName') in _SEEN and event['toolCallId'] != call_id:
+                        starts[event['toolCallId']] = (row['content'], row['at'])
+                elif row['type'] == ev.TOOL_CALL_RESULT and event['toolCallId'] in starts \
+                        and _ours(event).get('ending') == ev.ENDED_OK:
+                    arguments, at = starts[event['toolCallId']]
+                    if _resolved(arguments, folders) == path:
+                        since = at if since is None else max(since, at)
+            return None if since is None else (since, mine)
+        return seen
 
     def _from_tool(self, context, call: _Call) -> Settled:
         """What a tool's run gave, as the call's ending. The artifact a result names must be one of the session's:
@@ -2174,6 +2602,12 @@ class Executor:
         settled.message_id = context.tool_result(settled.call_id, settled.content,
                                                  metadata=ev.tureen_metadata(**settled.metadata))
         call.logged = True
+        holding = owners.held(context)
+        if holding is not None:
+            with holding.lock:
+                holding.calls.discard(settled.call_id)
+                holding.results += 1
+                holding.lock.notify_all()  # an agent waiting on a permit (`permit`)
 
     # What the run's log says.
 
@@ -2182,13 +2616,16 @@ class Executor:
 
     def _read(self, context) -> _Log:
         """The run's log, read in one pass (`_Log`). A call counts toward `limits.max_tool_calls` when its result
-        says what allowed it (`allowedBy`); calls the engine made itself (`origin: engine`), refused ones, unfit ones
-        and ones not yet settled do not. An answer is an executor's approval interrupt with the resume entry the next
+        says what allowed it (`allowedBy`), and a search a model's host made (`hosted`) always; calls the engine made
+        itself (`origin: engine`), a permit (`permit`), a wait that came back with nothing it waited for (its facts
+        marked `waiting`, `tools.types.only_waited`, WP-257), the agent's plan (its facts marked `plan`,
+        `tools.types.planned`, WP-265), a call that never ran as it waited its turn (`NOT_RUN`,
+        WP-260), refused ones, unfit ones and ones not yet settled do not. An answer is an executor's approval interrupt with the resume entry the next
         stretch was given for it, resolved with an option it offered; a raise, its limit interrupt answered so.
 
         A run of a profile whose limits are its session's (`SESSION_LIMITS`) also counts what the session's other
         runs made and spent, and what was raised in them: the calls, the cost and the raises of the tool calls and
-        the budget, never the turns, which are each run's own, nor the answers. A run of a profile whose answers are its
+        the budget, never the turns nor the time worked, which are each run's own, nor the answers. A run of a profile whose answers are its
         session's (`SESSION_ANSWERS`) also takes the answers "for this run" given in the session's other runs, before
         its own, as answers given earlier."""
         found = self._fold(self._rows(context))
@@ -2213,12 +2650,18 @@ class Executor:
 
     @staticmethod
     def _fold(rows) -> _Log:
-        """One run's log rows, read in one pass (`_read`)."""
+        """One run's log rows, read in one pass (`_read`). Its counts are the run's, over every agent of it whatever
+        its owner (`agent.owner`): the calls made (a wait marked `waiting` is none), the cost, the answers, the limits raised, the failed edits; each
+        call keeps its owner (`Written.owner`), for what is one agent's (`resume`)."""
         found = _Log()
         costs = []
         asked: Optional[list] = None
         for row in rows:
             kind, event = row['type'], row['event']
+            at, stretch = row.get('at'), row.get('stretch_id')
+            if _number(at) and stretch is not None:
+                times = found.stretches.setdefault(stretch, [at, at])
+                times[0], times[1] = min(times[0], at), max(times[1], at)
             if kind == ev.TOOL_CALL_START and _ours(event).get('origin') != ev.ENGINE:
                 ours = _ours(event)
                 kept = ours.get('call')
@@ -2231,13 +2674,20 @@ class Executor:
                                                             mark if isinstance(mark, str) else None,
                                                             ours.get('filled') is True,
                                                             block if type(block) is int else None,
-                                                            ours.get('check') is True)
+                                                            ours.get('check') is True,
+                                                            ours.get('permit') is True, owners.whose(event))
             elif kind == ev.TOOL_CALL_RESULT:
                 ours = _ours(event)
                 found.results[event['toolCallId']] = event
                 if isinstance(ours.get('unfitRole'), str):
                     found.roles.pop(ours['unfitRole'], None)  # the answer was refused: it is no choice
-                if event['toolCallId'] in found.starts and (ours.get('allowedBy') or ours.get('confirmed')):
+                started = found.starts.get(event['toolCallId'])
+                # A permit is never counted (`permit`), nor a wait that came back with nothing it waited for
+                # (`only_waited`, WP-257), nor the agent's plan (`planned`, WP-265), nor a call that never ran as it
+                # waited its turn (`NOT_RUN`, WP-260); a search a model's host made always is (`host_calls`).
+                if started is not None and not started.permit and not only_waited(ours) and not planned(ours) and \
+                        ours.get('code') != NOT_RUN and \
+                        (ours.get('allowedBy') or ours.get('confirmed') or ours.get('hosted') is True):
                     found.made += 1
                 cost = ours.get('cost')
                 if isinstance(cost, dict) and _number(cost.get('amount')):
@@ -2275,6 +2725,8 @@ class Executor:
                                 found.raised_calls += amount
                             elif limit.get('key') == policy.MAX_TURNS:
                                 found.raised_turns += amount
+                            elif limit.get('key') == policy.MAX_MINUTES:
+                                found.raised_minutes += amount
                             elif limit.get('key') == policy.EDIT_FAILURES:
                                 path = limit.get('path')
                                 if isinstance(path, str):
@@ -2298,6 +2750,26 @@ class Executor:
     def _session(self, context) -> Optional[dict]:
         row = self.runs.get_session(context.context_id)
         return row['settings'] if row else None
+
+    def _commands(self, context, tools: ToolSet) -> Optional[running.Commands]:
+        """The run's commands kept running as the agent of `context` reaches them (`ToolContext.commands`, WP-266):
+        where its tools have the OS tool `command` on; else None, and a command is ended at its time limit."""
+        if presets.COMMAND not in tools.names() or tools.source(presets.COMMAND) != OS:
+            return None
+        return running.commands(context.task_id, owners.of(context), lambda: self._last_handle(context))
+
+    def _last_handle(self, context) -> int:
+        """The highest number of a kept command's handle the run's results name (`running.FACT` in their facts), 0
+        for none: where a new daemon goes on numbering them."""
+        most = 0
+        for row in self._rows(context):
+            if row['type'] != ev.TOOL_CALL_RESULT:
+                continue
+            facts = _ours(row['event']).get('facts')
+            found = running.number(facts.get(running.FACT)) if isinstance(facts, dict) else None
+            if found is not None:
+                most = max(most, found)
+        return most
 
     def _folders(self, context) -> paths.Folders:
         """The run's folders: its request's working folder and further folders, with the granted folders' trust

@@ -255,6 +255,17 @@ class ListTests(McpCase):
         self.assertEqual(self.failed(task['id'])[0], 'The tool other__look is switched off.')
         self.assertEqual(other.calls, [])
 
+    def test_an_agent_loop_s_own_tools_are_never_listed_nor_called(self):
+        # `spawn_agent`, `wait_agent` (WP-257), `send_input`, `close_agent`, `list_agents` (WP-258) and `update_plan`
+        # (WP-265) are registered as placeholders, under a source of their own.
+        client = self.client()
+        listed = [tool['name'] for tool in client.result('tools/list')['tools']]
+        for name in ('spawn_agent', 'wait_agent', 'send_input', 'close_agent', 'list_agents', 'update_plan'):
+            with self.subTest(tool=name):
+                self.assertIsNotNone(self.runtime.context.tools.get(name))
+                self.assertNotIn(name, listed)
+                self.assertEqual(client.tool(name, {})['error'], {'code': -32602, 'message': f'Unknown tool: {name}'})
+
     def test_a_tool_switched_off_is_not_listed_and_is_refused_as_unknown_until_switched_on_again(self):
         client = self.client()
         self.db.settings.set(MCP_TOOLS, ['kit_read', 'generate_text', 'gone_tool'])

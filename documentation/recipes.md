@@ -23,7 +23,7 @@ A variable is a value given each time the recipe runs, written `{{name}}` where 
 | `choice` | One of its choices, which the recipe lists | Optional, one of the choices |
 | `file` | A file sent with the run | Never, so that a recipe never reads a file its author chose |
 
-A variable with no default must be given a value. In a step, an argument whose whole value is one placeholder takes the variable's value with its type: `{"count": "{{count}}"}` sends a number. Inside other text, the value is put in as text. A file variable is sent as the file itself in a step, and is named by its file's name in a prompt.
+A variable with no default must be given a value. In a step, an argument whose whole value is one placeholder takes the variable's value with its type: `{"count": "{{count}}"}` sends a number. Inside other text, the value is put in as text. A file variable is sent as the file itself in a step, and is named by its file's name in a prompt; a prompt's file that is a PDF goes to the model as a document, so its model must read documents (see [Attaching a PDF](chats.md#attaching-a-pdf)).
 
 A step can also use what an earlier step made, by its handle: `{{text#1}}` in text puts in the first text this run's steps stored, and `{"ref": "image#1"}` as a value passes the first image. A recipe's handles count only what its own steps stored, whatever the session held before.
 
@@ -46,7 +46,7 @@ A `role` argument of a Tureen tool is saved as a role the recipe uses, with no m
 
 ### Save Task as Recipe
 
-**Save Task as Recipe…** saves the task written in the tab as a prompt recipe, with the tools switched on, the session's own settings and allowed models, and its roles with no model bound. Edit the **Prompt** and the **System prompt** in the dialog, and write `{{name}}` wherever a value is to be given when the recipe runs: each one becomes a variable, given a **Label**, a **Type** (Text, Number, Yes/No or File) and a **Default**. **Asking and limits** sets the recipe's **Maximum turns**, **Maximum tool calls**, **Cost budget** and when to ask for each class of call.
+**Save Task as Recipe…** saves the task written in the tab as a prompt recipe, with the tools switched on, the session's own settings and allowed models, and its roles with no model bound. Edit the **Prompt** and the **System prompt** in the dialog, and write `{{name}}` wherever a value is to be given when the recipe runs: each one becomes a variable, given a **Label**, a **Type** (Text, Number, Yes/No or File) and a **Default**. **Asking and limits** sets the recipe's **Maximum turns**, **Maximum tool calls**, **Cost budget**, **Run time limit** and when to ask for each class of call.
 
 In a **New Agent** session, **Save Task as Recipe…** saves a recipe for the New Agent, with the session's tools, the file and command tools among them. The working folder is not saved: a recipe for the New Agent is given its folder each time it runs. It saves no check: see [The check](#the-check).
 
@@ -65,7 +65,7 @@ Then click **Run**. The run is drawn as an agent's run: a steps recipe's steps a
 
 A prompt recipe needs a model for the role `orchestrator`, from the recipe, from this form, or from Preferences: until it has one, the form says so and **Run** waits. A recipe changed by another window or a command since its form was shown is shown again as it is now, and not run.
 
-A recipe's run has thinking off. Its tools are the session's, narrowed to the recipe's own list when it has one, and its roles and allowed models apply to every call it makes. A recipe for the New Agent has the New Agent's tools instead, narrowed the same way.
+A recipe's run has thinking off. Its tools are the session's, narrowed to the recipe's own list when it has one, and its roles and allowed models apply to every call it makes. A recipe for the New Agent has the New Agent's tools instead, narrowed the same way. A recipe's run never has the [plan](agents.md#the-plan) or the tools of [sub-agents](agents.md#sub-agents): a recipe cannot name them.
 
 ## A recipe for the New Agent
 
@@ -106,6 +106,16 @@ A recipe for the New Agent may have a check: a command Tureen runs in the workin
 
 **The window has no editor for a check.** **Save Task as Recipe…** saves none. To add one, export the recipe, add `check` to the file, give it another `name` or delete the kept one, and import it: the import dialog shows the command before anything is kept.
 
+## A recipe as a sub-agent
+
+A [sub-agent](agents.md#sub-agents) can run a saved recipe in place of a task: the orchestrator names the recipe and gives its variables, and the recipe runs as another agent of the run, with its own prompt, instructions, tools and model.
+
+- **Which recipes.** Those the session chooses. In the session's **Tools**, while **Sub-agents** is on, **Recipes sub-agents may run** lists the saved recipes, each with a switch. Only a prompt recipe can run as a sub-agent. A recipe for the New Agent runs only under a New Agent, in the run's folders; a Conductor's recipe runs under either, given no folder. One that cannot run under the session is listed greyed out with why: **A list of steps cannot run as a sub-agent.**, **It is for the New Agent, and runs only under a New Agent.**, **It needs the tool …, which is not on.**, **It no longer passes its checks.** or **No model is bound to its role orchestrator.** The orchestrator is told the recipes chosen, with their descriptions and variables; one deleted since is left out.
+- **It only narrows what the run may do.** Its tools are the recipe's own, each one the session must have on, or where the recipe names none, the session's that its `preset` lists. Its model is the one bound to its role `orchestrator`, one the run may use, and its roles and allowed models narrow the run's. Its settings tighten the run's, **Maximum turns** among them; **Maximum tool calls**, **Cost budget** and **Run time limit** stay the run's, counted over every agent, whatever the recipe says. It cannot start sub-agents of its own, and has no plan.
+- **Its variables** are the orchestrator's to give, and are checked as when you run the recipe. A file variable is a handle of the session, such as `text#1`, or, for a recipe for the New Agent, a path, decided as a `read` of it would be: a path outside the run's folders, or a file that may hold secrets, is asked about.
+- **What the orchestrator gets** is its answer, as from any sub-agent. Where the recipe has a `result`, the answer is read as JSON and checked against it, and an answer that does not fit fails the sub-agent. Its [check](#the-check) runs as it does for the recipe run alone, and a check that still fails after its tries fails it too. A sub-agent that fails is told to the orchestrator, and the run goes on.
+- **In the timeline,** its group is headed by its own name and the recipe's.
+
 ## Import and export
 
 The menu of a recipe in the sidebar has **Rename…**, **Export…** and **Delete…**. **Export…** saves the recipe's document as a `.json` file, offered under the recipe's name. **Import Recipe…**, the button at the top of the Agents sidebar, reads such a file. Recipes are not in [the settings file](settings-file.md): each moves in a file of its own.
@@ -137,9 +147,9 @@ A recipe is checked for the kind of run that loads it: the window's checks compa
 
 A recipe is a layer of settings over the session's: it may only make a run stricter. It never loosens a setting, never widens the models a run may use, and never adds a tool to those its run has: its `preset` says whose tools those are, the Conductor's or the New Agent's, and its `tools` only narrows them.
 
-- **`settings`** may hold the settings a session may set: the limits **Maximum tool calls**, **Maximum turns**, **Cost budget**, **Tool calls at once**, **Rounds of tool calls in a chat**, **Maximum reply length (tokens)**, and when to ask for **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**. A limit may only be lowered and asking may only be made more frequent (Allow Without Asking, then Ask Once per Run, then Ask Every Time). **Tool calls at once** and **Maximum reply length** have no direction: the recipe's value replaces yours.
+- **`settings`** may hold the settings a session may set: the limits **Maximum tool calls**, **Maximum turns**, **Cost budget**, **Run time limit**, **Tool calls at once**, **Rounds of tool calls in a chat**, **Maximum reply length (tokens)**, and when to ask for **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**. A limit may only be lowered and asking may only be made more frequent (Allow Without Asking, then Ask Once per Run, then Ask Every Time). **Tool calls at once** and **Maximum reply length** have no direction: the recipe's value replaces yours. For **Maximum reply length**, a recipe's empty value (`null`) is automatic, worked out for each model, and shows as **Automatic** under **Changes**; 0 sends no cap; a number is a fixed cap (see [Limits](agents.md#limits)).
 - **`allowedModels`** may only narrow the models the run may use.
-- **`tools`** may only narrow the tools the session has switched on.
+- **`tools`** may only narrow the tools the session has switched on. It may name `web_search`, the host's search, like any tool: it is used only where the session has it on and the model's host can search (see [Web search by the host](agents.md#web-search-by-the-host)).
 
 The form and the import dialog list under **Tightens** each setting the recipe makes stricter, with the value it replaces (**5, was 12**), the models it narrows to, and the tools when they leave out one the session has; under **Changes**, each setting it only replaces with another value, and for a recipe for the New Agent that it works in a folder you choose, and its check. A setting the recipe gives the same value it would replace is under neither.
 
@@ -261,10 +271,10 @@ Run with `tureen recipe run "Make the tests pass" --var module=parser --folder ~
 ## Not built yet
 
 - **Run again** from the history: a recipe's run reopened from the sidebar is a plain Agents tab. Run the recipe from the **Recipes** section instead.
-- Running a recipe inside an agent session that is already open: a recipe runs in a tab of its own.
+- Running a recipe yourself inside an agent session that is already open: a recipe runs in a tab of its own, or as a [sub-agent](#a-recipe-as-a-sub-agent) the orchestrator starts.
 - Choosing a host and model for a recipe's run: a prompt recipe always uses the model bound to `orchestrator`, and `tureen recipe run` takes no `--host` or `--model`.
 - An editor for a recipe's steps beyond naming variables, or for its check: export the JSON, edit it and import it again.
 - A recipe of fixed steps with the New Agent's tools, a form with some steps fixed and a prompt for the rest, recipes that call other recipes, branches and loops, and a date variable.
-- A time limit for a run.
+- A recipe of fixed steps as a sub-agent, and a recipe whose run starts sub-agents.
 - Searching the **Recipes** section from the sidebar's search.
 - Running from cron or a systemd timer while logged out, or with lingering, has not been tried; see [Running on a schedule](command-line.md#running-on-a-schedule).

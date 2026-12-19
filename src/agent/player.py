@@ -78,6 +78,10 @@ the run completed at it with `refuse`, and failed (code `limit`) with `fail`.
 
 The record is written again with every stretch, so what a client sends is bounded before anything is stored: `values`
 at `MOST_VALUES` as JSON, `document` at a recipe's own most (`recipe.MOST_BYTES`).
+
+What the player reads of the log for itself (its checks, its last reply, its steps, what they stored, the answer) is
+the run's own agent's (`agent.owner.mine`, owner None); a prompt's loop reads its own agent's (`owner.of`), which is a
+sub-agent's where a recipe runs as one (step 10, WP-261, `RecipeLoop`).
 """
 from gettext import gettext as _
 import json
@@ -90,11 +94,13 @@ from ..engine import events as ev
 from ..engine import names
 from ..engine import records as rec
 from ..engine.run import Begun, Finish, RunKind
+from ..settings_policy import MAX_MINUTES
 from ..structured import validate_response
 from ..tool_run import code_of
 from ..tools import handles, starting
 from ..tools.executor import ATTACHMENT, can_ask, lookup, released, spent_by
 from ..tools.types import Caller
+from . import owner as owners
 from . import presets
 from . import recipe as recipes
 from .loop import AgentKind, _said_last, abandoned
@@ -172,9 +178,11 @@ def _unfit(context, text: str, checked: dict, spent: Spent):
 
 
 def _check_calls(context) -> list:
-    """The ids of the run's calls of its recipe's check, in the order they were written."""
+    """The ids of the calls of the recipe's check of the agent of `context` (`agent.owner`), in the order they were
+    written."""
+    owner = owners.of(context)
     return [event['toolCallId'] for _s, event in context.history()
-            if event['type'] == ev.TOOL_CALL_START and not event.get('subagentRunId')
+            if event['type'] == ev.TOOL_CALL_START and owners.mine(event, owner)
             and _ours(event).get(CHECK_MARK) is True]
 
 
@@ -219,11 +227,13 @@ def _closing_of(context) -> Optional[dict]:
 
 
 def _last_reply(context) -> Optional[str]:
-    """The message id of the run's last reply of its own model, which a check run at an ending is written as."""
+    """The message id of the last reply of the model of the agent of `context`, which a check run at an ending is
+    written as."""
+    owner = owners.of(context)
     found = None
     for _s, event in context.history():
         if event['type'] == ev.TEXT_MESSAGE_START and event.get('role', 'assistant') == 'assistant' \
-                and not event.get('subagentRunId'):
+                and owners.mine(event, owner):
             found = event.get('messageId')
     return found
 
@@ -290,7 +300,9 @@ def _fits(document: dict, text: str) -> Optional[dict]:
 
 class _PromptLoop(AgentKind):
     """The agent's loop as a prompt recipe runs it: its answer checked against the recipe's `result`, and a call
-    nobody could be asked about refused, the run carrying on, or failing it at once (`whenUnattended`)."""
+    nobody could be asked about refused, the run carrying on, or failing it at once (`whenUnattended`). A recipe's run
+    never has the tools of sub-agents (WP-257); a recipe runs as a sub-agent through `RecipeLoop` (WP-261)."""
+    offers_agents = False
 
     def _round_ended(self, context, made, ending, spent):
         document = context.request['document']
@@ -312,7 +324,8 @@ class _PromptLoop(AgentKind):
         return ending
 
     def _limited(self, context, limit, spent):
-        if recipes.when_unattended(context.request['document']) == 'fail' and nobody_raises(context):
+        # The time limit fails the run in its own words whatever the recipe says (`AgentKind._limited`).
+        if limit.get('key') != MAX_MINUTES and recipes.when_unattended(context.request['document']) == 'fail' and nobody_raises(context):
             return self._limit_failed(context, limit, spent)
         return super()._limited(context, limit, spent)
 
@@ -371,12 +384,13 @@ class _PromptLoop(AgentKind):
         waiting = _check_waits(context)
         if waiting is None:
             return super()._waiting(context, tools, target, spent, wire, turn)
+        owner = owners.of(context)
         with context.step(f'{CHECK_STEP} {len(_check_calls(context))}'):
             made = self.app.executor.resume(context, self.tool_set(context.request),
-                                            caller=Caller(target['hostId'], target['model'], None))
+                                            caller=Caller(target['hostId'], target['model'], None), owner=owner)
         if made is None:
             return None
-        return self._checked(context, made, spent, _said_last(context))
+        return self._checked(context, made, spent, _said_last(context, owner=owner))
 
     def _checked(self, context, made, spent, text):
         """What the check's round `made` comes to. It ended `ok` (exit status 0): the run completes with the answer,
@@ -425,6 +439,15 @@ class _PromptLoop(AgentKind):
                 usage=spent.usage(), metadata=spent.metadata(answer=text))
         return context.fail(_('The recipe’s check did not run, so the run failed: {reason}').format(
             reason=settled.content) + ended, CHECK, usage=spent.usage(), metadata=spent.metadata(answer=text))
+
+
+class RecipeLoop(_PromptLoop):
+    """A prompt recipe run as a sub-agent of an agent's run (step 10, WP-261, `agent.subagents`): the prompt's loop on
+    the sub-agent's context, whose record its spawn made as a recipe's run's (`Agents._record`), each stretch's ending
+    marked as a recipe's run alone marks it (`unchecked`)."""
+
+    def _stretch(self, context):
+        return unchecked(context.request['document'], super()._stretch(context))
 
 
 class RecipeKind(RunKind):
@@ -583,7 +606,7 @@ class _Steps:
     def written(self) -> int:
         """How many steps have their call in the log: the calls the run wrote, one a step."""
         return sum(1 for _s, event in self.context.history()
-                   if event['type'] == ev.TOOL_CALL_START and not event.get('subagentRunId')
+                   if event['type'] == ev.TOOL_CALL_START and owners.mine(event)
                    and _ours(event).get('origin') != ev.ENGINE)
 
     def run(self):
@@ -670,7 +693,7 @@ class _Steps:
         """What the run's steps stored so far, by kind, in order: the session's handle of each (`image#7`)."""
         found: dict = {}
         for _s, event in self.context.history():
-            if event['type'] != ev.TOOL_CALL_RESULT or event.get('subagentRunId'):
+            if event['type'] != ev.TOOL_CALL_RESULT or not owners.mine(event):
                 continue
             urls = _ours(event).get('artifactUrls')  # what the call stored, in order; not one it named
             for url in urls if isinstance(urls, list) else ():
@@ -736,7 +759,7 @@ class _Steps:
         else what a model reads of it; '' when none did."""
         last = None
         for _s, event in self.context.history():
-            if (event['type'] == ev.TOOL_CALL_RESULT and not event.get('subagentRunId')
+            if (event['type'] == ev.TOOL_CALL_RESULT and owners.mine(event)
                     and _ours(event).get('ending') == ev.ENDED_OK):
                 last = event
         if last is None:
@@ -753,5 +776,5 @@ class _Steps:
         return content if isinstance(content, str) else ''
 
 
-__all__ = ['CHECK', 'CHECK_STEP', 'KIND', 'MOST_VALUES', 'RecipeKind', 'STEP', 'nobody_raises', 'step_name',
-           'unattended']
+__all__ = ['CHECK', 'CHECK_STEP', 'KIND', 'MOST_VALUES', 'RecipeKind', 'RecipeLoop', 'STEP', 'nobody_raises',
+           'step_name', 'unattended']

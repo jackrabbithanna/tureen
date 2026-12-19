@@ -72,8 +72,19 @@ class RecordingTransport:
             yield decode(b'data: {"choices": [{"delta": {"content": "ok"}, "finish_reason": "stop"}]}')
             # The end of a Responses API stream; a Chat Completions stream reads it as an event without choices.
             yield decode(b'data: {"type": "response.completed", "response": {}}')
+            # The end of a Messages API stream, which the other types read as events they do not know.
+            yield decode(b'data: {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {}}')
+            yield decode(b'data: {"type": "message_stop"}')
+            # The end of an Interactions API stream, which the other types read as an event they do not know.
+            yield decode(b'data: {"event_type": "interaction.completed", "interaction": {"status": "completed"}}')
 
     stream_json = stream_lines
+
+    def request(self, url, data=None, method='GET', timeout=10, cancellable=None, **hooks):
+        # A model as Anthropic's list describes one, the only type that asks for it before a chat.
+        return {'id': 'test', 'max_tokens': 64000, 'capabilities': {
+            'thinking': {'types': {'adaptive': {'supported': True}, 'disabled': {'supported': True}}},
+            'effort': {'high': {'supported': True}}, 'structured_outputs': {'supported': True}}}
 
 
 class StoredSettingsTests(unittest.TestCase):
@@ -207,13 +218,38 @@ class StoredSettingsTests(unittest.TestCase):
                    'tools', 'include', 'top_logprobs'},
             sent=dict(store=False, temperature=0.5, max_output_tokens=64, reasoning={'summary': 'auto', 'effort': 'high'},
                       tools=[{'type': 'function', 'strict': False, 'name': 'lookup', 'parameters': {'type': 'object'}}],
-                      include=['message.output_text.logprobs'], top_logprobs=2,
+                      include=['message.output_text.logprobs', 'reasoning.encrypted_content'], top_logprobs=2,
                       text={'format': {'type': 'json_schema', 'name': 'response', 'schema': SCHEMA, 'strict': False}}))
         inference_manager = dict(lmstudio, names=lmstudio['names'] - {'reasoning_effort'} | {'chat_template_kwargs'},
                                  sent=dict(lmstudio['sent'], chat_template_kwargs={'enable_thinking': True}))
         del inference_manager['sent']['reasoning_effort']
+        # Anthropic's Messages API: no sampling, the cap always, thinking with its binding, the schema made fit; with
+        # no system prompt, a prompt cache's marker on the last tool (and one on the history's end).
+        anthropic = dict(
+            kinds=('chat',), wire=replace(wire, options={'num_predict': 64, 'stop': ['x']}, thinking='high',
+                                          keep_alive=None, logprobs=False, top_logprobs=None),
+            names={'model', 'max_tokens', 'stream', 'system', 'messages', 'thinking', 'output_config',
+                   'stop_sequences', 'tools'},
+            sent=dict(max_tokens=64, stop_sequences=['x'],
+                      thinking={'type': 'adaptive', 'display': 'summarized',
+                                'block_binding': {'prefix_mismatch_behavior': 'drop_block'}},
+                      output_config={'effort': 'high', 'format': {'type': 'json_schema', 'schema': dict(
+                          SCHEMA, additionalProperties=False)}},
+                      tools=[{'name': 'lookup', 'input_schema': {'type': 'object'},
+                              'cache_control': {'type': 'ephemeral'}}],
+                      messages=[{'role': 'user', 'content': [{'type': 'text', 'text': 'hello',
+                                                              'cache_control': {'type': 'ephemeral'}}]}]))
+        # Google's Interactions API: nothing stored, the options and thinking in generation_config, JSON by a schema.
+        gemini = dict(
+            kinds=('chat',), wire=replace(wire, keep_alive=None, logprobs=False, top_logprobs=None),
+            names={'model', 'store', 'stream', 'system_instruction', 'input', 'tools', 'generation_config',
+                   'response_format'},
+            sent=dict(store=False, generation_config={'temperature': 0.5, 'max_output_tokens': 64,
+                                                      'thinking_summaries': 'auto'},
+                      tools=[{'type': 'function', 'name': 'lookup', 'parameters': {'type': 'object'}}],
+                      response_format={'type': 'text', 'mime_type': 'application/json', 'schema': SCHEMA}))
         cases = dict(ollama=ollama, ollama_cloud=ollama, openai=openai, lmstudio=lmstudio, openrouter=openrouter,
-                     vercel=vercel, openai_official=official,
+                     vercel=vercel, openai_official=official, anthropic=anthropic, gemini=gemini,
                      # LM Studio's wire, but llama.cpp behind the proxy switches thinking in the chat template.
                      inference_manager=inference_manager)
         self.assertEqual(set(cases), set(PROVIDERS), 'every provider has a case here')

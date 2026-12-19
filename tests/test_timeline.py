@@ -758,7 +758,7 @@ def every_kind(session_id):
     shown_run.add(ev.subagent_started('k-s1', 'Local / qwen')).text('k-sm', 'Corn', subagent_run_id='k-s1')
     shown_run.add(ev.subagent_finished('k-s1'))
     shown_run.add(ev.subagent_started('k-s2', 'Remote / gemma')).add(ev.subagent_error('k-s2', 'Connection refused'))
-    shown_run.add(ev.activity_snapshot('k-act', 'plan', {'steps': ['look', 'answer']}))
+    shown_run.add(ev.activity_snapshot('k-act', 'checklist', {'steps': ['look', 'answer']}))
     shown_run.finish()
     asking = Log('asking', session_id).start(ev.user_message('q-u', 'Push?'))
     asking.add(ev.tool_call_start('q-c', 'shell'), '{"command": "git push"}').add(ev.tool_call_end('q-c'))
@@ -830,7 +830,7 @@ class RowTests(unittest.TestCase):
                          [('Local / qwen', _('Done'), ''), ('Remote / gemma', _('Failed'), 'Connection refused')])
         self.assertEqual(widget('kinds/message:k-sm').get_margin_start(), tl.INDENT)
         note = widget(next(row_id for row_id, kind in timeline.rows() if kind == tl.NOTE))
-        self.assertEqual(note.title.get_text(), 'plan')
+        self.assertEqual(note.title.get_text(), 'checklist')
         # An approval: each option a button, and Stop; each says so by signal.
         asking = widget('asking/interrupt:asking-s1:q-i')
         self.assertEqual(asking.title.get_text(), _('Approval needed'))
@@ -1653,6 +1653,71 @@ class WidthTests(unittest.TestCase):
                          f'results): width {plain[0] * 1000:.0f} ms plain, {chars[0] * 1000:.0f} ms with width-chars '
                          f'({plain[0] / max(chars[0], 1e-9):.1f}x); height for a width of 860 {plain[1] * 1000:.0f} ms, '
                          f'{chars[1] * 1000:.0f} ms; smallest widths up to {max(plain[2])} and {max(chars[2])} px\n')
+
+
+def links(widget):
+    """Every link inside a widget, in order: (its words, its address)."""
+    found = []
+    child = widget.get_first_child()
+    while child is not None:
+        if isinstance(child, Gtk.LinkButton) and child.get_visible():
+            found.append((child.get_label(), child.get_uri()))
+        else:
+            found += links(child)
+        child = child.get_next_sibling()
+    return found
+
+
+WEB_SOURCES = [{'url': 'https://www.visitnorway.com/mountains/', 'title': 'Mountains in Norway'},
+               {'url': 'https://example.com/peaks', 'title': ''}, {'url': 'javascript:alert(1)', 'title': 'Not a link'}]
+SUGGESTED = [{'url': 'https://www.google.com/search?q=tallest+mountain', 'title': 'tallest mountain'}]
+
+
+@unittest.skipUnless(DISPLAY, 'GTK tests require a display')
+class WebFoundTests(EngineCase):
+    """What a reply's host found as it searched the web (WP-254), kept on the reply's end: its sources, then the
+    host's search suggestions, as links under labels of their own, live and when the session is opened again."""
+
+    def test_the_sources_and_suggestions_are_links_live_and_replayed(self):
+        context_id = str(uuid.uuid4())
+
+        def write(context):
+            message = context.text(message_id='m-web')
+            message.write('Galdhøpiggen.')
+            message.end(metadata=ev.tureen_metadata(status='complete', webSources=WEB_SOURCES,
+                                                    searchSuggestions=SUGGESTED))
+            plain = context.text(message_id='m-plain')
+            plain.write('Nothing searched.')
+            plain.end(metadata=ev.tureen_metadata(status='complete'))
+        timelines = []
+        for _round in range(2):
+            timeline = tl.Timeline()
+            self.addCleanup(timeline.close)
+            shown(self, timeline)
+            timeline.open(self.engine, context_id)
+            pump_until(lambda: timeline.complete, WAIT)
+            timelines.append(timeline)
+            if _round == 0:
+                task_id = self.start([[write, finishing]], context_id=context_id)['id']
+                timeline.follow(task_id)
+                pump_until(lambda: self.state(task_id) in rec.TERMINAL and not timeline.busy, WAIT)
+        expected = [('Mountains in Norway', 'https://www.visitnorway.com/mountains/'),
+                    ('https://example.com/peaks', 'https://example.com/peaks'),
+                    ('tallest mountain', 'https://www.google.com/search?q=tallest+mountain')]
+        for timeline in timelines:
+            row_id = f'{task_id}/message:m-web'
+            pump_until(lambda: timeline.row_widget(row_id) is not None
+                       and links(timeline.row_widget(row_id)) == expected, WAIT)
+            widget = timeline.row_widget(row_id)
+            words = texts(widget)
+            self.assertLess(words.index('Web sources'), words.index('Search suggestions from Google'))
+            self.assertIn('Not a link', words)  # an address that is no web page is shown as words alone
+            plain_id = f'{task_id}/message:m-plain'
+            pump_until(lambda: timeline.row_widget(plain_id) is not None
+                       and 'Nothing searched.' in ' '.join(texts(timeline.row_widget(plain_id))), WAIT)
+            plain = timeline.row_widget(plain_id)
+            self.assertEqual(links(plain), [])
+            self.assertFalse(plain.found.get_visible())
 
 
 if __name__ == '__main__':

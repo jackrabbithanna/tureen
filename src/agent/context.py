@@ -2,7 +2,8 @@
 truer by what the host said of the request before. Pure.
 
 The estimate is `context.estimate_tokens` (UTF-8 bytes ÷ 4, rounded up) over the request as a host is sent it: each
-message as JSON, its images left out and counted at `IMAGE_TOKENS` each, a few tokens more for each message's frame
+message as JSON, its images left out and counted at `IMAGE_TOKENS` each, its PDFs left out and counted by their pages
+at the figure the host's type gives (`Capabilities.page_tokens`), a few tokens more for each message's frame
 (`FRAME_TOKENS`), and the tool definitions as JSON. It runs low for dense text and many languages, so where the
 run's previous request was counted by its host (its reply's `prompt_eval_count`), the count stands for the part sent
 then and the estimate for what was added since; the higher of that and the estimate is taken, since a host that
@@ -16,7 +17,12 @@ not fit without a word; so there the context is the size the host says the model
 neither is known it is not known: nothing is refused or warned of, and the figures say the most, not that it fits.
 Elsewhere it is what the details say: as loaded where the host says (LM Studio's loaded instance), else the most the
 model takes (`context_length`, `max_context_length`); None where they say nothing. A request whose estimate and the
-reply's cap pass it is not sent; one that reaches `NEAR` of it is warned of, once each time it crosses."""
+reply's cap pass it is not sent; one that reaches `NEAR` of it is warned of, once each time it crosses.
+
+The reply's cap (`output_cap`) is worked out from `agent.max_output_tokens` for each model: a number is the person's,
+brought down to the most the model writes in a reply (its details' `max_completion_tokens`); 0 sends none; empty is
+automatic, the least of that most, a quarter of the context it is loaded with and `AUTO_MOST`, with `FLAT_OUTPUT`
+where neither of the first two is known. A host or model that takes no cap is sent none."""
 import json
 import math
 import re
@@ -31,6 +37,9 @@ IMAGE_TOKENS = 1024
 FRAME_TOKENS = 8
 # The share of the context from which a request is warned of.
 NEAR = 0.8
+# The automatic output cap where neither the model's most for a reply nor its context is known, and the most it is.
+FLAT_OUTPUT = 8192
+AUTO_MOST = 32768
 
 
 @dataclass(frozen=True)
@@ -102,15 +111,38 @@ def window(details: Any, options: Optional[dict] = None, per_request: bool = Fal
     return Window(min(known, most) if known and most else known, most)
 
 
-def estimate(messages: Iterable[dict], tools: Optional[list] = None) -> int:
+def output_cap(setting: Any, window: Window, details: Any, takes: bool) -> Optional[int]:
+    """The output cap a request is sent with (see the module), None for none: `setting` is `agent.max_output_tokens`,
+    `window` the context the model is loaded with, `details` its details, `takes` whether the host and the model take
+    a cap at all."""
+    if not takes or setting == 0:
+        return None
+    most = _size(details.get('max_completion_tokens')) if isinstance(details, dict) else None
+    if type(setting) is int and setting > 0:
+        return min(setting, most) if most else setting
+    known = [size for size in (most, window.limit // 4 if window.limit else None) if size]
+    return min(known + [AUTO_MOST]) if known else FLAT_OUTPUT
+
+
+def pages(message: Any) -> int:
+    """The pages of a message's PDFs (`documents`, each with its `pages`; one that says none counts as one)."""
+    documents = message.get('documents') if isinstance(message, dict) else None
+    if not isinstance(documents, list):
+        return 0
+    return sum(document.get('pages') or 1 if isinstance(document, dict) else 1 for document in documents)
+
+
+def estimate(messages: Iterable[dict], tools: Optional[list] = None, page_tokens: int = 0) -> int:
     """The tokens a request of `messages` (as a host is sent them) and `tools` (their definitions) is reckoned to
-    hold, rounded up."""
+    hold, rounded up; each page of a PDF at `page_tokens`, the host's type's figure."""
     total = 0
     for message in messages:
         images = message.get('images') if isinstance(message, dict) else None
-        text = {key: value for key, value in message.items() if key != 'images'} if isinstance(message, dict) else message
+        text = ({key: value for key, value in message.items() if key not in ('images', 'documents')}
+                if isinstance(message, dict) else message)
         total += estimate_tokens(json.dumps(text, ensure_ascii=False, default=str)) + FRAME_TOKENS
         total += IMAGE_TOKENS * (len(images) if isinstance(images, list) else 0)
+        total += page_tokens * pages(message)
     if tools:
         total += estimate_tokens(json.dumps(tools, ensure_ascii=False, default=str))
     return total
@@ -146,12 +178,13 @@ def was_near(kept: Any) -> bool:
 
 
 def measure(messages: Iterable[dict], tools: Optional[list], limit: Optional[int], output: int = 0,
-            previous: Optional[tuple] = None, most: Optional[int] = None, scale: float = 1.0) -> Fullness:
+            previous: Optional[tuple] = None, most: Optional[int] = None, scale: float = 1.0,
+            page_tokens: int = 0) -> Fullness:
     """A request's `Fullness`: its estimate, raised to the host's count of the request before (`previous`, as
     `before` gives it) and the estimate of what was added since, where that is higher; with no such count, the
     estimate times `scale` (`ratio`: what the host counted against the estimate before, as after a summary, whose
-    request is unlike any counted before it)."""
-    plain = estimate(messages, tools)
+    request is unlike any counted before it). A PDF's page is counted at `page_tokens`."""
+    plain = estimate(messages, tools, page_tokens)
     used = plain
     if previous is not None:
         was, counted = previous
@@ -161,5 +194,5 @@ def measure(messages: Iterable[dict], tools: Optional[list], limit: Optional[int
     return Fullness(used, limit, max(0, output or 0), plain, most)
 
 
-__all__ = ['FRAME_TOKENS', 'Fullness', 'IMAGE_TOKENS', 'NEAR', 'Window', 'before', 'estimate', 'measure', 'ratio',
-           'was_near', 'window']
+__all__ = ['AUTO_MOST', 'FLAT_OUTPUT', 'FRAME_TOKENS', 'Fullness', 'IMAGE_TOKENS', 'NEAR', 'Window', 'before',
+           'estimate', 'measure', 'output_cap', 'pages', 'ratio', 'was_near', 'window']

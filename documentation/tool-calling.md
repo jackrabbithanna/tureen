@@ -40,3 +40,12 @@ Text, JSON, and JSON Schema output can all be combined with tools. Final-output 
 ## What to expect
 
 Tool-capability notices are advisory, so you can test how a server behaves. Model and server support vary: a model may answer without calling a tool, or a server may reject the `tools` parameter.
+
+## On Anthropic and Google Gemini hosts
+
+- **Anthropic** is sent your definitions as they are, and the model chooses whether to call. A chat begun on another host can go on here: each call's id is made to fit what the host takes as it is sent, and the history keeps the ids as they were.
+- **Google Gemini** is sent your definitions as they are; one the host refuses fails the request in the host's words, which name the field. Each call must go back with the model's reasoning, which Tureen keeps for it (see [Reasoning carried between turns](hosts-and-providers.md#reasoning-carried-between-turns)); where the host refuses a request for it, the request is sent once more with the calls written as text.
+
+## Tools an agent's run keeps to itself
+
+A few tools work on the agent's run that calls them, not on anything outside it, so they are in no list a chat, `tureen tools list` or a program that uses [Tureen's MCP server](mcp-server.md) sees: **Keep a Plan** (`update_plan`), which keeps the agent's plan, and the five tools of sub-agents, from **Start a Sub-agent** (`spawn_agent`) to **List Sub-agents** (`list_agents`), which start other agents of the same run and work with them. Outside an agent's run there is no plan to keep and no agent to start, and `tureen tools call` with one of their names ends in words. In the same way, the New Agent's `command` (**Running Commands**), beside its `shell`, works only on the commands its own run kept running. See [The plan](agents.md#the-plan), [Sub-agents](agents.md#sub-agents) and [Commands that keep running](os-agent.md#commands-that-keep-running).

@@ -31,7 +31,7 @@ from .setting_rows import SettingRow
 from .timeline import plain
 
 # The limits a prompt recipe may set, beside when to ask.
-LIMITS = ('limits.max_turns', 'limits.max_tool_calls', 'limits.cost_budget')
+LIMITS = ('limits.max_turns', 'limits.max_tool_calls', 'limits.cost_budget', 'limits.max_minutes')
 # How much of a long value a row shows.
 SHOWN = 200
 

@@ -9,7 +9,7 @@ import uuid
 import engine_modes
 import test_engine
 from engine_kind import WAIT
-from src.agent import stuck
+from src.agent import stuck, subagents
 from src.agent.loop import AgentKind, send_params
 from src.engine import events as ev
 from src.engine import records as rec
@@ -96,6 +96,18 @@ class RuleTests(unittest.TestCase):
         made += [(11 + index, event) for index, (_s, event) in enumerate(self.log(same)[2:])]
         self.assertIsNone(stuck.stuck(made))
 
+    def test_a_message_telling_that_a_sub_agent_ended_begins_nothing_again(self):
+        """WP-258: the run's words telling the parent a sub-agent ended (`subagents.TOLD`) are no message from the
+        user: the moves before it count, and a warning due after it is sent."""
+        failing = ('kit_read', {'a': 1}, 'No such key.', 'error')
+        for mark, due in ((ev.tureen_metadata(**{subagents.TOLD: 'child'}), 'call2'), (None, None)):
+            with self.subTest(told=mark is not None):
+                made = self.log(failing, failing, failing)
+                made += [(9, ev.text_message_start('between', 'user', metadata=mark)), (10, ev.text_message_end('between'))]
+                self.assertEqual(stuck.warning_due(made), due)
+                made += [(11 + index, event) for index, (_s, event) in enumerate(self.log(failing)[2:])]
+                self.assertEqual(stuck.stuck(made), stuck.REPEATED_ERROR if mark else None)
+
     def test_only_the_last_twenty_moves_are_looked_at(self):
         # Two calls taking turns, two replies with no call between each: the first call is the twenty-second move
         # back, and out of sight; with one such reply fewer it is the twenty-first, and the six are seen.
@@ -119,6 +131,26 @@ class RuleTests(unittest.TestCase):
                                                               metadata=ev.tureen_metadata(ending='error'))]
         self.assertIsNone(stuck.stuck(list(enumerate(events))))
         self.assertIsNone(stuck.warning_due(list(enumerate(events))))
+
+    def test_the_host_s_searches_and_the_permit_are_no_moves(self):
+        """WP-254: four searches a model's host made for a reply, the same with the same result, are no repeated call, and
+        the run's permit is no call either; unmarked, the same four would be."""
+        def made(marked):
+            events = [ev.text_message_start('task', 'user'), ev.text_message_end('task'),
+                      ev.tool_call_start('permit', 'web_search', None,
+                                         metadata=ev.tureen_metadata(permit=True) if marked else None),
+                      ev.tool_call_end('permit'),
+                      ev.tool_call_result('r-permit', 'permit', 'Found.', metadata=ev.tureen_metadata(ending='ok'))]
+            events += [ev.text_message_start('reply'), ev.text_message_end('reply', metadata=ev.tureen_metadata(
+                status='complete'))]
+            for number in range(4):  # one reply's searches, written after it
+                call_id = f'search{number}'
+                events += [ev.tool_call_start(call_id, 'web_search', 'reply', metadata=ev.tureen_metadata(
+                    hosted=True) if marked else None), ev.tool_call_end(call_id),
+                    ev.tool_call_result(f'result{number}', call_id, 'Found.', metadata=ev.tureen_metadata(ending='ok'))]
+            return list(enumerate(events))
+        self.assertIsNone(stuck.stuck(made(True)))
+        self.assertEqual(stuck.stuck(made(False)), stuck.REPEATED_CALL)
 
 
 class StuckTests(StuckCase):
@@ -165,7 +197,11 @@ class StuckTests(StuckCase):
         task = self.run_agent(failing, failing, failing, reasoned(), [piece('I give up.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(len(self.calls), 5)
-        self.assertEqual([self.warned(index) for index in range(5)], [False, False, False, True, False])
+        # Given once, and kept in its place in every later request (WP-243): after the third result.
+        self.assertEqual([self.warned(index) for index in range(5)], [False, False, False, True, True])
+        self.assertEqual(self.calls[4]['messages'][:len(self.calls[3]['messages'])], self.calls[3]['messages'])
+        marks = [self.ours(event).get(stuck.WARNED) for event in self.stored_of(task['id'], ev.TEXT_MESSAGE_END)]
+        self.assertEqual([mark is not None for mark in marks], [False, False, False, True, False])
         self.assertNotIn('stuck', self.figures(task['id']))
 
     def test_the_warning_is_not_given_again_after_a_restart(self):
@@ -179,7 +215,10 @@ class StuckTests(StuckCase):
         task = self.respond(task['id'], 'limit_raise')
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(len(self.calls), 5)
-        self.assertFalse(self.warned(4))
+        # Not given again, and still in its place, read from the log after the restart (WP-243).
+        self.assertEqual(self.calls[4]['messages'][:len(self.calls[3]['messages'])], self.calls[3]['messages'])
+        marks = [self.ours(event).get(stuck.WARNED) for event in self.stored_of(task['id'], ev.TEXT_MESSAGE_END)]
+        self.assertEqual([mark is not None for mark in marks], [False, False, False, True, False])
         self.assertEqual(self.answer_text(task['id']), [rec.text_part('I give up.')])
 
     def test_three_replies_with_no_call_stop_the_run(self):

@@ -21,7 +21,7 @@ import test_engine
 import test_tool_run
 import walkthroughs as walks
 from engine_kind import WAIT, Reader, normal, until
-from src import chat_run
+from src import chat_run, export
 from src.chat_run import (KEEP, RETRY, WITHOUT, ChatKind, agui_tools, asked_after_search, edit_params, openai_tool, regenerate_params,
                           request_from_arguments, request_record, search_answer_params, send_params,
                           settings_from_record, tool_results_params, turn_of)
@@ -35,7 +35,7 @@ from src.engine.errors import InvalidParamsError, UnsupportedOperationError
 from src.engine.feed import PIECES, key_of
 from src.engine.reader import Follower, SessionReader
 from src.knowledge import DEFAULT_RAG, SOURCE_INSTRUCTIONS
-from src.providers import ProviderError, RequestCancelled
+from src.providers import PROVIDERS, REFUSAL, Declined, ProviderError, RequestCancelled
 from src.records import ModelTarget, RequestSettings, ViewState, WireOptions
 from src.runtime import APP_KINDS, Runtime
 from src.sending import ComposerInput
@@ -43,7 +43,8 @@ from src.engine.ordering import StreamOrder
 from src.engine.schema import validate_event
 from src.providers.openai import wire_messages
 from src.tools import ToolResult
-from provider_fixture import provider_patch
+from pdf_kit import BROKEN, encoded, locked, pdf
+from provider_fixture import DOCUMENT_LEAKS, READING, provider_patch
 from tool_kit import KitTool, _object, handle_tools, kit_tools
 import store_reads
 
@@ -78,6 +79,24 @@ def call(name='get_weather', **arguments):
     return {'function': {'name': name, 'arguments': arguments or {'city': 'Leeds'}}}
 
 
+# A reply of reasoning alone cut off at its length, as a stored run's second turn was (WP-241): the model wrote its
+# calls as its own markers in its reasoning, made up here, and ran to the output cap. Nothing of them is ever run.
+REPLAYED = ("Good, I've created the script. Now let me make it executable and test it.\n\n"
+            + "<tool_call>\n<function=shell>\n<parameter=command>\nchmod +x check.sh && git status --short\n"
+              "</parameter>\n</function>\n</tool_call>\n\nWait, let me check git first.\n" * 3)
+# The words a person reads of it, with the cap the request named and with none (`chat_run.cut_reasoning_words`).
+CUT_WORDS = ('The reply was cut off at its length limit of {0} tokens while the model was still reasoning, so it gave '
+             'no answer. Raise Maximum output tokens, or turn thinking off.')
+HOST_CUT_WORDS = ('The host cut the reply off at its length limit while the model was still reasoning, so it gave no '
+                  'answer. Turn thinking off, or use a model with more room for a reply.')
+AS_TEXT = ' The model wrote its tool calls as text in its reasoning, which Tureen does not run.'
+
+
+def cut_reply(thinking=REPLAYED, output=4096):
+    """A reply of reasoning alone its host cut off at its length: its chunks."""
+    return [piece('', thinking), dict(done(10, output), done_reason='length')]
+
+
 def answering(*chunks):
     return lambda kwargs: iter(chunks)
 
@@ -88,6 +107,27 @@ def broken(*before, message='The model stopped answering.'):
         yield from before
         raise ProviderError(message)
     return chat
+
+
+# A refusal in the provider's words, with a category and without (WP-245).
+DECLINED, DECLINED_PLAIN = 'The model declined to answer (category: cyber).', 'The model declined to answer.'
+# A part a reply carried as it streamed, which a reply that is declined never keeps.
+CARRIED = {'value': 'opaque-block', 'type': 'thinking'}
+
+
+def declined(*before, message=DECLINED):
+    """A host that yields `before` and whose model then declines (WP-245): the provider's `Declined`."""
+    def chat(kwargs):
+        yield from before
+        raise Declined(message, kind='answer')
+    return chat
+
+
+def carrying(content='', thinking=''):
+    """A piece of a reply that carries a part for its provider."""
+    chunk = piece(content, thinking)
+    chunk['message']['carried'] = [dict(CARRIED)]
+    return chunk
 
 
 def spoken(events) -> list:
@@ -883,6 +923,43 @@ class ExportTests(ChatCase):
         self.assertEqual(json.loads(json.dumps(made)), made)
 
 
+class RefusalTests(ChatCase):
+    """A request the model declined (WP-245): the turn fails with the code `refusal` in the provider's words, what had
+    come kept as it was written, nothing carried, and the model not asked again."""
+
+    def test_a_turn_declined_before_any_output_and_mid_stream(self):
+        for name, before, text, words in (
+                ('before any output', (), '', DECLINED),
+                ('before any output, no category', (), '', DECLINED_PLAIN),
+                ('mid-stream', (carrying('', 'Hmm.'), carrying('Part of')), 'Part of', DECLINED),
+                ('mid-stream, no category', (piece('Part of'),), 'Part of', DECLINED_PLAIN)):
+            with self.subTest(name):
+                asked = len(self.calls)
+                self.script.append(declined(*before, message=words))
+                task = self.made(settings=self.settings(thinking=True))
+                self.assertEqual(task['status']['state'], rec.FAILED)
+                self.assertEqual(len(self.calls), asked + 1)
+                closing = self.stored(task['id'])[-1][1]
+                self.assertEqual((closing['type'], closing['code'], closing['message']), (ev.RUN_ERROR, REFUSAL, words))
+                end = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[-1]['metadata'][ev.TUREEN]
+                self.assertEqual((end['status'], end['error']), ('failed', words))
+                self.assertEqual(self.messages(task['id'])[-1]['text'], text)
+                self.assertEqual(self.stored_of(task['id'], ev.REASONING_ENCRYPTED_VALUE), [])
+                self.assertWellFormed(task['id'])
+        # Any other failure has no code, as before.
+        self.script.append(broken(piece('Half')))
+        task = self.made()
+        self.assertEqual(self.stored(task['id'])[-1][1].get('code'), None)
+
+    def test_a_reply_another_model_answered_is_named_in_its_figures(self):
+        self.script.append(answering(piece('Hello.'), dict(done(9, 4), answered_by='claude-sonnet-5')))
+        task = self.made()
+        end = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[-1]['metadata'][ev.TUREEN]
+        self.assertEqual(end['metrics'], {'prompt_eval_count': 9, 'eval_count': 4, 'done_reason': 'stop',
+                                          'answered_by': 'claude-sonnet-5'})
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+
+
 class FixTests(ChatCase):
     """What today's chat does that the kind keeps: a turn not asked, a failed search, a round cancelled in part,
     no steering, figures of a stop, batched pieces, the panel's state, a supersede that would reorder."""
@@ -1290,6 +1367,143 @@ def wire_checked(test, messages):
         waiting = [one['id'] for one in item.get('tool_calls') or []]
     test.assertEqual(waiting, [])
     return made
+
+
+class DocumentTests(ChatCase):
+    """A PDF attached to a chat (WP-253) through the engine, on a host of `ReadingProvider`, a type that reads one
+    for a model whose details say so (`reader`), its pages counted at 100: sent with its turn and every later one,
+    refused before sending by a host or a model that reads none, and left out, said, after a change to such a model."""
+    READS = 'c63f'
+
+    def setUp(self):
+        registered = patch.dict(PROVIDERS, READING)
+        registered.start()
+        self.addCleanup(registered.stop)
+        super().setUp()
+        self.db.hosts.add_host(self.READS, 'Reading', 'http://127.0.0.1:9', False, provider='reading')
+        listed = self.context.services.catalog.models.side_effect
+        catalog = patch.object(self.context.services.catalog, 'models', side_effect=lambda connection, cancel=None,
+                               refresh=False: [*listed(connection, cancel, refresh),
+                                               ('reader', {'capabilities': ['completion', 'vision', 'documents']})])
+        catalog.start()
+        self.addCleanup(catalog.stop)
+
+    def reading(self, model='reader', **wire):
+        return RequestSettings(target=ModelTarget(self.READS, None, model), wire=WireOptions(**wire), view=ViewState())
+
+    def ended(self, task):
+        """Tureen's own metadata on the end of a run's reply."""
+        event = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[0]
+        return (event.get('metadata') or {}).get(ev.TUREEN) or {}
+
+    def pdfs(self):
+        """The pages the store keeps for each PDF."""
+        with self.db._get_conn() as conn:
+            return [row[0] for row in conn.execute("SELECT pages FROM artifacts WHERE media_type='application/pdf'")]
+
+    def test_a_pdf_is_sent_with_its_turn_and_again_with_the_next_its_pages_counted(self):
+        first = self.made('What colour is the heron?', settings=self.reading(), images=[encoded()])
+        self.assertEqual(first['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.given(), [{'role': 'user', 'content': 'What colour is the heron?',
+                                         'documents': [{'data': encoded(), 'pages': 2}]}])
+        # The run's input names it as a file of its own type; the store keeps its pages, counted there.
+        started = next(event for _s, event in self.stored(first['id']) if event['type'] == ev.RUN_STARTED)
+        source, = [part['source'] for part in started['input']['messages'][-1]['content'] if part['type'] != 'text']
+        self.assertEqual(source['mimeType'], 'application/pdf')
+        self.assertEqual(self.pdfs(), [2])
+        second = self.made('Which page spoke of the kettle?', first['contextId'], self.reading())
+        self.assertEqual(second['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.given(), [
+            {'role': 'user', 'content': 'What colour is the heron?', 'documents': [{'data': encoded(), 'pages': 2}]},
+            {'role': 'assistant', 'content': 'answer 1'},
+            {'role': 'user', 'content': 'Which page spoke of the kettle?'}])
+        # The measure counts each page at the type's figure, as the window's does, and none of its bytes.
+        estimate = self.ended(second)['contextEstimate']
+        bare = estimate_context([{'role': 'user', 'content': 'What colour is the heron?'},
+                                 {'role': 'assistant', 'content': 'answer 1'},
+                                 {'role': 'user', 'content': 'Which page spoke of the kettle?'}], WireOptions())
+        self.assertEqual(estimate['parts']['history'] - bare['parts']['history'], 200)
+        self.assertIsNone(self.ended(second).get('historyDocumentsOmitted'))
+        # With an image beside it, each goes in its own key.
+        self.made('And this?', first['contextId'], self.reading(), images=[GIF, encoded(pdf())])
+        self.assertEqual((self.given()[-1]['images'], self.given()[-1]['documents']),
+                         ([GIF], [{'data': encoded(pdf()), 'pages': 1}]))
+
+    def test_a_host_or_a_model_that_reads_none_is_refused_before_sending(self):
+        said = 'Remove the PDFs or select a model that reads documents to send.'
+        for settings in (self.settings('one'), self.reading('one'), self.reading('blind')):
+            with self.subTest(target=settings.target):
+                task = self.made('Look', settings=settings, images=[encoded()])
+                self.assertEqual((task['status']['state'], self.stored(task['id'])[-1][1]['message']),
+                                 (rec.FAILED, said))
+                self.assertWellFormed(task['id'])
+        self.assertEqual(self.chat.call_count, 0)
+
+    def test_after_a_change_to_a_model_that_reads_none_they_are_left_out_and_the_reply_says_so(self):
+        first = self.made('Look', settings=self.reading(), images=[encoded()])
+        for settings in (self.reading('one'), self.settings('one')):
+            with self.subTest(target=settings.target):
+                task = self.made('And now?', first['contextId'], settings)
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                self.assertFalse(any('documents' in message for message in self.given()))
+                self.assertEqual(self.given()[0]['content'], 'Look')
+                self.assertIs(self.ended(task)['historyDocumentsOmitted'], True)
+        # Back on a model that reads them, they are sent again.
+        self.made('Again?', first['contextId'], self.reading())
+        self.assertEqual(self.given()[0]['documents'], [{'data': encoded(), 'pages': 2}])
+        self.assertEqual(DOCUMENT_LEAKS, [])
+
+    def test_export_writes_a_pdf_apart_from_the_images_never_as_one(self):
+        first = self.made('Look', settings=self.reading(), images=[GIF, encoded()])
+        runs, _before = self.db.runs.read_session(first['contextId'])
+        made = chat_run.snapshot(self.db.runs.get_session(first['contextId']), runs, self.db.artifacts.read,
+                                 lambda host_id: 'Reading')
+        user = made['messages'][0]
+        self.assertEqual((user['images'], user['documents']), ([GIF], [encoded()]))
+        self.assertEqual(json.loads(export.export_json(made))['conversation']['messages'][0]['documents'], [encoded()])
+        written = export.export_markdown(made)
+        self.assertIn(f'[Attachment 2](data:application/pdf;base64,{encoded()})', written)
+        self.assertNotIn('![Attachment 2]', written)
+        self.assertIn('![Attachment 1](data:image/gif;base64,', written)
+
+    def test_a_pdf_stored_with_no_pages_is_counted_when_first_sent_and_the_count_kept(self):
+        first = self.made('Look', settings=self.reading(), images=[encoded()])
+        with self.db._get_conn() as conn:  # as a session kept before version 35 holds it
+            conn.execute("UPDATE artifacts SET pages=NULL WHERE media_type='application/pdf'")
+            conn.commit()
+        self.assertEqual(self.pdfs(), [None])
+        self.made('Again?', first['contextId'], self.reading())
+        self.assertEqual(self.given()[0]['documents'], [{'data': encoded(), 'pages': 2}])
+        self.assertEqual(self.pdfs(), [2])
+
+    def test_a_pdf_of_this_turn_that_cannot_be_read_fails_in_words_and_an_earlier_one_is_left_out(self):
+        for data, said in ((locked(), 'This PDF has a password. Attach a copy without one.'),
+                           (BROKEN, 'This PDF cannot be read.')):
+            with self.subTest(said=said):
+                calls = self.chat.call_count
+                task = self.made('Read this', settings=self.reading(), images=[encoded(data)])
+                closing = self.stored(task['id'])[-1][1]
+                self.assertEqual((task['status']['state'], closing['type'], closing['message']),
+                                 (rec.FAILED, ev.RUN_ERROR, said))
+                self.assertEqual(self.chat.call_count, calls)
+                self.assertEqual(self.pdfs()[-1], None)
+        # An earlier turn's, stored with no count, that cannot be read (as a session kept before 35 may hold one):
+        # left out, and the turn goes on.
+        first = self.made('Look', settings=self.reading(), images=[encoded()])
+        with self.db._get_conn() as conn:
+            conn.execute("UPDATE artifacts SET pages=NULL WHERE media_type='application/pdf'")
+            conn.commit()
+        with patch.object(type(self.db.artifacts), 'read', return_value=locked()):
+            later = self.made('Now?', first['contextId'], self.reading())
+        self.assertEqual(later['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.given()[0], {'role': 'user', 'content': 'Look'})
+
+    def test_an_earlier_turn_s_pdf_that_is_gone_is_left_out(self):
+        first = self.made('Look', settings=self.reading(), images=[encoded()])
+        with patch.object(type(self.db.artifacts), 'read', side_effect=KeyError('gone')):
+            later = self.made('Still there?', first['contextId'], self.reading())
+        self.assertEqual(later['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.given()[0], {'role': 'user', 'content': 'Look'})
 
 
 class LoopCase(ChatCase):
@@ -1849,6 +2063,59 @@ class LoopRecordTests(LoopCase):
         self.assertWellFormed(task['id'])
 
 
+class CutReasoningTests(unittest.TestCase):
+    """The one rule every kind that asks a chat model reads (WP-241): a reply of reasoning alone cut off at its
+    length, and whether its reasoning holds a model's own tool-call markers as text."""
+
+    def test_the_rule_as_a_table(self):
+        def reply(text='', thought='', calls=()):
+            return types.SimpleNamespace(text=text, thought=thought, calls=list(calls))
+        cut, stop = {'done_reason': 'length'}, {'done_reason': 'stop'}
+        for name, given, last, found in (
+                ('text', reply('Blue.'), stop, None),
+                ('text, cut', reply('Blue'), cut, None),
+                ('calls', reply(calls=[call()]), cut, None),
+                ('calls and reasoning, cut', reply(thought='Hmm.', calls=[call()]), cut, None),
+                ('reasoning alone, not cut', reply(thought='Hmm.'), stop, None),
+                ('reasoning alone, no reason given', reply(thought='Hmm.'), {}, None),
+                ('reasoning alone, cut', reply(thought='Hmm.'), cut, False),
+                ('the same with <tool_call>', reply(thought='Then <tool_call>{"name": "shell"}</tool_call>'), cut,
+                 True),
+                ('the same with <function=', reply(thought='Then <function=shell>ls</function>'), cut, True),
+                ('the stored run\'s second turn', reply(thought=REPLAYED), cut, True),
+                ('nothing at all, cut', reply(), cut, None),
+                ('reasoning and text, cut', reply('Blue', 'Hmm.'), cut, None),
+                ('reasoning and spaces, cut', reply('  ', 'Hmm.'), cut, None),
+                # A host that may give its reasoning's summary empty counts the tokens it reasoned with (WP-244).
+                ('no reasoning text, its tokens counted, cut', reply(), dict(cut, eval_reasoning_count=40), False),
+                ('no reasoning text, none counted, cut', reply(), dict(cut, eval_reasoning_count=0), None),
+                ('a count that is no number', reply(), dict(cut, eval_reasoning_count='40'), None),
+                ('reasoning tokens counted, not cut', reply(), dict(stop, eval_reasoning_count=40), None),
+                ('reasoning tokens counted and text, cut', reply('Blue'), dict(cut, eval_reasoning_count=40), None),
+                ('reasoning tokens counted and a call, cut', reply(calls=[call()]), dict(cut, eval_reasoning_count=40),
+                 None),
+                ('reasoning text and tokens counted, cut', reply(thought='Then <function=shell>'),
+                 dict(cut, eval_reasoning_count=40), True)):
+            with self.subTest(name):
+                self.assertIs(chat_run.cut_reasoning(given, last), found)
+        # `said_nothing` keeps its three answers for it: unsaid, not reasoned, no failure.
+        self.assertEqual(chat_run.said_nothing(reply(thought='Hmm.'), dict(cut, eval_count=9), False, 'Local'),
+                         (True, False, None))
+        self.assertEqual(chat_run.said_nothing(reply(), dict(cut, eval_count=9, eval_reasoning_count=9), False, 'Local'),
+                         (True, False, None))
+        # Nothing at all and nothing reasoned is still an empty reply.
+        self.assertEqual(chat_run.said_nothing(reply(), dict(cut, eval_count=9, eval_reasoning_count=0), False,
+                                               'Local')[2], 'Local sent an empty reply, though it counted 9 output tokens.')
+
+    def test_the_words_of_the_four_kinds(self):
+        self.assertEqual(chat_run.cut_reasoning_words(300, False), CUT_WORDS.format(300))
+        self.assertEqual(chat_run.cut_reasoning_words(300, True), CUT_WORDS.format(300) + AS_TEXT)
+        for cap in (None, 0, -1, -2, '300'):
+            with self.subTest(cap=cap):
+                self.assertEqual(chat_run.cut_reasoning_words(cap, False), HOST_CUT_WORDS)
+        self.assertEqual(chat_run.cut_reasoning_words(None, True), HOST_CUT_WORDS + AS_TEXT)
+
+
 class SmallModelTests(LoopCase):
     """What the loop takes from small local models (architecture.md): reasoning alone is asked again once, and an
     empty reply after output tokens is a failure that names the host."""
@@ -1886,15 +2153,30 @@ class SmallModelTests(LoopCase):
                 task = self.turn([piece('  '), done(5, 3)], names=names)
                 self.assertEqual(task['status']['state'], rec.COMPLETED)
 
-    def test_reasoning_cut_short_at_its_length_is_not_asked_again(self):
-        for names in ((), ('kit_read',)):
-            with self.subTest(names=names):
+    def test_reasoning_cut_off_at_its_length_fails_at_once_in_words_and_is_not_asked_again(self):
+        # WP-241: the cap the request named in the words, or the host where it named none; the calls written as text
+        # in the reasoning said, and none run.
+        for names, options, thinking, words in (
+                ((), None, 'Thinking on and', HOST_CUT_WORDS),
+                (('kit_read',), {'num_predict': 300}, 'Thinking on and', CUT_WORDS.format(300)),
+                (('kit_read',), {'num_predict': -1}, REPLAYED, HOST_CUT_WORDS + AS_TEXT),
+                ((), {'num_predict': 4096}, REPLAYED, CUT_WORDS.format(4096) + AS_TEXT)):
+            with self.subTest(names=names, options=options):
                 asked = len(self.calls)
-                task = self.turn([piece('', 'Thinking on and'), dict(done(5, 64), done_reason='length')], names=names)
-                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                settings = self.settings(options=options) if options else None
+                task = self.turn(cut_reply(thinking, 64), names=names, settings=settings)
+                self.assertEqual(task['status']['state'], rec.FAILED)
                 self.assertEqual(len(self.calls), asked + 1)
+                closing = self.closing(task['id'])
+                self.assertEqual((closing['code'], closing['message']), ('length', words))
                 end, = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)
-                self.assertEqual(self.ours(end)['doneReason'], 'length')
+                self.assertEqual((self.ours(end)['status'], self.ours(end)['error'], self.ours(end)['doneReason']),
+                                 ('failed', words, 'length'))
+                self.assertEqual(self.stored_of(task['id'], ev.TOOL_CALL_START), [])
+                self.assertEqual(self.kit['kit_read'].calls, [])
+        # Reasoning and text, cut at its length, is an answer cut short, as it always was.
+        task = self.turn([piece('Blue', 'Thinking'), dict(done(5, 64), done_reason='length')], names=())
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
 
     def test_a_reply_of_calls_alone_is_never_empty(self):
         task = self.turn([piece(calls=[call()]), done(5, 8)], names=(), settings=self.settings(tools=[WEATHER]))

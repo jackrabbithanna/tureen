@@ -30,7 +30,8 @@ COLUMNS = {
                     ('change', 'TEXT', 1, None, 0)],
     'artifacts': [('id', 'TEXT', 0, None, 1), ('session_id', 'TEXT', 0, None, 0), ('run_id', 'TEXT', 0, None, 0),
                   ('name', 'TEXT', 0, None, 0), ('media_type', 'TEXT', 1, None, 0), ('size', 'INTEGER', 1, None, 0),
-                  ('sha256', 'TEXT', 1, None, 0), ('created_at', 'REAL', 1, None, 0)],
+                  ('sha256', 'TEXT', 1, None, 0), ('created_at', 'REAL', 1, None, 0),
+                  ('pages', 'INTEGER', 0, None, 0)],  # version 35 (WP-253): a PDF's pages
     'messages': [('uid', 'TEXT', 0, None, 1), ('session_id', 'TEXT', 1, None, 0), ('run_id', 'TEXT', 1, None, 0),
                  ('position', 'INTEGER', 1, None, 0), ('is_current', 'INTEGER', 1, '1', 0), ('role', 'TEXT', 1, None, 0),
                  ('name', 'TEXT', 0, None, 0), ('content', 'TEXT', 1, "''", 0), ('tool_calls', 'TEXT', 0, None, 0),
@@ -109,7 +110,7 @@ class RunSchemaTests(unittest.TestCase):
 
     def test_a_new_database_has_the_schemas_tables_as_written(self):
         db = self.open()
-        self.assertEqual(self.version(self.path), 33)
+        self.assertEqual(self.version(self.path), 36)
         self.assertIsNone(db.backup_path)
         with db._get_conn() as conn:
             for table, columns in COLUMNS.items():
@@ -225,7 +226,7 @@ class RunSchemaTests(unittest.TestCase):
             self.assertIn('order_index', [c[1] for c in conn.execute('PRAGMA table_info(messages)')])
             self.assertEqual(conn.execute('SELECT title FROM chats').fetchall(), [('Kept title',)])
         self.open()
-        self.assertEqual(self.version(self.path), 33)
+        self.assertEqual(self.version(self.path), 36)
 
     def add_session(self, conn, id):
         conn.execute("INSERT INTO sessions(id,kind,title,created_at,updated_at) VALUES (?,'chat','A title',1,1)", (id,))
@@ -281,8 +282,8 @@ class RunSchemaTests(unittest.TestCase):
                 self.add_event(conn, s, 1, 1)
                 self.add_event(conn, s, 1, 2)
                 conn.execute("INSERT INTO run_changes VALUES (?,1,1,'{}')", (s + '-run',))
-                conn.execute("INSERT INTO artifacts VALUES (?,?,?,'image#1','image/png',4,'digest',1)", (s + '-made', s, s + '-run'))
-                conn.execute("INSERT INTO artifacts VALUES (?,?,NULL,NULL,'image/png',4,'digest',1)", (s + '-attached', s))
+                conn.execute("INSERT INTO artifacts VALUES (?,?,?,'image#1','image/png',4,'digest',1,NULL)", (s + '-made', s, s + '-run'))
+                conn.execute("INSERT INTO artifacts VALUES (?,?,NULL,NULL,'image/png',4,'digest',1,NULL)", (s + '-attached', s))
                 self.add_message(conn, s + '-message', s, s + '-run', 0)
                 conn.execute('INSERT INTO message_artifacts VALUES (?,0,?)', (s + '-message', s + '-made'))
                 conn.execute("INSERT INTO drafts VALUES (?,'chat',?,'unsent','{}','[]',1,1)", (s + '-draft', s))

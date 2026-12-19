@@ -26,7 +26,8 @@ from unittest.mock import patch
 import test_chat_run
 import test_tool_run
 from engine_kind import until
-from provider_fixture import provider_patch
+from pdf_kit import BROKEN, TWO_PAGES, encoded, locked
+from provider_fixture import READING, provider_patch
 from src.cli import approver, chat, files, runner, statuses
 from src.cli import main as cli
 from src.cli.service import Service
@@ -36,7 +37,7 @@ from src.engine.client import attached
 from src.engine.errors import InvalidParamsError
 from src.engine.reader import RunReader, SessionReader
 from src.engine.schema import validate_event
-from src.providers import OllamaProvider
+from src.providers import PROVIDERS, OllamaProvider
 from src.tools import policy
 from test_chat_run import call, done, piece
 from test_cli_approval import AT_PROMPT, Screen, resumed, within
@@ -252,6 +253,25 @@ class AnswerTests(Case):
         self.assertEqual(self.calls[-1]['messages'][0]['content'], 'Be brief.')
 
 
+    def test_a_reply_cut_off_as_it_reasoned_is_said_and_ends_with_1(self):
+        # WP-241: the chat fails at once, in words, with nothing on standard output; not asked again.
+        self.replies(test_chat_run.cut_reply())
+        status, out, err = self.tureen('chat', *MODEL, 'Make it executable.')
+        words = test_chat_run.HOST_CUT_WORDS + test_chat_run.AS_TEXT
+        self.assertEqual((status, out, err), (statuses.FAILED, '', f'tureen: {words}\n'))
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(self.last()['status']['state'], rec.FAILED)
+
+    def test_a_request_the_model_declined_is_said_and_ends_with_1(self):
+        # WP-245: what it said before is printed as it came; the words on standard error; not asked again.
+        self.script.append(test_chat_run.declined(piece('Part of it')))
+        status, out, err = self.tureen('chat', *MODEL, 'Tell me.')
+        self.assertEqual((status, out, err),
+                         (statuses.FAILED, 'Part of it\n', f'tureen: {test_chat_run.DECLINED}\n'))
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(self.last()['status']['state'], rec.FAILED)
+
+
 class PromptTests(Case):
     def test_piped_text_comes_first_then_a_blank_line_then_the_argument(self):
         self.replies([piece('Done.'), done()])
@@ -361,6 +381,73 @@ class PromptTests(Case):
         message = next(event for _s, event in self.stored(self.last()['id']) if event['type'] == ev.RUN_STARTED)
         sources = [part for part in message['input']['messages'][-1]['content'] if part['type'] != 'text']
         self.assertEqual([part['source']['mimeType'] for part in sources], ['image/png', 'image/png'])
+
+
+class DocumentTests(Case):
+    """`--document` (WP-253): a PDF, known by its first bytes, read and counted before anything is sent, and sent to
+    a model that reads one; a host of `ReadingProvider` whose `reader` does."""
+
+    def setUp(self):
+        registered = patch.dict(PROVIDERS, READING)
+        registered.start()
+        self.addCleanup(registered.stop)
+        super().setUp()
+        self.db.hosts.add_host('c63f', 'Reading', 'http://127.0.0.1:9', False, provider='reading')
+        listed = self.context.services.catalog.models.side_effect
+        catalog = patch.object(self.context.services.catalog, 'models', side_effect=lambda connection, cancel=None,
+                               refresh=False: [*listed(connection, cancel, refresh),
+                                               ('reader', {'capabilities': ['completion', 'vision', 'documents']})])
+        catalog.start()
+        self.addCleanup(catalog.stop)
+
+    def test_a_pdf_is_sent_with_the_message_as_a_document_beside_an_image(self):
+        self.replies([piece('Grey.'), done()])
+        paths = [self.file('notes.txt', TWO_PAGES), self.file('picture.png', PNG)]  # a PDF named as text
+        status, out, _err = self.tureen('chat', '--host', 'Reading', '--model', 'reader', '--document', paths[0],
+                                        '--image', paths[1], 'What colour is the heron?')
+        self.assertEqual((status, out), (statuses.OK, 'Grey.\n'))
+        sent = self.sent()
+        self.assertEqual((sent['content'], sent['documents'], [base64.b64decode(image) for image in sent['images']]),
+                         ('What colour is the heron?', [{'data': encoded(), 'pages': 2}], [PNG]))
+        message = next(event for _s, event in self.stored(self.last()['id']) if event['type'] == ev.RUN_STARTED)
+        sources = [part for part in message['input']['messages'][-1]['content'] if part['type'] != 'text']
+        self.assertEqual([part['source']['mimeType'] for part in sources], ['image/png', 'application/pdf'])
+
+    def test_a_file_that_is_no_pdf_a_broken_one_and_one_with_a_password_are_refused_before_sending(self):
+        cases = [(self.file('picture.pdf', PNG), '{0} is not a PDF. --document takes PDFs; an image goes with --image.'),
+                 (self.file('broken.pdf', BROKEN), '“{0}” cannot be read as a PDF.'),
+                 (self.file('locked.pdf', locked()), '“{0}” has a password. Attach a copy without one.')]
+        for path, words in cases:
+            with self.subTest(path=path):
+                status, out, err = self.tureen('chat', '--host', 'Reading', '--model', 'reader', '--document', path,
+                                               'Read this.')
+                self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: ' + words.format(path) + '\n'))
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+
+    def test_a_turn_on_a_model_that_reads_none_says_once_that_earlier_pdfs_were_left_out(self):
+        self.replies([piece('Grey.'), done()], [piece('Fine.'), done()], [piece('Still.'), done()])
+        status, _out, err = self.tureen('chat', '--host', 'Reading', '--model', 'reader', '--document',
+                                        self.file('notes.pdf', TWO_PAGES), 'What colour is the heron?')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        context_id = self.last()['contextId']
+        words = 'tureen: Earlier PDFs were left out: this model does not read documents.\n'
+        status, out, err = self.tureen('chat', '--continue', context_id, *MODEL, 'And now?')
+        self.assertEqual((status, out, err), (statuses.OK, 'Fine.\n', words))
+        self.assertFalse(any('documents' in message for message in self.calls[-1]['messages']))
+        # A model that reads them is sent them again, and nothing is said.
+        status, out, err = self.tureen('chat', '--continue', context_id, '--host', 'Reading', '--model', 'reader',
+                                       'Again?')
+        self.assertEqual((status, out, err), (statuses.OK, 'Still.\n', ''))
+
+    def test_a_model_that_reads_none_is_refused_in_the_window_s_words(self):
+        path = self.file('notes.pdf', TWO_PAGES)
+        for argv in (MODEL, ('--host', 'Reading', '--model', 'one')):
+            with self.subTest(argv=argv):
+                status, out, err = self.tureen('chat', *argv, '--document', path, 'Read this.')
+                self.assertEqual(out, '')
+                self.assertIn('Remove the PDFs or select a model that reads documents to send.', err)
+                self.assertNotEqual(status, statuses.OK)
+        self.assertEqual(self.chat.call_count, 0)
 
 
 class SchemaTests(Case):

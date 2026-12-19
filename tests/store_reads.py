@@ -101,10 +101,12 @@ def get_draft(storage, draft_id):
 
 
 def _files(images):
+    """Base64 images and PDFs as (bytes, media type), a PDF by its first bytes."""
     files = []
     for image in images:
         data = image.split(',', 1)[-1]
-        files.append((base64.b64decode(data, validate=True), media_type(data)))
+        raw = base64.b64decode(data, validate=True)
+        files.append((raw, 'application/pdf' if raw.startswith(b'%PDF-') else media_type(data)))
     return files
 
 

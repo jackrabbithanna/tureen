@@ -2,6 +2,7 @@
 from gettext import gettext as _
 import copy
 import json
+import re
 
 from .decision import EDGES, parse_questions, parse_result
 from .image_generation import LABELS, media_type
@@ -144,6 +145,14 @@ def _image_run(run):
     return parts
 
 
+def _heading_name(name) -> str:
+    """A name a model chose (a sub-agent's), as a Markdown heading holds it: one line, with no character that
+    Markdown reads as markup."""
+    from .notifications import plain
+    text = ' '.join(plain(str(name or '')).split())
+    return ' '.join(re.sub(r'[\\`*_{}\[\]()<>#+!|~]', '', text).split()) or '?'
+
+
 def export_markdown(snapshot):
     snapshot = _portable(snapshot)
     parts = ['# ' + snapshot['title'], '']
@@ -166,16 +175,30 @@ def export_markdown(snapshot):
         if 'replacedBy' in message:
             continue  # a turn another took the place of: in the JSON file alone
         heading = message.get('model', message['role'].title())
+        if message['role'] == 'run':
+            heading = 'Run'  # the run's words to its agent: a sub-agent ended (`chat_run.transcript`)
+        elif message.get('agent'):
+            # A sub-agent's message, after the result of the call that started it: its name, then its model or what
+            # the message is (its task, a tool's result).
+            heading = 'Sub-agent {} · {}'.format(_heading_name(message['agent']),
+                                                 'Task' if message['role'] == 'user' else heading)
         if model_conversation and 'turn' in message:
             heading = 'Round {} · Model {} · Attempt {} · {}'.format(
                 message['turn'] // 2 + 1, 'A' if message['participant'] == 0 else 'B', message['attempt'], heading)
-        parts += ['## ' + heading, '', message.get('content', ''), '']
+        content = message.get('content', '')
+        if message['role'] == 'plan':
+            # An agent's plan (WP-265): a step a line, as a list, so that each stays a line of its own.
+            content = '\n'.join('- ' + line for line in content.splitlines())
+        parts += ['## ' + heading, '', content, '']
         tokens = (message.get('summary') or {}).get('tokens') if message['role'] == 'summary' else None
         if isinstance(tokens, dict):
             parts += ['Summarised to fit the model’s context: about {} tokens became about {}.'.format(
                 tokens.get('summarised'), tokens.get('summary')), '']
         for index, encoded in enumerate(message.get('images', [])):
             parts += [_image(index, encoded), '']
+        # A PDF as a link of its own type, never as an image; numbered after the message's images.
+        for index, encoded in enumerate(message.get('documents', []), len(message.get('images', []))):
+            parts += [f'[Attachment {index + 1}](data:application/pdf;base64,{encoded.rpartition(",")[2]})', '']
         metadata = message.get('response_metadata') or {}
         if metadata.get('status'):
             parts += ['Status: ' + metadata['status'], '']

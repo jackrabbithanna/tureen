@@ -313,7 +313,7 @@ def _asked_for_approval(name):
     asked = _user('Publish the site.')
     walk.start(asked)
     walk.stretch(ident('S1'), [_given(asked)])
-    walk.stored(ev.activity_snapshot(ident('plan'), 'plan', {'steps': ['Check the branch', 'Push it']}))
+    walk.stored(ev.activity_snapshot(ident('plan'), 'checklist', {'steps': ['Check the branch', 'Push it']}))
     walk.text(ident('m1'), 'The branch is ready;', ' pushing it.')
     walk.call('c4', 'shell', {'command': 'git push origin main'}, parent=ident('m1'))
     question = ev.interrupt('i1', ev.APPROVAL, 'Run `git push origin main` in ~/Projects/site?', 'c4',

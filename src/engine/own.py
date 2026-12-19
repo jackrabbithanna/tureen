@@ -111,8 +111,9 @@ DEFS: dict = {
                    {'taskId': ID, 'messageId': ID}),
     'ContextMessage': _object({'role': ID, 'content': {'type': 'string'}},
                               {'thinking': {'type': 'string'}, 'toolCalls': {'type': 'array'},
-                               'images': {'type': 'array', 'items': ID}}),
-    'Attachment': _object({'artifactId': ID, 'mediaType': ID}),
+                               'images': {'type': 'array', 'items': ID},
+                               'documents': {'type': 'array', 'items': _object({'id': ID, 'pages': COUNT})}}),
+    'Attachment': _object({'artifactId': ID, 'mediaType': ID}, {'pages': {'type': 'integer', 'minimum': 1}}),
     'Draft': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'text': {'type': 'string'},
                       'settings': {'type': 'object'}, 'targets': {'type': 'array'},
                       'attachments': {'type': 'array', 'items': _ref('Attachment')},
@@ -166,8 +167,10 @@ DEFS: dict = {
     'artifacts/read#result': _object({'artifactId': ID, 'mediaType': ID, 'size': {'type': 'integer', 'minimum': 0},
                                       'sha256': {'type': 'string', 'pattern': '^[0-9a-f]{64}$'},
                                       'offset': {'type': 'integer', 'minimum': 0}, 'data': BASE64}),
+    # `pages`, a PDF's (`application/pdf` alone): the daemon counts them itself and keeps its own count.
     'artifacts/write#params': {'oneOf': [
-        _object({'mediaType': ID, 'data': BASE64}, {'contextId': ID, 'draftId': ID, 'more': {'type': 'boolean'}}),
+        _object({'mediaType': ID, 'data': BASE64}, {'contextId': ID, 'draftId': ID, 'more': {'type': 'boolean'},
+                                                    'pages': {'type': 'integer', 'minimum': 1}}),
         _object({'uploadId': ID, 'data': BASE64}, {'more': {'type': 'boolean'}})]},
     'artifacts/write#result': {'oneOf': [
         _object({'uploadId': ID, 'size': {'type': 'integer', 'minimum': 0}}),
@@ -181,10 +184,13 @@ DEFS: dict = {
 }
 
 HOST_FIELDS = {'name': {'type': 'string', 'minLength': 1}, 'url': {'type': 'string', 'minLength': 1}, 'provider': ID}
+# `refusalFallback`: whether another of the host's models may answer a request its model declines, where its type
+# can (`Capabilities.refusal_fallback`; WP-245, on to begin with).
 HOST_OPTIONS = {'apiKey': TEXT, 'sessionOnly': FLAG, 'isDefault': FLAG, 'shortName': TEXT,
-                'paid': {'type': ['boolean', 'null']}}
+                'paid': {'type': ['boolean', 'null']}, 'refusalFallback': FLAG}
 HOST_RECORD = {'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}, 'provider': ID, 'url': TEXT,
-               'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'hasKey': FLAG, 'keyForSessionOnly': FLAG}
+               'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'refusalFallback': FLAG, 'hasKey': FLAG,
+               'keyForSessionOnly': FLAG}
 DEFS.update({
     # Records.
     'Capabilities': _capabilities_schema(),
@@ -599,6 +605,8 @@ DEFS.update({
 FOLDER_TRUST = ('read_only', 'ask', 'trusted')
 FOLDER_PATH = {'type': 'string', 'minLength': 1, 'pattern': '^/'}
 FOLDER_BINDS = {'type': 'array', 'items': FOLDER_PATH, 'uniqueItems': True}
+# Whether a New Agent's run in the folder reads its project's instructions file (WP-264): asked, read, not read.
+FOLDER_INSTRUCTIONS = ('ask', 'yes', 'no')
 FOLDER_GIVEN = {'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
                 'environment': SERVER_VALUES_IN, 'binds': FOLDER_BINDS, 'showSecrets': FLAG}
 # `showSecrets`: whether contained commands in the folder may read its files that may hold secrets, which are
@@ -623,7 +631,7 @@ FOLDER_REMOTES = {'type': 'array', 'items': _object({'repository': FOLDER_PATH,
 DEFS.update({
     'Folder': _object({'id': ID, 'path': FOLDER_PATH, 'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
                        'environment': SERVER_VALUES, 'binds': FOLDER_BINDS, 'showSecrets': FLAG,
-                       'addedBy': {'enum': list(ADDED_BY)},
+                       'instructions': {'enum': list(FOLDER_INSTRUCTIONS)}, 'addedBy': {'enum': list(ADDED_BY)},
                        'addedRef': NULL_TEXT, 'addedAt': TIME,
                        'repositories': {'type': ['array', 'null'], 'items': FOLDER_PATH},
                        'gitHeld': {'type': 'array', 'items': TEXT}, 'suggestedBinds': FOLDER_BINDS,
@@ -650,7 +658,8 @@ DEFS.update({
     'folders/add#params': _object({'path': FOLDER_PATH}, {**FOLDER_GIVEN, 'homeConfirmed': FLAG,
                                                           'shown': FOLDER_PATH}),
     'folders/add#result': _ref('Folder'),
-    'folders/update#params': {**_object({'id': ID}, {**FOLDER_GIVEN, 'repositories': {'enum': ['rescan']}}),
+    'folders/update#params': {**_object({'id': ID}, {**FOLDER_GIVEN, 'repositories': {'enum': ['rescan']},
+                                                       'instructions': {'enum': list(FOLDER_INSTRUCTIONS)}}),
                               'minProperties': 2},
     'folders/update#result': _ref('Folder'),
     'folders/remove#params': _object({'id': ID}),
@@ -696,7 +705,7 @@ IMPORT_NAMED = {
     'allowedModels': _object({'profile': PROFILE}),
     'role': _object({'name': NAME, 'kind': {'enum': list(ALL_ROLE_KINDS)}})}
 IMPORT_FIELDS = {
-    'host': ('name', 'shortName', 'provider', 'url', 'isDefault', 'paid'),
+    'host': ('name', 'shortName', 'provider', 'url', 'isDefault', 'paid', 'refusalFallback'),
     'server': ('name', 'transport', *SERVER_FIELDS, 'environment', 'headers'),
     'folder': ('path', *FOLDER_GIVEN),
     'setting': ('value',),
@@ -994,6 +1003,9 @@ def context_message(message: dict) -> dict:
         made['toolCalls'] = message['tool_calls']
     if message.get('images'):
         made['images'] = [str(image) for image in message['images']]
+    if message.get('documents'):
+        made['documents'] = [{'id': str(document['id']), 'pages': document.get('pages') or 0}
+                             for document in message['documents']]
     return made
 
 

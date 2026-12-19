@@ -24,7 +24,8 @@ and nothing from outside starts a line where the program's own lines start (`tur
 prompt's last line is always the program's own, at the start of a line. The keys are fixed
 ASCII letters, never translated (a script's answers and a keyboard without the letter would not survive a translated
 key), and only those of options the interrupt offers are shown: **y** `allow_once`, **a** `allow_run` (the rest of
-this run), **n** `reject_once`; the limit's **c** `limit_raise` and **f** `limit_finish`. Enter alone, or the end of
+this run), **n** `reject_once`; the limit's **c** `limit_raise` and **f** `limit_finish`; whether a run reads its
+project's instructions file (WP-264), **y** read it and **n** not. Enter alone, or the end of
 input (Ctrl+D) on an empty line, is no (the question's `reject_once` or `limit_finish`); a question offering no option
 the terminal knows is answered by walking away (`cancelled`), which the daemon takes as no. Anything else, a line not
 ended by Enter among it (keys and then Ctrl+D), is asked again, `TRIES` times at most, and is then no. A short line
@@ -102,9 +103,13 @@ DEVICE = '/dev/tty'
 # The answers a terminal gives, by option id (the policy's and the executor's): fixed letters, in the order shown.
 ALLOW_ONCE, ALLOW_RUN, REJECT_ONCE = 'allow_once', 'allow_run', 'reject_once'
 LIMIT_RAISE, LIMIT_FINISH = 'limit_raise', 'limit_finish'
-KEYS = {ALLOW_ONCE: 'y', ALLOW_RUN: 'a', REJECT_ONCE: 'n', LIMIT_RAISE: 'c', LIMIT_FINISH: 'f'}
+# Whether a run reads its project's instructions file (`agent.instructions.READ`, `SKIP`, WP-264), named here so that
+# a command loads none of the agent: answered as any other question, never a rule.
+READ_INSTRUCTIONS, SKIP_INSTRUCTIONS = 'read_instructions', 'skip_instructions'
+KEYS = {ALLOW_ONCE: 'y', ALLOW_RUN: 'a', REJECT_ONCE: 'n', LIMIT_RAISE: 'c', LIMIT_FINISH: 'f', READ_INSTRUCTIONS: 'y',
+        SKIP_INSTRUCTIONS: 'n'}
 # The options that say no: the answer to Enter alone, to the end of input and to what is never understood.
-SAYS_NO = (REJECT_ONCE, LIMIT_FINISH)
+SAYS_NO = (REJECT_ONCE, LIMIT_FINISH, SKIP_INSTRUCTIONS)
 # A server's question's keys (`tureen:elicitation`), by action, in the order shown.
 FORM_KEYS = {questions.ACCEPT: 'a', questions.DECLINE: 'd', questions.CANCEL: 'c'}
 # How many times an answer not understood is asked for again.
@@ -373,6 +378,10 @@ def _option_words(option: str, facts: dict) -> str:
         return _('no')
     if option == LIMIT_FINISH:
         return _('finish here')
+    if option == READ_INSTRUCTIONS:
+        return _('yes, read it')
+    if option == SKIP_INSTRUCTIONS:
+        return _('no, do not read it')
     limit: dict = facts['limit'] if isinstance(facts.get('limit'), dict) else {}
     by = limit.get('raise')
     if limit.get('key') == 'limits.cost_budget' and isinstance(by, (int, float)):
@@ -380,6 +389,11 @@ def _option_words(option: str, facts: dict) -> str:
         return _('carry on, the budget raised by ${0}').format(amount(by))
     if limit.get('key') == 'limits.max_turns' and isinstance(by, (int, float)):
         return _('carry on, the limit of turns raised by {0}').format(int(by))
+    minutes = limit.get('value')
+    if limit.get('key') == 'limits.max_minutes' and isinstance(minutes, (int, float)):
+        # The minutes of further work a raise gives: the setting's (its `raise` also covers what was worked past it).
+        return ngettext('carry on, the time limit raised by {0} minute',
+                        'carry on, the time limit raised by {0} minutes', int(minutes)).format(int(minutes))
     if limit.get('key') == 'edit_failures' and isinstance(by, (int, float)):
         return _('carry on, {0} more tries at the edit').format(int(by))
     if isinstance(by, (int, float)):

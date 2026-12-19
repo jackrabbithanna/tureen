@@ -95,7 +95,8 @@ CREATE TABLE agent_folders(
     repositories TEXT,
     git_held TEXT NOT NULL DEFAULT '[]',
     show_secrets INTEGER NOT NULL DEFAULT 0,
-    seen TEXT);
+    seen TEXT,
+    instructions TEXT NOT NULL DEFAULT 'ask' CHECK(instructions IN ('ask', 'yes', 'no')));
 CREATE TABLE agent_folder_binds(
     folder_id INTEGER NOT NULL REFERENCES agent_folders(id) ON DELETE CASCADE,
     path TEXT NOT NULL,
@@ -153,7 +154,9 @@ KEYS = {
     'limits.max_tool_calls': (20, {'mcp': 50}, True, True),
     'limits.max_turns': (12, {}, True, True),
     'limits.parallel_tool_calls': (2, {}, True, True),
+    'limits.agents_at_once': (3, {}, True, True),
     'limits.cost_budget': (None, {}, True, True),
+    'limits.max_minutes': (None, {}, True, True),
     'limits.chat_tool_rounds': (8, {}, True, True),
     'approval.paid': ('always', {}, True, True),
     'approval.read': ('never', {}, True, True),
@@ -168,7 +171,7 @@ KEYS = {
     'search.message_text': (False, {}, False, False),
     'activity.record_commands': (True, {}, False, False),
     'activity.keep_days': (30, {}, False, False),
-    'agent.max_output_tokens': (4096, {}, True, True),
+    'agent.max_output_tokens': (None, {}, True, True),
     'mcp_server.tools': ([], {}, False, False),
     'mcp_server.http': (False, {}, False, False),
     'mcp_server.http_port': (7750, {}, False, False),
@@ -189,7 +192,8 @@ KEYS = {
 IMPORTS = {
     'default_model': 'confirm', 'quick_ask.model': 'confirm', 'quick_ask.shortcut': 'confirm',
     'limits.max_tool_calls': 'confirm', 'limits.max_turns': 'confirm', 'limits.parallel_tool_calls': 'confirm',
-    'limits.cost_budget': 'confirm', 'limits.chat_tool_rounds': 'confirm',
+    'limits.agents_at_once': 'confirm', 'limits.cost_budget': 'confirm', 'limits.max_minutes': 'confirm',
+    'limits.chat_tool_rounds': 'confirm',
     'approval.paid': 'confirm', 'approval.read': 'confirm', 'approval.write': 'confirm',
     'approval.execute': 'confirm', 'approval.network': 'confirm', 'approval.wait_seconds': 'confirm',
     'notify.approval': 'apply', 'notify.run_finished': 'apply', 'notify.reply_finished': 'apply',
@@ -204,7 +208,8 @@ IMPORTS = {
     'agent.system_prompt': 'confirm',
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,
-        'ollama_cloud': True, 'openrouter': True, 'vercel': True, 'openai_official': True}
+        'ollama_cloud': True, 'openrouter': True, 'vercel': True, 'openai_official': True,
+        'anthropic': True, 'gemini': True}
 
 
 def statements(sql):
@@ -264,7 +269,7 @@ class MigrationTests(Fixture):
         self.assertEqual(self.version(self.path), 17)
 
     def test_a_new_database_has_the_tables_and_indexes_as_the_page_writes_them(self):
-        self.assertEqual(self.version(self.path), 33)
+        self.assertEqual(self.version(self.path), 36)
         with self.db._get_conn() as conn:
             stored = schema(conn)
             for statement in statements(PAGE_SQL) + statements(ARTIFACT_INDEXES):
@@ -298,9 +303,9 @@ class MigrationTests(Fixture):
     def test_an_upgrade_from_version_17_names_every_host_and_writes_the_defaults(self):
         self.version_17(['Local Ollama', 'local  ollama', 'LM Studio (10.0.0.136)', '本地', '', 'Local-Ollama'])
         db = self.open()
-        self.assertIn('.pre-v33-', db.backup_path)
+        self.assertIn('.pre-v36-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 17)
-        self.assertEqual(self.version(self.path), 33)
+        self.assertEqual(self.version(self.path), 36)
         names = [db.settings.short_name(f'h{index}') for index in range(6)]
         self.assertEqual(names, ['local-ollama', 'local-ollama-2', 'lm-studio-10-0-0-136', 'host', 'host-2', 'local-ollama-3'])
         for name in names:
@@ -331,8 +336,8 @@ class MigrationTests(Fixture):
     def test_version_21_adds_the_orchestrator_once_whatever_path_the_database_took(self):
         self.version_20()
         upgraded = self.open()
-        self.assertIn('.pre-v33-', upgraded.backup_path)
-        self.assertEqual(self.version(self.path), 33)
+        self.assertIn('.pre-v36-', upgraded.backup_path)
+        self.assertEqual(self.version(self.path), 36)
         roles = self.roles_of(upgraded)
         self.assertEqual([role for role in roles if role[0] == 'orchestrator'], [('orchestrator', 'chat', None, None, 1)])
         fresh = DatabaseManager(str(Path(self.temp.name) / 'fresh.db'))
@@ -467,7 +472,7 @@ class DescriptorTests(unittest.TestCase):
         self.assertEqual({d.key: (d.default, dict(d.profile_defaults), d.per_profile, d.session) for d in registry}, KEYS)
         policy = {d.key for d in registry if d.is_policy}
         self.assertEqual(policy, {'limits.max_tool_calls', 'limits.max_turns', 'limits.cost_budget',
-                                  'limits.chat_tool_rounds', 'approval.paid',
+                                  'limits.max_minutes', 'limits.chat_tool_rounds', 'approval.paid',
                                   'approval.read', 'approval.write', 'approval.execute', 'approval.network'})
         self.assertEqual(registry.get('approval.write').choices, ('never', 'once_per_run', 'always'))
         self.assertEqual(registry.get('limits.parallel_tool_calls').maximum, 4)
@@ -512,6 +517,11 @@ class DescriptorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'neither apply nor confirm'):
             Descriptor('a', 'switch', False, imports='ask')
         self.assertEqual(Descriptor('a', 'switch', False, imports='apply').imports, 'apply')
+        # A word for an empty value only on a setting that may be empty (WP-240); only the reply's length has one.
+        with self.assertRaisesRegex(ValueError, 'a word for an empty value'):
+            Descriptor('a', 'number', 1, empty=lambda: 'Automatic', imports='confirm')
+        self.assertEqual([d.key for d in default_registry() if d.empty is not None], ['agent.max_output_tokens'])
+        self.assertEqual(default_registry().get('agent.max_output_tokens').empty(), 'Automatic')
 
     def test_every_setting_says_what_an_import_does_with_it(self):
         # Kept by hand, key by key (WP-228): a setting added, or moved from one to the other, is seen here. `apply`
@@ -522,10 +532,12 @@ class DescriptorTests(unittest.TestCase):
     def test_no_declared_setting_is_shown_in_preferences_until_something_reads_it(self):
         # What the policy reads is shown (WP-72), the turns and the budget among it (WP-105), and the agent's output
         # cap beside the limits (WP-106), the notifications' switches (WP-109), the agent's commands and folders (WP-183),
-        # the desktop search's switches (WP-203); default_model has no reader yet. A declared setting is not shown by default.
+        # the desktop search's switches (WP-203), how many sub-agents work at once (WP-262), a run's time limit (WP-263);
+        # default_model has no reader yet. A declared setting is not shown by default.
         self.assertEqual([d.key for d in default_registry() if d.shown],
                          ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
-                          'limits.cost_budget', 'limits.chat_tool_rounds',
+                          'limits.agents_at_once', 'limits.cost_budget', 'limits.max_minutes',
+                          'limits.chat_tool_rounds',
                           'approval.paid', 'approval.read', 'approval.write', 'approval.execute', 'approval.network',
                           'approval.wait_seconds', 'notify.approval', 'notify.run_finished',
                           'notify.reply_finished', 'search.enabled', 'search.message_text',
@@ -563,6 +575,10 @@ class DescriptorTests(unittest.TestCase):
     def test_tighter_follows_each_direction(self):
         registry = default_registry()
         limit, budget = registry.get('limits.max_tool_calls'), registry.get('limits.cost_budget')
+        minutes = registry.get('limits.max_minutes')
+        self.assertTrue(minutes.looser(None, 5))
+        self.assertTrue(minutes.looser(6, 5))
+        self.assertFalse(minutes.looser(5, None))
         self.assertTrue(limit.looser(21, 20))
         self.assertFalse(limit.looser(20, 20))
         self.assertFalse(limit.looser(5, 20))
@@ -732,10 +748,11 @@ class RuleTests(Fixture):
         resolve = self.settings.resolve
         self.settings.set('limits.cost_budget', 5.0)
         self.settings.set('approval.write', 'once_per_run')
+        self.settings.set('limits.max_minutes', 30)
         refused = [
             ('limits.max_tool_calls', 21, None), ('limits.max_turns', 13, None), ('limits.cost_budget', 5.5, None),
             ('limits.cost_budget', None, None), ('approval.write', 'never', None), ('approval.paid', 'once_per_run', None),
-            ('limits.max_tool_calls', 15, 10),
+            ('limits.max_tool_calls', 15, 10), ('limits.max_minutes', 31, None), ('limits.max_minutes', None, None),
         ]
         for key, value, recipe_value in refused:
             for layer in ('recipe', 'request'):
@@ -751,7 +768,8 @@ class RuleTests(Fixture):
                     self.assertIn(key, str(caught.exception))
         accepted = [('limits.max_tool_calls', 20), ('limits.max_tool_calls', 0), ('limits.max_turns', 2),
                     ('limits.cost_budget', 5.0), ('limits.cost_budget', 0), ('approval.write', 'once_per_run'),
-                    ('approval.write', 'always'), ('approval.read', 'once_per_run')]
+                    ('approval.write', 'always'), ('approval.read', 'once_per_run'), ('limits.max_minutes', 30),
+                    ('limits.max_minutes', 1)]
         for key, value in accepted:
             for layer in ('recipe', 'request'):
                 with self.subTest(key=key, value=value, layer=layer):

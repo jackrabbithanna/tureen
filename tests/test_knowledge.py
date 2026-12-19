@@ -239,7 +239,7 @@ class KnowledgeTests(unittest.TestCase):
         self.addCleanup(migrated.close)
         self.assertEqual(migrated.knowledge.knowledge_documents(), [])
         with migrated._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 33)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 36)
         with sqlite3.connect(migrated.backup_path) as backup:
             self.assertEqual(backup.execute('SELECT content FROM messages').fetchall(), [('saved',)])
 
@@ -407,6 +407,13 @@ class KnowledgeUITests(unittest.TestCase):
             self.assertEqual(creator.preset.get_selected(), 3)
             self.assertEqual(creator.document_prefix.get_text(), '')
             self.assertTrue(creator.query_prefix.get_text().endswith('\nQuery:'))
+            # As the command line chooses it (`collections.preset_for`): Google's words for gemini-embedding-2.
+            for name, selected, prefix in (('gemini-embedding-2', 1, 'title: none | text: '),
+                                           ('gemini-embedding-001', 0, '')):
+                creator.host_models.models = [dict(TAG, name=name)]
+                creator._model_changed()
+                self.assertEqual((creator.preset.get_selected(), creator.document_prefix.get_text()),
+                                 (selected, prefix), name)
             creator.overlap.set_value(2000)
             creator._start(lambda: None)
             self.assertTrue(creator.error.get_visible())

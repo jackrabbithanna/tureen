@@ -9,6 +9,7 @@ import time
 import unittest
 import uuid
 from datetime import datetime
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import engine_kind as kit
@@ -28,6 +29,7 @@ from src.run_store import RunStoreError
 from src.settings_registry import MCP_TOOLS
 from src.tools import NETWORK, PAID, READ, Risk, Tool, ToolError, ToolResult
 from src.tools import executor as executor_module
+from src.tools import policy
 from src.tools.executor import APPROVERS, LIMIT_FINISH, LIMIT_RAISE, Executor
 from test_engine import TOOL, EngineCase, answer, answering, asking, user
 from tool_kit import KitTool, Roled, _object, kit_tools
@@ -1797,6 +1799,65 @@ class WalkTests(ExecutorCase):
         self.assertEqual(self.kit['shell'].calls, [{'command': 'git push origin main'}])
         (resumed,) = self.resumed
         self.assertEqual([(one.call_id, one.model_id) for one in resumed.settled], [(start['toolCallId'], 'c4')])
+
+
+class WorkedTests(unittest.TestCase):
+    """The time a run has worked (WP-263), read from its log's own times, which the test writes: each stretch from
+    its first event to its last, the one open now to the executor's clock; the wait between stretches not counted."""
+
+    def rows(self):
+        def row(stretch, at, event):
+            return {'type': event['type'], 'event': event, 'at': at, 'stretch_id': stretch, 'content': None}
+        options = [ev.permission_option(option, option, executor_module.LIMIT_KINDS[option])
+                   for option in (LIMIT_RAISE, LIMIT_FINISH)]
+        asked = ev.interrupt('l1', ev.LIMIT, 'Over.', options=options,
+                             metadata={'asker': executor_module.ASKER, 'calls': [],
+                                       'limit': {'key': 'limits.max_minutes', 'value': 1, 'raise': 1}})
+        return [
+            row('s1', 1000.0, {'type': ev.RUN_STARTED, 'input': {}}),
+            row('s1', 1030.0, {'type': ev.STEP_STARTED, 'stepName': 'turn 1'}),
+            row('s1', 1060.0, {'type': ev.RUN_FINISHED, 'outcome': {'type': 'interrupt', 'interrupts': [asked]}}),
+            # An hour waiting for the person's answer, then the next stretch, open now.
+            row('s2', 4660.0, {'type': ev.RUN_STARTED, 'input': {'resume': [
+                ev.resume_entry('l1', payload={'optionId': LIMIT_RAISE})]}}),
+            row('s2', 4670.0, {'type': ev.STEP_STARTED, 'stepName': 'turn 2'}),
+        ]
+
+    def executor(self, now):
+        made = Executor.__new__(Executor)
+        made.clock = lambda: now
+        return made
+
+    def test_two_stretches_are_counted_and_the_wait_between_them_is_not(self):
+        found = Executor._fold(self.rows())
+        self.assertEqual(found.stretches, {'s1': [1000.0, 1060.0], 's2': [4660.0, 4670.0]})
+        self.assertEqual(found.raised_minutes, 1)
+        open_now = SimpleNamespace(stretch_id='s2', settings={'limits.max_minutes': 1}, profile='tab')
+        # The open stretch to the present: 60 seconds, and 30 more.
+        self.assertEqual(self.executor(4690.0)._worked(open_now, found), 90.0)
+        # A clock behind the last event counts the stretch to its last event.
+        self.assertEqual(self.executor(4600.0)._worked(open_now, found), 70.0)
+        # Read once the stretch has ended, from another one: each closed stretch to its last event.
+        self.assertEqual(self.executor(9000.0)._worked(SimpleNamespace(stretch_id='s3'), found), 70.0)
+        # With the raise, two minutes: reached at 120 seconds worked, due 30 seconds after 4690.
+        self.assertIsNone(policy.time_limit(open_now.settings, 'tab', 90.0, found.raised_minutes))
+        self.assertEqual(policy.time_limit(open_now.settings, 'tab', 120.0, found.raised_minutes).key,
+                         'limits.max_minutes')
+        later = self.executor(4690.0)
+        later._read = lambda context: found
+        self.assertEqual(later.time_due(open_now), 4720.0)
+        self.assertIsNone(later.time_due(SimpleNamespace(stretch_id='s2', settings={}, profile='tab')))
+
+    def test_with_no_limit_the_wait_reads_no_log(self):
+        unlimited = self.executor(4690.0)
+        unlimited._rows = Mock(side_effect=AssertionError('The log was read'))
+        unlimited.runs = Mock()
+        for settings in ({}, {'limits.max_minutes': None}):
+            with self.subTest(settings=settings):
+                self.assertIsNone(unlimited.time_due(SimpleNamespace(stretch_id='s2', settings=settings,
+                                                                     profile='tab')))
+        unlimited._rows.assert_not_called()
+        unlimited.runs.read_events.assert_not_called()
 
 
 class RiskTests(unittest.TestCase):

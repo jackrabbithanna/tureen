@@ -257,7 +257,8 @@ class TableTests(ImportCase):
             {'key': 'notify.run_finished', 'profile': '', 'value': False},  # as it is stored: no change
             {'key': 'limits.max_turns', 'profile': '', 'value': 50},  # looser than 12
             {'key': 'limits.max_tool_calls', 'profile': 'cli', 'value': 5},  # tighter than 20
-            {'key': 'activity.record_commands', 'profile': '', 'value': False}])  # hides what commands do: waits
+            {'key': 'activity.record_commands', 'profile': '', 'value': False},  # hides what commands do: waits
+            {'key': 'limits.max_minutes', 'profile': '', 'value': 30}])  # a limit, tighter than none: waits
         made = self.imported(document, command)
         checker.assertClean(self)
         self.assertEqual(made['applied'], [{'key': 'notify.reply_finished', 'profile': '', 'value': True}])
@@ -268,9 +269,10 @@ class TableTests(ImportCase):
         self.assertNotIn(('limits.max_turns', ''), rows)
         self.assertNotIn(('limits.max_tool_calls', 'cli'), rows)
         self.assertNotIn(('activity.record_commands', ''), rows)
+        self.assertNotIn(('limits.max_minutes', ''), rows)
         self.assertEqual([(change['id'], change['action'], change['becomes']) for change in made['waiting']],
                          [('settings[3]', 'add', {'value': 50}), ('settings[4]', 'add', {'value': 5}),
-                          ('settings[5]', 'add', {'value': False})])
+                          ('settings[5]', 'add', {'value': False}), ('settings[6]', 'add', {'value': 30})])
         self.assertIsNotNone(made['importId'])
         # A file with nothing that waits keeps no import.
         again = self.imported(self.document(settings=[{'key': 'notify.approval', 'profile': '', 'value': False}]),
@@ -312,7 +314,7 @@ class TableTests(ImportCase):
             with self.subTest(member=member):
                 self.assertEqual([entry for entry in after[member] if entry not in before[member]],
                                  {'hosts': [{**studio, 'shortName': 'studio', 'url': 'http://127.0.0.1:8',
-                                             'isDefault': False, 'paid': False}],
+                                             'isDefault': False, 'paid': False, 'refusalFallback': True}],
                                   'rules': [document['rules'][0]]}.get(member, []))
                 self.assertEqual([entry for entry in before[member] if entry not in after[member]], [])
         allowed = {entry['profile']: entry['models'] for entry in after['allowedModels']}
@@ -321,6 +323,45 @@ class TableTests(ImportCase):
         self.assertEqual(allowed['cli'], {entry['profile']: entry['models']
                                           for entry in before['allowedModels']}['cli'])
         self.assertEqual(self.db.settings.role('writer')['host_id'], ids['Router'])
+
+
+class RefusalFallbackTests(ImportCase):
+    """A host's switch for another model answering a declined request (WP-245) travels as its other values do."""
+
+    def test_the_switch_is_exported_imported_as_a_change_and_a_file_without_it_changes_nothing(self):
+        ids = self.base()
+        document = self.document()
+        entry = next(host for host in document['hosts'] if host['name'] == 'Plain')
+        self.assertIs(entry['refusalFallback'], True)
+        entry['refusalFallback'] = False
+        made = self.imported(document)
+        change, = made['waiting']
+        self.assertEqual((change['kind'], change['action'], change['named'], change['now'], change['becomes']),
+                         ('host', 'change', {'name': 'Plain', 'provider': 'ollama'}, {'refusalFallback': True},
+                          {'refusalFallback': False}))
+        done = self.confirmed(made['importId'], [change['id']])
+        self.assertEqual(done['applied'], [change['id']])
+        self.assertIs(self.engine.get_host({'id': ids['Plain']})['refusalFallback'], False)
+        self.assertIs(next(host for host in self.members()['hosts'] if host['name'] == 'Plain')['refusalFallback'],
+                      False)
+        # A file made before the switch was kept says nothing of it: the host keeps its own, and nothing waits.
+        document = self.document()
+        for host in document['hosts']:
+            del host['refusalFallback']
+        settings_file.check(document)
+        self.assertEqual(self.imported(document)['waiting'], [])
+        self.assertIs(self.engine.get_host({'id': ids['Plain']})['refusalFallback'], False)
+        # A host the file adds takes it as it is written.
+        document = self.document()
+        document['hosts'].append({'name': 'Studio', 'provider': 'lmstudio', 'shortName': None,
+                                  'url': 'http://127.0.0.1:8', 'isDefault': False, 'paid': False,
+                                  'refusalFallback': False})
+        made = self.imported(document)
+        added, = made['waiting']
+        self.assertEqual(added['becomes']['refusalFallback'], False)
+        self.confirmed(made['importId'], [added['id']])
+        studio = next(host for host in self.engine.list_hosts()['hosts'] if host['name'] == 'Studio')
+        self.assertIs(studio['refusalFallback'], False)
 
 
 class SecretTests(ImportCase):
@@ -710,6 +751,37 @@ class RoundTripTests(ImportCase):
         artifact = engine.write(lambda: engine.artifact_store.add(file))['id']
         self.assertEqual(engine.import_settings({'artifactId': artifact, 'filename': FILE}),
                          {'applied': [], 'waiting': [], 'importId': None})
+
+    @staticmethod
+    def cap(engine):
+        found = engine.get_settings({'keys': ['agent.max_output_tokens']})['values']['agent.max_output_tokens']
+        return found['value'], found['layer']
+
+    def test_a_stored_null_output_cap_travels_as_automatic_and_waits_for_the_window(self):
+        # WP-240: the reply's length emptied (null) is automatic; exported as null, an import of it waits for the
+        # window like any value of the key, and once confirmed it is null, read as automatic, again.
+        self.engine.set_setting({'key': 'agent.max_output_tokens', 'value': None})
+        self.engine.set_setting({'key': 'agent.max_output_tokens', 'value': 0, 'profile': 'cli'})
+        exported = json.loads(self.export()[1])
+        self.assertEqual([setting for setting in exported['settings'] if setting['key'] == 'agent.max_output_tokens'],
+                         [{'key': 'agent.max_output_tokens', 'profile': '', 'value': None},
+                          {'key': 'agent.max_output_tokens', 'profile': 'cli', 'value': 0}])
+        engine, _keys = self.target()
+        engine.set_setting({'key': 'agent.max_output_tokens', 'value': 2000})
+        file = engine.artifact_store.write(json.dumps(exported).encode('utf-8'), 'application/json')
+        made = engine.import_settings({'artifactId': engine.write(lambda: engine.artifact_store.add(file))['id'],
+                                       'filename': FILE})
+        waiting = [change for change in made['waiting'] if change['kind'] == 'setting'
+                   and change['named']['key'] == 'agent.max_output_tokens']
+        self.assertEqual([(change['named']['profile'], change['becomes']) for change in waiting],
+                         [('', {'value': None}), ('cli', {'value': 0})])
+        self.assertEqual(self.cap(engine), (2000, 'global'))  # not yet
+        self.confirmed(made['importId'], [change['id'] for change in waiting], engine)
+        again = json.loads(self.export(engine)[1])
+        self.assertEqual([setting for setting in again['settings'] if setting['key'] == 'agent.max_output_tokens'],
+                         [{'key': 'agent.max_output_tokens', 'profile': '', 'value': None},
+                          {'key': 'agent.max_output_tokens', 'profile': 'cli', 'value': 0}])
+        self.assertEqual(self.cap(engine), (None, 'global'))  # stored null: automatic
 
     def test_what_the_file_cannot_carry_is_what_differs_after_a_round_trip(self):
         self.source()

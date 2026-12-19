@@ -2,7 +2,7 @@
 
 The **Decisions** section puts structured questions to a *decision model*. A decision model writes no text: it is sent a state and a set of named questions, and returns a named answer with probabilities for each.
 
-Decision models are offered by Ollama servers, LM Studio, OpenAI, OpenRouter, and the Vercel AI Gateway (see [what each host type supports](hosts-and-providers.md#what-each-host-type-supports)). They are listed in this section only, never in a chat, comparison, or model conversation.
+Decision models are offered by Ollama servers, LM Studio, OpenAI, OpenRouter, the Vercel AI Gateway, and Google Gemini (see [what each host type supports](hosts-and-providers.md#what-each-host-type-supports)). They are listed in this section only, never in a chat, comparison, or model conversation.
 
 ## Asking questions
 
@@ -28,6 +28,10 @@ Anything the selected model cannot be sent, such as an image, a box question, or
 ## Images
 
 Some models accept only images of certain sizes. A note appears when an image for a box question is under 256 or over 1568 pixels on a side, and a model's own refusal is shown as the run's error. OpenAI, OpenRouter, and the Vercel AI Gateway take PNG and JPEG, so other formats are converted to PNG before they are sent.
+
+## On a Google Gemini host
+
+Google's decision model, `gemini-decision-1`, answers **Yes/No**, **Choice** and **Score** questions about a state and its images, up to 1,000 questions at once. It answers no box questions: **This model cannot answer box questions.** A yes or no question's two descriptions are written into its instructions, as on OpenAI. Images are sent as they are, not converted; a format the host does not take is refused in its words. The host reports no cost, so none is shown.
 
 ## History
 

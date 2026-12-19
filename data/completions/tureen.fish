@@ -24,7 +24,7 @@ function __tureen_at
         end
         switch $word
             case '--*=*'
-            case --allow-folder --args --budget --continue --count --file --folder --format --host --image --kind --limit --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes
+            case --allow-folder --args --budget --continue --count --document --file --folder --format --host --image --kind --limit --max-minutes --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes
                 set skip 1
             case '-*'
             case '*'
@@ -130,6 +130,7 @@ end
 # tureen chat
 complete -c tureen -n '__tureen_at "chat"' -l system -x -d 'System prompt'
 complete -c tureen -n '__tureen_at "chat"' -l image -r -F -d 'An image to send'
+complete -c tureen -n '__tureen_at "chat"' -l document -r -F -d 'A PDF to send, to a model that reads documents'
 complete -c tureen -n '__tureen_at "chat"' -l file -r -F -d 'A text file to send'
 complete -c tureen -n '__tureen_at "chat"' -l schema -r -F -d 'A JSON Schema the reply must fit'
 complete -c tureen -n '__tureen_at "chat"' -l tool -x -a '(__tureen_names tools)' -d 'A tool the model may call'
@@ -225,6 +226,7 @@ complete -c tureen -n '__tureen_at "rules list"' -l json -d 'Print the result as
 complete -c tureen -n '__tureen_at "run"' -l tools -x -a '(__tureen_tool_set)' -d 'The tools the model may call, parted by commas'
 complete -c tureen -n '__tureen_at "run"' -l system -x -d 'What to tell the model besides Tureen’s rules'
 complete -c tureen -n '__tureen_at "run"' -l max-turns -x -d 'The most turns, no more than the setting'
+complete -c tureen -n '__tureen_at "run"' -l max-minutes -x -d 'The most minutes of work, no more than the setting'
 complete -c tureen -n '__tureen_at "run"' -l folder -x -a '(__fish_complete_directories)' -d 'Work in this folder, as a New Agent'
 complete -c tureen -n '__tureen_at "run"' -l allow-folder -x -a '(__fish_complete_directories)' -d 'A further folder the run may use'
 complete -c tureen -n '__tureen_at "run"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'

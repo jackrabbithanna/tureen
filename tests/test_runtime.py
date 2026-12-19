@@ -86,6 +86,29 @@ class RuntimeTests(unittest.TestCase):
         # Stopping again does nothing.
         runtime.stop()
 
+    def test_stop_waits_for_a_kept_command_asked_to_end_just_before_and_ends_it(self):
+        """WP-266: a command kept running (one that ignores SIGTERM and ends by itself within eight seconds), asked to
+        end as its run was released, is ended by the time the runtime has stopped."""
+        from src.tools import runner, running
+        from test_runner import ended
+        holder = running.Holder()
+        held = patch.object(running, '_holder', holder)
+        held.start()
+        self.addCleanup(held.stop)
+        runtime = Runtime(self.folder)
+        self.addCleanup(runtime.stop)
+        runtime.start()
+        name = str(Path(self.folder) / 'deaf.pid')
+        commands = running.commands('run', None, lambda: 0)
+        ran = runner.run(f"echo $$ > {name}; trap '' TERM; for i in $(seq 80); do sleep 0.1; done", self.folder,
+                         seconds=0.3, life=20, keep=lambda one: commands.keep(
+                             one, command='deaf', folder=self.folder, where='here', risk=None, report=lambda made: made))
+        self.assertTrue(ran.running)
+        pid = int(Path(name).read_text())
+        running.release('run')
+        runtime.stop()
+        self.assertTrue(ended(pid), 'The runtime stopped before the command was ended')
+
     def test_start_closes_interrupted_runs_and_sweeps_the_artifacts_in_order_on_the_writer(self):
         run_id, stray = self.prepare()
         calls = []

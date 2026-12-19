@@ -47,6 +47,25 @@ def match_expression(query):
     return ' AND '.join('"' + term.replace('"', '""') + '"*' for term in terms)
 
 
+def agent_column(messages='d'):
+    """The name of the sub-agent whose message a search found, beside the session's title (WP-262), as `agent`, over
+    sessions `s` and the message's row `messages`: in an agent's session a message row has a name only where a
+    sub-agent wrote it (`run_derived`)."""
+    return f"CASE WHEN s.kind='agent' THEN {messages}.name END AS agent"
+
+
+def agent_snippet(agent, snippet):
+    """A found message's text, after the name of the sub-agent that wrote it where one did."""
+    return _('{0}: {1}').format(agent, snippet) if agent and snippet else snippet
+
+
+def named(row):
+    """A row a search found, its `agent` (`agent_column`) taken out and put before its snippet."""
+    agent = row.pop('agent', None)
+    row['snippet'] = agent_snippet(agent, row.get('snippet'))
+    return row
+
+
 def _listed(kinds):
     return tuple(kind for kind in (LISTED if kinds is None else kinds) if kind in LISTED)
 
@@ -96,21 +115,26 @@ def list_sessions(connections, kinds=None, expanded=()):
 def search_sessions(connections, query, kinds=None, expanded=()):
     """The history's sessions of `kinds` whose title or a message matches every word of `query` as a prefix, grouped and
     sized as `list_sessions`. A row's `match_uid` is the message found (None for its title) and `snippet` the
-    text around it; a title match comes first. A query with no words finds nothing."""
+    text around it, after the name of the sub-agent that wrote it where one did (`named`); a title match comes first.
+    A query with no words finds nothing."""
     kinds = _listed(kinds)
     expression = match_expression(query)
     if not expression:
         return {key: [] for key in ('pinned', *kinds)}
-    select = '''WITH matches AS MATERIALIZED (
+    select = f'''WITH matches AS MATERIALIZED (
             SELECT session_id,NULL AS match_uid,title AS snippet,0 AS priority,rowid AS ordinal
                 FROM title_search WHERE title_search MATCH ?
             UNION ALL SELECT session_id,message_uid,snippet(message_search,2,'','', '…',20),1,rowid
                 FROM message_search WHERE message_search MATCH ?),
         ranked AS (SELECT *,row_number() OVER (PARTITION BY session_id ORDER BY priority,ordinal) AS rank FROM matches)
-        SELECT s.id,s.title,s.kind,s.is_pinned,s.updated_at,m.match_uid,m.snippet
-        FROM sessions s JOIN ranked m ON m.session_id=s.id AND m.rank=1'''
+        SELECT s.id,s.title,s.kind,s.is_pinned,s.updated_at,m.match_uid,m.snippet,{agent_column()}
+        FROM sessions s JOIN ranked m ON m.session_id=s.id AND m.rank=1 LEFT JOIN messages d ON d.uid=m.match_uid'''
     with connections.connection() as conn:
-        return _groups(conn, kinds, expanded, select, (expression, expression))
+        groups = _groups(conn, kinds, expanded, select, (expression, expression))
+    for rows in groups.values():
+        for row in rows:
+            named(row)
+    return groups
 
 
 def list_drafts(connections, query='', modes=None, expanded=False):
@@ -237,7 +261,8 @@ def search_hits(connections, query, session_id=None, after=None, limit=50, prese
     """What a search finds, `limit` hits after `after` and one more if there is one. Without `session_id`: the
     history's listed sessions whose title matches, newest entry first, then each message of theirs that matches; with
     it, only that session's messages (find in session), whatever its origin but a quick ask's. `after` is a hit's (phase, rowid): titles are phase 0, messages 1. Each
-    hit is its `session_id`, `kind`, `title`, the message's `uid` and `run_id` (None for a title), `snippet`,
+    hit is its `session_id`, `kind`, `title`, the message's `uid` and `run_id` (None for a title), `snippet` (after
+    the name of the sub-agent that wrote the message, where one did: `named`),
     `phase` and `rowid`. With `preset`, only in the agent sessions a run of which started from it."""
     expression = match_expression(query)
     if not expression:
@@ -258,9 +283,9 @@ def search_hits(connections, query, session_id=None, after=None, limit=50, prese
         if len(hits) <= limit:
             scope, values = ('s.id=? AND s.origin!=?', (session_id, QUICK)) if session_id is not None else (
                 f's.kind IN {_marks(LISTED)} AND s.origin=?', (*LISTED, HISTORY))
-            hits += [dict(row) for row in conn.execute(f'''SELECT s.id AS session_id,s.kind,s.title,
+            hits += [named(dict(row)) for row in conn.execute(f'''SELECT s.id AS session_id,s.kind,s.title,
                     message_search.message_uid AS uid,d.run_id,snippet(message_search,2,'','','…',20) AS snippet,
-                    1 AS phase,message_search.rowid AS rowid
+                    1 AS phase,message_search.rowid AS rowid,{agent_column()}
                 FROM message_search JOIN sessions s ON s.id=message_search.session_id
                 LEFT JOIN messages d ON d.uid=message_search.message_uid
                 WHERE message_search MATCH ? AND {scope} AND message_search.rowid<?

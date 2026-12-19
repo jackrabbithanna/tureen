@@ -40,11 +40,9 @@ msgstr "通过原生 GNOME 界面，与在您的计算机、其他计算机或�
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""
 "Connect to Ollama, LM Studio, Ubuntu Inference Manager, and other OpenAI-"
-"compatible servers, or to Ollama "
-"Cloud, OpenAI, OpenRouter, and the Vercel AI Gateway."
-msgstr ""
-"连接到 Ollama、LM Studio、Ubuntu Inference Manager 及其他兼容 OpenAI 的服务器，或连接到 Ollama Cloud、OpenAI、OpenRouter 和 Vercel "
-"AI Gateway。"
+"compatible servers, or to Ollama Cloud, OpenAI, Anthropic, Google Gemini, "
+"OpenRouter, and the Vercel AI Gateway."
+msgstr "连接到 Ollama、LM Studio、Ubuntu Inference Manager 及其他兼容 OpenAI 的服务器，或连接到 Ollama Cloud、OpenAI、Anthropic、Google Gemini、OpenRouter 和 Vercel AI Gateway。"
 
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""
@@ -229,6 +227,10 @@ msgstr "回复统计信息"
 msgid "Earlier images were omitted from the text-only request."
 msgstr "本次纯文本请求未包含之前的图片。"
 
+#: src/bubbles.py
+msgid "Earlier PDFs were left out: this model does not read documents."
+msgstr "之前的 PDF 未发送：此模型不读取文档。"
+
 #: src/bubbles.py:141 src/knowledge.py:296
 msgid "Stopped"
 msgstr "已停止"
@@ -271,6 +273,11 @@ msgstr "提示词词元数：{0}"
 msgid "Cached: {0} tokens"
 msgstr "缓存词元数：{0}"
 
+#: src/bubbles.py:211
+#, python-brace-format
+msgid "Written to cache: {0} tokens"
+msgstr "写入缓存词元数：{0}"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -295,6 +302,11 @@ msgstr "词元/秒：{0}"
 #, python-brace-format
 msgid "Finish: {0}"
 msgstr "结束原因：{0}"
+
+#: src/bubbles.py:225
+#, python-brace-format
+msgid "Answered by: {0}"
+msgstr "回答模型：{0}"
 
 #: src/collections_store.py:96 src/collections_store.py:144
 msgid "A document was deleted. Choose documents again."
@@ -613,6 +625,14 @@ msgstr "服务器地址"
 #: src/host_edit_dialog.ui:71
 msgid "Set as default host"
 msgstr "设为默认主机"
+
+#: src/host_manager.py:13 src/import_words.py:144
+msgid "Let another model answer a declined request"
+msgstr "允许另一个模型回答被拒绝的请求"
+
+#: src/host_manager.py:17
+msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
+msgstr "如果模型有备用模型，它拒绝的请求会转给此主机的另一个模型，回复会注明回答的模型。"
 
 #: src/host_manager.py:24
 msgid "Edit Host"
@@ -1509,12 +1529,28 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "已批准的工具调用可同时运行的数量。"
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "同时运行的代理"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "一次运行中可同时工作的子代理数量。"
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "费用预算"
 
 #: src/settings_policy.py
 msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "一次运行在付费服务器上最多可花费的金额。留空表示没有预算。"
+
+#: src/settings_policy.py
+msgid "Run time limit"
+msgstr "运行时间上限"
+
+#: src/settings_policy.py
+msgid "How many minutes a run may work before it stops and asks. Time spent waiting for an answer does not count. Empty means no limit."
+msgstr "一次运行在停下并询问之前最多可工作的分钟数。等待回答的时间不计入。留空表示没有上限。"
 
 #: src/settings_policy.py
 msgid "Rounds of tool calls in a chat"
@@ -2171,6 +2207,18 @@ msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "本次运行已用完 ${0} 的预算。再允许 ${1} 吗？"
 
 #: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its time limit of {0} minute. Allow {1} more?"
+msgid_plural "This run has reached its time limit of {0} minutes. Allow {1} more?"
+msgstr[0] "本次运行已达到 {0} 分钟的时间上限。再允许 {1} 分钟吗？"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "This run reached its time limit of {0} minute."
+msgid_plural "This run reached its time limit of {0} minutes."
+msgstr[0] "本次运行已达到 {0} 分钟的时间上限。"
+
+#: src/tools/executor.py
 msgid "Allow More"
 msgstr "允许更多"
 
@@ -2258,6 +2306,39 @@ msgstr "该文件还有其他名称（硬链接）：它们会保留旧内容。
 #: src/tools/os_shell.py
 msgid "Run Command"
 msgstr "运行命令"
+
+#: src/tools/os_shell.py
+msgid "Running Commands"
+msgstr "运行中的命令"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running in a sandbox: it can do no more there than the command could."
+msgstr "输入将发送到这个已在沙盒中运行的命令：在那里，它能做的不会超过该命令本身能做的。"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time."
+msgstr "输入将发送到这个已在本计算机上运行、未受隔离的命令：读取它的程序可以用它做任何命令能做的事，因此每次都会询问。"
+
+#: src/tools/os_shell.py
+msgid "Input: {0}"
+msgstr "输入：{0}"
+
+#: src/tools/os_shell.py
+msgid "Input ({0} byte in all, its beginning shown): {1}"
+msgid_plural "Input ({0} bytes in all, its beginning shown): {1}"
+msgstr[0] "输入(共 {0} 字节，仅显示开头)：{1}"
+
+#: src/tools/os_shell.py
+msgid "Its input is closed after this."
+msgstr "之后会关闭它的输入。"
+
+#: src/tools/os_shell.py
+msgid "Nothing is sent: its input is closed."
+msgstr "不发送任何内容：关闭它的输入。"
+
+#: src/widgets/tool_view.py src/cli/runner.py
+msgid "Still running when the call returned."
+msgstr "调用返回时仍在运行。"
 
 #: src/tools/os_shell.py
 msgid "It would run in a sandbox with no network."
@@ -2364,6 +2445,11 @@ msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
 msgstr "{0} 不是已授予的文件夹，因此新智能体运行无法在其中工作。"
 
 #: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not the id of a saved prompt recipe, so this run cannot offer it to its sub-agents."
+msgstr "{0} 不是已保存的提示配方的 ID，因此此运行无法将其提供给它的子代理。"
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "绑定到角色 orchestrator 的模型在此处不被允许。请绑定一个允许的模型，或指定主机和模型。"
 
@@ -2391,6 +2477,19 @@ msgstr "已停止：两个工具调用交替进行了六次，结果都相同。
 #, python-brace-format
 msgid "{0} sent an empty reply, though it counted {1} output tokens."
 msgstr "{0} 发送了空回复，但计入了 {1} 个输出令牌。"
+
+#: src/chat_run.py
+msgid "The model wrote its tool calls as text in its reasoning, which Tureen does not run."
+msgstr "模型把它的工具调用以文本形式写在了推理中，Tureen 不会运行这些调用。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The reply was cut off at its length limit of {0} tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off."
+msgstr "模型仍在推理时，回复在 {0} 个令牌的长度上限处被截断，因此没有给出回答。请提高最大输出词元数，或关闭思考。"
+
+#: src/chat_run.py
+msgid "The host cut the reply off at its length limit while the model was still reasoning, so it gave no answer. Turn thinking off, or use a model with more room for a reply."
+msgstr "模型仍在推理时，主机在长度上限处截断了回复，因此没有给出回答。请关闭思考，或使用回复空间更大的模型。"
 
 #: src/chat_run.py
 msgid "Stopped: a question about a tool call was not answered."
@@ -2655,6 +2754,52 @@ msgstr "请等待图片支持检查完成后再发送。"
 #: src/tab.py:373 src/widgets/chat_input.py:121
 msgid "Remove draft images or select a vision model to send."
 msgstr "请移除草稿中的图片或选择视觉模型后再发送。"
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” cannot be read as a PDF."
+msgstr "无法将“{0}”作为 PDF 读取。"
+
+#: src/sent_files.py
+msgid "This PDF cannot be read."
+msgstr "无法读取此 PDF。"
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” has a password. Attach a copy without one."
+msgstr "“{0}”设有密码。请附加一份没有密码的副本。"
+
+#: src/sent_files.py
+msgid "This PDF has a password. Attach a copy without one."
+msgstr "此 PDF 设有密码。请附加一份没有密码的副本。"
+
+#: src/sent_files.py src/widgets/chat_input.py
+msgid "This model does not read documents."
+msgstr "此模型不读取文档。"
+
+#: src/sent_files.py src/chat_run.py src/sending.py src/widgets/chat_input.py
+msgid "Remove the PDFs or select a model that reads documents to send."
+msgstr "请移除 PDF，或选择一个读取文档的模型后再发送。"
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs of this chat have {0} pages; this model reads at most {1} pages in one request. Start a new chat, or send fewer or shorter PDFs."
+msgstr "此聊天的 PDF 共有 {0} 页；此模型一次请求最多读取 {1} 页。请开始新的聊天，或发送更少或更短的 PDF。"
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs and images of this chat hold more than {0} MB, the most one request may hold. Start a new chat, or send fewer or smaller files."
+msgstr "此聊天的 PDF 和图像超过 {0} MB，这是一次请求所能容纳的上限。请开始新的聊天，或发送更少或更小的文件。"
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat has {0} pages; this model reads at most {1} pages of one PDF."
+msgstr "此聊天中的一个 PDF 有 {0} 页；此模型对一个 PDF 最多读取 {1} 页。"
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat holds more than {0} MB, the most this model reads of one PDF."
+msgstr "此聊天中的一个 PDF 超过 {0} MB，这是此模型对一个 PDF 读取的上限。"
 
 #: src/tab.py:413
 msgid "Retrieving sources…"
@@ -2958,6 +3103,22 @@ msgstr "未找到聊天模型。请在“管理模型”中下载模型，然后
 msgid "Select Images"
 msgstr "选择图片"
 
+#: src/widgets/chat_input.py
+msgid "Select PDFs"
+msgstr "选择 PDF"
+
+#: src/widgets/chat_input.py
+msgid "Select Images or PDFs"
+msgstr "选择图像或 PDF"
+
+#: src/widgets/chat_input.py
+msgid "Images and PDFs"
+msgstr "图像和 PDF"
+
+#: src/widgets/chat_input.py
+msgid "PDFs"
+msgstr "PDF 文件"
+
 #: src/widgets/chat_input.py:268
 msgid "Images"
 msgstr "图片"
@@ -2972,9 +3133,29 @@ msgid "{0} image selected"
 msgid_plural "{0} images selected"
 msgstr[0] "已选择 {0} 张图片"
 
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} file selected"
+msgid_plural "{0} files selected"
+msgstr[0] "已选择 {0} 个文件"
+
 #: src/widgets/chat_input.py:390 src/widgets/chat_input.ui:124
 msgid "Clear Image"
 msgstr "移除图片"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} page"
+msgid_plural "{0} pages"
+msgstr[0] "{0} 页"
+
+#: src/widgets/chat_input.py src/widgets/chat_view.py
+msgid "PDF"
+msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Remove PDF"
+msgstr "移除 PDF"
 
 #: src/widgets/chat_input.py:396
 msgid "Could not restore an image. Remove it before sending."
@@ -3003,6 +3184,14 @@ msgstr "思考级别"
 #: src/widgets/chat_input.ui:110
 msgid "Attach Image"
 msgstr "附加图片"
+
+#: src/widgets/chat_input.py
+msgid "Attach an Image or a PDF"
+msgstr "附加图像或 PDF"
+
+#: src/widgets/chat_input.py
+msgid "Attach a PDF"
+msgstr "附加 PDF"
 
 #: src/widgets/collection_views.py:20
 msgid ""
@@ -5300,6 +5489,46 @@ msgstr "OpenAI 需要 {0}。"
 msgid "{host} takes Temperature, Top P, and logprobs only with thinking Off."
 msgstr "{host} 仅在思考设为关闭时接受温度、Top P 和对数概率。"
 
+#: src/providers/anthropic.py
+msgid "Anthropic"
+msgstr "Anthropic"
+
+#: src/providers/anthropic.py
+msgid "Anthropic requires {0}."
+msgstr "Anthropic 需要 {0}。"
+
+#: src/providers/anthropic.py
+msgid "The host has no such model, or this key may not use it: {0}"
+msgstr "主机没有此模型，或此密钥无权使用它：{0}"
+
+#: src/providers/anthropic.py
+msgid "The host is busy or could not answer. Try again later."
+msgstr "主机繁忙或无法应答。请稍后重试。"
+
+#: src/providers/anthropic.py
+msgid "{host} takes structured output only with a JSON schema: it has no JSON mode."
+msgstr "{host} 仅在提供 JSON 架构时接受结构化输出：它没有 JSON 模式。"
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer (category: {0})."
+msgstr "模型拒绝回答（类别：{0}）。"
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer."
+msgstr "模型拒绝回答。"
+
+#: src/providers/gemini.py
+msgid "Google Gemini"
+msgstr "Google Gemini"
+
+#: src/providers/gemini.py
+msgid "Google Gemini requires {0}."
+msgstr "Google Gemini 需要 {0}。"
+
+#: src/providers/gemini.py
+msgid "The host blocked this request or its reply ({0})."
+msgstr "主机阻止了此请求或其回复（{0}）。"
+
 #: src/providers/openai_platform.py
 msgid "The response failed."
 msgstr "响应失败。"
@@ -6289,6 +6518,14 @@ msgid "finish here"
 msgstr "在此结束"
 
 #: src/cli/approver.py
+msgid "yes, read it"
+msgstr "是，读取"
+
+#: src/cli/approver.py
+msgid "no, do not read it"
+msgstr "否，不读取"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "继续，预算提高 ${0}"
 
@@ -6300,6 +6537,12 @@ msgstr "继续，工具调用上限提高 {0}"
 #, python-brace-format
 msgid "carry on, the limit of turns raised by {0}"
 msgstr "继续，轮次上限提高 {0}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the time limit raised by {0} minute"
+msgid_plural "carry on, the time limit raised by {0} minutes"
+msgstr[0] "继续，时间上限提高 {0} 分钟"
 
 #: src/cli/approver.py
 #, python-brace-format
@@ -7002,6 +7245,10 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "随提示词一起发送的图像。可多次指定"
 
 #: src/cli/chat.py
+msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
+msgstr "随提示一起发送给读取文档的模型的 PDF。可多次指定"
+
+#: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
 msgstr "在提示词之后发送的文本文件。可多次指定"
 
@@ -7044,6 +7291,11 @@ msgstr "{0} 不是 UTF-8 文本。--file 接受文本文件；图像请用 --ima
 #: src/cli/chat.py
 msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
 msgstr "{0} 不是 PNG、JPEG、GIF 或 WebP 图像。--image 只接受这些；文本文件请用 --file。"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "{0} is not a PDF. --document takes PDFs; an image goes with --image."
+msgstr "{0} 不是 PDF。--document 接受 PDF；图像请用 --image。"
 
 #: src/cli/chat.py src/cli/model_options.py
 msgid "{0} cannot be empty."
@@ -7118,6 +7370,10 @@ msgid "The most turns the model may take before it is asked whether to go on: no
 msgstr "在询问是否继续之前模型最多可进行的轮数：不超过设置 limits.max_turns"
 
 #: src/cli/run.py
+msgid "Stop the run after N minutes of work, at most the setting limits.max_minutes"
+msgstr "工作 N 分钟后停止运行，不超过设置 limits.max_minutes"
+
+#: src/cli/run.py
 msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
 msgstr "--no-log 不能与 run 一起使用：运行总会被保留，以便查看它做了什么。它保留在活动中，或在使用 --save 时保留在历史中。"
 
@@ -7128,6 +7384,10 @@ msgstr "--tools 接受以逗号分隔的工具名称，或 all，或 none。"
 #: src/cli/run.py
 msgid "--max-turns is a whole number, 1 or more."
 msgstr "--max-turns 是一个整数，1 或更大。"
+
+#: src/cli/run.py
+msgid "--max-minutes is a whole number, 1 or more."
+msgstr "--max-minutes 是一个整数，1 或更大。"
 
 #: src/cli/run.py
 msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
@@ -7147,6 +7407,12 @@ msgstr "{0} 无法调用工具。给出 --tools none 以不带工具运行它。
 #, python-brace-format
 msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
 msgstr "--max-turns 只能降低轮数上限，命令的上限为 {0}。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for a command."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for a command."
+msgstr[0] "--max-minutes 只能降低时间上限，命令的时间上限为 {0} 分钟。"
 
 #: src/cli/run.py
 #, python-brace-format
@@ -7943,6 +8209,11 @@ msgstr "嵌入"
 msgid "The role {0} has no model. Choose one for {1}."
 msgstr "角色 {0} 没有模型。请为 {1} 选择一个。"
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Sub-agent {0}: {1}"
+msgstr "子代理 {0}：{1}"
+
 #: src/widgets/chat_view.py src/widgets/agent_view.py
 #, python-brace-format
 msgid "Chosen: {0} on {1}. Sent once every question here is answered."
@@ -8696,13 +8967,26 @@ msgstr "下一个请求未发送：它约需 {0} 个令牌，而模型的上下�
 msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
 msgstr "模型的回复在编写工具调用时于长度上限处被截断，即使已告知它也是如此。"
 
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The model’s reply was cut off at its length limit of {0} tokens while it was still reasoning, even when told so. Raise Maximum reply length, or turn thinking off for this model."
+msgstr "模型仍在推理时，其回复在 {0} 个令牌的长度上限处被截断，即使已告知它也是如此。请提高最大回复长度，或为此模型关闭思考。"
+
+#: src/agent/loop.py
+msgid "The host cut the model’s reply off at its length limit while it was still reasoning, even when told so. Turn thinking off for this model, or use a model with more room for a reply."
+msgstr "模型仍在推理时，主机在长度上限处截断了模型的回复，即使已告知它也是如此。请为此模型关闭思考，或使用回复空间更大的模型。"
+
 #: src/settings_registry.py
 msgid "Maximum reply length (tokens)"
 msgstr "最大回复长度（令牌）"
 
 #: src/settings_registry.py
-msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
-msgstr "代理的编排器每次回复最多可包含的令牌数。0 或留空则由主机决定。"
+msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty is automatic, worked out for each model from its context and the most it writes. 0 leaves it to the host. A number above the model’s own most is brought down to it."
+msgstr "代理的编排器每次回复最多可包含的令牌数。留空为自动：按每个模型的上下文及其最多可写的量计算。0 则由主机决定。超过模型自身上限的数值会降到该上限。"
+
+#: src/settings_registry.py
+msgid "Automatic"
+msgstr "自动"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -8721,6 +9005,10 @@ msgstr "此次运行所用的部分内容费用未知：其主机没有说明，
 #: src/widgets/agent_view.py
 msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
 msgstr "回复在编写工具调用时于长度上限处被截断，因此其中的调用均未运行。"
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off as the model reasoned. The model was told."
+msgstr "模型推理时回复被截断。已告知模型。"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -9303,6 +9591,26 @@ msgstr "服务器 {name} 只写出了不是 JSON-RPC 消息的行，并且未在
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "查找工具"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "启动子代理"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "等待子代理"
+
+#: src/agent/subagents.py
+msgid "Send to a Sub-agent"
+msgstr "发送给子代理"
+
+#: src/agent/subagents.py
+msgid "Close a Sub-agent"
+msgstr "关闭子代理"
+
+#: src/agent/subagents.py
+msgid "List Sub-agents"
+msgstr "列出子代理"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
@@ -10174,6 +10482,38 @@ msgstr "全部还原…"
 msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
 msgstr "{0} 中的仓库有未提交的更改。Git 无法将它们与本次运行所做的更改区分开，而“还原”只恢复 Tureen 的文件工具所做的更改，不恢复命令或 git 所做的更改。"
 
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the first {0} of the project’s instructions, AGENTS.md. The file is longer."
+msgstr "已读取项目说明 AGENTS.md 的前 {0}。文件更长。"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the project’s instructions, AGENTS.md ({0})."
+msgstr "已读取项目说明 AGENTS.md（{0}）。"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
+msgstr "{0} 中有一个 AGENTS.md 文件，是其项目为智能体编写的说明。要在此次运行中读取它吗？"
+
+#: src/agent/instructions.py
+msgid "The answer is kept for this folder, and can be changed in Preferences, on the Folders page."
+msgstr "答复会为此文件夹保存，可在首选项的“文件夹”页面中更改。"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "The answer is kept for the granted folder {0} and every folder in it, and can be changed in Preferences, on the Folders page."
+msgstr "答复会为已授权的文件夹 {0} 及其中的每个文件夹保存，可在首选项的“文件夹”页面中更改。"
+
+#: src/agent/instructions.py
+msgid "Read It"
+msgstr "读取"
+
+#: src/agent/instructions.py
+msgid "Do Not Read It"
+msgstr "不读取"
+
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
 msgstr "差异"
@@ -10740,6 +11080,26 @@ msgstr "关闭：此文件夹中的命令无法访问网络。"
 #: src/widgets/agent_folders.py
 msgid "Let Commands Read Secret Files"
 msgstr "允许命令读取机密文件"
+
+#: src/widgets/agent_folders.py src/widgets/timeline.py
+msgid "Project Instructions"
+msgstr "项目说明"
+
+#: src/widgets/agent_folders.py
+msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
+msgstr "新建智能体在此文件夹中的运行是否读取其 AGENTS.md 文件。"
+
+#: src/widgets/agent_folders.py
+msgid "Ask"
+msgstr "询问"
+
+#: src/widgets/agent_folders.py
+msgid "Read"
+msgstr "读取"
+
+#: src/widgets/agent_folders.py
+msgid "Do Not Read"
+msgstr "不读取"
 
 #: src/widgets/agent_folders.py
 msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
@@ -11472,6 +11832,10 @@ msgid "This turn has images: select a vision model to run it again."
 msgstr "此回合包含图片：请选择视觉模型以再次运行。"
 
 #: src/widgets/chat_view.py
+msgid "This turn has PDFs: select a model that reads documents to run it again."
+msgstr "此轮包含 PDF：请选择一个读取文档的模型以再次运行。"
+
+#: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "未收到。请再按一次“再次运行”。"
 
@@ -12049,3 +12413,134 @@ msgstr "在配方的检查能够运行之前，运行已达到限制 {0}，因�
 #: src/rule_words.py
 msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
 msgstr "允许此更改（仅一次或本次运行中）后，本次运行之后对此文件夹中文件的更改也会无需询问即可进行，包括提交，但不包括同时访问网络的更改，例如 pull。"
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr "由主机进行网页搜索"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr "允许 {0} 在本次运行中于模型回答时搜索网页吗？主机会在令牌之外对每次搜索收费。"
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr "网页搜索：{0}"
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr "让主机搜索网页"
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr "主机执行每次搜索，并在令牌之外另行收费。"
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr "网页来源"
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr "来自 Google 的搜索建议"
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr "搜索没有找到任何结果。"
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr "主机未说明搜索找到了什么。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} ended and the agent was told."
+msgstr "{0} 已结束，并已告知代理。"
+
+#: src/run_words.py
+msgid "Working"
+msgstr "工作中"
+
+#: src/run_words.py
+msgid "Ended"
+msgstr "已结束"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} turn"
+msgid_plural "{0} turns"
+msgstr[0] "{0} 轮"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} sub-agent, {1} working"
+msgid_plural "{0} sub-agents, {1} working"
+msgstr[0] "{0} 个子代理，{1} 个工作中"
+
+#: src/widgets/agent_view.py
+msgid "Sub-agents"
+msgstr "子代理"
+
+#: src/widgets/tool_switches.py
+msgid "The agent may start other agents and give them work."
+msgstr "代理可以启动其他代理并给它们分配工作。"
+
+#: src/agent/plan.py
+msgid "Keep a Plan"
+msgstr "维护计划"
+
+#: src/widgets/timeline.py src/widgets/tool_switches.py
+msgid "Plan"
+msgstr "计划"
+
+#: src/widgets/tool_switches.py
+msgid "The agent keeps a list of steps and marks them as it works."
+msgstr "代理维护一个步骤列表，并在工作时逐项标记。"
+
+#. Translators: how many steps of an agent's plan are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} of {1} done"
+msgstr "已完成 {0}/{1}"
+
+#: src/run_words.py
+msgid "In progress"
+msgstr "进行中"
+
+#: src/run_words.py
+msgid "Pending"
+msgstr "待处理"
+
+#: src/cli/history.py src/cli/runner.py
+msgid "Plan:"
+msgstr "计划："
+
+#: src/widgets/tool_switches.py
+msgid "Recipes sub-agents may run"
+msgstr "子代理可以运行的配方"
+
+#: src/agent/recipe.py
+msgid "A list of steps cannot run as a sub-agent."
+msgstr "步骤列表不能作为子代理运行。"
+
+#: src/agent/recipe.py
+msgid "It no longer passes its checks."
+msgstr "它已无法通过检查。"
+
+#: src/agent/recipe.py
+msgid "It is for the New Agent, and runs only under a New Agent."
+msgstr "它适用于新建智能体，只能在新建智能体下运行。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "It needs the tool {0}, which is not on."
+msgstr "它需要工具 {0}，但该工具未开启。"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent to {0}:"
+msgstr "发送给 {0}："
+
+#: src/agent/recipe.py
+msgid "No model is bound to its role orchestrator."
+msgstr "它的角色 orchestrator 没有绑定模型。"

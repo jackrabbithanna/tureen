@@ -490,6 +490,32 @@ class EditorTests(FoldersPageCase):
         pump_until(lambda: editor.question is None and not editor.secrets.get_active(), timeout=WAIT)
         self.assertFalse(self.stored(folder['id'])['showSecrets'])
 
+    def test_the_project_instructions_choice_writes_and_reads_back(self):
+        """WP-264: Ask as a folder is granted; a choice is written through `folders/update` with no question, and one
+        a run keeps is shown as the daemon says the folder changed."""
+        folder = self.granted(self.work)
+        self.page.refresh()
+        editor = self.editor(folder)
+        row = editor.instructions
+        model = row.get_model()
+        self.assertEqual((row.get_title(), row.get_subtitle(), row.get_selected()),
+                         ('Project Instructions', 'Whether a New Agent run in this folder reads its AGENTS.md file.',
+                          0))
+        self.assertEqual([model.get_string(index) for index in range(model.get_n_items())],
+                         ['Ask', 'Read', 'Do Not Read'])
+        self.assertEqual(self.stored(folder['id'])['instructions'], 'ask')
+        row.set_selected(1)
+        pump_until(lambda: self.stored(folder['id'])['instructions'] == 'yes' and not editor.busy
+                   and editor.folder['instructions'] == 'yes', timeout=WAIT)
+        self.assertIsNone(editor.question)
+        row.set_selected(2)
+        pump_until(lambda: self.stored(folder['id'])['instructions'] == 'no' and not editor.busy
+                   and editor.folder['instructions'] == 'no', timeout=WAIT)
+        # A run keeps an answer: read again, and shown.
+        self.written(self.store.keep_instructions, int(folder['id']), 'yes')
+        pump_until(lambda: editor.folder['instructions'] == 'yes' and row.get_selected() == 1, timeout=WAIT)
+        self.assertEqual(self.stored(folder['id'])['instructions'], 'yes')
+
     def save(self, editor, name, value, secret=False):
         editor.name_row.set_text(name)
         editor.secret_switch.set_active(secret)

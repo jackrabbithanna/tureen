@@ -13,6 +13,7 @@ import uuid
 from typing import Any, Optional
 
 from ..artifact_ids import ArtifactDamaged, ArtifactMissing, artifact_url, check_id
+from ..sent_files import PDF, is_pdf_type
 from . import own
 from .errors import (ArtifactDamagedError, ArtifactMissingError, ArtifactNotFoundError, UnsupportedOperationError,
                      UploadNotFoundError, invalid)
@@ -86,7 +87,9 @@ class ArtifactCalls(own.Part):
     def write_artifact(self, params: Any) -> dict:
         """`artifacts/write`: store bytes as an artifact no run has taken, for a request or a draft to name.
 
-        Whole: `{mediaType, data, contextId?, draftId?}` gives `{artifactId, url, mediaType, size, sha256}`. With
+        Whole: `{mediaType, data, contextId?, draftId?, pages?}` gives `{artifactId, url, mediaType, size, sha256}`.
+        A PDF's pages are counted as it is stored, whether `pages` (taken for a PDF alone) is given or not, and the
+        count kept is the daemon's (none for one it cannot read, broken or with a password). With
         `contextId` or `draftId`, one that session's runs or that draft hold already with the same bytes and type
         is given instead, and nothing is stored twice. In pieces: the first with `more: true` gives `{uploadId,
         size}`; each next is `{uploadId, data, more}`, and the one without `more` stores it. At most
@@ -97,6 +100,8 @@ class ArtifactCalls(own.Part):
 
     def _write_artifact(self, params: Any, owner) -> dict:
         params = own.params('artifacts/write', self._in(params))
+        if 'pages' in params and not is_pdf_type(params['mediaType']):
+            raise invalid(f'pages: only a PDF ({PDF}) has pages', ('pages',))
         data = _bytes(params['data'])
         self._sweep_uploads()
         if 'uploadId' in params:
@@ -181,10 +186,12 @@ def read_whole(engine, artifact_id: str) -> tuple:
 
 
 def write_whole(engine, data: bytes, media_type: str, context_id: Optional[str] = None,
-                draft_id: Optional[str] = None) -> dict:
+                draft_id: Optional[str] = None, pages: Optional[int] = None) -> dict:
     """Store `data` through `engine` as an artifact no run has taken, in pieces of `own.PIECE`: the result of
-    `artifacts/write`'s last piece."""
-    first = {'mediaType': media_type}
+    `artifacts/write`'s last piece. `pages`, a PDF's as the client counted them."""
+    first: dict = {'mediaType': media_type}
+    if pages is not None:
+        first['pages'] = pages
     if context_id:
         first['contextId'] = context_id
     if draft_id:

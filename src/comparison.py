@@ -14,6 +14,7 @@ import jsonschema
 from gi.repository import Gio
 
 from .artifact_ids import ArtifactError, artifact_url, parse_artifact_url
+from .chat_run import cut_reasoning, cut_reasoning_words
 from .context import estimate_context
 from .engine import events as ev
 from .engine import reader as rd
@@ -21,7 +22,7 @@ from .engine import records as rec
 from .engine.run import RunKind, Stopped
 from .knowledge import augmented_messages
 from .engine.errors import EngineError
-from .providers import ProviderError, RequestCancelled, supports, validate_url
+from .providers import ProviderError, RequestCancelled, failure_code, supports, validate_url
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .structured import validate_response
 from .tools.tureen import search
@@ -234,23 +235,33 @@ def request_from_arguments(arguments, resolve=None, context_id=None):
 
 def _usage(provider, model, metrics):
     """A column's token usage, from the counts its host gave on its last chunk; None without them."""
-    counted = [metrics.get(name) for name in ('prompt_eval_count', 'eval_count', 'prompt_eval_cached_count')]
+    counted = [metrics.get(name) for name in ('prompt_eval_count', 'eval_count', 'prompt_eval_cached_count',
+                                              'prompt_eval_cache_write_count')]
     counted = [value if type(value) is int and value >= 0 else None for value in counted]
     if counted[0] is None and counted[1] is None:
         return None
-    cached = counted[2] if counted[2] is not None and counted[0] is not None and counted[2] <= counted[0] else None
-    return ev.token_usage(provider, model, counted[0], counted[1], cached_input_tokens=cached)
+    cached, written = (value if value is not None and counted[0] is not None and value <= counted[0] else None
+                       for value in counted[2:])
+    # The two parts are disjoint: a written count that does not fit beside the cached one is left out.
+    if written is not None and (cached or 0) + written > counted[0]:
+        written = None
+    return ev.token_usage(provider, model, counted[0], counted[1], cached_input_tokens=cached,
+                          cache_write_input_tokens=written)
 
 
 def _piece(chunk):
-    """What one chunk of a chat stream adds: (content, thinking, logprobs); a chunk saying an error raises."""
+    """What one chunk of a chat stream adds: (content, thinking, logprobs, what it carries for its provider: the parts
+    of `carried` that go with no call, as a comparison makes none); a chunk saying an error raises."""
     if 'error' in chunk:
         raise ProviderError(str(chunk['error']))
     message = chunk.get('message') or {}
     content = message.get('content') or chunk.get('response', '')
     thinking = message.get('thinking') or chunk.get('thinking', '')
     logprobs = chunk.get('logprobs') or message.get('logprobs')
-    return content, thinking, logprobs
+    carried = message.get('carried')
+    return content, thinking, logprobs, [copy.deepcopy(part) for part in (carried if isinstance(carried, list) else ())
+                                         if isinstance(part, dict)
+                                         and isinstance(part.get('value'), str) and part.get('call') is None]
 
 
 # The run.
@@ -262,11 +273,13 @@ ANSWERED, STOPPED, FAILED = 'answered', 'stopped', 'failed'
 
 class _Column:
     """One target being asked, on a thread of its own, as one subagent of the run."""
+    calls = ()  # a comparison offers no tools: what `chat_run.cut_reasoning` reads of a reply
 
     def __init__(self, target, host, connection, sees, claim):
         self.target, self.host, self.connection, self.sees, self.claim = target, host, connection, sees, claim
         self.subagent = None
         self.text = ''
+        self.thought = ''
         self.usage = None
         self.ended = None
         # What it has open, and its times: when it was asked, and how long its first piece took.
@@ -274,11 +287,13 @@ class _Column:
         self.started = 0.0
         self.first = None
         self.logprobs: list = []
+        self.carried: list = []  # what the reply carried for its provider, written on its answer as it ends
 
 
 class ComparisonKind(RunKind):
     """One prompt sent to every target at once, each answering as a subagent that streams its text and its
-    reasoning; one that fails or is stopped leaves the others answering. The run ends done when one answered,
+    reasoning; one that fails or is stopped leaves the others answering, as does one whose reply was reasoning alone
+    cut off at its length, which fails in words (`chat_run.cut_reasoning`). The run ends done when one answered,
     stopped when each was stopped by itself, and failed otherwise.
 
     Constructed with the application's context, for its hosts, providers, model claims, catalogue and sources.
@@ -427,7 +442,7 @@ class ComparisonKind(RunKind):
             except Exception as exc:
                 self._close(context, column)
                 column.ended = FAILED
-                column.subagent.fail(str(exc) or _('Error occurred.'))
+                column.subagent.fail(str(exc) or _('Error occurred.'), failure_code(exc))
                 return
             # The host's own reason it stopped is said once, as `doneReason`.
             metrics = {key: done[key] for key in METRIC_KEYS if key in done and key != 'done_reason'}
@@ -438,6 +453,13 @@ class ComparisonKind(RunKind):
                 context.spent([one.usage for one in columns if one.usage] or None)
             with context.holding():
                 self._write(context, column, *piece)
+                cutting = cut_reasoning(column, done)
+                if cutting is not None:
+                    self._close(context, column)
+                    column.ended = FAILED
+                    column.subagent.fail(cut_reasoning_words((wire.options or {}).get('num_predict'), cutting),
+                                         'length')
+                    return
                 try:
                     validation = (validate_response(column.text, wire.format, 'complete')
                                   if wire.format is not None else None)
@@ -446,6 +468,15 @@ class ComparisonKind(RunKind):
                 if column.reasoning is not None:
                     column.reasoning.end()
                 column.message = column.message or context.text(subagent=subagent)
+                if column.carried:
+                    # What the reply carried, on its answer, with who made it: a comparison has no later turn to
+                    # give it back to, and keeps it as every reply does.
+                    column.message.flush()
+                    for part in column.carried:
+                        kind_of = part.get('type') if isinstance(part.get('type'), str) else None
+                        context.emit(ev.reasoning_encrypted_value(
+                            'message', column.message.id, part['value'], subagent, ev.carried_metadata(
+                                column.connection.kind, column.connection.host_id, model, kind_of)))
                 column.message.end(metadata=ev.tureen_metadata(
                     metrics=metrics or None, firstTokenSeconds=column.first,
                     elapsedSeconds=time.monotonic() - column.started, doneReason=done.get('done_reason'),
@@ -463,14 +494,16 @@ class ComparisonKind(RunKind):
                 column.claim.release()
 
     @staticmethod
-    def _write(context, column, content, thinking, logprobs):
+    def _write(context, column, content, thinking, logprobs, carried=()):
         """One chunk's text and reasoning under the column's subagent: reasoning opens with the first thinking and
-        closes with the first answer."""
+        closes with the first answer. What it carries is kept for the answer's end."""
+        column.carried.extend(carried)
         if (content or thinking) and column.first is None:
             column.first = time.monotonic() - column.started
         if thinking:
             column.reasoning = column.reasoning or context.reasoning(column.subagent.id)
             column.reasoning.write(thinking)
+            column.thought += thinking
         if content:
             if column.reasoning is not None:
                 column.reasoning.end()

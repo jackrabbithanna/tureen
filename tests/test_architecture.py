@@ -14,7 +14,7 @@ PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py
 # and the desktop search's reader, the one reader beside the stores, read-only (EP2, PM3).
 CONNECTORS = {'connections.py', 'database.py', 'search_reader.py'}
 # Modules that run without widgets, and import without the application entry point.
-HEADLESS = ['agent/__init__.py', 'agent/blocks.py', 'agent/context.py', 'agent/loop.py', 'agent/player.py', 'agent/presets.py', 'agent/questions.py', 'agent/recipe.py', 'agent/request.py', 'agent/saving.py', 'sent_files.py', 'agent/stuck.py', 'agent/summary.py', 'app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
+HEADLESS = ['agent/__init__.py', 'agent/blocks.py', 'agent/context.py', 'agent/instructions.py', 'agent/loop.py', 'agent/owner.py', 'agent/plan.py', 'agent/player.py', 'agent/presets.py', 'agent/questions.py', 'agent/recipe.py', 'agent/request.py', 'agent/saving.py', 'sent_files.py', 'agent/stuck.py', 'agent/subagents.py', 'agent/summary.py', 'app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
             'cli/__init__.py', 'cli/approver.py', 'cli/bridge.py', 'cli/chat.py', 'cli/collections.py', 'cli/complete.py', 'cli/decide.py', 'cli/files.py', 'cli/folders.py', 'cli/form.py', 'cli/history.py', 'cli/hosts.py', 'cli/image.py',
             'cli/main.py', 'cli/model_options.py', 'cli/models.py',
             'cli/names.py', 'cli/options.py', 'cli/output.py', 'cli/recipe.py', 'cli/rules.py', 'cli/runner.py', 'cli/search.py',
@@ -30,12 +30,12 @@ HEADLESS = ['agent/__init__.py', 'agent/blocks.py', 'agent/context.py', 'agent/l
             'directory.py', 'keys.py', 'image_bounds.py', 'image_files.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
-            'tool_run.py', 'tools/__init__.py', 'tools/commands.py', 'tools/contain.py', 'tools/executor.py', 'tools/finding.py', 'tools/handles.py', 'tools/files.py', 'tools/git.py', 'tools/mcp.py', 'tools/os.py', 'tools/os_shell.py', 'tools/os_write.py', 'tools/paths.py', 'tools/policy.py', 'tools/host.py', 'tools/portal.py', 'tools/questions.py', 'tools/registry.py', 'tools/runner.py', 'tools/starting.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py', 'tools/workspace.py',
+            'tool_run.py', 'tools/__init__.py', 'tools/commands.py', 'tools/contain.py', 'tools/executor.py', 'tools/finding.py', 'tools/handles.py', 'tools/host_search.py', 'tools/files.py', 'tools/git.py', 'tools/mcp.py', 'tools/os.py', 'tools/os_shell.py', 'tools/os_write.py', 'tools/paths.py', 'tools/policy.py', 'tools/host.py', 'tools/portal.py', 'tools/questions.py', 'tools/registry.py', 'tools/runner.py', 'tools/running.py', 'tools/starting.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py', 'tools/workspace.py',
             'drafts.py', 'export.py', 'history.py', 'search_provider.py', 'search_reader.py', 'run_words.py', 'image_convert.py', 'knowledge.py', 'notifications.py', 'global_shortcut.py', 'session_links.py', 'open_files.py', 'knowledge_store.py', 'library_repository.py',
             'model_conversation.py', 'model_summary.py', 'records.py', 'recipe_store.py', 'mcp_servers.py', 'agent_folders.py', 'file_changes.py', 'mcp_import.py', 'flatpak.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
             'sending.py', 'services.py', 'settings_changes.py', 'import_words.py', 'settings_descriptors.py', 'settings_file.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
             'vectors.py', 'web_import.py', 'web_store.py', 'window_state.py', 'writer.py',
-            'providers/__init__.py', 'providers/base.py', 'providers/imaging.py', 'providers/inference_manager.py',
+            'providers/__init__.py', 'providers/anthropic.py', 'providers/base.py', 'providers/gemini.py', 'providers/imaging.py', 'providers/inference_manager.py',
             'providers/lmstudio.py', 'providers/ollama.py',
             'providers/openai.py', 'providers/openai_platform.py', 'providers/openrouter.py', 'providers/registry.py', 'providers/systemone.py',
             'providers/transport.py', 'providers/vercel.py']

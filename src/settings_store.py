@@ -176,6 +176,16 @@ def migrate_settings(conn, progress=None):
                      [(name, kind, at) for name, kind in ROLES_V18])
 
 
+# Version 34: whether a host lets another of its models answer a request its model declines, where its type can
+# (`Capabilities.refusal_fallback`): on for a new host and for every host kept before.
+REFUSAL_FALLBACK = 'ALTER TABLE hosts ADD COLUMN refusal_fallback INTEGER NOT NULL DEFAULT 1'
+
+
+def migrate_refusal_fallback(conn, progress=None):
+    """Version 34: each host's switch for another model answering a declined request, on for every host."""
+    conn.execute(REFUSAL_FALLBACK)
+
+
 def migrate_roles(conn, progress=None):
     """Version 21: the orchestrator, a built-in role of kind chat. A role of that name a person made becomes it: of
     kind chat, its binding kept when it was a chat role's."""
@@ -689,6 +699,19 @@ class SettingsDatabase(Repository):
             return self._host(conn, host_id)['is_paid'] != stored and conn.execute(
                 'UPDATE hosts SET is_paid=? WHERE id=?', (stored, host_id)).rowcount > 0
         return self._write(work, SettingsChange('hosts', 'is_paid', row=host_id))
+
+    def set_refusal_fallback(self, host_id, on):
+        """Record whether the host lets another of its models answer a request its model declines."""
+        if not isinstance(on, bool):
+            raise ValueError('refusal_fallback is True or False')
+
+        def work(conn):
+            row = conn.execute('SELECT refusal_fallback FROM hosts WHERE id=?', (host_id,)).fetchone()
+            if row is None:
+                raise KeyError(host_id)
+            return row[0] != int(on) and conn.execute('UPDATE hosts SET refusal_fallback=? WHERE id=?',
+                                                      (int(on), host_id)).rowcount > 0
+        return self._write(work, SettingsChange('hosts', 'refusal_fallback', row=host_id))
 
     def has_host(self, host_id):
         """Whether a host of this id is configured."""

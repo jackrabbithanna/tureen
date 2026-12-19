@@ -34,6 +34,7 @@ from src.runtime import Runtime
 from src.settings_registry import QUICK_ASK_MODEL, QUICK_ASK_SHORTCUT
 from src.window import TureenWindow
 from src.window_context import WindowContext
+from test_chat_run import REPLAYED
 from test_chat_view import done, piece
 from test_quick_session import FakeSender
 from test_rejoin import shown
@@ -453,6 +454,20 @@ class QuickAskTests(unittest.TestCase):
         self.assertEqual(self.calls[1]['messages'], [('user', 'Will it fail?')])
         self.assertEqual(len(quick.exchanges), 1)
         self.assertEqual(len(self.tasks(quick.session)), 2)
+
+    def test_a_reply_cut_off_as_it_reasoned_is_said_in_words_with_retry(self):
+        # WP-241: quick ask follows the chat: failed at once, in words, and Retry asks again.
+        self.set_default_model()
+        quick = self.opened()
+        self.script.append(lambda kwargs: iter([piece(thinking=REPLAYED),
+                                                dict(done(eval_count=4096), done_reason='length')]))
+        exchange = self.ask(quick, 'Make it executable.')
+        pump_until(lambda: exchange.state == rd.FAILED and exchange.retry.get_visible(), timeout=WAIT)
+        self.assertIn(chat_run.cut_reasoning_words(None, True), exchange.note.get_text())
+        self.assertEqual(len(self.calls), 1)
+        exchange.retry.emit('clicked')
+        pump_until(lambda: exchange.state == rd.FINISHED_STATE and exchange.answer._text == 'answer 2', timeout=WAIT)
+        self.assertEqual(len(self.calls), 2)
 
     def test_the_waiting_state_is_drawn_as_a_failure_in_words_with_no_retry(self):
         # The mapping alone: a plain chat with no tools never waits, so the state read is set by hand.

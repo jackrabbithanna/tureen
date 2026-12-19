@@ -42,11 +42,9 @@ msgstr ""
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""
 "Connect to Ollama, LM Studio, Ubuntu Inference Manager, and other OpenAI-"
-"compatible servers, or to Ollama "
-"Cloud, OpenAI, OpenRouter, and the Vercel AI Gateway."
-msgstr ""
-"Unganisha na Ollama, LM Studio, Ubuntu Inference Manager, na seva nyingine zinazooana na OpenAI, au na Ollama "
-"Cloud, OpenAI, OpenRouter, na Vercel AI Gateway."
+"compatible servers, or to Ollama Cloud, OpenAI, Anthropic, Google Gemini, "
+"OpenRouter, and the Vercel AI Gateway."
+msgstr "Unganisha na Ollama, LM Studio, Ubuntu Inference Manager, na seva nyingine zinazooana na OpenAI, au na Ollama Cloud, OpenAI, Anthropic, Google Gemini, OpenRouter, na Vercel AI Gateway."
 
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""
@@ -274,6 +272,10 @@ msgstr "Takwimu za jibu"
 msgid "Earlier images were omitted from the text-only request."
 msgstr "Picha za awali hazikujumuishwa katika ombi la maandishi pekee."
 
+#: src/bubbles.py
+msgid "Earlier PDFs were left out: this model does not read documents."
+msgstr "PDF za awali ziliachwa: modeli hii haisomi hati."
+
 #: src/bubbles.py:141 src/knowledge.py:296
 msgid "Stopped"
 msgstr "Imesimamishwa"
@@ -316,6 +318,11 @@ msgstr "Tokeni za ingizo: {0}"
 msgid "Cached: {0} tokens"
 msgstr "Tokeni zilizo kwenye akiba: {0}"
 
+#: src/bubbles.py:211
+#, python-brace-format
+msgid "Written to cache: {0} tokens"
+msgstr "Tokeni zilizoandikwa kwenye akiba: {0}"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -340,6 +347,11 @@ msgstr "Tokeni/s: {0}"
 #, python-brace-format
 msgid "Finish: {0}"
 msgstr "Mwisho: {0}"
+
+#: src/bubbles.py:225
+#, python-brace-format
+msgid "Answered by: {0}"
+msgstr "Imejibiwa na: {0}"
 
 #: src/collections_store.py:96 src/collections_store.py:144
 msgid "A document was deleted. Choose documents again."
@@ -675,6 +687,14 @@ msgstr "Anwani ya seva"
 #: src/host_edit_dialog.ui:71
 msgid "Set as default host"
 msgstr "Weka kama seva chaguomsingi"
+
+#: src/host_manager.py:13 src/import_words.py:144
+msgid "Let another model answer a declined request"
+msgstr "Ruhusu modeli nyingine ijibu ombi lililokataliwa"
+
+#: src/host_manager.py:17
+msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
+msgstr "Pale modeli inapokuwa na mbadala, ombi inalokataa hupelekwa kwa modeli nyingine ya seva hii, na jibu hutaja modeli iliyojibu."
 
 #: src/host_manager.py:24
 msgid "Edit Host"
@@ -1603,12 +1623,28 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "Idadi ya miito ya zana iliyoidhinishwa inayoweza kuendeshwa kwa wakati mmoja."
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "Mawakala kwa wakati mmoja"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "Ni mawakala wasaidizi wangapi wa uendeshaji mmoja wanaweza kufanya kazi kwa wakati mmoja."
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "Bajeti ya gharama"
 
 #: src/settings_policy.py
 msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "Kiasi cha juu ambacho uendeshaji unaweza kutumia kwenye seva za kulipia. Tupu inamaanisha hakuna bajeti."
+
+#: src/settings_policy.py
+msgid "Run time limit"
+msgstr "Kikomo cha muda cha uendeshaji"
+
+#: src/settings_policy.py
+msgid "How many minutes a run may work before it stops and asks. Time spent waiting for an answer does not count. Empty means no limit."
+msgstr "Ni dakika ngapi uendeshaji unaweza kufanya kazi kabla ya kusimama na kuuliza. Muda wa kusubiri jibu hauhesabiwi. Tupu inamaanisha hakuna kikomo."
 
 #: src/settings_policy.py
 msgid "Rounds of tool calls in a chat"
@@ -2266,6 +2302,20 @@ msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "Uendeshaji huu umetumia bajeti yake ya ${0}. Ruhusu ${1} zaidi?"
 
 #: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its time limit of {0} minute. Allow {1} more?"
+msgid_plural "This run has reached its time limit of {0} minutes. Allow {1} more?"
+msgstr[0] "Uendeshaji huu umefikia kikomo chake cha muda cha dakika {0}. Ruhusu {1} zaidi?"
+msgstr[1] "Uendeshaji huu umefikia kikomo chake cha muda cha dakika {0}. Ruhusu {1} zaidi?"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "This run reached its time limit of {0} minute."
+msgid_plural "This run reached its time limit of {0} minutes."
+msgstr[0] "Uendeshaji huu ulifikia kikomo chake cha muda cha dakika {0}."
+msgstr[1] "Uendeshaji huu ulifikia kikomo chake cha muda cha dakika {0}."
+
+#: src/tools/executor.py
 msgid "Allow More"
 msgstr "Ruhusu zaidi"
 
@@ -2353,6 +2403,40 @@ msgstr "Faili lina majina mengine (viungo thabiti): yatabaki na maudhui yake ya 
 #: src/tools/os_shell.py
 msgid "Run Command"
 msgstr "Endesha amri"
+
+#: src/tools/os_shell.py
+msgid "Running Commands"
+msgstr "Amri zinazoendeshwa"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running in a sandbox: it can do no more there than the command could."
+msgstr "Ingizo linaenda kwa amri hii, ambayo tayari inaendeshwa katika sandbox: huko haliwezi kufanya zaidi ya kile ambacho amri ingeweza."
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time."
+msgstr "Ingizo linaenda kwa amri hii, ambayo tayari inaendeshwa kwenye kompyuta hii bila kudhibitiwa: programu inayolisoma inaweza kulifanyia chochote ambacho amri ingeweza, kwa hivyo huulizwa kila mara."
+
+#: src/tools/os_shell.py
+msgid "Input: {0}"
+msgstr "Ingizo: {0}"
+
+#: src/tools/os_shell.py
+msgid "Input ({0} byte in all, its beginning shown): {1}"
+msgid_plural "Input ({0} bytes in all, its beginning shown): {1}"
+msgstr[0] "Ingizo (baiti {0} kwa jumla, mwanzo wake unaonyeshwa): {1}"
+msgstr[1] "Ingizo (baiti {0} kwa jumla, mwanzo wake unaonyeshwa): {1}"
+
+#: src/tools/os_shell.py
+msgid "Its input is closed after this."
+msgstr "Baada ya hili ingizo lake hufungwa."
+
+#: src/tools/os_shell.py
+msgid "Nothing is sent: its input is closed."
+msgstr "Hakuna kinachotumwa: ingizo lake hufungwa."
+
+#: src/widgets/tool_view.py src/cli/runner.py
+msgid "Still running when the call returned."
+msgstr "Ilikuwa bado inaendeshwa wito uliporudi."
 
 #: src/tools/os_shell.py
 msgid "It would run in a sandbox with no network."
@@ -2461,6 +2545,11 @@ msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
 msgstr "{0} si folda iliyotolewa, kwa hivyo uendeshaji wa Wakala Mpya hauwezi kufanya kazi ndani yake."
 
 #: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not the id of a saved prompt recipe, so this run cannot offer it to its sub-agents."
+msgstr "{0} si kitambulisho cha mapishi ya maelekezo yaliyohifadhiwa, kwa hivyo uendeshaji huu hauwezi kuyatoa kwa mawakala wake wasaidizi."
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "Modeli iliyofungwa kwenye jukumu orchestrator hairuhusiwi hapa. Funga inayoruhusiwa, au taja seva pangishi na modeli."
 
@@ -2488,6 +2577,19 @@ msgstr "Imesimamishwa: miito miwili ya zana ilipokezana mara sita, kwa matokeo y
 #, python-brace-format
 msgid "{0} sent an empty reply, though it counted {1} output tokens."
 msgstr "{0} ilituma jibu tupu, ingawa ilihesabu tokeni {1} za matokeo."
+
+#: src/chat_run.py
+msgid "The model wrote its tool calls as text in its reasoning, which Tureen does not run."
+msgstr "Modeli iliandika miito yake ya zana kama maandishi ndani ya hoja zake, ambayo Tureen haiiendeshi."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The reply was cut off at its length limit of {0} tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off."
+msgstr "Jibu lilikatika kwenye kikomo chake cha urefu cha tokeni {0} modeli ilipokuwa bado ikifikiri, kwa hivyo haikutoa jibu. Ongeza Idadi ya juu zaidi ya tokeni za matokeo, au zima ufikiri."
+
+#: src/chat_run.py
+msgid "The host cut the reply off at its length limit while the model was still reasoning, so it gave no answer. Turn thinking off, or use a model with more room for a reply."
+msgstr "Seva pangishi ilikata jibu kwenye kikomo chake cha urefu modeli ilipokuwa bado ikifikiri, kwa hivyo haikutoa jibu. Zima ufikiri, au tumia modeli yenye nafasi zaidi ya jibu."
 
 #: src/chat_run.py
 msgid "Stopped: a question about a tool call was not answered."
@@ -2752,6 +2854,52 @@ msgstr "Subiri ukaguzi wa uwezo wa kuchakata picha kabla ya kutuma."
 #: src/tab.py:373 src/widgets/chat_input.py:121
 msgid "Remove draft images or select a vision model to send."
 msgstr "Ondoa picha za rasimu au uchague modeli inayochakata picha ili kutuma."
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” cannot be read as a PDF."
+msgstr "“{0}” haiwezi kusomwa kama PDF."
+
+#: src/sent_files.py
+msgid "This PDF cannot be read."
+msgstr "PDF hii haiwezi kusomwa."
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” has a password. Attach a copy without one."
+msgstr "“{0}” ina nenosiri. Ambatisha nakala isiyo na nenosiri."
+
+#: src/sent_files.py
+msgid "This PDF has a password. Attach a copy without one."
+msgstr "PDF hii ina nenosiri. Ambatisha nakala isiyo na nenosiri."
+
+#: src/sent_files.py src/widgets/chat_input.py
+msgid "This model does not read documents."
+msgstr "Modeli hii haisomi hati."
+
+#: src/sent_files.py src/chat_run.py src/sending.py src/widgets/chat_input.py
+msgid "Remove the PDFs or select a model that reads documents to send."
+msgstr "Ondoa PDF au chagua modeli inayosoma hati ili kutuma."
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs of this chat have {0} pages; this model reads at most {1} pages in one request. Start a new chat, or send fewer or shorter PDFs."
+msgstr "PDF za gumzo hili zina kurasa {0}; modeli hii husoma kurasa {1} zaidi katika ombi moja. Anza gumzo jipya, au tuma PDF chache au fupi zaidi."
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs and images of this chat hold more than {0} MB, the most one request may hold. Start a new chat, or send fewer or smaller files."
+msgstr "PDF na picha za gumzo hili zinazidi MB {0}, kiwango cha juu ambacho ombi moja linaweza kubeba. Anza gumzo jipya, au tuma faili chache au ndogo zaidi."
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat has {0} pages; this model reads at most {1} pages of one PDF."
+msgstr "PDF moja ya gumzo hili ina kurasa {0}; modeli hii husoma kurasa {1} zaidi za PDF moja."
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat holds more than {0} MB, the most this model reads of one PDF."
+msgstr "PDF moja ya gumzo hili inazidi MB {0}, kiwango cha juu ambacho modeli hii husoma cha PDF moja."
 
 #: src/tab.py:413
 msgid "Retrieving sources…"
@@ -3075,6 +3223,22 @@ msgstr ""
 msgid "Select Images"
 msgstr "Chagua picha"
 
+#: src/widgets/chat_input.py
+msgid "Select PDFs"
+msgstr "Chagua PDF"
+
+#: src/widgets/chat_input.py
+msgid "Select Images or PDFs"
+msgstr "Chagua picha au PDF"
+
+#: src/widgets/chat_input.py
+msgid "Images and PDFs"
+msgstr "Picha na PDF"
+
+#: src/widgets/chat_input.py
+msgid "PDFs"
+msgstr "Faili za PDF"
+
 #: src/widgets/chat_input.py:268
 msgid "Images"
 msgstr "Picha"
@@ -3090,9 +3254,31 @@ msgid_plural "{0} images selected"
 msgstr[0] "Picha {0} imechaguliwa"
 msgstr[1] "Picha {0} zimechaguliwa"
 
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} file selected"
+msgid_plural "{0} files selected"
+msgstr[0] "Faili {0} imechaguliwa"
+msgstr[1] "Faili {0} zimechaguliwa"
+
 #: src/widgets/chat_input.py:390 src/widgets/chat_input.ui:124
 msgid "Clear Image"
 msgstr "Ondoa picha"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} page"
+msgid_plural "{0} pages"
+msgstr[0] "Ukurasa {0}"
+msgstr[1] "Kurasa {0}"
+
+#: src/widgets/chat_input.py src/widgets/chat_view.py
+msgid "PDF"
+msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Remove PDF"
+msgstr "Ondoa PDF"
 
 #: src/widgets/chat_input.py:396
 msgid "Could not restore an image. Remove it before sending."
@@ -3121,6 +3307,14 @@ msgstr "Kiwango cha ufikiri"
 #: src/widgets/chat_input.ui:110
 msgid "Attach Image"
 msgstr "Ambatisha picha"
+
+#: src/widgets/chat_input.py
+msgid "Attach an Image or a PDF"
+msgstr "Ambatisha picha au PDF"
+
+#: src/widgets/chat_input.py
+msgid "Attach a PDF"
+msgstr "Ambatisha PDF"
 
 #: src/widgets/collection_views.py:20
 msgid ""
@@ -5478,6 +5672,46 @@ msgstr "OpenAI inahitaji {0}."
 msgid "{host} takes Temperature, Top P, and logprobs only with thinking Off."
 msgstr "{host} inakubali Halijoto, Top P na logprobs tu wakati kufikiri kumezimwa."
 
+#: src/providers/anthropic.py
+msgid "Anthropic"
+msgstr "Anthropic"
+
+#: src/providers/anthropic.py
+msgid "Anthropic requires {0}."
+msgstr "Anthropic inahitaji {0}."
+
+#: src/providers/anthropic.py
+msgid "The host has no such model, or this key may not use it: {0}"
+msgstr "Mwenyeji hana modeli hiyo, au ufunguo huu hauruhusiwi kuitumia: {0}"
+
+#: src/providers/anthropic.py
+msgid "The host is busy or could not answer. Try again later."
+msgstr "Mwenyeji ana shughuli nyingi au hakuweza kujibu. Jaribu tena baadaye."
+
+#: src/providers/anthropic.py
+msgid "{host} takes structured output only with a JSON schema: it has no JSON mode."
+msgstr "{host} inakubali matokeo yenye muundo tu kwa schema ya JSON: haina hali ya JSON."
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer (category: {0})."
+msgstr "Modeli imekataa kujibu (aina: {0})."
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer."
+msgstr "Modeli imekataa kujibu."
+
+#: src/providers/gemini.py
+msgid "Google Gemini"
+msgstr "Google Gemini"
+
+#: src/providers/gemini.py
+msgid "Google Gemini requires {0}."
+msgstr "Google Gemini inahitaji {0}."
+
+#: src/providers/gemini.py
+msgid "The host blocked this request or its reply ({0})."
+msgstr "Mwenyeji amezuia ombi hili au jibu lake ({0})."
+
 #: src/providers/openai_platform.py
 msgid "The response failed."
 msgstr "Jibu limeshindwa."
@@ -6467,6 +6701,14 @@ msgid "finish here"
 msgstr "maliza hapa"
 
 #: src/cli/approver.py
+msgid "yes, read it"
+msgstr "ndiyo, isome"
+
+#: src/cli/approver.py
+msgid "no, do not read it"
+msgstr "hapana, usiisome"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "endelea, bajeti ikiongezwa kwa ${0}"
 
@@ -6478,6 +6720,13 @@ msgstr "endelea, kikomo cha miito ya zana kikiongezwa kwa {0}"
 #, python-brace-format
 msgid "carry on, the limit of turns raised by {0}"
 msgstr "endelea, kikomo cha zamu kikiongezwa kwa {0}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the time limit raised by {0} minute"
+msgid_plural "carry on, the time limit raised by {0} minutes"
+msgstr[0] "endelea, kikomo cha muda kikiongezwa kwa dakika {0}"
+msgstr[1] "endelea, kikomo cha muda kikiongezwa kwa dakika {0}"
 
 #: src/cli/approver.py
 #, python-brace-format
@@ -7211,6 +7460,10 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "Picha ya kutuma pamoja na ingizo. Inaweza kutolewa zaidi ya mara moja"
 
 #: src/cli/chat.py
+msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
+msgstr "PDF ya kutuma pamoja na kidokezo, kwa modeli inayosoma hati. Inaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
 msgstr "Faili ya maandishi ya kutuma baada ya ingizo. Inaweza kutolewa zaidi ya mara moja"
 
@@ -7253,6 +7506,11 @@ msgstr "{0} si maandishi ya UTF-8. --file huchukua faili za maandishi; picha hue
 #: src/cli/chat.py
 msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
 msgstr "{0} si picha ya PNG, JPEG, GIF au WebP. --image huchukua hizo; faili ya maandishi huenda na --file."
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "{0} is not a PDF. --document takes PDFs; an image goes with --image."
+msgstr "{0} si PDF. --document huchukua PDF; picha huenda na --image."
 
 #: src/cli/chat.py src/cli/model_options.py
 msgid "{0} cannot be empty."
@@ -7327,6 +7585,10 @@ msgid "The most turns the model may take before it is asked whether to go on: no
 msgstr "Zamu nyingi zaidi ambazo modeli inaweza kuchukua kabla ya kuulizwa kama iendelee: si zaidi ya mpangilio limits.max_turns"
 
 #: src/cli/run.py
+msgid "Stop the run after N minutes of work, at most the setting limits.max_minutes"
+msgstr "Simamisha uendeshaji baada ya dakika N za kazi, si zaidi ya mpangilio limits.max_minutes"
+
+#: src/cli/run.py
 msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
 msgstr "--no-log haiwezi kutolewa pamoja na run: uendeshaji huhifadhiwa daima, ili kilichofanywa kiweze kutazamwa. Huhifadhiwa kwenye shughuli, au kwenye historia kwa --save."
 
@@ -7337,6 +7599,10 @@ msgstr "--tools huchukua majina ya zana yaliyotenganishwa kwa koma, au all, au n
 #: src/cli/run.py
 msgid "--max-turns is a whole number, 1 or more."
 msgstr "--max-turns ni namba kamili, 1 au zaidi."
+
+#: src/cli/run.py
+msgid "--max-minutes is a whole number, 1 or more."
+msgstr "--max-minutes ni namba kamili, 1 au zaidi."
 
 #: src/cli/run.py
 msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
@@ -7356,6 +7622,13 @@ msgstr "{0} haiwezi kuita zana. Toa --tools none ili kuiendesha bila zana."
 #, python-brace-format
 msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
 msgstr "--max-turns inaweza tu kushusha kikomo cha zamu, ambacho ni {0} kwa amri."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for a command."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for a command."
+msgstr[0] "--max-minutes inaweza tu kushusha kikomo cha muda, ambacho ni dakika {0} kwa amri."
+msgstr[1] "--max-minutes inaweza tu kushusha kikomo cha muda, ambacho ni dakika {0} kwa amri."
 
 #: src/cli/run.py
 #, python-brace-format
@@ -8153,6 +8426,11 @@ msgstr "Upachikaji"
 msgid "The role {0} has no model. Choose one for {1}."
 msgstr "Jukumu {0} halina modeli. Chagua moja kwa {1}."
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Sub-agent {0}: {1}"
+msgstr "Wakala msaidizi {0}: {1}"
+
 #: src/widgets/chat_view.py src/widgets/agent_view.py
 #, python-brace-format
 msgid "Chosen: {0} on {1}. Sent once every question here is answered."
@@ -8908,13 +9186,26 @@ msgstr "Ombi linalofuata halikutumwa: lingehitaji takriban tokeni {0}, na muktad
 msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
 msgstr "Jibu la modeli lilikatika kwenye kikomo chake cha urefu ilipokuwa ikiandika mwito wa zana, hata baada ya kuambiwa."
 
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The model’s reply was cut off at its length limit of {0} tokens while it was still reasoning, even when told so. Raise Maximum reply length, or turn thinking off for this model."
+msgstr "Jibu la modeli lilikatika kwenye kikomo chake cha urefu cha tokeni {0} ilipokuwa bado ikifikiri, hata baada ya kuambiwa. Ongeza Urefu wa juu wa jibu, au zima ufikiri kwa modeli hii."
+
+#: src/agent/loop.py
+msgid "The host cut the model’s reply off at its length limit while it was still reasoning, even when told so. Turn thinking off for this model, or use a model with more room for a reply."
+msgstr "Seva pangishi ilikata jibu la modeli kwenye kikomo chake cha urefu ilipokuwa bado ikifikiri, hata baada ya kuambiwa. Zima ufikiri kwa modeli hii, au tumia modeli yenye nafasi zaidi ya jibu."
+
 #: src/settings_registry.py
 msgid "Maximum reply length (tokens)"
 msgstr "Urefu wa juu wa jibu (tokeni)"
 
 #: src/settings_registry.py
-msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
-msgstr "Idadi ya tokeni ambazo kila jibu la mratibu wa wakala linaweza kubeba. 0 au tupu huachia seva pangishi."
+msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty is automatic, worked out for each model from its context and the most it writes. 0 leaves it to the host. A number above the model’s own most is brought down to it."
+msgstr "Idadi ya tokeni ambazo kila jibu la mratibu wa wakala linaweza kubeba. Tupu ni kiotomatiki: hukokotolewa kwa kila modeli kutokana na muktadha wake na kiwango cha juu inachoandika. 0 huachia seva pangishi. Nambari iliyo juu ya kiwango cha juu cha modeli hupunguzwa hadi hicho."
+
+#: src/settings_registry.py
+msgid "Automatic"
+msgstr "Kiotomatiki"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -8933,6 +9224,10 @@ msgstr "Baadhi ya kile ambacho uendeshaji ulitumia hakina gharama inayojulikana:
 #: src/widgets/agent_view.py
 msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
 msgstr "Jibu lilikatika kwenye kikomo chake cha urefu likiandika mwito wa zana, kwa hivyo hakuna mwito wake ulioendeshwa."
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off as the model reasoned. The model was told."
+msgstr "Jibu lilikatika modeli ilipokuwa ikifikiri. Modeli iliambiwa."
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -9517,6 +9812,26 @@ msgstr "Seva {name} iliandika mistari ambayo si ujumbe wa JSON-RPC pekee, na hai
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "Tafuta zana"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "Anzisha wakala msaidizi"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "Subiri mawakala wasaidizi"
+
+#: src/agent/subagents.py
+msgid "Send to a Sub-agent"
+msgstr "Tuma kwa wakala msaidizi"
+
+#: src/agent/subagents.py
+msgid "Close a Sub-agent"
+msgstr "Funga wakala msaidizi"
+
+#: src/agent/subagents.py
+msgid "List Sub-agents"
+msgstr "Orodhesha mawakala wasaidizi"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
@@ -10388,6 +10703,38 @@ msgstr "Rejesha yote…"
 msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
 msgstr "Hazina katika {0} ina mabadiliko ambayo hayajahifadhiwa. Git haiwezi kuyatofautisha na mabadiliko ya uendeshaji huu, na Rejesha hurejesha tu kile ambacho zana za faili za Tureen zilibadilisha, si kile ambacho amri au git zilibadilisha."
 
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the first {0} of the project’s instructions, AGENTS.md. The file is longer."
+msgstr "{0} za kwanza za maagizo ya mradi, AGENTS.md, zimesomwa. Faili ni ndefu zaidi."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the project’s instructions, AGENTS.md ({0})."
+msgstr "Maagizo ya mradi, AGENTS.md, yamesomwa ({0})."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
+msgstr "{0} ina faili AGENTS.md, maagizo ambayo mradi wake uliandikia mawakala. Isomwe katika uendeshaji huu?"
+
+#: src/agent/instructions.py
+msgid "The answer is kept for this folder, and can be changed in Preferences, on the Folders page."
+msgstr "Jibu linahifadhiwa kwa folda hii, na linaweza kubadilishwa katika Mapendeleo, kwenye ukurasa wa Folda."
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "The answer is kept for the granted folder {0} and every folder in it, and can be changed in Preferences, on the Folders page."
+msgstr "Jibu linahifadhiwa kwa folda iliyoruhusiwa {0} na kila folda iliyomo, na linaweza kubadilishwa katika Mapendeleo, kwenye ukurasa wa Folda."
+
+#: src/agent/instructions.py
+msgid "Read It"
+msgstr "Isome"
+
+#: src/agent/instructions.py
+msgid "Do Not Read It"
+msgstr "Usiisome"
+
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
 msgstr "Tofauti"
@@ -10967,6 +11314,26 @@ msgstr "Umezimwa: amri katika folda hii haziwezi kufikia mtandao."
 #: src/widgets/agent_folders.py
 msgid "Let Commands Read Secret Files"
 msgstr "Ruhusu Amri Kusoma Faili za Siri"
+
+#: src/widgets/agent_folders.py src/widgets/timeline.py
+msgid "Project Instructions"
+msgstr "Maagizo ya Mradi"
+
+#: src/widgets/agent_folders.py
+msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
+msgstr "Kama uendeshaji wa Wakala Mpya katika folda hii husoma faili yake AGENTS.md."
+
+#: src/widgets/agent_folders.py
+msgid "Ask"
+msgstr "Uliza"
+
+#: src/widgets/agent_folders.py
+msgid "Read"
+msgstr "Soma"
+
+#: src/widgets/agent_folders.py
+msgid "Do Not Read"
+msgstr "Usisome"
 
 #: src/widgets/agent_folders.py
 msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
@@ -11703,6 +12070,10 @@ msgid "This turn has images: select a vision model to run it again."
 msgstr "Zamu hii ina picha: chagua modeli inayochakata picha ili kuiendesha tena."
 
 #: src/widgets/chat_view.py
+msgid "This turn has PDFs: select a model that reads documents to run it again."
+msgstr "Zamu hii ina PDF: chagua modeli inayosoma hati ili kuiendesha tena."
+
+#: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "Hakikupokelewa. Bonyeza Endesha Tena mara moja zaidi."
 
@@ -12287,3 +12658,136 @@ msgstr "Uendeshaji ulifikia kikomo {0} kabla ukaguzi wa mapishi yake haujaweza k
 #: src/rule_words.py
 msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
 msgstr "Kuruhusu badiliko hili, mara moja au kwa uendeshaji huu, pia huruhusu mabadiliko ya baadaye ya faili katika folda hii wakati wa uendeshaji huu kupita bila kuulizwa, ikiwemo commit, lakini si badiliko linalofikia pia mtandao, kama pull."
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr "Utafutaji wa wavuti na seva"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr "Ruhusu {0} kutafuta kwenye wavuti modeli inapojibu, katika uendeshaji huu? Seva hutoza kila utafutaji pamoja na tokeni."
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr "Utafutaji wa wavuti: {0}"
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr "Ruhusu seva itafute kwenye wavuti"
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr "Seva hufanya kila utafutaji na kuutoza pamoja na tokeni."
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr "Vyanzo vya wavuti"
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr "Mapendekezo ya utafutaji kutoka Google"
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr "Utafutaji haukupata chochote."
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr "Mwenyeji hasemi utafutaji ulipata nini."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} ended and the agent was told."
+msgstr "{0} imemaliza na wakala ameambiwa."
+
+#: src/run_words.py
+msgid "Working"
+msgstr "Inafanya kazi"
+
+#: src/run_words.py
+msgid "Ended"
+msgstr "Imemalizika"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} turn"
+msgid_plural "{0} turns"
+msgstr[0] "zamu {0}"
+msgstr[1] "zamu {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} sub-agent, {1} working"
+msgid_plural "{0} sub-agents, {1} working"
+msgstr[0] "wakala msaidizi {0}, {1} wanafanya kazi"
+msgstr[1] "mawakala wasaidizi {0}, {1} wanafanya kazi"
+
+#: src/widgets/agent_view.py
+msgid "Sub-agents"
+msgstr "Mawakala wasaidizi"
+
+#: src/widgets/tool_switches.py
+msgid "The agent may start other agents and give them work."
+msgstr "Wakala anaweza kuanzisha mawakala wengine na kuwapa kazi."
+
+#: src/agent/plan.py
+msgid "Keep a Plan"
+msgstr "Weka mpango"
+
+#: src/widgets/timeline.py src/widgets/tool_switches.py
+msgid "Plan"
+msgstr "Mpango"
+
+#: src/widgets/tool_switches.py
+msgid "The agent keeps a list of steps and marks them as it works."
+msgstr "Wakala anaweka orodha ya hatua na kuziwekea alama anapofanya kazi."
+
+#. Translators: how many steps of an agent's plan are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} of {1} done"
+msgstr "{0} kati ya {1} zimekamilika"
+
+#: src/run_words.py
+msgid "In progress"
+msgstr "Inaendelea"
+
+#: src/run_words.py
+msgid "Pending"
+msgstr "Inasubiri"
+
+#: src/cli/history.py src/cli/runner.py
+msgid "Plan:"
+msgstr "Mpango:"
+
+#: src/widgets/tool_switches.py
+msgid "Recipes sub-agents may run"
+msgstr "Mapishi ambayo mawakala wasaidizi wanaweza kuendesha"
+
+#: src/agent/recipe.py
+msgid "A list of steps cannot run as a sub-agent."
+msgstr "Orodha ya hatua haiwezi kuendeshwa kama wakala msaidizi."
+
+#: src/agent/recipe.py
+msgid "It no longer passes its checks."
+msgstr "Haipiti tena ukaguzi wake."
+
+#: src/agent/recipe.py
+msgid "It is for the New Agent, and runs only under a New Agent."
+msgstr "Ni kwa Wakala Mpya, na inaendeshwa chini ya Wakala Mpya pekee."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "It needs the tool {0}, which is not on."
+msgstr "Inahitaji zana {0}, ambayo haijawashwa."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent to {0}:"
+msgstr "Imetumwa kwa {0}:"
+
+#: src/agent/recipe.py
+msgid "No model is bound to its role orchestrator."
+msgstr "Hakuna modeli iliyofungwa kwenye jukumu lake orchestrator."

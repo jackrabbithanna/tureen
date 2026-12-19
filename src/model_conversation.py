@@ -17,12 +17,13 @@ from typing import Optional
 import jsonschema
 from gi.repository import Gio
 
+from .chat_run import cut_reasoning, cut_reasoning_words
 from .context import estimate_context
 from .engine import events as ev
 from .engine import reader as rd
 from .engine import records as rec
 from .engine.run import Paused, RunKind, Stopped
-from .providers import ProviderError, RequestCancelled, public_url, validate_url
+from .providers import ProviderError, RequestCancelled, carried_for, public_url, validate_url
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 
 # The participants' names in the log when the record gives none, in their order.
@@ -246,19 +247,48 @@ def said_of(tree):
     return said
 
 
-def conversation_messages(said, participant, system=None):
+def conversation_messages(said, participant, system=None, carried=None):
     """The chat messages `participant` (0 or 1) is sent for its next turn: its system prompt; the opening prompt
     if it is the first participant; each completed turn, its own as the assistant's and the other's as the
-    user's; what the person sent, as the user's. Failed and unfinished turns are left out."""
+    user's; what the person sent, as the user's. Failed and unfinished turns are left out. Its own turns take with
+    them what they carried for its provider (`carried`: {(turn, attempt): parts}, `carried_of`), for
+    `providers.carried_for` to decide what is sent."""
     messages = [{'role': 'system', 'content': system}] if system else []
     for entry in said:
         if entry['role'] == 'user':
             if not entry['opening'] or participant == 0:
                 messages.append({'role': 'user', 'content': entry['text']})
         elif entry['status'] == 'complete':
-            messages.append({'role': 'assistant' if entry['participant'] == participant else 'user',
-                             'content': entry['text']})
+            own = entry['participant'] == participant
+            message = {'role': 'assistant' if own else 'user', 'content': entry['text']}
+            parts = (carried or {}).get((entry['turn'], entry['attempt'])) if own else None
+            if parts:
+                message['carried'] = copy.deepcopy(parts)
+            messages.append(message)
     return messages
+
+
+def carried_of(history):
+    """What the run's own turns carried for their provider, from its log (`history`, (sequence, event) in order):
+    {(turn, attempt): [parts as `chat_run.context_of` gives them]}. An earlier conversation's turns, read back from
+    its tree, carry nothing: what they carried is left out."""
+    turns: dict = {}
+    found: dict = {}
+    for _sequence, event in history:
+        if event.get('subagentRunId'):
+            continue
+        if event['type'] == ev.TEXT_MESSAGE_START:
+            ours = (event.get('metadata') or {}).get(ev.TUREEN) or {}
+            if 'turn' in ours:
+                turns[event['messageId']] = (ours['turn'], ours.get('attempt', 1))
+        elif event['type'] == ev.REASONING_ENCRYPTED_VALUE and event['entityId'] in turns:
+            ours = (event.get('metadata') or {}).get(ev.TUREEN) or {}
+            part = {'value': event['encryptedValue'], 'provider': ours.get('provider'), 'hostId': ours.get('hostId'),
+                    'model': ours.get('model'), 'summarised': False}
+            if isinstance(ours.get('encryptedValueType'), str):
+                part['type'] = ours['encryptedValueType']
+            found.setdefault(turns[event['entityId']], []).append(part)
+    return found
 
 
 def next_turn(said):
@@ -277,47 +307,66 @@ def total_usage(usages):
 
 def _usage(provider, model, metrics):
     """A turn's token usage, from the counts its host gave on its last chunk; None without them."""
-    counted = [metrics.get(name) for name in ('prompt_eval_count', 'eval_count', 'prompt_eval_cached_count')]
+    counted = [metrics.get(name) for name in ('prompt_eval_count', 'eval_count', 'prompt_eval_cached_count',
+                                              'prompt_eval_cache_write_count')]
     counted = [value if type(value) is int and value >= 0 else None for value in counted]
     if counted[0] is None and counted[1] is None:
         return None
-    cached = counted[2] if counted[2] is not None and counted[0] is not None and counted[2] <= counted[0] else None
-    return ev.token_usage(provider, model, counted[0], counted[1], cached_input_tokens=cached)
+    cached, written = (value if value is not None and counted[0] is not None and value <= counted[0] else None
+                       for value in counted[2:])
+    # The two parts are disjoint: a written count that does not fit beside the cached one is left out.
+    if written is not None and (cached or 0) + written > counted[0]:
+        written = None
+    return ev.token_usage(provider, model, counted[0], counted[1], cached_input_tokens=cached,
+                          cache_write_input_tokens=written)
 
 
 def _piece(chunk):
-    """What one chunk of a chat stream adds: (content, thinking, logprobs); a chunk saying an error raises."""
+    """What one chunk of a chat stream adds: (content, thinking, logprobs, what it carries for its provider: the parts
+    of `carried` that go with no call, as a turn that calls is no answer); a chunk saying an error raises."""
     if 'error' in chunk:
         raise ProviderError(str(chunk['error']))
     message = chunk.get('message') or {}
     content = message.get('content') or chunk.get('response', '')
     thinking = message.get('thinking') or chunk.get('thinking', '')
     logprobs = chunk.get('logprobs') or message.get('logprobs')
-    return content, thinking, logprobs
+    carried = message.get('carried')
+    return content, thinking, logprobs, [copy.deepcopy(part) for part in (carried if isinstance(carried, list) else ())
+                                         if isinstance(part, dict)
+                                         and isinstance(part.get('value'), str) and part.get('call') is None]
 
 
 # The run.
 
 class _Turn:
-    """One answer being written: what it has open, its text, and its times."""
+    """One answer being written: what it has open, its text, and its times. What it carries for its provider is
+    written on its answer as it ends, with who made it (`maker`: the host's id, its type, the model), where the host
+    gave the answer whole (`whole`, its stream ended); an answer that failed as it streamed writes none."""
 
     def __init__(self, context, number, participant, attempt, name):
         self.context, self.number, self.participant, self.attempt, self.name = context, number, participant, attempt, name
+        self.maker = None
+        self.carried: list = []
+        self.whole = False
         self.step = f'turn-{number + 1}'
         self.message = self.reasoning = None
         self.text = ''
+        self.thought = ''
+        self.calls: list = []  # the host's calls on its last chunk: a turn that made any gave no usable answer
         self.logprobs: list = []
         self.started = time.monotonic()
         self.first = None
 
-    def write(self, content, thinking, logprobs):
+    def write(self, content, thinking, logprobs, carried=()):
         """One chunk's text and reasoning: reasoning opens with the first thinking and closes with the answer."""
         context = self.context
+        self.carried.extend(carried)
         if (content or thinking) and self.first is None:
             self.first = time.monotonic() - self.started
         if thinking:
             self.reasoning = self.reasoning or context.reasoning()
             self.reasoning.write(thinking)
+            self.thought += thinking
         if content:
             if self.reasoning is not None:
                 self.reasoning.end()
@@ -338,7 +387,16 @@ class _Turn:
         if self.reasoning is not None:
             self.reasoning.end()
             self.reasoning = None
-        self._open().end(metadata=ev.tureen_metadata(
+        message = self._open()
+        if self.maker is not None and self.carried and self.whole:
+            message.flush()
+            host_id, kind, model = self.maker
+            for part in self.carried:
+                kind_of = part.get('type') if isinstance(part.get('type'), str) else None
+                self.context.emit(ev.reasoning_encrypted_value('message', message.id, part['value'],
+                                                               metadata=ev.carried_metadata(kind, host_id, model,
+                                                                                            kind_of)))
+        message.end(metadata=ev.tureen_metadata(
             participant=self.participant, turn=self.number, attempt=self.attempt, status=status,
             firstTokenSeconds=self.first, elapsedSeconds=time.monotonic() - self.started,
             logprobs=self.logprobs or None, **metadata))
@@ -434,7 +492,9 @@ class ConversationKind(RunKind):
         what an answer whose last chunk came cost is the run's before its end is written, and the answer is
         written whole, whichever stop comes with it."""
         wire, model = settings.wire, settings.target.model
-        messages = conversation_messages(said, turn.participant, wire.system)
+        turn.maker = (connection.host_id, connection.kind, model)
+        messages = carried_for(conversation_messages(said, turn.participant, wire.system, carried_of(context.history())),
+                               connection.capabilities, connection.host_id, connection.kind, model)
         estimate = estimate_context(messages, wire)
         context.emit(ev.step_started(turn.step))
         done = None
@@ -469,10 +529,16 @@ class ConversationKind(RunKind):
         # What it cost is the stretch's at once, before the hold is taken: a stop that comes first, or one that
         # waits for the hold, keeps it.
         context.spent(total_usage([*usages, usage]))
+        turn.whole = True
         with context.holding():
             turn.write(*piece)
+            turn.calls = (done.get('message') or {}).get('tool_calls') or []
             refused: Optional[str] = None
-            if not turn.text.strip() or (done.get('message') or {}).get('tool_calls'):
+            # Reasoning alone, cut off at its length, fails as any turn with no answer, its words saying why.
+            cutting = cut_reasoning(turn, done)
+            if cutting is not None:
+                refused = cut_reasoning_words((wire.options or {}).get('num_predict'), cutting)
+            elif not turn.text.strip() or turn.calls:
                 refused = _('The model returned no usable text answer. Retry this turn.')
             turn.end('failed' if refused else 'complete', error=refused, metrics=metrics or None, usage=usage,
                      doneReason=done.get('done_reason'), contextEstimate=estimate)

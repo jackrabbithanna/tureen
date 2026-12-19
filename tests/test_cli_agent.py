@@ -21,7 +21,7 @@ from unittest.mock import patch
 import test_cli_chat
 import test_tool_run
 from engine_kind import until
-from src.agent import loop
+from src.agent import loop, presets
 from src.agent import summary as summaries
 from src.cli import approver, options, run, runner, statuses
 from src.cli.output import Output
@@ -32,8 +32,8 @@ from src.engine.client import attached
 from src.engine.schema import validate_event
 from src.settings_registry import MAX_OUTPUT
 from src.tools import contain, policy
-from test_agent_cost import CAPABLE, MOST, CostCase
-from test_chat_run import bare, call, done, piece
+from test_agent_cost import CAPABLE, MOST, CostCase, cut
+from test_chat_run import DECLINED, REPLAYED, bare, call, declined, done, piece
 from test_cli_approval import AT_PROMPT, Screen, resumed
 from test_cli_chat import BASES, CHILD, MODEL, VERSION, WAIT, Piped, reply_begun, setUpModule, tearDownModule  # noqa: F401
 from test_cli_run import RUN_ID, Terminal, expanded, merged
@@ -272,6 +272,37 @@ class TurnTests(Case):
                                                                   'here.\n'))
         self.assertEqual(self.task_of()['status']['state'], rec.REJECTED)
 
+    def test_max_minutes_lowers_the_time_limit_for_the_run(self):
+        # WP-263: with none set for commands, any number lowers it; sent as the request's own layer.
+        self.replies([piece('Done.'), done()])
+        status, out, _err = self.ask(*MODEL, '--max-minutes', '30', '--max-turns', '5', 'Do it.')
+        self.assertEqual((status, out), (statuses.OK, 'Done.\n'))
+        self.assertEqual(self.request()['overrides'], {'limits.max_turns': 5, 'limits.max_minutes': 30})
+        self.assertEqual(self.request()['settings']['limits.max_minutes'], {'value': 30, 'layer': 'request'})
+
+    def test_max_minutes_higher_than_the_setting_or_not_a_whole_number_is_bad_arguments(self):
+        self.db.settings.set('limits.max_minutes', 10, profile='cli')
+        status, out, err = self.ask(*MODEL, '--max-minutes', '11', 'Do it.')
+        self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: --max-minutes can only lower the time '
+                                                                  'limit, which is 10 minutes for a command.\n'))
+        self.db.settings.set('limits.max_minutes', 1, profile='cli')
+        status, _out, err = self.ask(*MODEL, '--max-minutes', '2', 'Do it.')
+        self.assertEqual((status, err), (statuses.USAGE, 'tureen: --max-minutes can only lower the time limit, which '
+                                                         'is 1 minute for a command.\n'))
+        for given in ('0', '-3'):
+            with self.subTest(given=given):
+                status, _out, err = self.ask(*MODEL, f'--max-minutes={given}', 'Do it.')
+                self.assertEqual((status, err), (statuses.USAGE,
+                                                 'tureen: --max-minutes is a whole number, 1 or more.\n'))
+        status, out, err = self.ask(*MODEL, '--max-minutes', '2.5', 'Do it.')
+        self.assertEqual((status, out), (statuses.USAGE, ''))
+        self.assertIn('--max-minutes', err)
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+        # As high as the limit is the limit: nothing loosened.
+        self.replies([piece('Done.'), done()])
+        status, _out, _err = self.ask(*MODEL, '--max-minutes', '1', 'Do it.')
+        self.assertEqual(status, statuses.OK)
+
     def test_a_stuck_run_ends_with_4_its_answer_and_its_note(self):
         self.replies(*[[piece('Again.', calls=[call('kit_read', key='a')]), done()] for _turn in range(4)])
         status, out, err = self.ask(*MODEL, 'Do it.')
@@ -289,6 +320,29 @@ class TurnTests(Case):
         self.assertIn(loop.CONTEXT_FULL, closing)
         self.assertEqual(err, f'tureen: {closing["note"]}\n')
         self.assertTrue(err.startswith('tureen: The next request was not sent: '), err)
+
+    def test_a_reply_cut_off_as_it_reasoned_is_told_once_and_then_fails_with_1_and_its_words(self):
+        # WP-241: the stored run's second turn, replayed twice; the cap that was sent in the words.
+        self.db.settings.set(MAX_OUTPUT, OUT)
+        self.replies([piece(thinking=REPLAYED), cut(10, OUT)], [piece(thinking=REPLAYED), cut(10, OUT)])
+        status, out, err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual((status, out), (statuses.FAILED, ''))
+        closing = self.closing(self.task_of()['id'])
+        self.assertEqual(closing['code'], 'length')
+        self.assertEqual(closing['message'], loop.reasoning_cut_off(OUT, True))
+        self.assertIn(f'of {OUT} tokens', closing['message'])
+        self.assertEqual(err, f'tureen: Turn 1\ntureen: Turn 2\ntureen: {closing["message"]}\n')
+        self.assertEqual(len(self.calls), 2)
+
+    def test_a_request_the_model_declined_fails_with_1_and_its_words_and_is_not_asked_again(self):
+        # WP-245.
+        self.script.append(declined())
+        status, out, err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual((status, out), (statuses.FAILED, ''))
+        closing = self.closing(self.task_of()['id'])
+        self.assertEqual((closing['code'], closing['message']), ('refusal', DECLINED))
+        self.assertEqual(err, f'tureen: Turn 1\ntureen: {DECLINED}\n')
+        self.assertEqual(len(self.calls), 1)
 
     def test_a_summary_of_earlier_work_is_a_step_said_in_words(self):
         self.db.settings.set(MAX_OUTPUT, OUT)
@@ -681,6 +735,21 @@ class FolderTests(Case):
         self.assertNotIn('Arguments:', text)
         self.assertIn(f': done · {self.notes}: 1 line added, 1 line removed', shown(err))
         self.assertIn('read', self.offered())
+
+    def test_a_new_agent_s_run_has_the_tools_of_sub_agents_and_a_conductor_s_none(self):
+        # The New Agent's default where nothing names the tools (`presets.default_tools`, WP-262).
+        self.db.folders.add(self.work, trust='ask')
+        self.replies([piece('Looked.'), done()], [piece('Looked.'), done()])
+        status, out, err = self.ask(*MODEL, '--folder', self.work, 'Look.')
+        self.assertEqual((status, out), (statuses.OK, 'Looked.\n'), err)
+        self.assertEqual(self.request()['tools'][-5:], list(presets.AGENT_TOOLS))
+        self.assertIn('read', self.request()['tools'])
+        self.assertTrue(set(presets.AGENT_TOOLS) <= set(self.offered()))
+        status, out, err = self.ask(*MODEL, 'Look.')
+        self.assertEqual((status, out), (statuses.OK, 'Looked.\n'), err)
+        self.assertEqual(self.request()['preset'], 'conductor')
+        self.assertFalse(set(presets.AGENT_TOOLS) & set(self.request()['tools']))
+        self.assertFalse(set(presets.AGENT_TOOLS) & set(self.offered(-1)))
 
     def test_a_folder_inside_a_granted_one_is_used_under_its_grant_without_a_question(self):
         self.db.folders.add(self.root, trust='trusted', home_confirmed=True)

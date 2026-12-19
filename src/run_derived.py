@@ -7,12 +7,15 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable, Optional
 
 from .artifact_ids import URL_PREFIX, parse_artifact_url
+from .engine.events import TUREEN
+from .run_words import TOLD
 
 # The events after which a run's messages may differ, and those the derivation reads.
 DERIVING = frozenset({'RUN_STARTED', 'TEXT_MESSAGE_END', 'TOOL_CALL_END', 'TOOL_CALL_RESULT', 'RUN_ERROR', 'SUBAGENT_ERROR'})
 READ = tuple(sorted(DERIVING | {'SUBAGENT_STARTED', 'TEXT_MESSAGE_START', 'TOOL_CALL_START', 'RUN_FINISHED'}))
 # Only what the user and the model wrote is searched: their messages, and the text parts of a tool's result given
-# as content parts, as an image's answer is. A result given as a string (JSON, an error, "Stopped") is not.
+# as content parts, as an image's answer is. A result given as a string (JSON, an error, "Stopped") is not, nor the
+# message that tells an agent a sub-agent ended (`told`, WP-262), which is the run's words and not the user's.
 SEARCHED = ('user', 'assistant')
 
 
@@ -29,10 +32,13 @@ class Message:
     artifacts: tuple = ()
     # A tool result whose content was parts, whose text the model wrote.
     written: bool = False
+    # A `user` message of the run's that tells its agent a sub-agent ended (`run_words.TOLD` on its start, WP-258):
+    # a row of the context as any, never searched as the user's words.
+    told: bool = False
 
     @property
     def searched(self):
-        return (self.role in SEARCHED or self.written) and bool(self.content)
+        return (self.role in SEARCHED and not self.told or self.written) and bool(self.content)
 
 
 @dataclass
@@ -102,7 +108,8 @@ def derive_run(run_id: str, request: Any, events: Iterable, last_position: int, 
             # Reopened, or made earlier for a tool call it holds: the text appends.
             messages[uid].content += content or ''
         else:
-            add(uid, start.get('role', 'assistant'), name_of(start), content or '')
+            told = bool(((start.get('metadata') or {}).get(TUREEN) or {}).get(TOLD))
+            add(uid, start.get('role', 'assistant'), name_of(start), content or '', told=told)
 
     for kind, event, content in events:
         if kind in ('RUN_STARTED', 'RUN_FINISHED'):

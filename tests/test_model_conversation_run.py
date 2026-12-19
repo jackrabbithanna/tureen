@@ -32,6 +32,7 @@ from src.providers import ProviderError
 from src.records import ModelTarget, RequestSettings, WireOptions
 from src.runtime import APP_KINDS, Runtime
 import store_reads
+from test_chat_run import AS_TEXT, DECLINED, DECLINED_PLAIN, HOST_CUT_WORDS, REPLAYED, carrying, declined
 
 ROOT = Path(__file__).resolve().parents[1]
 PROMPT = 'Discuss the best season.'
@@ -486,6 +487,55 @@ class ConversationRunTests(ConversationCase):
                          ['turn-1', 'turn-2', 'turn-2', 'turn-2'])
         self.assertWellFormed(task['id'])
 
+    def test_a_turn_the_model_declined_fails_in_its_words_and_is_retried_by_hand(self):
+        # WP-245: a turn has no code; it fails as any turn does, in the provider's words, what it said kept.
+        for before, text, words in (((), '', DECLINED), ((carrying('', 'Hmm.'), carrying('Part')), 'Part',
+                                                        DECLINED_PLAIN)):
+            with self.subTest(text=text):
+                asked = len(self.calls)
+                attempts = iter([declined(*before, message=words), lambda kwargs: iter([piece('B.'), done()])])
+                self.answers['two'] = lambda kwargs: next(attempts)(kwargs)
+                task = self.reach(self.send(rounds=1)['id'], rec.INPUT_REQUIRED)
+                self.assertEqual(task['status']['message']['parts'][0]['text'], words)
+                self.assertEqual(len(self.calls), asked + 2)  # not asked again by itself
+                failed = self.run_of(task['id'])['turns'][1]
+                self.assertEqual((failed['status'], failed['error'], failed['text']), ('failed', words, text))
+                self.assertEqual(self.stored_of(task['id'], ev.REASONING_ENCRYPTED_VALUE), [])
+                self.go_on(task['id'], {'optionId': 'retry'})
+                task = self.reach(task['id'], rec.COMPLETED)
+                self.assertEqual(self.turns(task['id'])[1:], [(1, 1, 1, 'failed', text), (1, 1, 2, 'complete', 'B.')])
+                self.assertWellFormed(task['id'])
+
+    def test_a_turn_another_model_answered_names_it_in_its_figures(self):
+        self.answers['two'] = lambda kwargs: iter([piece('B.'), dict(done(9, 4), answered_by='claude-sonnet-5')])
+        task = self.reach(self.send(rounds=1)['id'], rec.COMPLETED)
+        one, two = self.run_of(task['id'])['turns']
+        self.assertEqual(two['metrics'], {'prompt_eval_count': 9, 'eval_count': 4, 'answered_by': 'claude-sonnet-5'})
+        self.assertNotIn('answered_by', one['metrics'] or {})
+
+    def test_a_turn_cut_off_as_it_reasoned_fails_with_words_that_say_why(self):
+        # WP-241: the stored run's second turn, replayed; the turn fails as any with no answer, and is retried by hand.
+        attempts = iter([[piece('', REPLAYED), dict(done(4, 900), done_reason='length')], [piece('B.'), done()]])
+        self.answers['two'] = lambda kwargs: iter(next(attempts))
+        task = self.reach(self.send(rounds=1, people=self.people(thinking=True))['id'], rec.INPUT_REQUIRED)
+        words = HOST_CUT_WORDS + AS_TEXT
+        self.assertEqual(task['status']['message']['parts'][0]['text'], words)
+        self.assertEqual(len(self.calls), 2)  # not asked again by itself
+        failed = self.run_of(task['id'])['turns'][1]
+        self.assertEqual((failed['status'], failed['error'], failed['done_reason']), ('failed', words, 'length'))
+        self.go_on(task['id'], {'optionId': 'retry'})
+        task = self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.turns(task['id']), [(0, 0, 1, 'complete', 'answer one'), (1, 1, 1, 'failed', ''),
+                                                   (1, 1, 2, 'complete', 'B.')])
+        # With the cap the tab named, the words name it.
+        self.answers['two'] = lambda kwargs: iter([piece('', 'Hmm.'), dict(done(4, 64), done_reason='length')])
+        task = self.reach(self.send(rounds=1, people=self.people(options={'num_predict': 64}))['id'],
+                          rec.INPUT_REQUIRED)
+        self.assertEqual(task['status']['message']['parts'][0]['text'],
+                         'The reply was cut off at its length limit of 64 tokens while the model was still reasoning, '
+                         'so it gave no answer. Raise Maximum output tokens, or turn thinking off.')
+        self.assertWellFormed(task['id'])
+
     def test_a_stop_mid_stream_keeps_the_text_and_what_was_spent(self):
         entered = threading.Event()
         self.answers['two'] = waiting(entered, [piece('', 'Hmm. '), piece('Autu')])
@@ -550,14 +600,16 @@ class ConversationRunTests(ConversationCase):
                 self.calls.clear()
 
     def test_usage_is_each_turns_and_totalled_by_model(self):
-        self.answers.update(one=lambda kwargs: iter([piece('A.'), done(10, 2, 4)]),
-                            two=lambda kwargs: iter([piece('B.'), done(8, 3)]))
+        # What was read from a cache and written to one within the prompt's count; a count above it is left out.
+        self.answers.update(one=lambda kwargs: iter([piece('A.'), done(10, 2, 4, 1)]),
+                            two=lambda kwargs: iter([piece('B.'), done(8, 3, written=9)]))
         task = self.reach(self.send(rounds=2)['id'], rec.COMPLETED)
-        expected = [ev.token_usage('ollama', 'one', 20, 4, cached_input_tokens=8), ev.token_usage('ollama', 'two', 16, 6)]
+        expected = [ev.token_usage('ollama', 'one', 20, 4, cached_input_tokens=8, cache_write_input_tokens=2),
+                    ev.token_usage('ollama', 'two', 16, 6)]
         self.assertEqual(self.stored(task['id'])[-1][1]['usage'], expected)
         self.assertEqual(self.run_of(task['id'])['usage'], expected)
         self.assertEqual([t['usage'] for t in self.run_of(task['id'])['turns']],
-                         [ev.token_usage('ollama', 'one', 10, 2, cached_input_tokens=4),
+                         [ev.token_usage('ollama', 'one', 10, 2, cached_input_tokens=4, cache_write_input_tokens=1),
                           ev.token_usage('ollama', 'two', 8, 3)] * 2)
         self.assertEqual(total_usage([None]), None)
 
@@ -1003,7 +1055,7 @@ class UpgradeTests(unittest.TestCase):
         self.addCleanup(upgraded.close)
         self.assertIn('Upgrading the database to version 12…', progress)
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 33)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 36)
             for table in ('model_conversation_runs', 'model_conversation_attempts'):
                 self.assertIsNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (table,)).fetchone())
         with sqlite3.connect(upgraded.backup_path) as backup:

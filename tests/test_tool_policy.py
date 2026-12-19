@@ -408,5 +408,25 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(result.stdout.strip(), '[]')
 
 
+class TimeLimitTests(unittest.TestCase):
+    """`limits.max_minutes` (WP-263): the seconds worked against the minutes of the setting and of its raises."""
+
+    def test_the_limit_is_reached_at_its_minutes_with_what_was_raised(self):
+        values = {policy.MAX_MINUTES: 2}
+        self.assertIsNone(policy.time_limit(values, 'tab', 119.5, 0))
+        self.assertEqual(policy.time_limit(values, 'tab', 120, 0), policy.Limit(policy.MAX_MINUTES, 2, 0, 0))
+        self.assertEqual(policy.time_limit(values, 'tab', 150, 0), policy.Limit(policy.MAX_MINUTES, 2, 0, 0.5))
+        self.assertIsNone(policy.time_limit(values, 'tab', 150, 2))
+        self.assertEqual(policy.time_limit(values, 'tab', 240, 2), policy.Limit(policy.MAX_MINUTES, 2, 2, 0))
+        # None by default, and set none: no limit, however long.
+        self.assertIsNone(policy.time_limit({}, 'tab', 10 ** 9, 0))
+        self.assertIsNone(policy.time_limit({policy.MAX_MINUTES: None}, 'cli', 10 ** 9, 0))
+
+    def test_what_is_left_is_counted_down_to_none_left(self):
+        self.assertEqual(policy.time_left({policy.MAX_MINUTES: 2}, 'tab', 30, 1), 150)
+        self.assertEqual(policy.time_left({policy.MAX_MINUTES: 2}, 'tab', 500, 0), 0)
+        self.assertIsNone(policy.time_left({}, 'tab', 30, 0))
+
+
 if __name__ == '__main__':
     unittest.main()

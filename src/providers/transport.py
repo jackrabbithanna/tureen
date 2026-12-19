@@ -34,6 +34,21 @@ class RequestCancelled(ProviderError):
     """An operation was deliberately stopped."""
 
 
+# The failure code of a request the model declined to answer (`Declined`), whatever the host's type.
+REFUSAL = 'refusal'
+
+
+class Declined(ProviderError):
+    """The model declined to answer: the request fails with the code `REFUSAL`, in the provider's words. Not asked
+    again."""
+
+
+def failure_code(error):
+    """The code a run fails with for a provider's error `error`: `REFUSAL` for a request the model declined, else
+    None."""
+    return REFUSAL if isinstance(error, Declined) else None
+
+
 def validate_url(url):
     try:
         parts = urlsplit(url)
@@ -82,8 +97,11 @@ def error_code(detail):
 def error_detail(decoded):
     """What an error body says went wrong, wherever the server put it, or None.
 
-    Servers answer `{"error": "text"}`, `{"error": {"message": …}}`, `{"message": …}`, or `{"detail": …}`.
+    Servers answer `{"error": "text"}`, `{"error": {"message": …}}`, `{"message": …}`, or `{"detail": …}`; Google's
+    API, for a key it does not take, one of these alone in a list (`[{"error": …}]`).
     """
+    if isinstance(decoded, list) and len(decoded) == 1:
+        decoded = decoded[0]
     if not isinstance(decoded, dict):
         return None
     return next((decoded[key] for key in ('error', 'message', 'detail') if decoded.get(key)), None)
@@ -101,7 +119,7 @@ _TOO_LONG_COMMON = (
     r'exceeds? the available context size',            # llama.cpp's server
     r'prompt is too long',                              # Anthropic's, through a relay
     r'exceeds? (the )?context (length|limit|window|size)',  # Anthropic's "input length ... exceed context limit"
-    r'input token count .* exceeds the maximum number of tokens',  # Gemini's, through a relay
+    r'input token count (.* )?exceeds the maximum number of tokens',  # Gemini's, its own and through a relay
     r'too large for model with \d+ maximum context length',  # Mistral's
 )
 # The error codes such a refusal comes with, where the host keeps a code beside its words.
@@ -118,12 +136,14 @@ _TOO_LONG = {
 }
 # The HTTP statuses such a refusal comes with, where the host gave one.
 _TOO_LONG_STATUSES = (400, 413, 422)
+# The statuses that are such a refusal whatever their words, by kind: Anthropic's 413 (`request_too_large`).
+_TOO_LONG_ALWAYS = {'anthropic': (413,)}
 
 
 def too_long(error, kind=None) -> bool:
     """Whether `error`, a `ProviderError` from a chat request to a host of `kind` (`Provider.kind`), says the host
-    refused the request as too long for the model's context. Conservative: only the wordings and codes above, with no
-    status or one a refusal comes with, from an error status (`STATUS`) or an error the host said in its answer
+    refused the request as too long for the model's context. Conservative: only the wordings, codes and statuses above,
+    with no status or one a refusal comes with, from an error status (`STATUS`) or an error the host said in its answer
     (`ANSWER`, or none given); never a broken connection (`CONNECTION`), a timeout (`TIMEOUT`) or a body that could
     not be read (`PROTOCOL`)."""
     if not isinstance(error, ProviderError) or isinstance(error, RequestCancelled):
@@ -133,6 +153,8 @@ def too_long(error, kind=None) -> bool:
     if error.status is not None and error.status not in _TOO_LONG_STATUSES:
         return False
     if getattr(error, 'code', None) in _TOO_LONG_CODES:
+        return True
+    if error.kind == STATUS and error.status in _TOO_LONG_ALWAYS.get(kind or '', ()):
         return True
     text = str(error).lower()
     return any(re.search(pattern, text) for pattern in (*_TOO_LONG_COMMON, *_TOO_LONG.get(kind or '', ())))

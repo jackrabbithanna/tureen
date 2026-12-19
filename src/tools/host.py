@@ -44,7 +44,10 @@ file tools alone (`dialog_fault`).
 
 **What a host command inherits** besides `envs`: the session helper's user, its cgroup and limits (it runs under
 `flatpak-session-helper.service`), a new session (the helper makes each command a session leader, and bubblewrap's
-`--new-session` another), no terminal, and only the descriptors given: `/dev/null` and one pipe.
+`--new-session` another), no terminal, and only the descriptors given: `/dev/null` (a pipe where the call keeps its input open, WP-266) and one
+pipe. A command kept running past its call (WP-266) is as the portal's (`portal.launch`): started and watched on a
+thread of its own, its process the session helper's, so no thread of the daemon's holds its life; the watch-bus flag
+ends it if the daemon's connection goes.
 
 **Headless**: Gio is loaded by `portal.Bus` alone, when a connection is made."""
 import logging
@@ -668,7 +671,8 @@ def rules(abi: int, ports: Any, facts: Facts, avoid: Iterable[str]) -> contain.R
 
 def _launch(given: Any, folder: str, variables: dict, seconds: float, cancel: Any, hidden: Iterable[str],
             progress: Optional[Callable[[dict], None]], started: Optional[Callable[[], None]],
-            holder: Optional[portal.Portal]) -> tuple:
+            holder: Optional[portal.Portal], keep: Optional[Callable[[Any], str]] = None, life: Optional[float] = None,
+            stdin: bool = False) -> tuple:
     began = time.monotonic()
     if portal._still_unended(folder):
         raise runner.NotRun(f'A command in {folder} may still be running on this computer, unseen since Tureen lost '
@@ -689,24 +693,28 @@ def _launch(given: Any, folder: str, variables: dict, seconds: float, cancel: An
         refusal(given, variables)  # refused before anything is started
     except contain.Refused as exc:
         raise runner.NotRun(str(exc), runner.UNFIT) from None
-    running = portal.launch(holder or shared(), folder, began, seconds, cancel, hidden, progress, started, spawn, WAY)
+    running = portal.launch(holder or shared(), folder, began, seconds, cancel, hidden, progress, started, spawn, WAY,
+                            keep, life, stdin)
     return running, began
 
 
 def run(given: Contained, folder: str, *, where: str, seconds: float = runner.COMMAND_SECONDS,
         variables: Optional[dict] = None, hidden: Iterable[str] = (), cancel: Any = None,
         progress: Optional[Callable[[dict], None]] = None, store: Optional[Callable[..., str]] = None,
-        started: Optional[Callable[[], None]] = None, holder: Optional[portal.Portal] = None) -> runner.Ran:
-    """Run a contained command on this computer (see the module) in `folder`, said as `runner.run` says it; NotRun,
-    in words, where it was not started; ValueError for `seconds` that is not a finite number above 0."""
+        started: Optional[Callable[[], None]] = None, holder: Optional[portal.Portal] = None,
+        keep: Optional[Callable[[Any], str]] = None, life: Optional[float] = None, stdin: bool = False) -> runner.Ran:
+    """Run a contained command on this computer (see the module) in `folder`, said as `runner.run` says it, kept
+    running past `seconds` and its input a pipe as `runner.run`'s (`keep`, `life`, `stdin`, WP-266); NotRun, in words,
+    where it was not started; ValueError for `seconds` that is not a finite number above 0."""
     if not runner._fits(seconds):
         raise ValueError(f'A time limit is a finite number of seconds above 0, not {seconds!r}')
     if variables is None:
         variables = environment(None, None, given.call.home)[0]
-    running, began = _launch(given, folder, variables, seconds, cancel, hidden, progress, started, holder)
+    running, began = _launch(given, folder, variables, seconds, cancel, hidden, progress, started, holder, keep, life,
+                             stdin)
     return runner._result(running, given.command, folder, runner.Form((), where), seconds,
                           (running.ended_at or time.monotonic()) - running.started_at, running.started_at - began,
-                          store)
+                          store, running.handle is not None)
 
 
 GIT_WHERE = ('on this computer, in a sandbox with this computer\'s git, the working folder alone writable (read-only '

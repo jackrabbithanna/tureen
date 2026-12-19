@@ -33,6 +33,7 @@ class StreamOrder:
         self.used_runs = set(run_ids)
         self.messages = set(message_ids)  # Tureen: a message id is used once in a session
         self.calls: dict = {}             # toolCallId -> 'open', 'ended' or 'answered', across stretches
+        self.call_owners: dict = {}       # toolCallId -> the owner that started it (None, the run's), across stretches
         self.interrupts: Optional[list] = None  # the interrupts the last stretch ended with, still to be answered
         self._new_stretch()
 
@@ -181,10 +182,15 @@ class StreamOrder:
             (self.steps.add if kind == ev.STEP_STARTED else self.steps.discard)(step)
         elif kind == ev.SUBAGENT_STARTED:
             subagent, parent = event['subagentRunId'], event.get('parentSubagentRunId')
-            if subagent in self.announced or subagent in self.attributed:
-                raise OrderViolation(f'Subagent {subagent} is announced twice, or after events attributed to it')
+            # Tureen: one announced that has ended in this stretch may be announced again under its id, to go on
+            # (an agent's sub-agent sent more to do, WP-258); one still active may not.
+            if subagent in self.active or subagent in self.attributed:
+                raise OrderViolation(f'Subagent {subagent} is announced twice while active, or after events '
+                                     'attributed to it')
             if parent is not None and parent not in self.announced:
                 raise OrderViolation(f'Subagent {subagent} names parent {parent}, which was not announced')
+            if subagent in self.announced and self.parents.get(subagent) != parent:
+                raise OrderViolation(f'Subagent {subagent} is announced again with another parent')
             self.announced.add(subagent)
             self.active.add(subagent)
             if parent is not None:
@@ -237,6 +243,7 @@ class StreamOrder:
             if call not in self.made['call'] and call in self.calls:
                 raise OrderViolation(f'Call id {call} is used twice in the run')
             self.made['call'][call] = values
+            self.call_owners[call] = owner
             if call not in self.started_calls:
                 self.started_calls.append(call)
         self._streamed('call', step, call, owner, event, ())

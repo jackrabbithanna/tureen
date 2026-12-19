@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import engine_kind as kit
 from engine_kind import until
+from pdf_kit import TWO_PAGES
 from legacy_schema import (OLD_INDEXES, OLD_TABLES, OLD_TRIGGERS, RUN_TABLES, SCHEMA_0_21_0, database_at, old_chat,
                            old_comparison, old_conversation, old_decision, old_draft, old_image, table, version_0_21_0)
 from src import database, legacy_tables
@@ -184,9 +185,9 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertGreater(size, 9 * 1024 * 1024)
         self.assertEqual(free, 0)
         db = self.open()
-        self.assertEqual(self.version(self.path), 33)
+        self.assertEqual(self.version(self.path), 36)
         # The backup holds the database as it was, old sessions and all.
-        self.assertIn('.pre-v33-', db.backup_path)
+        self.assertIn('.pre-v36-', db.backup_path)
         self.assertEqual(db.upgraded_from, 16)
         self.assertTrue(db.removed_old_sessions)
         # The warning is owed, naming the backup, until the user has read it.
@@ -256,7 +257,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         before = self.read(self.path, kept)
         with patch.object(DatabaseManager, '_vacuum', side_effect=sqlite3.OperationalError('database or disk is full')):
             db = self.open()
-        self.assertEqual(self.version(self.path), 33)
+        self.assertEqual(self.version(self.path), 36)
         self.assertTrue(db.removed_old_sessions)
         self.assertTrue((self.folder / 'artifacts').is_dir())
         with db._get_conn() as conn:
@@ -290,22 +291,22 @@ class ReleaseUpgradeTests(UpgradeCase):
             self.assertEqual({name: conn.execute(f'SELECT count(*) FROM {name}').fetchone()[0] for name in OLD_TABLES}, rows)
         self.assertEqual(rows['chats'], 6)
         db = self.open()
-        self.assertEqual(self.version(self.path), 33)
+        self.assertEqual(self.version(self.path), 36)
         self.assertTrue(db.removed_old_sessions)
         self.assertEqual(db.notices.owed(), {'backup_path': db.backup_path})
 
     def test_a_database_from_a_newer_version_is_refused_and_left_alone(self):
         version_0_21_0(self.path)
         with sqlite3.connect(self.path) as conn:
-            conn.execute('PRAGMA user_version=34')
+            conn.execute('PRAGMA user_version=37')
         with self.assertRaisesRegex(DatabaseUpgradeError, 'newer'):
             DatabaseManager(str(self.path))
-        self.assertEqual(self.version(self.path), 34)
+        self.assertEqual(self.version(self.path), 37)
         self.assertEqual(list(self.folder.glob('*.bak')), [])
 
     def test_a_new_database_has_none_of_the_old_tables(self):
         db = self.open()
-        self.assertEqual(self.version(self.path), 33)
+        self.assertEqual(self.version(self.path), 36)
         self.assertEqual((db.backup_path, db.upgraded_from, db.removed_old_sessions), (None, 0, False))
         self.assertIsNone(db.notices.owed())
         with db._get_conn() as conn:
@@ -334,8 +335,8 @@ class FileChangesUpgradeTests(UpgradeCase):
                 conn.commit()
         self.assertEqual(self.version(self.path), 25)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 25))
-        self.assertIn('.pre-v33-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (36, 25))
+        self.assertIn('.pre-v36-', db.backup_path)
         self.assertEqual(db.changes.changes(run_id='r'), [])
         change = db.changes.add('r', 'c1', '/made/by/test', db.changes.keep_file(b'before'), 0o644, 'a' * 64)
         self.assertEqual(db.changes.before(db.changes.get(change)), b'before')
@@ -360,8 +361,8 @@ class FolderRepositoriesUpgradeTests(UpgradeCase):
                 self.assertNotIn('repositories', columns)
                 conn.commit()
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 26))
-        self.assertIn('.pre-v33-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (36, 26))
+        self.assertIn('.pre-v36-', db.backup_path)
         row = db.folders.get(1)
         self.assertEqual((row['path'], row['repositories'], row['git_held']), (granted, None, []))
         row = db.folders.hold_git(1, ['found'])
@@ -387,8 +388,8 @@ class FolderSecretsUpgradeTests(UpgradeCase):
                 conn.commit()
         self.assertEqual(self.version(self.path), 27)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 27))
-        self.assertIn('.pre-v33-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (36, 27))
+        self.assertIn('.pre-v36-', db.backup_path)
         row = db.folders.get(1)
         self.assertEqual((row['path'], row['trust'], row['network'], row['show_secrets']), (granted, 'trusted', True,
                                                                                                False))
@@ -411,8 +412,8 @@ class ServerSandboxUpgradeTests(UpgradeCase):
                 conn.commit()
         self.assertEqual(self.version(self.path), 28)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 28))
-        self.assertIn('.pre-v33-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (36, 28))
+        self.assertIn('.pre-v36-', db.backup_path)
         row = db.servers.get('s1')
         self.assertEqual((row['name'], row['command'], row['contained'], row['contained_folders']),
                          ('kept', 'kept-server', False, []))
@@ -438,8 +439,8 @@ class FolderSeenUpgradeTests(UpgradeCase):
                 conn.commit()
         self.assertEqual(self.version(self.path), 29)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 29))
-        self.assertIn('.pre-v33-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (36, 29))
+        self.assertIn('.pre-v36-', db.backup_path)
         row = db.folders.get(1)
         self.assertEqual((row['path'], row['trust']), (work, 'ask'))
         self.assertNotIn('seen', row)
@@ -488,8 +489,10 @@ class QuickOriginUpgradeTests(UpgradeCase):
 
     def entries(self, conn):
         """`sqlite_master` but the sessions table's own entry, which the upgrade writes again, and `mcp_servers`',
-        which version 32's column, applied after it, changes (WP-224)."""
-        return [entry for entry in master(conn) if entry[1] not in ('sessions', 'mcp_servers')]
+        `hosts`', `artifacts`' and `agent_folders`', which version 32's, 34's, 35's and 36's columns, applied after it,
+        change (WP-224, WP-245, WP-253, WP-264)."""
+        return [entry for entry in master(conn) if entry[1] not in ('sessions', 'mcp_servers', 'hosts', 'artifacts',
+                                                                    'agent_folders')]
 
     def test_a_version_30_database_keeps_every_session_and_takes_the_quick_origin(self):
         ids = self.version_30()
@@ -502,8 +505,8 @@ class QuickOriginUpgradeTests(UpgradeCase):
             shape = self.entries(conn)
             rowids = conn.execute('SELECT rowid, id FROM sessions ORDER BY rowid').fetchall()
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 30))
-        self.assertIn('.pre-v33-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (36, 30))
+        self.assertIn('.pre-v36-', db.backup_path)
         with db._get_conn() as conn:
             self.assertEqual(kept_after(conn, before), before)
             self.assertEqual(self.entries(conn), shape)
@@ -541,7 +544,7 @@ class QuickOriginUpgradeTests(UpgradeCase):
             self.assertEqual(master(conn), shape)
         self.assertEqual(self.read(self.path, kept), before)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 30))
+        self.assertEqual((self.version(self.path), db.upgraded_from), (36, 30))
         with db._get_conn() as conn:
             self.assertEqual(kept_after(conn, before), before)
 
@@ -555,7 +558,7 @@ class QuickOriginUpgradeTests(UpgradeCase):
         self.assertEqual(self.version(self.path), 30)
         self.assertEqual(self.read(self.path, kept), before)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 30))
+        self.assertEqual((self.version(self.path), db.upgraded_from), (36, 30))
         with db._get_conn() as conn:
             self.assertEqual(kept_after(conn, before), before)
 
@@ -578,8 +581,8 @@ class ServerNetworkUpgradeTests(UpgradeCase):
                 conn.commit()
         self.assertEqual(self.version(self.path), 31)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 31))
-        self.assertIn('.pre-v33-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (36, 31))
+        self.assertIn('.pre-v36-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 31)
         with db._get_conn() as conn:
             self.assertEqual([tuple(row) for row in conn.execute(
@@ -612,8 +615,8 @@ class ServerRootsUpgradeTests(UpgradeCase):
         self.assertEqual(self.version(self.path), 32)
         before = self.read(self.path, kept)
         db = self.open()
-        self.assertEqual((self.version(self.path), db.upgraded_from), (33, 32))
-        self.assertIn('.pre-v33-', db.backup_path)
+        self.assertEqual((self.version(self.path), db.upgraded_from), (36, 32))
+        self.assertIn('.pre-v36-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 32)
         with db._get_conn() as conn:
             self.assertEqual(kept_after(conn, before), before)
@@ -623,6 +626,147 @@ class ServerRootsUpgradeTests(UpgradeCase):
                           for row in db.servers.servers()], [('far', False, True, False), ('kept', False, False, True)])
         changed, reset = db.servers.update('s2', {'roots': True})
         self.assertEqual((changed['roots'], changed['url'], reset), (True, 'https://example.org/mcp', False))
+
+
+class RefusalFallbackUpgradeTests(UpgradeCase):
+    """Version 34 (WP-245): whether a host lets another of its models answer a request its model declines. A database
+    of version 33 keeps its hosts, each with every column as it was and the switch on, its copy made first; a new
+    store has the column at 34, and a host added later is on."""
+
+    def test_a_version_33_database_keeps_its_hosts_each_with_the_switch_on_and_its_copy(self):
+        with contextlib.closing(database_at(self.path, 33)) as older:
+            with older._get_conn() as conn:
+                conn.execute("INSERT INTO hosts(id, name, hostname, is_default, provider, credential_id, short_name, "
+                             "is_paid) VALUES ('h1', 'Claude', 'https://api.anthropic.com', 1, 'anthropic', 'c1', "
+                             "'claude', 1)")
+                conn.execute("INSERT INTO hosts(id, name, hostname, is_default, provider, short_name) VALUES "
+                             "('h2', 'Desk', 'http://localhost:11434', 0, 'ollama', 'desk')")
+                self.assertNotIn('refusal_fallback', [row[1] for row in conn.execute('PRAGMA table_info(hosts)')])
+                conn.commit()
+        self.assertEqual(self.version(self.path), 33)
+        before = self.read(self.path, kept)
+        db = self.open()
+        self.assertEqual((self.version(self.path), db.upgraded_from), (36, 33))
+        self.assertIn('.pre-v36-', db.backup_path)
+        self.assertEqual(self.version(db.backup_path), 33)
+        with sqlite3.connect(db.backup_path) as backup:
+            self.assertNotIn('refusal_fallback', [row[1] for row in backup.execute('PRAGMA table_info(hosts)')])
+            self.assertEqual(backup.execute('SELECT count(*) FROM hosts').fetchone()[0], 2)
+        with db._get_conn() as conn:
+            self.assertEqual(kept_after(conn, before), before)
+            self.assertEqual([tuple(row) for row in conn.execute('SELECT id, refusal_fallback FROM hosts ORDER BY id')],
+                             [('h1', 1), ('h2', 1)])
+            column, = [tuple(row)[2:5] for row in conn.execute('PRAGMA table_info(hosts)')
+                       if row[1] == 'refusal_fallback']
+            self.assertEqual(column, ('INTEGER', 1, '1'))
+        self.assertEqual([(host['id'], host['refusal_fallback']) for host in db.hosts.get_all_hosts()],
+                         [('h1', True), ('h2', True)])
+        db.settings.set_refusal_fallback('h1', False)
+        self.assertFalse(db.hosts.get_host('h1')['refusal_fallback'])
+        db.hosts.add_host('h3', 'Later', 'https://api.anthropic.com', False, 'anthropic')
+        self.assertTrue(db.hosts.get_host('h3')['refusal_fallback'])
+        with self.assertRaises(KeyError):
+            db.settings.set_refusal_fallback('gone', True)
+        with self.assertRaises(ValueError):
+            db.settings.set_refusal_fallback('h1', 1)
+        # Opened again: nothing more to do, no copy.
+        db.close()
+        self.assertIsNone(self.open().backup_path)
+
+    def test_a_new_store_has_the_column(self):
+        db = self.open()
+        self.assertEqual((self.version(self.path), db.backup_path), (36, None))
+        with db._get_conn() as conn:
+            self.assertIn('refusal_fallback', [row[1] for row in conn.execute('PRAGMA table_info(hosts)')])
+        db.hosts.add_host('h1', 'Claude', 'https://api.anthropic.com', False, 'anthropic')
+        self.assertIs(db.hosts.get_host('h1')['refusal_fallback'], True)
+
+
+class ArtifactPagesUpgradeTests(UpgradeCase):
+    """Version 35 (WP-253): the pages of a PDF attached to a chat, kept with its file. A database of version 34 keeps
+    its files, each with every column as it was and no pages, its copy made first; a new store has the column, and a
+    PDF stored later its pages."""
+
+    def test_a_version_34_database_keeps_its_files_each_with_no_pages_and_its_copy(self):
+        with contextlib.closing(database_at(self.path, 34)) as older:
+            with older._get_conn() as conn:
+                conn.executemany('INSERT INTO artifacts(id, media_type, size, sha256, created_at) VALUES (?,?,?,?,?)',
+                                 [('00000000-0000-4000-8000-000000000001', 'application/pdf', 896, 'a' * 64, 1.0),
+                                  ('00000000-0000-4000-8000-000000000002', 'image/png', 24, 'b' * 64, 2.0)])
+                self.assertNotIn('pages', [row[1] for row in conn.execute('PRAGMA table_info(artifacts)')])
+                conn.commit()
+        self.assertEqual(self.version(self.path), 34)
+        before = self.read(self.path, kept)
+        db = self.open()
+        self.assertEqual((self.version(self.path), db.upgraded_from), (36, 34))
+        self.assertIn('.pre-v36-', db.backup_path)
+        self.assertEqual(self.version(db.backup_path), 34)
+        with sqlite3.connect(db.backup_path) as backup:
+            self.assertNotIn('pages', [row[1] for row in backup.execute('PRAGMA table_info(artifacts)')])
+            self.assertEqual(backup.execute('SELECT count(*) FROM artifacts').fetchone()[0], 2)
+        with db._get_conn() as conn:
+            self.assertEqual(kept_after(conn, before), before)
+            self.assertEqual([tuple(row) for row in conn.execute('SELECT media_type, pages FROM artifacts ORDER BY id')],
+                             [('application/pdf', None), ('image/png', None)])
+            column, = [tuple(row)[2:5] for row in conn.execute('PRAGMA table_info(artifacts)') if row[1] == 'pages']
+            self.assertEqual(column, ('INTEGER', 0, None))
+        self.assertIsNone(db.artifacts.get('00000000-0000-4000-8000-000000000001')['pages'])
+        # Opened again: nothing more to do, no copy.
+        db.close()
+        self.assertIsNone(self.open().backup_path)
+
+    def test_a_new_store_has_the_column_and_a_pdf_stored_its_pages(self):
+        db = self.open()
+        self.assertEqual((self.version(self.path), db.backup_path), (36, None))
+        self.assertEqual(db.artifacts.store(TWO_PAGES, 'application/pdf')['pages'], 2)
+
+
+class FolderInstructionsUpgradeTests(UpgradeCase):
+    """Version 36 (WP-264): whether a New Agent's run in each granted folder reads its AGENTS.md. A database of version 35
+    keeps its folders, each as it was and asked about, its copy made first; a new store has the column, refusing any
+    other value."""
+
+    def test_a_version_35_database_keeps_its_folders_each_asked_about_and_its_copy(self):
+        granted = str(self.folder / 'granted')
+        with contextlib.closing(database_at(self.path, 35)) as older:
+            with older._get_conn() as conn:
+                conn.execute("INSERT INTO agent_folders(id, path, trust, network, environment, added_by, added_at, "
+                             "git_held, show_secrets) VALUES (1, ?, 'trusted', 1, '{}', 'preferences', 1, '[]', 1)",
+                             (granted,))
+                self.assertNotIn('instructions', [row[1] for row in conn.execute('PRAGMA table_info(agent_folders)')])
+                conn.commit()
+        self.assertEqual(self.version(self.path), 35)
+        before = self.read(self.path, kept)
+        db = self.open()
+        self.assertEqual((self.version(self.path), db.upgraded_from), (36, 35))
+        self.assertIn('.pre-v36-', db.backup_path)
+        self.assertEqual(self.version(db.backup_path), 35)
+        with sqlite3.connect(db.backup_path) as backup:
+            self.assertNotIn('instructions', [row[1] for row in backup.execute('PRAGMA table_info(agent_folders)')])
+        with db._get_conn() as conn:
+            self.assertEqual(kept_after(conn, before), before)
+            column, = [tuple(row)[2:5] for row in conn.execute('PRAGMA table_info(agent_folders)')
+                       if row[1] == 'instructions']
+            self.assertEqual(column, ('TEXT', 1, "'ask'"))
+        row = db.folders.get(1)
+        self.assertEqual((row['path'], row['trust'], row['network'], row['show_secrets'], row['instructions']),
+                         (granted, 'trusted', True, True, 'ask'))
+        self.assertEqual(db.folders.update(1, {'instructions': 'yes'})['instructions'], 'yes')
+        db.close()
+        self.assertIsNone(self.open().backup_path)
+
+    def test_a_new_store_has_the_column_and_refuses_another_value(self):
+        db = self.open()
+        self.assertEqual((self.version(self.path), db.backup_path), (36, None))
+        outside = tempfile.TemporaryDirectory(prefix='tureen-upgrade-work-')
+        self.addCleanup(outside.cleanup)
+        db.folders.environ = {'HOME': str(self.folder / 'home')}
+        row = db.folders.add(outside.name)
+        self.assertEqual(row['instructions'], 'ask')
+        with db._get_conn() as conn:
+            with self.assertRaises(sqlite3.IntegrityError):
+                conn.execute("UPDATE agent_folders SET instructions='maybe' WHERE id=?", (row['id'],))
+            conn.rollback()
 
 
 class DevelopmentUpgradeTests(UpgradeCase):
@@ -678,7 +822,7 @@ class DevelopmentUpgradeTests(UpgradeCase):
         files = sorted(str(path.relative_to(self.folder)) for path in (self.folder / 'artifacts').rglob('*') if path.is_file())
         self.assertEqual(len(files), 2)
         db = self.open()
-        self.assertIn('.pre-v33-', db.backup_path)
+        self.assertIn('.pre-v36-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 18)
         self.assertEqual((db.upgraded_from, db.removed_old_sessions), (18, True))
         self.assertEqual(db.notices.owed(), {'backup_path': db.backup_path})

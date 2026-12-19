@@ -107,6 +107,9 @@ class AiBubble(Gtk.ListBoxRow):
         if metadata.get('history_images_omitted'):
             self.bubble_box.append(Gtk.Label(label=_('Earlier images were omitted from the text-only request.'),
                                             xalign=0, wrap=True))
+        if metadata.get('history_documents_omitted'):
+            self.bubble_box.append(Gtk.Label(label=_('Earlier PDFs were left out: this model does not read documents.'),
+                                            xalign=0, wrap=True))
         status = metadata.get('status', 'complete')
         if status in ('stopped', 'failed'):
             label = Gtk.Label(xalign=0, wrap=True, selectable=True)
@@ -208,6 +211,10 @@ def format_statistics(stats, elapsed=None, first_token=None):
     add('load_duration', _('Load: {0}'), duration)
     add('prompt_eval_count', _('Prompt: {0} tokens'))
     add('prompt_eval_cached_count', _('Cached: {0} tokens'))
+    if _measured(stats.get('prompt_eval_cache_write_count')) and stats['prompt_eval_cache_write_count'] > 0:
+        add('prompt_eval_cache_write_count', _('Written to cache: {0} tokens'))  # A zero says nothing worth a line.
+    if _measured(stats.get('web_search_count')) and stats['web_search_count'] > 0:
+        add('web_search_count', _('Web searches: {0}'))  # The host's, each charged beside the tokens.
     add('prompt_eval_duration', _('Prompt evaluation: {0}'), duration)
     add('eval_count', _('Generated: {0} tokens'))
     add('eval_duration', _('Generation: {0}'), duration)
@@ -220,4 +227,7 @@ def format_statistics(stats, elapsed=None, first_token=None):
             fields.append(_('Tokens/s (measured locally): {0}').format(f'{tokens / span:.2f}'))
     if stats.get('done_reason'):
         fields.append(_('Finish: {0}').format(stats['done_reason']))
+    # Another model than the one asked answered: the host let it, when the one asked declined.
+    if isinstance(stats.get('answered_by'), str) and stats['answered_by']:
+        fields.append(_('Answered by: {0}').format(stats['answered_by']))
     return ' | '.join(fields)

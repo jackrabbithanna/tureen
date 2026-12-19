@@ -209,6 +209,10 @@ class CheckTests(Fixture):
 
     def test_the_tools_name_tools_there_are_and_a_step_uses_only_those(self):
         self.refused(changed(PROMPT, tools=['kit_read', 'kit_nothing']), 'tools[2]', 'no tool named kit_nothing')
+        # An agent's loop's own tools (WP-257), registered as placeholders, are no recipe's to name.
+        from src.agent.subagents import agent_tools
+        self.tools.register('agents', agent_tools())
+        self.refused(changed(PROMPT, tools=['kit_read', 'spawn_agent']), 'tools[2]', 'no tool named spawn_agent')
         self.refused(changed(PROMPT, tools=['kit_read', 'kit_read']), 'tools[2]', 'named twice')
         self.refused(changed(PROMPT, tools='kit_read'), 'tools', 'list')
         self.refused(changed(STEPS, tools=['kit_read']), 'steps[2].tool', 'kit_take is not among the recipe’s tools')
@@ -294,6 +298,16 @@ class CheckTests(Fixture):
         self.settings.set('limits.max_turns', 4, 'cli')
         self.refused(changed(STEPS, settings={'limits.max_turns': 5}), 'settings.limits.max_turns', 'stricter',
                      profile='cli')
+
+    def test_a_recipe_tightens_the_time_limit_and_cannot_loosen_it(self):
+        # WP-263: with none set, any number of minutes tightens; once set, more or none is looser.
+        self.assertEqual(self.found(changed(STEPS, settings={'limits.max_minutes': 120})), [])
+        self.settings.set('limits.max_minutes', 30)
+        self.assertEqual(self.found(changed(STEPS, settings={'limits.max_minutes': 30})), [])
+        self.assertEqual(self.found(changed(STEPS, settings={'limits.max_minutes': 5})), [])
+        self.refused(changed(STEPS, settings={'limits.max_minutes': 31}), 'settings.limits.max_minutes', 'stricter')
+        self.refused(changed(STEPS, settings={'limits.max_minutes': None}), 'settings.limits.max_minutes', 'stricter')
+        self.refused(changed(STEPS, settings={'limits.max_minutes': 0}), 'settings.limits.max_minutes', 'at least 1')
 
     def test_allowed_models_may_only_narrow(self):
         self.settings.set_allowed_models('agent', [('a41d', None)])
@@ -891,7 +905,7 @@ class MigrationTests(Fixture):
             return conn.execute('PRAGMA user_version').fetchone()[0]
 
     def test_a_new_database_has_the_table_as_written(self):
-        self.assertEqual(self.version(self.path), 33)
+        self.assertEqual(self.version(self.path), 36)
         with self.db._get_conn() as conn:
             sql = conn.execute("SELECT sql FROM sqlite_master WHERE name='recipes'").fetchone()[0]
             index = conn.execute("SELECT sql FROM sqlite_master WHERE name='recipes_folded_name'").fetchone()[0]
@@ -911,18 +925,21 @@ class MigrationTests(Fixture):
         old.runs.create_session('s1', 'agent', 'Kept', settings={'overrides': {'approval.read': 'always'}})
         with old._get_conn() as conn:
             self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='recipes'").fetchone())
-            before = {table: conn.execute(f'SELECT * FROM {table} ORDER BY 1').fetchall()
-                      for table in ('hosts', 'settings', 'roles', 'sessions', 'allowed_models')}
+            # Over the columns each had then: a later version adds one to `hosts` (34).
+            columns = {table: ', '.join(row[1] for row in conn.execute(f'PRAGMA table_info({table})'))
+                       for table in ('hosts', 'settings', 'roles', 'sessions', 'allowed_models')}
+            before = {table: conn.execute(f'SELECT {names} FROM {table} ORDER BY 1').fetchall()
+                      for table, names in columns.items()}
             before = {table: [tuple(row) for row in rows] for table, rows in before.items()}
         old.close()
         self.assertEqual(self.version(self.path), 21)
         upgraded = self.open()
-        self.assertIn('.pre-v33-', upgraded.backup_path)
+        self.assertIn('.pre-v36-', upgraded.backup_path)
         self.assertEqual((self.version(self.path), self.version(upgraded.backup_path), upgraded.upgraded_from),
-                         (33, 21, 21))
+                         (36, 21, 21))
         with upgraded._get_conn() as conn:
-            after = {table: [tuple(row) for row in conn.execute(f'SELECT * FROM {table} ORDER BY 1')]
-                     for table in before}
+            after = {table: [tuple(row) for row in conn.execute(f'SELECT {names} FROM {table} ORDER BY 1')]
+                     for table, names in columns.items()}
         self.assertEqual(after, before)
         self.assertEqual(upgraded.recipes.recipes(), [])
         made, _created = upgraded.recipes.put(STEPS)

@@ -8,8 +8,10 @@ file that is not UTF-8; `.git`, Tureen's own folder and a `read_only` folder ref
 asked once a run, a `trusted` one not, a path outside and a link out asked every time, with the change in the
 question; a hard-linked file; a folder swapped for a link between the check and the write; two edits of one file in one
 reply, in order; which calls of one reply wait for which, a change and a search, listing or find of its folder, a
-command and a git call that changes the repository keeping their place, shown with calls held at a gate; three
-failed edits stop the run and ask. Then what is kept: put back one change and all of a run's
+command and a git call that changes the repository keeping their place, shown with calls held at a gate; the same
+order between the agents of one run (WP-260), each agent's round on a thread of its own: a write waits for another's,
+two reads run at once, commands in the order they came, a stop of either agent or of the run frees the wait, and the
+stretch's end to wait frees a call waiting its turn with words; three failed edits stop the run and ask. Then what is kept: put back one change and all of a run's
 (the last first), a file changed since (not without `force`), a file made (removed), Tureen's own folder re-checked,
 and the kept content swept with its session; `changes/list` and `changes/revert` in both modes, and over the socket a
 command and a marked connection refused the revert. Where they are: a New Agent's run and its preset's list (WP-180),
@@ -25,18 +27,21 @@ import unittest
 from unittest.mock import patch
 
 import engine_modes
+from src.agent import owner as owners
 from src.agent import presets
 from src.agent.loop import AgentKind
 from src.chat_run import ChatKind
 from src.cli.output import MARK
+from src.engine import events as ev
 from src.engine import records as rec
+from src.engine.run import Stopped
 from src.engine.calls import EngineService
 from src.engine.client import EngineClient
 from src.engine.connection import Connection, hello
 from src.engine.errors import ClientNotPermittedError, InvalidParamsError
 from src.engine.server import Server
 from src.file_changes import KEPT, MOVED, PROTECTED
-from src.tools import EXECUTE, READ, WRITE, Risk, Tool, ToolResult, files, os_write
+from src.tools import EXECUTE, READ, WRITE, Caller, Risk, Tool, ToolResult, executor, files, os_write
 from src.tools.executor import LIMIT_RAISE
 from src.tools.os_write import BLANK_ENDS, EXACT, INDENT, MISSING, TWICE, EditFailed, matched
 from src.writer import OrderedWriter, WriteRefused, write_guarded
@@ -498,10 +503,9 @@ def git(key, operation):
     return call('git', {'key': key, 'operation': operation})
 
 
-class OrderTests(WriteCase):
-    """Which calls of one reply wait for which (`executor._waits_for`): the first call is held at the gate, and the
-    second is seen to start beside it, or not to start until it is released. The real file tools are watched at the
-    gate under their own names, held there when the test says so, so the paths they name are theirs."""
+class OrderCase(WriteCase):
+    """Calls held at a gate (`Gate`): the real file tools are watched at the gate under their own names, held there
+    when the test says so, so the paths they name are theirs; `kit_placed` and a fake git stand for the rest."""
     WATCHED = ('ls', 'find', 'grep', 'read', 'write', 'edit')
     HELD_SECONDS = 0.5  # how long a call that must wait is seen not to start
 
@@ -534,6 +538,11 @@ class OrderTests(WriteCase):
 
     def tools(self):
         return self.runtime.context.tools.tool_set([*NAMES, 'kit_placed', 'git'])
+
+
+class OrderTests(OrderCase):
+    """Which calls of one reply wait for which (`executor._waits_for`): the first call is held at the gate, and the
+    second is seen to start beside it, or not to start until it is released."""
 
     def in_call_order(self, task_id, results):
         """The results are written in the order of the calls, whichever ran first."""
@@ -637,6 +646,250 @@ class OrderTests(WriteCase):
         self.assertIn('two.txt', results[1][1])
         self.assertIn('one.txt:1: ONE', results[2][1])
         self.assertLess(self.gate.journal.index(('enter', 'ls')), self.gate.journal.index(('leave', 'write')))
+
+
+class Agent(owners.Owned):
+    """One agent of a run as the executor sees it (`agent.owner`): the run's context written through as its owner,
+    the agents' `held`, and a stop of its own, as a sub-agent's context gives them (`agent.subagents.Child`)."""
+
+    def __init__(self, context, owner, held):
+        super().__init__(context, owner, owner)
+        self.held = held
+        self.halted = threading.Event()
+        self.hooks: list = []
+
+    @property
+    def stopping(self):
+        return self.halted.is_set() or self.context.stopping
+
+    def check(self):
+        self.context.check()
+        if self.halted.is_set():
+            raise Stopped()
+
+    def on_cancel(self, hook, subagent=None):
+        self.hooks.append(hook)
+        self.context.on_cancel(hook, subagent=subagent)
+
+    def stop(self):
+        self.halted.set()
+        for hook in list(self.hooks):
+            (hook.cancel if hasattr(hook, 'cancel') else hook)()
+
+
+class AgentsOrderTests(OrderCase):
+    """The order of the calls of one reply holds between the agents of one run (WP-260): each agent's round settles on
+    a thread of its own in one stretch, under the agents' one `Held`, each starting once the test says, so the order
+    the calls come in is the test's. A write waits for another agent's write of the same file, two reads run at once,
+    commands run one after another in the order they came, a stop of the agent in flight, of the one waiting, or of
+    the run frees the wait, and the stretch's end to wait frees a call waiting its turn with words. Every thread ends
+    at a deadline."""
+
+    def setUp(self):
+        super().setUp()
+        self.held = owners.Held(threading.Condition())
+        self.agents: dict = {}
+        self.settled_by: dict = {}
+
+    def watched(self, name, ran):
+        """At the gate under the tool's name and what tells the calls apart: a write's content, a read's offset."""
+        def run(args, ctx, cancel):
+            told = args.get('content') if name == 'write' else args.get('offset') if name == 'read' else None
+            self.gate.enter(name if told is None else f'{name} {str(told).strip()}', cancel)
+            return ran(args, ctx, cancel)
+        return run
+
+    def side_by_side(self, *rounds):
+        """An action that settles each round `(owner, calls, after)` as one agent of the run (owner None, the run's
+        first; else a sub-agent, announced first) on a thread of its own, started once `after()` is true; then writes
+        each sub-agent's end. What each settled is kept by owner (None where its round was stopped)."""
+        def action(context):
+            for owner, _calls, _after in rounds:
+                if owner is not None:
+                    context.subagent(owner, owner)
+                self.agents[owner] = Agent(context, owner, self.held)
+
+            def settle(owner, calls, after):
+                until(after)
+                try:
+                    made = self.executor.run_calls(self.agents[owner], self.tools(), calls,
+                                                   caller=Caller('b52e', MODEL, True))
+                    self.settled_by[owner] = made.settled
+                except Stopped:
+                    self.settled_by[owner] = None
+                except Exception as exc:  # a round that failed: it is no stop
+                    self.settled_by[owner] = exc
+            threads = [threading.Thread(target=settle, args=one, name='TureenTestAgent', daemon=True) for one in rounds]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(WAIT)
+            self.assertFalse([thread for thread in threads if thread.is_alive()], 'A round never ended')
+            for owner, _calls, _after in rounds:
+                if owner is not None:
+                    context.close_owned(owner)
+                    context.emit(ev.subagent_finished(owner) if self.settled_by.get(owner) is not None
+                                 else ev.subagent_error(owner, 'Stopped', 'cancelled'))
+            return None
+        return action
+
+    def go(self, *rounds, then=()):
+        """The rounds side by side, then the actions `then` in the same stretch."""
+        return self.run_script([[self.side_by_side(*rounds), *then]], self.record(), state=rec.WORKING)
+
+    def waiting_turn(self, count=1):
+        """Until `count` calls wait their turn behind another agent's."""
+        return lambda: len(self.held.queue) >= count
+
+    def began(self, key):
+        return lambda: self.gate.started.get(key) is not None and self.gate.started[key].is_set()
+
+    def endings(self, owner):
+        return [(one.ending, one.content) for one in self.settled_by[owner]]
+
+    def test_a_write_waits_for_another_agent_s_write_of_the_same_file_and_writes_on_what_it_left(self):
+        self.gate = Gate(['write A'])
+        self.addCleanup(self.gate.release, 'write A')
+        task_id = self.go(('a', [write('notes.txt', 'A\n')], lambda: True),
+                          (None, [write('notes.txt', 'P\n')], self.began('write A')))
+        self.assertTrue(self.gate.began('write A', WAIT))
+        until(self.waiting_turn())
+        self.assertFalse(self.gate.began('write P', self.HELD_SECONDS), 'The second write started beside the first')
+        self.gate.release('write A')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertLess(self.gate.journal.index(('leave', 'write A')), self.gate.journal.index(('enter', 'write P')))
+        self.assertEqual([ending for ending, _words in self.endings('a') + self.endings(None)], ['ok', 'ok'])
+        self.assertEqual(self.read_file('notes.txt'), b'P\n')
+        until(lambda: (self.held.flight, self.held.queue) == ([], []))
+        self.assertWellFormed(task_id)
+
+    def test_two_agents_reads_of_one_file_run_at_once_and_a_call_that_is_no_os_call_beside_a_write(self):
+        self.gate = Gate(['read 1', 'write A'])
+        self.addCleanup(self.gate.release, 'read 1')
+        self.addCleanup(self.gate.release, 'write A')
+        task_id = self.go(('a', [call('read', {'path': 'notes.txt', 'offset': 1})], lambda: True),
+                          ('b', [call('read', {'path': 'notes.txt', 'offset': 2})], self.began('read 1')),
+                          ('c', [write('a/one.txt', 'A\n')], self.began('read 2')),
+                          (None, [placed('web')], self.began('write A')))
+        for key in ('read 1', 'read 2', 'write A', 'web'):
+            self.assertTrue(self.gate.began(key, WAIT), f'{key} did not start beside the others')
+        self.assertEqual(self.held.queue, [])
+        self.gate.release('read 1')
+        self.gate.release('write A')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertWellFormed(task_id)
+
+    def test_commands_of_three_agents_run_one_after_another_in_the_order_they_came(self):
+        self.gate = Gate(['one', 'two'])
+        for key in ('one', 'two'):
+            self.addCleanup(self.gate.release, key)
+        task_id = self.go(('a', [placed('one', command='true')], lambda: True),
+                          ('b', [placed('two', command='true')], self.began('one')),
+                          ('c', [placed('three', command='true')], self.waiting_turn(1)))
+        until(self.waiting_turn(2))
+        self.assertFalse(self.gate.began('two', self.HELD_SECONDS))
+        self.gate.release('one')
+        self.assertTrue(self.gate.began('two', WAIT))
+        self.assertFalse(self.gate.began('three', self.HELD_SECONDS), 'The third command passed the second')
+        self.gate.release('two')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual([entry for entry in self.gate.journal],
+                         [('enter', 'one'), ('leave', 'one'), ('enter', 'two'), ('leave', 'two'), ('enter', 'three'),
+                          ('leave', 'three')])
+        self.assertWellFormed(task_id)
+
+    def test_a_stop_of_the_agent_whose_call_waits_frees_the_calls_that_came_after_it(self):
+        self.gate = Gate(['one'])
+        self.addCleanup(self.gate.release, 'one')
+        task_id = self.go(('a', [placed('one', command='true')], lambda: True),
+                          ('b', [placed('two', command='true')], self.began('one')),
+                          ('c', [placed('three', command='true')], self.waiting_turn(1)))
+        until(self.waiting_turn(2))
+        self.agents['b'].stop()
+        until(lambda: 'b' in self.settled_by)
+        self.assertIsNone(self.settled_by['b'])
+        self.assertEqual(len(self.held.queue), 1)  # the third waits for the first alone now
+        self.gate.release('one')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertNotIn(('enter', 'two'), self.gate.journal)
+        self.assertIn(('enter', 'three'), self.gate.journal)
+        self.assertEqual(self.endings('c'), [('ok', 'done three')])
+        stopped, = [event for event in self.starts(task_id) if event.get('subagentRunId') == 'b']
+        result, = [event for _s, event in self.stored(task_id) if event['type'] == 'TOOL_CALL_RESULT'
+                   and event['toolCallId'] == stopped['toolCallId']]
+        self.assertEqual(ours(result)['ending'], 'cancelled')
+
+    def test_a_stop_of_the_agent_in_flight_frees_the_one_waiting_its_turn(self):
+        self.gate = Gate(['one'])
+        self.addCleanup(self.gate.release, 'one')
+        task_id = self.go(('a', [placed('one', command='true')], lambda: True),
+                          (None, [placed('two', command='true')], self.began('one')))
+        until(self.waiting_turn(1))
+        self.agents['a'].stop()  # its call is told to stop, and leaves the gate
+        self.reach(task_id, rec.COMPLETED)
+        self.assertIsNone(self.settled_by['a'])
+        self.assertEqual(self.endings(None), [('ok', 'done two')])
+        self.assertEqual(self.gate.journal, [('enter', 'one'), ('enter', 'two'), ('leave', 'two')])  # one left stopped
+        self.assertWellFormed(task_id)
+
+    def test_a_stop_of_the_run_frees_a_call_waiting_its_turn(self):
+        self.gate = Gate(['one'])
+        self.addCleanup(self.gate.release, 'one')
+        task_id = self.go(('a', [placed('one', command='true')], lambda: True),
+                          (None, [placed('two', command='true')], self.began('one')))
+        until(self.waiting_turn(1))
+        self.engine.cancel_task({'id': task_id})
+        self.reach(task_id, rec.CANCELED)
+        until(lambda: len(self.settled_by) == 2)
+        self.assertEqual(self.settled_by, {'a': None, None: None})
+        self.assertNotIn(('enter', 'two'), self.gate.journal)
+        until(lambda: (self.held.flight, self.held.queue) == ([], []))
+
+    def test_a_round_that_fails_before_its_call_s_tool_starts_leaves_nothing_in_flight(self):
+        real = executor.Executor._seen
+        failed = []
+
+        def seen(found, context, folders, call_id):
+            if owners.of(context) == 'a' and not failed:
+                failed.append(call_id)
+                raise RuntimeError('No tool context for this call.')
+            return real(found, context, folders, call_id)
+        patcher = patch.object(executor.Executor, '_seen', seen)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        task_id = self.go(('a', [write('notes.txt', 'A\n')], lambda: True),
+                          (None, [write('notes.txt', 'P\n')], lambda: 'a' in self.settled_by))
+        self.reach(task_id, rec.COMPLETED)
+        self.assertIsInstance(self.settled_by['a'], RuntimeError)
+        self.assertEqual(len(failed), 1)
+        self.assertEqual(self.endings(None), [('ok', self.endings(None)[0][1])])
+        self.assertEqual(self.read_file('notes.txt'), b'P\n')
+        self.assertNotIn(('enter', 'write A'), self.gate.journal)
+        until(lambda: (self.held.flight, self.held.queue) == ([], []))
+
+    def test_a_call_waiting_its_turn_as_the_stretch_ends_to_wait_does_not_run_and_says_so(self):
+        ending = threading.Event()
+        self.held = owners.Held(threading.Condition(), ending.is_set)
+        self.gate = Gate(['one'])
+        self.addCleanup(self.gate.release, 'one')
+        # Three calls allowed: one, web and a last call; the one that never ran is not counted.
+        self.db.settings.set('limits.max_tool_calls', 3)
+        task_id = self.go(('a', [placed('one', command='true')], lambda: True),
+                          (None, [placed('two', command='true'), placed('web')], self.began('one')),
+                          then=[self.calling([placed('last')])])
+        until(self.waiting_turn(1))
+        ending.set()  # an agent asks, or the parent took a pause
+        until(lambda: None in self.settled_by)
+        self.assertEqual(self.endings(None), [('cancelled', executor.NOT_RUN_WORDS), ('ok', 'done web')])
+        self.gate.release('one')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual([metadata.get('code') for _id, content, metadata in self.results(task_id)
+                          if content == executor.NOT_RUN_WORDS], [executor.NOT_RUN])
+        self.assertEqual([one.ending for one in self.settled[-1]], ['ok'])  # not asked about the limit
+        self.assertEqual(executor.Executor._fold(self.db.runs.read_events(task_id)).made, 3)
+        self.assertEqual(self.held.calls, set())  # its place among the calls held was let go with its result
+        self.assertNotIn(('enter', 'two'), self.gate.journal)
+        self.assertEqual(self.endings('a'), [('ok', 'done one')])
 
 
 def read_call(path):

@@ -42,11 +42,9 @@ msgstr ""
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""
 "Connect to Ollama, LM Studio, Ubuntu Inference Manager, and other OpenAI-"
-"compatible servers, or to Ollama "
-"Cloud, OpenAI, OpenRouter, and the Vercel AI Gateway."
-msgstr ""
-"Ollama, LM Studio, Ubuntu Inference Manager और अन्य OpenAI-संगत सर्वरों से, या Ollama Cloud, OpenAI, "
-"OpenRouter और Vercel AI Gateway से कनेक्ट करें।"
+"compatible servers, or to Ollama Cloud, OpenAI, Anthropic, Google Gemini, "
+"OpenRouter, and the Vercel AI Gateway."
+msgstr "Ollama, LM Studio, Ubuntu Inference Manager और अन्य OpenAI-संगत सर्वरों से, या Ollama Cloud, OpenAI, Anthropic, Google Gemini, OpenRouter और Vercel AI Gateway से कनेक्ट करें।"
 
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""
@@ -269,6 +267,10 @@ msgstr "उत्तर के आँकड़े"
 msgid "Earlier images were omitted from the text-only request."
 msgstr "केवल टेक्स्ट वाले अनुरोध में पहले के चित्र शामिल नहीं किए गए।"
 
+#: src/bubbles.py
+msgid "Earlier PDFs were left out: this model does not read documents."
+msgstr "पहले की PDF छोड़ दी गईं: यह मॉडल दस्तावेज़ नहीं पढ़ता।"
+
 #: src/bubbles.py:141 src/knowledge.py:296
 msgid "Stopped"
 msgstr "रोक दिया गया"
@@ -311,6 +313,11 @@ msgstr "प्रॉम्प्ट टोकन: {0}"
 msgid "Cached: {0} tokens"
 msgstr "कैश किए गए टोकन: {0}"
 
+#: src/bubbles.py:211
+#, python-brace-format
+msgid "Written to cache: {0} tokens"
+msgstr "कैश में लिखे गए टोकन: {0}"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -335,6 +342,11 @@ msgstr "टोकन/सेकंड: {0}"
 #, python-brace-format
 msgid "Finish: {0}"
 msgstr "समाप्ति का कारण: {0}"
+
+#: src/bubbles.py:225
+#, python-brace-format
+msgid "Answered by: {0}"
+msgstr "उत्तर देने वाला: {0}"
 
 #: src/collections_store.py:96 src/collections_store.py:144
 msgid "A document was deleted. Choose documents again."
@@ -664,6 +676,14 @@ msgstr "सर्वर का पता"
 #: src/host_edit_dialog.ui:71
 msgid "Set as default host"
 msgstr "डिफ़ॉल्ट होस्ट बनाएँ"
+
+#: src/host_manager.py:13 src/import_words.py:144
+msgid "Let another model answer a declined request"
+msgstr "अस्वीकार किए गए अनुरोध का उत्तर किसी दूसरे मॉडल को देने दें"
+
+#: src/host_manager.py:17
+msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
+msgstr "जहाँ मॉडल के पास कोई विकल्प है, वहाँ उसके द्वारा अस्वीकार किया गया अनुरोध इस होस्ट के किसी दूसरे मॉडल को भेजा जाता है, और उत्तर में उत्तर देने वाले मॉडल का नाम होता है।"
 
 #: src/host_manager.py:24
 msgid "Edit Host"
@@ -1572,12 +1592,28 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "स्वीकृत टूल कॉल में से कितने एक साथ चल सकते हैं।"
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "एक साथ एजेंट"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "एक रन के कितने उप-एजेंट एक ही समय में काम कर सकते हैं।"
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "लागत बजट"
 
 #: src/settings_policy.py
 msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "एक रन सशुल्क सर्वरों पर अधिकतम कितना खर्च कर सकता है। खाली का अर्थ है कोई बजट नहीं।"
+
+#: src/settings_policy.py
+msgid "Run time limit"
+msgstr "रन की समय सीमा"
+
+#: src/settings_policy.py
+msgid "How many minutes a run may work before it stops and asks. Time spent waiting for an answer does not count. Empty means no limit."
+msgstr "रुककर पूछने से पहले एक रन कितने मिनट काम कर सकता है। किसी उत्तर की प्रतीक्षा में बीता समय नहीं गिना जाता। खाली का अर्थ है कोई सीमा नहीं।"
 
 #: src/settings_policy.py
 msgid "Rounds of tool calls in a chat"
@@ -2235,6 +2271,20 @@ msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "यह रन अपना ${0} का बजट खर्च कर चुका है। ${1} और की अनुमति दें?"
 
 #: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its time limit of {0} minute. Allow {1} more?"
+msgid_plural "This run has reached its time limit of {0} minutes. Allow {1} more?"
+msgstr[0] "यह रन अपनी {0} मिनट की समय सीमा तक पहुँच गया है। {1} और की अनुमति दें?"
+msgstr[1] "यह रन अपनी {0} मिनट की समय सीमा तक पहुँच गया है। {1} और की अनुमति दें?"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "This run reached its time limit of {0} minute."
+msgid_plural "This run reached its time limit of {0} minutes."
+msgstr[0] "यह रन अपनी {0} मिनट की समय सीमा तक पहुँच गया।"
+msgstr[1] "यह रन अपनी {0} मिनट की समय सीमा तक पहुँच गया।"
+
+#: src/tools/executor.py
 msgid "Allow More"
 msgstr "और अनुमति दें"
 
@@ -2322,6 +2372,40 @@ msgstr "फ़ाइल के अन्य नाम (हार्ड लिं
 #: src/tools/os_shell.py
 msgid "Run Command"
 msgstr "कमांड चलाएँ"
+
+#: src/tools/os_shell.py
+msgid "Running Commands"
+msgstr "चल रहे कमांड"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running in a sandbox: it can do no more there than the command could."
+msgstr "इनपुट इस कमांड को जाता है, जो पहले से एक सैंडबॉक्स में चल रहा है: वहाँ यह उससे अधिक कुछ नहीं कर सकता जितना कमांड कर सकता था।"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time."
+msgstr "इनपुट इस कमांड को जाता है, जो पहले से इस कंप्यूटर पर बिना सैंडबॉक्स के चल रहा है: इसे पढ़ने वाला प्रोग्राम इसके साथ वह सब कर सकता है जो कोई कमांड कर सकता था, इसलिए यह हर बार पूछा जाता है।"
+
+#: src/tools/os_shell.py
+msgid "Input: {0}"
+msgstr "इनपुट: {0}"
+
+#: src/tools/os_shell.py
+msgid "Input ({0} byte in all, its beginning shown): {1}"
+msgid_plural "Input ({0} bytes in all, its beginning shown): {1}"
+msgstr[0] "इनपुट (कुल {0} बाइट, इसकी शुरुआत दिखाई गई): {1}"
+msgstr[1] "इनपुट (कुल {0} बाइट, इसकी शुरुआत दिखाई गई): {1}"
+
+#: src/tools/os_shell.py
+msgid "Its input is closed after this."
+msgstr "इसके बाद इसका इनपुट बंद कर दिया जाता है।"
+
+#: src/tools/os_shell.py
+msgid "Nothing is sent: its input is closed."
+msgstr "कुछ नहीं भेजा जाता: इसका इनपुट बंद कर दिया जाता है।"
+
+#: src/widgets/tool_view.py src/cli/runner.py
+msgid "Still running when the call returned."
+msgstr "कॉल लौटने पर भी चल रहा था।"
 
 #: src/tools/os_shell.py
 msgid "It would run in a sandbox with no network."
@@ -2430,6 +2514,11 @@ msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
 msgstr "{0} दिया गया फ़ोल्डर नहीं है, इसलिए नए एजेंट का रन उसमें काम नहीं कर सकता।"
 
 #: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not the id of a saved prompt recipe, so this run cannot offer it to its sub-agents."
+msgstr "{0} किसी सहेजी गई प्रॉम्प्ट रेसिपी की आईडी नहीं है, इसलिए यह रन इसे अपने उप-एजेंटों को नहीं दे सकता।"
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "orchestrator भूमिका से जुड़ा मॉडल यहाँ अनुमत नहीं है। कोई अनुमत मॉडल जोड़ें, या एक होस्ट और एक मॉडल बताएँ।"
 
@@ -2457,6 +2546,19 @@ msgstr "रोका गया: दो टूल कॉल छह बार ब�
 #, python-brace-format
 msgid "{0} sent an empty reply, though it counted {1} output tokens."
 msgstr "{0} ने खाली उत्तर भेजा, हालाँकि उसने {1} आउटपुट टोकन गिने।"
+
+#: src/chat_run.py
+msgid "The model wrote its tool calls as text in its reasoning, which Tureen does not run."
+msgstr "मॉडल ने अपने टूल कॉल अपने तर्क में टेक्स्ट के रूप में लिखे, जिन्हें Tureen नहीं चलाता।"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The reply was cut off at its length limit of {0} tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off."
+msgstr "मॉडल के तर्क करते समय ही उत्तर अपनी {0} टोकन की लंबाई सीमा पर कट गया, इसलिए उसने कोई उत्तर नहीं दिया। अधिकतम आउटपुट टोकन बढ़ाएँ, या विचार बंद करें।"
+
+#: src/chat_run.py
+msgid "The host cut the reply off at its length limit while the model was still reasoning, so it gave no answer. Turn thinking off, or use a model with more room for a reply."
+msgstr "मॉडल के तर्क करते समय ही होस्ट ने उत्तर को उसकी लंबाई सीमा पर काट दिया, इसलिए उसने कोई उत्तर नहीं दिया। विचार बंद करें, या ऐसा मॉडल इस्तेमाल करें जिसमें उत्तर के लिए अधिक जगह हो।"
 
 #: src/chat_run.py
 msgid "Stopped: a question about a tool call was not answered."
@@ -2721,6 +2823,52 @@ msgstr "भेजने से पहले चित्र समर्थन �
 #: src/tab.py:373 src/widgets/chat_input.py:121
 msgid "Remove draft images or select a vision model to send."
 msgstr "भेजने के लिए ड्राफ़्ट के चित्र हटाएँ या दृष्टि मॉडल चुनें।"
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” cannot be read as a PDF."
+msgstr "“{0}” को PDF के रूप में नहीं पढ़ा जा सकता।"
+
+#: src/sent_files.py
+msgid "This PDF cannot be read."
+msgstr "यह PDF पढ़ी नहीं जा सकती।"
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” has a password. Attach a copy without one."
+msgstr "“{0}” पर पासवर्ड है। बिना पासवर्ड की प्रति संलग्न करें।"
+
+#: src/sent_files.py
+msgid "This PDF has a password. Attach a copy without one."
+msgstr "इस PDF पर पासवर्ड है। बिना पासवर्ड की प्रति संलग्न करें।"
+
+#: src/sent_files.py src/widgets/chat_input.py
+msgid "This model does not read documents."
+msgstr "यह मॉडल दस्तावेज़ नहीं पढ़ता।"
+
+#: src/sent_files.py src/chat_run.py src/sending.py src/widgets/chat_input.py
+msgid "Remove the PDFs or select a model that reads documents to send."
+msgstr "भेजने के लिए PDF हटाएँ या दस्तावेज़ पढ़ने वाला मॉडल चुनें।"
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs of this chat have {0} pages; this model reads at most {1} pages in one request. Start a new chat, or send fewer or shorter PDFs."
+msgstr "इस चैट की PDF में {0} पृष्ठ हैं; यह मॉडल एक अनुरोध में अधिकतम {1} पृष्ठ पढ़ता है। नई चैट शुरू करें, या कम या छोटी PDF भेजें।"
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs and images of this chat hold more than {0} MB, the most one request may hold. Start a new chat, or send fewer or smaller files."
+msgstr "इस चैट की PDF और छवियाँ {0} MB से अधिक हैं, जो एक अनुरोध में अधिकतम हो सकता है। नई चैट शुरू करें, या कम या छोटी फ़ाइलें भेजें।"
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat has {0} pages; this model reads at most {1} pages of one PDF."
+msgstr "इस चैट की एक PDF में {0} पृष्ठ हैं; यह मॉडल एक PDF के अधिकतम {1} पृष्ठ पढ़ता है।"
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat holds more than {0} MB, the most this model reads of one PDF."
+msgstr "इस चैट की एक PDF {0} MB से अधिक है, जितना यह मॉडल एक PDF से अधिकतम पढ़ता है।"
 
 #: src/tab.py:413
 msgid "Retrieving sources…"
@@ -3034,6 +3182,22 @@ msgstr "कोई चैट मॉडल नहीं मिला। “मॉ�
 msgid "Select Images"
 msgstr "चित्र चुनें"
 
+#: src/widgets/chat_input.py
+msgid "Select PDFs"
+msgstr "PDF चुनें"
+
+#: src/widgets/chat_input.py
+msgid "Select Images or PDFs"
+msgstr "छवियाँ या PDF चुनें"
+
+#: src/widgets/chat_input.py
+msgid "Images and PDFs"
+msgstr "छवियाँ और PDF"
+
+#: src/widgets/chat_input.py
+msgid "PDFs"
+msgstr "PDF फ़ाइलें"
+
 #: src/widgets/chat_input.py:268
 msgid "Images"
 msgstr "चित्र"
@@ -3049,9 +3213,31 @@ msgid_plural "{0} images selected"
 msgstr[0] "{0} चित्र चुना गया"
 msgstr[1] "{0} चित्र चुने गए"
 
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} file selected"
+msgid_plural "{0} files selected"
+msgstr[0] "{0} फ़ाइल चुनी गई"
+msgstr[1] "{0} फ़ाइलें चुनी गईं"
+
 #: src/widgets/chat_input.py:390 src/widgets/chat_input.ui:124
 msgid "Clear Image"
 msgstr "चित्र हटाएँ"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} page"
+msgid_plural "{0} pages"
+msgstr[0] "{0} पृष्ठ"
+msgstr[1] "{0} पृष्ठ"
+
+#: src/widgets/chat_input.py src/widgets/chat_view.py
+msgid "PDF"
+msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Remove PDF"
+msgstr "PDF हटाएँ"
 
 #: src/widgets/chat_input.py:396
 msgid "Could not restore an image. Remove it before sending."
@@ -3080,6 +3266,14 @@ msgstr "विचार का स्तर"
 #: src/widgets/chat_input.ui:110
 msgid "Attach Image"
 msgstr "चित्र जोड़ें"
+
+#: src/widgets/chat_input.py
+msgid "Attach an Image or a PDF"
+msgstr "छवि या PDF संलग्न करें"
+
+#: src/widgets/chat_input.py
+msgid "Attach a PDF"
+msgstr "PDF संलग्न करें"
 
 #: src/widgets/collection_views.py:20
 msgid ""
@@ -5425,6 +5619,46 @@ msgstr "OpenAI के लिए {0} आवश्यक है।"
 msgid "{host} takes Temperature, Top P, and logprobs only with thinking Off."
 msgstr "{host} तापमान, Top P और लॉग प्रायिकताएँ केवल तभी लेता है जब सोच बंद हो।"
 
+#: src/providers/anthropic.py
+msgid "Anthropic"
+msgstr "Anthropic"
+
+#: src/providers/anthropic.py
+msgid "Anthropic requires {0}."
+msgstr "Anthropic के लिए {0} आवश्यक है।"
+
+#: src/providers/anthropic.py
+msgid "The host has no such model, or this key may not use it: {0}"
+msgstr "होस्ट के पास ऐसा कोई मॉडल नहीं है, या यह कुंजी उसका उपयोग नहीं कर सकती: {0}"
+
+#: src/providers/anthropic.py
+msgid "The host is busy or could not answer. Try again later."
+msgstr "होस्ट व्यस्त है या उत्तर नहीं दे सका। बाद में पुनः प्रयास करें।"
+
+#: src/providers/anthropic.py
+msgid "{host} takes structured output only with a JSON schema: it has no JSON mode."
+msgstr "{host} संरचित आउटपुट केवल JSON स्कीमा के साथ लेता है: इसमें कोई JSON मोड नहीं है।"
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer (category: {0})."
+msgstr "मॉडल ने उत्तर देने से इनकार किया (श्रेणी: {0})।"
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer."
+msgstr "मॉडल ने उत्तर देने से इनकार किया।"
+
+#: src/providers/gemini.py
+msgid "Google Gemini"
+msgstr "Google Gemini"
+
+#: src/providers/gemini.py
+msgid "Google Gemini requires {0}."
+msgstr "Google Gemini के लिए {0} आवश्यक है।"
+
+#: src/providers/gemini.py
+msgid "The host blocked this request or its reply ({0})."
+msgstr "होस्ट ने यह अनुरोध या इसका उत्तर रोक दिया ({0})।"
+
 #: src/providers/openai_platform.py
 msgid "The response failed."
 msgstr "प्रतिक्रिया विफल रही।"
@@ -6414,6 +6648,14 @@ msgid "finish here"
 msgstr "यहीं समाप्त करें"
 
 #: src/cli/approver.py
+msgid "yes, read it"
+msgstr "हाँ, इसे पढ़ें"
+
+#: src/cli/approver.py
+msgid "no, do not read it"
+msgstr "नहीं, इसे न पढ़ें"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "जारी रखें, बजट ${0} बढ़ाकर"
 
@@ -6425,6 +6667,13 @@ msgstr "जारी रखें, टूल कॉल की सीमा {0} �
 #, python-brace-format
 msgid "carry on, the limit of turns raised by {0}"
 msgstr "जारी रखें, बारियों की सीमा {0} बढ़ाकर"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the time limit raised by {0} minute"
+msgid_plural "carry on, the time limit raised by {0} minutes"
+msgstr[0] "जारी रखें, समय सीमा {0} मिनट बढ़ाकर"
+msgstr[1] "जारी रखें, समय सीमा {0} मिनट बढ़ाकर"
 
 #: src/cli/approver.py
 #, python-brace-format
@@ -7153,6 +7402,10 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "प्रॉम्प्ट के साथ भेजी जाने वाली एक छवि। एक से अधिक बार दी जा सकती है"
 
 #: src/cli/chat.py
+msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
+msgstr "प्रॉम्प्ट के साथ दस्तावेज़ पढ़ने वाले मॉडल को भेजी जाने वाली PDF। एक से अधिक बार दी जा सकती है"
+
+#: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
 msgstr "प्रॉम्प्ट के बाद भेजी जाने वाली एक टेक्स्ट फ़ाइल। एक से अधिक बार दी जा सकती है"
 
@@ -7195,6 +7448,11 @@ msgstr "{0} UTF-8 टेक्स्ट नहीं है। --file टेक�
 #: src/cli/chat.py
 msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
 msgstr "{0} PNG, JPEG, GIF या WebP छवि नहीं है। --image यही लेता है; टेक्स्ट फ़ाइल --file के साथ जाती है।"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "{0} is not a PDF. --document takes PDFs; an image goes with --image."
+msgstr "{0} PDF नहीं है। --document PDF लेता है; छवि --image के साथ जाती है।"
 
 #: src/cli/chat.py src/cli/model_options.py
 msgid "{0} cannot be empty."
@@ -7269,6 +7527,10 @@ msgid "The most turns the model may take before it is asked whether to go on: no
 msgstr "पूछे जाने से पहले कि आगे बढ़ना है या नहीं, मॉडल अधिकतम कितनी बारियाँ ले सकता है: सेटिंग limits.max_turns से अधिक नहीं"
 
 #: src/cli/run.py
+msgid "Stop the run after N minutes of work, at most the setting limits.max_minutes"
+msgstr "N मिनट के काम के बाद रन रोकें, अधिकतम सेटिंग limits.max_minutes"
+
+#: src/cli/run.py
 msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
 msgstr "--no-log को run के साथ नहीं दिया जा सकता: रन हमेशा रखा जाता है, ताकि उसने जो किया उसे देखा जा सके। यह गतिविधि में रखा जाता है, या --save के साथ इतिहास में।"
 
@@ -7279,6 +7541,10 @@ msgstr "--tools अल्पविराम से अलग टूल नाम
 #: src/cli/run.py
 msgid "--max-turns is a whole number, 1 or more."
 msgstr "--max-turns एक पूर्ण संख्या है, 1 या अधिक।"
+
+#: src/cli/run.py
+msgid "--max-minutes is a whole number, 1 or more."
+msgstr "--max-minutes एक पूर्ण संख्या है, 1 या अधिक।"
 
 #: src/cli/run.py
 msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
@@ -7298,6 +7564,13 @@ msgstr "{0} टूल कॉल नहीं कर सकता। इसे �
 #, python-brace-format
 msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
 msgstr "--max-turns केवल बारियों की सीमा घटा सकता है, जो किसी कमांड के लिए {0} है।"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for a command."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for a command."
+msgstr[0] "--max-minutes केवल समय सीमा घटा सकता है, जो किसी कमांड के लिए {0} मिनट है।"
+msgstr[1] "--max-minutes केवल समय सीमा घटा सकता है, जो किसी कमांड के लिए {0} मिनट है।"
 
 #: src/cli/run.py
 #, python-brace-format
@@ -8095,6 +8368,11 @@ msgstr "एम्बेडिंग"
 msgid "The role {0} has no model. Choose one for {1}."
 msgstr "भूमिका {0} का कोई मॉडल नहीं है। {1} के लिए एक चुनें।"
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Sub-agent {0}: {1}"
+msgstr "उप-एजेंट {0}: {1}"
+
 #: src/widgets/chat_view.py src/widgets/agent_view.py
 #, python-brace-format
 msgid "Chosen: {0} on {1}. Sent once every question here is answered."
@@ -8850,13 +9128,26 @@ msgstr "अगला अनुरोध नहीं भेजा गया: इ
 msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
 msgstr "मॉडल का उत्तर टूल कॉल लिखते समय अपनी लंबाई सीमा पर कट गया, बताए जाने के बाद भी।"
 
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The model’s reply was cut off at its length limit of {0} tokens while it was still reasoning, even when told so. Raise Maximum reply length, or turn thinking off for this model."
+msgstr "तर्क करते समय ही मॉडल का उत्तर अपनी {0} टोकन की लंबाई सीमा पर कट गया, बताए जाने के बाद भी। अधिकतम उत्तर लंबाई बढ़ाएँ, या इस मॉडल के लिए विचार बंद करें।"
+
+#: src/agent/loop.py
+msgid "The host cut the model’s reply off at its length limit while it was still reasoning, even when told so. Turn thinking off for this model, or use a model with more room for a reply."
+msgstr "तर्क करते समय ही होस्ट ने मॉडल का उत्तर उसकी लंबाई सीमा पर काट दिया, बताए जाने के बाद भी। इस मॉडल के लिए विचार बंद करें, या ऐसा मॉडल इस्तेमाल करें जिसमें उत्तर के लिए अधिक जगह हो।"
+
 #: src/settings_registry.py
 msgid "Maximum reply length (tokens)"
 msgstr "अधिकतम उत्तर लंबाई (टोकन)"
 
 #: src/settings_registry.py
-msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
-msgstr "किसी एजेंट के ऑर्केस्ट्रेटर का हर उत्तर कितने टोकन रख सकता है। 0 या खाली होने पर होस्ट तय करता है।"
+msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty is automatic, worked out for each model from its context and the most it writes. 0 leaves it to the host. A number above the model’s own most is brought down to it."
+msgstr "किसी एजेंट के ऑर्केस्ट्रेटर का हर उत्तर कितने टोकन रख सकता है। खाली होने पर यह स्वचालित है: हर मॉडल के लिए उसके संदर्भ और उसके अधिकतम लेखन से तय होता है। 0 होने पर होस्ट तय करता है। मॉडल की अपनी अधिकतम सीमा से बड़ी संख्या उस सीमा तक घटा दी जाती है।"
+
+#: src/settings_registry.py
+msgid "Automatic"
+msgstr "स्वचालित"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -8875,6 +9166,10 @@ msgstr "रन ने जो उपयोग किया उसमें से
 #: src/widgets/agent_view.py
 msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
 msgstr "उत्तर टूल कॉल लिखते समय अपनी लंबाई सीमा पर कट गया, इसलिए उसका कोई कॉल नहीं चलाया गया।"
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off as the model reasoned. The model was told."
+msgstr "मॉडल के तर्क करते समय उत्तर कट गया। मॉडल को यह बताया गया।"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -9459,6 +9754,26 @@ msgstr "सर्वर {name} ने केवल ऐसी पंक्ति�
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "टूल खोजें"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "उप-एजेंट शुरू करें"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "उप-एजेंटों की प्रतीक्षा करें"
+
+#: src/agent/subagents.py
+msgid "Send to a Sub-agent"
+msgstr "उप-एजेंट को भेजें"
+
+#: src/agent/subagents.py
+msgid "Close a Sub-agent"
+msgstr "उप-एजेंट बंद करें"
+
+#: src/agent/subagents.py
+msgid "List Sub-agents"
+msgstr "उप-एजेंटों की सूची"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
@@ -10330,6 +10645,38 @@ msgstr "सब वापस लाएँ…"
 msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
 msgstr "{0} की रिपॉज़िटरी में बिना कमिट किए बदलाव हैं। Git उन्हें इस रन के बदलावों से अलग नहीं कर सकता, और वापस लाएँ केवल वही लौटाता है जो Tureen के फ़ाइल टूल ने बदला, वह नहीं जो कमांड या git ने बदला।"
 
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the first {0} of the project’s instructions, AGENTS.md. The file is longer."
+msgstr "प्रोजेक्ट के निर्देश, AGENTS.md, के पहले {0} पढ़े गए। फ़ाइल इससे लंबी है।"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the project’s instructions, AGENTS.md ({0})."
+msgstr "प्रोजेक्ट के निर्देश, AGENTS.md, पढ़े गए ({0})।"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
+msgstr "{0} में AGENTS.md फ़ाइल है, जिसमें उसके प्रोजेक्ट ने एजेंटों के लिए निर्देश लिखे हैं। क्या इसे इस रन में पढ़ा जाए?"
+
+#: src/agent/instructions.py
+msgid "The answer is kept for this folder, and can be changed in Preferences, on the Folders page."
+msgstr "उत्तर इस फ़ोल्डर के लिए रखा जाता है, और इसे वरीयताएँ में, फ़ोल्डर पेज पर बदला जा सकता है।"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "The answer is kept for the granted folder {0} and every folder in it, and can be changed in Preferences, on the Folders page."
+msgstr "उत्तर अनुमति-प्राप्त फ़ोल्डर {0} और उसके भीतर के हर फ़ोल्डर के लिए रखा जाता है, और इसे वरीयताएँ में, फ़ोल्डर पेज पर बदला जा सकता है।"
+
+#: src/agent/instructions.py
+msgid "Read It"
+msgstr "इसे पढ़ें"
+
+#: src/agent/instructions.py
+msgid "Do Not Read It"
+msgstr "इसे न पढ़ें"
+
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
 msgstr "अंतर"
@@ -10909,6 +11256,26 @@ msgstr "बंद: इस फ़ोल्डर की कमांड नेट
 #: src/widgets/agent_folders.py
 msgid "Let Commands Read Secret Files"
 msgstr "कमांड को गुप्त फ़ाइलें पढ़ने दें"
+
+#: src/widgets/agent_folders.py src/widgets/timeline.py
+msgid "Project Instructions"
+msgstr "प्रोजेक्ट के निर्देश"
+
+#: src/widgets/agent_folders.py
+msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
+msgstr "क्या इस फ़ोल्डर में नया एजेंट रन इसकी AGENTS.md फ़ाइल पढ़ता है।"
+
+#: src/widgets/agent_folders.py
+msgid "Ask"
+msgstr "पूछें"
+
+#: src/widgets/agent_folders.py
+msgid "Read"
+msgstr "पढ़ें"
+
+#: src/widgets/agent_folders.py
+msgid "Do Not Read"
+msgstr "न पढ़ें"
 
 #: src/widgets/agent_folders.py
 msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
@@ -11645,6 +12012,10 @@ msgid "This turn has images: select a vision model to run it again."
 msgstr "इस बारी में चित्र हैं: इसे फिर चलाने के लिए दृष्टि मॉडल चुनें।"
 
 #: src/widgets/chat_view.py
+msgid "This turn has PDFs: select a model that reads documents to run it again."
+msgstr "इस बारी में PDF हैं: इसे फिर से चलाने के लिए दस्तावेज़ पढ़ने वाला मॉडल चुनें।"
+
+#: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "यह प्राप्त नहीं हुआ। फिर चलाएँ एक बार और दबाएँ।"
 
@@ -12229,3 +12600,136 @@ msgstr "रेसिपी की जाँच चल पाने से पह
 #: src/rule_words.py
 msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
 msgstr "इस बदलाव की अनुमति देना, एक बार या इस रन के लिए, इस रन में इस फ़ोल्डर की फ़ाइलों के बाद के बदलावों को भी बिना पूछे होने देता है, जिनमें एक commit भी है, पर ऐसे बदलाव को नहीं जो नेटवर्क तक भी पहुँचता है, जैसे pull।"
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr "होस्ट द्वारा वेब खोज"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr "क्या {0} को इस रन में, मॉडल के उत्तर देते समय वेब पर खोजने की अनुमति दें? होस्ट टोकन के अलावा हर खोज का शुल्क लेता है।"
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr "वेब खोजें: {0}"
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr "होस्ट को वेब पर खोजने दें"
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr "होस्ट हर खोज करता है और टोकन के अलावा उसका शुल्क लेता है।"
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr "वेब स्रोत"
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr "Google से खोज सुझाव"
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr "खोज में कुछ नहीं मिला।"
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr "होस्ट यह नहीं बताता कि खोज में क्या मिला।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} ended and the agent was told."
+msgstr "{0} समाप्त हुआ और एजेंट को बताया गया।"
+
+#: src/run_words.py
+msgid "Working"
+msgstr "काम कर रहा है"
+
+#: src/run_words.py
+msgid "Ended"
+msgstr "समाप्त"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} turn"
+msgid_plural "{0} turns"
+msgstr[0] "{0} चरण"
+msgstr[1] "{0} चरण"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} sub-agent, {1} working"
+msgid_plural "{0} sub-agents, {1} working"
+msgstr[0] "{0} उप-एजेंट, {1} काम कर रहे हैं"
+msgstr[1] "{0} उप-एजेंट, {1} काम कर रहे हैं"
+
+#: src/widgets/agent_view.py
+msgid "Sub-agents"
+msgstr "उप-एजेंट"
+
+#: src/widgets/tool_switches.py
+msgid "The agent may start other agents and give them work."
+msgstr "एजेंट दूसरे एजेंट शुरू करके उन्हें काम दे सकता है।"
+
+#: src/agent/plan.py
+msgid "Keep a Plan"
+msgstr "योजना रखें"
+
+#: src/widgets/timeline.py src/widgets/tool_switches.py
+msgid "Plan"
+msgstr "योजना"
+
+#: src/widgets/tool_switches.py
+msgid "The agent keeps a list of steps and marks them as it works."
+msgstr "एजेंट चरणों की एक सूची रखता है और काम करते हुए उन पर निशान लगाता है।"
+
+#. Translators: how many steps of an agent's plan are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} of {1} done"
+msgstr "{1} में से {0} हो गए"
+
+#: src/run_words.py
+msgid "In progress"
+msgstr "जारी है"
+
+#: src/run_words.py
+msgid "Pending"
+msgstr "बाकी है"
+
+#: src/cli/history.py src/cli/runner.py
+msgid "Plan:"
+msgstr "योजना:"
+
+#: src/widgets/tool_switches.py
+msgid "Recipes sub-agents may run"
+msgstr "रेसिपी जो उप-एजेंट चला सकते हैं"
+
+#: src/agent/recipe.py
+msgid "A list of steps cannot run as a sub-agent."
+msgstr "चरणों की सूची उप-एजेंट के रूप में नहीं चल सकती।"
+
+#: src/agent/recipe.py
+msgid "It no longer passes its checks."
+msgstr "यह अब अपनी जाँचों में पास नहीं होती।"
+
+#: src/agent/recipe.py
+msgid "It is for the New Agent, and runs only under a New Agent."
+msgstr "यह नए एजेंट के लिए है, और केवल नए एजेंट के अंतर्गत चलती है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "It needs the tool {0}, which is not on."
+msgstr "इसे टूल {0} चाहिए, जो चालू नहीं है।"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent to {0}:"
+msgstr "{0} को भेजा गया:"
+
+#: src/agent/recipe.py
+msgid "No model is bound to its role orchestrator."
+msgstr "इसकी orchestrator भूमिका से कोई मॉडल नहीं जुड़ा है।"

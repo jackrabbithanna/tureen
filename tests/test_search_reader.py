@@ -131,6 +131,26 @@ class SearchReaderTests(unittest.TestCase):
         self.assertIn('aardvark', found[1].snippet.lower())
         self.assertEqual(self.found('wombats'), [self.ids['quiet']])
 
+    def test_a_sub_agent_s_reply_found_names_it_and_the_telling_is_never_found(self):
+        from src.engine import events as ev
+        session = self.session('agent', 'Garden agent', 'agent')
+        run = Run(self, session, kind='agent')
+        run.start(user(str(uuid.uuid4()), 'Plan the beds.'))
+        run.emit(ev.subagent_started('child-1', 'scout', parent_tool_call_id='spawn-1'))
+        run.text(str(uuid.uuid4()), 'The quinces want sun.', role='assistant', subagentRunId='child-1')
+        run.emit(ev.subagent_finished('child-1'))
+        run.text(str(uuid.uuid4()), 'Sub-agent scout has ended with marmalade.', role='user',
+                 metadata=ev.tureen_metadata(agentEnded='child-1'))
+        run.text(str(uuid.uuid4()), 'Quinces by the wall.', role='assistant')
+        run.finish()
+        self.switch(ENABLED)
+        self.switch(MESSAGE_TEXT)
+        found = search('quinces want', self.path)
+        self.assertEqual([(result.session_id, result.snippet) for result in found],
+                         [(session, 'scout: The quinces want sun.')])
+        self.assertEqual([result.snippet for result in search('wall', self.path)], ['Quinces by the wall.'])
+        self.assertEqual(search('marmalade', self.path), [])
+
     def test_only_a_stored_true_is_on(self):
         for value in ('True', '1', '"true"', 'yes', '{', 'null'):
             with self.subTest(value=value):

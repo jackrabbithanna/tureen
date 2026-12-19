@@ -905,15 +905,20 @@ class RunReader:
     def _subagent_started(self, event):
         subagent, parent = event['subagentRunId'], event.get('parentSubagentRunId')
         found = self._subagents.get(subagent)
-        if found is not None and found.fields['state'] != UNANNOUNCED:
+        if subagent in self._active:
             raise Fatal(f'SUBAGENT_STARTED for subagent {subagent}, which was announced already')
         if parent is not None and parent not in self._subagents:
             raise Fatal(f'SUBAGENT_STARTED for subagent {subagent} names parent {parent}, which was not announced')
         fields = _subagent_fields(subagent, parent, ACTIVE, event.get('name'), event.get('parentToolCallId'),
                                   event.get('parentMessageId'), event.get('metadata'))
-        if found is None:
-            self._subagents[subagent] = self._add(self._container(parent), Item(
-                self._id(SUBAGENT, self._run_id(), subagent), SUBAGENT, fields))
+        # Under the call that started it, where the reader holds that call (in this stretch or an earlier one: a
+        # sub-agent announced again in each stretch it works in, WP-257); else where its parent's items go. One that
+        # ended in this stretch and is announced again to go on (WP-258) is a further item, as in a later stretch.
+        call = self._calls.get(event.get('parentToolCallId'))
+        number = self._count(SUBAGENT, subagent)
+        if found is None or found.fields['state'] != UNANNOUNCED:
+            self._subagents[subagent] = self._add(call if call is not None else self._container(parent), Item(
+                self._id(SUBAGENT, self._run_id(), subagent, *([number] if number > 1 else [])), SUBAGENT, fields))
         else:
             self._set(found, **fields)
         self._active.add(subagent)

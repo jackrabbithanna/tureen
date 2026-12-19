@@ -14,7 +14,11 @@ folder;
 (`Tool.server_id`) from its trust level instead (L5, `TRUST`), or for a file tool's write inside a granted folder from
 the folder's trust level instead (S20);
 6. an `allow` rule, or an answer "for this run" that covers the call; 7. ask, or refuse with nobody to ask.
-A call marked always-ask passes 1 to 4 like any other and is then always asked, offered once or no.
+A call marked always-ask passes 1 to 4 like any other and is then always asked, offered once or no. A call of a tool
+that changes nothing but the run's own record (`Tool.unasked`: the agent's plan, `update_plan`) passes 1 to 3 and is
+then allowed (`by` `own`), before the limits and whatever the asking: no profile or setting makes it ask. A call
+marked so itself (`Risk.unasked`: a look at, or a stop of, a command its run keeps running, WP-266) passes 1 to 4 and is
+then allowed (`by` `running`): it is counted and meets the limits as any call, and is never asked about.
 
 Step 5 has two answers of "no need" before the setting's, each with its own `by`: the call the user typed (`typed`:
 the one call of a `tool` run a command started, which the daemon marks, of any class, decision 6 of steps 6 and 7),
@@ -65,7 +69,7 @@ from dataclasses import dataclass, field
 from typing import Any, Mapping, Optional, Sequence, Union
 
 from ..settings_descriptors import PROFILES
-from ..settings_policy import ASKING, DESCRIPTORS, SKIPPABLE
+from ..settings_policy import ASKING, DESCRIPTORS, MAX_MINUTES, SKIPPABLE
 from . import commands
 from .types import EXECUTE, NETWORK, WRITE, Risk, Tool, as_risk
 
@@ -95,6 +99,8 @@ BY_YES = 'yes'  # a class `--yes` named for the run
 BY_TRUST = 'trust'  # an outside tool's trust level, or a granted folder's, asks nothing of this call
 BY_CONTAINED = 'contained'  # a command contained with the network off
 BY_UNASKED = 'unasked'  # a command on the unasked list
+BY_OWN = 'own'  # a tool of an agent's loop's own that changes nothing but the run's record (`Tool.unasked`)
+BY_RUNNING = 'running'  # a look at, or a stop of, a command the run keeps running (`Risk.unasked`, WP-266)
 
 # Which step refused a call.
 SWITCHED_OFF = 'switched_off'
@@ -250,10 +256,15 @@ Verdict = Union[Allow, Ask, Refuse, Limit]
 
 def _setting(call: Call, key: str) -> Any:
     """The run's value for `key`; the built-in default for the profile where the run has none."""
-    if key in call.settings:
-        return call.settings[key]
+    return setting_of(call.settings, call.profile, key)
+
+
+def setting_of(settings, profile: str, key: str) -> Any:
+    """A run's value for `key` among its `settings`; the built-in default for its `profile` where it has none."""
+    if key in settings:
+        return settings[key]
     descriptor = DEFAULTS[key]
-    return descriptor.profile_defaults.get(call.profile, descriptor.default)
+    return descriptor.profile_defaults.get(profile, descriptor.default)
 
 
 def _site(site: Optional[str]) -> Optional[str]:
@@ -329,6 +340,23 @@ def turn_limit(settings: dict, profile: str, turns: int, raised: float) -> Optio
     if value is None or turns + 1 <= value + raised:
         return None
     return Limit(MAX_TURNS, value, raised, turns + 1 - (value + raised))
+
+
+def time_limit(settings: Mapping[str, Any], profile: str, worked: float, raised: float) -> Optional[Limit]:
+    """Whether a run that has worked `worked` seconds (its stretches' times, every agent's, never the time between
+    them) has reached `limits.max_minutes` (the run's value, or the profile's built-in default) with the minutes
+    granted beyond it (`raised`). The limit, what was raised and how far over are in minutes."""
+    value = setting_of(settings, profile, MAX_MINUTES)
+    if value is None or worked < (value + raised) * 60:
+        return None
+    return Limit(MAX_MINUTES, value, raised, worked / 60 - (value + raised))
+
+
+def time_left(settings: Mapping[str, Any], profile: str, worked: float, raised: float) -> Optional[float]:
+    """How many seconds of work a run that has worked `worked` seconds has left under `limits.max_minutes` with the
+    minutes `raised` (0 once reached); None with no limit."""
+    value = setting_of(settings, profile, MAX_MINUTES)
+    return None if value is None else max(0.0, (value + raised) * 60 - worked)
 
 
 def edit_limit(failures: Mapping[str, int], raised: Mapping[str, float]) -> Optional[Limit]:
@@ -439,10 +467,15 @@ def check(call: Call) -> Verdict:
                     if rule['effect'] == 'deny')
     if denying:
         return Refuse(DENY, f'A rule the user set refuses this call to {name}.', tuple(dict.fromkeys(denying)))
-    # 4. Limits.
+    # 4. Limits, but for a tool that changes nothing but the run's own record (`Tool.unasked`, the agent's plan,
+    # WP-265): it costs nothing, counts toward no limit, and is never asked about, whatever the profile or the setting.
+    if getattr(call.tool, 'unasked', False):
+        return Allow(BY_OWN)
     reached = _limit(call)
     if reached is not None:
         return reached
+    if risk.unasked:  # a look at, or a stop of, a command the run keeps running (WP-266): never asked about
+        return Allow(BY_RUNNING)
     if risk.always_ask:
         return _ask(call, risk, line=line)
     # 5. Whether to ask: not for the call the user typed; a path outside the folders always; a command by its own

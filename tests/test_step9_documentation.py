@@ -385,9 +385,13 @@ class NumberTests(unittest.TestCase):
         self.assertIn(f'`tureen.db.pre-v{version}-<timestamp>.bak`', text)
         rows = table(section('data-and-upgrades.md', 'Schema history'))
         self.assertEqual(int(rows[-1][0]), version)
-        self.assertIn('telling an outside MCP server the folders', rows[-1][1])
-        self.assertIn('network switch of an outside MCP server', rows[-2][1])
+        self.assertIn("each granted folder's choice of whether a New Agent run reads its AGENTS.md file", rows[-1][1])
+        self.assertIn('Ask for every folder kept before', rows[-1][1])
+        self.assertIn('the page count of each PDF attached to a chat', rows[-2][1])
+        self.assertIn('empty for every file kept before', rows[-2][1])
         self.assertEqual(int(rows[-2][0]), version - 1)
+        self.assertIn("each host's switch for letting another model answer a request its model declines", rows[-3][1])
+        self.assertEqual(int(rows[-3][0]), version - 2)
 
 
 class SettingsFileExampleTests(unittest.TestCase):

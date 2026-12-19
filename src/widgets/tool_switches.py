@@ -13,11 +13,19 @@ In a chat (`chat`), a tool its server does not mark read-only is listed and cann
 (decision 2 of step 6). Over `limit` outside tools chosen (`mcp_client.max_tools`), a row at the top says how many
 are chosen and that the model will search among them (`over`): a run then starts with `find_tools` in their place
 (WP-160).
+
+`AgentSwitches` is the agent tab's switches of the loop's own tools, in a list of its own under the tools': the
+agent's plan (WP-265), one switch (`plan`, `presets.PLAN`); and the group of the tools of sub-agents (WP-262): one
+switch for the five (`presets.AGENT_TOOLS`), each listed under it by its title, and while it is on, a switch for
+each saved prompt recipe the session's sub-agents may run (`agentRecipes`), one that cannot run under the session
+listed and not to be turned on, with why (`recipe.unfit_words`).
 """
 from gettext import gettext as _
 from typing import Any, Callable, Dict, List, Optional
 
 from gi.repository import Adw, Gtk
+
+from ..agent.presets import AGENT_TOOLS
 
 
 def outside(tool: dict) -> Optional[dict]:
@@ -186,3 +194,126 @@ class ToolSwitches:
     def unread(self):
         """Whether names are switched on while the list is not read: what is sent now would go without them."""
         return self.tools is None and bool(self.names)
+
+
+def agent_titles() -> dict:
+    """The titles of the tools of sub-agents, by name: those their tools have (`agent.subagents`), which no list of
+    tools gives, `tools/list` never naming them."""
+    return {'spawn_agent': _('Start a Sub-agent'), 'wait_agent': _('Wait for Sub-agents'),
+            'send_input': _('Send to a Sub-agent'), 'close_agent': _('Close a Sub-agent'),
+            'list_agents': _('List Sub-agents')}
+
+
+class AgentSwitches:
+    """The switch of the agent's plan and the group of the tools of sub-agents in `listbox`; `changed()` called when
+    the person switches the plan, the group or a recipe, not when they are set. `recipes` the saved prompt recipes
+    listed, each `(id, name, description, why)`, `why` None for one that can run, else why not; `chosen` the ids of
+    those switched on, kept as given while the recipes are not read (None)."""
+
+    def __init__(self, listbox: Gtk.ListBox, changed: Callable[[], Any]):
+        self.list = listbox
+        self.changed = changed
+        self.restoring = False
+        self.plan = Adw.SwitchRow(title=_('Plan'), use_markup=False, title_lines=2,
+                                  subtitle=_('The agent keeps a list of steps and marks them as it works.'))
+        self.plan.connect('notify::active', self._switched)
+        listbox.append(self.plan)
+        self.group = Adw.ExpanderRow(title=_('Sub-agents'), use_markup=False,
+                                     subtitle=_('The agent may start other agents and give them work.'))
+        self.switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+        self.switch.update_property([Gtk.AccessibleProperty.LABEL], [_('Sub-agents')])
+        self.switch.connect('notify::active', self._switched)
+        self.group.add_suffix(self.switch)
+        titles = agent_titles()
+        self.tools = [Adw.ActionRow(title=titles[name], use_markup=False) for name in AGENT_TOOLS]
+        for row in self.tools:
+            self.group.add_row(row)
+        listbox.append(self.group)
+        self.recipes: Optional[list] = None
+        self.chosen: List[str] = []
+        self.recipe_switches: Dict[str, Adw.SwitchRow] = {}
+        self.heading = Adw.ActionRow(title=_('Recipes sub-agents may run'), use_markup=False, activatable=False,
+                                     css_classes=['dim-label'], visible=False)
+        self.group.add_row(self.heading)
+
+    def on(self) -> bool:
+        return self.switch.get_active()
+
+    def plan_on(self) -> bool:
+        return self.plan.get_active()
+
+    def set_plan(self, on: bool) -> None:
+        restoring, self.restoring = self.restoring, True
+        try:
+            self.plan.set_active(on)
+        finally:
+            self.restoring = restoring
+
+    def set_on(self, on: bool) -> None:
+        restoring, self.restoring = self.restoring, True
+        try:
+            self.switch.set_active(on)
+        finally:
+            self.restoring = restoring
+        self._show()
+
+    def set_recipes(self, recipes: Optional[list]) -> None:
+        """The saved prompt recipes, each `(id, name, description, why)`; None while not read."""
+        if recipes == self.recipes:
+            return
+        for row in self.recipe_switches.values():
+            self.group.remove(row)
+        self.recipe_switches = {}
+        self.recipes = list(recipes) if recipes is not None else None
+        for recipe_id, name, description, why in self.recipes or ():
+            row = Adw.SwitchRow(title=name, use_markup=False, title_lines=2,
+                                subtitle=why or description or '')
+            row.set_sensitive(why is None)
+            row.set_active(why is None and recipe_id in self.chosen)
+            row.connect('notify::active', self._recipe_switched, recipe_id)
+            self.recipe_switches[recipe_id] = row
+            self.group.add_row(row)
+        if self.recipes is not None:
+            self.chosen = [recipe_id for recipe_id in self.chosen if self._can(recipe_id)]
+        self._show()
+
+    def _can(self, recipe_id: str) -> bool:
+        return any(found[0] == recipe_id and found[3] is None for found in self.recipes or ())
+
+    def set_chosen(self, ids) -> None:
+        wanted = [recipe_id for recipe_id in ids or () if isinstance(recipe_id, str)]
+        if self.recipes is not None:
+            wanted = [recipe_id for recipe_id in wanted if self._can(recipe_id)]
+        self.chosen = list(dict.fromkeys(wanted))
+        restoring, self.restoring = self.restoring, True
+        try:
+            for recipe_id, row in self.recipe_switches.items():
+                row.set_active(recipe_id in self.chosen)
+        finally:
+            self.restoring = restoring
+
+    def recipe_ids(self) -> list:
+        """The recipes switched on, in the list's order; as given while the list is not read."""
+        if self.recipes is None:
+            return list(self.chosen)
+        return [found[0] for found in self.recipes if found[0] in self.chosen]
+
+    def _show(self) -> None:
+        """The recipes listed only while the group is on."""
+        on = self.on()
+        self.heading.set_visible(on and bool(self.recipe_switches))
+        for row in self.recipe_switches.values():
+            row.set_visible(on)
+
+    def _switched(self, *_args) -> None:
+        self._show()
+        if not self.restoring:
+            self.changed()
+
+    def _recipe_switched(self, row, _spec, recipe_id) -> None:
+        if row.get_active() and recipe_id not in self.chosen:
+            self.chosen.append(recipe_id)
+        elif not row.get_active() and recipe_id in self.chosen:
+            self.chosen.remove(recipe_id)
+        if not self.restoring:
+            self.changed()

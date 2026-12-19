@@ -20,6 +20,8 @@ model that cannot call tools (`models/get`) is refused before sending when the r
 Tureen writes is always sent. **`--max-turns N`** lowers the limit of turns for this run, sent as the request's own
 layer of settings (`overrides`), which may only tighten: a value above what the `cli` profile has
 (`limits.max_turns`) is bad arguments, said before anything is sent, as the daemon would refuse it.
+**`--max-minutes N`** lowers the run's time limit (`limits.max_minutes`, WP-263) the same way; with none set for the
+`cli` profile, any number lowers it.
 
 **Output** (`follow`): the answer on standard output, whole, once the run has completed: the last reply that said
 something (the run's result `text#1`). Each step and tool call on standard error as it comes, in place on a terminal
@@ -35,7 +37,7 @@ says them (`runner.Steps`), and a command's output as it comes with `--trace`.
 
 **`--no-log` is refused** (decision 11 of step 4): a run can always be looked at. `--save` keeps it in the history,
 where the window's Agents section lists it; without it, it is in the activity."""
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 from typing import Optional
 
 from . import chat, folders, model_options, options, statuses
@@ -50,8 +52,9 @@ ANSWER = 'text#1'
 ALL, NONE = 'all', 'none'
 # The `RUN_ERROR.code` of a recipe's answer that does not fit its result (`agent.player.RESULT`).
 RESULT = 'result'
-# The setting `--max-turns` lowers, and the profile a command's run starts from.
+# The settings `--max-turns` and `--max-minutes` lower, and the profile a command's run starts from.
 MAX_TURNS = 'limits.max_turns'
+MAX_MINUTES = 'limits.max_minutes'
 PROFILE = 'cli'
 
 
@@ -74,6 +77,8 @@ def add(commands):
     run.add_argument('--max-turns', dest='max_turns', type=int, metavar=_('N'),
                      help=_('The most turns the model may take before it is asked whether to go on: no more than the '
                             'setting limits.max_turns'))
+    run.add_argument('--max-minutes', dest='max_minutes', type=int, metavar=_('N'),
+                     help=_('Stop the run after N minutes of work, at most the setting limits.max_minutes'))
     folders.add(run, _('Work in this folder, with the tools for files and commands: the run is a New Agent’s. A '
                        'folder no grant holds is asked about on the terminal, for this run only'),
                 _('A further folder the run may use; may be given more than once. Needs --folder'))
@@ -114,8 +119,18 @@ def tools_of(given: Optional[str], listed: list, output) -> tuple:
 
 def turns_allowed(service) -> Optional[int]:
     """The limit of turns a command's run has (`limits.max_turns` for the `cli` profile); None when it says none."""
-    found = service.call(lambda engine: engine.get_settings({'keys': [MAX_TURNS], 'profile': PROFILE}))
-    value = ((found.get('values') or {}).get(MAX_TURNS) or {}).get('value')
+    return _allowed(service, MAX_TURNS)
+
+
+def minutes_allowed(service) -> Optional[int]:
+    """The time limit a command's run has, in minutes (`limits.max_minutes` for the `cli` profile); None when it says
+    none."""
+    return _allowed(service, MAX_MINUTES)
+
+
+def _allowed(service, key: str) -> Optional[int]:
+    found = service.call(lambda engine: engine.get_settings({'keys': [key], 'profile': PROFILE}))
+    value = ((found.get('values') or {}).get(key) or {}).get('value')
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
@@ -145,6 +160,9 @@ def run_agent(arguments, service) -> int:
         return statuses.USAGE
     if arguments.max_turns is not None and arguments.max_turns < 1:
         output.say(_('--max-turns is a whole number, 1 or more.'))
+        return statuses.USAGE
+    if arguments.max_minutes is not None and arguments.max_minutes < 1:
+        output.say(_('--max-minutes is a whole number, 1 or more.'))
         return statuses.USAGE
     where = folders.read(arguments, output, service, run=True)
     if where is None:
@@ -176,19 +194,27 @@ def run_agent(arguments, service) -> int:
         if tools != [] and chat.can_call_tools(service, target) is False:
             output.say(_('{0} cannot call tools. Give --tools none to run it with none.').format(target['model']))
             return statuses.USAGE
-    layer = None
+    layer: dict = {}
     if arguments.max_turns is not None:
         allowed = turns_allowed(service)
         if allowed is not None and arguments.max_turns > allowed:
             output.say(_('--max-turns can only lower the limit of turns, which is {0} for a command.').format(allowed))
             return statuses.USAGE
-        layer = {MAX_TURNS: arguments.max_turns}
+        layer[MAX_TURNS] = arguments.max_turns
+    if arguments.max_minutes is not None:
+        allowed = minutes_allowed(service)
+        if allowed is not None and arguments.max_minutes > allowed:
+            output.say(ngettext('--max-minutes can only lower the time limit, which is {0} minute for a command.',
+                                '--max-minutes can only lower the time limit, which is {0} minutes for a command.',
+                                allowed).format(allowed))
+            return statuses.USAGE
+        layer[MAX_MINUTES] = arguments.max_minutes
     grants: list = []
     if where.working is not None:
         status, grants = folders.grant_for_run(service, where)
         if status is not None:
             return status
-    return start(service, chosen, prompt, target=target, system=arguments.system, tools=tools, overrides=layer,
+    return start(service, chosen, prompt, target=target, system=arguments.system, tools=tools, overrides=layer or None,
                  titles=titles, where=where, grants=grants)
 
 

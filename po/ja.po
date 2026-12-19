@@ -40,11 +40,9 @@ msgstr "ネイティブな GNOME インターフェイスで、お使いのコ�
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""
 "Connect to Ollama, LM Studio, Ubuntu Inference Manager, and other OpenAI-"
-"compatible servers, or to Ollama "
-"Cloud, OpenAI, OpenRouter, and the Vercel AI Gateway."
-msgstr ""
-"Ollama、LM Studio、Ubuntu Inference Manager、その他の OpenAI 互換サーバー、または Ollama Cloud、OpenAI、OpenRouter、Vercel AI "
-"Gateway に接続できます。"
+"compatible servers, or to Ollama Cloud, OpenAI, Anthropic, Google Gemini, "
+"OpenRouter, and the Vercel AI Gateway."
+msgstr "Ollama、LM Studio、Ubuntu Inference Manager、その他の OpenAI 互換サーバー、または Ollama Cloud、OpenAI、Anthropic、Google Gemini、OpenRouter、Vercel AI Gateway に接続できます。"
 
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""
@@ -230,6 +228,10 @@ msgstr "返信の統計"
 msgid "Earlier images were omitted from the text-only request."
 msgstr "テキストのみのリクエストから以前の画像を除外しました。"
 
+#: src/bubbles.py
+msgid "Earlier PDFs were left out: this model does not read documents."
+msgstr "以前の PDF は含めませんでした: このモデルはドキュメントを読みません。"
+
 #: src/bubbles.py:141 src/knowledge.py:296
 msgid "Stopped"
 msgstr "停止済み"
@@ -272,6 +274,11 @@ msgstr "プロンプト: {0} トークン"
 msgid "Cached: {0} tokens"
 msgstr "キャッシュ済み: {0} トークン"
 
+#: src/bubbles.py:211
+#, python-brace-format
+msgid "Written to cache: {0} tokens"
+msgstr "キャッシュに書き込み: {0} トークン"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -296,6 +303,11 @@ msgstr "トークン/秒: {0}"
 #, python-brace-format
 msgid "Finish: {0}"
 msgstr "終了理由: {0}"
+
+#: src/bubbles.py:225
+#, python-brace-format
+msgid "Answered by: {0}"
+msgstr "回答したモデル: {0}"
 
 #: src/collections_store.py:96 src/collections_store.py:144
 msgid "A document was deleted. Choose documents again."
@@ -614,6 +626,14 @@ msgstr "サーバーアドレス"
 #: src/host_edit_dialog.ui:71
 msgid "Set as default host"
 msgstr "既定のホストに設定"
+
+#: src/host_manager.py:13 src/import_words.py:144
+msgid "Let another model answer a declined request"
+msgstr "拒否されたリクエストに別のモデルが答えるようにする"
+
+#: src/host_manager.py:17
+msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
+msgstr "モデルに代替がある場合、拒否したリクエストはこのホストの別のモデルに渡され、応答には答えたモデルの名前が示されます。"
 
 #: src/host_manager.py:24
 msgid "Edit Host"
@@ -1514,12 +1534,28 @@ msgid "How many approved tool calls may run at the same time."
 msgstr "承認されたツール呼び出しを同時にいくつ実行できるか。"
 
 #: src/settings_policy.py
+msgid "Agents at once"
+msgstr "同時に動くエージェント"
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr "1 回の実行で同時に作業できるサブエージェントの数。"
+
+#: src/settings_policy.py
 msgid "Cost budget"
 msgstr "費用の予算"
 
 #: src/settings_policy.py
 msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "実行が有料サーバーに使える上限額。空欄は予算なしを意味します。"
+
+#: src/settings_policy.py
+msgid "Run time limit"
+msgstr "実行の時間制限"
+
+#: src/settings_policy.py
+msgid "How many minutes a run may work before it stops and asks. Time spent waiting for an answer does not count. Empty means no limit."
+msgstr "実行が止まって尋ねるまでに作業できる分数。回答を待っている時間は数えません。空欄は制限なしを意味します。"
 
 #: src/settings_policy.py
 msgid "Rounds of tool calls in a chat"
@@ -2176,6 +2212,18 @@ msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "この実行は予算の ${0} を使い切りました。さらに ${1} を許可しますか？"
 
 #: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its time limit of {0} minute. Allow {1} more?"
+msgid_plural "This run has reached its time limit of {0} minutes. Allow {1} more?"
+msgstr[0] "この実行は時間制限の {0} 分に達しました。あと {1} 分許可しますか？"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "This run reached its time limit of {0} minute."
+msgid_plural "This run reached its time limit of {0} minutes."
+msgstr[0] "この実行は時間制限の {0} 分に達しました。"
+
+#: src/tools/executor.py
 msgid "Allow More"
 msgstr "追加で許可"
 
@@ -2263,6 +2311,39 @@ msgstr "このファイルには別の名前 (ハードリンク) があり、�
 #: src/tools/os_shell.py
 msgid "Run Command"
 msgstr "コマンドを実行"
+
+#: src/tools/os_shell.py
+msgid "Running Commands"
+msgstr "実行中のコマンド"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running in a sandbox: it can do no more there than the command could."
+msgstr "入力は、すでにサンドボックス内で実行中のこのコマンドに渡されます。そこではコマンドにできる以上のことはできません。"
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time."
+msgstr "入力は、すでにこのコンピューター上でサンドボックスなしに実行中のこのコマンドに渡されます。それを読むプログラムは、コマンドにできることなら何でもできるため、毎回確認されます。"
+
+#: src/tools/os_shell.py
+msgid "Input: {0}"
+msgstr "入力: {0}"
+
+#: src/tools/os_shell.py
+msgid "Input ({0} byte in all, its beginning shown): {1}"
+msgid_plural "Input ({0} bytes in all, its beginning shown): {1}"
+msgstr[0] "入力(全体で {0} バイト、先頭のみ表示): {1}"
+
+#: src/tools/os_shell.py
+msgid "Its input is closed after this."
+msgstr "この後、入力は閉じられます。"
+
+#: src/tools/os_shell.py
+msgid "Nothing is sent: its input is closed."
+msgstr "何も送信されません。入力は閉じられます。"
+
+#: src/widgets/tool_view.py src/cli/runner.py
+msgid "Still running when the call returned."
+msgstr "呼び出しが戻ったときもまだ実行中でした。"
 
 #: src/tools/os_shell.py
 msgid "It would run in a sandbox with no network."
@@ -2369,6 +2450,11 @@ msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
 msgstr "{0} は許可されたフォルダーではないため、新しいエージェントの実行はそこで作業できません。"
 
 #: src/agent/loop.py
+#, python-brace-format
+msgid "{0} is not the id of a saved prompt recipe, so this run cannot offer it to its sub-agents."
+msgstr "{0} は保存されたプロンプトレシピの ID ではないため、この実行はそれをサブエージェントに提供できません。"
+
+#: src/agent/loop.py
 msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
 msgstr "ロール orchestrator に割り当てられたモデルはここでは許可されていません。許可されたモデルを割り当てるか、ホストとモデルを指定してください。"
 
@@ -2396,6 +2482,19 @@ msgstr "停止しました: 2つのツール呼び出しが同じ結果のまま
 #, python-brace-format
 msgid "{0} sent an empty reply, though it counted {1} output tokens."
 msgstr "{0} は空の応答を送りましたが、出力トークンを {1} 個と数えています。"
+
+#: src/chat_run.py
+msgid "The model wrote its tool calls as text in its reasoning, which Tureen does not run."
+msgstr "モデルはツール呼び出しを推論の中にテキストとして書きました。Tureen はそれを実行しません。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The reply was cut off at its length limit of {0} tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off."
+msgstr "モデルがまだ推論している途中で、返信が長さの上限 {0} トークンで切れたため、回答はありませんでした。出力トークンの最大数を増やすか、思考をオフにしてください。"
+
+#: src/chat_run.py
+msgid "The host cut the reply off at its length limit while the model was still reasoning, so it gave no answer. Turn thinking off, or use a model with more room for a reply."
+msgstr "モデルがまだ推論している途中で、ホストが返信を長さの上限で切ったため、回答はありませんでした。思考をオフにするか、返信の余裕がもっとあるモデルを使ってください。"
 
 #: src/chat_run.py
 msgid "Stopped: a question about a tool call was not answered."
@@ -2660,6 +2759,52 @@ msgstr "画像への対応状況の確認が完了してから送信してくだ
 #: src/tab.py:373 src/widgets/chat_input.py:121
 msgid "Remove draft images or select a vision model to send."
 msgstr "送信するには下書きの画像を削除するか、画像対応モデルを選択してください。"
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” cannot be read as a PDF."
+msgstr "「{0}」を PDF として読み込めません。"
+
+#: src/sent_files.py
+msgid "This PDF cannot be read."
+msgstr "この PDF は読み込めません。"
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” has a password. Attach a copy without one."
+msgstr "「{0}」にはパスワードがあります。パスワードのないコピーを添付してください。"
+
+#: src/sent_files.py
+msgid "This PDF has a password. Attach a copy without one."
+msgstr "この PDF にはパスワードがあります。パスワードのないコピーを添付してください。"
+
+#: src/sent_files.py src/widgets/chat_input.py
+msgid "This model does not read documents."
+msgstr "このモデルはドキュメントを読みません。"
+
+#: src/sent_files.py src/chat_run.py src/sending.py src/widgets/chat_input.py
+msgid "Remove the PDFs or select a model that reads documents to send."
+msgstr "送信するには PDF を削除するか、ドキュメントを読むモデルを選択してください。"
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs of this chat have {0} pages; this model reads at most {1} pages in one request. Start a new chat, or send fewer or shorter PDFs."
+msgstr "このチャットの PDF は {0} ページあります。このモデルが 1 回のリクエストで読めるのは最大 {1} ページです。新しいチャットを始めるか、PDF の数を減らすか短くして送信してください。"
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs and images of this chat hold more than {0} MB, the most one request may hold. Start a new chat, or send fewer or smaller files."
+msgstr "このチャットの PDF と画像は {0} MB を超えています。これは 1 回のリクエストに含められる上限です。新しいチャットを始めるか、ファイルの数を減らすか小さくして送信してください。"
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat has {0} pages; this model reads at most {1} pages of one PDF."
+msgstr "このチャットの PDF の 1 つは {0} ページあります。このモデルが 1 つの PDF から読めるのは最大 {1} ページです。"
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat holds more than {0} MB, the most this model reads of one PDF."
+msgstr "このチャットの PDF の 1 つは {0} MB を超えています。これはこのモデルが 1 つの PDF から読める上限です。"
 
 #: src/tab.py:413
 msgid "Retrieving sources…"
@@ -2963,6 +3108,22 @@ msgstr "チャットモデルが見つかりません。モデル管理でダウ
 msgid "Select Images"
 msgstr "画像を選択"
 
+#: src/widgets/chat_input.py
+msgid "Select PDFs"
+msgstr "PDF を選択"
+
+#: src/widgets/chat_input.py
+msgid "Select Images or PDFs"
+msgstr "画像または PDF を選択"
+
+#: src/widgets/chat_input.py
+msgid "Images and PDFs"
+msgstr "画像と PDF"
+
+#: src/widgets/chat_input.py
+msgid "PDFs"
+msgstr "PDF ファイル"
+
 #: src/widgets/chat_input.py:268
 msgid "Images"
 msgstr "画像"
@@ -2977,9 +3138,29 @@ msgid "{0} image selected"
 msgid_plural "{0} images selected"
 msgstr[0] "{0} 枚の画像を選択中"
 
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} file selected"
+msgid_plural "{0} files selected"
+msgstr[0] "{0} 個のファイルを選択"
+
 #: src/widgets/chat_input.py:390 src/widgets/chat_input.ui:124
 msgid "Clear Image"
 msgstr "画像をクリア"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} page"
+msgid_plural "{0} pages"
+msgstr[0] "{0} ページ"
+
+#: src/widgets/chat_input.py src/widgets/chat_view.py
+msgid "PDF"
+msgstr "PDF"
+
+#: src/widgets/chat_input.py
+msgid "Remove PDF"
+msgstr "PDF を削除"
 
 #: src/widgets/chat_input.py:396
 msgid "Could not restore an image. Remove it before sending."
@@ -3008,6 +3189,14 @@ msgstr "思考レベル"
 #: src/widgets/chat_input.ui:110
 msgid "Attach Image"
 msgstr "画像を添付"
+
+#: src/widgets/chat_input.py
+msgid "Attach an Image or a PDF"
+msgstr "画像または PDF を添付"
+
+#: src/widgets/chat_input.py
+msgid "Attach a PDF"
+msgstr "PDF を添付"
 
 #: src/widgets/collection_views.py:20
 msgid ""
@@ -5307,6 +5496,46 @@ msgstr "OpenAI には {0} が必要です。"
 msgid "{host} takes Temperature, Top P, and logprobs only with thinking Off."
 msgstr "{host} は思考がオフのときのみ温度、Top P、logprobs を受け付けます。"
 
+#: src/providers/anthropic.py
+msgid "Anthropic"
+msgstr "Anthropic"
+
+#: src/providers/anthropic.py
+msgid "Anthropic requires {0}."
+msgstr "Anthropic には {0} が必要です。"
+
+#: src/providers/anthropic.py
+msgid "The host has no such model, or this key may not use it: {0}"
+msgstr "ホストにそのモデルがないか、このキーではそのモデルを使用できません: {0}"
+
+#: src/providers/anthropic.py
+msgid "The host is busy or could not answer. Try again later."
+msgstr "ホストが混雑しているか、応答できませんでした。しばらくしてからもう一度お試しください。"
+
+#: src/providers/anthropic.py
+msgid "{host} takes structured output only with a JSON schema: it has no JSON mode."
+msgstr "{host} は JSON スキーマがある場合のみ構造化出力を受け付けます。JSON モードはありません。"
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer (category: {0})."
+msgstr "モデルが回答を拒否しました (カテゴリ: {0})。"
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer."
+msgstr "モデルが回答を拒否しました。"
+
+#: src/providers/gemini.py
+msgid "Google Gemini"
+msgstr "Google Gemini"
+
+#: src/providers/gemini.py
+msgid "Google Gemini requires {0}."
+msgstr "Google Gemini には {0} が必要です。"
+
+#: src/providers/gemini.py
+msgid "The host blocked this request or its reply ({0})."
+msgstr "ホストがこのリクエストまたはその応答をブロックしました ({0})。"
+
 #: src/providers/openai_platform.py
 msgid "The response failed."
 msgstr "応答に失敗しました。"
@@ -6296,6 +6525,14 @@ msgid "finish here"
 msgstr "ここで終了"
 
 #: src/cli/approver.py
+msgid "yes, read it"
+msgstr "はい、読み込む"
+
+#: src/cli/approver.py
+msgid "no, do not read it"
+msgstr "いいえ、読み込まない"
+
+#: src/cli/approver.py
 msgid "carry on, the budget raised by ${0}"
 msgstr "続行 (予算を ${0} 引き上げる)"
 
@@ -6307,6 +6544,12 @@ msgstr "続行 (ツール呼び出しの上限を {0} 引き上げる)"
 #, python-brace-format
 msgid "carry on, the limit of turns raised by {0}"
 msgstr "続行 (ターンの上限を {0} 引き上げる)"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the time limit raised by {0} minute"
+msgid_plural "carry on, the time limit raised by {0} minutes"
+msgstr[0] "続行 (時間制限を {0} 分引き上げる)"
 
 #: src/cli/approver.py
 #, python-brace-format
@@ -7016,6 +7259,10 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "プロンプトと一緒に送る画像。複数回指定できます"
 
 #: src/cli/chat.py
+msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
+msgstr "プロンプトと一緒に、ドキュメントを読むモデルへ送る PDF。複数回指定できます"
+
+#: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
 msgstr "プロンプトの後に送るテキストファイル。複数回指定できます"
 
@@ -7058,6 +7305,11 @@ msgstr "{0} は UTF-8 テキストではありません。--file はテキスト
 #: src/cli/chat.py
 msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
 msgstr "{0} は PNG、JPEG、GIF、WebP のいずれの画像でもありません。--image はこれらを受け取ります。テキストファイルは --file で渡してください。"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "{0} is not a PDF. --document takes PDFs; an image goes with --image."
+msgstr "{0} は PDF ではありません。--document は PDF を受け付けます。画像は --image で指定します。"
 
 #: src/cli/chat.py src/cli/model_options.py
 msgid "{0} cannot be empty."
@@ -7132,6 +7384,10 @@ msgid "The most turns the model may take before it is asked whether to go on: no
 msgstr "続けるかどうか尋ねられる前にモデルが取れる最大ターン数。設定 limits.max_turns を超えることはできません"
 
 #: src/cli/run.py
+msgid "Stop the run after N minutes of work, at most the setting limits.max_minutes"
+msgstr "N 分の作業の後に実行を止めます。設定 limits.max_minutes を超えることはできません"
+
+#: src/cli/run.py
 msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
 msgstr "--no-log は run と一緒に指定できません: 実行は、何をしたか後で見られるよう常に保存されます。アクティビティに、または --save を付けると履歴に保存されます。"
 
@@ -7142,6 +7398,10 @@ msgstr "--tools にはカンマで区切ったツール名、all、または non
 #: src/cli/run.py
 msgid "--max-turns is a whole number, 1 or more."
 msgstr "--max-turns は 1 以上の整数です。"
+
+#: src/cli/run.py
+msgid "--max-minutes is a whole number, 1 or more."
+msgstr "--max-minutes は 1 以上の整数です。"
 
 #: src/cli/run.py
 msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
@@ -7161,6 +7421,12 @@ msgstr "{0} はツールを呼び出せません。ツールなしで実行す�
 #, python-brace-format
 msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
 msgstr "--max-turns はターン数の上限を下げることしかできません。コマンドの上限は {0} です。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for a command."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for a command."
+msgstr[0] "--max-minutes は時間制限を下げることしかできません。コマンドの時間制限は {0} 分です。"
 
 #: src/cli/run.py
 #, python-brace-format
@@ -7957,6 +8223,11 @@ msgstr "埋め込み"
 msgid "The role {0} has no model. Choose one for {1}."
 msgstr "ロール {0} にモデルがありません。{1} のために選んでください。"
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Sub-agent {0}: {1}"
+msgstr "サブエージェント {0}: {1}"
+
 #: src/widgets/chat_view.py src/widgets/agent_view.py
 #, python-brace-format
 msgid "Chosen: {0} on {1}. Sent once every question here is answered."
@@ -8710,13 +8981,26 @@ msgstr "次のリクエストは送信されませんでした: 約 {0} トー�
 msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
 msgstr "モデルの返信は、ツール呼び出しを書いている途中で長さの上限で切れました。そのことを伝えた後も同じでした。"
 
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The model’s reply was cut off at its length limit of {0} tokens while it was still reasoning, even when told so. Raise Maximum reply length, or turn thinking off for this model."
+msgstr "モデルの返信は、まだ推論している途中で長さの上限 {0} トークンで切れました。そのことを伝えた後も同じでした。返信の最大長を増やすか、このモデルの思考をオフにしてください。"
+
+#: src/agent/loop.py
+msgid "The host cut the model’s reply off at its length limit while it was still reasoning, even when told so. Turn thinking off for this model, or use a model with more room for a reply."
+msgstr "ホストは、モデルがまだ推論している途中で返信を長さの上限で切りました。そのことを伝えた後も同じでした。このモデルの思考をオフにするか、返信の余裕がもっとあるモデルを使ってください。"
+
 #: src/settings_registry.py
 msgid "Maximum reply length (tokens)"
 msgstr "返信の最大長 (トークン)"
 
 #: src/settings_registry.py
-msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
-msgstr "エージェントのオーケストレーターの各返信が含められるトークン数。0 または空欄ならホストに任せます。"
+msgid "How many tokens each reply of an agent’s orchestrator may hold. Empty is automatic, worked out for each model from its context and the most it writes. 0 leaves it to the host. A number above the model’s own most is brought down to it."
+msgstr "エージェントのオーケストレーターの各返信が含められるトークン数。空欄は自動で、モデルごとにそのコンテキストと書ける最大量から決まります。0 ならホストに任せます。モデル自身の最大量を超える数はその最大量まで下げられます。"
+
+#: src/settings_registry.py
+msgid "Automatic"
+msgstr "自動"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -8735,6 +9019,10 @@ msgstr "この実行が使ったものの一部は費用が不明です: ホス�
 #: src/widgets/agent_view.py
 msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
 msgstr "返信はツール呼び出しを書いている途中で長さの上限で切れたため、その呼び出しはどれも実行されませんでした。"
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off as the model reasoned. The model was told."
+msgstr "モデルの推論中に返信が切れました。モデルにはそのことを伝えました。"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -9317,6 +9605,26 @@ msgstr "サーバー {name} は JSON-RPC メッセージではない行しか書
 #: src/tools/finding.py
 msgid "Find Tools"
 msgstr "ツールを探す"
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr "サブエージェントを開始"
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr "サブエージェントを待つ"
+
+#: src/agent/subagents.py
+msgid "Send to a Sub-agent"
+msgstr "サブエージェントに送る"
+
+#: src/agent/subagents.py
+msgid "Close a Sub-agent"
+msgstr "サブエージェントを閉じる"
+
+#: src/agent/subagents.py
+msgid "List Sub-agents"
+msgstr "サブエージェントの一覧"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
@@ -10188,6 +10496,38 @@ msgstr "すべて元に戻す…"
 msgid "The repository in {0} has uncommitted changes. Git cannot tell them apart from the changes this run makes, and Revert puts back only what Tureen’s file tools changed, not what commands or git changed."
 msgstr "{0} のリポジトリにはコミットされていない変更があります。Git はそれをこの実行が行う変更と区別できず、「元に戻す」は Tureen のファイルツールが変更したものだけを戻し、コマンドや git が変更したものは戻しません。"
 
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the first {0} of the project’s instructions, AGENTS.md. The file is longer."
+msgstr "プロジェクトの指示 AGENTS.md の最初の {0} を読み込みました。ファイルはこれより長いです。"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "Read the project’s instructions, AGENTS.md ({0})."
+msgstr "プロジェクトの指示 AGENTS.md を読み込みました ({0})。"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
+msgstr "{0} には AGENTS.md ファイルがあります。プロジェクトがエージェント向けに書いた指示です。この実行に読み込みますか?"
+
+#: src/agent/instructions.py
+msgid "The answer is kept for this folder, and can be changed in Preferences, on the Folders page."
+msgstr "回答はこのフォルダーに保存され、設定の「フォルダー」ページで変更できます。"
+
+#: src/agent/instructions.py
+#, python-brace-format
+msgid "The answer is kept for the granted folder {0} and every folder in it, and can be changed in Preferences, on the Folders page."
+msgstr "回答は許可されたフォルダー {0} とその中のすべてのフォルダーに保存され、設定の「フォルダー」ページで変更できます。"
+
+#: src/agent/instructions.py
+msgid "Read It"
+msgstr "読み込む"
+
+#: src/agent/instructions.py
+msgid "Do Not Read It"
+msgstr "読み込まない"
+
 #: src/widgets/json_view.py src/widgets/tool_view.py
 msgid "Diff"
 msgstr "差分"
@@ -10754,6 +11094,26 @@ msgstr "オフ: このフォルダーのコマンドはネットワークに接�
 #: src/widgets/agent_folders.py
 msgid "Let Commands Read Secret Files"
 msgstr "コマンドに秘密のファイルの読み取りを許可"
+
+#: src/widgets/agent_folders.py src/widgets/timeline.py
+msgid "Project Instructions"
+msgstr "プロジェクトの指示"
+
+#: src/widgets/agent_folders.py
+msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
+msgstr "このフォルダーでの新しいエージェントの実行が AGENTS.md ファイルを読み込むかどうか。"
+
+#: src/widgets/agent_folders.py
+msgid "Ask"
+msgstr "確認する"
+
+#: src/widgets/agent_folders.py
+msgid "Read"
+msgstr "読み込む"
+
+#: src/widgets/agent_folders.py
+msgid "Do Not Read"
+msgstr "読み込まない"
 
 #: src/widgets/agent_folders.py
 msgid "On: commands in this folder can read files that may hold secrets, such as .env and key files."
@@ -11486,6 +11846,10 @@ msgid "This turn has images: select a vision model to run it again."
 msgstr "このターンには画像があります。もう一度実行するには画像対応モデルを選択してください。"
 
 #: src/widgets/chat_view.py
+msgid "This turn has PDFs: select a model that reads documents to run it again."
+msgstr "このターンには PDF があります。再実行するにはドキュメントを読むモデルを選択してください。"
+
+#: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "受信されませんでした。「もう一度実行」をもう一度押してください。"
 
@@ -12063,3 +12427,134 @@ msgstr "レシピのチェックを実行できる前に実行が上限 {0} に�
 #: src/rule_words.py
 msgid "Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull."
 msgstr "この変更を 1 回だけ、またはこの実行中は許可すると、この実行でのこのフォルダー内のファイルへの以降の変更も確認なしで行われます。コミットも含まれますが、pull のようにネットワークにもアクセスする変更は含まれません。"
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr "ホストによるウェブ検索"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr "この実行で、モデルの回答中に {0} がウェブを検索することを許可しますか？ホストはトークンとは別に検索ごとに料金を請求します。"
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr "ウェブ検索: {0}"
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr "ホストにウェブを検索させる"
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr "ホストが各検索を実行し、トークンとは別に料金を請求します。"
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr "ウェブのソース"
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr "Google の検索候補"
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr "検索では何も見つかりませんでした。"
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr "ホストは検索で何が見つかったかを示していません。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} ended and the agent was told."
+msgstr "{0} が終了し、エージェントに伝えられました。"
+
+#: src/run_words.py
+msgid "Working"
+msgstr "作業中"
+
+#: src/run_words.py
+msgid "Ended"
+msgstr "終了"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} turn"
+msgid_plural "{0} turns"
+msgstr[0] "{0} ターン"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} sub-agent, {1} working"
+msgid_plural "{0} sub-agents, {1} working"
+msgstr[0] "サブエージェント {0} 件、作業中 {1} 件"
+
+#: src/widgets/agent_view.py
+msgid "Sub-agents"
+msgstr "サブエージェント"
+
+#: src/widgets/tool_switches.py
+msgid "The agent may start other agents and give them work."
+msgstr "エージェントは他のエージェントを開始して作業を任せられます。"
+
+#: src/agent/plan.py
+msgid "Keep a Plan"
+msgstr "計画を管理"
+
+#: src/widgets/timeline.py src/widgets/tool_switches.py
+msgid "Plan"
+msgstr "計画"
+
+#: src/widgets/tool_switches.py
+msgid "The agent keeps a list of steps and marks them as it works."
+msgstr "エージェントは手順の一覧を管理し、作業しながら印を付けます。"
+
+#. Translators: how many steps of an agent's plan are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} of {1} done"
+msgstr "{1} 件中 {0} 件完了"
+
+#: src/run_words.py
+msgid "In progress"
+msgstr "進行中"
+
+#: src/run_words.py
+msgid "Pending"
+msgstr "未着手"
+
+#: src/cli/history.py src/cli/runner.py
+msgid "Plan:"
+msgstr "計画:"
+
+#: src/widgets/tool_switches.py
+msgid "Recipes sub-agents may run"
+msgstr "サブエージェントが実行できるレシピ"
+
+#: src/agent/recipe.py
+msgid "A list of steps cannot run as a sub-agent."
+msgstr "手順の一覧はサブエージェントとして実行できません。"
+
+#: src/agent/recipe.py
+msgid "It no longer passes its checks."
+msgstr "チェックに合格しなくなりました。"
+
+#: src/agent/recipe.py
+msgid "It is for the New Agent, and runs only under a New Agent."
+msgstr "新しいエージェント用で、新しいエージェントの下でのみ実行されます。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "It needs the tool {0}, which is not on."
+msgstr "ツール {0} が必要ですが、オンになっていません。"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent to {0}:"
+msgstr "{0} へ送信:"
+
+#: src/agent/recipe.py
+msgid "No model is bound to its role orchestrator."
+msgstr "そのロール orchestrator にモデルが割り当てられていません。"

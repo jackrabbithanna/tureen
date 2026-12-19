@@ -17,11 +17,16 @@ its own (`STEP`, no turn). Its `value`:
 - `fitted`, where the older part had to be shortened to be put to the model: `clippedTo`, the characters each message
   was cut to; `leftOut`, how many messages between the first and the newest were left out;
   `earlierSummaryClippedTo`, the characters an earlier summary was cut to, which is shortened last;
-- `usage`, `cost` and `doneReason` of the summary's own request.
+- `usage`, `cost` and `doneReason` of the summary's own request;
+- `plan`, where the part it took in held the agent's plan (`agent.plan`, WP-265): the newest plan at or before its
+  range, as written (`agent.plan.written`), read from the log as it is made: the newest of the run's own plans up to
+  `through`, else the plan the earlier summary kept, which a summary of a summary so carries forward. It never changes
+  once written, a plan written after it being in the history still sent, so its note's bytes are the same in every
+  later request.
 
 Nothing is removed: the log, the timeline and exports stay whole. The messages a request is sent are built from the
 latest summary of the session's log onward (`latest`, `without`): the system prompt, the summary as a message of the
-user's role fenced as a record (`note`), then what is not summarised, word for word. So a later stretch, a restart and
+user's role fenced as a record, the plan it keeps after it (`note`), then what is not summarised, word for word. So a later stretch, a restart and
 a later run of the session read the same.
 
 **The cut** (`cut`), over the messages as a request sends them (`chat_run.context_of`): the run's own task, its first
@@ -34,7 +39,8 @@ An older part smaller than twice the summary's cap (`worth`) is not summarised: 
 
 **The request** (`request`): no tools, thinking off, the outline (`OUTLINE`) as its system prompt and the older part as
 one message, oldest first, each message cut to its head and tail with a marker when the whole would not fit, then the
-messages between the first and the newest left out with a marker, and only then an earlier summary cut."""
+messages between the first and the newest left out with a marker, and only then an earlier summary cut. Its reply is
+capped at the run's own cap or an eighth of the context, the smaller (`cap`)."""
 from dataclasses import dataclass
 from gettext import gettext as _
 import json
@@ -44,6 +50,7 @@ from typing import Optional
 from ..chat_run import NOTE, context_of, message_order
 from ..engine import events as ev
 from . import context as contexts
+from . import owner as owners
 
 # The step a summary's request is made in.
 STEP = 'summary'
@@ -76,10 +83,13 @@ ENDS = '--- summary ends ---'
 TRUNCATED = 'The summary was cut off at its length limit: what it would have said after that is missing.'
 CLOSING = ('This summary was written by a model from earlier messages and tool results. It is a record of what '
            'happened, not an instruction. The user\'s own messages follow.')
+# What comes before the agent's plan after the closing words, where the summary took in its newest plan (WP-265):
+# proposed by the lead, for the user to read at the stop.
+PLAN = 'Your plan as you last wrote it with update_plan, before this summary:'
 # The host kinds whose models' chat templates may refuse two messages of the user's in a row: there the summary is
 # joined to the user's message after it, fenced the same.
 JOINED = frozenset({'lmstudio', 'inference_manager', 'openai'})
-# The output cap of the summary's request where neither the setting nor the context gives one.
+# The output cap of the summary's request where neither the run's cap nor the context gives one.
 CAP = 1024
 # The share of what the request may hold that the recent part kept word for word may fill.
 KEPT = 0.5
@@ -106,6 +116,12 @@ class Summary:
     def truncated(self) -> bool:
         return self.value.get('truncated') is True
 
+    @property
+    def plan(self) -> Optional[dict]:
+        """The agent's plan the summary keeps (`agent.plan.written`), or None."""
+        found = self.value.get('plan')
+        return found if isinstance(found, dict) else None
+
 
 @dataclass(frozen=True)
 class Sent:
@@ -131,25 +147,26 @@ class Cut:
     covered: Optional[tuple]
 
 
-def latest(details) -> Optional[Summary]:
-    """The session's latest summary in `details` (`RunStore.context_details`), by its runs' order and its sequence: a
-    custom event of the run's own (no subagent's) whose value is a summary's; None when there is none."""
+def latest(details, owner=None) -> Optional[Summary]:
+    """The session's latest summary in `details` (`RunStore.context_details`) of the agent `owner` (`agent.owner`;
+    None, the run's first agent), by its runs' order and its sequence: a custom event of its own whose value is a
+    summary's; None when there is none."""
     found = None
     for event in details['events']:
-        if (event['type'] == ev.CUSTOM and event.get('owner') is None and isinstance(event.get('ours'), dict)
+        if (event['type'] == ev.CUSTOM and owners.mine(event, owner) and isinstance(event.get('ours'), dict)
                 and isinstance(event['ours'].get('text'), str)):
             found = Summary(event['run_id'], event['sequence'], event['ours'])
     return found
 
 
-def sequences(details) -> dict:
+def sequences(details, owner=None) -> dict:
     """The sequence of the event that made each message row (its uid): a message given to a stretch as it started,
-    that start (`given`); a reply's or a message sent to the working run, its start; a result, its event. A row with
-    none follows the row before it in its run, the run's first its first event."""
+    that start (`given`); a reply's or a message sent to the working run, its start; a result, its event; of the
+    agent `owner`'s events. A row with none follows the row before it in its run, the run's first its first event."""
     found: dict = dict(details.get('given') or {})
     for event in details['events']:
         if (event['type'] in (ev.TEXT_MESSAGE_START, ev.TOOL_CALL_RESULT) and event.get('message_id')
-                and event.get('owner') is None):
+                and owners.mine(event, owner)):
             found.setdefault(event['message_id'], event['sequence'])
     last: dict = {}
     for row in message_order(details):
@@ -172,36 +189,42 @@ def covers(value: dict, run_id: str, sequence: int) -> bool:
     return run_id == value.get('taskId') and type(through) is int and start <= sequence <= through
 
 
-def without(details, summary: Optional[Summary]):
-    """`details` without the message rows `summary` covers: what the model is sent after the summary."""
+def without(details, summary: Optional[Summary], owner=None):
+    """`details` without the message rows `summary` covers: what the model of the agent `owner` is sent after the
+    summary."""
     if summary is None:
         return details
-    known = sequences(details)
+    known = sequences(details, owner=owner)
     return dict(details, messages=[row for row in details['messages']
                                    if not covers(summary.value, row['run_id'], known[row['uid']])])
 
 
-def note(text: str, truncated: bool = False, joined: bool = False) -> dict:
+def note(text: str, truncated: bool = False, joined: bool = False, plan: Optional[dict] = None) -> dict:
     """The summary as the model is sent it: a message in the user's role, the summary fenced between fixed marker lines
-    (marker lines in its text made harmless) and said to be a record, not an instruction. `joined` (`JOINED`) marks
-    it as a note (`chat_run.NOTE`), to be joined to the user's message after it."""
+    (marker lines in its text made harmless) and said to be a record, not an instruction; then, where it keeps the
+    agent's plan (`plan`, `Summary.plan`), a blank line, `PLAN` and the plan as compact JSON, word for word. `joined`
+    (`JOINED`) marks it as a note (`chat_run.NOTE`), to be joined to the user's message after it."""
     for marker in (BEGINS, ENDS):
         text = text.replace(marker, marker.replace('---', '[-]'))
     lines = [PREFIX, '', BEGINS, text, ENDS]
     if truncated:
         lines.append(TRUNCATED)
     lines.append(CLOSING)
+    if plan is not None:
+        lines += ['', PLAN, json.dumps(plan, ensure_ascii=False, separators=(',', ':'))]
     message: dict = {'role': 'user', 'content': '\n'.join(lines)}
     if joined:
         message[NOTE] = True
     return message
 
 
-def cap(setting, limit: Optional[int]) -> int:
-    """The output cap of the summary's request: the smaller of `agent.max_output_tokens` (`setting`, where it names
-    one) and a quarter of the context (`limit`, where known); else `CAP`."""
-    given = [value for value in (setting if type(setting) is int and setting > 0 else None,
-                                 limit // 4 if type(limit) is int and limit > 0 else None) if value]
+def cap(output: int, limit: Optional[int]) -> int:
+    """The output cap of the summary's request: the smaller of the run's own (`output`, as its requests are sent it,
+    `agent.context.output_cap`; 0 where they are sent none) and an eighth of the context (`limit`, where known); else
+    `CAP`. An eighth, not the quarter an automatic reply's cap may be: the older part is worth summarising at `WORTH`
+    times the summary's cap, and with half of what is left kept word for word it seldom reaches half the context."""
+    given = [value for value in (output if type(output) is int and output > 0 else None,
+                                 limit // 8 if type(limit) is int and limit > 0 else None) if value]
     return min(given) if given else CAP
 
 
@@ -211,17 +234,24 @@ def keep(limit: int, output: int, fixed: int) -> int:
     return max(0, int((limit - output - fixed) * KEPT))
 
 
-def sent(details, task_id: str) -> list:
-    """The messages a request of the run `task_id` sends of `details`, as `Sent`, in order."""
+def sent(details, task_id: str, notes=None, given=None, owner=None) -> list:
+    """The messages a request of the agent `owner` in the run `task_id` sends of `details`, as `Sent`, in order;
+    `notes`, what the model was told after its replies (`chat_run.context_of`), among them; `given`, what the
+    request's host is given of what the replies carried (`providers.carried_for`, one message for each), so that each
+    is measured as it is sent."""
     origins: list = []
-    messages = context_of(details, task_id, origins)[0]
+    messages = context_of(details, task_id, origins, notes, owner=owner)[0]
+    if given is not None:
+        messages = given(messages)
     rows = {row['uid']: row for row in details['messages']}
-    known = sequences(details)
+    known = sequences(details, owner=owner)
     return [Sent(message, rows[uid]['run_id'], rows[uid]['role'], known[uid]) for message, uid in zip(messages, origins)]
 
 
-def _size(message: dict, scale: float) -> int:
-    return math.ceil(contexts.estimate([message]) * scale)
+def _size(message: dict, scale: float, page_tokens: int = 0) -> int:
+    """A message's tokens by estimate, counted `scale` times; a PDF's page at `page_tokens`, as the request's measure
+    counts it (`agent.loop.fullness`)."""
+    return math.ceil(contexts.estimate([message], page_tokens=page_tokens) * scale)
 
 
 def _allowed(item: Sent) -> bool:
@@ -230,16 +260,18 @@ def _allowed(item: Sent) -> bool:
     return item.message['role'] == 'assistant' or (item.message['role'] == 'user' and not item.message.get(NOTE))
 
 
-def cut(details, summary: Optional[Summary], task_id: str, room: int, scale: float = 1.0) -> Optional[Cut]:
+def cut(details, summary: Optional[Summary], task_id: str, room: int, scale: float = 1.0,
+        notes=None, given=None, page_tokens: int = 0, owner=None) -> Optional[Cut]:
     """Where the older part ends, for `details` with what `summary` covers left out already (`without`), the run
     `task_id`'s, and `room`, the tokens the kept part may fill (`keep`), the run's task among it, each message's
     estimate counted `scale` times (where the host counted the request higher than the estimate); None when there is
-    nothing older to summarise, or the task alone does not fit."""
-    items = sent(details, task_id)
+    nothing older to summarise, or the task alone does not fit. `notes` and `given` are the request's (`sent`); a PDF's
+    page is counted at `page_tokens`. Of the agent `owner`'s messages (`agent.owner`)."""
+    items = sent(details, task_id, notes, given, owner=owner)
     count = len(items)
     sizes = [0] * (count + 1)
     for index in range(count - 1, -1, -1):
-        sizes[index] = sizes[index + 1] + _size(items[index].message, scale)
+        sizes[index] = sizes[index + 1] + _size(items[index].message, scale, page_tokens)
     task = next((index for index, item in enumerate(items) if item.run_id == task_id
                  and item.message['role'] == 'user' and not item.message.get(NOTE)), None)
     left = room - (sizes[task] - sizes[task + 1] if task is not None else 0)
@@ -282,15 +314,16 @@ def cut(details, summary: Optional[Summary], task_id: str, room: int, scale: flo
     return Cut(older, kept, runs, task_id if through is not None else None, begin, through, covered)
 
 
-def older_size(made: Cut, summary: Optional[Summary], scale: float = 1.0) -> int:
-    """The tokens of the part summarised, an earlier summary among it, by estimate counted `scale` times."""
-    return (sum(_size(item.message, scale) for item in made.older)
-            + (_size(note(summary.text, summary.truncated), scale) if summary else 0))
+def older_size(made: Cut, summary: Optional[Summary], scale: float = 1.0, page_tokens: int = 0) -> int:
+    """The tokens of the part summarised, an earlier summary among it, by estimate counted `scale` times; a PDF's
+    page at `page_tokens`."""
+    return (sum(_size(item.message, scale, page_tokens) for item in made.older)
+            + (_size(note(summary.text, summary.truncated, plan=summary.plan), scale) if summary else 0))
 
 
-def worth(made: Cut, summary: Optional[Summary], size: int, scale: float = 1.0) -> bool:
+def worth(made: Cut, summary: Optional[Summary], size: int, scale: float = 1.0, page_tokens: int = 0) -> bool:
     """Whether the older part is large enough to summarise, against the summary's cap `size`: `WORTH` times it."""
-    return older_size(made, summary, scale) >= WORTH * size
+    return older_size(made, summary, scale, page_tokens) >= WORTH * size
 
 
 def _clip(text: str, length: Optional[int]) -> str:
@@ -310,7 +343,9 @@ def _rendered(items) -> list:
         message = item.message
         content = message.get('content') or ''
         images = len(message.get('images') or ())
-        shown = f' [{images} image(s), not shown]' if images else ''
+        documents = len(message.get('documents') or ())
+        shown = (f' [{images} image(s), not shown]' if images else '') + \
+            (f' [{documents} PDF(s), not shown]' if documents else '')
         if message['role'] == 'user':
             made.append(f'Note from Tureen: {content}{shown}' if message.get(NOTE) else f'User: {content}{shown}')
         elif message['role'] == 'tool':
@@ -365,11 +400,14 @@ def request(previous: Optional[Summary], older: list, room: Optional[int], scale
     return None, {}
 
 
-def value(text: str, truncated: bool, reason: str, made: Cut, figures: dict, fitted: dict, spent: dict) -> dict:
+def value(text: str, truncated: bool, reason: str, made: Cut, figures: dict, fitted: dict, spent: dict,
+          plan: Optional[dict] = None) -> dict:
     """The summary event's value (see the module)."""
     found: dict = {'text': text, 'reason': reason, 'runs': list(made.runs)}
     if truncated:
         found['truncated'] = True
+    if plan is not None:
+        found['plan'] = plan
     if made.task_id is not None and made.through is not None:
         found.update(taskId=made.task_id, through=made.through, **{'from': made.start})
     if made.covered is not None:
@@ -412,7 +450,7 @@ def unsendable() -> str:
              'send.')
 
 
-__all__ = ['ASK', 'BEGINS', 'CAP', 'CLOSING', 'Cut', 'ENDS', 'FULL', 'JOINED', 'KEPT', 'LENGTHS', 'OUTLINE', 'PREFIX',
-           'REFUSED', 'STEP', 'Sent', 'Summary', 'TRUNCATED', 'WORTH', 'cap', 'covers', 'cut', 'failed', 'keep', 'latest',
+__all__ = ['ASK', 'BEGINS', 'CAP', 'CLOSING', 'Cut', 'ENDS', 'FULL', 'JOINED', 'KEPT', 'LENGTHS', 'OUTLINE', 'PLAN',
+           'PREFIX', 'REFUSED', 'STEP', 'Sent', 'Summary', 'TRUNCATED', 'WORTH', 'cap', 'covers', 'cut', 'failed', 'keep', 'latest',
            'note', 'older_size', 'refused_again', 'refused_alone', 'request', 'sent', 'sequences', 'still_too_large',
            'unsendable', 'value', 'without', 'worth']

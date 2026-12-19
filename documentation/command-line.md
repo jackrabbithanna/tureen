@@ -64,12 +64,13 @@ The answer is printed on standard output as it arrives; `--no-stream` prints it 
   A script that leaves a pipe open without writing to it should give `< /dev/null`, or the command waits for its end.
 - `--system TEXT` sets the system prompt.
 - `--image FILE` sends a PNG, JPEG, GIF or WebP image, told by its bytes and not by its name. `--file FILE` puts a UTF-8 text file in the prompt after a line naming it. Both may be given more than once.
+- `--document FILE` sends a PDF, told by its bytes, to a model that reads documents (Anthropic's and Google's); it may be given more than once. A file that is not a PDF, one that cannot be read and one with a password are refused before anything is sent, and so are the hosts' limits, as in the window (see [Attaching a PDF](chats.md#attaching-a-pdf)). To a model that reads none, a PDF is refused; with `--continue`, the session's earlier PDFs are left out, and the command says so on standard error: **Earlier PDFs were left out: this model does not read documents.**
 - `--schema FILE` asks for a reply as JSON that fits a JSON Schema. The daemon checks the schema before any host is asked. The reply is printed as it came; when it does not fit, or the chat ended with no reply to check, the command says so on standard error and ends with status 1.
 
   ```sh
   tureen chat --host lab --model small-model --schema shape.json "List the planets." > planets.json
   ```
-- `--tool NAME` lets the model call one of Tureen's tools, as `tureen tools list` names it. It may be given more than once. Each call the model makes is asked about on the terminal (see [Approval](#approval)). A model that cannot call tools, and an unknown tool, are refused before anything is sent.
+- `--tool NAME` lets the model call one of Tureen's tools, as `tureen tools list` names it. It may be given more than once. The host's web search (see [Web search by the host](chats.md#web-search-by-the-host)) is not one of them, and the command line has no switch for it. Each call the model makes is asked about on the terminal (see [Approval](#approval)). A model that cannot call tools, and an unknown tool, are refused before anything is sent.
 - `--continue ID` sends a new turn in a chat session, one a command made or one the window made: `tureen history list` gives the id. The last turn's model and system prompt are used unless given; nothing else of it is carried over. A session with a run still going is refused with status 1, and one that is not there, or not a chat, with status 2.
 
 There is no interactive chat: the window is the place for conversations, and `--continue` gives a follow-up.
@@ -112,6 +113,7 @@ tureen run --tools list_models,generate_text "Which of my models can see images?
 - `--folder PATH` makes the run a New Agent's, working in that folder with the tools that list, search, read, write and edit files, run commands and use git (see [Files, commands and git](os-agent.md)). The path is taken against the current directory and resolved, and that is the folder shown and used. A folder a granted folder holds, itself or one above it, is used under that grant. A folder no grant holds is asked about on the terminal, for this run only: answered yes, the run may use it while it lasts, and it is not added to the granted folders; your home folder, or one that holds it, is asked about a second time. With no terminal, or answered no, the run is not started and the status is 3; a folder is granted for good in Tureen's window, under **Folders** in Preferences, and no command grants one. `--yes` grants no folder. Without `--folder`, the run is a Conductor's, with none of these tools, whatever the current directory.
 - `--allow-folder PATH` is a further folder the run may use, taken as `--folder` is. It may be given more than once, and only with `--folder`.
 - `--max-turns N` lowers the most turns the model may take before it is asked whether to go on. It can only lower the setting `limits.max_turns` (12 unless changed); a higher value is bad arguments.
+- `--max-minutes N` stops the run after N minutes of work, every agent's together, unless it is allowed more (see [Run time limit](agents.md#run-time-limit)). N is a whole number, 1 or more. It can only lower the setting `limits.max_minutes`, which sets no limit unless changed; a higher value is bad arguments.
 - It takes the run options, but not `--no-log`: a run is always kept, so that what it did can be looked at. It is kept in the activity, or with `--save` in the history, where the window's **Agents** section lists it. `tureen history show ID` and `export ID` show it as any session.
 
 **Output.** Only the answer goes to standard output: the run's last reply that said something, printed whole once the run has completed, never as it comes, since the replies before it are the model's working. Each turn, each tool call that ended and a summary of earlier work are said on standard error as they come; on a terminal they share one line, rewritten in place, and a call that ended stays above it:
@@ -121,7 +123,22 @@ tureen: Turn 1: Look: done
 tureen: Turn 2: calling Fetch
 ```
 
-In a pipe each is a line of its own (`tureen: Turn 1`, `tureen: Turn 1: Look: done`, `tureen: Summarising earlier work`). In a New Agent's run, a file's change is said with its path and its counts, a command with its exit code, and a git operation by its name, on the call's line; with `--trace`, a command's output as it comes too. With `--json` the run's events are printed instead, and nothing more is said on standard error but the run's id.
+In a pipe each is a line of its own (`tureen: Turn 1`, `tureen: Turn 1: Look: done`, `tureen: Summarising earlier work`). In a New Agent's run, a file's change is said with its path and its counts, a command with its exit code, or with **Still running when the call returned.** where it was [kept running](os-agent.md#commands-that-keep-running), and a git operation by its name, on the call's line; with `--trace`, a command's output as it comes too. With `--json` the run's events are printed instead, and nothing more is said on standard error but the run's id.
+
+**Sub-agents, the plan and the instructions file.** Each line of a [sub-agent](agents.md#sub-agents)'s work starts with its name, its trace lines too, and its ending is said in a word, such as **Ended** or **Failed**. The [plan](agents.md#the-plan) is printed whole under **Plan:**, a step a line with its mark, `[x]` done, `[>]` in progress and `[ ]` pending, when its steps change, and otherwise only the steps whose mark changed; a sub-agent's under its name. A run that read the project's [`AGENTS.md`](os-agent.md#the-projects-instructions-file) says so, with its size and never its text. In a pipe:
+
+```text
+tureen: Read the project’s instructions, AGENTS.md (1.4 KiB).
+tureen: Turn 1
+tureen: Plan:
+tureen: [>] Read the three notes
+tureen: [ ] Write the summary
+tureen: Turn 1: Keep a Plan: done
+tureen: Turn 1: Start a Sub-agent: done
+tureen: agent-1: Turn 1
+tureen: agent-1: Turn 1: Read File: done
+tureen: agent-1: Ended
+```
 
 **Approval.** Each call the model makes is decided as in the window, and asked about on the terminal where it must be (see [Approval](#approval)); `--yes CLASS` lets a class run unasked. With no terminal and without `--ask-window`, a call that would be asked about is refused at once: the model reads the refusal and goes on, and the command says on standard error which `--yes` class would have allowed it. Which model a role with none should use is never asked from a command: a call that needs one ends with the tool's words, which the model reads.
 
@@ -264,7 +281,7 @@ tureen tools call list_models --args '{"kind": "image"}'
 
 The tools of [outside MCP servers](mcp-client.md) you accepted and left on are listed and called by their `server__tool` names, such as `tureen tools call example__echo`.
 
-The New Agent's tools, `ls`, `find`, `grep`, `read`, `write`, `edit`, `shell` and `git`, are not listed by `tools list`, and are called by those names (see [A call you type](os-agent.md#a-call-you-type)):
+The tools an agent's run keeps to itself, `update_plan` and the five of [sub-agents](agents.md#sub-agents), are not listed, and a call of one ends in words: they work only inside an agent's run. The New Agent's tools, `ls`, `find`, `grep`, `read`, `write`, `edit`, `shell` and `git`, are not listed by `tools list`, and are called by those names (see [A call you type](os-agent.md#a-call-you-type)):
 
 ```sh
 tureen tools call shell --folder ~/projects/site --args '{"command": "make check"}'
@@ -283,7 +300,7 @@ tureen history export 3f0c9a2e-… --format markdown -o notes/
 ```
 
 - `history list` prints the window's sessions, newest first: the id that `show`, `export` and `chat --continue` take, when each was started, its kind and its title. `--activity` lists what commands did instead (see [The activity](#the-activity)). `--kind` takes `chat`, `comparison`, `conversation`, `decision`, `image`, `agent` or `tool`; `--limit` 1 to 100, 20 without it. When there are older sessions, it says so on standard error.
-- `history show` prints a session turn by turn: the prompt, the reasoning, each tool call and how it ended, the reply, a decision's answers, an image's files, and a tool run's call and result. A New Agent's file step shows its path and counts, and a command's step its command and exit code. A recipe's run names its recipe, and each of its steps over its call. A chat's turn that **Run Again** or **Edit** replaced (see [Run Again and Edit](chats.md#run-again-and-edit)) is printed as any other turn, with no mark, and `--json` gives every run with what it replaced but does not say which turns are current; `history export` writes the chat as the window exports it, its Markdown with the current turns only.
+- `history show` prints a session turn by turn: the prompt, the reasoning, each tool call and how it ended, the reply, a decision's answers, an image's files, and a tool run's call and result. A New Agent's file step shows its path and counts, and a command's step its command and exit code. A recipe's run names its recipe, and each of its steps over its call. Each [sub-agent](agents.md#sub-agents) has one heading under the call that started it, **Sub-agent …: …** with its name, its recipe's, its state and its turns, then its plan as it last stood and its work; what was sent to it is under **Sent to …:**, and its ending is a note, **… ended and the agent was told.** The plan of the run's own agent is printed under **Plan:** as it last stood, and a project's instructions file read is a note too. A chat's turn that **Run Again** or **Edit** replaced (see [Run Again and Edit](chats.md#run-again-and-edit)) is printed as any other turn, with no mark, and `--json` gives every run with what it replaced but does not say which turns are current; `history export` writes the chat as the window exports it, its Markdown with the current turns only.
 - `history export` writes a session as Markdown (without `--format`) or JSON, as the window exports it: to standard output, or with `-o` to a new file. A tool run's session cannot be exported; `history show --json` gives it whole.
 
 ### settings and rules
@@ -361,7 +378,7 @@ Who chose a call decides whether it is asked about.
 - **A call to an address on this computer or your local network** is asked about every time.
 - Refusals, **Never Allow** rules, the models allowed for commands and the limits on a run always hold.
 
-On a terminal, the question is written to the terminal and the answer read from it, not from standard input, so a prompt piped in does not answer it. It shows the tool, its class, the address, the model and host, and the call's arguments. A change to a file shows the file, the lines it adds and removes and its diff, cut to fit the terminal with the number of lines not shown above it; a command shows itself whole, its folder, its time limit and where it would run; a git operation shows its fields. Warnings start with `!`. Answer **y** (yes, once), **a** (yes, for the rest of this run) or **n** (no), then Enter; Enter alone is no. A call asked about every time offers only **y** and **n**. The limit on a run offers **c** (carry on) and **f** (finish here). Keys typed before the question appeared are dropped, an answer from a terminal makes no rule, and Ctrl+C at the question stops the run.
+On a terminal, the question is written to the terminal and the answer read from it, not from standard input, so a prompt piped in does not answer it. It shows the tool, its class, the address, the model and host, and the call's arguments. A change to a file shows the file, the lines it adds and removes and its diff, cut to fit the terminal with the number of lines not shown above it; a command shows itself whole, its folder, its time limit and where it would run; a git operation shows its fields. Warnings start with `!`. Answer **y** (yes, once), **a** (yes, for the rest of this run) or **n** (no), then Enter; Enter alone is no. A call asked about every time offers only **y** and **n**, and so does input sent to a [command kept running](os-agent.md#commands-that-keep-running) that is not contained. The limit on a run offers **c** (carry on) and **f** (finish here); at the [time limit](agents.md#run-time-limit), **f** fails the run. A run with `--folder` whose working folder has a project's [`AGENTS.md`](os-agent.md#the-projects-instructions-file) asks once, before its first request, whether to read it: **y** reads it into the run and **n** does not, and with no terminal it is not read. A question of a [sub-agent](agents.md#sub-agents)'s starts with its name. Keys typed before the question appeared are dropped, an answer from a terminal makes no rule, and Ctrl+C at the question stops the run.
 
 `--yes CLASS` skips the question for calls of that class for this run: `paid`, `read`, `write` or `network`. It may be given more than once. `--yes write` also lets a New Agent's changes in a folder at **Ask Before Writing** run; a **Read Only** folder still refuses them, and a git push is asked about whatever `--yes` says. `--yes execute` is refused: a call that runs a program is not let through by `--yes`.
 
@@ -402,7 +419,7 @@ A command's own runs are never told of, except a question asked with `--ask-wind
 
 A command reads and writes files itself: no file name is sent to the daemon.
 
-- **In.** `--image`, `--file`, `--schema`, `--args @FILE` and `collections add` read a regular file, at most 64 MiB (50 MiB for `collections add`, the library's limit). A file too large is refused in words before anything is sent.
+- **In.** `--image`, `--document`, `--file`, `--schema`, `--args @FILE` and `collections add` read a regular file, at most 64 MiB (50 MiB for `collections add`, the library's limit). A file too large is refused in words before anything is sent.
 - **Out.** `-o` names a file, or a folder (one that exists, or a path ending in `/`). Without `-o`, `image` writes to the current folder when standard output is a terminal, and otherwise asks for `-o` before anything is sent; `tools call` writes nothing and prints the file's handle; `history export` prints to standard output. A file's name is `-o`'s or the command's own, such as `tureen-image-20261202-101500.png`, never one a model or a tool gave.
 - **Never overwritten.** A file or a link already at a name is never written through: the next free number is added (`name-2.png`). A file being written when the command is stopped is removed; files finished before stay.
 
@@ -520,7 +537,7 @@ alias tureen='flatpak run io.github.jackrabbithanna.Tureen'
 ```
 
 - Standard input and standard output work as in a native install, so `--args -`, piped prompts and `history export` to standard output work.
-- The Flatpak is given no access to your files, so a path given to `--image`, `--file`, `--schema`, `--args @FILE`, `collections add` or `-o` is looked for inside the Flatpak's sandbox, not in your home folder. Pipe the file in, or give the Flatpak access to a folder with `flatpak override --user --filesystem=…`, which is your choice. What such a permission, or a folder chosen in the window, means for the New Agent is in [In the Flatpak](os-agent.md#in-the-flatpak).
+- The Flatpak is given no access to your files, so a path given to `--image`, `--document`, `--file`, `--schema`, `--args @FILE`, `collections add` or `-o` is looked for inside the Flatpak's sandbox, not in your home folder. Pipe the file in, or give the Flatpak access to a folder with `flatpak override --user --filesystem=…`, which is your choice. What such a permission, or a folder chosen in the window, means for the New Agent is in [In the Flatpak](os-agent.md#in-the-flatpak).
 - The Flatpak keeps its data under `~/.var/app/io.github.jackrabbithanna.Tureen/`, apart from a native install: the two do not share hosts or sessions.
 - The New Agent's [workspace](os-agent.md#nothing-granted-the-workspace) is `~/.var/app/io.github.jackrabbithanna.Tureen/data/tureen/workspaces/default`. `run --folder` and `recipe run --folder` with that path work from a terminal: where the window has not granted it, the workspace is made if it is not there yet, and you are asked on the terminal whether to grant it for that run, as for any folder not granted. Beside the workspace, `--folder` takes a folder granted in the window through the file dialog, by its real path, with no permission, and a folder Tureen has a `--filesystem` permission for, as above. Commands run in the workspace and in a folder with that permission; in a folder from the file dialog the file tools work and no command runs, as [A folder from the file dialog](os-agent.md#a-folder-from-the-file-dialog) says.
 - The man page and the shell completion are not installed by the Flatpak.

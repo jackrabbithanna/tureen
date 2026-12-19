@@ -123,4 +123,5 @@ def shown(host, session=False):
     return {'id': host['id'], 'name': host['name'], 'hostname': host['hostname'],
             'provider': host.get('provider') or 'ollama', 'default': bool(host.get('default')),
             'has_key': bool(host.get('credential_id')) or session, 'session_key': session,
-            'short_name': host.get('short_name'), 'paid': host.get('paid', True)}
+            'short_name': host.get('short_name'), 'paid': host.get('paid', True),
+            'refusal_fallback': host.get('refusal_fallback', True)}

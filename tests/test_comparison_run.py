@@ -25,13 +25,14 @@ from src.engine.feed import key_of
 from src.engine.reader import Follower, SessionReader
 from src.engine.run import RunContext
 from src.export import export_json, export_markdown
-from src.providers import ProviderError, RequestCancelled
+from src.providers import REFUSAL, ProviderError, RequestCancelled
 from src.records import RequestSettings, ViewState, WireOptions
 from src.run_derived import derive_run
 from src.run_store import replay
 from src.runtime import APP_KINDS, Runtime
 from provider_fixture import provider_patch
 import store_reads
+from test_chat_run import AS_TEXT, CUT_WORDS, DECLINED, DECLINED_PLAIN, REPLAYED, carrying, declined
 
 ROOT = Path(__file__).resolve().parents[1]
 GIF = base64.b64encode(b'GIF89a' + b'a picture').decode('ascii')
@@ -44,9 +45,10 @@ def piece(content='', thinking=''):
     return dict(message={'content': content, 'thinking': thinking}, done=False)
 
 
-def done(prompt=None, output=None, cached=None):
+def done(prompt=None, output=None, cached=None, written=None):
     counts = {key: value for key, value in (('prompt_eval_count', prompt), ('eval_count', output),
-                                            ('prompt_eval_cached_count', cached)) if value is not None}
+                                            ('prompt_eval_cached_count', cached),
+                                            ('prompt_eval_cache_write_count', written)) if value is not None}
     return dict(message={'content': ''}, done=True, done_reason='stop', **counts)
 
 
@@ -389,6 +391,48 @@ class ComparisonRunTests(ComparisonCase):
         self.assertEqual(run['columns'][0]['response_metadata']['error'], 'The model stopped answering.')
         self.assertEqual([artifact['parts'] for artifact in task['artifacts']], [[rec.text_part('A whole answer.')]])
 
+    def test_a_column_cut_off_as_it_reasoned_fails_in_words_and_the_other_answers(self):
+        # WP-241: the stored run's second turn, replayed in one column; not asked again.
+        self.answers['one'] = lambda kwargs: iter([piece('', REPLAYED), dict(done(4, 512), done_reason='length')])
+        task = self.made(settings=self.settings(thinking=True, options={'num_predict': 512}))
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.column_texts(task['id']), [('one', 'failed', ''), ('two', 'complete', 'answer two')])
+        words = CUT_WORDS.format(512) + AS_TEXT
+        error, = self.stored_of(task['id'], ev.SUBAGENT_ERROR)
+        self.assertEqual((error['message'], error['code']), (words, 'length'))
+        one, _two = self.run_of(task['id'])['columns']
+        self.assertEqual((one['response_metadata']['error'], one['thinking']), (words, REPLAYED))
+        self.assertEqual([artifact['parts'] for artifact in task['artifacts']], [[rec.text_part('answer two')]])
+        self.assertEqual(len(self.calls), 2)
+        self.assertWellFormed(task['id'])
+
+    def test_a_column_the_model_declined_fails_with_its_code_and_the_other_answers(self):
+        # WP-245: before any output and mid-stream, its text kept as written; not asked again, nothing carried.
+        for before, text, words in (((), '', DECLINED), ((carrying('', 'Hmm.'), carrying('Part')), 'Part',
+                                                        DECLINED_PLAIN)):
+            with self.subTest(text=text):
+                asked = len(self.calls)
+                self.answers['one'] = declined(*before, message=words)
+                task = self.made()
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                self.assertEqual(self.column_texts(task['id']), [('one', 'failed', text),
+                                                                 ('two', 'complete', 'answer two')])
+                error, = self.stored_of(task['id'], ev.SUBAGENT_ERROR)
+                self.assertEqual((error['message'], error['code']), (words, REFUSAL))
+                one, _two = self.run_of(task['id'])['columns']
+                self.assertEqual(one['response_metadata']['error'], words)
+                self.assertEqual(self.stored_of(task['id'], ev.REASONING_ENCRYPTED_VALUE), [])
+                self.assertEqual(len(self.calls), asked + 2)
+                self.assertWellFormed(task['id'])
+
+    def test_a_column_another_model_answered_names_it_in_its_figures(self):
+        self.answers['one'] = lambda kwargs: iter([piece('Hello.'), dict(done(9, 4), answered_by='claude-sonnet-5')])
+        task = self.made()
+        one, two = self.run_of(task['id'])['columns']
+        self.assertEqual(one['response_metadata']['metrics'],
+                         {'prompt_eval_count': 9, 'eval_count': 4, 'answered_by': 'claude-sonnet-5'})
+        self.assertNotIn('answered_by', two['response_metadata'].get('metrics') or {})
+
     def test_a_host_that_refuses_at_the_start_fails_its_column_only(self):
         def refused(kwargs):
             raise ProviderError('Connection refused')
@@ -648,10 +692,12 @@ class ComparisonRunTests(ComparisonCase):
         self.assertNotIn('images', store_reads.export_snapshot(self.storage, task['contextId'])['messages'][0])
 
     def test_usage_is_each_columns_and_totalled_and_kept_by_a_stop(self):
-        self.answers.update(one=lambda kwargs: iter([piece('Blue.'), done(12, 5, 4)]),
-                            two=lambda kwargs: iter([piece('Corn.'), done(8, 3)]))
+        # What was read from a cache and written to one within the prompt's count; a count above it is left out.
+        self.answers.update(one=lambda kwargs: iter([piece('Blue.'), done(12, 5, 4, 2)]),
+                            two=lambda kwargs: iter([piece('Corn.'), done(8, 3, written=9)]))
         task = self.made()
-        expected = [ev.token_usage('ollama', 'one', 12, 5, cached_input_tokens=4), ev.token_usage('ollama', 'two', 8, 3)]
+        expected = [ev.token_usage('ollama', 'one', 12, 5, cached_input_tokens=4, cache_write_input_tokens=2),
+                    ev.token_usage('ollama', 'two', 8, 3)]
         self.assertEqual(self.stored(task['id'])[-1][1]['usage'], expected)
         self.assertEqual([column['usage'] for column in self.run_of(task['id'])['columns']], expected)
         self.assertEqual(self.changes(task['id'])[-1]['statusUpdate']['status']['state'], rec.COMPLETED)

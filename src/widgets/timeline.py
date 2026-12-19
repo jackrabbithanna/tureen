@@ -4,7 +4,11 @@ A `Gtk.ListView` over a `Gio.ListStore` of `Row`s, fed by the reader's changes (
 view of chat, model-to-model conversation and, later, agent runs; the tab that owns it talks to the engine.
 
 A row is one thing drawn in a stretch: a message, a reasoning block, a tool call, an interrupt, an activity;
-a step or a subagent is a header row with its items as the rows after it, one level in; a stretch that was
+a step or a subagent is a header row with its items as the rows after it, one level in; a `user` message that is
+the run's own words and not the person's (one telling an agent that its sub-agent ended, a sub-agent's task and what
+its parent sent it, WP-262) is a small note of its own kind (`RUN_WORDS`), never the person's bubble; an agent's plan
+(an activity of the type `plan`, WP-265) is one row of its own kind (`PLAN`) at the head of its agent's work, after its
+first message (`_place_plans`), drawn again in place as the plan changes; a stretch that was
 stopped, failed or cut off ends with a row saying so, and a run the reader could not read with one more.
 A long reply is one row, but a step or a subagent is never one giant row of everything in it.
 
@@ -68,6 +72,7 @@ from ..engine.errors import EngineError
 from ..engine.reader import Added, Changed, Follower, SessionReader
 from ..markdown_view import MarkdownView
 from ..notifications import UNSAFE_CODES, plain
+from .. import run_words
 from .feedback import copy_text
 from .json_view import code_view
 
@@ -115,6 +120,8 @@ ARGUMENTS_CHARS = 800
 # Row kinds.
 USER, ASSISTANT, REASONING, TOOL, STEP, SUBAGENT = 'user', 'assistant', 'reasoning', 'tool', 'step', 'subagent'
 INTERRUPT, NOTE, ENDING, FAULT = 'interrupt', 'note', 'ending', 'fault'
+RUN_WORDS = 'run-words'
+PLAN = 'plan'
 _ROW_OF = {rd.REASONING: REASONING, rd.TOOL_CALL: TOOL, rd.STEP: STEP, rd.SUBAGENT: SUBAGENT,
            rd.INTERRUPT: INTERRUPT, rd.ACTIVITY: NOTE, rd.CUSTOM: NOTE}
 _GROUPS = (rd.STEP, rd.SUBAGENT)
@@ -145,14 +152,16 @@ class Row(GObject.Object):
 
 
 class _Node:
-    """The timeline's copy of one reader item, enough to place rows: its own row, its children, a closing row."""
-    __slots__ = ('id', 'kind', 'parent', 'children', 'fields', 'row', 'tail', 'task_id', 'depth')
+    """The timeline's copy of one reader item, enough to place rows: its own row, a row after it that another item
+    puts there (an agent's plan, under its first message), its children, a closing row."""
+    __slots__ = ('id', 'kind', 'parent', 'children', 'fields', 'row', 'after', 'tail', 'task_id', 'depth')
 
     def __init__(self, item_id: Optional[str], kind: Optional[str], parent: Optional['_Node'], fields: dict,
                  task_id: Optional[str] = None, depth: int = 0) -> None:
         self.id, self.kind, self.parent, self.fields = item_id, kind, parent, fields
         self.children: list = []
         self.row: Optional[Row] = None
+        self.after: Optional[Row] = None
         self.tail: Optional[Row] = None
         self.task_id, self.depth = task_id, depth
 
@@ -160,6 +169,8 @@ class _Node:
 def _first(node) -> Optional[Row]:
     if node.row is not None:
         return node.row
+    if node.after is not None:
+        return node.after
     for child in node.children:
         found = _first(child)
         if found is not None:
@@ -171,6 +182,8 @@ def _rows_of(node, out=None) -> list:
     out = [] if out is None else out
     if node.row is not None:
         out.append(node.row)
+    if node.after is not None:
+        out.append(node.after)
     for child in node.children:
         _rows_of(child, out)
     if node.tail is not None:
@@ -213,6 +226,65 @@ def _caption(text='', *classes) -> Gtk.Label:
     for name in classes:
         label.add_css_class(name)
     return label
+
+
+def _link(item: dict) -> Gtk.Widget:
+    """A source as a link that opens in the browser: its title (its address where it has none), the address in its
+    tooltip; an address that is not http or https is shown as text alone."""
+    url, title = item['url'], item.get('title') or item['url']
+    if not url.lower().startswith(('https://', 'http://')):
+        return _label(label=plain(title), css_classes=['caption'])
+    button = Gtk.LinkButton(uri=url, label=plain(title), halign=Gtk.Align.START, tooltip_text=url)
+    child = button.get_child()
+    if isinstance(child, Gtk.Label):
+        child.set_wrap(True)
+        child.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        child.set_xalign(0)
+    return button
+
+
+def links(heading: str, items: list) -> Optional[Gtk.Widget]:
+    """A heading over each of `items` (`[{'url', 'title'}]`) as a link (`_link`); None for none."""
+    if not items:
+        return None
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+    box.append(_label(label=heading, css_classes=['caption-heading']))
+    for item in items:
+        box.append(_link(item))
+    return box
+
+
+def _found(value: Any) -> list:
+    return [item for item in value if isinstance(item, dict) and isinstance(item.get('url'), str) and item['url']] \
+        if isinstance(value, list) else []
+
+
+class WebFound(Gtk.Box):
+    """What a reply's host found as it searched the web (WP-254), from the reply's end: the sources its text cites,
+    then the host's search suggestions (Google's), each as a link that opens in the browser, under a label of its
+    own. Kept with the reply, so shown again when the chat or the session is opened."""
+
+    def __init__(self, ours: dict) -> None:
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.key = (json.dumps(ours.get('webSources'), sort_keys=True),
+                    json.dumps(ours.get('searchSuggestions'), sort_keys=True))
+        for widget in (links(_('Web sources'), _found(ours.get('webSources'))),
+                       links(_('Search suggestions from Google'), _found(ours.get('searchSuggestions')))):
+            if widget is not None:
+                self.append(widget)
+
+
+def _ours(fields: dict) -> dict:
+    """Tureen's own metadata on a record's fields; empty where there is none."""
+    found = (fields.get('metadata') or {}).get(ev.TUREEN)
+    return found if isinstance(found, dict) else {}
+
+
+def web_found(ours: dict) -> Optional[WebFound]:
+    """The links of what a reply's host found as it searched (`WebFound`), or None where it found nothing."""
+    if not _found(ours.get('webSources')) and not _found(ours.get('searchSuggestions')):
+        return None
+    return WebFound(ours)
 
 
 def _cut(text: str, limit: int) -> str:
@@ -477,7 +549,9 @@ class AssistantRow(RowWidget):
         self.more.connect('notify::expanded', self._toggled)
         self.copy = Gtk.Button(label=_('Copy Answer'), halign=Gtk.Align.END)
         self.copy.connect('clicked', lambda button: copy_text(button, self.row.fields.get('text', '') if self.row else ''))
-        for widget in (self.header, self.view, self.footer, self.more, self.copy):
+        # What the host found as it searched the web, kept with the reply (`WebFound`).
+        self.found = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, visible=False)
+        for widget in (self.header, self.view, self.footer, self.found, self.more, self.copy):
             self.bubble.append(widget)
         self.append(self.bubble)
         self._text: Optional[tuple] = None
@@ -495,6 +569,14 @@ class AssistantRow(RowWidget):
         self.more_text.set_text(text)
         self.more.set_expanded(bool(self.row.ui.get('more')))
         self.more.set_visible(bool(text))
+        found = web_found(_ours(fields))
+        current = self.found.get_first_child()
+        if (found.key if found else None) != (current.key if isinstance(current, WebFound) else None):
+            if current is not None:
+                self.found.remove(current)
+            if found is not None:
+                self.found.append(found)
+        self.found.set_visible(found is not None)
         shown = (self.row.id, fields.get('text') or '', bool(fields.get('open')) and not fields.get('ended'))
         if shown != self._text:
             self._text = shown
@@ -652,6 +734,49 @@ class StepRow(RowWidget):
         self.state.set_text((_ended_word(fields['ended']) if fields.get('ended') else _('Running')) if open_ else '')
 
 
+def is_plan(fields: dict) -> bool:
+    """Whether an item's fields are an agent's plan (WP-265, `run_words.PLAN`): an activity of that type."""
+    return fields.get('activityType') == run_words.PLAN
+
+
+def _plan_anchor(run: Optional['_Node'], owner: Optional[str]) -> Optional['_Node']:
+    """The item an agent's plan is drawn after: the first message of the person's role of the agent `owner` in the
+    run, the person's for its first agent, a sub-agent's task; None for none."""
+    stack = list(reversed(run.children)) if run is not None else []
+    while stack:
+        node = stack.pop()
+        if node.kind == rd.MESSAGE and node.fields.get('role') == 'user' and (node.fields.get('owner') or None) == owner:
+            return node
+        stack.extend(reversed(node.children))
+    return None
+
+
+def _message_kind(fields: dict) -> str:
+    """The row a message is: a reply; the person's message; or the run's words (`RUN_WORDS`): a `user` message the
+    run wrote, that tells its agent a sub-agent ended (`run_words.told`) or that is a sub-agent's (`owner`: its task,
+    what its parent sent it)."""
+    if fields.get('role') != 'user':
+        return ASSISTANT
+    return RUN_WORDS if fields.get('owner') or run_words.told(fields) else USER
+
+
+class RunWordsRow(RowWidget):
+    """A message of the run's own words to an agent (`_message_kind`), drawn as a small note: the owner's `words`
+    (`labels`), else that a sub-agent ended, or the text sent to a sub-agent."""
+    KIND = RUN_WORDS
+
+    def __init__(self, timeline: 'Timeline') -> None:
+        super().__init__(timeline)
+        self.words = _label(css_classes=['dim-label', 'caption'])
+        self.append(self.words)
+
+    def draw(self, fields):
+        said = self.said().get('words')
+        ended = run_words.told(fields)
+        self.words.set_text(plain(said if said else run_words.told_words(ended) if ended else
+                                  fields.get('text') or ''))
+
+
 def _subagent_state(state: Optional[str], ended: Optional[str] = None) -> str:
     if ended and state in (rd.ACTIVE, rd.UNANNOUNCED):
         return _ended_word(ended)
@@ -694,7 +819,9 @@ class SubagentRow(RowWidget):
     """The heading of a subagent, with its state; its items follow, one level in. An outside server's start for a run
     (`server_start`) is said as one, with the time it may take and, while it runs, Cancel, which the timeline's
     `stop-subagent` signal carries. An outside server's question put to nobody (`server_asked`) is said as the
-    server's, with its words (cleaned, as outside text) and how it was answered."""
+    server's, with its words (cleaned, as outside text) and how it was answered. The owner's `labels` may say its
+    `heading` (a sub-agent's name), its `state`, a `line` under it (its turns), and `stop`: Stop shown while it
+    works, carried by the same signal."""
     KIND = SUBAGENT
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -725,7 +852,8 @@ class SubagentRow(RowWidget):
 
     def draw(self, fields):
         start = server_start(fields)
-        name = fields.get('name') or fields.get('subagentRunId') or ''
+        said = self.said()
+        name = plain(said.get('heading') or fields.get('name') or fields.get('subagentRunId') or '')
         if start is not None:
             name = _('Starting the MCP server {0}').format(plain(start.get('server') or name))
         question = server_asked(fields)
@@ -733,12 +861,17 @@ class SubagentRow(RowWidget):
             name = _('Question from the MCP server {0}').format(plain(question.get('server') or name))
         self.name.set_text(name)
         self.top.update_property([Gtk.AccessibleProperty.LABEL], [name])
-        self.state.set_text(_subagent_state(fields.get('state'), fields.get('ended')))
+        self.state.set_text(said.get('state') or _subagent_state(fields.get('state'), fields.get('ended')))
         running = start is not None and fields.get('state') in (rd.ACTIVE, rd.UNANNOUNCED) and not fields.get('ended')
         seconds = start.get('seconds') if start is not None else None
         self.time.set_text(_('It may take up to {0} seconds.').format(f'{seconds:g}')
                            if running and isinstance(seconds, (int, float)) else
-                           server_asked_words(fields) if question is not None else '')
+                           server_asked_words(fields) if question is not None else said.get('line') or '')
+        stop = bool(said.get('stop'))  # the owner's to say: a heading may stand for items of later stretches
+        self.cancel.set_label(_('Stop') if stop else _('Cancel'))
+        running = running or stop
+        # The owner's words of the failure, of the agent's last item, where it says them.
+        error = said['error'] if 'error' in said else fields.get('error')
         self.time.set_visible(bool(self.time.get_text()))
         words = plain(question.get('words') or '') if question is not None else ''
         self.words.set_text(_('The server’s words: {0}').format(words) if words else '')
@@ -746,8 +879,13 @@ class SubagentRow(RowWidget):
         if running and not self.cancel.get_visible():
             self.cancel.set_sensitive(True)
         self.cancel.set_visible(running)
-        self.error.set_text(fields.get('error') or '')
-        self.error.set_visible(bool(fields.get('error')))
+        self.error.set_text(plain(error or ''))
+        self.error.set_visible(bool(error))
+
+    def bind(self, row: Row):
+        # A row's button is fresh as it is bound: a press on another row's (a pooled widget's) is not this one's.
+        self.cancel.set_sensitive(True)
+        super().bind(row)
 
 
 def _question_payload(schema, text):
@@ -908,7 +1046,8 @@ class NoteRow(RowWidget):
     how much it summarised, and opens to its text; the messages it summarised are still drawn above it. A command's
     progress shows its output as it comes (`progress_output`), each snapshot in place of the one before, in a
     fixed-width font, set as plain text; the view follows the end unless the person scrolled it up. The warning of
-    uncommitted changes (C10) says its words."""
+    uncommitted changes (C10) says its words, and so does the note that the run read its project's instructions file
+    (WP-264), never the file's text."""
     KIND = NOTE
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -1014,6 +1153,12 @@ class NoteRow(RowWidget):
             self.title.set_text(_('Uncommitted Changes'))
             self.content.set_text(visible(value['text']))
             return
+        if fields.get('name') == ev.INSTRUCTIONS and isinstance(value, dict) and isinstance(value.get('text'), str):
+            # That the run read its project's instructions file (WP-264): the note's words alone, never the file's.
+            self.expander.set_visible(False)
+            self.title.set_text(_('Project Instructions'))
+            self.content.set_text(visible(value['text']))
+            return
         if fields.get('name') == ev.SUMMARY and isinstance(value, dict):
             self.title.set_text(_('Summary of earlier work'))
             self.content.set_text(summary_words(value))
@@ -1029,6 +1174,73 @@ class NoteRow(RowWidget):
             return
         self.title.set_text(fields.get('activityType') or fields.get('name') or '')
         self.content.set_text(_bounded_json(fields.get('content', fields.get('value')), RESULT_CHARS))
+
+
+# A step's mark in an agent's plan, by its status (WP-265).
+_PLAN_MARKS = {run_words.COMPLETED: '✓', run_words.IN_PROGRESS: '▶', run_words.PENDING: '○'}
+
+
+class PlanRow(RowWidget):
+    """An agent's plan as it stands (WP-265, `agent.plan`), at the head of its agent's work (`_place_plans`): a
+    heading, `Plan`, with how many steps are done; the explanation under it where there is one; then each step on a
+    line, its mark for its status (said to a reader of the screen in words, `run_words.plan_status_words`) and its
+    text, cleaned as text from a run. Drawn again in place as the plan changes."""
+    KIND = PLAN
+
+    def __init__(self, timeline: 'Timeline') -> None:
+        super().__init__(timeline)
+        top = Gtk.Box(spacing=12, accessible_role=Gtk.AccessibleRole.GROUP)
+        top.update_property([Gtk.AccessibleProperty.LABEL], [_('Plan')])
+        self.heading = _caption(_('Plan'), 'caption-heading')
+        self.heading.set_hexpand(True)
+        self.count = _caption('', 'dim-label')
+        top.append(self.heading)
+        top.append(self.count)
+        self.explanation = _label(css_classes=['dim-label'])
+        self.steps = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.lines: list = []  # (the line, its mark, its text), made as needed and kept
+        self.heard: list = []  # what a reader of the screen is told of each step's mark, as drawn
+        self.append(top)
+        self.append(self.explanation)
+        self.append(self.steps)
+
+    def _line(self, index: int) -> tuple:
+        while len(self.lines) <= index:
+            line = Gtk.Box(spacing=8)
+            mark = Gtk.Label(xalign=0.5, width_chars=2, valign=Gtk.Align.START)
+            text = _label()
+            text.set_hexpand(True)
+            line.append(mark)
+            line.append(text)
+            self.steps.append(line)
+            self.lines.append((line, mark, text))
+        return self.lines[index]
+
+    def draw(self, fields):
+        content = fields.get('content')
+        steps = run_words.plan_steps(content)
+        self.count.set_text(run_words.plan_done_words(content))
+        explanation = content.get('explanation') if isinstance(content, dict) else None
+        self.explanation.set_text(plain(explanation) if isinstance(explanation, str) else '')
+        self.explanation.set_visible(bool(self.explanation.get_text()))
+        self.heard = [run_words.plan_status_words(status) for _text, status in steps]
+        for index, (text, status) in enumerate(steps):
+            line, mark, words = self._line(index)
+            mark.set_text(_PLAN_MARKS.get(status, _PLAN_MARKS[run_words.PENDING]))
+            mark.update_property([Gtk.AccessibleProperty.LABEL], [self.heard[index]])
+            words.set_text(plain(text))
+            if status == run_words.COMPLETED:
+                words.add_css_class('dim-label')
+            else:
+                words.remove_css_class('dim-label')
+            line.set_visible(True)
+        for line, _mark, _words in self.lines[len(steps):]:
+            line.set_visible(False)
+
+    def shown(self) -> list:
+        """The steps drawn, each (its mark, what a reader of the screen hears of the mark, its text): for a test."""
+        return [(mark.get_text(), heard, words.get_text())
+                for (line, mark, words), heard in zip(self.lines, self.heard) if line.get_visible()]
 
 
 class EndingRow(RowWidget):
@@ -1071,7 +1283,7 @@ class EndingRow(RowWidget):
 
 
 WIDGETS = {cls.KIND: cls for cls in (UserRow, AssistantRow, ReasoningRow, ToolRow, StepRow, SubagentRow,
-                                     InterruptRow, NoteRow, EndingRow)}
+                                     InterruptRow, NoteRow, EndingRow, RunWordsRow, PlanRow)}
 WIDGETS[FAULT] = EndingRow
 
 
@@ -1254,6 +1466,10 @@ class Timeline(Gtk.Overlay):
         self.complete = False
         self._top = _Node(None, None, None, {})
         self._nodes: Dict[str, _Node] = {}
+        # An agent's plan (WP-265): the activities grafted and not yet placed, and each placed one's row with the node
+        # it stands after, by the activity's id.
+        self._plans_due: List[_Node] = []
+        self._plans: Dict[str, tuple] = {}
         self._loader: Optional[_Loader] = None
         self._followers: Dict[str, Follower] = {}
         self._cut: Dict[str, None] = {}  # runs whose following the connection's loss cut off, to follow again
@@ -1501,6 +1717,7 @@ class Timeline(Gtk.Overlay):
             else:
                 self._removed(change)
         self._flush(batch)
+        self._place_plans()
         for task_id in touched:
             self.emit('run-changed', task_id)
 
@@ -1538,7 +1755,10 @@ class Timeline(Gtk.Overlay):
         node = _Node(item_id, kind, parent, fields, task_id, depth)
         parent.children.insert(place, node)
         self._nodes[item_id] = node
-        row_kind = (USER if fields.get('role') == 'user' else ASSISTANT) if kind == rd.MESSAGE else _ROW_OF.get(kind)
+        row_kind = _message_kind(fields) if kind == rd.MESSAGE else _ROW_OF.get(kind)
+        if is_plan(fields) and kind == rd.ACTIVITY:
+            row_kind = None  # drawn at the head of its agent's work, once the rows are in (`_place_plans`)
+            self._plans_due.append(node)
         if row_kind is not None:
             node.row = Row(item_id, row_kind, task_id, fields, depth)
         for index, child in enumerate(item['children']):
@@ -1583,6 +1803,9 @@ class Timeline(Gtk.Overlay):
             node.row.update(change.fields)  # the row holds the node's own fields
         else:
             node.fields.update(change.fields)
+        placed = self._plans.get(change.id)
+        if placed is not None:
+            placed[0].update(change.fields)  # the plan as it stands now, in place of the one before
         if node.kind == rd.STRETCH:
             ending = _ending_fields(node, self._run_of(node))
             self._close_with(node, ending, ENDING, 'end')
@@ -1632,7 +1855,37 @@ class Timeline(Gtk.Overlay):
         while stack:
             gone = stack.pop()
             self._nodes.pop(gone.id, None)
+            if gone in self._plans_due:
+                self._plans_due.remove(gone)
+            placed = self._plans.pop(gone.id, None) if gone.id is not None else None
+            if placed is not None and placed[1].after is placed[0]:
+                # A plan's row stands after another item's: it goes with its activity.
+                found, position = self.store.find(placed[0])
+                if found:
+                    self.store.remove(position)
+                placed[1].after = None
             stack.extend(gone.children)
+
+    def _place_plans(self) -> None:
+        """Each agent's plan grafted since (WP-265), one row for it, at the head of its agent's work: after the first
+        message of its agent in its run (the person's for the run's first agent, a sub-agent's task in its group);
+        where there is none, in its own place."""
+        due, self._plans_due = self._plans_due, []
+        for node in due:
+            if node.id is None or node.id in self._plans or self._nodes.get(node.id) is not node:
+                continue
+            anchor = _plan_anchor(self._run_of(node), node.fields.get('owner'))
+            holder = anchor if anchor is not None and anchor.after is None and anchor.row is not None else node
+            row = Row(f'plan:{node.id}', PLAN, node.task_id, dict(node.fields), holder.depth)
+            if holder is anchor and anchor.row is not None:
+                position = self._position(anchor.row) + 1
+            else:
+                place = node.parent.children.index(node) if node.parent is not None else 0
+                position = self._after(node.parent, place + 1) if node.parent is not None else \
+                    self.store.get_n_items()
+            holder.after = row
+            self._plans[node.id] = (row, holder)
+            self.store.insert(position, row)
 
     # Rows, recycled.
 

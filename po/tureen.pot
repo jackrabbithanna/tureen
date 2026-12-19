@@ -71,8 +71,8 @@ msgstr ""
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:11
 msgid ""
 "Connect to Ollama, LM Studio, Ubuntu Inference Manager, and other OpenAI-"
-"compatible servers, or to Ollama Cloud, OpenAI, OpenRouter, and the Vercel "
-"AI Gateway."
+"compatible servers, or to Ollama Cloud, OpenAI, Anthropic, Google Gemini, "
+"OpenRouter, and the Vercel AI Gateway."
 msgstr ""
 
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:12
@@ -365,6 +365,38 @@ msgid ""
 "file tools changed, not what commands or git changed."
 msgstr ""
 
+#: src/agent/instructions.py:133
+#, python-brace-format
+msgid "Read the first {0} of the project’s instructions, AGENTS.md. The file is longer."
+msgstr ""
+
+#: src/agent/instructions.py:135
+#, python-brace-format
+msgid "Read the project’s instructions, AGENTS.md ({0})."
+msgstr ""
+
+#: src/agent/instructions.py:142
+#, python-brace-format
+msgid "{0} has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?"
+msgstr ""
+
+#: src/agent/instructions.py:145
+msgid "The answer is kept for this folder, and can be changed in Preferences, on the Folders page."
+msgstr ""
+
+#: src/agent/instructions.py:147
+#, python-brace-format
+msgid "The answer is kept for the granted folder {0} and every folder in it, and can be changed in Preferences, on the Folders page."
+msgstr ""
+
+#: src/agent/instructions.py:166
+msgid "Read It"
+msgstr ""
+
+#: src/agent/instructions.py:167
+msgid "Do Not Read It"
+msgstr ""
+
 #: src/agent/loop.py:465
 #, python-brace-format
 msgid ""
@@ -393,6 +425,11 @@ msgstr ""
 #: src/agent/loop.py:640
 #, python-brace-format
 msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
+msgstr ""
+
+#: src/agent/loop.py:802
+#, python-brace-format
+msgid "{0} is not the id of a saved prompt recipe, so this run cannot offer it to its sub-agents."
 msgstr ""
 
 #: src/agent/loop.py:722
@@ -477,6 +514,21 @@ msgstr ""
 msgid ""
 "The model’s reply was cut off at its length limit while it wrote a tool "
 "call, even when told so."
+msgstr ""
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid ""
+"The model’s reply was cut off at its length limit of {0} tokens while it was"
+" still reasoning, even when told so. Raise Maximum reply length, or turn "
+"thinking off for this model."
+msgstr ""
+
+#: src/agent/loop.py
+msgid ""
+"The host cut the model’s reply off at its length limit while it was still "
+"reasoning, even when told so. Turn thinking off for this model, or use a "
+"model with more room for a reply."
 msgstr ""
 
 #: src/agent/loop.py:1173 src/agent/player.py:725 src/chat_run.py:1248
@@ -1345,6 +1397,10 @@ msgstr ""
 msgid "Earlier images were omitted from the text-only request."
 msgstr ""
 
+#: src/bubbles.py
+msgid "Earlier PDFs were left out: this model does not read documents."
+msgstr ""
+
 #: src/bubbles.py:113 src/knowledge_service.py:215
 #: src/widgets/decision_answers.py:282 src/widgets/image_results.py:231
 #: src/widgets/knowledge_view.py:546 src/widgets/timeline.py:658
@@ -1392,6 +1448,11 @@ msgstr ""
 
 #: src/bubbles.py:211
 #, python-brace-format
+msgid "Written to cache: {0} tokens"
+msgstr ""
+
+#: src/bubbles.py:211
+#, python-brace-format
 msgid "Prompt evaluation: {0}"
 msgstr ""
 
@@ -1418,6 +1479,11 @@ msgstr ""
 #: src/bubbles.py:222
 #, python-brace-format
 msgid "Finish: {0}"
+msgstr ""
+
+#: src/bubbles.py:225
+#, python-brace-format
+msgid "Answered by: {0}"
 msgstr ""
 
 #: src/chat_run.py:285 src/chat_run.py:594 src/tool_calling.py:199
@@ -1450,6 +1516,52 @@ msgstr ""
 msgid "Remove draft images or select a vision model to send."
 msgstr ""
 
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” cannot be read as a PDF."
+msgstr ""
+
+#: src/sent_files.py
+msgid "This PDF cannot be read."
+msgstr ""
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "“{0}” has a password. Attach a copy without one."
+msgstr ""
+
+#: src/sent_files.py
+msgid "This PDF has a password. Attach a copy without one."
+msgstr ""
+
+#: src/sent_files.py src/widgets/chat_input.py
+msgid "This model does not read documents."
+msgstr ""
+
+#: src/sent_files.py src/chat_run.py src/sending.py src/widgets/chat_input.py
+msgid "Remove the PDFs or select a model that reads documents to send."
+msgstr ""
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs of this chat have {0} pages; this model reads at most {1} pages in one request. Start a new chat, or send fewer or shorter PDFs."
+msgstr ""
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The PDFs and images of this chat hold more than {0} MB, the most one request may hold. Start a new chat, or send fewer or smaller files."
+msgstr ""
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat has {0} pages; this model reads at most {1} pages of one PDF."
+msgstr ""
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "A PDF of this chat holds more than {0} MB, the most this model reads of one PDF."
+msgstr ""
+
 #: src/chat_run.py:1180 src/comparison.py:417 src/generate_run.py:142
 #: src/model_conversation.py:456
 msgid "Response ended before completion."
@@ -1462,6 +1574,27 @@ msgstr ""
 #: src/chat_run.py:1232
 #, python-brace-format
 msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr ""
+
+#: src/chat_run.py
+msgid ""
+"The model wrote its tool calls as text in its reasoning, which Tureen does "
+"not run."
+msgstr ""
+
+#: src/chat_run.py
+#, python-brace-format
+msgid ""
+"The reply was cut off at its length limit of {0} tokens while the model was "
+"still reasoning, so it gave no answer. Raise Maximum output tokens, or turn "
+"thinking off."
+msgstr ""
+
+#: src/chat_run.py
+msgid ""
+"The host cut the reply off at its length limit while the model was still "
+"reasoning, so it gave no answer. Turn thinking off, or use a model with more"
+" room for a reply."
 msgstr ""
 
 #: src/chat_run.py:1248
@@ -1583,6 +1716,14 @@ msgstr ""
 msgid "finish here"
 msgstr ""
 
+#: src/cli/approver.py:382
+msgid "yes, read it"
+msgstr ""
+
+#: src/cli/approver.py:384
+msgid "no, do not read it"
+msgstr ""
+
 #: src/cli/approver.py:380
 #, python-brace-format
 msgid "carry on, the budget raised by ${0}"
@@ -1592,6 +1733,13 @@ msgstr ""
 #, python-brace-format
 msgid "carry on, the limit of turns raised by {0}"
 msgstr ""
+
+#: src/cli/approver.py:384
+#, python-brace-format
+msgid "carry on, the time limit raised by {0} minute"
+msgid_plural "carry on, the time limit raised by {0} minutes"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/cli/approver.py:384
 #, python-brace-format
@@ -1993,6 +2141,10 @@ msgstr ""
 msgid "An image to send with the prompt. May be given more than once"
 msgstr ""
 
+#: src/cli/chat.py
+msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
+msgstr ""
+
 #: src/cli/chat.py:83
 msgid "A text file to send after the prompt. May be given more than once"
 msgstr ""
@@ -2058,6 +2210,11 @@ msgstr ""
 msgid ""
 "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file "
 "goes with --file."
+msgstr ""
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "{0} is not a PDF. --document takes PDFs; an image goes with --image."
 msgstr ""
 
 #: src/cli/chat.py:185
@@ -3869,6 +4026,11 @@ msgid ""
 "more than the setting limits.max_turns"
 msgstr ""
 
+#: src/cli/run.py:81
+msgid ""
+"Stop the run after N minutes of work, at most the setting limits.max_minutes"
+msgstr ""
+
 #: src/cli/run.py:77
 msgid ""
 "Work in this folder, with the tools for files and commands: the run is a New "
@@ -3895,6 +4057,10 @@ msgstr ""
 msgid "--max-turns is a whole number, 1 or more."
 msgstr ""
 
+#: src/cli/run.py:165
+msgid "--max-minutes is a whole number, 1 or more."
+msgstr ""
+
 #: src/cli/run.py:170
 msgid ""
 "No model is bound to the role orchestrator. Name one with --host and --"
@@ -3911,6 +4077,17 @@ msgstr ""
 msgid ""
 "--max-turns can only lower the limit of turns, which is {0} for a command."
 msgstr ""
+
+#: src/cli/run.py:207
+#, python-brace-format
+msgid ""
+"--max-minutes can only lower the time limit, which is {0} minute for a "
+"command."
+msgid_plural ""
+"--max-minutes can only lower the time limit, which is {0} minutes for a "
+"command."
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/cli/run.py:216
 #, python-brace-format
@@ -5634,6 +5811,14 @@ msgstr ""
 msgid "Set as default host"
 msgstr ""
 
+#: src/host_manager.py:13 src/import_words.py:144
+msgid "Let another model answer a declined request"
+msgstr ""
+
+#: src/host_manager.py:17
+msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
+msgstr ""
+
 #: src/host_manager.py:27
 msgid "Edit Host"
 msgstr ""
@@ -6646,6 +6831,52 @@ msgstr ""
 #: src/providers/openai_platform.py:401
 #, python-brace-format
 msgid "{host} takes Temperature, Top P, and logprobs only with thinking Off."
+msgstr ""
+
+#: src/providers/anthropic.py
+msgid "Anthropic"
+msgstr ""
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "Anthropic requires {0}."
+msgstr ""
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The host has no such model, or this key may not use it: {0}"
+msgstr ""
+
+#: src/providers/anthropic.py
+msgid "The host is busy or could not answer. Try again later."
+msgstr ""
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "{host} takes structured output only with a JSON schema: it has no JSON mode."
+msgstr ""
+
+#: src/providers/anthropic.py
+#, python-brace-format
+msgid "The model declined to answer (category: {0})."
+msgstr ""
+
+#: src/providers/anthropic.py
+msgid "The model declined to answer."
+msgstr ""
+
+#: src/providers/gemini.py
+msgid "Google Gemini"
+msgstr ""
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "Google Gemini requires {0}."
+msgstr ""
+
+#: src/providers/gemini.py
+#, python-brace-format
+msgid "The host blocked this request or its reply ({0})."
 msgstr ""
 
 #: src/providers/inference_manager.py:37
@@ -7697,6 +7928,26 @@ msgstr ""
 msgid "Let Commands Read Secret Files"
 msgstr ""
 
+#: src/widgets/agent_folders.py:990 src/widgets/timeline.py:1133
+msgid "Project Instructions"
+msgstr ""
+
+#: src/widgets/agent_folders.py:992
+msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
+msgstr ""
+
+#: src/widgets/agent_folders.py:89
+msgid "Ask"
+msgstr ""
+
+#: src/widgets/agent_folders.py:89
+msgid "Read"
+msgstr ""
+
+#: src/widgets/agent_folders.py:89
+msgid "Do Not Read"
+msgstr ""
+
 #: src/import_words.py:183
 #, python-brace-format
 msgid "{0}: {1} → {2}"
@@ -7827,12 +8078,30 @@ msgstr ""
 msgid "How many approved tool calls may run at the same time."
 msgstr ""
 
+#: src/settings_policy.py
+msgid "Agents at once"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "How many sub-agents of a run may work at the same time."
+msgstr ""
+
 #: src/settings_policy.py:45
 msgid "Cost budget"
 msgstr ""
 
 #: src/settings_policy.py:46
 msgid "The most a run may spend on paid hosts. Empty means no budget."
+msgstr ""
+
+#: src/settings_policy.py:60
+msgid "Run time limit"
+msgstr ""
+
+#: src/settings_policy.py:61
+msgid ""
+"How many minutes a run may work before it stops and asks. Time spent waiting "
+"for an answer does not count. Empty means no limit."
 msgstr ""
 
 #: src/settings_policy.py:49
@@ -8022,8 +8291,14 @@ msgstr ""
 
 #: src/settings_registry.py:165
 msgid ""
-"How many tokens each reply of an agent’s orchestrator may hold. 0 or empty "
-"leaves it to the host."
+"How many tokens each reply of an agent’s orchestrator may hold. Empty is "
+"automatic, worked out for each model from its context and the most it writes. "
+"0 leaves it to the host. A number above the model’s own most is brought down "
+"to it."
+msgstr ""
+
+#: src/settings_registry.py:167
+msgid "Automatic"
 msgstr ""
 
 #: src/settings_registry.py:169
@@ -8728,6 +9003,11 @@ msgstr ""
 msgid "The role {0} has no model. Choose one for {1}."
 msgstr ""
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Sub-agent {0}: {1}"
+msgstr ""
+
 #: src/tools/executor.py:1830
 #, python-brace-format
 msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
@@ -8748,6 +9028,21 @@ msgstr ""
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr ""
 
+#: src/tools/executor.py:2231
+#, python-brace-format
+msgid "This run has reached its time limit of {0} minute. Allow {1} more?"
+msgid_plural ""
+"This run has reached its time limit of {0} minutes. Allow {1} more?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/agent/loop.py:1477
+#, python-brace-format
+msgid "This run reached its time limit of {0} minute."
+msgid_plural "This run reached its time limit of {0} minutes."
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/tools/executor.py:1844
 msgid "Allow More"
 msgstr ""
@@ -8758,6 +9053,26 @@ msgstr ""
 
 #: src/tools/finding.py:132
 msgid "Find Tools"
+msgstr ""
+
+#: src/agent/subagents.py
+msgid "Start a Sub-agent"
+msgstr ""
+
+#: src/agent/subagents.py
+msgid "Wait for Sub-agents"
+msgstr ""
+
+#: src/agent/subagents.py
+msgid "Send to a Sub-agent"
+msgstr ""
+
+#: src/agent/subagents.py
+msgid "Close a Sub-agent"
+msgstr ""
+
+#: src/agent/subagents.py
+msgid "List Sub-agents"
 msgstr ""
 
 #: src/tools/git.py:1188
@@ -9016,6 +9331,40 @@ msgstr ""
 
 #: src/tools/os_shell.py:218
 msgid "Run Command"
+msgstr ""
+
+#: src/tools/os_shell.py
+msgid "Running Commands"
+msgstr ""
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running in a sandbox: it can do no more there than the command could."
+msgstr ""
+
+#: src/tools/os_shell.py
+msgid "The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time."
+msgstr ""
+
+#: src/tools/os_shell.py
+msgid "Input: {0}"
+msgstr ""
+
+#: src/tools/os_shell.py
+msgid "Input ({0} byte in all, its beginning shown): {1}"
+msgid_plural "Input ({0} bytes in all, its beginning shown): {1}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/tools/os_shell.py
+msgid "Its input is closed after this."
+msgstr ""
+
+#: src/tools/os_shell.py
+msgid "Nothing is sent: its input is closed."
+msgstr ""
+
+#: src/widgets/tool_view.py src/cli/runner.py
+msgid "Still running when the call returned."
 msgstr ""
 
 #: src/tools/os_shell.py:265
@@ -9519,6 +9868,14 @@ msgstr ""
 msgid "Attach Image"
 msgstr ""
 
+#: src/widgets/chat_input.py
+msgid "Attach an Image or a PDF"
+msgstr ""
+
+#: src/widgets/chat_input.py
+msgid "Attach a PDF"
+msgstr ""
+
 #: src/widgets/chat_input.py:201
 msgid "Select a decision model"
 msgstr ""
@@ -9567,6 +9924,22 @@ msgstr ""
 msgid "Select Images"
 msgstr ""
 
+#: src/widgets/chat_input.py
+msgid "Select PDFs"
+msgstr ""
+
+#: src/widgets/chat_input.py
+msgid "Select Images or PDFs"
+msgstr ""
+
+#: src/widgets/chat_input.py
+msgid "Images and PDFs"
+msgstr ""
+
+#: src/widgets/chat_input.py
+msgid "PDFs"
+msgstr ""
+
 #: src/widgets/chat_input.py:412 src/widgets/workspace_section.py:42
 #: src/model_summary.py:61
 msgid "Images"
@@ -9583,8 +9956,30 @@ msgid_plural "{0} images selected"
 msgstr[0] ""
 msgstr[1] ""
 
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} file selected"
+msgid_plural "{0} files selected"
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/widgets/chat_input.py:595 src/widgets/chat_input.ui:144
 msgid "Clear Image"
+msgstr ""
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "{0} page"
+msgid_plural "{0} pages"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/chat_input.py src/widgets/chat_view.py
+msgid "PDF"
+msgstr ""
+
+#: src/widgets/chat_input.py
+msgid "Remove PDF"
 msgstr ""
 
 #: src/widgets/chat_input.py:601
@@ -9652,6 +10047,10 @@ msgstr ""
 
 #: src/widgets/chat_view.py:822
 msgid "This turn has images: select a vision model to run it again."
+msgstr ""
+
+#: src/widgets/chat_view.py
+msgid "This turn has PDFs: select a model that reads documents to run it again."
 msgstr ""
 
 #: src/widgets/chat_view.py:900 src/widgets/agent_view.py:1219
@@ -11949,6 +12348,10 @@ msgid ""
 "call of it was run."
 msgstr ""
 
+#: src/widgets/agent_view.py
+msgid "The reply was cut off as the model reasoned. The model was told."
+msgstr ""
+
 #: src/widgets/agent_view.py:351
 msgid "The model was warned that it was repeating a call."
 msgstr ""
@@ -13691,4 +14094,137 @@ msgstr ""
 msgid ""
 "Tureen’s background service cannot be started: this process was not started "
 "by the tureen launcher."
+msgstr ""
+
+#: src/providers/base.py src/tools/host_search.py
+msgid "Web search by the host"
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
+msgstr ""
+
+#: src/bubbles.py
+#, python-brace-format
+msgid "Web searches: {0}"
+msgstr ""
+
+#: src/widgets/options_panel.py
+msgid "Let the host search the web"
+msgstr ""
+
+#: src/tools/host_search.py src/widgets/options_panel.py
+msgid "The host runs each search and charges for it beside the tokens."
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Web sources"
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Search suggestions from Google"
+msgstr ""
+
+#: src/widgets/tool_view.py
+msgid "The search found nothing."
+msgstr ""
+
+#: src/widgets/tool_view.py
+msgid "The host does not say what the search found."
+msgstr ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} ended and the agent was told."
+msgstr ""
+
+#: src/run_words.py
+msgid "Working"
+msgstr ""
+
+#: src/run_words.py
+msgid "Ended"
+msgstr ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} turn"
+msgid_plural "{0} turns"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} sub-agent, {1} working"
+msgid_plural "{0} sub-agents, {1} working"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/agent_view.py
+msgid "Sub-agents"
+msgstr ""
+
+#: src/widgets/tool_switches.py
+msgid "The agent may start other agents and give them work."
+msgstr ""
+
+#: src/agent/plan.py
+msgid "Keep a Plan"
+msgstr ""
+
+#: src/widgets/timeline.py src/widgets/tool_switches.py
+msgid "Plan"
+msgstr ""
+
+#: src/widgets/tool_switches.py
+msgid "The agent keeps a list of steps and marks them as it works."
+msgstr ""
+
+#. Translators: how many steps of an agent's plan are done, of how many.
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} of {1} done"
+msgstr ""
+
+#: src/run_words.py
+msgid "In progress"
+msgstr ""
+
+#: src/run_words.py
+msgid "Pending"
+msgstr ""
+
+#: src/cli/history.py src/cli/runner.py
+msgid "Plan:"
+msgstr ""
+
+#: src/widgets/tool_switches.py
+msgid "Recipes sub-agents may run"
+msgstr ""
+
+#: src/agent/recipe.py
+msgid "A list of steps cannot run as a sub-agent."
+msgstr ""
+
+#: src/agent/recipe.py
+msgid "It no longer passes its checks."
+msgstr ""
+
+#: src/agent/recipe.py
+msgid "It is for the New Agent, and runs only under a New Agent."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "It needs the tool {0}, which is not on."
+msgstr ""
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent to {0}:"
+msgstr ""
+
+#: src/agent/recipe.py
+msgid "No model is bound to its role orchestrator."
 msgstr ""

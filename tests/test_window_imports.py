@@ -23,7 +23,8 @@ ROOT = architecture.ROOT
 # What the window's process must never import: the engine's side.
 FORBIDDEN = ('src.storage', 'src.database', 'src.connections', 'src.writer', 'src.legacy_tables',
              'src.library_repository', 'src.credentials', 'src.knowledge_service', 'src.services', 'src.runtime',
-             'src.app_context', 'src.engine.engine', 'src.daemon', 'src.providers.inference_manager',
+             'src.app_context', 'src.engine.engine', 'src.daemon', 'src.providers.anthropic',
+             'src.providers.gemini', 'src.providers.inference_manager',
              'src.providers.lmstudio', 'src.providers.ollama', 'src.providers.openai', 'src.providers.openai_platform',
              'src.providers.openrouter', 'src.providers.registry', 'src.providers.vercel')
 # Imports inside a function of the window's side that do reach a forbidden module, each with why.
@@ -40,7 +41,8 @@ STARTS = ['src.main', 'src.window_context', 'src.window_link', 'src.engine.clien
 # tool's words: the start has the command line's package already, for its names, `cli.names`); no tab of the main
 # window's and no view.
 QUICK_ASK_LOADS = ['src.chat_run', 'src.cli.output', 'src.engine.run', 'src.quick_ask', 'src.run_derived',
-                   'src.tools.executor', 'src.tools.questions', 'src.tools.target', 'src.tools.tureen']
+                   'src.tools.executor', 'src.tools.questions', 'src.tools.running', 'src.tools.target',
+                   'src.tools.tureen']
 
 SCRIPT = r'''
 import importlib, importlib.abc, json, sys, traceback

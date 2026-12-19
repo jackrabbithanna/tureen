@@ -13,7 +13,8 @@ arguments as the terminal's approver cuts them); a file's change (its path and c
 (`runner.ran_words`, as a run says them as it goes); the notes a run gives a person (uncommitted changes where it
 started, the other edit format), each a line; a decision's state, its questions and the answers; an image's
 prompt and the files it made, by id, type and size (`artifacts/read` of no bytes); a tool run's tool, arguments,
-ending and result in full; and why a run did not complete. A session says where it is kept: in the history, or in
+ending and result in full; an agent's plan as it last stood, once, under its agent's heading (WP-265); and why a run
+did not complete. A session says where it is kept: in the history, or in
 the activity, made by a command or by an MCP client. A file is never read whole. With `--json`, one JSON object:
 `{"session": sessions/get's record, "runs": every run as sessions/read gives it, oldest first}`.
 
@@ -223,6 +224,10 @@ class Shown:
     def __init__(self, session: dict, artifact: Callable[[str], str], hosts: Optional[dict] = None):
         self.session, self.artifact, self.hosts = session, artifact, hosts or {}
         self.kind = session.get('kind')
+        # The run's sub-agents by id (`run_words.agents`), and those headed already: one announced again goes on
+        # under its heading.
+        self.agents: dict = {}
+        self.headed: set = set()
 
     def lines(self, trees: list) -> list:
         session = self.session
@@ -245,6 +250,7 @@ class Shown:
 
     def run(self, number: int, row: dict, tree: dict) -> list:
         fields = tree['fields']
+        self.agents, self.headed = {agent.id: agent for agent in run_words.agents(tree)}, set()
         heading = _('Turn {0}') if self.kind in TURNS else _('Run {0}')
         made = [' · '.join([heading.format(number), when(row.get('created_at')), state_words(fields)])]
         error = fields.get('error') or (fields.get('statusMessage') if fields.get('state') == 'rejected' else None)
@@ -257,6 +263,8 @@ class Shown:
             made.append(INDENT + _('Model: {0} on {1}').format(
                 cell_text(target.get('model')),
                 cell_text(target.get('hostName') or self.hosts.get(target.get('hostId')) or target.get('hostId'))))
+        # The run's first agent's plan as it last stood (WP-265), once, under the run's heading.
+        made += self.plan(run_words.plan_of(tree['children']), INDENT)
         if self.kind == 'tool':
             made += self.tool_run(record, tree)
         else:
@@ -283,6 +291,8 @@ class Shown:
                 made.append(lead + _('Reasoning: {0}').format(summary(fields['text'])))
             elif kind == 'tool_call':
                 made += self.call(fields, record, lead)
+                # What the call started, under it: a sub-agent's work (WP-257), a server's question put to nobody.
+                made += self.items(item['children'], record, lead + INDENT)
             elif kind == 'interrupt':
                 made += self.question(fields, lead)
             elif kind == 'step' and step_lead(fields.get('name')) != step_words(fields.get('name')):
@@ -299,9 +309,13 @@ class Shown:
                                                                                    or fields.get('name') or '')))
                 if fields.get('error'):
                     made.append(lead + INDENT + _('Why: {0}').format(summary(fields['error'])))
+            elif kind == 'subagent' and fields.get('subagentRunId') in self.agents:
+                made += self.agent(item, record, lead)
             elif kind == 'subagent':
                 made.append(lead + _('Subagent {0}').format(summary(fields.get('name') or fields.get('subagentRunId'))))
                 made += self.items(item['children'], record, lead + INDENT)
+                if fields.get('error'):
+                    made.append(lead + INDENT + _('Why: {0}').format(summary(fields['error'])))
             elif kind == 'custom':
                 from .runner import note_text
                 said = note_text({'type': 'CUSTOM', 'name': fields.get('name'), 'value': fields.get('value')})
@@ -309,9 +323,44 @@ class Shown:
                     made.append(lead + _('Note: {0}').format(summary(said)))
         return made
 
+    def agent(self, item: dict, record: dict, lead: str) -> list:
+        """A sub-agent the model started (WP-262), under the call that started it: once headed by its name (and its
+        recipe's), its state and its turns (its last item's: `run_words.agents`), and its plan as it last stood
+        (WP-265); its work, each time it was announced, under that heading."""
+        fields = item['fields']
+        agent = self.agents[fields['subagentRunId']]
+        made: list = []
+        if agent.id not in self.headed:
+            self.headed.add(agent.id)
+            name = ' · '.join(summary(part) for part in (agent.name, agent.recipe) if part)
+            made.append(lead + _('Sub-agent {0}: {1}').format(name, ' · '.join(
+                (run_words.agent_state_words(agent.state), run_words.turns_words(agent.turns)))))
+            made += self.plan(run_words.plan_of(agent.items, agent.id), lead + INDENT)
+        made += self.items(item['children'], record, lead + INDENT)
+        # Why it failed, once, after the work of the item where it failed: the agent's last.
+        if agent.error and item is agent.items[-1]:
+            made.append(lead + INDENT + _('Why: {0}').format(summary(agent.error)))
+        return made
+
+    @staticmethod
+    def plan(content, lead: str) -> list:
+        """An agent's plan as it last stood (WP-265), as `tureen run` says the whole: `Plan:`, then a line a step,
+        its mark and its text; none for no plan."""
+        lines = run_words.plan_lines(content)
+        return [lead + _('Plan:'), *(lead + INDENT + cell_text(line) for line in lines)] if lines else []
+
     def message(self, fields: dict, lead: str) -> list:
         made: list = []
-        if fields.get('role') == 'user':
+        ended = run_words.told(fields)
+        if ended is not None:
+            # The run's words to its agent that a sub-agent ended, not the user's.
+            agent = self.agents.get(ended)
+            return [lead + _('Note: {0}').format(run_words.told_words(summary(agent.name if agent else ended)))]
+        if fields.get('role') == 'user' and fields.get('owner'):
+            # A sub-agent's task, or what its parent sent it: the run's words, not the user's.
+            agent = self.agents.get(fields['owner'])
+            label = _('Sent to {0}:').format(summary(agent.name if agent else fields['owner']))
+        elif fields.get('role') == 'user':
             label = _('State:') if self.kind == 'decision' else _('Prompt:')
         elif fields.get('name'):
             label = _('Reply from {0}:').format(summary(fields['name']))

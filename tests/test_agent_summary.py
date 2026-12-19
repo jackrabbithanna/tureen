@@ -157,6 +157,13 @@ class PureTests(unittest.TestCase):
             ('ollama', 'the input length exceeds the context length', None),
             ('ollama', 'prompt too long; exceeded max context length by 1220 tokens', 400),
             ('ollama_cloud', 'prompt too long; exceeded max context length by 12 tokens', None),
+            ('anthropic', 'prompt is too long: 2200057 tokens > 1000000 maximum', 400),
+            # Anthropic's request_too_large, whatever its words.
+            ('anthropic', 'Request exceeds the maximum size', 413),
+            # Gemini's own words, and the same through a relay (WP-246).
+            ('gemini', 'The input token count exceeds the maximum number of tokens allowed (1048576).', 400),
+            ('openrouter', 'The input token count (1100012) exceeds the maximum number of tokens allowed (1048576).',
+             400),
         )
         for kind, words, status in refused:
             with self.subTest(kind=kind, words=words):
@@ -173,6 +180,8 @@ class PureTests(unittest.TestCase):
             ('openai', "This model's maximum context length is 8192 tokens.", None, PROTOCOL),
             ('ollama', 'The model stopped answering.', None, None),
             ('openai', 'Request Entity Too Large', 413, STATUS),
+            ('anthropic', 'Request exceeds the maximum size', 413, CONNECTION),
+            ('anthropic', 'The host is busy or could not answer. Try again later.', 529, STATUS),
             ('ollama', 'context length of only 4096 tokens', None, None),  # LM Studio's words, from another kind
         )
         for kind, words, status, how in not_refused:
@@ -181,11 +190,13 @@ class PureTests(unittest.TestCase):
         self.assertFalse(too_long(ProviderError('Bad.', 429, STATUS, 'context_length_exceeded'), 'openai'))
         self.assertFalse(too_long(ValueError('maximum context length is 10'), 'openai'))
 
-    def test_the_summary_s_cap_is_the_smaller_of_the_setting_and_a_quarter_of_the_context(self):
-        for setting, limit, cap in ((4096, 8192, 2048), (100, 8192, 100), (None, None, summaries.CAP),
-                                    (0, 2000, 500), (None, 2000, 500), (300, None, 300)):
-            with self.subTest(setting=setting, limit=limit):
-                self.assertEqual(summaries.cap(setting, limit), cap)
+    def test_the_summary_s_cap_is_the_smaller_of_the_run_s_and_an_eighth_of_the_context(self):
+        # The run's cap as its requests are sent it (`agent.context.output_cap`), 0 where they are sent none; an
+        # eighth of the context, below the quarter an automatic cap may be (WP-240).
+        for output, limit, cap in ((4096, 8192, 1024), (100, 8192, 100), (0, None, summaries.CAP),
+                                   (0, 2000, 250), (300, None, 300), (8192 // 4, 8192, 1024)):
+            with self.subTest(output=output, limit=limit):
+                self.assertEqual(summaries.cap(output, limit), cap)
 
     def test_the_note_is_fenced_as_a_record_and_nothing_in_it_leaves_the_fence(self):
         self.assertEqual(noted(), {'role': 'user', 'content': '\n'.join([
@@ -344,6 +355,27 @@ class CutTests(unittest.TestCase):
         self.assertEqual([each['uid'] for each in summaries.without(made, found)['messages']], ['u1', 'a2'])
         self.assertIsNone(summaries.latest(details(row('u', 'r', 1, 'user', 'a'))))
 
+    def test_a_pdf_s_pages_count_in_the_part_it_is_in_and_the_summary_is_told_of_it(self):
+        pdf = [{'id': 'doc1', 'media_type': 'application/pdf', 'pages': 3}]
+        older = details(row('u0', 'r0', 1, 'user', 'Look.', artifacts=pdf), row('a0', 'r0', 2, 'assistant', 'Read.'),
+                        row('u1', 'r1', 3, 'user', 'Then.'))
+        bare = summaries.cut(older, None, 'r1', 20)
+        found = summaries.cut(older, None, 'r1', 20, page_tokens=1600)
+        self.assertEqual(found.older[0].message['documents'], [{'id': 'doc1', 'pages': 3}])
+        # Counted at the page figure, the older part is worth summarising where its words alone were not.
+        self.assertEqual(summaries.older_size(found, None, page_tokens=1600) - summaries.older_size(bare, None),
+                         3 * 1600)
+        self.assertFalse(summaries.worth(bare, None, 1000))
+        self.assertTrue(summaries.worth(found, None, 1000, page_tokens=1600))
+        messages, _fitted = summaries.request(None, found.older, 2000)
+        self.assertIsNotNone(messages)
+        self.assertIn('User: Look. [1 PDF(s), not shown]', messages[1]['content'])
+        # In the kept part: counted against the room, so less is kept.
+        kept = details(row('u0', 'r0', 1, 'user', 'First. ' * 20), row('a0', 'r0', 2, 'assistant', 'Fine.'),
+                       row('u1', 'r1', 3, 'user', 'Look.', artifacts=pdf))
+        self.assertIsNotNone(summaries.cut(kept, None, 'r1', 200))
+        self.assertIsNone(summaries.cut(kept, None, 'r1', 200, page_tokens=1600))
+
     def test_an_image_in_the_older_part_is_named_not_sent(self):
         made = details(row('u0', 'r0', 1, 'user', 'Look.', artifacts=[{'id': 'img1', 'mime_type': 'image/png'}]),
                        row('a0', 'r0', 2, 'assistant', 'A cat. ' * 100),
@@ -429,6 +461,82 @@ class FullTests(SummaryCase):
         self.assertEqual(len(self.stored_of(task_id, ev.TOOL_CALL_RESULT)), 3)
         self.assertEqual(self.answer_text(task_id), [rec.text_part('Done.')])
         self.assertWellFormed(task_id)
+
+    def caps(self, task_id, made):
+        """What each reader of the output cap had in the run `task_id`, whose requests were `made`: for each turn,
+        (the cap its request was sent, `output` in its reply's `context`, the estimate's `output_allowance`); and the
+        caps the summary's requests were sent."""
+        turns = [asked for asked in made if asked['tools']]
+        ends = self.ends(task_id)
+        self.assertEqual(len(turns), len(ends))
+        return ([(asked['options'].get('num_predict'), ours[loop.CONTEXT]['output'],
+                  ours['contextEstimate']['output_allowance']) for asked, ours in zip(turns, ends)],
+                [asked['options'].get('num_predict') for asked in made if not asked['tools']])
+
+    def test_the_cap_sent_the_measure_the_estimate_and_the_summary_s_cap_agree(self):
+        # WP-240: automatic (a stored null), the model's own most for a reply is below a quarter of its context: the
+        # request is sent it, the measure and the estimate keep it for the reply, and the summary is capped at it.
+        self.db.settings.set(MAX_OUTPUT, None)
+        sizes, _sent = self.sizes(reading(1), reading(2), reading(3), [piece('Done.'), done()])
+        limit = self.between(sizes, 3)
+        self.kept(limit)
+        self.extra['small']['max_completion_tokens'] = OUT
+        self.assertLess(OUT, limit // 4)
+        first = len(self.calls)
+        task = self.go(reading(1), reading(2), reading(3), summary(), [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.summaries(task['id'])), 1)
+        turns, summarised = self.caps(task['id'], self.calls[first:])
+        self.assertEqual(turns, [(OUT, OUT, OUT)] * 4)
+        self.assertEqual(summarised, [OUT])
+
+    def automatic(self, count):
+        """`count` reading rounds of a size, then an answer, and the context they fill with the automatic cap: the
+        `count`-th request and a quarter of the context kept for its reply fit, the next does not. (the replies, the
+        context)."""
+        self.db.settings.clear(MAX_OUTPUT)
+        replies = [*[reading(number) for number in range(1, count + 1)], [piece('Done.'), done()]]
+        sizes, _sent = self.sizes(*replies)
+        limit = (sizes[count - 1] + sizes[count]) // 2 * 4 // 3
+        self.assertLessEqual(sizes[count - 1] + limit // 4, limit)
+        self.assertGreater(sizes[count] + limit // 4, limit)
+        return replies, limit
+
+    def test_a_run_on_the_automatic_cap_that_fills_its_context_is_summarised_and_completes(self):
+        # WP-240's regression guard: with a quarter of the context kept for the reply and half of the rest kept word
+        # for word, the older part of rounds of a size is under half the context; a summary capped at a quarter was
+        # never worth making and the run ended with `contextFull`. Capped at an eighth, it is made.
+        replies, limit = self.automatic(5)
+        self.kept(limit)
+        first = len(self.calls)
+        task = self.go(*replies[:5], summary(), replies[5])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.summaries(task['id'])), 1)
+        self.assertNotIn(loop.CONTEXT_FULL, self.ours(self.closing(task['id'])))
+        self.assertEqual(self.answer_text(task['id']), [rec.text_part('Done.')])
+        turns, summarised = self.caps(task['id'], self.calls[first:])
+        self.assertEqual(turns, [(limit // 4,) * 3] * 6)
+        self.assertEqual(summarised, [limit // 8])
+
+    def test_a_context_learned_after_the_first_request_has_the_cap_worked_out_again(self):
+        # WP-240: Ollama says what the model is loaded with only once the first request has loaded it. The first
+        # request goes with the flat cap, nothing of the model known; from the second on, every reader has a quarter
+        # of the context learned, and the summary's request the smaller of that and an eighth of it.
+        replies, limit = self.automatic(5)
+        self.extra['small'] = {'capabilities': CAPABLE, 'context_length': MOST}
+        self.running.return_value = [{'name': 'small:latest', 'model': 'small:latest', 'context_length': limit,
+                                      'size': 1}]
+        self.running.reset_mock()
+        first = len(self.calls)
+        task = self.go(*replies[:5], summary(), replies[5])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.running.call_count, 1)
+        self.assertEqual(len(self.summaries(task['id'])), 1)
+        turns, summarised = self.caps(task['id'], self.calls[first:])
+        flat, learned = contexts.FLAT_OUTPUT, limit // 4
+        self.assertEqual(turns, [(flat, flat, flat)] + [(learned, learned, learned)] * 5)
+        self.assertEqual(summarised, [min(learned, limit // 8)])
+        self.assertEqual(self.ends(task['id'])[1][loop.CONTEXT]['limit'], limit)
 
     def test_a_summary_cut_off_at_its_length_is_marked_and_the_model_told(self):
         task, fourth = self.filled([piece('Done.'), done()],

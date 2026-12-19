@@ -13,6 +13,7 @@ from src.providers import (Capabilities, InferenceManagerProvider, LMStudioProvi
                            generates)
 from src.providers import systemone
 from src.providers.openai import fingerprint
+from src.providers.gemini import GeminiProvider
 from src.providers.openai_platform import OpenAIProvider
 from src.providers.transport import error_detail
 from src.providers.vercel import VercelProvider
@@ -658,6 +659,64 @@ class OpenAITests(Served, unittest.TestCase):
         self.assertIs(provider.decision_capabilities(provider.list_decision_models()[0]), provider.capabilities)
         self.server.models = {'data': [{'id': 'gpt-6-luna-2027-01-01', 'created': 1}, {'id': 'gpt-6-sol'}]}
         self.assertEqual([entry['name'] for entry in provider.list_decision_models()], ['gpt-6-luna-2027-01-01'])
+
+
+class GeminiTests(Served, unittest.TestCase):
+    """Google's Decisions API, whose questions and answers have System One's names; its own tests are in test_gemini."""
+    RECORDED = 'gemini_models.json'
+    KIND = GeminiProvider
+    DECIDER = 'gemini-decision-1'
+
+    def setUp(self):
+        super().setUp()
+        self.server.answer = recorded('gemini_decisions.json')['reply']
+
+    def locate(self):
+        self.url = self.fixture.host + '/gemini'
+        moved = patch.object(GeminiProvider, 'fixed_url', self.url)
+        moved.start()
+        self.addCleanup(moved.stop)
+
+    def decide(self, questions=QUESTIONS, **kwargs):
+        return self.provider().decide(self.DECIDER, STATE, questions, **kwargs)
+
+    def test_questions_go_by_name_and_the_answer_reads_as_a_system_one_answer(self):
+        self.server.answer = {'answers': {
+            'billing': {'type': 'noul', 'noul': 0.9, 'confidence': 0.9},
+            'tone': {'type': 'choice', 'choice': 'angry', 'probabilities': {'angry': 0.8, 'calm': 0.2, 'excited': 0.0},
+                     'confidence': 0.8},
+            'urgency': {'type': 'score', 'score': 2.0, 'probabilities': {'0': 0.0, '1': 0.0, '2': 1.0},
+                        'legend': {'0': 'Can wait', '1': 'Needs attention this week', '2': 'Needs attention today'},
+                        'confidence': 1.0}},
+            'usage': {'total_tokens': 60, 'total_input_tokens': 60, 'total_output_tokens': 0}}
+        answer = self.decide(images=[PNG])
+        path, body, _authorization = self.server.received[-1]
+        self.assertEqual(path, '/gemini/v1beta/decisions')
+        self.assertEqual(body, {'model': self.DECIDER, 'input': [
+            {'type': 'text', 'text': STATE}, {'type': 'image', 'data': PNG, 'mime_type': 'image/png'}], 'questions': {
+            'billing': {'type': 'noul', 'instructions': 'Is this about billing?'},
+            'tone': {'type': 'choice', 'instructions': 'tone', 'criteria': {'angry': '', 'calm': '', 'excited': ''}},
+            'urgency': {'type': 'score', 'instructions': 'urgency',
+                        'criteria': ['Can wait', 'Needs attention this week', 'Needs attention today']}}})
+        result = decision.parse_result(answer, decision.parse_questions(QUESTIONS))
+        self.assertEqual([(item.type, item.value) for item in result.answers],
+                         [('noul', 0.9), ('choice', 'angry'), ('score', 2.0)])
+        self.assertEqual((result.input_tokens, result.output_tokens, result.cost), (60, 0, None))
+
+    def test_the_one_model_that_decides_is_listed_and_a_box_is_refused_before_sending(self):
+        provider = self.provider()
+        (entry,) = provider.list_decision_models()
+        self.assertEqual((entry['name'], entry['capabilities'], entry['context_length']),
+                         (self.DECIDER, ['decision', 'vision'], 262144))
+        self.assertNotIn(self.DECIDER, [model['name'] for model in provider.list_models()])
+        self.assertIs(provider.decision_capabilities(entry), provider.capabilities)
+        self.assertEqual((provider.capabilities.decision_boxes, provider.capabilities.decision_question_limit),
+                         (False, 1000))
+        with self.assertRaisesRegex(ProviderError, 'does not accept: box questions'):
+            self.decide(BOX, images=[PNG])
+        with self.assertRaisesRegex(ProviderError, 'does not accept: keep_alive'):
+            self.decide(keep_alive=60)
+        self.assertFalse([request for request in self.server.received if request[0].endswith('/decisions')])
 
 
 class HelperTests(unittest.TestCase):

@@ -1,7 +1,7 @@
 """An agent's run against what it costs and what fits (WP-106), without widgets: the orchestrator's own spending under
 the cost budget with the tools', a host that reports no price, the request measured against the model's context and
-refused before it is sent, the warning near it, the output cap, a reply cut off as it wrote a call, and thinking off
-unless switched on. A scripted host whose model lists may carry prices and a context length."""
+refused before it is sent, the warning near it, the output cap, a reply cut off as it wrote a call or as it reasoned,
+and thinking off unless switched on. A scripted host whose model lists may carry prices and a context length."""
 import json
 import unittest
 from dataclasses import replace
@@ -11,13 +11,14 @@ import engine_modes
 import test_engine
 from src.agent import context as contexts
 from src.agent import loop
-from src.chat_run import reply_cost
+from src import chat_run, comparison, model_conversation
+from src.chat_run import reply_cost, usage_of
 from src.engine import events as ev
 from src.engine import records as rec
 from src.providers import LOCAL_SERVER, OllamaProvider, thinking_values
 from src.settings_registry import MAX_OUTPUT
 from test_agent_loop import AgentCase
-from test_chat_run import answering, bare, call, done, piece
+from test_chat_run import REPLAYED, answering, bare, broken, call, done, piece
 
 BUDGET = 'limits.cost_budget'
 # A dollar per thousand input tokens, two per thousand output: a reply of done(1000, 500) costs 0.002.
@@ -67,12 +68,49 @@ class PureTests(unittest.TestCase):
         cached = priced(pricing=dict(PRICES, input_cache_read='0.0000001'))
         self.assertAlmostEqual(reply_cost(cached, [usage], done()), 600e-6 + 400e-7 + 0.001)
         self.assertEqual(reply_cost(None, usage, dict(done(), cost=0.25)), 0.25)
+        # Written to a cache (WP-251): at its own price where listed, taken from those at the prompt's; without one,
+        # at the prompt's; a count that does not fit beside the cached one is left out; the host's own cost wins.
+        both = priced(pricing=dict(PRICES, input_cache_read='0.0000001', input_cache_write='0.00000125'))
+        written = ev.token_usage('openrouter', 'm', 1000, 500, cached_input_tokens=400, cache_write_input_tokens=100)
+        self.assertAlmostEqual(reply_cost(both, written, done()), 500e-6 + 400e-7 + 100 * 125e-8 + 0.001)
+        self.assertAlmostEqual(reply_cost(cached, written, done()), 600e-6 + 400e-7 + 0.001)
+        self.assertAlmostEqual(reply_cost(priced(), written, done()), 0.001 + 0.001)
+        alone = priced(pricing=dict(PRICES, input_cache_write='0.00000125'))
+        self.assertAlmostEqual(reply_cost(alone, written, done()), 900e-6 + 100 * 125e-8 + 0.001)
+        for count in (601, -1):
+            entry = dict(written, cacheWriteInputTokens=count)
+            self.assertAlmostEqual(reply_cost(both, entry, done()), 600e-6 + 400e-7 + 0.001)
+        self.assertEqual(reply_cost(both, written, dict(done(), cost=0.5)), 0.5)
         # Not known: no prices, a price missing, no counts, or a figure that is no amount.
         for details, given, last in (({'capabilities': CAPABLE}, usage, done()),
                                      ({'pricing': {'prompt': '0.1'}}, usage, done()),
                                      (priced(), None, done()), (priced(), ev.token_usage('o', 'm', 10), done()),
                                      (None, usage, dict(done(), cost=float('nan')))):
             self.assertIsNone(reply_cost(details, given, last))
+
+    def test_a_reply_s_usage_holds_what_was_written_to_a_cache_within_its_prompt(self):
+        last = dict(done(1000, 500), prompt_eval_cached_count=400, prompt_eval_cache_write_count=100)
+        self.assertEqual(usage_of('openrouter', 'm', last), ev.token_usage(
+            'openrouter', 'm', 1000, 500, cached_input_tokens=400, cache_write_input_tokens=100))
+        # A zero is a count; one above the prompt's, or none to measure it against, is left out.
+        self.assertEqual(usage_of('openrouter', 'm', dict(last, prompt_eval_cache_write_count=0))['cacheWriteInputTokens'],
+                         0)
+        for count, prompt in ((1001, 1000), (-1, 1000), (5, None), (601, 1000)):
+            given = dict(last, prompt_eval_count=prompt, prompt_eval_cache_write_count=count)
+            self.assertNotIn('cacheWriteInputTokens', usage_of('openrouter', 'm', given))
+        # The two parts are disjoint: a usage whose parts overlap, as a marked Gemini request through OpenRouter gave
+        # (WP-242), keeps the cached count and leaves the written one out, in each of the three that make a usage.
+        overlap = {'prompt_eval_count': 7035, 'eval_count': 5, 'prompt_eval_cached_count': 7033,
+                   'prompt_eval_cache_write_count': 7033}
+        for make in (chat_run._usage, comparison._usage, model_conversation._usage):
+            with self.subTest(module=make.__module__):
+                made = make('openrouter', 'm', overlap)
+                self.assertEqual((made['inputTokens'], made['cachedInputTokens']), (7035, 7033))
+                self.assertNotIn('cacheWriteInputTokens', made)
+                made = make('openrouter', 'm', dict(overlap, prompt_eval_cached_count=None))
+                self.assertEqual(made['cacheWriteInputTokens'], 7033)  # no cached count: it fits alone
+                made = make('openrouter', 'm', dict(overlap, prompt_eval_cached_count=2, prompt_eval_cache_write_count=2))
+                self.assertEqual((made['cachedInputTokens'], made['cacheWriteInputTokens']), (2, 2))
 
     def test_the_estimate_counts_text_tools_and_images_and_takes_the_host_s_count_when_higher(self):
         messages = [{'role': 'system', 'content': 'x' * 400}, {'role': 'user', 'content': 'y' * 40, 'images': ['Zm9v']}]
@@ -109,6 +147,42 @@ class PureTests(unittest.TestCase):
         self.assertEqual(contexts.window(ollama, None, False, 4096).limit, 131072)
         self.assertEqual(contexts.measure([], None, None, most=131072).figures(),
                          {'estimate': 0, 'tokens': 0, 'output': 0, 'most': 131072})
+
+    def test_the_output_cap_is_worked_out_for_each_model(self):
+        # WP-240: empty (None) is automatic, the least of the model's own most, a quarter of its context and
+        # `AUTO_MOST`, `FLAT_OUTPUT` where neither of the first two is known; 0 sends none; a number is fixed, brought
+        # down to the model's own most alone; a host or model that takes no cap is sent none.
+        self.assertEqual((contexts.FLAT_OUTPUT, contexts.AUTO_MOST), (8192, 32768))
+
+        def given(most=None, length=None):
+            details = {'max_completion_tokens': most} if most else {}
+            return details, contexts.Window(length, length)
+        rows = (
+            ('its own most within a large context', None, given(4096, 262144), True, 4096),
+            ('its own most above a quarter of the context', None, given(100000, 65536), True, 16384),
+            ('a local model at a 4096 context, no most', None, given(None, 4096), True, 1024),
+            ('nothing known', None, given(), True, contexts.FLAT_OUTPUT),
+            ('nothing known, no details at all', None, (None, contexts.Window(None)), True, contexts.FLAT_OUTPUT),
+            ('its own most alone, above the ceiling', None, given(100000), True, contexts.AUTO_MOST),
+            ('its own most alone', None, given(2048), True, 2048),
+            ('a quarter of a large context, above the ceiling', None, given(None, 10 ** 6), True,
+             contexts.AUTO_MOST),
+            ('its own most and its context, above the ceiling', None, given(100000, 10 ** 6), True,
+             contexts.AUTO_MOST),
+            ('a number below its own most', 2000, given(4096, 131072), True, 2000),
+            ('a number above its own most', 10000, given(4096, 131072), True, 4096),
+            ('a number above the ceiling and the quarter, kept', 50000, given(100000, 131072), True, 50000),
+            ('a number above the quarter, nothing else known', 3000, given(None, 4096), True, 3000),
+            ('a number, nothing known', 300, given(), True, 300),
+            ('0', 0, given(4096, 131072), True, None),
+            ('0, nothing known', 0, given(), True, None),
+            ('a model that takes no cap, automatic', None, given(4096, 131072), False, None),
+            ('a model that takes no cap, a number', 2000, given(4096, 131072), False, None),
+            ('a model that takes no cap, 0', 0, given(), False, None),
+        )
+        for name, setting, (details, window), takes, cap in rows:
+            with self.subTest(name):
+                self.assertEqual(contexts.output_cap(setting, window, details, takes), cap)
 
     def test_thinking_is_sent_where_the_model_offers_it_and_else_left_to_the_model(self):
         for details, wish, sent in (({'capabilities': CAPABLE}, False, False), ({'capabilities': CAPABLE}, True, True),
@@ -217,26 +291,28 @@ class ContextTests(CostCase):
         self.assertEqual(self.calls, [])  # the host was asked nothing
         figures = self.ours(self.closing(task['id']))
         full = figures[loop.CONTEXT_FULL]
-        self.assertEqual((full['limit'], full['most'], full['output']), (500, MOST, 4096))
+        # Automatic: a quarter of the context is kept for the reply (WP-240).
+        self.assertEqual((full['limit'], full['most'], full['output']), (500, MOST, 125))
         self.assertGreater(full['tokens'], 500)
-        self.assertEqual(figures['note'], f'The next request was not sent: with 4096 tokens kept for the reply it would '
-                                          f'need about {full["tokens"] + 4096} tokens, and the model’s context holds 500.')
+        self.assertEqual(figures['note'], f'The next request was not sent: with 125 tokens kept for the reply it would '
+                                          f'need about {full["tokens"] + 125} tokens, and the model’s context holds 500.')
         self.assertEqual(self.steps(task['id']), [])  # no turn was made
         self.assertWellFormed(task['id'])
 
     def test_the_size_the_host_says_it_loaded_rules_and_the_count_before_is_used(self):
         # The first request is the one that loads the model, so the host is asked after it, once, what it loaded:
-        # 20000. Its reply says the host counted 16000 tokens, so the second, with the cap's 4096 kept, would pass
-        # 20000 though its own estimate is far below, and far below the most the model takes.
+        # 20000. Its reply says the host counted 16000 tokens, so the second, with the cap worked out again for it
+        # (a quarter, 5000) kept, would pass 20000 though its own estimate is far below, and far below the most the
+        # model takes.
         size = self.first_size()
-        self.assertLess(size + 4096, 0.8 * 20000)
+        self.assertLess(size + 5000, 0.8 * 20000)
         self.loaded(20000)
         self.running.reset_mock()
         task = self.agent('small', [piece('Partly done.', calls=[call('kit_read', key='a')]), done(16000, 20)])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(len(self.calls), 2)  # the probe's and this run's first: nothing older than the task to summarise
         self.assertTrue(self.ours(self.closing(task['id']))['note'].startswith('The next request was not sent: with '
-                                                                               '4096 tokens kept for the reply'))
+                                                                               '5000 tokens kept for the reply'))
         self.assertEqual(self.running.call_count, 1)
         first, = self.ends(task['id'])
         self.assertNotIn('limit', first[loop.CONTEXT])  # not known before the model was loaded
@@ -271,7 +347,8 @@ class ContextTests(CostCase):
         self.assertEqual(ends[0][loop.CONTEXT]['output'], 100)
 
     def test_the_loaded_size_warns_where_the_most_would_not(self):
-        length = int((self.first_size() + 4096) / 0.85)
+        # The second request and a quarter of the context, its cap once the context is learned (WP-240), reach 85%.
+        length = int(self.first_size() / 0.6)
         self.loaded(length)
         task = self.agent('small', [piece(calls=[call('kit_read', key='a')]), done()], [piece('Done.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
@@ -308,9 +385,10 @@ class ContextTests(CostCase):
 
 class RequestTests(CostCase):
     def test_the_output_cap_is_sent_and_zero_leaves_it_to_the_host(self):
+        # Automatic, with nothing of the model known: the flat cap (WP-240).
         self.agent('small', [piece('Done.'), done()])
-        self.assertEqual(self.calls[-1]['options'], {'num_predict': 4096})
-        for value, sent in ((300, {'num_predict': 300}), (0, {}), (None, {})):
+        self.assertEqual(self.calls[-1]['options'], {'num_predict': contexts.FLAT_OUTPUT})
+        for value, sent in ((300, {'num_predict': 300}), (0, {}), (None, {'num_predict': contexts.FLAT_OUTPUT})):
             with self.subTest(value=value):
                 self.db.settings.set(MAX_OUTPUT, value)
                 self.agent('small', [piece('Done.'), done()])
@@ -335,6 +413,95 @@ class RequestTests(CostCase):
         self.assertEqual(task['status']['state'], rec.FAILED)
         self.assertEqual(self.kit['kit_read'].calls, [])
         self.assertEqual(self.closing(task['id'])['code'], 'length')
+
+    def test_a_reply_of_reasoning_alone_cut_off_is_told_once_and_then_fails_in_words_naming_the_cap(self):
+        # WP-241, the stored run replayed: turn 1 reads, turn 2 is reasoning alone with its calls written as text in it,
+        # cut at the cap; told once, cut so again, the run fails in words. Nothing of the reasoning is run.
+        self.db.settings.set(MAX_OUTPUT, 4096)
+        task = self.agent('small', [piece('Reading.', calls=[call('kit_read', key='a')]), done()],
+                          [piece(thinking=REPLAYED), cut(10, 4096)], [piece(thinking=REPLAYED), cut(10, 4096)])
+        task = self.reach(task['id'], *rec.TERMINAL)
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        self.assertEqual(len(self.calls), 3)
+        self.assertEqual([options['num_predict'] for options in (sent['options'] for sent in self.calls)],
+                         [4096] * 3)
+        self.assertEqual(self.calls[2]['messages'][-1], {
+            'role': 'user', 'content': f'{loop.CUT_REASONING} You wrote tool calls as text in your reasoning. Those '
+                                       'are never run.'})
+        self.assertNotIn(loop.CUT_REASONING, json.dumps(self.calls[1]['messages']))
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}])
+        self.assertEqual(len(self.stored_of(task['id'], ev.TOOL_CALL_START)), 1)
+        ends = self.ends(task['id'])
+        self.assertEqual([(end.get('again'), end.get(loop.CALLS_AS_TEXT), end['status']) for end in ends],
+                         [(None, None, 'complete'), (loop.CUT_REASONED, True, 'complete'), (None, True, 'failed')])
+        words = ('The model’s reply was cut off at its length limit of 4096 tokens while it was still reasoning, even '
+                 'when told so. Raise Maximum reply length, or turn thinking off for this model. The model wrote its '
+                 'tool calls as text in its reasoning, which Tureen does not run.')
+        closing = self.closing(task['id'])
+        self.assertEqual((closing['code'], closing['message']), ('length', words))
+        self.assertEqual(ends[2]['error'], words)
+        self.assertWellFormed(task['id'])
+
+    def test_with_no_cap_sent_the_words_say_the_host_cut_it(self):
+        self.db.settings.set(MAX_OUTPUT, 0)
+        task = self.agent('small', [piece(thinking='Hmm, let me think.'), cut()],
+                          [piece(thinking='Hmm, still.'), cut()])
+        task = self.reach(task['id'], *rec.TERMINAL)
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        self.assertEqual(self.calls[0]['options'], {})
+        self.assertEqual(self.calls[1]['messages'][-1], {'role': 'user', 'content': f'Do it.\n\n{loop.CUT_REASONING}'})
+        closing = self.closing(task['id'])
+        self.assertEqual((closing['code'], closing['message']), (
+            'length', 'The host cut the model’s reply off at its length limit while it was still reasoning, even when '
+                      'told so. Turn thinking off for this model, or use a model with more room for a reply.'))
+
+    def test_told_once_a_model_that_then_answers_completes(self):
+        task = self.agent('small', [piece(thinking='Hmm.'), cut()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.answer_text(task['id']), [rec.text_part('Done.')])
+        self.assertEqual(self.ends(task['id'])[0]['again'], loop.CUT_REASONED)
+        # A reply cut off as it wrote a call, after one cut off as it reasoned, is told of its own cut; the note sent
+        # with the request before stays in its place (WP-243).
+        task = self.agent('small', [piece(thinking='Hmm.'), cut()], [piece(calls=[call('kit_read', key='a')]), cut()],
+                          [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.calls[-1]['messages'][-1]['content'],
+                         f'Do it.\n\n{loop.CUT_REASONING}\n\n{loop.CUT_OFF}')
+        self.assertEqual(self.kit['kit_read'].calls, [])
+
+    def test_a_reply_cut_off_with_reasoning_and_a_call_is_a_cut_call(self):
+        # Read before its calls are dropped, it is no reply of reasoning alone.
+        task = self.agent('small', [piece(thinking='Hmm, <tool_call>', calls=[call('kit_read', key='a')]), cut()],
+                          [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_read'].calls, [])
+        self.assertTrue(self.calls[1]['messages'][-1]['content'].endswith(loop.CUT_OFF))
+        self.assertNotIn(loop.CUT_REASONING, self.calls[1]['messages'][-1]['content'])
+        first = self.ends(task['id'])[0]
+        self.assertEqual((first['again'], first['cutCalls'], first.get(loop.CALLS_AS_TEXT)), (loop.CUT, 1, None))
+
+    def test_a_cut_call_then_cut_reasoning_is_told_and_a_second_cut_reasoning_fails(self):
+        task = self.agent('small', [piece(calls=[call('kit_read', key='a')]), cut()],
+                          [piece(thinking='Hmm.'), cut()], [piece(thinking='Hmm again.'), cut()])
+        task = self.reach(task['id'], *rec.TERMINAL)
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        self.assertEqual(len(self.calls), 3)
+        self.assertTrue(self.calls[1]['messages'][-1]['content'].endswith(loop.CUT_OFF))
+        self.assertTrue(self.calls[2]['messages'][-1]['content'].endswith(loop.CUT_REASONING))
+        self.assertEqual([end.get('again') for end in self.ends(task['id'])], [loop.CUT, loop.CUT_REASONED, None])
+        self.assertEqual(self.closing(task['id'])['code'], 'length')
+
+    def test_a_failed_request_between_two_cut_reasonings_keeps_the_note_and_the_second_fails(self):
+        self.db.settings.set(MAX_OUTPUT, 300)
+        self.script += [answering(piece(thinking='Hmm.'), cut()), broken(), answering(piece(thinking='Hmm.'), cut())]
+        task = self.reach(self.agent('small')['id'], *rec.TERMINAL)
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        self.assertEqual(len(self.calls), 3)
+        for sent in self.calls[1:]:
+            self.assertTrue(sent['messages'][-1]['content'].endswith(loop.CUT_REASONING))
+        closing = self.closing(task['id'])
+        self.assertEqual((closing['code'], closing['message']), ('length', loop.reasoning_cut_off(300, False)))
+        self.assertIn('of 300 tokens', closing['message'])
 
     def test_thinking_is_off_unless_the_request_or_the_session_switches_it_on(self):
         first = self.agent('small', [piece('Done.'), done()])

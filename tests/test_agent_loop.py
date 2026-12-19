@@ -1,33 +1,41 @@
 """An agent's run without widgets (WP-100): the request, the system prompt, the loop through the engine with a scripted
 host and the kit's tools, its turns and their limit, the small-model rules, a stop, a failure, an approval across a
-restart, and the profile a run starts from."""
+restart, the profile a run starts from, and each request sending the one before it whole (WP-251)."""
 import json
 import subprocess
 import sys
 import threading
+import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import engine_modes
 import test_engine
 import test_tool_run
 from engine_kind import WAIT
-from provider_fixture import provider_patch
+from pdf_kit import TWO_PAGES, encoded
+from provider_fixture import READING, provider_patch
 from src.agent import loop, presets, request
 from src.agent.loop import AgentKind, NUDGE, request_record, send_params, system_prompt
+from src.engine import engine as engine_module
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.errors import InvalidParamsError
 from src.runtime import APP_KINDS
 from src.settings_registry import AGENT_PROMPT, DEFAULT_AGENT_PROMPT
-from test_chat_run import LoopCase, answering, bare, broken, call, done, piece, waiting, wire_checked
+from test_chat_run import (DECLINED, DECLINED_PLAIN, LoopCase, answering, bare, broken, call, carrying, declined, done,
+                           piece, waiting, wire_checked)
+from src.providers import PROVIDERS, REFUSAL
 from src.tools import READ, Risk, RoleUnbound
+from src.tools.executor import Executor
 from tool_kit import Roled
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = rec.target('a41d', 'one')
 TURNS = 'limits.max_turns'
+MINUTES = 'limits.max_minutes'
 
 
 class AgentCase(LoopCase):
@@ -180,6 +188,79 @@ class LoopTests(AgentCase):
         self.assertEqual(self.kit['kit_read'].calls, [])
         self.assertWellFormed(task['id'])
 
+    def test_a_pdf_goes_apart_from_the_images_to_a_model_that_reads_one_its_pages_counted_in_the_fullness(self):
+        """WP-253: the split (`documents`, not `images`), `reads_documents` by the model's details, and `fullness`
+        given the type's page figure, or none where the model reads none."""
+        registered = patch.dict(PROVIDERS, READING)
+        registered.start()
+        self.addCleanup(registered.stop)
+        self.db.hosts.add_host('c63f', 'Reading', 'http://127.0.0.1:9', False, provider='reading')
+        listed = self.context.services.catalog.models.side_effect
+        catalog = patch.object(self.context.services.catalog, 'models', side_effect=lambda connection, cancel=None,
+                               refresh=False: [*listed(connection, cancel, refresh),
+                                               ('reader', {'capabilities': ['completion', 'tools', 'documents']})])
+        catalog.start()
+        self.addCleanup(catalog.stop)
+        self.script.append(answering(piece('A heron.'), done()))
+        params = send_params('Read it.', rec.target('c63f', 'reader'))
+        params['message']['parts'].append(rec.raw_part(TWO_PAGES, 'application/pdf', 'birds.pdf'))
+        with patch.object(loop, 'fullness', wraps=loop.fullness) as measured:
+            task = self.reach(self.sent(params)['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        asked = self.calls[-1]['messages'][-1]
+        self.assertEqual((asked['content'], asked['documents'], 'images' in asked),
+                         ('Read it.', [{'data': encoded(), 'pages': 2}], False))
+        self.assertEqual(measured.call_args.args[-1], 100)
+        # A later turn on a model that reads none: left out, and no page counted.
+        self.script.append(answering(piece('Fine.'), done()))
+        with patch.object(loop, 'fullness', wraps=loop.fullness) as measured:
+            later = self.run_agent(prompt='And now?', context_id=task['contextId'])
+        self.assertEqual(later['status']['state'], rec.COMPLETED)
+        self.assertFalse(any('documents' in message for message in self.calls[-1]['messages']))
+        self.assertEqual(measured.call_args.args[-1], 0)
+
+
+def serialised(request):
+    """A request as its bytes: the tools offered, the system prompt, and each message, in order."""
+    return (json.dumps(request.get('tools')), json.dumps(request['messages'][0]),
+            [json.dumps(message) for message in request['messages'][1:]])
+
+
+class SameBytesTests(AgentCase):
+    """What an agent sends is the same from one request to the next up to what is new (WP-251), so that a host's prompt
+    cache reads all that came before: the tools, the system prompt and every message the request before sent are
+    sent again, the same bytes in the same order, by each request of a stretch and by the first of the next turn."""
+
+    def assertPrefix(self, before, after):
+        tools, system, messages = serialised(before)
+        later_tools, later_system, later = serialised(after)
+        self.assertEqual(later_tools, tools)
+        self.assertEqual(later_system, system)
+        self.assertGreater(len(later), len(messages))
+        self.assertEqual(later[:len(messages)], messages)
+
+    def test_each_request_sends_the_one_before_it_whole_and_so_does_the_next_turn(self):
+        task = self.run_agent([piece('Reading.', calls=[call('kit_read', key='a')]), done(10, 2)],
+                              [piece(calls=[bare('kit_counted')]), done(12, 3)],
+                              [piece('One more.', calls=[call('kit_read', key='b'), bare('kit_counted')]), done(14, 3)],
+                              [piece('All done.'), done(20, 4)])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.calls), 4)
+        for before, after in zip(self.calls, self.calls[1:]):
+            with self.subTest(request=self.calls.index(after)):
+                self.assertPrefix(before, after)
+        # The next turn of the session: its first request sends the last one of the turn before whole.
+        later = self.run_agent([piece(calls=[call('kit_read', key='c')]), done(30, 2)], [piece('Done.'), done(31, 2)],
+                               prompt='And c?', context_id=task['contextId'])
+        self.assertEqual(later['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.calls), 6)
+        self.assertPrefix(self.calls[3], self.calls[4])
+        self.assertPrefix(self.calls[4], self.calls[5])
+        # What came between: the last reply of the first turn and the new message, nothing else.
+        self.assertEqual([message['role'] for message in self.calls[4]['messages'][len(self.calls[3]['messages']):]],
+                         ['assistant', 'user'])
+        self.assertWellFormed(later['id'])
+
 
 class LimitTests(AgentCase):
     def test_the_turn_limit_asks_and_a_raise_allows_as_many_again(self):
@@ -243,6 +324,106 @@ class LimitTests(AgentCase):
                 self.assertWellFormed(task['id'])
 
 
+class TimeLimitTests(AgentCase):
+    """The run's time limit (WP-263): the executor's clock is moved ahead of the log's own times, with no sleep."""
+
+    def setUp(self):
+        super().setUp()
+        self.db.settings.set(MINUTES, 1)
+
+    def ahead(self, seconds):
+        """The executor's present `seconds` ahead of the times the engine writes, from now on."""
+        self.context.executor.clock = lambda: time.time() + seconds
+
+    def in_flight(self, seconds, *chunks):
+        """A reply whose request moves the clock ahead while it is in flight: the request is not cut, its calls run,
+        and the limit is met at the next request."""
+        def chat(kwargs):
+            self.ahead(seconds)
+            yield from chunks
+        return chat
+
+    def test_reached_before_a_request_it_asks_and_a_raise_is_read_back_in_the_next_stretch(self):
+        self.ahead(3600)
+        task = self.run_agent([piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual(self.calls, [])  # asked before the first request
+        item = self.asked(task['id'])
+        self.assertEqual(item['message'], 'This run has reached its time limit of 1 minute. Allow 1 more?')
+        self.assertEqual(self.ours(item)['limit']['key'], MINUTES)
+        # A raise gives the setting's minute of further work from where the run stands: here an hour past it.
+        raised = self.ours(item)['limit']['raise']
+        self.assertAlmostEqual(raised, 60, delta=1)
+        self.assertEqual([option['optionId'] for option in self.ours(item)['options']], ['limit_raise', 'limit_finish'])
+        # Ninety seconds into the next stretch: past the setting, within the raise, read back from the log.
+        self.ahead(90)
+        task = self.respond(task['id'], 'limit_raise')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.answer_text(task['id']), [rec.text_part('Done.')])
+        self.assertEqual(Executor._fold(self.db.runs.read_events(task['id'])).raised_minutes, raised)
+        self.assertWellFormed(task['id'])
+
+    def test_a_request_in_flight_is_not_cut_and_finish_here_completes_with_the_limit_named(self):
+        self.script.append(self.in_flight(3600, piece('Looking.', calls=[call('kit_read', key='a')]), done()))
+        task = self.run_agent()
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual((len(self.calls), self.kit['kit_read'].calls), (1, [{'key': 'a'}]))
+        task = self.respond(task['id'], 'limit_finish')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        figures = self.ours(self.closing(task['id']))
+        self.assertEqual((figures['limit'], figures['note']), ({'key': MINUTES, 'value': 1}, 'Limit reached'))
+        self.assertEqual(self.answer_text(task['id']), [rec.text_part('Looking.')])
+        self.assertWellFormed(task['id'])
+
+    def test_a_raise_after_a_request_that_ran_far_past_the_limit_gives_the_setting_s_minutes_of_further_work(self):
+        # The engine's times and the executor's clock moved ahead together, as one clock of the test's: what a
+        # request in flight worked past the limit is in the log, and the raise covers it.
+        shift = [0.0]
+        moved = SimpleNamespace(time=lambda: time.time() + shift[0], monotonic=time.monotonic)
+        kept = patch.object(engine_module, 'time', moved)
+        kept.start()
+        self.addCleanup(kept.stop)
+        self.context.executor.clock = moved.time
+
+        def worked(seconds, *chunks):
+            def chat(kwargs):
+                shift[0] += seconds
+                yield from chunks
+            return chat
+        self.script.append(worked(3600, piece('Looking.', calls=[call('kit_read', key='a')]), done()))
+        task = self.run_agent()
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        item = self.asked(task['id'])
+        self.assertEqual(item['message'], 'This run has reached its time limit of 1 minute. Allow 1 more?')
+        first = self.ours(item)['limit']['raise']
+        # Raised: the next request is made, and the run is not asked again at once; thirty seconds of further work
+        # leave it going on, and past the setting's minute more it is asked again.
+        self.script += [worked(30, piece('More.', calls=[call('kit_read', key='b')]), done()),
+                        worked(40, piece('Again.', calls=[call('kit_read', key='c')]), done())]
+        task = self.respond(task['id'], 'limit_raise')
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual(len(self.calls), 3)
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}, {'key': 'b'}, {'key': 'c'}])
+        item = self.asked(task['id'])
+        self.assertEqual(self.ours(item)['limit']['key'], MINUTES)
+        self.assertGreater(self.ours(item)['limit']['raised'], 59)
+        self.assertEqual(item['message'], 'This run has reached its time limit of 61 minutes. Allow 1 more?')
+        self.assertGreater(first, 59)  # the first raise: the setting's minute and the hour worked past it
+        self.assertWellFormed(task['id'])
+
+    def test_with_nobody_to_ask_the_run_fails_in_words(self):
+        self.db.settings.set(MINUTES, 2, profile='cli')
+        self.script.append(self.in_flight(3600, piece('Looking.', calls=[call('kit_read', key='a')]), done()))
+        task = self.run_agent(profile='cli')
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}])
+        closing = self.closing(task['id'])
+        self.assertEqual((closing['type'], closing['code'], closing['message']),
+                         (ev.RUN_ERROR, 'limit', 'This run reached its time limit of 2 minutes.'))
+        self.assertEqual(len(self.calls), 1)
+        self.assertWellFormed(task['id'])
+
+
 class StopTests(AgentCase):
     def test_a_stop_during_a_request(self):
         entered = threading.Event()
@@ -293,6 +474,29 @@ class FailureTests(AgentCase):
         self.assertEqual([name for kind, name in self.steps(task['id']) if kind == ev.STEP_STARTED],
                          ['turn 1', 'turn 2', 'turn 3'])
         self.assertWellFormed(task['id'])
+
+    def test_a_request_the_model_declined_fails_the_run_at_once_with_its_code(self):
+        # WP-245: not asked again, as a failed request is, and nothing told the model; before any output and after a
+        # round of calls, mid-stream, what it said kept and nothing carried.
+        for first, before, text, words in (
+                ([], (), '', DECLINED),
+                ([[piece('Reading.', calls=[call('kit_read', key='a')]), done(10, 2)]],
+                 (carrying('', 'Hmm.'), carrying('Part')), 'Part', DECLINED_PLAIN)):
+            with self.subTest(words=words):
+                asked = len(self.calls)
+                self.script += [answering(*chunks) for chunks in first] + [declined(*before, message=words)]
+                task = self.reach(self.sent(send_params('Do it.', TARGET))['id'], *rec.TERMINAL)
+                self.assertEqual(task['status']['state'], rec.FAILED)
+                self.assertEqual(len(self.calls), asked + len(first) + 1)
+                closing = self.closing(task['id'])
+                self.assertEqual((closing['type'], closing['code'], closing['message']), (ev.RUN_ERROR, REFUSAL, words))
+                self.assertEqual(self.messages(task['id'])[-1]['text'], text)
+                self.assertEqual([event for _s, event in self.stored(task['id'])
+                                  if event['type'] == ev.REASONING_ENCRYPTED_VALUE], [])
+                self.assertEqual([name for kind, name in self.steps(task['id']) if kind == ev.STEP_STARTED],
+                                 [f'turn {number}' for number in range(1, len(first) + 2)])
+                self.assertWellFormed(task['id'])
+        self.assertEqual(self.script, [])
 
     def test_a_failed_request_is_asked_again_as_a_turn_of_its_own_and_its_half_reply_never_sent(self):
         self.script.append(broken(piece('Half')))

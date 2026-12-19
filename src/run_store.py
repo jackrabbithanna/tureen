@@ -164,12 +164,23 @@ def migrate_quick_origin(conn, progress=None):
             raise ValueError(f'A row of {table} names a session that is not there')
 
 
+def migrate_artifact_pages(conn, progress=None):
+    """Version 35: a PDF's pages, kept with its artifact as it is stored (`artifact_store.ArtifactWriter.finish`);
+    null for every other artifact and for every one kept before."""
+    conn.execute('ALTER TABLE artifacts ADD COLUMN pages INTEGER')
+
+
 # What a restart closes; the two waiting states are left to be answered.
 UNFINISHED = (records.WORKING, records.SUBMITTED)
 # A start event's row keeps, joined, the pieces that followed it: the passing event they replay as, and its key.
 CONTENT = events.CONTENT
 RUN_COLUMNS = ('id, session_id, ordinal, kind, state, status_message, generation, last_sequence, request, usage, '
                'created_at, updated_at, finished_at')
+# What `context_details` reads of a message's end, under Tureen's key: whether it failed, and what a reply asked of
+# the next request (`agent.loop`'s `again`, `callsAsText` and the stuck-loop warning's `warned`), which the notes sent
+# with later requests are made from (`chat_run.context_of`). Never the whole metadata: it may hold log probabilities.
+END_KEYS = ('status', 'again', 'callsAsText', 'warned')
+ENDS = ', '.join(f"'{key}', json_extract(e.event, '$.metadata.\"{events.TUREEN}\".{key}')" for key in END_KEYS)
 EVENT_COLUMNS = 'e.ordinal, e.sequence, e.stretch_id, e.type, e.at, e.event, e.content'
 MESSAGE_COLUMNS = 'uid, run_id, position, role, name, content, tool_calls, tool_call_id'
 # After these, a start event's content is already in a derived row.
@@ -250,7 +261,7 @@ def _event(row):
 
 def _context_messages(conn, session_id):
     rows = conn.execute(f"""SELECT {', '.join('m.' + c for c in MESSAGE_COLUMNS.split(', '))},
-            a.id AS artifact_id, a.media_type
+            a.id AS artifact_id, a.media_type, a.pages
         FROM messages m LEFT JOIN message_artifacts ma ON ma.message_uid=m.uid
         LEFT JOIN artifacts a ON a.id=ma.artifact_id
         WHERE m.session_id=? AND m.is_current ORDER BY m.position, ma.position""", (session_id,)).fetchall()
@@ -262,7 +273,8 @@ def _context_messages(conn, session_id):
             message['artifacts'] = []
             messages.append(message)
         if row['artifact_id'] is not None:
-            messages[-1]['artifacts'].append({'id': row['artifact_id'], 'media_type': row['media_type']})
+            messages[-1]['artifacts'].append({'id': row['artifact_id'], 'media_type': row['media_type'],
+                                              'pages': row['pages']})
     return messages
 
 
@@ -446,7 +458,8 @@ class RunDatabase(Repository):
     # Drafts: what a form holds before it is sent, its attachments artifacts no run has taken yet.
 
     def get_draft_row(self, draft_id):
-        """A draft, with `attachments`: its artifacts in order, each (id, media type), read in one snapshot; or None."""
+        """A draft, with `attachments`: its artifacts in order, each (id, media type), read in one snapshot, and
+        `pages`, a PDF's stored count by its id where there is one; or None."""
         with self._get_conn() as conn:
             began = not conn.in_transaction
             if began:
@@ -455,13 +468,14 @@ class RunDatabase(Repository):
                 row = conn.execute('SELECT * FROM drafts WHERE id=?', (draft_id,)).fetchone()
                 if row is None:
                     return None
-                held = conn.execute("""SELECT a.id, a.media_type FROM draft_artifacts d JOIN artifacts a
+                held = conn.execute("""SELECT a.id, a.media_type, a.pages FROM draft_artifacts d JOIN artifacts a
                     ON a.id=d.artifact_id WHERE d.draft_id=? ORDER BY d.position""", (draft_id,)).fetchall()
             finally:
                 if began:
                     conn.rollback()
         return dict(row, settings=json.loads(row['settings']), targets=json.loads(row['targets']),
-                    attachments=[(artifact_id, media_type) for artifact_id, media_type in held])
+                    attachments=[(artifact_id, media_type) for artifact_id, media_type, _pages in held],
+                    pages={artifact_id: pages for artifact_id, _type, pages in held if pages is not None})
 
     def adopt(self, file, session_id=None, draft_id=None):
         """A file written ahead of its row: the artifact the draft or the session holds already with the same bytes
@@ -752,14 +766,16 @@ class RunDatabase(Repository):
         folds no log and decodes no whole event, from one snapshot: `{'messages': context_messages,
         'runs': {run id: state}, 'events': [...]}`.
 
-        `events` are, in order, each such run's starts of text, reasoning and tool calls, its tool results and
-        the events that close its stretches, each as `run_id`, `sequence`, `stretch_id`, `type`, `content` (the
-        text kept so far, of a reasoning start alone), `message_id`, `role`, `owner` (its subagent), `call_id`,
-        `name`, `parent`, `code` (a closing error's), and `ours`: Tureen's metadata of a call's start, a result
-        or a closing event; and each summary of an agent's earlier work (`CUSTOM` named `events.SUMMARY`), its
-        `value` as `ours`. `given`: {message id: sequence} of the user's messages each stretch was given as it
-        started (its `RUN_STARTED`), the first stretch to give one; nothing else is read of `RUN_STARTED`, nor of
-        message ends or the task's changes."""
+        `events` are, in order, each such run's starts of text, reasoning and tool calls, its message ends, the
+        parts its replies carried (`REASONING_ENCRYPTED_VALUE`), its tool results and the events that close its
+        stretches, each as `run_id`, `sequence`, `stretch_id`, `type`, `content` (the text kept so far, of a
+        reasoning start alone), `message_id` (a carried part's `entityId`), `role`, `owner` (its subagent),
+        `call_id`, `name`, `parent`, `code` (a closing error's), `value` (a carried part's `encryptedValue`), and
+        `ours`: Tureen's metadata of a call's start, a result, a carried part or a closing event, and of a message's
+        end what `END_KEYS` name, those it has; and each summary of an agent's earlier work (`CUSTOM` named
+        `events.SUMMARY`), its `value` as `ours`. `given`: {message id: sequence} of the user's messages each
+        stretch was given as it started (its `RUN_STARTED`), the first stretch to give one; nothing else is read of
+        `RUN_STARTED`, nor the task's changes."""
         ours = f'$.metadata."{events.TUREEN}"'
         with self._get_conn() as conn:
             began = not conn.in_transaction
@@ -772,19 +788,27 @@ class RunDatabase(Repository):
                     f'SELECT id, state FROM runs WHERE session_id=? AND id IN ({held})', (session_id, session_id))}
                 rows = conn.execute(f"""SELECT r.id AS run_id, e.sequence, e.stretch_id, e.type,
                         CASE WHEN e.type='REASONING_MESSAGE_START' THEN e.content END AS content,
-                        json_extract(e.event, '$.messageId') AS message_id, json_extract(e.event, '$.role') AS role,
+                        CASE WHEN e.type='REASONING_ENCRYPTED_VALUE' THEN json_extract(e.event, '$.entityId')
+                             ELSE json_extract(e.event, '$.messageId') END AS message_id,
+                        json_extract(e.event, '$.role') AS role,
                         json_extract(e.event, '$.subagentRunId') AS owner,
                         json_extract(e.event, '$.toolCallId') AS call_id,
                         json_extract(e.event, '$.toolCallName') AS name,
                         json_extract(e.event, '$.parentMessageId') AS parent,
                         json_extract(e.event, '$.code') AS code,
-                        CASE WHEN e.type IN ('TOOL_CALL_START', 'TOOL_CALL_RESULT', 'RUN_FINISHED', 'RUN_ERROR')
+                        CASE WHEN e.type='REASONING_ENCRYPTED_VALUE' THEN json_extract(e.event, '$.encryptedValue')
+                             END AS value,
+                        CASE WHEN e.type IN ('TOOL_CALL_START', 'TOOL_CALL_RESULT', 'RUN_FINISHED', 'RUN_ERROR',
+                                             'REASONING_ENCRYPTED_VALUE')
                              THEN json_extract(e.event, ?)
+                             WHEN e.type='TEXT_MESSAGE_END'
+                             THEN json_object({ENDS})
                              WHEN e.type='CUSTOM' THEN json_extract(e.event, '$.value') END AS ours
                     FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
                     WHERE r.session_id=? AND r.id IN ({held})
-                      AND (e.type IN ('TEXT_MESSAGE_START', 'REASONING_MESSAGE_START', 'TOOL_CALL_START',
-                                      'TOOL_CALL_RESULT', 'RUN_FINISHED', 'RUN_ERROR')
+                      AND (e.type IN ('TEXT_MESSAGE_START', 'TEXT_MESSAGE_END', 'REASONING_MESSAGE_START',
+                                      'REASONING_ENCRYPTED_VALUE', 'TOOL_CALL_START', 'TOOL_CALL_RESULT',
+                                      'RUN_FINISHED', 'RUN_ERROR')
                            OR (e.type='CUSTOM' AND json_extract(e.event, '$.name')=?))
                     ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id, events.SUMMARY)).fetchall()
                 given = {}
@@ -802,6 +826,8 @@ class RunDatabase(Repository):
         for row in rows:
             item = dict(row)
             item['ours'] = json.loads(item['ours']) if isinstance(item['ours'], str) else None
+            if item['type'] == events.TEXT_MESSAGE_END:
+                item['ours'] = {key: value for key, value in item['ours'].items() if value is not None} or None
             found.append(item)
         return {'messages': messages, 'runs': runs, 'events': found, 'given': given}
 
@@ -976,7 +1002,7 @@ class RunDatabase(Repository):
             # Whether it is indexed now: a tool's result is when its content was parts, which a result's event
             # never changes once it is written.
             searched = row is not None and bool(row['content']) and (
-                row['role'] in SEARCHED or (row['role'] == 'tool' and message.written))
+                row['role'] in SEARCHED and not message.told or (row['role'] == 'tool' and message.written))
             if row is None or (searched, row['content']) != (message.searched, message.content):
                 if searched:
                     self._unindex(conn, message.uid)

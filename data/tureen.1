@@ -75,6 +75,10 @@ The system prompt.
 An image to send with the prompt: PNG, JPEG, GIF or WebP, told by its bytes.
 May be given more than once.
 .TP
+.BI \-\-document " FILE"
+A PDF to send with the prompt, to a model that reads documents, told by its bytes.
+May be given more than once.
+.TP
 .BI \-\-file " FILE"
 A UTF-8 text file, put in the prompt after a line that names it.
 May be given more than once.
@@ -454,6 +458,12 @@ The most turns the model may take before it is asked whether to go on.
 It may only lower the setting
 .B limits.max_turns
 (12 unless changed); a higher value is bad arguments.
+.TP
+.BI \-\-max\-minutes " N"
+Stop the run after N minutes of work, the time spent waiting for an answer not counted.
+It may only lower the setting
+.B limits.max_minutes
+(none unless set); a higher value is bad arguments.
 .TP
 .BI \-\-folder " PATH"
 Work in this folder: the run is a New Agent's, with the tools that list, search, read, write and edit files and run

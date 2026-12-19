@@ -12,21 +12,26 @@ def _host(row) -> Dict[str, Any]:
         "hostname": row["hostname"],
         "provider": row["provider"],
         "credential_id": row["credential_id"],
-        "default": bool(row["is_default"])
+        "default": bool(row["is_default"]),
+        # Whether another of the host's models may answer a request its model declines, where its type can (WP-245).
+        "refusal_fallback": bool(row["refusal_fallback"])
     }
 
 
 class HostDatabase(Repository):
+    # Hosts are read with `SELECT *`, not by their columns, only because tests that start the runtime on a store pinned
+    # at version 18 or 30 on purpose (test_upgrade's DevelopmentUpgradeTests and QuickOriginUpgradeTests) list its
+    # hosts, none, at that version; the application runs every migration before any store is read.
     def get_all_hosts(self) -> List[Dict[str, Any]]:
         """Returns all configured hosts from database."""
         with self._get_conn() as conn:
-            cursor = conn.execute("SELECT id, name, hostname, is_default, provider, credential_id FROM hosts")
+            cursor = conn.execute("SELECT * FROM hosts")
             return [_host(row) for row in cursor.fetchall()]
 
     def get_host(self, host_id: str) -> Optional[Dict[str, Any]]:
         """Returns a specific host by its ID."""
         with self._get_conn() as conn:
-            cursor = conn.execute("SELECT id, name, hostname, is_default, provider, credential_id FROM hosts WHERE id = ?", (host_id,))
+            cursor = conn.execute("SELECT * FROM hosts WHERE id = ?", (host_id,))
             row = cursor.fetchone()
             return _host(row) if row else None
 

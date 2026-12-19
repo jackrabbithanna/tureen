@@ -37,6 +37,9 @@ OPTION_PARAMETERS = dict(temperature=('temperature',), top_p=('top_p',), seed=('
 
 IMAGE_TYPES = ((b'\x89PNG', 'image/png'), (b'\xff\xd8\xff', 'image/jpeg'), (b'GIF8', 'image/gif'))
 
+# A prompt cache's marker, kept five minutes, as the gateways take it on a text part of a message's content.
+CACHED = {'type': 'ephemeral'}
+
 DONE = object()
 
 
@@ -198,6 +201,30 @@ def chat_body(model, messages, options=None, thinking=None, logprobs=False, top_
     return data
 
 
+def marked(content):
+    """A message's content with the cache marker on its last text part that is not empty, a string made a list of one
+    text part for it; None where it has no such text."""
+    if isinstance(content, str):
+        return [{'type': 'text', 'text': content, 'cache_control': dict(CACHED)}] if content.strip() else None
+    for place in range(len(content) - 1, -1, -1) if isinstance(content, list) else ():
+        part = content[place]
+        if isinstance(part, dict) and part.get('type') == 'text' and text(part.get('text')).strip():
+            return [*content[:place], dict(part, cache_control=dict(CACHED)), *content[place + 1:]]
+    return None
+
+
+def cache_marked(data):
+    """A chat request with a prompt cache's two markers (`marked`): at the end of the system prompt, its last system
+    message, and at the end of the history, its last message. Only those two messages change; nothing else is sent."""
+    messages = list(data['messages'])
+    systems = [place for place, message in enumerate(messages) if message.get('role') == 'system']
+    for place in sorted({*systems[-1:], len(messages) - 1} - {-1}):
+        content = marked(messages[place].get('content'))
+        if content is not None:
+            messages[place] = dict(messages[place], content=content)
+    return dict(data, messages=messages)
+
+
 def decode_event(line):
     """One line of a server-sent event stream: an object, DONE, or None to skip."""
     line = line.strip()
@@ -263,10 +290,15 @@ class OpenAICompatibleProvider(Provider):
         """Request fields for a thinking setting; raises for one this type cannot send."""
         return level_fields(thinking)
 
+    def caches(self, model):
+        """Whether a request to `model` is sent a prompt cache's markers (`cache_marked`): never on this type."""
+        return False
+
     def request_body(self, model, messages, *settings, **named):
         names = OPTION_NAMES | (EXTRA_NAMES if self.capabilities.sampling_extras else {})
-        return chat_body(model, messages, *settings, **named, names=names,
+        data = chat_body(model, messages, *settings, **named, names=names,
                          thinking_fields=self.thinking_fields, json_mode=self.json_mode)
+        return cache_marked(data) if self.caches(model) else data
 
     def _address(self, endpoint):
         return validate_url(self.url).removesuffix('/v1') + '/v1' + endpoint
@@ -401,6 +433,12 @@ class OpenAICompatibleProvider(Provider):
         counts = (('prompt_eval_count', usage.get('prompt_tokens')), ('eval_count', usage.get('completion_tokens')),
                   ('prompt_eval_cached_count', table(usage.get('prompt_tokens_details')).get('cached_tokens')))
         last.update({key: value for key, value in counts if type(value) is int})
+        # Written to a cache: OpenRouter says it among the prompt's details, Vercel at the top of the usage.
+        written = table(usage.get('prompt_tokens_details')).get('cache_write_tokens')
+        if not (type(written) is int and written >= 0):
+            written = usage.get('cache_creation_input_tokens')
+        if type(written) is int and written >= 0:
+            last['prompt_eval_cache_write_count'] = written
         # What the request cost, in US dollars, where the service says (OpenRouter's usage does).
         cost = usage.get('cost')
         if isinstance(cost, (int, float)) and not isinstance(cost, bool) and cost >= 0:

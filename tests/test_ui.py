@@ -263,20 +263,58 @@ class UITests(unittest.TestCase):
         pump_until(lambda: widget.entry.read_draft() == notes)
         self.assertEqual(len(widget.restored_images), 1)
 
+    def test_a_copied_pdf_is_attached_only_by_a_chat_s_composer_and_refused_there_in_the_words_of_documents(self):
+        """WP-253: any other composer pastes a PDF's path as text, as before; a chat's attaches it, and on a model
+        that reads none says so in the words about documents, never those about images."""
+        from gi.repository import Gio, GObject
+        from pdf_kit import TWO_PAGES
+        widget = self.picker()
+        clipboard = widget.entry.view.get_clipboard()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        notes = folder.name + '/notes.pdf'
+        with open(notes, 'wb') as stream:
+            stream.write(TWO_PAGES)
+        files = Gdk.FileList.new_from_array([Gio.File.new_for_path(notes)])
+        clipboard.set_content(Gdk.ContentProvider.new_union([
+            Gdk.ContentProvider.new_for_value(GObject.Value(Gdk.FileList, files)),
+            Gdk.ContentProvider.new_for_value(GObject.Value(str, notes))]))
+        said = []
+        with patch.object(widget, '_toast', side_effect=said.append):
+            self.assertFalse(widget.takes_documents)
+            widget.entry.view.emit('paste-clipboard')
+            pump_until(lambda: widget.entry.read_draft() == notes)
+            self.assertEqual((widget.restored_images, said), ([], []))
+            # A chat's composer, on a model that sees no image and reads no PDF.
+            widget.entry.clear_draft()
+            widget.takes_documents, widget.image_support = True, False
+            widget.entry.view.emit('paste-clipboard')
+            pump_until(lambda: said and not widget.pending_imports)
+        self.assertEqual((said, widget.restored_images, widget.entry.read_draft()),
+                         (['This model does not read documents.'], [], ''))
+
     def test_statistics_distinguish_missing_zero_and_speed(self):
         # A zero duration is reported, but gives no rate; a missing count is left out, a zero one is not.
         self.assertEqual(format_statistics({'eval_duration': 0}), 'Generation: 0.00s')
-        present = format_statistics({'prompt_eval_cached_count': 0, 'eval_count': 20,
-                                     'eval_duration': 2_000_000_000, 'done_reason': 'stop'})
+        # A zero written to a cache gives no line, where a zero cached does (WP-251).
+        present = format_statistics({'prompt_eval_cached_count': 0, 'prompt_eval_cache_write_count': 0,
+                                     'eval_count': 20, 'eval_duration': 2_000_000_000, 'done_reason': 'stop'})
         self.assertEqual(present, 'Cached: 0 tokens | Generated: 20 tokens | Generation: 2.00s | '
                                   'Tokens/s: 10.00 | Finish: stop')
+        self.assertEqual(format_statistics({'prompt_eval_cache_write_count': 1}), 'Written to cache: 1 tokens')
+        self.assertEqual(format_statistics({'prompt_eval_cache_write_count': -1}), '')
+        # WP-245: another model than the one asked answered; said last, and never for what is no name.
+        self.assertEqual(format_statistics({'eval_count': 4, 'done_reason': 'stop', 'answered_by': 'claude-opus-5'}),
+                         'Generated: 4 tokens | Finish: stop | Answered by: claude-opus-5')
+        for odd in ('', None, 5):
+            self.assertEqual(format_statistics({'answered_by': odd}), '')
 
     def test_statistics_show_what_was_reported_and_local_timing_otherwise(self):
         full = dict(total_duration=5_000_000_000, load_duration=1_000_000_000, prompt_eval_count=12,
-                    prompt_eval_cached_count=4, prompt_eval_duration=500_000_000, eval_count=20,
-                    eval_duration=2_000_000_000, done_reason='stop')
-        line = ('Total: 5.00s | Load: 1.00s | Prompt: 12 tokens | Cached: 4 tokens | Prompt evaluation: 0.50s | '
-                'Generated: 20 tokens | Generation: 2.00s | Tokens/s: 10.00 | Finish: stop')
+                    prompt_eval_cached_count=4, prompt_eval_cache_write_count=6, prompt_eval_duration=500_000_000,
+                    eval_count=20, eval_duration=2_000_000_000, done_reason='stop')
+        line = ('Total: 5.00s | Load: 1.00s | Prompt: 12 tokens | Cached: 4 tokens | Written to cache: 6 tokens | '
+                'Prompt evaluation: 0.50s | Generated: 20 tokens | Generation: 2.00s | Tokens/s: 10.00 | Finish: stop')
         self.assertEqual(format_statistics(full), line)
         # The server's own durations are never mixed with the local clock.
         self.assertEqual(format_statistics(full, 9.0, 1.0), line)

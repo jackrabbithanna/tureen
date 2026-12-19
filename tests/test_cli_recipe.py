@@ -604,6 +604,9 @@ class AgentRecipeTests(Case):
         self.assertEqual((request['preset'], request['folder']), ('agent', self.work))
         self.assertNotIn('runGrants', request)
         self.assertIn('read', self.offered())
+        # A recipe's run has no tools of sub-agents, even a New Agent's recipe with none named (WP-262).
+        self.assertFalse({'spawn_agent', 'wait_agent', 'send_input', 'close_agent', 'list_agents'}
+                         & (set(request['tools']) | set(self.offered())))
 
     def test_a_folder_no_grant_holds_is_asked_about_for_this_run_alone(self):
         self.edit()
