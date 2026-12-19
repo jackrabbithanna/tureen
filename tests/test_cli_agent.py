@@ -272,6 +272,37 @@ class TurnTests(Case):
                                                                   'here.\n'))
         self.assertEqual(self.task_of()['status']['state'], rec.REJECTED)
 
+    def test_max_minutes_lowers_the_time_limit_for_the_run(self):
+        # WP-263: with none set for commands, any number lowers it; sent as the request's own layer.
+        self.replies([piece('Done.'), done()])
+        status, out, _err = self.ask(*MODEL, '--max-minutes', '30', '--max-turns', '5', 'Do it.')
+        self.assertEqual((status, out), (statuses.OK, 'Done.\n'))
+        self.assertEqual(self.request()['overrides'], {'limits.max_turns': 5, 'limits.max_minutes': 30})
+        self.assertEqual(self.request()['settings']['limits.max_minutes'], {'value': 30, 'layer': 'request'})
+
+    def test_max_minutes_higher_than_the_setting_or_not_a_whole_number_is_bad_arguments(self):
+        self.db.settings.set('limits.max_minutes', 10, profile='cli')
+        status, out, err = self.ask(*MODEL, '--max-minutes', '11', 'Do it.')
+        self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: --max-minutes can only lower the time '
+                                                                  'limit, which is 10 minutes for a command.\n'))
+        self.db.settings.set('limits.max_minutes', 1, profile='cli')
+        status, _out, err = self.ask(*MODEL, '--max-minutes', '2', 'Do it.')
+        self.assertEqual((status, err), (statuses.USAGE, 'tureen: --max-minutes can only lower the time limit, which '
+                                                         'is 1 minute for a command.\n'))
+        for given in ('0', '-3'):
+            with self.subTest(given=given):
+                status, _out, err = self.ask(*MODEL, f'--max-minutes={given}', 'Do it.')
+                self.assertEqual((status, err), (statuses.USAGE,
+                                                 'tureen: --max-minutes is a whole number, 1 or more.\n'))
+        status, out, err = self.ask(*MODEL, '--max-minutes', '2.5', 'Do it.')
+        self.assertEqual((status, out), (statuses.USAGE, ''))
+        self.assertIn('--max-minutes', err)
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+        # As high as the limit is the limit: nothing loosened.
+        self.replies([piece('Done.'), done()])
+        status, _out, _err = self.ask(*MODEL, '--max-minutes', '1', 'Do it.')
+        self.assertEqual(status, statuses.OK)
+
     def test_a_stuck_run_ends_with_4_its_answer_and_its_note(self):
         self.replies(*[[piece('Again.', calls=[call('kit_read', key='a')]), done()] for _turn in range(4)])
         status, out, err = self.ask(*MODEL, 'Do it.')

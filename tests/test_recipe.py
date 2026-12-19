@@ -299,6 +299,16 @@ class CheckTests(Fixture):
         self.refused(changed(STEPS, settings={'limits.max_turns': 5}), 'settings.limits.max_turns', 'stricter',
                      profile='cli')
 
+    def test_a_recipe_tightens_the_time_limit_and_cannot_loosen_it(self):
+        # WP-263: with none set, any number of minutes tightens; once set, more or none is looser.
+        self.assertEqual(self.found(changed(STEPS, settings={'limits.max_minutes': 120})), [])
+        self.settings.set('limits.max_minutes', 30)
+        self.assertEqual(self.found(changed(STEPS, settings={'limits.max_minutes': 30})), [])
+        self.assertEqual(self.found(changed(STEPS, settings={'limits.max_minutes': 5})), [])
+        self.refused(changed(STEPS, settings={'limits.max_minutes': 31}), 'settings.limits.max_minutes', 'stricter')
+        self.refused(changed(STEPS, settings={'limits.max_minutes': None}), 'settings.limits.max_minutes', 'stricter')
+        self.refused(changed(STEPS, settings={'limits.max_minutes': 0}), 'settings.limits.max_minutes', 'at least 1')
+
     def test_allowed_models_may_only_narrow(self):
         self.settings.set_allowed_models('agent', [('a41d', None)])
         self.assertEqual(self.found(changed(PROMPT, allowedModels=[{'hostId': 'a41d', 'model': 'one'}])), [])

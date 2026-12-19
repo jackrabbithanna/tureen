@@ -1545,6 +1545,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "一次运行在付费服务器上最多可花费的金额。留空表示没有预算。"
 
 #: src/settings_policy.py
+msgid "Run time limit"
+msgstr "运行时间上限"
+
+#: src/settings_policy.py
+msgid "How many minutes a run may work before it stops and asks. Time spent waiting for an answer does not count. Empty means no limit."
+msgstr "一次运行在停下并询问之前最多可工作的分钟数。等待回答的时间不计入。留空表示没有上限。"
+
+#: src/settings_policy.py
 msgid "Rounds of tool calls in a chat"
 msgstr "聊天中的工具调用轮数"
 
@@ -2197,6 +2205,18 @@ msgstr "本次运行中对 {0} 的编辑已失败 {1} 次。再允许尝试 {2} 
 #, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "本次运行已用完 ${0} 的预算。再允许 ${1} 吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its time limit of {0} minute. Allow {1} more?"
+msgid_plural "This run has reached its time limit of {0} minutes. Allow {1} more?"
+msgstr[0] "本次运行已达到 {0} 分钟的时间上限。再允许 {1} 分钟吗？"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "This run reached its time limit of {0} minute."
+msgid_plural "This run reached its time limit of {0} minutes."
+msgstr[0] "本次运行已达到 {0} 分钟的时间上限。"
 
 #: src/tools/executor.py
 msgid "Allow More"
@@ -6479,6 +6499,12 @@ msgstr "继续，轮次上限提高 {0}"
 
 #: src/cli/approver.py
 #, python-brace-format
+msgid "carry on, the time limit raised by {0} minute"
+msgid_plural "carry on, the time limit raised by {0} minutes"
+msgstr[0] "继续，时间上限提高 {0} 分钟"
+
+#: src/cli/approver.py
+#, python-brace-format
 msgid "carry on, {0} more tries at the edit"
 msgstr "继续，再尝试编辑 {0} 次"
 
@@ -7303,6 +7329,10 @@ msgid "The most turns the model may take before it is asked whether to go on: no
 msgstr "在询问是否继续之前模型最多可进行的轮数：不超过设置 limits.max_turns"
 
 #: src/cli/run.py
+msgid "Stop the run after N minutes of work, at most the setting limits.max_minutes"
+msgstr "工作 N 分钟后停止运行，不超过设置 limits.max_minutes"
+
+#: src/cli/run.py
 msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
 msgstr "--no-log 不能与 run 一起使用：运行总会被保留，以便查看它做了什么。它保留在活动中，或在使用 --save 时保留在历史中。"
 
@@ -7313,6 +7343,10 @@ msgstr "--tools 接受以逗号分隔的工具名称，或 all，或 none。"
 #: src/cli/run.py
 msgid "--max-turns is a whole number, 1 or more."
 msgstr "--max-turns 是一个整数，1 或更大。"
+
+#: src/cli/run.py
+msgid "--max-minutes is a whole number, 1 or more."
+msgstr "--max-minutes 是一个整数，1 或更大。"
 
 #: src/cli/run.py
 msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
@@ -7332,6 +7366,12 @@ msgstr "{0} 无法调用工具。给出 --tools none 以不带工具运行它。
 #, python-brace-format
 msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
 msgstr "--max-turns 只能降低轮数上限，命令的上限为 {0}。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for a command."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for a command."
+msgstr[0] "--max-minutes 只能降低时间上限，命令的时间上限为 {0} 分钟。"
 
 #: src/cli/run.py
 #, python-brace-format

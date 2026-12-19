@@ -331,6 +331,7 @@ _tureen__run() {
     '--tools=[the tools the model may call, parted by commas]:tools:_tureen_tool_set' \
     '--system=[what to tell the model besides Tureen'\''s rules]:text: ' \
     '--max-turns=[the most turns, no more than the setting]:number: ' \
+    '--max-minutes=[the most minutes of work, no more than the setting]:number: ' \
     '--folder=[work in this folder, as a New Agent]:folder:_files -/' \
     '*--allow-folder=[a further folder the run may use]:folder:_files -/' \
     '--host=[the model'\''s host]:host:_tureen_names hosts' \

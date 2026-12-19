@@ -459,6 +459,12 @@ It may only lower the setting
 .B limits.max_turns
 (12 unless changed); a higher value is bad arguments.
 .TP
+.BI \-\-max\-minutes " N"
+Stop the run after N minutes of work, the time spent waiting for an answer not counted.
+It may only lower the setting
+.B limits.max_minutes
+(none unless set); a higher value is bad arguments.
+.TP
 .BI \-\-folder " PATH"
 Work in this folder: the run is a New Agent's, with the tools that list, search, read, write and edit files and run
 commands, and git.

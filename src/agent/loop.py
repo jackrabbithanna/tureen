@@ -56,7 +56,9 @@ the failure say that Tureen does not run them, and nothing of them is parsed. Ea
 once sent stays in every later request that sends its reply, in its place: after the reply and its results, read from
 the replies' ends in the log (`told`), in every run of the session, until a summary takes that part of the history.
 
-Before each request (WP-106): the turn limit, then the cost budget (`Executor.request_limit`): what the run spent,
+Before each request (WP-106): the turn limit, then the cost budget, then the run's time limit (WP-263,
+`limits.max_minutes`, every agent's time worked; with nobody to ask the run fails in words) (`Executor.request_limit`):
+what the run spent,
 its replies' and its tools', where known; each reply's cost is what its host said, else its tokens at the prices its
 model's details list (`chat_run.reply_cost`), kept on the reply's end, and a host that says neither leaves it not
 known, which stops nothing. Then the request is built and measured against the context the model is loaded with
@@ -110,7 +112,7 @@ a recipe may run as a sub-agent of an agent's run (WP-261): the record's `agentR
 run starts (`refuse`), and those that can run are named after the parent's words (`subagents.Agents.recipes_words`).
 """
 from dataclasses import dataclass, replace
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 import logging
 import math
 import os
@@ -127,9 +129,11 @@ from ..chat_run import (COMPLETE, FAILED, INTERRUPTED, TOO_LONG, Spent, agui_too
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
+from ..engine.names import LIMIT as LIMIT_CODE
 from ..engine.run import Ask, Fail, Paused, RunKind
 from ..providers import REFUSAL, ProviderError, RequestCancelled, carried_for, thinking_values, too_long
 from ..records import WireOptions
+from ..settings_policy import MAX_MINUTES
 from ..settings_registry import DEFAULT_AGENT_PROMPT, MAX_OUTPUT
 from ..settings_store import ORCHESTRATOR
 from ..tools import contain, finding, paths, starting
@@ -1466,7 +1470,13 @@ class AgentKind(RunKind):
 
     def _limited(self, context, limit, spent):
         """The run's end at a limit of its requests (turns, the budget) nobody raised: it completes with its last
-        reply that said something. A kind built on the loop may end it otherwise."""
+        reply that said something. At the time limit (`limits.max_minutes`) it fails in words instead: a run out of
+        time has no answer it stood behind (WP-263). A kind built on the loop may end it otherwise."""
+        if limit.get('key') == MAX_MINUTES:
+            minutes = int(limit.get('value') or 0)
+            return context.fail(ngettext('This run reached its time limit of {0} minute.',
+                                         'This run reached its time limit of {0} minutes.', minutes).format(minutes),
+                                LIMIT_CODE, usage=spent.usage(), metadata=spent.metadata(limit=limit))
         return self._completing(context, _said_last(context, owner=owners.of(context)), spent, limit=limit,
                                 note=_('Limit reached'))
 

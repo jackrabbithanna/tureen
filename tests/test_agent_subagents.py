@@ -1771,6 +1771,100 @@ class LimitTests(QuestionCase):
         self.assertWellFormed(task['id'])
 
 
+class TimeLimitTests(QuestionCase):
+    """The run's time limit over its agents (WP-263): the executor's clock moved ahead of the log's own times, with
+    no sleep."""
+
+    def setUp(self):
+        super().setUp()
+        self.db.settings.set('limits.max_minutes', 1)
+
+    def ahead(self, seconds):
+        self.context.executor.clock = lambda: time.time() + seconds
+
+    def in_wait(self, task_id):
+        """Wait until the parent has called `wait_agent`, and the call has no result yet."""
+        test_engine.until(lambda: [event for event in self.stored_of(task_id, ev.TOOL_CALL_START)
+                                   if not event.get('subagentRunId') and event['toolCallName'] == subagents.WAIT])
+        self.assertEqual(self.waits(task_id), [])
+
+    def test_a_parent_waiting_for_its_agents_is_woken_and_the_limit_is_asked_once_as_the_run_s(self):
+        entered, go = threading.Event(), threading.Event()
+        self.child('Task A.', gated(entered, go, piece(calls=[call('kit_read', key='c')]), done()),
+                   answering(piece('A.'), done()))
+        task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()],
+                          [piece(calls=[wait('a', seconds=600)]), done()])
+        self.assertTrue(entered.wait(WAIT))
+        self.in_wait(task['id'])
+        self.ahead(3600)
+        # The wait ends at the time, long before its 600 seconds, with the child still in its request.
+        test_engine.until(lambda: self.waits(task['id']))
+        self.assertTrue(only_waited(self.waits(task['id'])[0]))
+        go.set()  # the child's request ends as its host lets it: nothing is cut
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        item, = self.interrupts(task['id'])
+        self.assertEqual((item['reason'], self.ours(item)['limit']['key']), (ev.LIMIT, 'limits.max_minutes'))
+        self.assertEqual(item['message'], 'This run has reached its time limit of 1 minute. Allow 1 more?')
+        raised = self.ours(item)['limit']['raise']  # the setting's minute beyond the hour worked past it
+        self.assertAlmostEqual(raised, 60, delta=1)
+        self.assertNotIn('subagentRunId', item)
+        self.assertNotIn('agent', self.ours(item))
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'c'}])
+        self.assertEqual(len(self.asked['Task A.']), 1)  # no request of the child's after the time
+        child_id = self.child_id(task['id'], 'a')
+        self.assertEqual(self.ended_of(task['id'], child_id)[-1]['outcome']['type'], 'suspended')
+        # Raised, the run goes on for every agent.
+        self.ahead(0)
+        self.script += [answering(piece(calls=[wait('a', seconds=30)]), done()), answering(piece('Done.'), done())]
+        task = self.respond(task['id'], LIMIT_RAISE)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.asked['Task A.']), 2)
+        self.assertEqual(Executor._fold(self.db.runs.read_events(task['id'])).raised_minutes, raised)
+        self.assertWellFormed(task['id'])
+
+    def test_unattended_the_run_fails_in_words_and_a_child_whose_request_hangs_is_stopped(self):
+        entered = threading.Event()
+        self.child('Task A.', waiting(entered))
+        task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()],
+                          [piece(calls=[wait('a', seconds=600)]), done()], profile='cli')
+        self.assertTrue(entered.wait(WAIT))
+        self.in_wait(task['id'])
+        self.ahead(3600)
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        closing = self.closing(task['id'])
+        self.assertEqual((closing['type'], closing['code'], closing['message']),
+                         (ev.RUN_ERROR, 'limit', 'This run reached its time limit of 1 minute.'))
+        last = self.ended_of(task['id'], self.child_id(task['id'], 'a'))[-1]
+        self.assertEqual((last['type'], last.get('code')), (ev.SUBAGENT_ERROR, 'cancelled'))
+        self.assertWellFormed(task['id'])
+
+    def test_a_parent_that_answered_while_its_agent_works_is_woken_by_the_time_too(self):
+        # The run waits for its agents with no request of its own (`wait_for_any`); unattended, it fails at the time.
+        entered = threading.Event()
+        self.child('Task A.', waiting(entered))
+        task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()], [piece('For now.'), done()],
+                          profile='cli')
+        self.assertTrue(entered.wait(WAIT))
+        self.replied(task['id'], 2)
+        self.ahead(3600)
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        self.assertEqual(self.closing(task['id'])['message'], 'This run reached its time limit of 1 minute.')
+        self.assertEqual(len(self.calls), 2)  # no request after the answer
+        last = self.ended_of(task['id'], self.child_id(task['id'], 'a'))[-1]
+        self.assertEqual((last['type'], last.get('code')), (ev.SUBAGENT_ERROR, 'cancelled'))
+        self.assertWellFormed(task['id'])
+
+    def test_a_recipe_run_as_a_sub_agent_brings_no_time_limit_of_its_own(self):
+        hub = SimpleNamespace(context=SimpleNamespace(request={'settings': {'limits.max_minutes': {
+            'value': 30, 'layer': 'global'}}}, profile='tab'), kind=SimpleNamespace(settings=self.db.settings))
+        found = subagents.Agents._tightened(hub, {'settings': {'limits.max_minutes': 5, 'limits.max_turns': 3}})
+        self.assertEqual(found['limits.max_minutes'], {'value': 30, 'layer': 'global'})  # the run's stands
+        self.assertEqual(found['limits.max_turns'], {'value': 3, 'layer': 'recipe'})
+
+
 class SearchPermitTests(QuestionCase):
     def test_the_search_s_permit_is_asked_by_a_child_once_for_the_run(self):
         able = replace(LOCAL_SERVER, web_search=True)
@@ -2629,12 +2723,13 @@ class RecipeChildTests(RecipeChildCase):
         self.assertEqual(len(self.asked['Sum up tides.']), 1)
         hub = self.hubs[-1]
         looser = hub._tightened({'settings': {'limits.max_turns': 10 ** 6, 'limits.max_tool_calls': 1,
-                                              'limits.cost_budget': 0, subagents.AGENTS_AT_ONCE: 1}})
+                                              'limits.cost_budget': 0, 'limits.max_minutes': 1,
+                                              subagents.AGENTS_AT_ONCE: 1}})
         run = self.db.runs.get_run(task['id'])['request']['settings']
         for key in ('limits.max_turns', *subagents.RUN_LIMITS):
             self.assertEqual(looser[key], run[key], key)  # looser, or a limit of the run's
         self.assertEqual(set(subagents.RUN_LIMITS), {'limits.max_tool_calls', 'limits.cost_budget',
-                                                     subagents.AGENTS_AT_ONCE})
+                                                     'limits.max_minutes', subagents.AGENTS_AT_ONCE})
         # A run's record that lacks a key (one recorded before the setting was) is compared with its default.
         older = SimpleNamespace(context=SimpleNamespace(request={'settings': {}}, profile='tab'), kind=hub.kind)
         self.assertNotIn('limits.max_turns', subagents.Agents._tightened(older, {'settings': {'limits.max_turns': 99}}))

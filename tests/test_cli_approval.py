@@ -1049,6 +1049,12 @@ class TerminalTests(unittest.TestCase):
         self.assertEqual(words('limits.max_turns', 12), ['carry on, the limit of turns raised by 12', 'finish here'])
         self.assertEqual(words('limits.max_tool_calls', 3)[0], 'carry on, the limit of tool calls raised by 3')
         self.assertEqual(words('limits.cost_budget', 0.5)[0], 'carry on, the budget raised by $0.5')
+        self.assertEqual(words('limits.max_minutes', 30)[0], 'carry on, the time limit raised by 30 minutes')
+        self.assertEqual(words('limits.max_minutes', 1)[0], 'carry on, the time limit raised by 1 minute')
+        # The minutes of further work, the setting's: not the raise, which also covers what was worked past it.
+        made = interrupt((LIMIT_RAISE, LIMIT_FINISH), ev.LIMIT,
+                         limit={'key': 'limits.max_minutes', 'value': 30, 'raise': 95.5})
+        self.assertEqual(approver.choices(made)[0][2], 'carry on, the time limit raised by 30 minutes')
 
     def test_a_question_with_no_option_the_terminal_knows_is_walked_away_from_in_words(self):
         screen = Screen(self)

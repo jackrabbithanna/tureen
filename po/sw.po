@@ -1639,6 +1639,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "Kiasi cha juu ambacho uendeshaji unaweza kutumia kwenye seva za kulipia. Tupu inamaanisha hakuna bajeti."
 
 #: src/settings_policy.py
+msgid "Run time limit"
+msgstr "Kikomo cha muda cha uendeshaji"
+
+#: src/settings_policy.py
+msgid "How many minutes a run may work before it stops and asks. Time spent waiting for an answer does not count. Empty means no limit."
+msgstr "Ni dakika ngapi uendeshaji unaweza kufanya kazi kabla ya kusimama na kuuliza. Muda wa kusubiri jibu hauhesabiwi. Tupu inamaanisha hakuna kikomo."
+
+#: src/settings_policy.py
 msgid "Rounds of tool calls in a chat"
 msgstr "Mizunguko ya miito ya zana katika gumzo"
 
@@ -2292,6 +2300,20 @@ msgstr "Uhariri wa {0} umeshindwa mara {1} katika uendeshaji huu. Ruhusu majarib
 #, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "Uendeshaji huu umetumia bajeti yake ya ${0}. Ruhusu ${1} zaidi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its time limit of {0} minute. Allow {1} more?"
+msgid_plural "This run has reached its time limit of {0} minutes. Allow {1} more?"
+msgstr[0] "Uendeshaji huu umefikia kikomo chake cha muda cha dakika {0}. Ruhusu {1} zaidi?"
+msgstr[1] "Uendeshaji huu umefikia kikomo chake cha muda cha dakika {0}. Ruhusu {1} zaidi?"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "This run reached its time limit of {0} minute."
+msgid_plural "This run reached its time limit of {0} minutes."
+msgstr[0] "Uendeshaji huu ulifikia kikomo chake cha muda cha dakika {0}."
+msgstr[1] "Uendeshaji huu ulifikia kikomo chake cha muda cha dakika {0}."
 
 #: src/tools/executor.py
 msgid "Allow More"
@@ -6659,6 +6681,13 @@ msgstr "endelea, kikomo cha zamu kikiongezwa kwa {0}"
 
 #: src/cli/approver.py
 #, python-brace-format
+msgid "carry on, the time limit raised by {0} minute"
+msgid_plural "carry on, the time limit raised by {0} minutes"
+msgstr[0] "endelea, kikomo cha muda kikiongezwa kwa dakika {0}"
+msgstr[1] "endelea, kikomo cha muda kikiongezwa kwa dakika {0}"
+
+#: src/cli/approver.py
+#, python-brace-format
 msgid "carry on, {0} more tries at the edit"
 msgstr "endelea, majaribio {0} zaidi ya uhariri"
 
@@ -7514,6 +7543,10 @@ msgid "The most turns the model may take before it is asked whether to go on: no
 msgstr "Zamu nyingi zaidi ambazo modeli inaweza kuchukua kabla ya kuulizwa kama iendelee: si zaidi ya mpangilio limits.max_turns"
 
 #: src/cli/run.py
+msgid "Stop the run after N minutes of work, at most the setting limits.max_minutes"
+msgstr "Simamisha uendeshaji baada ya dakika N za kazi, si zaidi ya mpangilio limits.max_minutes"
+
+#: src/cli/run.py
 msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
 msgstr "--no-log haiwezi kutolewa pamoja na run: uendeshaji huhifadhiwa daima, ili kilichofanywa kiweze kutazamwa. Huhifadhiwa kwenye shughuli, au kwenye historia kwa --save."
 
@@ -7524,6 +7557,10 @@ msgstr "--tools huchukua majina ya zana yaliyotenganishwa kwa koma, au all, au n
 #: src/cli/run.py
 msgid "--max-turns is a whole number, 1 or more."
 msgstr "--max-turns ni namba kamili, 1 au zaidi."
+
+#: src/cli/run.py
+msgid "--max-minutes is a whole number, 1 or more."
+msgstr "--max-minutes ni namba kamili, 1 au zaidi."
 
 #: src/cli/run.py
 msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
@@ -7543,6 +7580,13 @@ msgstr "{0} haiwezi kuita zana. Toa --tools none ili kuiendesha bila zana."
 #, python-brace-format
 msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
 msgstr "--max-turns inaweza tu kushusha kikomo cha zamu, ambacho ni {0} kwa amri."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for a command."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for a command."
+msgstr[0] "--max-minutes inaweza tu kushusha kikomo cha muda, ambacho ni dakika {0} kwa amri."
+msgstr[1] "--max-minutes inaweza tu kushusha kikomo cha muda, ambacho ni dakika {0} kwa amri."
 
 #: src/cli/run.py
 #, python-brace-format

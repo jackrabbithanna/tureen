@@ -5,8 +5,10 @@ import json
 import subprocess
 import sys
 import threading
+import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import engine_modes
@@ -17,6 +19,7 @@ from pdf_kit import TWO_PAGES, encoded
 from provider_fixture import READING, provider_patch
 from src.agent import loop, presets, request
 from src.agent.loop import AgentKind, NUDGE, request_record, send_params, system_prompt
+from src.engine import engine as engine_module
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.errors import InvalidParamsError
@@ -26,11 +29,13 @@ from test_chat_run import (DECLINED, DECLINED_PLAIN, LoopCase, answering, bare, 
                            piece, waiting, wire_checked)
 from src.providers import PROVIDERS, REFUSAL
 from src.tools import READ, Risk, RoleUnbound
+from src.tools.executor import Executor
 from tool_kit import Roled
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = rec.target('a41d', 'one')
 TURNS = 'limits.max_turns'
+MINUTES = 'limits.max_minutes'
 
 
 class AgentCase(LoopCase):
@@ -317,6 +322,106 @@ class LimitTests(AgentCase):
                 self.assertEqual(self.ours(self.closing(task['id']))['limit'], {'key': TURNS, 'value': 2})
                 self.assertEqual(self.answer_text(task['id']), [rec.text_part('Looking.')])
                 self.assertWellFormed(task['id'])
+
+
+class TimeLimitTests(AgentCase):
+    """The run's time limit (WP-263): the executor's clock is moved ahead of the log's own times, with no sleep."""
+
+    def setUp(self):
+        super().setUp()
+        self.db.settings.set(MINUTES, 1)
+
+    def ahead(self, seconds):
+        """The executor's present `seconds` ahead of the times the engine writes, from now on."""
+        self.context.executor.clock = lambda: time.time() + seconds
+
+    def in_flight(self, seconds, *chunks):
+        """A reply whose request moves the clock ahead while it is in flight: the request is not cut, its calls run,
+        and the limit is met at the next request."""
+        def chat(kwargs):
+            self.ahead(seconds)
+            yield from chunks
+        return chat
+
+    def test_reached_before_a_request_it_asks_and_a_raise_is_read_back_in_the_next_stretch(self):
+        self.ahead(3600)
+        task = self.run_agent([piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual(self.calls, [])  # asked before the first request
+        item = self.asked(task['id'])
+        self.assertEqual(item['message'], 'This run has reached its time limit of 1 minute. Allow 1 more?')
+        self.assertEqual(self.ours(item)['limit']['key'], MINUTES)
+        # A raise gives the setting's minute of further work from where the run stands: here an hour past it.
+        raised = self.ours(item)['limit']['raise']
+        self.assertAlmostEqual(raised, 60, delta=1)
+        self.assertEqual([option['optionId'] for option in self.ours(item)['options']], ['limit_raise', 'limit_finish'])
+        # Ninety seconds into the next stretch: past the setting, within the raise, read back from the log.
+        self.ahead(90)
+        task = self.respond(task['id'], 'limit_raise')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.answer_text(task['id']), [rec.text_part('Done.')])
+        self.assertEqual(Executor._fold(self.db.runs.read_events(task['id'])).raised_minutes, raised)
+        self.assertWellFormed(task['id'])
+
+    def test_a_request_in_flight_is_not_cut_and_finish_here_completes_with_the_limit_named(self):
+        self.script.append(self.in_flight(3600, piece('Looking.', calls=[call('kit_read', key='a')]), done()))
+        task = self.run_agent()
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual((len(self.calls), self.kit['kit_read'].calls), (1, [{'key': 'a'}]))
+        task = self.respond(task['id'], 'limit_finish')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        figures = self.ours(self.closing(task['id']))
+        self.assertEqual((figures['limit'], figures['note']), ({'key': MINUTES, 'value': 1}, 'Limit reached'))
+        self.assertEqual(self.answer_text(task['id']), [rec.text_part('Looking.')])
+        self.assertWellFormed(task['id'])
+
+    def test_a_raise_after_a_request_that_ran_far_past_the_limit_gives_the_setting_s_minutes_of_further_work(self):
+        # The engine's times and the executor's clock moved ahead together, as one clock of the test's: what a
+        # request in flight worked past the limit is in the log, and the raise covers it.
+        shift = [0.0]
+        moved = SimpleNamespace(time=lambda: time.time() + shift[0], monotonic=time.monotonic)
+        kept = patch.object(engine_module, 'time', moved)
+        kept.start()
+        self.addCleanup(kept.stop)
+        self.context.executor.clock = moved.time
+
+        def worked(seconds, *chunks):
+            def chat(kwargs):
+                shift[0] += seconds
+                yield from chunks
+            return chat
+        self.script.append(worked(3600, piece('Looking.', calls=[call('kit_read', key='a')]), done()))
+        task = self.run_agent()
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        item = self.asked(task['id'])
+        self.assertEqual(item['message'], 'This run has reached its time limit of 1 minute. Allow 1 more?')
+        first = self.ours(item)['limit']['raise']
+        # Raised: the next request is made, and the run is not asked again at once; thirty seconds of further work
+        # leave it going on, and past the setting's minute more it is asked again.
+        self.script += [worked(30, piece('More.', calls=[call('kit_read', key='b')]), done()),
+                        worked(40, piece('Again.', calls=[call('kit_read', key='c')]), done())]
+        task = self.respond(task['id'], 'limit_raise')
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual(len(self.calls), 3)
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}, {'key': 'b'}, {'key': 'c'}])
+        item = self.asked(task['id'])
+        self.assertEqual(self.ours(item)['limit']['key'], MINUTES)
+        self.assertGreater(self.ours(item)['limit']['raised'], 59)
+        self.assertEqual(item['message'], 'This run has reached its time limit of 61 minutes. Allow 1 more?')
+        self.assertGreater(first, 59)  # the first raise: the setting's minute and the hour worked past it
+        self.assertWellFormed(task['id'])
+
+    def test_with_nobody_to_ask_the_run_fails_in_words(self):
+        self.db.settings.set(MINUTES, 2, profile='cli')
+        self.script.append(self.in_flight(3600, piece('Looking.', calls=[call('kit_read', key='a')]), done()))
+        task = self.run_agent(profile='cli')
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}])
+        closing = self.closing(task['id'])
+        self.assertEqual((closing['type'], closing['code'], closing['message']),
+                         (ev.RUN_ERROR, 'limit', 'This run reached its time limit of 2 minutes.'))
+        self.assertEqual(len(self.calls), 1)
+        self.assertWellFormed(task['id'])
 
 
 class StopTests(AgentCase):

@@ -1610,6 +1610,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "أقصى ما يمكن للتشغيل إنفاقه على الخوادم المدفوعة. الفراغ يعني بلا ميزانية."
 
 #: src/settings_policy.py
+msgid "Run time limit"
+msgstr "الحد الزمني للتشغيل"
+
+#: src/settings_policy.py
+msgid "How many minutes a run may work before it stops and asks. Time spent waiting for an answer does not count. Empty means no limit."
+msgstr "عدد الدقائق التي يمكن للتشغيل أن يعمل خلالها قبل أن يتوقف ويسأل. لا يُحتسب الوقت المنقضي في انتظار إجابة. الفراغ يعني بلا حد."
+
+#: src/settings_policy.py
 msgid "Rounds of tool calls in a chat"
 msgstr "جولات استدعاء الأدوات في المحادثة"
 
@@ -2267,6 +2275,28 @@ msgstr "فشلت تعديلات {0} {1} مرات في هذا التشغيل. ه�
 #, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "استنفد هذا التشغيل ميزانيته البالغة ${0}. هل تسمح بمبلغ ${1} إضافي؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its time limit of {0} minute. Allow {1} more?"
+msgid_plural "This run has reached its time limit of {0} minutes. Allow {1} more?"
+msgstr[0] "بلغ هذا التشغيل حده الزمني البالغ {0} دقيقة. هل تسمح بـ {1} أخرى؟"
+msgstr[1] "بلغ هذا التشغيل حده الزمني البالغ دقيقة واحدة ({0}). هل تسمح بـ {1} أخرى؟"
+msgstr[2] "بلغ هذا التشغيل حده الزمني البالغ دقيقتين ({0}). هل تسمح بـ {1} أخرى؟"
+msgstr[3] "بلغ هذا التشغيل حده الزمني البالغ {0} دقائق. هل تسمح بـ {1} أخرى؟"
+msgstr[4] "بلغ هذا التشغيل حده الزمني البالغ {0} دقيقة. هل تسمح بـ {1} أخرى؟"
+msgstr[5] "بلغ هذا التشغيل حده الزمني البالغ {0} دقيقة. هل تسمح بـ {1} أخرى؟"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "This run reached its time limit of {0} minute."
+msgid_plural "This run reached its time limit of {0} minutes."
+msgstr[0] "بلغ هذا التشغيل حده الزمني البالغ {0} دقيقة."
+msgstr[1] "بلغ هذا التشغيل حده الزمني البالغ دقيقة واحدة ({0})."
+msgstr[2] "بلغ هذا التشغيل حده الزمني البالغ دقيقتين ({0})."
+msgstr[3] "بلغ هذا التشغيل حده الزمني البالغ {0} دقائق."
+msgstr[4] "بلغ هذا التشغيل حده الزمني البالغ {0} دقيقة."
+msgstr[5] "بلغ هذا التشغيل حده الزمني البالغ {0} دقيقة."
 
 #: src/tools/executor.py
 msgid "Allow More"
@@ -6608,6 +6638,17 @@ msgstr "المتابعة، مع رفع حد الأدوار بمقدار {0}"
 
 #: src/cli/approver.py
 #, python-brace-format
+msgid "carry on, the time limit raised by {0} minute"
+msgid_plural "carry on, the time limit raised by {0} minutes"
+msgstr[0] "المتابعة، مع رفع الحد الزمني بمقدار {0} دقيقة"
+msgstr[1] "المتابعة، مع رفع الحد الزمني بمقدار دقيقة واحدة ({0})"
+msgstr[2] "المتابعة، مع رفع الحد الزمني بمقدار دقيقتين ({0})"
+msgstr[3] "المتابعة، مع رفع الحد الزمني بمقدار {0} دقائق"
+msgstr[4] "المتابعة، مع رفع الحد الزمني بمقدار {0} دقيقة"
+msgstr[5] "المتابعة، مع رفع الحد الزمني بمقدار {0} دقيقة"
+
+#: src/cli/approver.py
+#, python-brace-format
 msgid "carry on, {0} more tries at the edit"
 msgstr "المتابعة، مع {0} محاولات أخرى للتعديل"
 
@@ -7450,6 +7491,10 @@ msgid "The most turns the model may take before it is asked whether to go on: no
 msgstr "أقصى عدد من الأدوار يمكن للنموذج أخذها قبل أن يُسأل هل يتابع: لا أكثر من الإعداد limits.max_turns"
 
 #: src/cli/run.py
+msgid "Stop the run after N minutes of work, at most the setting limits.max_minutes"
+msgstr "إيقاف التشغيل بعد N دقيقة من العمل، بحد أقصى الإعداد limits.max_minutes"
+
+#: src/cli/run.py
 msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
 msgstr "لا يمكن إعطاء --no-log مع run: تُحفظ العملية دائمًا، لكي يمكن النظر في ما فعلته. تُحفظ في النشاط، أو في السجل مع --save."
 
@@ -7460,6 +7505,10 @@ msgstr "يأخذ --tools أسماء أدوات مفصولة بفواصل، أو 
 #: src/cli/run.py
 msgid "--max-turns is a whole number, 1 or more."
 msgstr "--max-turns عدد صحيح، 1 أو أكثر."
+
+#: src/cli/run.py
+msgid "--max-minutes is a whole number, 1 or more."
+msgstr "--max-minutes عدد صحيح، 1 أو أكثر."
 
 #: src/cli/run.py
 msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
@@ -7479,6 +7528,17 @@ msgstr "لا يستطيع {0} استدعاء الأدوات. أعطِ --tools no
 #, python-brace-format
 msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
 msgstr "يمكن لـ --max-turns فقط خفض حد الأدوار، وهو {0} لأمر."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for a command."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for a command."
+msgstr[0] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو {0} دقيقة لأمر."
+msgstr[1] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو دقيقة واحدة ({0}) لأمر."
+msgstr[2] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو دقيقتان ({0}) لأمر."
+msgstr[3] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو {0} دقائق لأمر."
+msgstr[4] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو {0} دقيقة لأمر."
+msgstr[5] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو {0} دقيقة لأمر."
 
 #: src/cli/run.py
 #, python-brace-format

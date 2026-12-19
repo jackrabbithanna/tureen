@@ -54,6 +54,11 @@ waits (`Agents.wait_for_any`: no request, no turn) until a child ends, a message
 the run is stopped, then goes round; a stretch that begins after such a reply waits first the same way. The run ends
 on a reply with no call when no child works and every ending was told.
 
+**The run's time limit** (WP-263, `limits.max_minutes`) is met as the budget is, before any agent's request, and
+asked about once as the run's. A wait for the run's agents (`wait_for_any`, `wait_agent`) ends when it is reached,
+worked out once as the wait begins (`Executor.time_due`) and compared with the executor's clock at each slice, so
+that the parent comes to its safe point and meets it there; with nobody to ask the run fails, which stops every child.
+
 **`Agents`** is made as the parent's stretch starts (`AgentKind.run`) and holds the run's sub-agents for that stretch.
 It reads the log for them: each is announced with `SUBAGENT_STARTED`, its record under Tureen's key (`KEY`: name,
 number, target, tools) and `parentToolCallId` the spawn's call; its state is its last end. Each that was working when
@@ -131,7 +136,7 @@ its tools are its own, each one the parent has on (and `shell` for its check), o
 its model is the role orchestrator's as its roles and allowed models narrow the run's (`recipeLayer`, which the
 executor reads for every call of the sub-agent), one the run may use; its settings are the run's with each of its own
 that tightens (`_tightened`, the sub-agent's `Child.settings`), but for the limits counted over the run (`RUN_LIMITS`:
-Maximum tool calls, the cost budget, the sub-agents at once), which stay the run's for every agent. A file variable is a handle of the session, or, for a
+Maximum tool calls, the cost budget, the time limit, the sub-agents at once), which stay the run's for every agent. A file variable is a handle of the session, or, for a
 recipe for the New Agent, a path, decided as a `read` of it is: the call's risk carries where it lies and whether it may
 hold keys (`_Prepared.risk`), so a path outside the folders or a guarded file is asked about, as `read` would be, and
 the prompt reads its full path. The spawn's record keeps the recipe's id, name and version, its document as it was then
@@ -233,10 +238,11 @@ RECIPES = ('Recipes: in place of a task, spawn_agent can start a sub-agent that 
            'JSON that fits it. The recipes you may start:')
 # What a run's record keeps of its folders: a Conductor's recipe run as a sub-agent is given none (`agent.player`).
 FOLDERS = ('folder', 'allowedFolders', 'runGrants')
-# The limits counted over the whole run, every agent's calls, cost and sub-agents together: each the run's for every
-# agent, so a recipe's value for one of them is never put in its sub-agent's settings (`_tightened`); a budget for one
-# sub-agent is not this part's. A limit of one agent's own loop (Maximum turns, ...) is tightened by the recipe.
-RUN_LIMITS = (policy.MAX_TOOL_CALLS, policy.COST_BUDGET, AGENTS_AT_ONCE)
+# The limits counted over the whole run, every agent's calls, cost, time worked (WP-263) and sub-agents together: each
+# the run's for every agent, so a recipe's value for one of them is never put in its sub-agent's settings
+# (`_tightened`); a budget or a time limit for one sub-agent is not this part's. A limit of one agent's own loop
+# (Maximum turns, ...) is tightened by the recipe.
+RUN_LIMITS = (policy.MAX_TOOL_CALLS, policy.COST_BUDGET, policy.MAX_MINUTES, AGENTS_AT_ONCE)
 
 # Exactly one of `task` and `recipe` (WP-261): said in the words, since a host takes no `oneOf` at the top of a tool's
 # schema; both or neither is the call's error in words.
@@ -1470,26 +1476,37 @@ class Agents:
 
     def wait_for_any(self) -> bool:
         """The parent answered with no call (decision 30): while a child works, wait until one ends, a message comes
-        for the run (taken, `RunContext.steering`), a pause is asked, an agent asks or the run is stopped. True for
-        the parent to go round (to its safe point, to be told and asked again); False when no child works and every
-        ending was told, and the run may end."""
+        for the run (taken, `RunContext.steering`), a pause is asked, an agent asks, the run's time limit is reached
+        (`_due`) or the run is stopped. True for the parent to go round (to its safe point, to be told and asked again,
+        or to meet the time limit); False when no child works and every ending was told, and the run may end."""
         with self.lock:
             if not self._working() and not any(child.state in ENDINGS and not child.told
                                                for child in self.children.values()):
                 return False
+        due = self._due()
         while True:
             with self.lock:
                 if any(child.state in ENDINGS and not child.told for child in self.children.values()):
                     return True
                 if not self._working():
                     return False
-                if self.context.stopping or self.context.pause_asked() or self.suspending:
+                if self.context.stopping or self.context.pause_asked() or self.suspending or self._over(due):
                     return True
                 self.lock.wait(SLICE)
             if self.context.steering():
                 return True
 
     # Waiting.
+
+    def _due(self) -> Optional[float]:
+        """When the run reaches its time limit (`limits.max_minutes`), by the executor's clock: worked out once, as a
+        wait begins, from the log, not under `lock` (`Executor.time_due`); None with no limit."""
+        return self.kind.app.executor.time_due(self.context)
+
+    def _over(self, due: Optional[float]) -> bool:
+        """Whether the run's time limit, due at `due`, is reached: a wait ends for the parent to meet it at its safe
+        point (WP-263)."""
+        return due is not None and self.kind.app.executor.clock() >= due
 
     def wait(self, args: dict, cancel: Any) -> ToolResult:
         """`wait_agent`: until one of the children named that was working as the wait began has ended, the seconds
@@ -1498,6 +1515,7 @@ class Agents:
         `waiting` in its facts (`tools.types.only_waited`): no move for the stuck check, and not counted. Each ending
         it gives is one the parent is not told of again."""
         self.start_again()  # a call taken up after an answer waits on children that run
+        due = self._due()
         with self.lock:
             every = list(self.children.values())
             if not every:
@@ -1515,7 +1533,7 @@ class Agents:
             while awaited and all(child.state == WORKING for child in awaited):
                 left = until - time.monotonic()
                 if left <= 0 or (cancel is not None and cancel.is_cancelled()) or self.context.stopping \
-                        or self.context.pause_asked() or self.suspending:
+                        or self.context.pause_asked() or self.suspending or self._over(due):
                     break
                 self.lock.wait(min(SLICE, left))
             states = [(child, child.state) for child in chosen]

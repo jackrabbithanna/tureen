@@ -380,6 +380,11 @@ def _option_words(option: str, facts: dict) -> str:
         return _('carry on, the budget raised by ${0}').format(amount(by))
     if limit.get('key') == 'limits.max_turns' and isinstance(by, (int, float)):
         return _('carry on, the limit of turns raised by {0}').format(int(by))
+    minutes = limit.get('value')
+    if limit.get('key') == 'limits.max_minutes' and isinstance(minutes, (int, float)):
+        # The minutes of further work a raise gives: the setting's (its `raise` also covers what was worked past it).
+        return ngettext('carry on, the time limit raised by {0} minute',
+                        'carry on, the time limit raised by {0} minutes', int(minutes)).format(int(minutes))
     if limit.get('key') == 'edit_failures' and isinstance(by, (int, float)):
         return _('carry on, {0} more tries at the edit').format(int(by))
     if isinstance(by, (int, float)):

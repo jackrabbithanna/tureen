@@ -1653,6 +1653,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "Το μέγιστο που μπορεί να ξοδέψει μια εκτέλεση σε διακομιστές επί πληρωμή. Κενό σημαίνει χωρίς προϋπολογισμό."
 
 #: src/settings_policy.py
+msgid "Run time limit"
+msgstr "Χρονικό όριο εκτέλεσης"
+
+#: src/settings_policy.py
+msgid "How many minutes a run may work before it stops and asks. Time spent waiting for an answer does not count. Empty means no limit."
+msgstr "Πόσα λεπτά μπορεί να εργαστεί μια εκτέλεση πριν σταματήσει και ρωτήσει. Ο χρόνος αναμονής για απάντηση δεν μετράει. Κενό σημαίνει χωρίς όριο."
+
+#: src/settings_policy.py
 msgid "Rounds of tool calls in a chat"
 msgstr "Γύροι κλήσεων εργαλείων σε μια συνομιλία"
 
@@ -2306,6 +2314,20 @@ msgstr "Οι επεξεργασίες του {0} απέτυχαν {1} φορές
 #, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "Αυτή η εκτέλεση εξάντλησε τον προϋπολογισμό της των ${0}. Να επιτραπούν ακόμη ${1};"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its time limit of {0} minute. Allow {1} more?"
+msgid_plural "This run has reached its time limit of {0} minutes. Allow {1} more?"
+msgstr[0] "Αυτή η εκτέλεση έφτασε το χρονικό της όριο των {0} λεπτού. Να επιτραπούν άλλα {1};"
+msgstr[1] "Αυτή η εκτέλεση έφτασε το χρονικό της όριο των {0} λεπτών. Να επιτραπούν άλλα {1};"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "This run reached its time limit of {0} minute."
+msgid_plural "This run reached its time limit of {0} minutes."
+msgstr[0] "Αυτή η εκτέλεση έφτασε το χρονικό της όριο των {0} λεπτού."
+msgstr[1] "Αυτή η εκτέλεση έφτασε το χρονικό της όριο των {0} λεπτών."
 
 #: src/tools/executor.py
 msgid "Allow More"
@@ -6686,6 +6708,13 @@ msgstr "συνέχεια, με το όριο γύρων αυξημένο κατ�
 
 #: src/cli/approver.py
 #, python-brace-format
+msgid "carry on, the time limit raised by {0} minute"
+msgid_plural "carry on, the time limit raised by {0} minutes"
+msgstr[0] "συνέχεια, με το χρονικό όριο αυξημένο κατά {0} λεπτό"
+msgstr[1] "συνέχεια, με το χρονικό όριο αυξημένο κατά {0} λεπτά"
+
+#: src/cli/approver.py
+#, python-brace-format
 msgid "carry on, {0} more tries at the edit"
 msgstr "συνέχεια, με άλλες {0} προσπάθειες για την επεξεργασία"
 
@@ -7551,6 +7580,10 @@ msgid "The most turns the model may take before it is asked whether to go on: no
 msgstr "Οι περισσότεροι γύροι που μπορεί να κάνει το μοντέλο πριν ερωτηθεί αν θα συνεχίσει: όχι περισσότεροι από τη ρύθμιση limits.max_turns"
 
 #: src/cli/run.py
+msgid "Stop the run after N minutes of work, at most the setting limits.max_minutes"
+msgstr "Διακοπή της εκτέλεσης μετά από N λεπτά εργασίας, το πολύ όσο η ρύθμιση limits.max_minutes"
+
+#: src/cli/run.py
 msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
 msgstr "Το --no-log δεν μπορεί να δοθεί με το run: μια εκτέλεση κρατιέται πάντα, ώστε να μπορεί κανείς να δει τι έκανε. Κρατιέται στη δραστηριότητα, ή στο ιστορικό με το --save."
 
@@ -7561,6 +7594,10 @@ msgstr "Το --tools παίρνει ονόματα εργαλείων χωρισ
 #: src/cli/run.py
 msgid "--max-turns is a whole number, 1 or more."
 msgstr "Το --max-turns είναι ακέραιος αριθμός, 1 ή περισσότερο."
+
+#: src/cli/run.py
+msgid "--max-minutes is a whole number, 1 or more."
+msgstr "Το --max-minutes είναι ακέραιος αριθμός, 1 ή μεγαλύτερος."
 
 #: src/cli/run.py
 msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
@@ -7580,6 +7617,13 @@ msgstr "Το {0} δεν μπορεί να καλέσει εργαλεία. Δώ�
 #, python-brace-format
 msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
 msgstr "Το --max-turns μπορεί μόνο να χαμηλώσει το όριο γύρων, που είναι {0} για μια εντολή."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for a command."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for a command."
+msgstr[0] "Το --max-minutes μπορεί μόνο να χαμηλώσει το χρονικό όριο, που είναι {0} λεπτό για μια εντολή."
+msgstr[1] "Το --max-minutes μπορεί μόνο να χαμηλώσει το χρονικό όριο, που είναι {0} λεπτά για μια εντολή."
 
 #: src/cli/run.py
 #, python-brace-format

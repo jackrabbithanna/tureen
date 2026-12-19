@@ -1637,6 +1637,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "Найбільша сума, яку запуск може витратити на платні сервери. Порожнє поле означає без бюджету."
 
 #: src/settings_policy.py
+msgid "Run time limit"
+msgstr "Ліміт часу запуску"
+
+#: src/settings_policy.py
+msgid "How many minutes a run may work before it stops and asks. Time spent waiting for an answer does not count. Empty means no limit."
+msgstr "Скільки хвилин запуск може працювати, перш ніж зупиниться й запитає. Час очікування відповіді не враховується. Порожнє поле означає без ліміту."
+
+#: src/settings_policy.py
 msgid "Rounds of tool calls in a chat"
 msgstr "Раунди викликів інструментів у чаті"
 
@@ -2291,6 +2299,22 @@ msgstr "Редагування {0} не вдалися {1} разів у цьо�
 #, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "Цей запуск витратив свій бюджет у ${0}. Дозволити ще ${1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its time limit of {0} minute. Allow {1} more?"
+msgid_plural "This run has reached its time limit of {0} minutes. Allow {1} more?"
+msgstr[0] "Цей запуск досяг свого ліміту часу в {0} хвилину. Дозволити ще {1}?"
+msgstr[1] "Цей запуск досяг свого ліміту часу в {0} хвилини. Дозволити ще {1}?"
+msgstr[2] "Цей запуск досяг свого ліміту часу в {0} хвилин. Дозволити ще {1}?"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "This run reached its time limit of {0} minute."
+msgid_plural "This run reached its time limit of {0} minutes."
+msgstr[0] "Цей запуск досяг свого ліміту часу в {0} хвилину."
+msgstr[1] "Цей запуск досяг свого ліміту часу в {0} хвилини."
+msgstr[2] "Цей запуск досяг свого ліміту часу в {0} хвилин."
 
 #: src/tools/executor.py
 msgid "Allow More"
@@ -6666,6 +6690,14 @@ msgstr "продовжити, збільшивши обмеження ходів
 
 #: src/cli/approver.py
 #, python-brace-format
+msgid "carry on, the time limit raised by {0} minute"
+msgid_plural "carry on, the time limit raised by {0} minutes"
+msgstr[0] "продовжити, збільшивши ліміт часу на {0} хвилину"
+msgstr[1] "продовжити, збільшивши ліміт часу на {0} хвилини"
+msgstr[2] "продовжити, збільшивши ліміт часу на {0} хвилин"
+
+#: src/cli/approver.py
+#, python-brace-format
 msgid "carry on, {0} more tries at the edit"
 msgstr "продовжити, ще {0} спроб редагування"
 
@@ -7513,6 +7545,10 @@ msgid "The most turns the model may take before it is asked whether to go on: no
 msgstr "Найбільша кількість ходів, яку модель може зробити, перш ніж її спитають, чи продовжувати: не більше за налаштування limits.max_turns"
 
 #: src/cli/run.py
+msgid "Stop the run after N minutes of work, at most the setting limits.max_minutes"
+msgstr "Зупинити запуск після N хвилин роботи, не більше за налаштування limits.max_minutes"
+
+#: src/cli/run.py
 msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
 msgstr "--no-log не можна вказати з run: запуск завжди зберігається, щоб можна було подивитися, що він зробив. Він зберігається в активності або, з --save, в історії."
 
@@ -7523,6 +7559,10 @@ msgstr "--tools приймає назви інструментів через к
 #: src/cli/run.py
 msgid "--max-turns is a whole number, 1 or more."
 msgstr "--max-turns — ціле число, 1 або більше."
+
+#: src/cli/run.py
+msgid "--max-minutes is a whole number, 1 or more."
+msgstr "--max-minutes — ціле число, 1 або більше."
 
 #: src/cli/run.py
 msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
@@ -7542,6 +7582,14 @@ msgstr "{0} не може викликати інструменти. Вкажі�
 #, python-brace-format
 msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
 msgstr "--max-turns може лише знизити ліміт ходів, який для команди становить {0}."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for a command."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for a command."
+msgstr[0] "--max-minutes може лише знизити ліміт часу, який для команди становить {0} хвилину."
+msgstr[1] "--max-minutes може лише знизити ліміт часу, який для команди становить {0} хвилини."
+msgstr[2] "--max-minutes може лише знизити ліміт часу, який для команди становить {0} хвилин."
 
 #: src/cli/run.py
 #, python-brace-format

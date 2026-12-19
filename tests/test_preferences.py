@@ -523,7 +523,8 @@ class PreferencesWindowTests(unittest.TestCase):
                                           *[name for name, _kind in BUILTIN_ROLES], *asking,
                                           'Approval wait (seconds)', 'Maximum tool calls',
                                           'Maximum turns', 'Tool calls at once', 'Agents at once', 'Cost budget',
-                                          'Rounds of tool calls in a chat', 'Maximum reply length (tokens)',
+                                          'Run time limit', 'Rounds of tool calls in a chat',
+                                          'Maximum reply length (tokens)',
                                           *[tool['title'] for tool in self.context.directory.tools],
                                           *[host['name'] for host in self.context.directory.hosts],
                                           *asking, 'Maximum tool calls', 'Cost budget', 'MCP over HTTP',
@@ -759,8 +760,8 @@ class ToolsPageTests(PageCase):
         shown.append(settings_registry.MAX_OUTPUT)
         limits = [key for key in shown if self.settings.registry.get(key).group.id == 'limits']
         self.assertEqual(limits, ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
-                                  'limits.agents_at_once', 'limits.cost_budget', 'limits.chat_tool_rounds',
-                                  settings_registry.MAX_OUTPUT])
+                                  'limits.agents_at_once', 'limits.cost_budget', 'limits.max_minutes',
+                                  'limits.chat_tool_rounds', settings_registry.MAX_OUTPUT])
         for key in shown:
             with self.subTest(key=key):
                 descriptor = self.settings.registry.get(key)
@@ -841,6 +842,20 @@ class ToolsPageTests(PageCase):
         budget.get_delegate().emit('activate')
         self.settle()
         pump_until(lambda: self.settings.resolve('limits.cost_budget', 'tab').value is None)
+        # The run's time limit (WP-263): whole minutes, empty for none, as the budget is.
+        minutes = self.row('limits.max_minutes').row
+        self.assertIsInstance(minutes, Adw.EntryRow)
+        self.assertEqual(minutes.get_title(), 'Run time limit')
+        minutes.grab_focus()
+        minutes.set_text('30')
+        minutes.get_delegate().emit('activate')
+        self.settle()
+        pump_until(lambda: self.stored('limits.max_minutes') == {'': 30})
+        minutes.grab_focus()
+        minutes.set_text('')
+        minutes.get_delegate().emit('activate')
+        self.settle()
+        pump_until(lambda: self.settings.resolve('limits.max_minutes', 'tab').value is None)
 
     def test_the_output_cap_reads_automatic_while_empty_and_returns_to_it(self):
         # WP-106, WP-240: beside the limits, a number of tokens; empty, automatic, until changed, and the empty row

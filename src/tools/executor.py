@@ -221,6 +221,17 @@ end the stretch with a question says so before its tools run (`agent.owner.will_
 to its next safe point at once. At a run's end that a sub-agent waiting on such a question never reaches, its calls are
 refused (`close_waiting`).
 
+A time limit for a run (step 10, WP-263). `limits.max_minutes` bounds the time a run works, every agent's together:
+the sum over its stretches of the time from each one's first event to its last, read from the log's own times
+(`run_events.at`), the stretch open now counted to the present (`Executor.clock`), so the time between stretches, as
+the run waits for the person's answer or is paused, is not counted (`_worked`). It is the run's own, never its
+session's other runs'. It is met before any agent's next request (`request_limit`, after the turn limit, beside the
+budget, `policy.time_limit`) and asked about once as the run's as the budget is; a raise allows the setting's minutes
+of further work from where the run stands, what it worked past the limit included (`over`), read back from the log
+(`raised_minutes`, which may be a fraction). With nobody to ask, the run fails in words
+(`agent.loop`). A waiting parent is woken when it is due (`time_due`, `agent.subagents`). Nothing is cut in the middle:
+a request or a command in flight ends by its own limit, and the time is met at the next safe point.
+
 Agents in one folder (step 10, WP-260). The agents of a run settle rounds side by side, and `_waits_for`'s rule holds
 between them as within one reply: under their one lock (`agent.owner.Held`), the OS calls started and not ended
 (`flight`) and those waiting their turn (`queue`), in the order they came. A round's OS call starts once no other
@@ -253,7 +264,7 @@ import uuid
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from decimal import Decimal
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 from typing import Any, Callable, Iterable, Optional
 
 from gi.repository import Gio
@@ -559,7 +570,9 @@ class _Call:
 class _Log:
     """What the run's log says, read in one pass: each model's call (`Written`, by id) and each result (by call id);
     the answers given in the run, and those given to the stretch open now (`latest`); the limits raised; how many of
-    the model's calls the policy let run, and what results and replies cost in all (None when none said)."""
+    the model's calls the policy let run, and what results and replies cost in all (None when none said); and the
+    first and last time of each stretch (`stretches`, by its id, in the scale of `run_events.at`), for the time
+    worked."""
     starts: dict = field(default_factory=dict)
     results: dict = field(default_factory=dict)
     answers: list = field(default_factory=list)
@@ -567,10 +580,12 @@ class _Log:
     raised_calls: float = 0
     raised_budget: float = 0
     raised_turns: float = 0
+    raised_minutes: float = 0
     raised_edits: dict = field(default_factory=dict)  # a path: the failed edits of it allowed beyond the limit
     roles: dict = field(default_factory=dict)  # a role's name: the (host id, model) chosen for it in the run, the last
     made: int = 0
     spent: Optional[float] = None
+    stretches: dict = field(default_factory=dict)  # a stretch's id: [its first event's time, its last's]
 
 
 def _text(arguments: Any) -> str:
@@ -1167,11 +1182,13 @@ class Executor:
     `runs` (the `RunDatabase`, for the session's settings and the run's log as stored), the app's `services`,
     handed to each tool, `hosts` (a `HostDatabase`, for a host's name on a question), `connection` (a host
     record's connection, for the host's lists of models as the catalog holds them) and `folders` (an
-    `AgentFolderDatabase`, for the folders a run may reach). Holds no run's state."""
+    `AgentFolderDatabase`, for the folders a run may reach). Holds no run's state. `clock` gives the present in the
+    scale of the log's own times (`run_events.at`), for the time a run has worked; a test hands it another."""
 
     def __init__(self, settings, rules, runs, services=None, hosts=None, connection=None, folders=None):
         self.settings, self.rules, self.runs, self.services, self.hosts = settings, rules, runs, services, hosts
         self.connection, self.folders = connection, folders
+        self.clock: Callable[[], float] = time.time
 
     def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None,
                   caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
@@ -1355,16 +1372,19 @@ class Executor:
     def request_limit(self, context, turns: int) -> Optional[Round]:
         """Before a run's next request of its model, `turns` made: None while it may make one more, under
         `limits.max_turns` (`policy.turn_limit`) and, with what the run spent so far, its replies' and its tools',
-        under `limits.cost_budget` (`policy.budget_limit`), each with what was raised in the run, and with fewer than
+        under `limits.cost_budget` (`policy.budget_limit`), with the time it has worked (`worked`) under
+        `limits.max_minutes` (`policy.time_limit`), each with what was raised in the run, and with fewer than
         `policy.EDIT_TRIES` failed edits of any one path beyond what was raised for it (`policy.edit_limit`). Else the
         limit's question, which `resume` takes up as it does a limit of calls (a `Round` with `ask`), or, with nobody to
-        ask, the limit itself, at which the kind finishes the run (a `Round` with `limit`). The turns are the agent's
-        of `context` (`agent.owner`): a sub-agent's limit is the setting, none of what was raised for the run's first
-        agent, and is never asked about."""
+        ask, the limit itself, at which the kind finishes the run (a `Round` with `limit`), or fails it for the time
+        (`agent.loop`). The turns are the agent's of `context` (`agent.owner`): a sub-agent's limit is the setting,
+        none of what was raised for the run's first agent, and is never asked about. The budget and the time are the
+        run's, whichever agent meets them."""
         settings, found = dict(context.settings), self._read(context)
         own = owners.of(context) is None
         turned = policy.turn_limit(settings, context.profile, turns, found.raised_turns if own else 0)
         reached = (turned or policy.budget_limit(settings, context.profile, found.spent, found.raised_budget)
+                   or policy.time_limit(settings, context.profile, self._worked(context, found), found.raised_minutes)
                    or policy.edit_limit(self._edit_failures(context, found), found.raised_edits))
         if reached is None:
             return None
@@ -1373,6 +1393,35 @@ class Executor:
             limit = {'key': reached.key, 'value': reached.value}
             return Round(limit=dict(limit, path=reached.path) if reached.path is not None else limit)
         return Round(ask=context.ask([self._limit(context, reached, [])]))
+
+    def worked(self, context) -> float:
+        """The seconds the run has worked, read from its log (`_worked`)."""
+        return self._worked(context, self._read(context))
+
+    def time_due(self, context) -> Optional[float]:
+        """The moment, by `clock`, at which the run reaches `limits.max_minutes` with what was raised, worked out from
+        the log once (the time worked as it is read, and the present): what a wait for the run's agents waits for at
+        most (`agent.subagents`). None with no limit, the default, read before the log is."""
+        settings = dict(context.settings)
+        if policy.setting_of(settings, context.profile, policy.MAX_MINUTES) is None:
+            return None
+        found = self._read(context)
+        now = self.clock()
+        left = policy.time_left(settings, context.profile, self._worked(context, found, now),
+                                found.raised_minutes)
+        return None if left is None else now + left
+
+    def _worked(self, context, found: _Log, now: Optional[float] = None) -> float:
+        """The seconds the run has worked: over its stretches, each from its first event to its last, and the
+        stretch open now (`context.stretch_id`) to the present (`clock`). The time between stretches, as the run
+        waited for an answer or was paused, is not counted. The run's own, every agent's: never its session's other
+        runs'."""
+        now = self.clock() if now is None else now
+        total = 0.0
+        for stretch, (first, last) in found.stretches.items():
+            end = max(last, now) if stretch == context.stretch_id else last
+            total += max(0.0, end - first)
+        return total
 
     def _edit_failures(self, context, found: _Log) -> dict:
         """How many `edit` calls of the run in a row did not match (`policy.EDIT_NO_MATCH`), by the path each named,
@@ -2163,9 +2212,10 @@ class Executor:
             return None
 
     def _limit(self, context, reached: policy.Limit, waiting: list) -> dict:
-        """The `tureen:limit` interrupt: raise the limit, or finish here. A raise of the calls or the turns allows as
-        many again as the setting; of the budget, as much again as the budget beyond what the run has spent over it
-        (`over`), so the waiting calls have the whole budget again to spend. The question says the limit as it now
+        """The `tureen:limit` interrupt: raise the limit, or finish here. A raise of the calls or the turns allows
+        as many again as the setting; of the budget, as much again as the budget beyond what the run has spent over it
+        (`over`), so the waiting calls have the whole budget again to spend; of the minutes, the setting's minutes beyond
+        what the run worked past the limit (`over`), so it has the setting's minutes of further work again. The question says the limit as it now
         stands (the setting with what was granted beyond it in the run) and what a raise adds. It is the run's, whichever
         agent reached it: written as the run's own, with no agent's id (`agent.owner.run_of`)."""
         if reached.key == policy.MAX_TOOL_CALLS:
@@ -2180,6 +2230,12 @@ class Executor:
             amount = int(reached.value)
             message = _('Edits of {0} have failed {1} times in this run. Allow {2} more tries?').format(
                 clean(reached.path or ''), int(reached.value + reached.raised + reached.over), amount)
+        elif reached.key == policy.MAX_MINUTES:
+            amount = reached.value + reached.over  # the setting's minutes of further work from where the run stands
+            now = math.floor(reached.value + reached.raised)
+            message = ngettext('This run has reached its time limit of {0} minute. Allow {1} more?',
+                               'This run has reached its time limit of {0} minutes. Allow {1} more?', now).format(
+                now, int(reached.value))
         else:
             amount = reached.value + reached.over
             message = _('This run has spent its budget of ${0}. Allow ${1} more?').format(
@@ -2555,7 +2611,7 @@ class Executor:
 
         A run of a profile whose limits are its session's (`SESSION_LIMITS`) also counts what the session's other
         runs made and spent, and what was raised in them: the calls, the cost and the raises of the tool calls and
-        the budget, never the turns, which are each run's own, nor the answers. A run of a profile whose answers are its
+        the budget, never the turns nor the time worked, which are each run's own, nor the answers. A run of a profile whose answers are its
         session's (`SESSION_ANSWERS`) also takes the answers "for this run" given in the session's other runs, before
         its own, as answers given earlier."""
         found = self._fold(self._rows(context))
@@ -2588,6 +2644,10 @@ class Executor:
         asked: Optional[list] = None
         for row in rows:
             kind, event = row['type'], row['event']
+            at, stretch = row.get('at'), row.get('stretch_id')
+            if _number(at) and stretch is not None:
+                times = found.stretches.setdefault(stretch, [at, at])
+                times[0], times[1] = min(times[0], at), max(times[1], at)
             if kind == ev.TOOL_CALL_START and _ours(event).get('origin') != ev.ENGINE:
                 ours = _ours(event)
                 kept = ours.get('call')
@@ -2651,6 +2711,8 @@ class Executor:
                                 found.raised_calls += amount
                             elif limit.get('key') == policy.MAX_TURNS:
                                 found.raised_turns += amount
+                            elif limit.get('key') == policy.MAX_MINUTES:
+                                found.raised_minutes += amount
                             elif limit.get('key') == policy.EDIT_FAILURES:
                                 path = limit.get('path')
                                 if isinstance(path, str):

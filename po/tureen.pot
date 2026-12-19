@@ -1696,6 +1696,13 @@ msgstr ""
 
 #: src/cli/approver.py:384
 #, python-brace-format
+msgid "carry on, the time limit raised by {0} minute"
+msgid_plural "carry on, the time limit raised by {0} minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/cli/approver.py:384
+#, python-brace-format
 msgid "carry on, {0} more tries at the edit"
 msgstr ""
 
@@ -3979,6 +3986,11 @@ msgid ""
 "more than the setting limits.max_turns"
 msgstr ""
 
+#: src/cli/run.py:81
+msgid ""
+"Stop the run after N minutes of work, at most the setting limits.max_minutes"
+msgstr ""
+
 #: src/cli/run.py:77
 msgid ""
 "Work in this folder, with the tools for files and commands: the run is a New "
@@ -4005,6 +4017,10 @@ msgstr ""
 msgid "--max-turns is a whole number, 1 or more."
 msgstr ""
 
+#: src/cli/run.py:165
+msgid "--max-minutes is a whole number, 1 or more."
+msgstr ""
+
 #: src/cli/run.py:170
 msgid ""
 "No model is bound to the role orchestrator. Name one with --host and --"
@@ -4021,6 +4037,17 @@ msgstr ""
 msgid ""
 "--max-turns can only lower the limit of turns, which is {0} for a command."
 msgstr ""
+
+#: src/cli/run.py:207
+#, python-brace-format
+msgid ""
+"--max-minutes can only lower the time limit, which is {0} minute for a "
+"command."
+msgid_plural ""
+"--max-minutes can only lower the time limit, which is {0} minutes for a "
+"command."
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/cli/run.py:216
 #, python-brace-format
@@ -8007,6 +8034,16 @@ msgstr ""
 msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr ""
 
+#: src/settings_policy.py:60
+msgid "Run time limit"
+msgstr ""
+
+#: src/settings_policy.py:61
+msgid ""
+"How many minutes a run may work before it stops and asks. Time spent waiting "
+"for an answer does not count. Empty means no limit."
+msgstr ""
+
 #: src/settings_policy.py:49
 msgid "Rounds of tool calls in a chat"
 msgstr ""
@@ -8930,6 +8967,21 @@ msgstr ""
 #, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr ""
+
+#: src/tools/executor.py:2231
+#, python-brace-format
+msgid "This run has reached its time limit of {0} minute. Allow {1} more?"
+msgid_plural ""
+"This run has reached its time limit of {0} minutes. Allow {1} more?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/agent/loop.py:1477
+#, python-brace-format
+msgid "This run reached its time limit of {0} minute."
+msgid_plural "This run reached its time limit of {0} minutes."
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/tools/executor.py:1844
 msgid "Allow More"

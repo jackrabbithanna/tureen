@@ -1549,6 +1549,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "실행이 유료 서버에 쓸 수 있는 최대 금액입니다. 비워 두면 예산이 없습니다."
 
 #: src/settings_policy.py
+msgid "Run time limit"
+msgstr "실행 시간 한도"
+
+#: src/settings_policy.py
+msgid "How many minutes a run may work before it stops and asks. Time spent waiting for an answer does not count. Empty means no limit."
+msgstr "실행이 멈추고 묻기 전에 작업할 수 있는 분 수입니다. 답을 기다리는 시간은 세지 않습니다. 비워 두면 한도가 없습니다."
+
+#: src/settings_policy.py
 msgid "Rounds of tool calls in a chat"
 msgstr "채팅의 도구 호출 라운드"
 
@@ -2201,6 +2209,18 @@ msgstr "이 실행에서 {0} 편집이 {1}번 실패했습니다. {2}번 더 시
 #, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "이 실행이 예산 ${0}을(를) 모두 사용했습니다. ${1}을(를) 더 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its time limit of {0} minute. Allow {1} more?"
+msgid_plural "This run has reached its time limit of {0} minutes. Allow {1} more?"
+msgstr[0] "이 실행이 시간 한도 {0}분에 도달했습니다. {1}분 더 허용할까요?"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "This run reached its time limit of {0} minute."
+msgid_plural "This run reached its time limit of {0} minutes."
+msgstr[0] "이 실행이 시간 한도 {0}분에 도달했습니다."
 
 #: src/tools/executor.py
 msgid "Allow More"
@@ -6487,6 +6507,12 @@ msgstr "계속, 턴 한도를 {0} 늘림"
 
 #: src/cli/approver.py
 #, python-brace-format
+msgid "carry on, the time limit raised by {0} minute"
+msgid_plural "carry on, the time limit raised by {0} minutes"
+msgstr[0] "계속, 시간 한도를 {0}분 늘림"
+
+#: src/cli/approver.py
+#, python-brace-format
 msgid "carry on, {0} more tries at the edit"
 msgstr "계속, 편집을 {0}번 더 시도"
 
@@ -7318,6 +7344,10 @@ msgid "The most turns the model may take before it is asked whether to go on: no
 msgstr "계속할지 묻기 전에 모델이 할 수 있는 최대 턴 수. 설정 limits.max_turns보다 많을 수 없습니다"
 
 #: src/cli/run.py
+msgid "Stop the run after N minutes of work, at most the setting limits.max_minutes"
+msgstr "N분 동안 작업한 뒤 실행을 멈춤. 설정 limits.max_minutes보다 길 수 없습니다"
+
+#: src/cli/run.py
 msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
 msgstr "--no-log는 run과 함께 줄 수 없습니다: 실행은 무엇을 했는지 볼 수 있도록 항상 보관됩니다. 활동에, 또는 --save를 주면 기록에 보관됩니다."
 
@@ -7328,6 +7358,10 @@ msgstr "--tools에는 쉼표로 구분한 도구 이름, all 또는 none을 줍�
 #: src/cli/run.py
 msgid "--max-turns is a whole number, 1 or more."
 msgstr "--max-turns는 1 이상의 정수입니다."
+
+#: src/cli/run.py
+msgid "--max-minutes is a whole number, 1 or more."
+msgstr "--max-minutes는 1 이상의 정수입니다."
 
 #: src/cli/run.py
 msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
@@ -7347,6 +7381,12 @@ msgstr "{0}은(는) 도구를 호출할 수 없습니다. 도구 없이 실행�
 #, python-brace-format
 msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
 msgstr "--max-turns는 턴 한도를 낮출 수만 있으며, 명령의 한도는 {0}입니다."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for a command."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for a command."
+msgstr[0] "--max-minutes는 시간 한도를 낮출 수만 있으며, 명령의 한도는 {0}분입니다."
 
 #: src/cli/run.py
 #, python-brace-format

@@ -1647,6 +1647,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "Il massimo che un’esecuzione può spendere su server a pagamento. Vuoto significa nessun budget."
 
 #: src/settings_policy.py
+msgid "Run time limit"
+msgstr "Limite di tempo dell’esecuzione"
+
+#: src/settings_policy.py
+msgid "How many minutes a run may work before it stops and asks. Time spent waiting for an answer does not count. Empty means no limit."
+msgstr "Quanti minuti un’esecuzione può lavorare prima di fermarsi e chiedere. Il tempo passato ad attendere una risposta non conta. Vuoto significa nessun limite."
+
+#: src/settings_policy.py
 msgid "Rounds of tool calls in a chat"
 msgstr "Giri di chiamate a strumenti in una chat"
 
@@ -2300,6 +2308,20 @@ msgstr "Le modifiche di {0} sono fallite {1} volte in questa esecuzione. Consent
 #, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "Questa esecuzione ha esaurito il budget di ${0}. Consentire altri ${1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its time limit of {0} minute. Allow {1} more?"
+msgid_plural "This run has reached its time limit of {0} minutes. Allow {1} more?"
+msgstr[0] "Questa esecuzione ha raggiunto il limite di tempo di {0} minuto. Consentirne altri {1}?"
+msgstr[1] "Questa esecuzione ha raggiunto il limite di tempo di {0} minuti. Consentirne altri {1}?"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "This run reached its time limit of {0} minute."
+msgid_plural "This run reached its time limit of {0} minutes."
+msgstr[0] "Questa esecuzione ha raggiunto il limite di tempo di {0} minuto."
+msgstr[1] "Questa esecuzione ha raggiunto il limite di tempo di {0} minuti."
 
 #: src/tools/executor.py
 msgid "Allow More"
@@ -6668,6 +6690,13 @@ msgstr "continua, con il limite di turni aumentato di {0}"
 
 #: src/cli/approver.py
 #, python-brace-format
+msgid "carry on, the time limit raised by {0} minute"
+msgid_plural "carry on, the time limit raised by {0} minutes"
+msgstr[0] "continua, con il limite di tempo aumentato di {0} minuto"
+msgstr[1] "continua, con il limite di tempo aumentato di {0} minuti"
+
+#: src/cli/approver.py
+#, python-brace-format
 msgid "carry on, {0} more tries at the edit"
 msgstr "continua, con altri {0} tentativi per la modifica"
 
@@ -7522,6 +7551,10 @@ msgid "The most turns the model may take before it is asked whether to go on: no
 msgstr "Il massimo di turni che il modello può fare prima che si chieda se continuare: non più dell’impostazione limits.max_turns"
 
 #: src/cli/run.py
+msgid "Stop the run after N minutes of work, at most the setting limits.max_minutes"
+msgstr "Ferma l’esecuzione dopo N minuti di lavoro, al massimo l’impostazione limits.max_minutes"
+
+#: src/cli/run.py
 msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
 msgstr "--no-log non può essere dato con run: un’esecuzione viene sempre conservata, perché si possa vedere ciò che ha fatto. È conservata nell’attività, o nella cronologia con --save."
 
@@ -7532,6 +7565,10 @@ msgstr "--tools accetta nomi di strumenti separati da virgole, oppure all, oppur
 #: src/cli/run.py
 msgid "--max-turns is a whole number, 1 or more."
 msgstr "--max-turns è un numero intero, 1 o più."
+
+#: src/cli/run.py
+msgid "--max-minutes is a whole number, 1 or more."
+msgstr "--max-minutes è un numero intero, 1 o più."
 
 #: src/cli/run.py
 msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
@@ -7551,6 +7588,13 @@ msgstr "{0} non può chiamare strumenti. Indica --tools none per eseguirlo senza
 #, python-brace-format
 msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
 msgstr "--max-turns può solo abbassare il limite di turni, che per un comando è {0}."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for a command."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for a command."
+msgstr[0] "--max-minutes può solo abbassare il limite di tempo, che per un comando è {0} minuto."
+msgstr[1] "--max-minutes può solo abbassare il limite di tempo, che per un comando è {0} minuti."
 
 #: src/cli/run.py
 #, python-brace-format

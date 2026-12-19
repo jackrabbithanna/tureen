@@ -14,6 +14,8 @@ ASKING = ('never', 'once_per_run', 'always')
 CHAT_TOOL_ROUNDS = 'limits.chat_tool_rounds'
 # How many sub-agents of an agent's run may work at once (`agent.subagents`).
 AGENTS_AT_ONCE = 'limits.agents_at_once'
+# How many minutes a run may work, every agent of it, before it stops and asks (`tools.policy.time_limit`).
+MAX_MINUTES = 'limits.max_minutes'
 # The risk classes `--yes` may stop the asking for, for one invocation. Never `execute`, never the `mcp` profile.
 SKIPPABLE = ('paid', 'read', 'write', 'network')
 
@@ -52,6 +54,12 @@ DESCRIPTORS = (
     Descriptor('limits.cost_budget', 'number', None, minimum=0, nullable=True,
                label=lambda: _('Cost budget'),
                help=lambda: _('The most a run may spend on paid hosts. Empty means no budget.'),
+               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
+    # The run's time worked, every agent's, from its log's own times (step 10, WP-263, `policy.time_limit`).
+    Descriptor(MAX_MINUTES, 'number', None, integer=True, minimum=1, nullable=True,
+               label=lambda: _('Run time limit'),
+               help=lambda: _('How many minutes a run may work before it stops and asks. Time spent waiting for an '
+                              'answer does not count. Empty means no limit.'),
                per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True, imports='confirm'),
     Descriptor(CHAT_TOOL_ROUNDS, 'number', 8, integer=True, minimum=1, maximum=50,
                label=lambda: _('Rounds of tool calls in a chat'),

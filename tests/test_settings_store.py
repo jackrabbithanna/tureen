@@ -155,6 +155,7 @@ KEYS = {
     'limits.parallel_tool_calls': (2, {}, True, True),
     'limits.agents_at_once': (3, {}, True, True),
     'limits.cost_budget': (None, {}, True, True),
+    'limits.max_minutes': (None, {}, True, True),
     'limits.chat_tool_rounds': (8, {}, True, True),
     'approval.paid': ('always', {}, True, True),
     'approval.read': ('never', {}, True, True),
@@ -190,7 +191,8 @@ KEYS = {
 IMPORTS = {
     'default_model': 'confirm', 'quick_ask.model': 'confirm', 'quick_ask.shortcut': 'confirm',
     'limits.max_tool_calls': 'confirm', 'limits.max_turns': 'confirm', 'limits.parallel_tool_calls': 'confirm',
-    'limits.agents_at_once': 'confirm', 'limits.cost_budget': 'confirm', 'limits.chat_tool_rounds': 'confirm',
+    'limits.agents_at_once': 'confirm', 'limits.cost_budget': 'confirm', 'limits.max_minutes': 'confirm',
+    'limits.chat_tool_rounds': 'confirm',
     'approval.paid': 'confirm', 'approval.read': 'confirm', 'approval.write': 'confirm',
     'approval.execute': 'confirm', 'approval.network': 'confirm', 'approval.wait_seconds': 'confirm',
     'notify.approval': 'apply', 'notify.run_finished': 'apply', 'notify.reply_finished': 'apply',
@@ -469,7 +471,7 @@ class DescriptorTests(unittest.TestCase):
         self.assertEqual({d.key: (d.default, dict(d.profile_defaults), d.per_profile, d.session) for d in registry}, KEYS)
         policy = {d.key for d in registry if d.is_policy}
         self.assertEqual(policy, {'limits.max_tool_calls', 'limits.max_turns', 'limits.cost_budget',
-                                  'limits.chat_tool_rounds', 'approval.paid',
+                                  'limits.max_minutes', 'limits.chat_tool_rounds', 'approval.paid',
                                   'approval.read', 'approval.write', 'approval.execute', 'approval.network'})
         self.assertEqual(registry.get('approval.write').choices, ('never', 'once_per_run', 'always'))
         self.assertEqual(registry.get('limits.parallel_tool_calls').maximum, 4)
@@ -529,11 +531,12 @@ class DescriptorTests(unittest.TestCase):
     def test_no_declared_setting_is_shown_in_preferences_until_something_reads_it(self):
         # What the policy reads is shown (WP-72), the turns and the budget among it (WP-105), and the agent's output
         # cap beside the limits (WP-106), the notifications' switches (WP-109), the agent's commands and folders (WP-183),
-        # the desktop search's switches (WP-203), how many sub-agents work at once (WP-262); default_model has no reader
-        # yet. A declared setting is not shown by default.
+        # the desktop search's switches (WP-203), how many sub-agents work at once (WP-262), a run's time limit (WP-263);
+        # default_model has no reader yet. A declared setting is not shown by default.
         self.assertEqual([d.key for d in default_registry() if d.shown],
                          ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
-                          'limits.agents_at_once', 'limits.cost_budget', 'limits.chat_tool_rounds',
+                          'limits.agents_at_once', 'limits.cost_budget', 'limits.max_minutes',
+                          'limits.chat_tool_rounds',
                           'approval.paid', 'approval.read', 'approval.write', 'approval.execute', 'approval.network',
                           'approval.wait_seconds', 'notify.approval', 'notify.run_finished',
                           'notify.reply_finished', 'search.enabled', 'search.message_text',
@@ -571,6 +574,10 @@ class DescriptorTests(unittest.TestCase):
     def test_tighter_follows_each_direction(self):
         registry = default_registry()
         limit, budget = registry.get('limits.max_tool_calls'), registry.get('limits.cost_budget')
+        minutes = registry.get('limits.max_minutes')
+        self.assertTrue(minutes.looser(None, 5))
+        self.assertTrue(minutes.looser(6, 5))
+        self.assertFalse(minutes.looser(5, None))
         self.assertTrue(limit.looser(21, 20))
         self.assertFalse(limit.looser(20, 20))
         self.assertFalse(limit.looser(5, 20))
@@ -740,10 +747,11 @@ class RuleTests(Fixture):
         resolve = self.settings.resolve
         self.settings.set('limits.cost_budget', 5.0)
         self.settings.set('approval.write', 'once_per_run')
+        self.settings.set('limits.max_minutes', 30)
         refused = [
             ('limits.max_tool_calls', 21, None), ('limits.max_turns', 13, None), ('limits.cost_budget', 5.5, None),
             ('limits.cost_budget', None, None), ('approval.write', 'never', None), ('approval.paid', 'once_per_run', None),
-            ('limits.max_tool_calls', 15, 10),
+            ('limits.max_tool_calls', 15, 10), ('limits.max_minutes', 31, None), ('limits.max_minutes', None, None),
         ]
         for key, value, recipe_value in refused:
             for layer in ('recipe', 'request'):
@@ -759,7 +767,8 @@ class RuleTests(Fixture):
                     self.assertIn(key, str(caught.exception))
         accepted = [('limits.max_tool_calls', 20), ('limits.max_tool_calls', 0), ('limits.max_turns', 2),
                     ('limits.cost_budget', 5.0), ('limits.cost_budget', 0), ('approval.write', 'once_per_run'),
-                    ('approval.write', 'always'), ('approval.read', 'once_per_run')]
+                    ('approval.write', 'always'), ('approval.read', 'once_per_run'), ('limits.max_minutes', 30),
+                    ('limits.max_minutes', 1)]
         for key, value in accepted:
             for layer in ('recipe', 'request'):
                 with self.subTest(key=key, value=value, layer=layer):

@@ -94,6 +94,7 @@ from ..engine import events as ev
 from ..engine import names
 from ..engine import records as rec
 from ..engine.run import Begun, Finish, RunKind
+from ..settings_policy import MAX_MINUTES
 from ..structured import validate_response
 from ..tool_run import code_of
 from ..tools import handles, starting
@@ -323,7 +324,8 @@ class _PromptLoop(AgentKind):
         return ending
 
     def _limited(self, context, limit, spent):
-        if recipes.when_unattended(context.request['document']) == 'fail' and nobody_raises(context):
+        # The time limit fails the run in its own words whatever the recipe says (`AgentKind._limited`).
+        if limit.get('key') != MAX_MINUTES and recipes.when_unattended(context.request['document']) == 'fail' and nobody_raises(context):
             return self._limit_failed(context, limit, spent)
         return super()._limited(context, limit, spent)
 

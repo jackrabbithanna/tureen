@@ -65,7 +65,7 @@ from dataclasses import dataclass, field
 from typing import Any, Mapping, Optional, Sequence, Union
 
 from ..settings_descriptors import PROFILES
-from ..settings_policy import ASKING, DESCRIPTORS, SKIPPABLE
+from ..settings_policy import ASKING, DESCRIPTORS, MAX_MINUTES, SKIPPABLE
 from . import commands
 from .types import EXECUTE, NETWORK, WRITE, Risk, Tool, as_risk
 
@@ -334,6 +334,23 @@ def turn_limit(settings: dict, profile: str, turns: int, raised: float) -> Optio
     if value is None or turns + 1 <= value + raised:
         return None
     return Limit(MAX_TURNS, value, raised, turns + 1 - (value + raised))
+
+
+def time_limit(settings: Mapping[str, Any], profile: str, worked: float, raised: float) -> Optional[Limit]:
+    """Whether a run that has worked `worked` seconds (its stretches' times, every agent's, never the time between
+    them) has reached `limits.max_minutes` (the run's value, or the profile's built-in default) with the minutes
+    granted beyond it (`raised`). The limit, what was raised and how far over are in minutes."""
+    value = setting_of(settings, profile, MAX_MINUTES)
+    if value is None or worked < (value + raised) * 60:
+        return None
+    return Limit(MAX_MINUTES, value, raised, worked / 60 - (value + raised))
+
+
+def time_left(settings: Mapping[str, Any], profile: str, worked: float, raised: float) -> Optional[float]:
+    """How many seconds of work a run that has worked `worked` seconds has left under `limits.max_minutes` with the
+    minutes `raised` (0 once reached); None with no limit."""
+    value = setting_of(settings, profile, MAX_MINUTES)
+    return None if value is None else max(0.0, (value + raised) * 60 - worked)
 
 
 def edit_limit(failures: Mapping[str, int], raised: Mapping[str, float]) -> Optional[Limit]:

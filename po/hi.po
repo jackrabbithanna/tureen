@@ -1608,6 +1608,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "एक रन सशुल्क सर्वरों पर अधिकतम कितना खर्च कर सकता है। खाली का अर्थ है कोई बजट नहीं।"
 
 #: src/settings_policy.py
+msgid "Run time limit"
+msgstr "रन की समय सीमा"
+
+#: src/settings_policy.py
+msgid "How many minutes a run may work before it stops and asks. Time spent waiting for an answer does not count. Empty means no limit."
+msgstr "रुककर पूछने से पहले एक रन कितने मिनट काम कर सकता है। किसी उत्तर की प्रतीक्षा में बीता समय नहीं गिना जाता। खाली का अर्थ है कोई सीमा नहीं।"
+
+#: src/settings_policy.py
 msgid "Rounds of tool calls in a chat"
 msgstr "किसी चैट में टूल कॉल के दौर"
 
@@ -2261,6 +2269,20 @@ msgstr "इस रन में {0} के संपादन {1} बार व�
 #, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "यह रन अपना ${0} का बजट खर्च कर चुका है। ${1} और की अनुमति दें?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its time limit of {0} minute. Allow {1} more?"
+msgid_plural "This run has reached its time limit of {0} minutes. Allow {1} more?"
+msgstr[0] "यह रन अपनी {0} मिनट की समय सीमा तक पहुँच गया है। {1} और की अनुमति दें?"
+msgstr[1] "यह रन अपनी {0} मिनट की समय सीमा तक पहुँच गया है। {1} और की अनुमति दें?"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "This run reached its time limit of {0} minute."
+msgid_plural "This run reached its time limit of {0} minutes."
+msgstr[0] "यह रन अपनी {0} मिनट की समय सीमा तक पहुँच गया।"
+msgstr[1] "यह रन अपनी {0} मिनट की समय सीमा तक पहुँच गया।"
 
 #: src/tools/executor.py
 msgid "Allow More"
@@ -6606,6 +6628,13 @@ msgstr "जारी रखें, बारियों की सीमा {0}
 
 #: src/cli/approver.py
 #, python-brace-format
+msgid "carry on, the time limit raised by {0} minute"
+msgid_plural "carry on, the time limit raised by {0} minutes"
+msgstr[0] "जारी रखें, समय सीमा {0} मिनट बढ़ाकर"
+msgstr[1] "जारी रखें, समय सीमा {0} मिनट बढ़ाकर"
+
+#: src/cli/approver.py
+#, python-brace-format
 msgid "carry on, {0} more tries at the edit"
 msgstr "जारी रखें, संपादन के लिए {0} और प्रयास"
 
@@ -7456,6 +7485,10 @@ msgid "The most turns the model may take before it is asked whether to go on: no
 msgstr "पूछे जाने से पहले कि आगे बढ़ना है या नहीं, मॉडल अधिकतम कितनी बारियाँ ले सकता है: सेटिंग limits.max_turns से अधिक नहीं"
 
 #: src/cli/run.py
+msgid "Stop the run after N minutes of work, at most the setting limits.max_minutes"
+msgstr "N मिनट के काम के बाद रन रोकें, अधिकतम सेटिंग limits.max_minutes"
+
+#: src/cli/run.py
 msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
 msgstr "--no-log को run के साथ नहीं दिया जा सकता: रन हमेशा रखा जाता है, ताकि उसने जो किया उसे देखा जा सके। यह गतिविधि में रखा जाता है, या --save के साथ इतिहास में।"
 
@@ -7466,6 +7499,10 @@ msgstr "--tools अल्पविराम से अलग टूल नाम
 #: src/cli/run.py
 msgid "--max-turns is a whole number, 1 or more."
 msgstr "--max-turns एक पूर्ण संख्या है, 1 या अधिक।"
+
+#: src/cli/run.py
+msgid "--max-minutes is a whole number, 1 or more."
+msgstr "--max-minutes एक पूर्ण संख्या है, 1 या अधिक।"
 
 #: src/cli/run.py
 msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
@@ -7485,6 +7522,13 @@ msgstr "{0} टूल कॉल नहीं कर सकता। इसे �
 #, python-brace-format
 msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
 msgstr "--max-turns केवल बारियों की सीमा घटा सकता है, जो किसी कमांड के लिए {0} है।"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for a command."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for a command."
+msgstr[0] "--max-minutes केवल समय सीमा घटा सकता है, जो किसी कमांड के लिए {0} मिनट है।"
+msgstr[1] "--max-minutes केवल समय सीमा घटा सकता है, जो किसी कमांड के लिए {0} मिनट है।"
 
 #: src/cli/run.py
 #, python-brace-format
