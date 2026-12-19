@@ -23,7 +23,7 @@ from src.export import NAME_BYTES, READ_TIMES, recipe_file_name
 from src.settings_registry import default_registry
 from src.tools import READ, ToolResult, contain
 from src.widgets import timeline as tl
-from src.widgets.agent_view import FORM_LEAST, RUN_AREA_LEAST
+from src.widgets.agent_view import FORM_LEAST, RUN_AREA_LEAST, RunSplit
 from test_agent_view import WAIT, AgentCase, made, pick
 from test_chat_view import GIF, OTHER, answer, calls, script
 from test_ui import pump_until
@@ -1148,20 +1148,16 @@ class RecipeViewTests(AgentCase):
                    and self.scrolls(tab) and self.in_view(tab.run_button, window), timeout=WAIT)
         self.assertEqual(tab.split.get_position(), moved)
 
-    def test_the_new_agent_s_own_tab_has_no_handle(self):
+    def test_the_new_agent_s_own_tab_is_split_evenly_and_a_recipe_s_is_not(self):
+        """A session's tab has the same handle, placed at half (`even`); a recipe's places its form by its height."""
         window, _first = self.window()
         tab = self.opened(window.new_agent_tab())
-        self.assertIsNone(tab.split)
-        pending = [tab]
-        while pending:
-            widget = pending.pop()
-            self.assertNotIsInstance(widget, Gtk.Paned)
-            child = widget.get_first_child()
-            while child is not None:
-                pending.append(child)
-                child = child.get_next_sibling()
-        self.assertIs(tab.editor.get_parent(), tab)
-
+        self.assertIsInstance(tab.split, RunSplit)
+        self.assertTrue(tab.split.even)
+        self.assertIs(tab.editor.get_parent(), tab.split)
+        self.recipe('Short', 1)
+        recipe_tab = self.run_recipe(window, 'Short')
+        self.assertFalse(recipe_tab.split.even)
 
 if __name__ == '__main__':
     Adw.init()

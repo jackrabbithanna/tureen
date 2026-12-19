@@ -25,9 +25,11 @@ none chosen, none granted, or the one chosen no longer granted, Run is off and a
 session's folders are shown read-only while one of its runs is sent or under way, and can be chosen again between.
 Closing the tab stops a run that works, keeping what it said; one that waits keeps waiting.
 
-In recipe mode the run's area and the recipe's form are split by a handle the person drags (`RecipeSplit`, WP-237):
-the form and the folder picker scroll together above Run, which stays in view with the picker's line on why Run is off,
-and the run's area has at least half of the tab's height to begin with.
+The run's area and the editor are split by a handle the person drags (`RunSplit`, WP-237): in recipe mode the form
+and the folder picker scroll together above Run, and the run's area has at least half of the tab's height to begin
+with; otherwise the settings under the task (the orchestrator, the folders, thinking, the tools and the guardrails)
+scroll together above Run, and the two parts begin with half of the height each. Run stays in view in both, with the
+folder picker's line on why Run is off.
 """
 from decimal import Decimal
 from gettext import gettext as _
@@ -83,30 +85,32 @@ CHECK_STEP = CHECK_MARK = 'check'
 # The profile an agent's run starts from, and the role whose model is the orchestrator's (`settings_store`).
 AGENT_PROFILE = 'agent'
 ORCHESTRATOR = 'orchestrator'
-# Recipe mode's split (WP-237, `RecipeSplit`): the least height of the run's timeline, which shows an approval card's
-# buttons, and of the scroller of the form and the folder picker, a few lines of them above Run, in pixels.
+# The tab's split (WP-237, `RunSplit`): the least height of the run's timeline, which shows an approval card's
+# buttons, and of the scroller of the form or the settings, a few lines of them above Run, in pixels.
 RUN_AREA_LEAST = 160
 FORM_LEAST = 96
 
 log = logging.getLogger(__name__)
 
 
-class RecipeSplit(Gtk.Paned):
-    """Recipe mode's two parts (WP-237): the run's area above (`top`: the timeline and the run's lines and controls)
-    and the editor below (the scroller of the form and the folder picker, then the line on why Run is off and Run),
-    with the handle between them to drag. The run's area takes the height the window gains; neither part is made
-    smaller than its least height, the editor's being the scroller's least and Run's row.
+class RunSplit(Gtk.Paned):
+    """The tab's two parts (WP-237): the run's area above (`top`: the timeline and the run's lines and controls) and
+    the editor below (a scroller of the recipe's form or of the session's settings, then the line on why Run is off
+    and Run), with the handle between them to drag. The run's area takes the height the window gains; neither part
+    is made smaller than its least height, the editor's being the scroller's least and Run's row.
 
-    The handle is placed once, at the first allocation with a height (`placed`): the editor at its natural height
-    where that leaves the run's area at least half of the height, else the run's area at half. The editor's natural
-    height is found from what it holds at that moment: the folder picker's parts, read from `folders/list` on a
-    worker, may come after, and then scroll with the form. After that the handle is the person's, and nothing here
-    moves it again; it is kept for the life of the tab and stored nowhere."""
+    The handle is placed once, at the first allocation with a height (`placed`). With `even` (a session's tab) it is
+    placed at half of the height. Else (recipe mode) the editor is at its natural height where that leaves the run's
+    area at least half of the height, else the run's area at half; the editor's natural height is found from what it
+    holds at that moment: the folder picker's parts, read from `folders/list` on a worker, may come after, and then
+    scroll with the form. After that the handle is the person's, and nothing here moves it again; it is kept for the
+    life of the tab and stored nowhere."""
 
-    def __init__(self, top: Gtk.Widget, editor: Gtk.Widget) -> None:
+    def __init__(self, top: Gtk.Widget, editor: Gtk.Widget, even: bool = False) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, start_child=top, end_child=editor,
                          resize_start_child=True, resize_end_child=False, shrink_start_child=False,
                          shrink_end_child=False, vexpand=True)
+        self.even = even
         self.placed = self._forgotten = False
         self._placing = 0
 
@@ -127,7 +131,8 @@ class RecipeSplit(Gtk.Paned):
         given = editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
         handle = max(0, height - self.get_position() - given)
         natural = editor.measure(Gtk.Orientation.VERTICAL, width)[1]
-        self.set_position(max((height + 1) // 2, height - handle - natural))
+        half = (height - handle + 1) // 2
+        self.set_position(half if self.even else max((height + 1) // 2, height - handle - natural))
         self.placed = True
         return GLib.SOURCE_REMOVE
 
@@ -866,8 +871,7 @@ class AgentTab(Gtk.Box):
                 button.set_visible(False)
             self.editor = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_start=12, margin_end=12,
                                   margin_bottom=12)
-            # The form and the folder picker scroll together in what Run leaves of the editor's height (WP-237);
-            # the picker's line on why Run is off sits by Run, so that it is never scrolled out of view.
+            # The form and the folder picker scroll together in what Run leaves of the editor's height (WP-237).
             self.form_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
             self.form_box.append(self.form)
             self.form_box.append(self.folders)
@@ -876,21 +880,31 @@ class AgentTab(Gtk.Box):
                                                     min_content_height=FORM_LEAST, propagate_natural_height=True,
                                                     vexpand=True)
             self.editor.append(self.form_scroller)
-            self.folders.remove(self.folders.note)
-            self.editor.append(self.folders.note)
-            self.editor.append(buttons)
-            # The run's area and the editor, split by a handle to drag (`RecipeSplit`): the timeline and the run's
-            # lines and controls under it above, as they were, the editor below.
-            top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            for child in (self.timeline, self.notice, self.progress, self.spending, self.steer_box, self.controls):
-                self.remove(child)
-                top.append(child)
-            self.timeline.set_size_request(-1, RUN_AREA_LEAST)
-            self.split = RecipeSplit(top, self.editor)
-            self.append(self.split)
         else:
-            self.split = None
-            self.append(self.editor)
+            # The settings under the task scroll together in what the task and Run leave of the editor's height.
+            self.editor.remove(buttons)
+            settings = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            for child in (orchestrator, self.folders, self.thinking_row, self.tools_expander, self.guards):
+                self.editor.remove(child)
+                settings.append(child)
+            self.settings_scroller = Gtk.ScrolledWindow(child=settings, hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                                        vscrollbar_policy=Gtk.PolicyType.AUTOMATIC,
+                                                        min_content_height=FORM_LEAST, propagate_natural_height=True,
+                                                        vexpand=True)
+            self.editor.append(self.settings_scroller)
+        # The folder picker's line on why Run is off sits by Run, so that it is never scrolled out of view.
+        self.folders.remove(self.folders.note)
+        self.editor.append(self.folders.note)
+        self.editor.append(buttons)
+        # The run's area and the editor, split by a handle to drag (`RunSplit`): the timeline and the run's lines and
+        # controls under it above, as they were, the editor below.
+        top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        for child in (self.timeline, self.notice, self.progress, self.spending, self.steer_box, self.controls):
+            self.remove(child)
+            top.append(child)
+        self.timeline.set_size_request(-1, RUN_AREA_LEAST)
+        self.split = RunSplit(top, self.editor, even=recipe is None)
+        self.append(self.split)
 
         directory = context.directory
         self._tools_heard = directory.connect('tools', self._directory_tools)
@@ -2240,8 +2254,7 @@ class AgentTab(Gtk.Box):
         self.answers.close()
         if self.form is not None:
             self.form.close()
-        if self.split is not None:
-            self.split.forget()
+        self.split.forget()
         self.prepare_shutdown()
         self._changed()
 

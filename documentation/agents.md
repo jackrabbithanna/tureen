@@ -44,6 +44,8 @@ An agent's run also has tools of its own, which work on the run itself rather th
 3. Open **Tools** to switch tools off or on for this session. All of Tureen's tools are on in a new session but **Web search by the host**, and no outside server's tool is: each server's tools are in a group of their own (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)). Below them, **Plan** is on, and **Sub-agents** is on in a New Agent session and off in a Conductor session.
 4. Click **Run**, or press Enter in the task.
 
+The tab is split in two by a handle you can drag: the run above and the task with its settings below, each with half of the height to begin with. The settings between the task and **Run** scroll, so the task and **Run** stay in view.
+
 The run's turns appear above the task as they happen. Each turn is a heading, **Turn 1**, **Turn 2** and so on, with the orchestrator's text and a card for each tool call: its title, the role, host and model it used, its arguments (collapsed), and its result drawn as the tool's own result, such as a decision's answers, an image, a list of passages or text. A turn that showed nothing says under its heading what happened instead: the reply held only reasoning and the model was asked again, the reply was empty and the model was nudged, the reply was cut off as the model reasoned and the model was told, or the request failed.
 
 A call to **Generate Text**, **Decide** or **Generate Image** has a button to open what it asked in a tab of its own: **Open as Chat**, **Open as Decision** or **Open as Image**. The new tab holds a draft with the prompt (or the text and questions) and the model; nothing is sent.

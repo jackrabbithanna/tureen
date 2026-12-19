@@ -33,7 +33,7 @@ from src.widgets import timeline as tl
 from src.settings_descriptors import reach_words
 from src.widgets import agent_folders
 from src.widgets.agent_folders import AgentFolders, workspace_words
-from src.widgets.agent_view import AgentTab, decide_result
+from src.widgets.agent_view import FORM_LEAST, AgentTab, decide_result
 from src.widgets.approval_card import ApprovalCard
 from src.widgets.decision_view import DecisionTab
 from src.widgets.chat_view import ChatTab
@@ -670,6 +670,40 @@ class AgentViewTests(AgentCase):
                          [Gtk.accelerator_parse('<Control><Shift>c')])
         from src.main import NEW_TAB_ACTIONS
         self.assertIn('new_conductor', NEW_TAB_ACTIONS)
+
+    def test_a_session_s_tab_is_split_half_and_half_its_settings_scroll_run_in_view(self):
+        """The run's area and the editor begin at half of the height each; the settings scroll above Run."""
+        window, _first = self.window()
+        window.set_default_size(900, 720)
+        window.activate_action('win.new_agent', None)
+        pump_until(lambda: len(window.sections['agents'].tabs()) == 1, timeout=WAIT)
+        tab = self.opened(window.sections['agents'].tabs()[0])
+        split = tab.split
+        self.assertTrue(split.even)
+        pump_until(lambda: split.placed and tab.get_height() > 0
+                   and tab.timeline.get_height() == split.get_position(), timeout=WAIT)
+        editor = tab.editor
+        given = editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
+        self.assertLessEqual(abs(tab.timeline.get_height() - given), 2)
+        self.assertIs(split.get_start_child().get_first_child(), tab.timeline)
+        self.assertIs(split.get_end_child(), editor)
+        # The task and Run stay put, with the folder picker's line by Run; the settings between scroll.
+        self.assertIs(tab.chat_input.get_parent(), editor)
+        self.assertIs(tab.settings_scroller.get_parent(), editor)
+        for each in (tab.picker, tab.folders, tab.tools_expander, tab.guards):
+            self.assertTrue(each.is_ancestor(tab.settings_scroller))
+        self.assertIs(tab.folders.note.get_parent(), editor)
+        self.assertIs(tab.run_button.get_parent().get_parent(), editor)
+
+        def run_in_view():
+            found, box = tab.run_button.compute_bounds(window)
+            return tab.run_button.get_mapped() and found and box.get_y() + box.get_height() <= window.get_height() + 1
+
+        self.assertTrue(run_in_view())
+        # The handle dragged as far down as it goes: Run stays in view, the settings scrolling in what is left.
+        split.set_position(split.get_property('max-position'))
+        pump_until(lambda: split.get_position() == split.get_property('max-position') and run_in_view()
+                   and tab.settings_scroller.get_height() >= FORM_LEAST, timeout=WAIT)
 
     def test_the_agents_section_new_buttons(self):
         """The section's + makes a New Agent; with nothing open it offers both kinds, each with its line."""
