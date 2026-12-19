@@ -21,7 +21,7 @@ from unittest.mock import patch
 import test_cli_chat
 import test_tool_run
 from engine_kind import until
-from src.agent import loop
+from src.agent import loop, presets
 from src.agent import summary as summaries
 from src.cli import approver, options, run, runner, statuses
 from src.cli.output import Output
@@ -704,6 +704,21 @@ class FolderTests(Case):
         self.assertNotIn('Arguments:', text)
         self.assertIn(f': done · {self.notes}: 1 line added, 1 line removed', shown(err))
         self.assertIn('read', self.offered())
+
+    def test_a_new_agent_s_run_has_the_tools_of_sub_agents_and_a_conductor_s_none(self):
+        # The New Agent's default where nothing names the tools (`presets.default_tools`, WP-262).
+        self.db.folders.add(self.work, trust='ask')
+        self.replies([piece('Looked.'), done()], [piece('Looked.'), done()])
+        status, out, err = self.ask(*MODEL, '--folder', self.work, 'Look.')
+        self.assertEqual((status, out), (statuses.OK, 'Looked.\n'), err)
+        self.assertEqual(self.request()['tools'][-5:], list(presets.AGENT_TOOLS))
+        self.assertIn('read', self.request()['tools'])
+        self.assertTrue(set(presets.AGENT_TOOLS) <= set(self.offered()))
+        status, out, err = self.ask(*MODEL, 'Look.')
+        self.assertEqual((status, out), (statuses.OK, 'Looked.\n'), err)
+        self.assertEqual(self.request()['preset'], 'conductor')
+        self.assertFalse(set(presets.AGENT_TOOLS) & set(self.request()['tools']))
+        self.assertFalse(set(presets.AGENT_TOOLS) & set(self.offered(-1)))
 
     def test_a_folder_inside_a_granted_one_is_used_under_its_grant_without_a_question(self):
         self.db.folders.add(self.root, trust='trusted', home_confirmed=True)

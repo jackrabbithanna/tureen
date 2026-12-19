@@ -12,7 +12,7 @@ import sqlite3
 from typing import Iterable, List, Mapping, NamedTuple, Optional, Sequence
 from urllib.parse import quote
 
-from .history import HISTORY, LISTED, match_expression
+from .history import HISTORY, LISTED, agent_column, agent_snippet, match_expression
 
 # The schema version it reads (`database.MIGRATIONS`' length and one): another version gives nothing.
 SCHEMA_VERSION = 35
@@ -33,14 +33,15 @@ _log = logging.getLogger(__name__)
 _KINDS = '(' + ','.join('?' * len(LISTED)) + ')'
 _TITLES = f'''SELECT s.id,s.title,s.kind FROM title_search JOIN sessions s ON s.id=title_search.session_id
     WHERE title_search MATCH ? AND s.kind IN {_KINDS} AND s.origin=? ORDER BY title_search.rowid DESC LIMIT ?'''
-_MESSAGES = f'''SELECT s.id,s.title,s.kind,snippet(message_search,2,'','','…',20) FROM message_search
+_MESSAGES = f'''SELECT s.id,s.title,s.kind,snippet(message_search,2,'','','…',20),{agent_column('m')} FROM message_search
     JOIN sessions s ON s.id=message_search.session_id JOIN messages m ON m.uid=message_search.message_uid
     WHERE message_search MATCH ? AND s.kind IN {_KINDS} AND s.origin=? AND m.role IN ('user','assistant')
     ORDER BY message_search.rowid DESC'''
 
 
 class Result(NamedTuple):
-    """A session found: its title as stored, its kind, and for a message found the text around it."""
+    """A session found: its title as stored, its kind, and for a message found the text around it, after the name of
+    the sub-agent that wrote it where one did (`history.named`)."""
     session_id: str
     title: str
     kind: str
@@ -74,7 +75,7 @@ def search(query: str, path: Optional[str] = None) -> List[Result]:
             cursor = conn.execute(_MESSAGES + ' LIMIT ?', (expression, *LISTED, HISTORY, MOST_ROWS))
             for row in cursor:
                 if row[0] not in found:
-                    found[row[0]] = Result(row[0], row[1], row[2], row[3][:SNIPPET])
+                    found[row[0]] = Result(row[0], row[1], row[2], agent_snippet(row[4], row[3])[:SNIPPET])
                     if len(found) >= MOST:
                         break
             cursor.close()

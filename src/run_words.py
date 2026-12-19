@@ -2,15 +2,31 @@
 Activity window: when it was, how a run ended or where it stands, how a call ended, and what a run cost. No widgets
 and no engine: each reads what it is given (a record's or a row's time, the reader's fields of a run or a call, a
 run the reader folded), and `read_runs` pages a session's runs through the read it is handed. A command loads this
-module, so it loads nothing of the reader or the window's until a function asks."""
-from gettext import gettext as _
+module, so it loads nothing of the reader or the window's until a function asks.
+
+**The agents of a run** (step 10, WP-262), as every view says them: `agents` reads a reader's run (its items, or the
+plain tree `tree()` gives) for the sub-agents the model started (`spawn_agent`, `agent.subagents`), each once however
+many times it was announced again, with its name, its recipe's name, its state (`agent_state`, said by
+`agent_state_words`), its turns and its items; `agents_words` says how many there are and how many work; `told` finds
+the message that told the run's first agent that one ended, the run's words and not the person's (`told_words`)."""
+from gettext import gettext as _, ngettext
 import time
 from datetime import datetime
 from decimal import Decimal
-from typing import Callable
+from typing import Any, Callable, NamedTuple, Optional
 
 # How many runs one read of a session asks for (`sessions/read`).
 PAGE = 20
+# The key under Tureen's metadata of a sub-agent's `SUBAGENT_STARTED` that holds its record, and of the start of the
+# message that tells the run's first agent a sub-agent ended (`agent.subagents.KEY`, `TOLD`): named here so that a
+# view loads nothing of the loop's.
+AGENT_KEY, TOLD = 'agent', 'agentEnded'
+# A sub-agent's state as a person reads it (`agent_state`): working, waiting for an answer (it asked, and the run
+# waits), waiting (at rest while the run waits or is paused), ended, failed, stopped, closed (by its parent).
+WORKING, ASKING, WAITING, ENDED, FAILED, STOPPED, CLOSED = (
+    'working', 'asking', 'waiting', 'ended', 'failed', 'stopped', 'closed')
+# The codes of a sub-agent's `SUBAGENT_ERROR` for one stopped and one its parent closed.
+_CANCELLED, _CLOSED = 'cancelled', 'closed'
 
 
 def when(value) -> str:
@@ -145,3 +161,146 @@ def cost_words(known, unknown: bool) -> str:
     spent = amount(Decimal(str(known)))
     # Translators: what a run cost, in US dollars.
     return _('${0}, and some cost not known').format(spent) if unknown else _('${0}').format(spent)
+
+
+def _parts(node) -> tuple:
+    """(kind, fields, children) of a reader's item, or of an item of the plain tree `RunReader.tree()` gives."""
+    if isinstance(node, dict):
+        return node['kind'], node['fields'], node['children']
+    return node.kind, node.fields, node.children
+
+
+def _all(node):
+    """Every item under `node`, plain or not, in order."""
+    for child in _parts(node)[2]:
+        yield child
+        yield from _all(child)
+
+
+def told(fields: dict) -> Optional[str]:
+    """The id of the sub-agent a message tells the run's first agent has ended (WP-258), from the message's fields as
+    the reader gives them; None for any other message."""
+    if fields.get('role') != 'user' or fields.get('owner'):
+        return None
+    found = ours(fields).get(TOLD)
+    return found if isinstance(found, str) and found else None
+
+
+def told_words(name: Any) -> str:
+    """What such a message is to a person: the run's note that a sub-agent ended and the agent was told."""
+    return _('{0} ended and the agent was told.').format(name or '')
+
+
+def agent_record(fields: dict) -> Optional[dict]:
+    """The record a sub-agent the model started keeps on its start (`AGENT_KEY`: its name, number, target, tools, a
+    recipe's id and name), from its item's fields; None for another sub-agent (an outside server's start, a server's
+    question put to nobody, a comparison's column)."""
+    found = ours(fields).get(AGENT_KEY)
+    return found if isinstance(found, dict) else None
+
+
+def agent_state(fields: dict) -> str:
+    """A sub-agent's state from its last item's fields: working while announced and not ended; waiting for an answer
+    where its stretch ended with its question, waiting where it ended at rest; ended; failed, stopped or closed by
+    its end's code."""
+    state = fields.get('state')
+    if state == 'suspended':
+        return ASKING if ((fields.get('outcome') or {}).get('interruptIds')) else WAITING
+    if state == 'finished':
+        return ENDED
+    if state == 'failed':
+        code = fields.get('code')
+        return STOPPED if code == _CANCELLED else CLOSED if code == _CLOSED else FAILED
+    return WORKING
+
+
+def agent_state_words(state: str) -> str:
+    """A sub-agent's state in words. One closed by its parent is said as stopped: to a person it is the same."""
+    return {WORKING: _('Working'), ASKING: _('Waiting for an answer'), WAITING: _('Waiting'), ENDED: _('Ended'),
+            FAILED: _('Failed'), STOPPED: _('Stopped'), CLOSED: _('Stopped')}.get(state, state)
+
+
+def turns_words(turns: int) -> str:
+    return ngettext('{0} turn', '{0} turns', turns).format(turns)
+
+
+def turns_of(items) -> int:
+    """How many turns the sub-agent whose items are `items` made: the last turn's number among its steps."""
+    found = 0
+    for item in items:
+        for node in (item, *_all(item)):
+            kind, fields, _children = _parts(node)
+            head, _space, number = str(fields.get('name') or '').partition(' ') if kind == 'step' else ('', '', '')
+            if head == 'turn' and number.isdigit():
+                found = max(found, int(number))
+    return found
+
+
+class Agent(NamedTuple):
+    """A sub-agent of a run: its id, name and recipe's name ('' for none), its state (`agent_state`), its turns, its
+    target (host and model) as its record keeps it, its items, the first where it was first announced, and the words
+    of its failure ('' for none): its state and its failure are its last item's."""
+    id: str
+    name: str
+    recipe: str
+    state: str
+    turns: int
+    target: dict
+    items: list
+    error: str = ''
+
+
+# A run's states while it may still go on (`engine.reader`'s): new, working, waiting for an answer or paused.
+_LIVE = ('new', 'working', 'pending', 'waiting')
+# A task's states once it has ended (`engine.records.TERMINAL`).
+_TASK_ENDED = ('TASK_STATE_COMPLETED', 'TASK_STATE_FAILED', 'TASK_STATE_CANCELED', 'TASK_STATE_REJECTED')
+
+
+def _run_live(fields: dict) -> bool:
+    """Whether the run whose fields are `fields` may go on: by its last stretch's state and by its task's (a run
+    waiting for an answer and then cancelled has no stretch that says so); a part of one, with no state of its own,
+    may."""
+    return fields.get('state', 'working') in _LIVE and fields.get('taskState') not in _TASK_ENDED
+
+
+def agents(run) -> list:
+    """The sub-agents the model started in a run (its reader's root item, or the plain tree), in the order they were
+    first announced, each once: a sub-agent announced again (a later stretch, more sent to it) is the same agent
+    going on, its state its last item's. Under a run that has ended (stopped, failed, finished, cut off), one left
+    working or waiting is stopped: it goes on no more."""
+    found: dict = {}
+    live = _run_live(_parts(run)[1])
+    for node in _all(run):
+        kind, fields, _children = _parts(node)
+        record = agent_record(fields) if kind == 'subagent' else None
+        if record is None or not isinstance(fields.get('subagentRunId'), str):
+            continue
+        found.setdefault(fields['subagentRunId'], []).append(node)
+    made = []
+    for agent_id, items in found.items():
+        first, last = _parts(items[0])[1], _parts(items[-1])[1]
+        record = agent_record(last) or agent_record(first) or {}
+        given, aimed = record.get('recipe'), record.get('target')
+        recipe: dict = given if isinstance(given, dict) else {}
+        target: dict = aimed if isinstance(aimed, dict) else {}
+        state = agent_state(last)
+        if not live and state in (WORKING, ASKING, WAITING):
+            state = STOPPED
+        made.append(Agent(agent_id, str(last.get('name') or record.get('name') or agent_id),
+                          str(recipe.get('name') or ''), state, turns_of(items), target, items,
+                          str(last.get('error') or '')))
+    return made
+
+
+def agent_names(run) -> dict:
+    """{a sub-agent's id: its name} for the sub-agents of a run (`agents`)."""
+    return {agent.id: agent.name for agent in agents(run)}
+
+
+def agents_words(found: list) -> str:
+    """How many sub-agents a run has and how many work, as the head of a run says it; '' for none."""
+    if not found:
+        return ''
+    working = sum(1 for agent in found if agent.state == WORKING)
+    return ngettext('{0} sub-agent, {1} working', '{0} sub-agents, {1} working', len(found)).format(
+        len(found), working)

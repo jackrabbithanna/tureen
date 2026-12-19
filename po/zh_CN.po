@@ -12318,3 +12318,66 @@ msgstr "搜索没有找到任何结果。"
 #: src/widgets/tool_view.py
 msgid "The host does not say what the search found."
 msgstr "主机未说明搜索找到了什么。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} ended and the agent was told."
+msgstr "{0} 已结束，并已告知代理。"
+
+#: src/run_words.py
+msgid "Working"
+msgstr "工作中"
+
+#: src/run_words.py
+msgid "Ended"
+msgstr "已结束"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} turn"
+msgid_plural "{0} turns"
+msgstr[0] "{0} 轮"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} sub-agent, {1} working"
+msgid_plural "{0} sub-agents, {1} working"
+msgstr[0] "{0} 个子代理，{1} 个工作中"
+
+#: src/widgets/agent_view.py
+msgid "Sub-agents"
+msgstr "子代理"
+
+#: src/widgets/tool_switches.py
+msgid "The agent may start other agents and give them work."
+msgstr "代理可以启动其他代理并给它们分配工作。"
+
+#: src/widgets/tool_switches.py
+msgid "Recipes sub-agents may run"
+msgstr "子代理可以运行的配方"
+
+#: src/agent/recipe.py
+msgid "A list of steps cannot run as a sub-agent."
+msgstr "步骤列表不能作为子代理运行。"
+
+#: src/agent/recipe.py
+msgid "It no longer passes its checks."
+msgstr "它已无法通过检查。"
+
+#: src/agent/recipe.py
+msgid "It is for the New Agent, and runs only under a New Agent."
+msgstr "它适用于新建智能体，只能在新建智能体下运行。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "It needs the tool {0}, which is not on."
+msgstr "它需要工具 {0}，但该工具未开启。"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent to {0}:"
+msgstr "发送给 {0}："
+
+#: src/agent/recipe.py
+msgid "No model is bound to its role orchestrator."
+msgstr "它的角色 orchestrator 没有绑定模型。"

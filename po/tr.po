@@ -12519,3 +12519,68 @@ msgstr "Arama hiçbir şey bulamadı."
 #: src/widgets/tool_view.py
 msgid "The host does not say what the search found."
 msgstr "Sunucu, aramanın ne bulduğunu söylemiyor."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} ended and the agent was told."
+msgstr "{0} bitti ve ajana bildirildi."
+
+#: src/run_words.py
+msgid "Working"
+msgstr "Çalışıyor"
+
+#: src/run_words.py
+msgid "Ended"
+msgstr "Bitti"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} turn"
+msgid_plural "{0} turns"
+msgstr[0] "{0} tur"
+msgstr[1] "{0} tur"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} sub-agent, {1} working"
+msgid_plural "{0} sub-agents, {1} working"
+msgstr[0] "{0} alt ajan, {1} çalışıyor"
+msgstr[1] "{0} alt ajan, {1} çalışıyor"
+
+#: src/widgets/agent_view.py
+msgid "Sub-agents"
+msgstr "Alt ajanlar"
+
+#: src/widgets/tool_switches.py
+msgid "The agent may start other agents and give them work."
+msgstr "Ajan başka ajanlar başlatıp onlara iş verebilir."
+
+#: src/widgets/tool_switches.py
+msgid "Recipes sub-agents may run"
+msgstr "Alt ajanların çalıştırabileceği tarifler"
+
+#: src/agent/recipe.py
+msgid "A list of steps cannot run as a sub-agent."
+msgstr "Bir adım listesi alt ajan olarak çalışamaz."
+
+#: src/agent/recipe.py
+msgid "It no longer passes its checks."
+msgstr "Artık denetimlerinden geçmiyor."
+
+#: src/agent/recipe.py
+msgid "It is for the New Agent, and runs only under a New Agent."
+msgstr "Yeni Ajan içindir ve yalnızca bir Yeni Ajan altında çalışır."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "It needs the tool {0}, which is not on."
+msgstr "{0} aracına ihtiyaç duyuyor, ancak açık değil."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent to {0}:"
+msgstr "{0} öğesine gönderildi:"
+
+#: src/agent/recipe.py
+msgid "No model is bound to its role orchestrator."
+msgstr "orchestrator rolüne bağlı bir model yok."

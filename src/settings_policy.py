@@ -2,7 +2,7 @@
 
 Each waits for a window when a settings file is imported (`imports='confirm'`, step 9, WP-228): a file could widen what a
 run may do. `approval.read` is stored as `never`; that it holds only inside the run's folders is the OS agent's rule. Every
-setting here but `limits.agents_at_once` (WP-262's) is shown on Preferences' Tools page. How long an approval is remembered is the answer's own (its options),
+setting here is shown on Preferences' Tools page. How long an approval is remembered is the answer's own (its options),
 so no setting says it.
 """
 from gettext import gettext as _
@@ -48,7 +48,7 @@ DESCRIPTORS = (
     Descriptor(AGENTS_AT_ONCE, 'number', 3, integer=True, minimum=1, maximum=8,
                label=lambda: _('Agents at once'),
                help=lambda: _('How many sub-agents of a run may work at the same time.'),
-               per_profile=True, session=True, group=LIMITS, imports='confirm'),
+               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
     Descriptor('limits.cost_budget', 'number', None, minimum=0, nullable=True,
                label=lambda: _('Cost budget'),
                help=lambda: _('The most a run may spend on paid hosts. Empty means no budget.'),

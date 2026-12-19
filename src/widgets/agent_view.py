@@ -51,6 +51,7 @@ from ..image_generation import OPTIONS as IMAGE_OPTIONS
 from ..model_summary import amount
 from ..providers import thinking_values
 from ..records import WireOptions
+from .. import run_words
 from ..run_words import ours as _ours, spending, walk as _walk
 from ..sending import check_target
 from . import timeline as tl
@@ -64,7 +65,7 @@ from .model_target import TargetPicker
 from . import reverting
 from .reverting import FILE_TOOLS, Reverting
 from .session_guards import GuardPanel
-from .tool_switches import ToolSwitches
+from .tool_switches import AgentSwitches, ToolSwitches
 from .tool_view import figures, text_result, tool_renderers
 
 # How a reply's end says what the next turn is to do (`agent.loop.AGAIN`, `REASONED`, `EMPTY`, `CUT`, `CUT_REASONED`),
@@ -303,16 +304,29 @@ ROW_WIDGETS: dict = {tl.USER: ChatUserRow, tl.ASSISTANT: ChatReplyRow, tl.STEP: 
                      tl.TOOL: AgentToolRow, tl.INTERRUPT: ApprovalRow}
 
 
+def agent_heading(agent) -> str:
+    """A sub-agent's heading: its name, and its recipe's beside it."""
+    return ' · '.join(part for part in (agent.name, agent.recipe) if part)
+
+
+def _the_runs(item) -> bool:
+    """Whether a reply or a call is the run's first agent's: a sub-agent's (`owner`) is never the run's answer, nor
+    what its note stands under (WP-262). A question is the run's whoever asks."""
+    return item.kind == rd.INTERRUPT or not item.fields.get('owner')
+
+
 def run_note(reader):
     """How a run ended, where its closing says (`note`: a limit, a stuck loop, a question not answered): (the id of
-    the row it is shown under, its words), or None. It stands under the run's last reply, card or question shown;
-    not when it only says again the title of the limit's question right above it."""
+    the row it is shown under, its words), or None. It stands under the run's last reply, card or question shown, its
+    first agent's (`_the_runs`); not when it only says again the title of the limit's question right above it."""
     said = [stretch.fields.get('figures') or {} for stretch in reader.root.children]
     said = [figures for figures in said if isinstance(figures.get('note'), str) and figures['note']]
     if not said:
         return None
     last = None
     for item in _walk(reader.root):
+        if not _the_runs(item):
+            continue
         if item.kind == rd.MESSAGE and item.fields.get('role') == 'assistant' and not _quiet(item.fields):
             last = item
         elif item.kind in (rd.TOOL_CALL, rd.INTERRUPT):
@@ -329,8 +343,9 @@ def unplaced_note(reader):
     """How a run ended, where its closing says and nothing was drawn to stand under; else None."""
     said = [(stretch.fields.get('figures') or {}).get('note') for stretch in reader.root.children]
     said = [note for note in said if isinstance(note, str) and note]
-    drawn = any((item.kind == rd.MESSAGE and item.fields.get('role') == 'assistant' and not _quiet(item.fields))
-                or item.kind in (rd.TOOL_CALL, rd.INTERRUPT) for item in _walk(reader.root))
+    drawn = any(_the_runs(item) and (
+        (item.kind == rd.MESSAGE and item.fields.get('role') == 'assistant' and not _quiet(item.fields))
+        or item.kind in (rd.TOOL_CALL, rd.INTERRUPT)) for item in _walk(reader.root))
     return '\n'.join(said) if said and not drawn else None
 
 
@@ -365,6 +380,56 @@ def turn_note(step):
     return '\n'.join(lines) or None
 
 
+class AgentsList(Gtk.Box):
+    """A run's sub-agents the model started (WP-262), as a list under the run: each one's name (and its recipe's),
+    its state and turns, and Stop while it works under a live run (`run_words.agents`: under one that ended none
+    works), which calls `stop(task_id, agent_id, failed)`; `failed()`, called where the stop could not be asked,
+    gives the button back. Hidden for a run with none. `show(reader)` draws a run, the newest the owner shows."""
+
+    def __init__(self, stop: Callable[[str, str, Callable[[], None]], None]) -> None:
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_start=12, margin_end=12,
+                         visible=False)
+        self.stop = stop
+        self.heading = Gtk.Label(label=_('Sub-agents'), xalign=0, css_classes=['heading'])
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
+        self.append(self.heading)
+        self.append(self.list)
+        # Stop of each working agent, by its id; what is drawn, so a run changed the same is not drawn again.
+        self.buttons: dict = {}
+        self._drawn: Optional[tuple] = None
+
+    def show(self, reader) -> None:
+        found = run_words.agents(reader.root) if reader is not None else []
+        drawn = (reader.task_id if reader is not None else None,
+                 [(agent.id, agent.name, agent.recipe, agent.state, agent.turns) for agent in found])
+        if drawn == self._drawn:
+            return
+        self._drawn = drawn
+        self.list.remove_all()
+        self.buttons = {}
+        for agent in found:
+            box = Gtk.Box(spacing=12, margin_start=12, margin_end=12, margin_top=6, margin_bottom=6)
+            name = Gtk.Label(label=tl.plain(agent_heading(agent)), xalign=0, hexpand=True,
+                             ellipsize=Pango.EllipsizeMode.END)
+            state = Gtk.Label(label=run_words.agent_state_words(agent.state), css_classes=['dim-label'])
+            turns = Gtk.Label(label=run_words.turns_words(agent.turns), css_classes=['dim-label'])
+            for each in (name, state, turns):
+                box.append(each)
+            if agent.state == run_words.WORKING:
+                button = Gtk.Button(label=_('Stop'), valign=Gtk.Align.CENTER)
+                button.update_property([Gtk.AccessibleProperty.LABEL],
+                                       [_('Sub-agent {0}: {1}').format(agent.name, _('Stop'))])
+                button.connect('clicked', self._stopped, reader.task_id, agent.id)
+                self.buttons[agent.id] = button
+                box.append(button)
+            self.list.append(box)
+        self.set_visible(bool(found))
+
+    def _stopped(self, button, task_id, agent_id) -> None:
+        button.set_sensitive(False)  # one press asks; the list is drawn again as the agent ends
+        self.stop(task_id, agent_id, lambda: button.set_sensitive(True))
+
+
 class AgentRows:
     """How a session's runs are drawn on a timeline, one way in the Agents tab and on the Activity window's page of a
     command's session (a chat's or a tool run's session there too): the rows (`ROW_WIDGETS`) and the tools'
@@ -385,6 +450,10 @@ class AgentRows:
         self.quiet: set = set()
         # A command's output as it came, left out once its call has its result (`_output_done`), by row id.
         self.outputs: set = set()
+        # Each run's sub-agents the model started (`agents_of`), by its task id, read again as the runs change; the
+        # ids of the headings of those announced again, left out.
+        self.agents: dict = {}
+        self.further: set = set()
         # Putting back what the file tools changed; `changes_read()` the owner's, called once the list is read again.
         self.reverting = Reverting(engine, self.call, self._session_id, self._reverting_changed,
                                    lambda: self.timeline)
@@ -443,7 +512,20 @@ class AgentRows:
         item = reader.item(f'{row.task_id}/{rd.TOOL_CALL}:{call_id}') if call_id else None
         return item is not None and item.fields.get('state') == rd.CALL_ANSWERED
 
+    def agents_of(self, reader) -> dict:
+        """A run's sub-agents the model started, by id (`run_words.agents`), read again once `runs_changed`."""
+        found = self.agents.get(reader.task_id)
+        if found is None:
+            found = self.agents[reader.task_id] = {agent.id: agent for agent in run_words.agents(reader.root)}
+        return found
+
     def hidden(self, row) -> bool:
+        if row.kind == tl.SUBAGENT:
+            # A sub-agent announced again (a later stretch, more sent to it) is the same agent going on: the reader's
+            # further item for it, placed under the same call after the first, is drawn under the first's heading.
+            reader = self.reader_of(row)
+            agent = self.agents_of(reader).get(row.fields.get('subagentRunId')) if reader is not None else None
+            return agent is not None and agent.items[0].id != row.id
         if row.kind == tl.NOTE:
             return row.id in self.outputs or self._output_done(row)
         if row.kind == tl.STEP:
@@ -454,14 +536,18 @@ class AgentRows:
         return row.kind == tl.ASSISTANT and (row.id in self.quiet or _quiet(row.fields))
 
     def runs_changed(self) -> None:
-        """The timeline's runs changed: a reply that has come to say nothing is left out from now on."""
+        """The timeline's runs changed: a reply that has come to say nothing is left out from now on; the runs'
+        sub-agents are read again, and a sub-agent's heading announced again left out."""
+        self.agents = {}
         session = self.timeline.session if self.timeline is not None else None
-        quiet = set()
+        quiet, further = set(), set()
         for reader in (session.runs.values() if session is not None else ()):
             quiet |= {item.id for item in _walk(reader.root) if item.kind == rd.MESSAGE and _quiet(item.fields)}
+            further |= {item.id for agent in self.agents_of(reader).values() for item in agent.items[1:]}
         outputs = {row.id for row in (self.timeline.store if self.timeline is not None else ())
                    if row.kind == tl.NOTE and row.id not in self.outputs and self._output_done(row)}
-        if not quiet <= self.quiet or outputs:
+        regroup, self.further = further != self.further, further
+        if not quiet <= self.quiet or outputs or regroup:
             self.quiet |= quiet
             self.outputs |= outputs
             if self.timeline is not None:
@@ -537,9 +623,35 @@ class AgentRows:
             return self._tool_labels(row, reader)
         if row.kind == tl.INTERRUPT:
             return self.answers.labels(row, reader, self.note_of(row)) if self.answers is not None else None
+        if row.kind == tl.SUBAGENT:
+            agent = self.agents_of(reader).get(row.fields.get('subagentRunId'))
+            if agent is None:
+                return None
+            # The agent once, whatever stretch: its name, its state and turns as of its last item, Stop while it
+            # works.
+            return {'heading': agent_heading(agent), 'state': run_words.agent_state_words(agent.state),
+                    'error': agent.error,
+                    'line': run_words.turns_words(agent.turns),
+                    'stop': agent.state == run_words.WORKING and reader.root.fields.get('state') in (rd.NEW,
+                                                                                                    rd.WORKING)}
+        if row.kind == tl.RUN_WORDS:
+            agents = self.agents_of(reader)
+            ended = run_words.told(row.fields)
+            if ended is not None:
+                return {'words': run_words.told_words(agents[ended].name if ended in agents else ended)}
+            agent = agents.get(row.fields.get('owner'))
+            return {'words': _('{0}: {1}').format(agent.name if agent else row.fields.get('owner'),
+                                                  row.fields.get('text') or '')}
         if row.kind != tl.ASSISTANT:
             return None
         target = (reader.root.fields.get('request') or {}).get('target') or {}
+        agent = self.agents_of(reader).get(row.fields.get('owner')) if row.fields.get('owner') else None
+        if agent is not None:
+            # A sub-agent's reply, under its heading: its own host and model, never the run's answer, so no note of
+            # how the run ended under it.
+            target = agent.target
+            host = target.get('hostName') or self.host_name(target.get('hostId'))
+            return {'model': target.get('model'), 'host': host, 'format': None, 'show_stats': True}
         host = target.get('hostName') or self.host_name(target.get('hostId'))
         return {'model': target.get('model'), 'host': host, 'format': None, 'show_stats': True,
                 'error': reader.root.fields.get('error'), 'note': self.note_of(row)}
@@ -593,6 +705,12 @@ class AgentTab(Gtk.Box):
         self._tools = None
         self._default = None
         self._default_tools = None  # the preset's default as `tools/list` gives it, for the tools only it lists
+        # The recipes the session's sub-agents may run (`agentRecipes`; None: none chosen), and the saved prompt
+        # recipes as listed for the switches (`_read_recipes`). Whether the tools of sub-agents are on is `_tools`'
+        # (`agents_on`).
+        self._agent_recipes = None
+        self._recipes_asked = 0
+        self._recipes_key = None
         # The directory, with the titles of those tools too: what the recipe form and the save dialog name tools by.
         from .recipe_form import PresetTitles
         self.titled = PresetTitles(context.directory, lambda: self._default_tools)
@@ -698,10 +816,20 @@ class AgentTab(Gtk.Box):
         self.editor.append(self.thinking_row)
         self.tools_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
         self.tools_list.update_property([Gtk.AccessibleProperty.LABEL], [_('Tools')])
+        # The tools of sub-agents, one group, and the recipes they may run (WP-262), under the tools.
+        self.agents_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
+        self.agents_list.update_property([Gtk.AccessibleProperty.LABEL], [_('Sub-agents')])
+        listed = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        listed.append(self.tools_list)
+        listed.append(self.agents_list)
         self.tools_expander = Gtk.Expander(label=_('Tools'), child=Gtk.ScrolledWindow(
-            child=self.tools_list, hscrollbar_policy=Gtk.PolicyType.NEVER, max_content_height=260,
+            child=listed, hscrollbar_policy=Gtk.PolicyType.NEVER, max_content_height=260,
             propagate_natural_height=True))
         self.switches = ToolSwitches(self.tools_list, self._switched)
+        self.agent_switches = AgentSwitches(self.agents_list, self._agents_switched)
+        # Opened, a read of the recipes that failed is tried again (`_read_recipes`).
+        self.tools_expander.connect('notify::expanded', lambda expander, _spec: self._recipes_for()
+                                    if expander.get_expanded() and not self._disposed else None)
         self.editor.append(self.tools_expander)
         # The session's guardrails: the roles' models, the models it may use, and when to ask.
         self.guards = GuardPanel(engine, context.directory, self._call, profile=AGENT_PROFILE)
@@ -766,6 +894,8 @@ class AgentTab(Gtk.Box):
 
         directory = context.directory
         self._tools_heard = directory.connect('tools', self._directory_tools)
+        # The saved recipes changed (one saved, deleted, made steps): those the sub-agents may run are read again.
+        self._recipes_heard = directory.connect('recipes', lambda *_args: self._recipes_changed())
         if directory.tools is None:
             directory.reload_tools()
         self._read_default()
@@ -788,6 +918,8 @@ class AgentTab(Gtk.Box):
         settings = dict(target=self.picker.value(), tools=None if self._tools is None else list(self._tools))
         if self._thinking is not None:
             settings['thinking'] = self._thinking
+        if self._agent_recipes is not None:
+            settings['agentRecipes'] = list(self._agent_recipes)
         if self.strategy.chat_id is None:
             settings['guards'] = self.guards.values()  # a session's are its settings'
         if self.works_in_folders():
@@ -806,6 +938,8 @@ class AgentTab(Gtk.Box):
             self._tools = presets.names(settings.get('tools'))
         if self.strategy.chat_id is None and isinstance(settings.get('thinking'), bool):
             self._thinking = settings['thinking']
+        if self.strategy.chat_id is None and 'agentRecipes' in settings:
+            self._agent_recipes = presets.names(settings.get('agentRecipes'))
         if self.strategy.chat_id is None and 'guards' in settings:
             self.guards.restore(settings.get('guards'))
         if self.strategy.chat_id is None and self.works_in_folders() and 'folder' in settings:
@@ -890,7 +1024,8 @@ class AgentTab(Gtk.Box):
                 given = presets.requested(made['settings'] if made else {})
                 tools = SimpleNamespace(names=given.get('tools'), thinking=given.get('thinking'),
                                         system=given.get('system'), preset=given.get('preset'),
-                                        folder=given.get('folder'), allowed=given.get('allowedFolders'))
+                                        folder=given.get('folder'), allowed=given.get('allowedFolders'),
+                                        recipes=given.get('agentRecipes'))
             except Exception:
                 tools = None
             GLib.idle_add(read, found, tools)
@@ -902,6 +1037,7 @@ class AgentTab(Gtk.Box):
             self._tools_failed = tools is None
             if tools is not None:
                 self._tools = tools.names
+                self._agent_recipes = tools.recipes
                 self._system = tools.system if isinstance(tools.system, str) and tools.system else None
                 if isinstance(tools.thinking, bool):
                     self._thinking = tools.thinking
@@ -975,9 +1111,11 @@ class AgentTab(Gtk.Box):
         preset's default does while it is None."""
         listed = self.context.directory.tools
         if listed is not None:
-            # The tools only the preset lists (the New Agent's OS tools), after Tureen's list.
+            # The tools only the preset lists (the New Agent's OS tools), after Tureen's list; the tools of sub-agents
+            # in its default are the group's (`agent_switches`), not switches of their own.
             known = {tool.get('name') for tool in listed}
-            listed = [*listed, *(tool for tool in self._default_tools or () if tool.get('name') not in known)]
+            listed = [*listed, *(tool for tool in self._default_tools or ()
+                                 if tool.get('name') not in known and tool.get('name') not in presets.AGENT_TOOLS)]
             # The host's search (WP-254), never in a list of functions: off until the session turns it on.
             if host_search.NAME not in known:
                 listed.append(host_search.listing())
@@ -986,7 +1124,11 @@ class AgentTab(Gtk.Box):
             self.switches.set_tool_list(listed, limit)
         self.switches.set_names(self._tools if self._tools is not None else self._default or [])
         self.tools_expander.set_visible(bool(self.switches.switches))
+        self.agents_list.set_visible(self.recipe is None)
+        self.agent_switches.set_on(self.agents_on())
+        self.agent_switches.set_chosen(self._agent_recipes or [])
         self._label_tools()
+        self._recipes_for()
 
     def _label_tools(self):
         if self.tools_unread():
@@ -995,22 +1137,127 @@ class AgentTab(Gtk.Box):
             self.tools_expander.set_label(_('Tools: {on}/{total}').format(
                 on=len(self.switches.on()), total=len(self.switches.switches)))
 
+    def _default_agents(self) -> list:
+        """The tools of sub-agents in the preset's default (`presets.default_tools` with `agents`): the New Agent's
+        five, where nothing names the tools; none for Conductor, and none in a recipe's run."""
+        return list(presets.AGENT_TOOLS) if self.recipe is None and presets.preset(self.preset).agents else []
+
+    def _agent_part(self) -> list:
+        """The tools of sub-agents a run would have: those `_tools` names (some, all or none, as stored), or the
+        preset's default's while it names none."""
+        if self._tools is None:
+            return self._default_agents()
+        return [name for name in self._tools if name in presets.AGENT_TOOLS]
+
+    def agents_on(self) -> bool:
+        """Whether the tools of sub-agents are on: all five named, or nothing named and the preset's default has them
+        (a New Agent's session, old or new). A session whose stored tools name only some shows them off, and keeps
+        them as stored until a tool is switched."""
+        return self.recipe is None and set(presets.AGENT_TOOLS) <= set(self._agent_part())
+
     def tool_names(self):
-        """The names of the tools switched on, in the list's order, as a run is sent them; None for the preset's
-        default."""
+        """The names of the tools switched on, in the list's order, the tools of sub-agents after them, as a run is
+        sent them; None for the preset's default (the New Agent's has the tools of sub-agents, `fill`)."""
         if self._tools is None:
             return None
-        return self.switches.on() if self.switches.tools is not None else list(self._tools)
+        others = self.switches.on() if self.switches.tools is not None else [
+            name for name in self._tools if name not in presets.AGENT_TOOLS]
+        return [*others, *self._agent_part()]
+
+    def agent_recipes(self, stored: bool = False) -> Optional[list]:
+        """The ids of the recipes the session's sub-agents may run, while the tools of sub-agents are on and some
+        are chosen; else None. Sent with a run only once the saved recipes are read, those the latest read holds
+        (the session's own, kept, are its runs' otherwise); `stored`, what the session keeps: as chosen."""
+        if not self.agents_on():
+            return None
+        if not stored and self.agent_switches.recipes is None:
+            return None
+        return self.agent_switches.recipe_ids() or None
 
     def _offered(self):
         """The names a run would be offered: those switched on, or the preset's default."""
         named = self.tool_names()
-        return named if named is not None else [name for name in self._default or ()
-                                                if name in self.switches.switches]
+        return named if named is not None else [*(name for name in self._default or ()
+                                                  if name in self.switches.switches), *self._default_agents()]
+
+    def _agents_switched(self):
+        """The tools of sub-agents or a recipe switched. The group is a choice of tools, stored as any is: named
+        with the others; where that is the preset's default again, nothing is named."""
+        on = self.agent_switches.on()
+        if on != self.agents_on():
+            chosen = [*self.switches.on(), *(presets.AGENT_TOOLS if on else ())]
+            default = [*(name for name in self._default or () if name in self.switches.switches),
+                       *self._default_agents()]
+            self._tools = None if set(chosen) == set(default) else chosen
+            self._label_tools()
+        self._agent_recipes = self.agent_switches.recipe_ids()
+        self._recipes_for()
+        self.draft.changed()
+        if self.strategy.chat_id:
+            self._write_request()
+        self._changed()
+
+    def _recipes_changed(self):
+        if self._disposed:
+            return
+        self._recipes_key = None
+        self._recipes_for()
+
+    def _recipes_for(self):
+        """The recipes listed again for the tools on now, while the tools of sub-agents are on and what a run would
+        get is known."""
+        if not self.agents_on() or self.tools_unread():
+            return
+        key = (self.preset, tuple(self._offered()))
+        if key != self._recipes_key:
+            self._recipes_key = key
+            self._read_recipes()
+
+    def _read_recipes(self):
+        """Read, on a worker, the saved prompt recipes, each with why it cannot run as one of this session's
+        sub-agents (`recipe.unfit_as_subagent`: its form, its checks, its preset, the tools it needs), for the
+        switches. Read again as the group is switched on; the last asked wins."""
+        self._recipes_asked += 1
+        asked, preset, tools = self._recipes_asked, self.preset, list(self._offered())
+
+        session = self.strategy.chat_id
+
+        def work():
+            from ..agent import recipe as recipes  # the recipe's checks, loaded only once asked
+            # The role orchestrator's binding as the session's runs would resolve it (`_read_orchestrator`); a recipe
+            # that binds its own needs none. Whether the run's allowed models take the model is the run's to say.
+            roles = self.engine.list_roles({'profile': AGENT_PROFILE, **({'contextId': session} if session else {})})
+            bound = any(role.get('applies') for role in roles['roles'] if role['name'] == ORCHESTRATOR)
+            made = []
+            for row in self.engine.list_recipes()['recipes']:
+                if row.get('kind') != recipes.PROMPT:
+                    continue  # a list of steps never runs as a sub-agent: not listed
+                found = self.engine.get_recipe({'id': row['id']})
+                if found is None:
+                    continue
+                document = found['document']
+                unfit = recipes.unfit_as_subagent(
+                    document, lambda: self.engine.check_recipe({'document': document})['findings'], preset, tools)
+                if unfit is None and not bound and not (document.get('roles') or {}).get(ORCHESTRATOR):
+                    unfit = (recipes.UNFIT_ROLE, None)
+                made.append((row['id'], row['name'], row.get('description') or '',
+                             recipes.unfit_words(*unfit) if unfit is not None else None))
+            return made
+
+        def read(found, error):
+            if asked != self._recipes_asked or self._disposed:
+                return
+            if error is not None:
+                self._recipes_key = None  # tried again at the next change, or the next opening of the tools
+                return
+            self.agent_switches.set_recipes(found)
+            self.agent_switches.set_chosen(self._agent_recipes or [])
+        self._call(work, read)
 
     def _switched(self):
-        self._tools = self.switches.on()
+        self._tools = [*self.switches.on(), *self._agent_part()]
         self._label_tools()
+        self._recipes_for()
         self.draft.changed()
         if self.strategy.chat_id:
             self._write_request()
@@ -1030,11 +1277,14 @@ class AgentTab(Gtk.Box):
         once chosen, and a New Agent's preset and working folder; None when there is none of these."""
         tools = self.tool_names()
         folders = self.works_in_folders()
-        if tools is None and self._thinking is None and not folders:
+        recipes = self.agent_recipes(stored=True)
+        if tools is None and self._thinking is None and not folders and not recipes:
             return None
         part = {'kind': 'agent', 'preset': self.preset}
         if tools is not None:
             part['tools'] = list(tools)
+        if recipes:
+            part['agentRecipes'] = recipes
         if self._thinking is not None:
             part['thinking'] = self._thinking
         if folders and self._folder:
@@ -1045,9 +1295,10 @@ class AgentTab(Gtk.Box):
 
     def _write_request(self):
         """Keep the tools switched on and thinking in the session's settings (`request`), the other settings as they
-        are; one write at a time, the last switched written last."""
+        are; one write at a time, the last switched written last. A part that came to hold nothing (the tools the
+        preset's default again, nothing else chosen) removes what the session kept."""
         session = self.strategy.chat_id
-        if session is None or self._request_part() is None:
+        if session is None:
             return
         if self._writing:
             self._write_again = True
@@ -1158,6 +1409,7 @@ class AgentTab(Gtk.Box):
         value = self.picker.value()
         host = self.picker.panel.get_selected_host()
         tools = self.tool_names()
+        agent_recipes = self.agent_recipes()
         folder = self._folder if self.works_in_folders() else None
         allowed = (self._allowed_granted() or None) if self.works_in_folders() else None
         try:
@@ -1200,10 +1452,16 @@ class AgentTab(Gtk.Box):
                 self.draft.settle()  # the draft's writes asked before are stored first
                 if sending.cancel.is_cancelled():
                     return
+                chosen = agent_recipes
+                if chosen:
+                    # Those still saved as prompt recipes now: one deleted or made steps since is not named, which
+                    # the run would refuse (the session's own are left out by the run itself).
+                    prompts = {row['id'] for row in self.engine.list_recipes()['recipes'] if row.get('kind') == 'prompt'}
+                    chosen = [recipe_id for recipe_id in chosen if recipe_id in prompts] or None
                 sent.params = send_params(prompt, target, thinking=thinking, context_id=context, tools=tools,
                                           preset=self.preset, draft=(draft_id, revision),
                                           session_settings=carried or None, folder=folder,
-                                          allowed_folders=allowed)
+                                          allowed_folders=allowed, agent_recipes=chosen)
                 sent.task = self.engine.send(sent.params)
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
@@ -1564,7 +1822,9 @@ class AgentTab(Gtk.Box):
             return None
         from .recipe_dialogs import SaveDialog
         own = self.guards.values()
-        data = {'prompt': prompt, 'system': self._system, 'tools': list(self._offered()),
+        # The tools of sub-agents are an agent's run's, never a recipe's (`presets.AGENTS`).
+        tools = [name for name in self._offered() if name not in presets.AGENT_TOOLS]
+        data = {'prompt': prompt, 'system': self._system, 'tools': tools,
                 'settings': dict(own.get('overrides') or {}), 'allowed': own.get('allowedModels'),
                 'roles': list(own.get('roles') or ()), 'preset': self.preset}
         return self._present(SaveDialog(self.engine, self.titled, self._call, self._recipe_saved,
@@ -1828,6 +2088,7 @@ class AgentTab(Gtk.Box):
         self.folders.set_read_only(sending or running or waiting)
         self.folders.set_note(self.folder_words())
         self.tools_list.set_sensitive(not sending and not self.tools_unread())
+        self.agents_list.set_sensitive(not sending and not self.tools_unread())
         self._label_tools()
         self.run_button.set_sensitive(editing and not sending and not running and not waiting and not reading
                                       and self._unanswered is None and self._ready())
@@ -1860,6 +2121,10 @@ class AgentTab(Gtk.Box):
             # A run that ended before anything was drawn to stand under (a first request too large to send).
             unplaced = unplaced_note(reader)
             text = f'{text}\n{unplaced}' if text and unplaced else text or unplaced or ''
+        # The head of a run that has sub-agents: how many, and how many work.
+        count = run_words.agents_words(list(self.rows.agents_of(reader).values())) if reader is not None else ''
+        if count:
+            text = f'{text}\n{count}' if text else count
         self.progress.set_text(text)
         self.progress.set_visible(bool(text))
         said = spending_words(reader) if reader is not None else ''
@@ -1955,6 +2220,9 @@ class AgentTab(Gtk.Box):
         if self._tools_heard is not None:
             self._tools_heard()
             self._tools_heard = None
+        if self._recipes_heard is not None:
+            self._recipes_heard()
+            self._recipes_heard = None
         self.guards.close()
         self.folders.close()
         self.answers.close()

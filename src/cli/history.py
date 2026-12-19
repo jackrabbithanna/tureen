@@ -223,6 +223,10 @@ class Shown:
     def __init__(self, session: dict, artifact: Callable[[str], str], hosts: Optional[dict] = None):
         self.session, self.artifact, self.hosts = session, artifact, hosts or {}
         self.kind = session.get('kind')
+        # The run's sub-agents by id (`run_words.agents`), and those headed already: one announced again goes on
+        # under its heading.
+        self.agents: dict = {}
+        self.headed: set = set()
 
     def lines(self, trees: list) -> list:
         session = self.session
@@ -245,6 +249,7 @@ class Shown:
 
     def run(self, number: int, row: dict, tree: dict) -> list:
         fields = tree['fields']
+        self.agents, self.headed = {agent.id: agent for agent in run_words.agents(tree)}, set()
         heading = _('Turn {0}') if self.kind in TURNS else _('Run {0}')
         made = [' · '.join([heading.format(number), when(row.get('created_at')), state_words(fields)])]
         error = fields.get('error') or (fields.get('statusMessage') if fields.get('state') == 'rejected' else None)
@@ -301,6 +306,8 @@ class Shown:
                                                                                    or fields.get('name') or '')))
                 if fields.get('error'):
                     made.append(lead + INDENT + _('Why: {0}').format(summary(fields['error'])))
+            elif kind == 'subagent' and fields.get('subagentRunId') in self.agents:
+                made += self.agent(item, record, lead)
             elif kind == 'subagent':
                 made.append(lead + _('Subagent {0}').format(summary(fields.get('name') or fields.get('subagentRunId'))))
                 made += self.items(item['children'], record, lead + INDENT)
@@ -313,9 +320,36 @@ class Shown:
                     made.append(lead + _('Note: {0}').format(summary(said)))
         return made
 
+    def agent(self, item: dict, record: dict, lead: str) -> list:
+        """A sub-agent the model started (WP-262), under the call that started it: once headed by its name (and its
+        recipe's), its state and its turns (its last item's: `run_words.agents`); its work, each time it was
+        announced, under that heading."""
+        fields = item['fields']
+        agent = self.agents[fields['subagentRunId']]
+        made: list = []
+        if agent.id not in self.headed:
+            self.headed.add(agent.id)
+            name = ' · '.join(summary(part) for part in (agent.name, agent.recipe) if part)
+            made.append(lead + _('Sub-agent {0}: {1}').format(name, ' · '.join(
+                (run_words.agent_state_words(agent.state), run_words.turns_words(agent.turns)))))
+        made += self.items(item['children'], record, lead + INDENT)
+        # Why it failed, once, after the work of the item where it failed: the agent's last.
+        if agent.error and item is agent.items[-1]:
+            made.append(lead + INDENT + _('Why: {0}').format(summary(agent.error)))
+        return made
+
     def message(self, fields: dict, lead: str) -> list:
         made: list = []
-        if fields.get('role') == 'user':
+        ended = run_words.told(fields)
+        if ended is not None:
+            # The run's words to its agent that a sub-agent ended, not the user's.
+            agent = self.agents.get(ended)
+            return [lead + _('Note: {0}').format(run_words.told_words(summary(agent.name if agent else ended)))]
+        if fields.get('role') == 'user' and fields.get('owner'):
+            # A sub-agent's task, or what its parent sent it: the run's words, not the user's.
+            agent = self.agents.get(fields['owner'])
+            label = _('Sent to {0}:').format(summary(agent.name if agent else fields['owner']))
+        elif fields.get('role') == 'user':
             label = _('State:') if self.kind == 'decision' else _('Prompt:')
         elif fields.get('name'):
             label = _('Reply from {0}:').format(summary(fields['name']))

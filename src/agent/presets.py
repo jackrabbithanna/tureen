@@ -28,9 +28,11 @@ TUREEN, OS = 'tureen', 'os'
 # none by default.
 HOST = 'host'
 # The source of an agent's loop's own tools (`tools.registry.AGENTS`, `agent.subagents`, WP-257): in no preset's
-# sources, so no recipe names them; listed for an agent's run of either preset (`listed(agents=True)`), on in none by
-# default until WP-262.
+# sources, so no recipe names them; listed for an agent's run of either preset (`listed(agents=True)`). Their names
+# (`subagents.NAMES`), on together in the New Agent's default where the run's kind offers sub-agents (`default_tools`
+# with `agents`, `Preset.agents`, WP-262), and in no other default: never a recipe's run's, never Conductor's.
 AGENTS = 'agents'
+AGENT_TOOLS = ('spawn_agent', 'wait_agent', 'send_input', 'close_agent', 'list_agents')
 SHELL = 'shell'
 GIT = 'git'
 NO_SHELL = 'no_shell'
@@ -40,14 +42,16 @@ NO_SHELL = 'no_shell'
 class Preset:
     """`sources` are the sources of tools a run of the preset may name, each of whose every tool is on when nothing
     names the tools but the host's (`HOST`); `prompt` the setting that holds the editable part of the system prompt
-    when nothing names one."""
+    when nothing names one; `agents` whether its default has the tools of sub-agents (`AGENT_TOOLS`) where the run's
+    kind offers them (decision 32 of step 10: the New Agent's, not Conductor's)."""
     name: str
     sources: tuple
     prompt: str
+    agents: bool = False
 
 
 PRESETS = {CONDUCTOR: Preset(CONDUCTOR, (TUREEN, HOST), AGENT_PROMPT),
-           AGENT: Preset(AGENT, (TUREEN, OS, HOST), AGENT_PROMPT)}
+           AGENT: Preset(AGENT, (TUREEN, OS, HOST), AGENT_PROMPT, agents=True)}
 
 
 def preset(name: Any) -> Preset:
@@ -89,10 +93,12 @@ def listed(found: Preset, registry, shell: bool = True, containment: Any = None,
     return [name for name in registry.listed(sources) if _offered(name, registry, shell, git)]
 
 
-def default_tools(found: Preset, registry, shell: bool = True, containment: Any = None) -> list:
+def default_tools(found: Preset, registry, shell: bool = True, containment: Any = None, agents: bool = False) -> list:
     """The tools a preset has on by default: every tool of each of its sources the registry has, in order, but those a
     model's host runs (`HOST`), which a session turns on; `shell` only where commands can run, `git` only where it is
-    offered."""
+    offered; and with `agents` (the run's kind offers sub-agents: an agent's run, never a recipe's), the tools of
+    sub-agents after them where the preset has them (`Preset.agents`) and they are registered. Every reader of a
+    default asks here: the loop's `fill`, `tools/list` and the window's tab."""
     made: list = []
     for source in found.sources:
         if source == HOST:
@@ -102,7 +108,11 @@ def default_tools(found: Preset, registry, shell: bool = True, containment: Any 
         except ValueError:  # a source not registered has no tools
             continue
     git = has_git(containment)
-    return [name for name in made if _offered(name, registry, shell, git)]
+    made = [name for name in made if _offered(name, registry, shell, git)]
+    if agents and found.agents:
+        registered = set(registry.listed((AGENTS,)))
+        made += [name for name in AGENT_TOOLS if name in registered and name not in made]
+    return made
 
 
 def names(value: Any) -> Optional[list]:
@@ -143,9 +153,10 @@ def requested(settings: Any) -> dict:
 
 
 def session_tools(settings: Any, registry) -> list:
-    """The tools an agent session has switched on: its settings' `tools`, else its preset's default."""
+    """The tools an agent session has switched on: its settings' `tools`, else its preset's default, as its runs get
+    it (an agent's run offers sub-agents: the New Agent's default has their tools)."""
     given = requested(settings)
-    return given['tools'] if 'tools' in given else default_tools(preset(given.get('preset')), registry)
+    return given['tools'] if 'tools' in given else default_tools(preset(given.get('preset')), registry, agents=True)
 
 
 def run_tools(record: dict, registry) -> list:

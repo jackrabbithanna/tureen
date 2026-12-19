@@ -529,10 +529,11 @@ class DescriptorTests(unittest.TestCase):
     def test_no_declared_setting_is_shown_in_preferences_until_something_reads_it(self):
         # What the policy reads is shown (WP-72), the turns and the budget among it (WP-105), and the agent's output
         # cap beside the limits (WP-106), the notifications' switches (WP-109), the agent's commands and folders (WP-183),
-        # the desktop search's switches (WP-203); default_model has no reader yet. A declared setting is not shown by default.
+        # the desktop search's switches (WP-203), how many sub-agents work at once (WP-262); default_model has no reader
+        # yet. A declared setting is not shown by default.
         self.assertEqual([d.key for d in default_registry() if d.shown],
                          ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
-                          'limits.cost_budget', 'limits.chat_tool_rounds',
+                          'limits.agents_at_once', 'limits.cost_budget', 'limits.chat_tool_rounds',
                           'approval.paid', 'approval.read', 'approval.write', 'approval.execute', 'approval.network',
                           'approval.wait_seconds', 'notify.approval', 'notify.run_finished',
                           'notify.reply_finished', 'search.enabled', 'search.message_text',

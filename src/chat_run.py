@@ -962,58 +962,88 @@ def transcript(tree, encoded, reply, custom=lambda fields: None) -> list:
     (`documents`), each base64 (`encoded`); each reply, made by
     `reply(text, thinking, metadata)`, with the model's calls of Tureen's tools and of the playground's; and each
     call's result, a step's (an agent's turn's) in their place. What the engine's own search found is the next reply's
-    `retrieval`. A custom event is the message `custom(fields)` makes of it, in its place, or none."""
+    `retrieval`. A custom event is the message `custom(fields)` makes of it, in its place, or none.
+
+    An agent's sub-agents (WP-262): each one's messages follow the result of the call that started it, every time it
+    was announced, each marked with its name (`agent`), a reply with its own model where `reply` names one. The
+    message that told the run's agent a sub-agent ended is the run's (role `run`), naming that one (`ended`)."""
+    from .run_words import agent_names
     messages: list = []
+    names = agent_names(tree)
     for stretch in tree['children']:
-        thinking, found = '', None
-        for item in _unstepped(stretch['children']):
-            fields = item['fields']
-            if item['kind'] == rd.CUSTOM:
-                made = custom(fields)
-                if made is not None:
-                    messages.append(made)
-            elif item['kind'] == rd.REASONING:
-                thinking += fields.get('text') or ''
-            elif item['kind'] == rd.TOOL_CALL and fields.get('origin') == ev.ENGINE:
-                if fields.get('name') == SEARCH and fields.get('state') == rd.CALL_ANSWERED and not (
-                        (fields.get('metadata') or {}).get(ev.TUREEN) or {}).get('error'):
-                    try:
-                        found = json.loads(fields.get('result') or '')
-                    except ValueError:
-                        found = None
-            elif item['kind'] == rd.MESSAGE and fields.get('role') == 'user':
-                # A PDF goes apart from the images (`documents`), told by the type its part names.
-                pdfs = {parse_artifact_url(source['value']) for source in (part.get('source') for part in
-                        fields.get('parts') or () if isinstance(part, dict))
-                        if isinstance(source, dict) and is_pdf_type(source.get('mimeType'))
-                        and str(source.get('value')).startswith(URL_PREFIX)}
-                given = fields.get('artifacts') or []
-                images = [data for data in map(encoded, [one for one in given if one not in pdfs]) if data is not None]
-                documents = [data for data in map(encoded, [one for one in given if one in pdfs]) if data is not None]
-                messages.append(dict(role='user', content=fields.get('text') or '',
-                                     **({'images': images} if images else {}),
-                                     **({'documents': documents} if documents else {})))
-            elif item['kind'] == rd.MESSAGE:
-                ours = (fields.get('metadata') or {}).get(ev.TUREEN) or {}
-                metadata = {_LEGACY[key]: copy.deepcopy(value) for key, value in ours.items()
-                            if key in _LEGACY and value is not None}
-                if found:
-                    metadata['retrieval'], found = found, None
-                uid = item['id'].rpartition(rd.MESSAGE + ':')[2]
-                calls = [call for call in rd.find_all(tree, rd.TOOL_CALL, parent=uid)
-                         if call['fields'].get('origin') != ev.ENGINE and not (
-                             (call['fields'].get('metadata') or {}).get(ev.TUREEN) or {}).get('hosted')]
-                message = reply(fields.get('text') or '', thinking, metadata)
-                sent = [((call['fields'].get('metadata') or {}).get(ev.TUREEN) or {}).get('call') for call in calls]
-                if any(sent):
-                    message['tool_calls'] = [call for call in sent if call]
-                messages.append(message)
-                thinking = ''
-                for call in calls:
-                    if call['fields'].get('state') == rd.CALL_ANSWERED:
-                        messages.append(dict(role='tool', content=call['fields'].get('result') or '',
-                                             tool_name=call['fields'].get('name')))
+        _transcribed(tree, stretch['children'], encoded, reply, custom, messages, names, None)
     return messages
+
+
+def _transcribed(tree, items, encoded, reply, custom, messages, names, agent) -> None:
+    """`transcript` of `items` (a stretch's, or a sub-agent's `agent`, an item of the reader's tree), into
+    `messages`."""
+    from .run_words import agent_record, told
+    thinking, found = '', None
+    name = (agent['fields'].get('name') or names.get(agent['fields'].get('subagentRunId'))) if agent else None
+    target = ((agent_record(agent['fields']) or {}).get('target') or {}) if agent else {}
+
+    def marked(message):
+        if agent is not None:
+            message['agent'] = name
+            if 'model' in message and isinstance(target, dict) and target.get('model'):
+                message['model'] = target['model']
+        return message
+    for item in _unstepped(items):
+        fields = item['fields']
+        if item['kind'] == rd.CUSTOM:
+            made = custom(fields)
+            if made is not None:
+                messages.append(marked(made))
+        elif item['kind'] == rd.REASONING:
+            thinking += fields.get('text') or ''
+        elif item['kind'] == rd.TOOL_CALL and fields.get('origin') == ev.ENGINE:
+            if fields.get('name') == SEARCH and fields.get('state') == rd.CALL_ANSWERED and not (
+                    (fields.get('metadata') or {}).get(ev.TUREEN) or {}).get('error'):
+                try:
+                    found = json.loads(fields.get('result') or '')
+                except ValueError:
+                    found = None
+        elif item['kind'] == rd.MESSAGE and fields.get('role') == 'user' and told(fields):
+            # The run's words to its agent, not the user's.
+            messages.append(dict(role='run', content=fields.get('text') or '',
+                                 ended=names.get(told(fields)) or told(fields)))
+        elif item['kind'] == rd.MESSAGE and fields.get('role') == 'user':
+            # A PDF goes apart from the images (`documents`), told by the type its part names.
+            pdfs = {parse_artifact_url(source['value']) for source in (part.get('source') for part in
+                    fields.get('parts') or () if isinstance(part, dict))
+                    if isinstance(source, dict) and is_pdf_type(source.get('mimeType'))
+                    and str(source.get('value')).startswith(URL_PREFIX)}
+            given = fields.get('artifacts') or []
+            images = [data for data in map(encoded, [one for one in given if one not in pdfs]) if data is not None]
+            documents = [data for data in map(encoded, [one for one in given if one in pdfs]) if data is not None]
+            messages.append(marked(dict(role='user', content=fields.get('text') or '',
+                                        **({'images': images} if images else {}),
+                                        **({'documents': documents} if documents else {}))))
+        elif item['kind'] == rd.MESSAGE:
+            ours = (fields.get('metadata') or {}).get(ev.TUREEN) or {}
+            metadata = {_LEGACY[key]: copy.deepcopy(value) for key, value in ours.items()
+                        if key in _LEGACY and value is not None}
+            if found:
+                metadata['retrieval'], found = found, None
+            uid = item['id'].rpartition(rd.MESSAGE + ':')[2]
+            calls = [call for call in rd.find_all(tree, rd.TOOL_CALL, parent=uid)
+                     if call['fields'].get('origin') != ev.ENGINE and not (
+                         (call['fields'].get('metadata') or {}).get(ev.TUREEN) or {}).get('hosted')]
+            message = marked(reply(fields.get('text') or '', thinking, metadata))
+            sent = [((call['fields'].get('metadata') or {}).get(ev.TUREEN) or {}).get('call') for call in calls]
+            if any(sent):
+                message['tool_calls'] = [call for call in sent if call]
+            messages.append(message)
+            thinking = ''
+            for call in calls:
+                if call['fields'].get('state') == rd.CALL_ANSWERED:
+                    messages.append(marked(dict(role='tool', content=call['fields'].get('result') or '',
+                                                tool_name=call['fields'].get('name'))))
+                # The sub-agent the call started, under it, each time it was announced.
+                for child in call['children']:
+                    if child['kind'] == rd.SUBAGENT and agent_record(child['fields']) is not None:
+                        _transcribed(tree, child['children'], encoded, reply, custom, messages, names, child)
 
 
 def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):

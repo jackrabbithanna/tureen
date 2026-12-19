@@ -2079,6 +2079,40 @@ class NewAgentTests(AgentCase):
                        and picker.add_button.get_label() == _('Add Folder…'), timeout=WAIT)
         self.opened(tab)
 
+    def test_a_new_agent_sent_with_nothing_chosen_has_the_tools_of_sub_agents_and_names_no_tools(self):
+        self.storage.db.folders.add(self.work, trust='ask')
+        window, _first = self.window()
+        tab = self.new_agent(window)
+        tab.chat_input.entry.restore_draft('Tidy the notes.')
+        tab.draft.changed()
+        picker = self.picker(tab)
+        pump_until(lambda: len(strings(picker.working_choice)) == 2, timeout=WAIT)
+        picker.working_choice.set_selected(1)
+        pump_until(lambda: tab.run_button.get_sensitive(), timeout=WAIT)
+        self.assertTrue(tab.agent_switches.on())
+        self.assertIsNone(tab.tool_names())
+        self.begin(tab, 'Tidy the notes.', answer('Tidied.'))
+        self.settled(tab)
+        session = tab.strategy.chat_id
+
+        def request():
+            return (self.runtime.engine.get_session({'contextId': session})['settings'] or {}).get('request') or {}
+        self.assertNotIn('tools', request())
+        tools = tab._newest().root.fields['request']['tools']
+        self.assertEqual(tools[-5:], list(presets.AGENT_TOOLS))
+        self.assertIn('read', tools)
+        # Thinking switched: the session's settings still name no tools, and the group still shows on.
+        tab._thinking = True
+        tab._write_request()
+        pump_until(lambda: request().get('thinking') is True, timeout=WAIT)
+        self.assertNotIn('tools', request())
+        self.assertTrue(tab.agent_switches.on())
+        self.begin(tab, 'Again.', answer('Again.'))
+        pump_until(lambda: len(self.runtime.engine.list_tasks({'contextId': session})['tasks']) == 2
+                   and len(tab.timeline.session.runs) == 2, timeout=WAIT)
+        self.settled(tab)
+        self.assertEqual(tab._newest().root.fields['request']['tools'][-5:], list(presets.AGENT_TOOLS))
+
     def test_granted_folders_are_chosen_with_their_trust_and_sent_with_the_run(self):
         other = os.path.join(self.root, 'other')
         os.makedirs(other)
@@ -2332,6 +2366,219 @@ class NewAgentTests(AgentCase):
         picker.working_choice.set_selected(1)
         pump_until(lambda: tab.read_draft()['settings']['folder'] == marked, timeout=WAIT)
 
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class SubagentPanelTests(AgentCase):
+    """The tools of sub-agents in the session's tool panel (WP-262): one group, on for a new New Agent and off for a
+    new Conductor, a session made before keeping what it had; the saved prompt recipes its sub-agents may run; and
+    the head of a run with sub-agents."""
+
+    def ready(self, tab):
+        pump_until(lambda: not tab.tools_unread() and tab.switches.switches, timeout=WAIT)
+        return tab
+
+    def request(self, tab):
+        """What the session's settings keep for its next run."""
+        session = self.runtime.engine.get_session({'contextId': tab.strategy.chat_id})
+        return (session['settings'] or {}).get('request') or {}
+
+    def test_the_group_is_on_for_a_new_agent_off_for_a_conductor_and_lists_the_five_by_their_titles(self):
+        from src.widgets.tool_switches import agent_titles
+        window, _first = self.window()
+        conductor = self.ready(self.conductor(window))
+        self.assertFalse(conductor.agent_switches.on())
+        self.assertIsNone(conductor.tool_names())  # the preset's default, as before
+        self.assertFalse(set(presets.AGENT_TOOLS) & set(conductor._offered()))
+        titles = [row.get_title() for row in conductor.agent_switches.tools]
+        self.assertEqual(titles, [agent_titles()[name] for name in presets.AGENT_TOOLS])
+        # The titles the tools have, which no list gives the window.
+        self.assertEqual(titles, [self.runtime.context.tools.get(name).title for name in presets.AGENT_TOOLS])
+        agent = self.ready(self.opened(window.new_agent_tab()))
+        self.assertTrue(agent.agent_switches.on())
+        # Nothing chosen: no tools are sent, and the New Agent's default has the five (`presets.default_tools`).
+        self.assertIsNone(agent.tool_names())
+        self.assertTrue(set(presets.AGENT_TOOLS) <= set(agent._offered()))
+        # Off is a choice, named in full with the others; on again is the default again, nothing named.
+        agent.agent_switches.switch.set_active(False)
+        self.assertEqual(agent.tool_names(), agent.switches.on())
+        self.assertFalse(set(presets.AGENT_TOOLS) & set(agent.tool_names()))
+        self.assertEqual(agent.read_draft()['settings']['tools'], agent.switches.on())
+        agent.agent_switches.switch.set_active(True)
+        self.assertIsNone(agent.tool_names())
+        self.assertIsNone(agent.read_draft()['settings']['tools'])
+        # On in a Conductor is a choice: the five after the others.
+        conductor.agent_switches.switch.set_active(True)
+        self.assertEqual(conductor.tool_names(), [*conductor.switches.on(), *presets.AGENT_TOOLS])
+
+    def test_switched_on_the_five_are_the_session_s_tools_and_switched_off_again_nothing_is_named(self):
+        window, _first = self.window()
+        tab = self.ready(self.conductor(window))
+        self.begin(tab, 'Look around.', answer('Looked.'))
+        self.settled(tab)
+        session = tab.strategy.chat_id
+        self.assertNotIn('tools', self.request(tab))  # the preset's default: no sub-agents
+        self.close_agent(tab)
+        tab = self.ready(self.reopen(window, session))
+        pump_until(lambda: not tab._tools_reading, timeout=WAIT)
+        self.assertFalse(tab.agent_switches.on())
+        self.assertIsNone(tab.tool_names())
+        tab.agent_switches.switch.set_active(True)
+        pump_until(lambda: set(presets.AGENT_TOOLS) <= set(self.request(tab).get('tools') or ()), timeout=WAIT)
+        self.assertEqual(self.request(tab)['tools'][-5:], list(presets.AGENT_TOOLS))
+        self.close_agent(tab)
+        tab = self.ready(self.reopen(window, session))
+        pump_until(lambda: tab.agent_switches.on(), timeout=WAIT)
+        self.begin(tab, 'Again.', answer('Again.'))
+        self.settled(tab)
+        self.assertTrue(set(presets.AGENT_TOOLS) <= set(tab._newest().root.fields['request']['tools']))
+        # Off again, with nothing else chosen: the part is empty, and what the session kept goes (WP-262's B.2).
+        tab.agent_switches.switch.set_active(False)
+        pump_until(lambda: 'tools' not in self.request(tab), timeout=WAIT)
+        self.assertNotIn('agentRecipes', self.request(tab))
+        self.assertIsNone(tab.tool_names())
+        self.begin(tab, 'Once more.', answer('Once more.'))
+        pump_until(lambda: len(self.runtime.engine.list_tasks({'contextId': session})['tasks']) == 3
+                   and len(tab.timeline.session.runs) == 3, timeout=WAIT)
+        self.settled(tab)
+        self.assertFalse(set(presets.AGENT_TOOLS) & set(tab._newest().root.fields['request']['tools']))
+
+    def test_a_session_that_names_some_of_the_five_shows_the_group_off_and_keeps_them_as_stored(self):
+        window, _first = self.window()
+        tab = self.ready(self.conductor(window))
+        self.begin(tab, 'Look around.', answer('Looked.'))
+        self.settled(tab)
+        session = tab.strategy.chat_id
+        stored = [*tab.switches.on(), 'spawn_agent', 'wait_agent']
+        self.runtime.engine.update_session({'contextId': session, 'settingsChange': {
+            'request': {'kind': 'agent', 'preset': tab.preset, 'tools': stored}}})
+        self.close_agent(tab)
+        tab = self.ready(self.reopen(window, session))
+        pump_until(lambda: not tab._tools_reading and tab._tools == stored, timeout=WAIT)
+        self.assertFalse(tab.agent_switches.on())
+        self.assertEqual(tab.tool_names(), stored)  # as stored, sent so
+        # A tool switched: the others as switched, the two kept after them.
+        name = next(name for name in tab.switches.on())
+        tab.switches.switches[name].set_active(False)
+        pump_until(lambda: self.request(tab).get('tools') == [*(n for n in stored[:-2] if n != name),
+                                                                'spawn_agent', 'wait_agent'], timeout=WAIT)
+        # The group switched on names all five; off, none.
+        tab.agent_switches.switch.set_active(True)
+        pump_until(lambda: (self.request(tab).get('tools') or [])[-5:] == list(presets.AGENT_TOOLS), timeout=WAIT)
+        tab.agent_switches.switch.set_active(False)
+        pump_until(lambda: not set(presets.AGENT_TOOLS) & set(self.request(tab).get('tools') or ()), timeout=WAIT)
+
+    def test_the_recipes_list_shows_while_the_group_is_on_says_why_one_cannot_run_and_writes_agent_recipes(self):
+        engine = self.runtime.engine
+        plain = engine.put_recipe({'document': {'format': 1, 'name': 'Summarise', 'description': 'Sums it up.',
+                                                'prompt': 'Sum it up.'}})['recipe']
+        folder = engine.put_recipe({'document': {'format': 1, 'name': 'Tidy', 'prompt': 'Tidy up.',
+                                                 'preset': presets.AGENT}})['recipe']
+        needs = engine.put_recipe({'document': {'format': 1, 'name': 'Write', 'prompt': 'Write it.',
+                                                'tools': ['generate_text']}})['recipe']
+        window, _first = self.window()
+        tab = self.ready(self.conductor(window))
+        switches = tab.agent_switches
+        self.assertEqual(switches.recipe_switches, {})  # not read while the group is off
+        switches.switch.set_active(True)
+        pump_until(lambda: set(switches.recipe_switches) == {plain['id'], folder['id'], needs['id']}, timeout=WAIT)
+        # No model bound to the role orchestrator, which a recipe's sub-agent runs on: none can run, and says so.
+        self.assertFalse(switches.recipe_switches[plain['id']].get_sensitive())
+        self.assertEqual(switches.recipe_switches[plain['id']].get_subtitle(),
+                         _('No model is bound to its role orchestrator.'))
+        engine.set_role({'name': 'orchestrator', 'hostId': self.storage.get_all_hosts()[0]['id'], 'model': 'test'})
+        tab._recipes_changed()  # read again, as a change of the saved recipes or an opening of the tools reads it
+        pump_until(lambda: switches.recipe_switches[plain['id']].get_sensitive(), timeout=WAIT)
+        rows = switches.recipe_switches
+        self.assertTrue(rows[plain['id']].get_sensitive() and rows[plain['id']].get_visible())
+        self.assertEqual(rows[plain['id']].get_subtitle(), 'Sums it up.')
+        self.assertFalse(rows[folder['id']].get_sensitive())
+        self.assertEqual(rows[folder['id']].get_subtitle(), _('It is for the New Agent, and runs only under a New '
+                                                              'Agent.'))
+        self.assertTrue(rows[needs['id']].get_sensitive())
+        # A tool it needs switched off: it cannot run under the session, and says why.
+        tab.switches.switches['generate_text'].set_active(False)
+        pump_until(lambda: not switches.recipe_switches[needs['id']].get_sensitive(), timeout=WAIT)
+        self.assertEqual(switches.recipe_switches[needs['id']].get_subtitle(),
+                         _('It needs the tool {0}, which is not on.').format('generate_text'))
+        switches.recipe_switches[plain['id']].set_active(True)
+        self.assertEqual(tab.agent_recipes(), [plain['id']])
+        self.begin(tab, 'Sum things up.', answer('Summed.'))
+        self.settled(tab)
+        self.assertEqual(self.request(tab).get('agentRecipes'), [plain['id']])
+        self.assertEqual(tab._newest().root.fields['request'].get('agentRecipes'), [plain['id']])
+        # Off, the recipes are hidden and the session's runs offer none.
+        switches.switch.set_active(False)
+        self.assertFalse(switches.recipe_switches[plain['id']].get_visible())
+        pump_until(lambda: 'agentRecipes' not in self.request(tab), timeout=WAIT)
+
+    def test_a_recipe_chosen_then_deleted_is_left_out_of_the_list_and_of_the_run(self):
+        engine = self.runtime.engine
+        kept = engine.put_recipe({'document': {'format': 1, 'name': 'Keep', 'prompt': 'Keep it.'}})['recipe']
+        gone = engine.put_recipe({'document': {'format': 1, 'name': 'Gone', 'prompt': 'Go.'}})['recipe']
+        engine.set_role({'name': 'orchestrator', 'hostId': self.storage.get_all_hosts()[0]['id'], 'model': 'test'})
+        window, _first = self.window()
+        tab = self.ready(self.conductor(window))
+        switches = tab.agent_switches
+        switches.switch.set_active(True)
+        pump_until(lambda: set(switches.recipe_switches) == {kept['id'], gone['id']}, timeout=WAIT)
+        switches.recipe_switches[kept['id']].set_active(True)
+        switches.recipe_switches[gone['id']].set_active(True)
+        # Deleted: the list is read again as the saved recipes change (`recipes`), and the send names only those
+        # still saved, even before the list is drawn again.
+        engine.delete_recipe({'id': gone['id']})
+        self.begin(tab, 'Do things.', answer('Done.'))
+        self.settled(tab)
+        self.assertEqual(tab._newest().root.fields['request'].get('agentRecipes'), [kept['id']])
+        pump_until(lambda: set(switches.recipe_switches) == {kept['id']}, timeout=WAIT)
+        self.assertEqual(tab.agent_recipes(), [kept['id']])
+
+    def test_a_failed_read_of_the_recipes_is_tried_again(self):
+        engine = self.runtime.engine
+        made = engine.put_recipe({'document': {'format': 1, 'name': 'Sum', 'prompt': 'Sum it.'}})['recipe']
+        window, _first = self.window()
+        tab = self.ready(self.conductor(window))
+        failing = [True]
+        real = engine.list_recipes
+
+        def once(params=None):
+            if failing.pop() if failing else False:
+                raise OSError('not now')
+            return real(params) if params is not None else real()
+        with patch.object(engine, 'list_recipes', once):
+            tab.agent_switches.switch.set_active(True)
+            pump_until(lambda: not failing and tab._recipes_key is None, timeout=WAIT)
+            self.assertEqual(tab.agent_switches.recipe_switches, {})
+            tab._recipes_for()  # as the tools are opened again, or anything changes
+            pump_until(lambda: set(tab.agent_switches.recipe_switches) == {made['id']}, timeout=WAIT)
+
+    def test_the_head_of_a_run_with_sub_agents_says_how_many_and_how_many_work(self):
+        import subagent_log
+        from src.engine.reader import RunReader
+        window, _first = self.window()
+        tab = self.ready(self.conductor(window))
+        reader = RunReader('t')
+        reader.feed_rows(subagent_log.rows('t', 's'))
+        self.addCleanup(lambda: tab.__dict__.pop('_newest', None))
+        tab._newest = lambda: reader
+        tab._changed()
+        self.assertEqual(tab.progress.get_text().split('\n')[-1], '3 sub-agents, 0 working')
+        rows = subagent_log.rows('t', 's')
+        working = RunReader('t')
+        working.feed_rows(rows[:next(index for index, row in enumerate(rows) if row['type'] == ev.SUBAGENT_FINISHED)])
+        tab.rows.agents = {}
+        tab._newest = lambda: working
+        tab._changed()
+        self.assertEqual(tab.progress.get_text(), _('Working…') + '\n3 sub-agents, 3 working')
+        plain = RunReader('t')
+        plain.feed_rows(rows[:3])
+        tab.rows.agents = {}
+        tab._newest = lambda: plain
+        tab._changed()
+        self.assertNotIn('sub-agent', tab.progress.get_text())
+        del tab._newest  # the tab's own again: it has no run
+        tab.rows.agents = {}
+        tab._changed()
 
 # The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
 # guarded. Those of sessions, drafts, settings and roles; `test_window_modes` holds the tables to the tests.

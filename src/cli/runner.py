@@ -415,16 +415,21 @@ the step under way, and the call under way in
     it, is one line rewritten in place, cut to the terminal's width, and a call that ended is a line of its own; it is
     rubbed out (`rub`) before anything else is written to the terminal, and drawn again by the next event. Otherwise
     a line a step (each name once in a row: a turn taken up again after a question is not said twice) and a line a
-    call that ended. Only the program's words and the tools' titles, cleaned; a subagent's steps are not shown."""
+    call that ended. Only the program's words and the tools' titles, cleaned. A sub-agent the model started (WP-262)
+    has its steps, its calls and its end each a line of its own, never in place, marked with its name (`_agent`); an
+    outside server's subagent's are not shown."""
 
     def __init__(self, output: Output, titles: dict, in_place: bool):
         self.output, self.titles, self.in_place = output, titles, in_place
         self.step: Optional[str] = None  # the words of the step under way
         self.lead: Optional[str] = None  # what its calls' lines begin with (`step_lead`)
         self.shown = 0                   # the cells of the line shown in place; 0 for none
+        # The sub-agents the model started, by id: [its name, its step's words, its calls' lead].
+        self.agents: dict = {}
 
     def take(self, kind: str, event: dict, calls: dict):
-        if event.get('subagentRunId'):
+        if event.get('subagentRunId') or kind in ev.SUBAGENT_EVENTS:
+            self._agent(kind, event, calls)
             return
         if kind == ev.STEP_STARTED:
             words = step_words(event.get('stepName'))
@@ -450,6 +455,44 @@ the step under way, and the call under way in
             self._say(note_text(event) or '')
             if self.in_place and self.step is not None:
                 self._place(self.step)
+
+    def _agent(self, kind: str, event: dict, calls: dict):
+        """A sub-agent's work, a line each, after its name."""
+        from ..run_words import AGENT_KEY, WAITING, agent_state, agent_state_words, ending_words, ours
+        agent_id = event.get('subagentRunId')
+        if kind == ev.SUBAGENT_STARTED:
+            record = ours(event).get(AGENT_KEY)
+            if isinstance(record, dict):
+                self.agents.setdefault(agent_id, [cell_text(str(record.get('name') or agent_id)), None, None])
+            return
+        found = self.agents.get(agent_id)
+        if found is None:
+            return  # an outside server's, or a question put to nobody: not shown
+        name = found[0]
+        if kind == ev.STEP_STARTED:
+            words = step_words(event.get('stepName'))
+            if words != found[1]:
+                found[1], found[2] = words, step_lead(event.get('stepName'))
+                self._agent_say(name, words)
+        elif kind == ev.TOOL_CALL_RESULT:
+            ending = ending_words({'ending': ours(event).get('ending')})
+            said = _('{0}: {1}').format(self._title(calls, event), ending)
+            call, arguments = calls.get(event.get('toolCallId'), ['', ''])
+            ran = ran_words(call, arguments, ours(event).get('facts'))
+            said = f'{said} · {ran}' if ran else said
+            self._agent_say(name, _('{0}: {1}').format(found[2], said) if found[2] else said)
+        elif kind in (ev.SUBAGENT_FINISHED, ev.SUBAGENT_ERROR):
+            state = agent_state({'state': 'failed' if kind == ev.SUBAGENT_ERROR else
+                                 'suspended' if (event.get('outcome') or {}).get('type') == 'suspended' else 'finished',
+                                 'outcome': event.get('outcome'), 'code': event.get('code')})
+            found[1] = None  # announced again, it says its step again
+            if state != WAITING:  # at rest while the run waits: its question, or the pause, is said for the run
+                self._agent_say(name, agent_state_words(state))
+
+    def _agent_say(self, name: str, text: str):
+        self._say(_('{0}: {1}').format(name, text))
+        if self.in_place and self.step is not None:
+            self._place(self.step)
 
     def _title(self, calls: dict, event: dict) -> str:
         name = calls.get(event.get('toolCallId'), [''])[0]
@@ -537,6 +580,10 @@ class Printer:
         self._written = ''            # the last character on standard output
         self._last = ''               # the last character of the answer's text
         self._reasoning = ''          # the last character of the reasoning on standard error
+        # The sub-agents the model started, by id: their names, which mark their lines with --trace; and each one's
+        # reasoning as it comes, said whole as it ends, apart from the run's own (WP-262).
+        self._agent_names: dict = {}
+        self._agent_reasoning: dict = {}
         self._outputs: dict = {}      # a command's progress (its message id) -> its output as last shown, with --trace
         self._latest: dict = {}       # the same -> its latest output, a last line not yet ended included
         self._progress: dict = {}     # toolCallId -> its progress's message id
@@ -628,7 +675,13 @@ class Printer:
             self.calls[event['toolCallId']] = [event.get('toolCallName', ''), '']
         elif kind == ev.TOOL_CALL_ARGS and event.get('toolCallId') in self.calls:
             self.calls[event['toolCallId']][1] += event['delta']
-        elif kind == ev.TOOL_CALL_RESULT:
+        elif kind == ev.SUBAGENT_STARTED:
+            from ..run_words import AGENT_KEY, ours as tureen_of
+            record = tureen_of(event).get(AGENT_KEY)
+            if isinstance(record, dict):
+                self._agent_names[event.get('subagentRunId')] = clean(str(record.get('name') or ''))
+        elif kind == ev.TOOL_CALL_RESULT and 'subagentRunId' not in event:
+            # The run's refusal is its first agent's: a sub-agent's refused call is that agent's result.
             ours = (event.get('metadata') or {}).get(ev.TUREEN) or {}
             if ours.get('ending') == ev.ENDED_REFUSED:
                 name, arguments = self.calls.get(event.get('toolCallId'), ['', ''])
@@ -643,17 +696,22 @@ class Printer:
                     self._answer('\n')  # one message of the agent's after another
         elif kind == ev.TEXT_MESSAGE_CONTENT and event.get('messageId') in self._answers:
             self._answer(event['delta'])
+        elif kind == ev.REASONING_MESSAGE_CONTENT and trace and event.get('subagentRunId'):
+            key = event.get('messageId')
+            self._agent_reasoning[key] = self._agent_reasoning.get(key, '') + event['delta']
+        elif kind == ev.REASONING_MESSAGE_END and trace and event.get('subagentRunId'):
+            self._agent_reasoned(event)
         elif kind == ev.REASONING_MESSAGE_CONTENT and trace:
             self._reason(event['delta'])
         elif kind == ev.REASONING_MESSAGE_END and trace and self._reasoning not in ('', '\n'):
             self._reason('\n')
         elif kind == ev.TOOL_CALL_END and trace:
             name, arguments = self.calls.get(event['toolCallId'], ['', ''])
-            self.say(_('Calls {0} with {1}').format(name, arguments or '{}'))
+            self.say(self._marked(event, _('Calls {0} with {1}').format(name, arguments or '{}')))
         elif kind == ev.TOOL_CALL_RESULT and trace:
             self._command_ended(event.get('toolCallId'))
             name = self.calls.get(event.get('toolCallId'), [''])[0]
-            self.say(_('{0} answered: {1}').format(name, _text_of(event.get('content'))))
+            self.say(self._marked(event, _('{0} answered: {1}').format(name, _text_of(event.get('content')))))
         elif kind == ev.ACTIVITY_SNAPSHOT and trace and event.get('activityType') == PROGRESS:
             content = event.get('content') or {}
             given = content.get('output')
@@ -661,6 +719,22 @@ class Printer:
                 if isinstance(content.get('toolCallId'), str):
                     self._progress[content['toolCallId']] = str(event.get('messageId'))
                 self._command_output(str(event.get('messageId')), given)
+
+    def _marked(self, event: dict, text: str) -> str:
+        """A trace line of a sub-agent's after its name, as `Steps` marks its lines; the run's own as it is."""
+        name = self._agent_names.get(event.get('subagentRunId')) if event.get('subagentRunId') else None
+        return _('{0}: {1}').format(name, text) if name else text
+
+    def _agent_reasoned(self, event: dict):
+        """A sub-agent's reasoning, whole as it ended, after a line with its name: apart from the run's own, which
+        may be streaming meanwhile."""
+        text = self._agent_reasoning.pop(event.get('messageId'), '')
+        if not text.strip():
+            return
+        if self._reasoning not in ('', '\n'):
+            self._reason('\n')
+        self.say(self._marked(event, _('Thinking')))
+        self._reason(text if text.endswith('\n') else text + '\n')
 
     def _command_output(self, key: str, text: str):
         """A command's output as it comes (with `--trace`): what its latest tail holds beyond the one before, each

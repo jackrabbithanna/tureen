@@ -196,6 +196,11 @@ STOP_WAIT_SECONDS = 10.0
 CANCELLED, CLOSED_CODE = 'cancelled', 'closed'
 # What `send_input` says of a child at rest while the run asks the user (a model reads it).
 RESTING_NOTE = 'It waits while the run asks the user something, and takes the message when it goes on.'
+# Why a recipe cannot run as a sub-agent here (`recipe.unfit_as_subagent`), in words a model reads.
+_UNFIT = {recipes.UNFIT_STEPS: 'The recipe {name} is a list of steps, not a prompt, and cannot run as a sub-agent.',
+          recipes.UNFIT_CHECKS: 'The recipe {name} cannot run: it no longer passes its checks.',
+          recipes.UNFIT_NEW_AGENT: 'The recipe {name} is for the New Agent, and runs only under a New Agent.',
+          recipes.UNFIT_TOOL: 'The recipe {name} needs the tool {tool}, which you do not have.'}
 
 # The words for a child, after the rules of the system prompt (proposed by WP-257; the user reads them at the stop).
 # The rules say already that a call may wait for the user's approval (WP-259).
@@ -969,21 +974,16 @@ class Agents:
         `shell` for its check); one whose model, the role orchestrator's as its roles and allowed models narrow the
         run's (`executor.role`), the run may not use or that has none."""
         document, name = row['document'], row['name']
-        if not isinstance(document, dict) or recipes.form(document) != recipes.PROMPT:
-            raise ToolError(f'The recipe {name} is a list of steps, not a prompt, and cannot run as a sub-agent.')
-        if recipes.check(document, self.kind.app.tools):
-            raise ToolError(f'The recipe {name} cannot run: it no longer passes its checks.')
-        preset = presets.preset(recipes.preset_of(document))
-        if presets.works_in_folders(preset) and \
-                not presets.works_in_folders(presets.preset(self.context.request.get('preset'))):
-            raise ToolError(f'The recipe {name} is for the New Agent, and runs only under a New Agent.')
+        # What the recipe and the run's record decide, as the window's list of them does (`recipe.unfit_as_subagent`);
+        # its checks those a recipe's run alone is checked with as it starts (`player.RecipeKind.begin`): with the
+        # settings and the run's profile.
+        unfit = recipes.unfit_as_subagent(document, lambda: recipes.check(
+            document, self.kind.app.tools, self.kind.app.engine.settings_store, self.context.profile),
+                                          presets.preset(self.context.request.get('preset')).name, self.parent_tools)
+        if unfit is not None:
+            raise ToolError(_UNFIT[unfit[0]].format(name=name, tool=unfit[1]))
         own = document.get('tools')
-        needed = list(own) if isinstance(own, list) else []
-        if recipes.check_of(document) is not None and recipes.SHELL not in needed:
-            needed.append(recipes.SHELL)
-        for tool in needed:
-            if tool not in self.parent_tools:
-                raise ToolError(f'The recipe {name} needs the tool {tool}, which you do not have.')
+        preset = presets.preset(recipes.preset_of(document))
         mode = self.kind._mode()
         listed = set(presets.listed(preset, self.kind.app.tools, presets.has_shell(mode), mode))
         tools = [tool for tool in (own if isinstance(own, list) else self.parent_tools) if tool in listed]

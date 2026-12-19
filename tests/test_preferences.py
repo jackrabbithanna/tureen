@@ -522,7 +522,7 @@ class PreferencesWindowTests(unittest.TestCase):
                                           'Export Settings', 'Import Settings', '0 imports wait for confirmation',
                                           *[name for name, _kind in BUILTIN_ROLES], *asking,
                                           'Approval wait (seconds)', 'Maximum tool calls',
-                                          'Maximum turns', 'Tool calls at once', 'Cost budget',
+                                          'Maximum turns', 'Tool calls at once', 'Agents at once', 'Cost budget',
                                           'Rounds of tool calls in a chat', 'Maximum reply length (tokens)',
                                           *[tool['title'] for tool in self.context.directory.tools],
                                           *[host['name'] for host in self.context.directory.hosts],
@@ -759,7 +759,8 @@ class ToolsPageTests(PageCase):
         shown.append(settings_registry.MAX_OUTPUT)
         limits = [key for key in shown if self.settings.registry.get(key).group.id == 'limits']
         self.assertEqual(limits, ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
-                                  'limits.cost_budget', 'limits.chat_tool_rounds', settings_registry.MAX_OUTPUT])
+                                  'limits.agents_at_once', 'limits.cost_budget', 'limits.chat_tool_rounds',
+                                  settings_registry.MAX_OUTPUT])
         for key in shown:
             with self.subTest(key=key):
                 descriptor = self.settings.registry.get(key)
@@ -898,6 +899,7 @@ class ToolsPageTests(PageCase):
 
     def test_the_limits_and_the_wait_are_written_within_their_bounds(self):
         bounds = {'limits.max_tool_calls': (0, 10 ** 9), 'limits.parallel_tool_calls': (1, 4),
+                  'limits.agents_at_once': (1, 8),
                   'limits.chat_tool_rounds': (1, 50), 'approval.wait_seconds': (1, 10 ** 9)}
         for key, (low, high) in bounds.items():
             with self.subTest(key=key):

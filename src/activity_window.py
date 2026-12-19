@@ -17,7 +17,9 @@ A row opens its session on a page of its own, read-only, in the shared `Timeline
 answer. A command's run that waits for the window (`--ask-window`, WP-108) shows its question as the large card the
 Agents tab draws, answered the same way (`answering`), the window being a window client; so does an outside client's
 call that waits for the window, its page titled by the session's, which names the client ("MCP: …"). A run that works
-is followed as it goes; a run whose client asks its own user shows its question with no answer to give. Keep in
+is followed as it goes; a run whose client asks its own user shows its question with no answer to give. A run with
+sub-agents (WP-262) says how many and how many work, and lists them above its timeline, each with its state and Stop
+while it works (`runs/stopSubagent`), as its timeline draws each under the call that started it. Keep in
 History moves a command's session of a kind the history lists to the history (`sessions/update`, origin `cli` to
 `window`), where its section's sidebar lists it; a tool run's session, an outside client's among them, has no section
 and is not offered it. Delete removes it, after the question the history asks; an outside client's next call then
@@ -35,10 +37,11 @@ from .engine import reader as rd
 from .engine import records as rec
 from .engine.reader import SessionReader
 from .history import ACTIVITY, HISTORY, LISTED, display_chat_title
+from . import run_words
 from .run_words import cost_words, read_runs, spending, state_words, when
 from .settings_registry import KEEP_DAYS
 from .widgets import timeline as tl
-from .widgets.agent_view import AgentRows
+from .widgets.agent_view import AgentRows, AgentsList
 from .widgets.answering import Answering, asks_client, newest, waits
 
 log = logging.getLogger(__name__)
@@ -199,7 +202,11 @@ class SessionPage(Adw.NavigationPage):
         self.timeline.connect('loaded', lambda *args: self._run_changed())
         self.notice = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True,
                                 margin_start=12, margin_end=12, visible=False, css_classes=['error'])
-        for child in (self.facts, self.timeline, self.notice):
+        # The newest run's sub-agents (WP-262), each with Stop while it works.
+        self.agents = AgentsList(lambda task_id, agent, failed: window.call(
+            lambda: self.engine.stop_subagent({'taskId': task_id, 'subagentRunId': agent}),
+            lambda _result, error: failed() if error is not None and not self.closed else None))
+        for child in (self.facts, self.agents, self.timeline, self.notice):
             box.append(child)
         view.set_content(box)
         actions = Gtk.Box(spacing=6, margin_start=12, margin_end=12, margin_top=6, margin_bottom=6)
@@ -299,7 +306,9 @@ class SessionPage(Adw.NavigationPage):
         else:
             words = [kind_words(session.get('kind'), tool['title'] if tool else None) if session else '',
                      origin_words(session.get('origin')) if session else '', when(session.get('createdAt')),
-                     run_state(reader) if reader is not None else '', cost_words(known, unknown)]
+                     run_state(reader) if reader is not None else '',
+                     run_words.agents_words(list(self.rows.agents_of(reader).values())) if reader is not None else '',
+                     cost_words(known, unknown)]
         return ' · '.join(word for word in words if word)
 
     def _refresh(self):
@@ -311,6 +320,7 @@ class SessionPage(Adw.NavigationPage):
         self.revert_all_button.set_sensitive(can)
         self.revert_all_button.set_tooltip_text(self.rows.reverting.why_not())
         self.facts.set_text(self.facts_words())
+        self.agents.show(newest(self.timeline))
         self.notice.set_text(self.error)
         self.notice.set_visible(bool(self.error))
 

@@ -767,7 +767,8 @@ class AgentKind(RunKind):
         """The run's preset, tools, system prompt, thinking, folders and the recipes its sub-agents may run
         (`agentRecipes`), fixed as it starts: the request's; else, in an agent's session of the same preset, the
         session's settings' (`presets.requested`); else the preset's, its default tools (the system prompt is then left
-        out, and the preset's setting is read from the run's settings), thinking off, no folder and no recipe. The
+        out, and the preset's setting is read from the run's settings; the New Agent's default with the tools of
+        sub-agents, `presets.default_tools`), thinking off, no folder and no recipe. The
         folders are taken together: a request that names one names the run's."""
         given = presets.requested(session['settings']) if session is not None and session['kind'] == KIND else {}
         name = record.get('preset') or given.get('preset') or presets.CONDUCTOR
@@ -776,7 +777,7 @@ class AgentKind(RunKind):
         filled = {**record, 'preset': name}
         if 'tools' not in filled:
             filled['tools'] = given['tools'] if 'tools' in given else presets.default_tools(
-                presets.preset(name), self.app.tools, containment=self._mode())
+                presets.preset(name), self.app.tools, containment=self._mode(), agents=self.offers_agents)
         if 'system' not in filled and 'system' in given:
             filled['system'] = given['system']
         if 'thinking' not in filled:

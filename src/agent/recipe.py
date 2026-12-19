@@ -225,6 +225,46 @@ def check_of(document: Any) -> Optional[dict]:
     return {'command': given['command'], 'tries': tries if type(tries) is int else 1}
 
 
+# Why a saved recipe cannot run as a sub-agent of a run (`unfit_as_subagent`, WP-261, shared with the window's list
+# of the recipes a session's sub-agents may run, WP-262): a list of steps; one that no longer passes its checks; one
+# for the New Agent under a Conductor; one that needs a tool the run lacks.
+UNFIT_STEPS, UNFIT_CHECKS, UNFIT_NEW_AGENT, UNFIT_TOOL = 'steps', 'checks', 'new-agent', 'tool'
+# Why the window says a recipe cannot run where it can see it before a run: no binding of its role orchestrator
+# applies, the session's nor the recipe's own (`unfit_words`; the executor decides as the run starts).
+UNFIT_ROLE = 'role'
+
+
+def unfit_as_subagent(document: Any, findings: Callable[[], list], preset: Any, tools: Iterable[str]) -> Optional[tuple]:
+    """Why the recipe `document` cannot run as a sub-agent of a run of `preset` that has `tools` on, by what the recipe
+    and the run's record decide, in this order: (one of the `UNFIT_` reasons, the tool it lacks or None); None where
+    these allow it. `findings()` is what the recipe's checks find, asked only of a prompt recipe. Its model, the role
+    orchestrator's as the run's roles and allowed models narrow it, is the executor's to decide as it starts."""
+    if not isinstance(document, dict) or form(document) != PROMPT:
+        return UNFIT_STEPS, None
+    if findings():
+        return UNFIT_CHECKS, None
+    if works_in_folder(document) and preset != AGENT:
+        return UNFIT_NEW_AGENT, None
+    own = document.get('tools')
+    needed = list(own) if isinstance(own, list) else []
+    if check_of(document) is not None and SHELL not in needed:
+        needed.append(SHELL)
+    having = set(tools)
+    for tool in needed:
+        if tool not in having:
+            return UNFIT_TOOL, tool
+    return None
+
+
+def unfit_words(reason: str, tool: Optional[str] = None) -> str:
+    """Why a recipe cannot run as a sub-agent (`unfit_as_subagent`), as the session's list of them says it."""
+    return {UNFIT_STEPS: _('A list of steps cannot run as a sub-agent.'),
+            UNFIT_CHECKS: _('It no longer passes its checks.'),
+            UNFIT_NEW_AGENT: _('It is for the New Agent, and runs only under a New Agent.'),
+            UNFIT_TOOL: _('It needs the tool {0}, which is not on.').format(tool or ''),
+            UNFIT_ROLE: _('No model is bound to its role orchestrator.')}[reason]
+
+
 def check_words(check: Optional[dict]) -> list:
     """What a recipe's check does (`tightens.check`, `check_of`), as every place that shows what a file would do says
     it: a line that names the command, whole, and, where the model may be told to fix the work more than once, a

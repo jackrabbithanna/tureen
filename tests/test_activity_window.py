@@ -206,6 +206,29 @@ class ActivityTests(AgentCase):
 
     # A session's page.
 
+    def test_a_run_with_sub_agents_says_how_many_in_its_facts_and_lists_them(self):
+        from src.agent import presets
+        from test_agent_subagents import spawn, wait
+        parent = iter([calls(spawn('Look around.', name='scout')), calls(wait(seconds=30))])
+
+        def chat(**kwargs):
+            # The child is offered no tools of sub-agents; the parent is.
+            if 'spawn_agent' not in json.dumps(kwargs.get('tools') or [], default=str):
+                return answer('Found it.')(**kwargs)
+            return next(parent, answer('All done.'))(**kwargs)
+        self.chat.side_effect = chat
+        session = self.command(agent_params('Look for it.', rec.target(self.host['id'], 'test'),
+                                            tools=list(presets.AGENT_TOOLS)))
+        window, _tab = self.window()
+        activity = self.activity(window)
+        page = self.page(activity, session)
+        words = ngettext('{0} sub-agent, {1} working', '{0} sub-agents, {1} working', 1).format(1, 0)
+        pump_until(lambda: words in page.facts.get_text() and page.agents.get_visible(), timeout=WAIT)
+        self.assertIn(' · ' + words + ' · ', page.facts.get_text())  # before what the runs cost
+        said = list(self.texts(page.agents))
+        self.assertIn('scout', said)
+        self.assertIn(_('Ended'), said)
+
     def test_a_row_opens_its_session_read_only_with_its_timeline(self):
         session = self.agent_session('Plan the trip.')
         window, _tab = self.window()

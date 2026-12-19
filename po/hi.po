@@ -12500,3 +12500,68 @@ msgstr "खोज में कुछ नहीं मिला।"
 #: src/widgets/tool_view.py
 msgid "The host does not say what the search found."
 msgstr "होस्ट यह नहीं बताता कि खोज में क्या मिला।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} ended and the agent was told."
+msgstr "{0} समाप्त हुआ और एजेंट को बताया गया।"
+
+#: src/run_words.py
+msgid "Working"
+msgstr "काम कर रहा है"
+
+#: src/run_words.py
+msgid "Ended"
+msgstr "समाप्त"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} turn"
+msgid_plural "{0} turns"
+msgstr[0] "{0} चरण"
+msgstr[1] "{0} चरण"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} sub-agent, {1} working"
+msgid_plural "{0} sub-agents, {1} working"
+msgstr[0] "{0} उप-एजेंट, {1} काम कर रहे हैं"
+msgstr[1] "{0} उप-एजेंट, {1} काम कर रहे हैं"
+
+#: src/widgets/agent_view.py
+msgid "Sub-agents"
+msgstr "उप-एजेंट"
+
+#: src/widgets/tool_switches.py
+msgid "The agent may start other agents and give them work."
+msgstr "एजेंट दूसरे एजेंट शुरू करके उन्हें काम दे सकता है।"
+
+#: src/widgets/tool_switches.py
+msgid "Recipes sub-agents may run"
+msgstr "रेसिपी जो उप-एजेंट चला सकते हैं"
+
+#: src/agent/recipe.py
+msgid "A list of steps cannot run as a sub-agent."
+msgstr "चरणों की सूची उप-एजेंट के रूप में नहीं चल सकती।"
+
+#: src/agent/recipe.py
+msgid "It no longer passes its checks."
+msgstr "यह अब अपनी जाँचों में पास नहीं होती।"
+
+#: src/agent/recipe.py
+msgid "It is for the New Agent, and runs only under a New Agent."
+msgstr "यह नए एजेंट के लिए है, और केवल नए एजेंट के अंतर्गत चलती है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "It needs the tool {0}, which is not on."
+msgstr "इसे टूल {0} चाहिए, जो चालू नहीं है।"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent to {0}:"
+msgstr "{0} को भेजा गया:"
+
+#: src/agent/recipe.py
+msgid "No model is bound to its role orchestrator."
+msgstr "इसकी orchestrator भूमिका से कोई मॉडल नहीं जुड़ा है।"

@@ -12603,3 +12603,68 @@ msgstr "Die Suche hat nichts gefunden."
 #: src/widgets/tool_view.py
 msgid "The host does not say what the search found."
 msgstr "Der Host sagt nicht, was die Suche gefunden hat."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} ended and the agent was told."
+msgstr "{0} ist beendet, und der Agent wurde informiert."
+
+#: src/run_words.py
+msgid "Working"
+msgstr "Arbeitet"
+
+#: src/run_words.py
+msgid "Ended"
+msgstr "Beendet"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} turn"
+msgid_plural "{0} turns"
+msgstr[0] "{0} Zug"
+msgstr[1] "{0} Züge"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} sub-agent, {1} working"
+msgid_plural "{0} sub-agents, {1} working"
+msgstr[0] "{0} Unteragent, {1} arbeitet"
+msgstr[1] "{0} Unteragenten, {1} arbeiten"
+
+#: src/widgets/agent_view.py
+msgid "Sub-agents"
+msgstr "Unteragenten"
+
+#: src/widgets/tool_switches.py
+msgid "The agent may start other agents and give them work."
+msgstr "Der Agent darf weitere Agenten starten und ihnen Arbeit geben."
+
+#: src/widgets/tool_switches.py
+msgid "Recipes sub-agents may run"
+msgstr "Rezepte, die Unteragenten ausführen dürfen"
+
+#: src/agent/recipe.py
+msgid "A list of steps cannot run as a sub-agent."
+msgstr "Eine Liste von Schritten kann nicht als Unteragent laufen."
+
+#: src/agent/recipe.py
+msgid "It no longer passes its checks."
+msgstr "Es besteht seine Prüfungen nicht mehr."
+
+#: src/agent/recipe.py
+msgid "It is for the New Agent, and runs only under a New Agent."
+msgstr "Es ist für „Neuer Agent“ und läuft nur unter „Neuer Agent“."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "It needs the tool {0}, which is not on."
+msgstr "Es braucht das Werkzeug {0}, das nicht eingeschaltet ist."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent to {0}:"
+msgstr "Gesendet an {0}:"
+
+#: src/agent/recipe.py
+msgid "No model is bound to its role orchestrator."
+msgstr "An seine Rolle orchestrator ist kein Modell gebunden."

@@ -4,7 +4,9 @@ A `Gtk.ListView` over a `Gio.ListStore` of `Row`s, fed by the reader's changes (
 view of chat, model-to-model conversation and, later, agent runs; the tab that owns it talks to the engine.
 
 A row is one thing drawn in a stretch: a message, a reasoning block, a tool call, an interrupt, an activity;
-a step or a subagent is a header row with its items as the rows after it, one level in; a stretch that was
+a step or a subagent is a header row with its items as the rows after it, one level in; a `user` message that is
+the run's own words and not the person's (one telling an agent that its sub-agent ended, a sub-agent's task and what
+its parent sent it, WP-262) is a small note of its own kind (`RUN_WORDS`), never the person's bubble; a stretch that was
 stopped, failed or cut off ends with a row saying so, and a run the reader could not read with one more.
 A long reply is one row, but a step or a subagent is never one giant row of everything in it.
 
@@ -68,6 +70,7 @@ from ..engine.errors import EngineError
 from ..engine.reader import Added, Changed, Follower, SessionReader
 from ..markdown_view import MarkdownView
 from ..notifications import UNSAFE_CODES, plain
+from .. import run_words
 from .feedback import copy_text
 from .json_view import code_view
 
@@ -115,6 +118,7 @@ ARGUMENTS_CHARS = 800
 # Row kinds.
 USER, ASSISTANT, REASONING, TOOL, STEP, SUBAGENT = 'user', 'assistant', 'reasoning', 'tool', 'step', 'subagent'
 INTERRUPT, NOTE, ENDING, FAULT = 'interrupt', 'note', 'ending', 'fault'
+RUN_WORDS = 'run-words'
 _ROW_OF = {rd.REASONING: REASONING, rd.TOOL_CALL: TOOL, rd.STEP: STEP, rd.SUBAGENT: SUBAGENT,
            rd.INTERRUPT: INTERRUPT, rd.ACTIVITY: NOTE, rd.CUSTOM: NOTE}
 _GROUPS = (rd.STEP, rd.SUBAGENT)
@@ -721,6 +725,32 @@ class StepRow(RowWidget):
         self.state.set_text((_ended_word(fields['ended']) if fields.get('ended') else _('Running')) if open_ else '')
 
 
+def _message_kind(fields: dict) -> str:
+    """The row a message is: a reply; the person's message; or the run's words (`RUN_WORDS`): a `user` message the
+    run wrote, that tells its agent a sub-agent ended (`run_words.told`) or that is a sub-agent's (`owner`: its task,
+    what its parent sent it)."""
+    if fields.get('role') != 'user':
+        return ASSISTANT
+    return RUN_WORDS if fields.get('owner') or run_words.told(fields) else USER
+
+
+class RunWordsRow(RowWidget):
+    """A message of the run's own words to an agent (`_message_kind`), drawn as a small note: the owner's `words`
+    (`labels`), else that a sub-agent ended, or the text sent to a sub-agent."""
+    KIND = RUN_WORDS
+
+    def __init__(self, timeline: 'Timeline') -> None:
+        super().__init__(timeline)
+        self.words = _label(css_classes=['dim-label', 'caption'])
+        self.append(self.words)
+
+    def draw(self, fields):
+        said = self.said().get('words')
+        ended = run_words.told(fields)
+        self.words.set_text(plain(said if said else run_words.told_words(ended) if ended else
+                                  fields.get('text') or ''))
+
+
 def _subagent_state(state: Optional[str], ended: Optional[str] = None) -> str:
     if ended and state in (rd.ACTIVE, rd.UNANNOUNCED):
         return _ended_word(ended)
@@ -763,7 +793,9 @@ class SubagentRow(RowWidget):
     """The heading of a subagent, with its state; its items follow, one level in. An outside server's start for a run
     (`server_start`) is said as one, with the time it may take and, while it runs, Cancel, which the timeline's
     `stop-subagent` signal carries. An outside server's question put to nobody (`server_asked`) is said as the
-    server's, with its words (cleaned, as outside text) and how it was answered."""
+    server's, with its words (cleaned, as outside text) and how it was answered. The owner's `labels` may say its
+    `heading` (a sub-agent's name), its `state`, a `line` under it (its turns), and `stop`: Stop shown while it
+    works, carried by the same signal."""
     KIND = SUBAGENT
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -794,7 +826,8 @@ class SubagentRow(RowWidget):
 
     def draw(self, fields):
         start = server_start(fields)
-        name = fields.get('name') or fields.get('subagentRunId') or ''
+        said = self.said()
+        name = plain(said.get('heading') or fields.get('name') or fields.get('subagentRunId') or '')
         if start is not None:
             name = _('Starting the MCP server {0}').format(plain(start.get('server') or name))
         question = server_asked(fields)
@@ -802,12 +835,17 @@ class SubagentRow(RowWidget):
             name = _('Question from the MCP server {0}').format(plain(question.get('server') or name))
         self.name.set_text(name)
         self.top.update_property([Gtk.AccessibleProperty.LABEL], [name])
-        self.state.set_text(_subagent_state(fields.get('state'), fields.get('ended')))
+        self.state.set_text(said.get('state') or _subagent_state(fields.get('state'), fields.get('ended')))
         running = start is not None and fields.get('state') in (rd.ACTIVE, rd.UNANNOUNCED) and not fields.get('ended')
         seconds = start.get('seconds') if start is not None else None
         self.time.set_text(_('It may take up to {0} seconds.').format(f'{seconds:g}')
                            if running and isinstance(seconds, (int, float)) else
-                           server_asked_words(fields) if question is not None else '')
+                           server_asked_words(fields) if question is not None else said.get('line') or '')
+        stop = bool(said.get('stop'))  # the owner's to say: a heading may stand for items of later stretches
+        self.cancel.set_label(_('Stop') if stop else _('Cancel'))
+        running = running or stop
+        # The owner's words of the failure, of the agent's last item, where it says them.
+        error = said['error'] if 'error' in said else fields.get('error')
         self.time.set_visible(bool(self.time.get_text()))
         words = plain(question.get('words') or '') if question is not None else ''
         self.words.set_text(_('The server’s words: {0}').format(words) if words else '')
@@ -815,8 +853,13 @@ class SubagentRow(RowWidget):
         if running and not self.cancel.get_visible():
             self.cancel.set_sensitive(True)
         self.cancel.set_visible(running)
-        self.error.set_text(fields.get('error') or '')
-        self.error.set_visible(bool(fields.get('error')))
+        self.error.set_text(plain(error or ''))
+        self.error.set_visible(bool(error))
+
+    def bind(self, row: Row):
+        # A row's button is fresh as it is bound: a press on another row's (a pooled widget's) is not this one's.
+        self.cancel.set_sensitive(True)
+        super().bind(row)
 
 
 def _question_payload(schema, text):
@@ -1140,7 +1183,7 @@ class EndingRow(RowWidget):
 
 
 WIDGETS = {cls.KIND: cls for cls in (UserRow, AssistantRow, ReasoningRow, ToolRow, StepRow, SubagentRow,
-                                     InterruptRow, NoteRow, EndingRow)}
+                                     InterruptRow, NoteRow, EndingRow, RunWordsRow)}
 WIDGETS[FAULT] = EndingRow
 
 
@@ -1607,7 +1650,7 @@ class Timeline(Gtk.Overlay):
         node = _Node(item_id, kind, parent, fields, task_id, depth)
         parent.children.insert(place, node)
         self._nodes[item_id] = node
-        row_kind = (USER if fields.get('role') == 'user' else ASSISTANT) if kind == rd.MESSAGE else _ROW_OF.get(kind)
+        row_kind = _message_kind(fields) if kind == rd.MESSAGE else _ROW_OF.get(kind)
         if row_kind is not None:
             node.row = Row(item_id, row_kind, task_id, fields, depth)
         for index, child in enumerate(item['children']):

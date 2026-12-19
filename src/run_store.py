@@ -1002,7 +1002,7 @@ class RunDatabase(Repository):
             # Whether it is indexed now: a tool's result is when its content was parts, which a result's event
             # never changes once it is written.
             searched = row is not None and bool(row['content']) and (
-                row['role'] in SEARCHED or (row['role'] == 'tool' and message.written))
+                row['role'] in SEARCHED and not message.told or (row['role'] == 'tool' and message.written))
             if row is None or (searched, row['content']) != (message.searched, message.content):
                 if searched:
                     self._unindex(conn, message.uid)

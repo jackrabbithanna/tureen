@@ -12595,3 +12595,68 @@ msgstr "Η αναζήτηση δεν βρήκε τίποτα."
 #: src/widgets/tool_view.py
 msgid "The host does not say what the search found."
 msgstr "Ο διακομιστής δεν λέει τι βρήκε η αναζήτηση."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} ended and the agent was told."
+msgstr "Ο {0} τελείωσε και ο πράκτορας ενημερώθηκε."
+
+#: src/run_words.py
+msgid "Working"
+msgstr "Σε εργασία"
+
+#: src/run_words.py
+msgid "Ended"
+msgstr "Τελείωσε"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} turn"
+msgid_plural "{0} turns"
+msgstr[0] "{0} γύρος"
+msgstr[1] "{0} γύροι"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} sub-agent, {1} working"
+msgid_plural "{0} sub-agents, {1} working"
+msgstr[0] "{0} υποπράκτορας, {1} σε εργασία"
+msgstr[1] "{0} υποπράκτορες, {1} σε εργασία"
+
+#: src/widgets/agent_view.py
+msgid "Sub-agents"
+msgstr "Υποπράκτορες"
+
+#: src/widgets/tool_switches.py
+msgid "The agent may start other agents and give them work."
+msgstr "Ο πράκτορας μπορεί να ξεκινά άλλους πράκτορες και να τους αναθέτει εργασία."
+
+#: src/widgets/tool_switches.py
+msgid "Recipes sub-agents may run"
+msgstr "Συνταγές που μπορούν να εκτελούν οι υποπράκτορες"
+
+#: src/agent/recipe.py
+msgid "A list of steps cannot run as a sub-agent."
+msgstr "Μια λίστα βημάτων δεν μπορεί να εκτελεστεί ως υποπράκτορας."
+
+#: src/agent/recipe.py
+msgid "It no longer passes its checks."
+msgstr "Δεν περνά πλέον τους ελέγχους του."
+
+#: src/agent/recipe.py
+msgid "It is for the New Agent, and runs only under a New Agent."
+msgstr "Είναι για τον «Νέο πράκτορα» και εκτελείται μόνο υπό «Νέο πράκτορα»."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "It needs the tool {0}, which is not on."
+msgstr "Χρειάζεται το εργαλείο {0}, που δεν είναι ενεργό."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent to {0}:"
+msgstr "Στάλθηκε στον {0}:"
+
+#: src/agent/recipe.py
+msgid "No model is bound to its role orchestrator."
+msgstr "Κανένα μοντέλο δεν είναι δεμένο στον ρόλο του orchestrator."

@@ -306,13 +306,14 @@ class TwoChildrenTests(SubagentCase):
         spawned = [index for index, line in enumerate(lines) if 'Tool call spawn_agent' in line]
         self.assertEqual(len(spawned), 2)
         first, second = under(spawned[0]), under(spawned[1])
-        self.assertIn('Subagent a', first)
-        self.assertIn('Subagent b', second)
+        # Each headed by its name, its state and its turns (WP-262).
+        self.assertIn('Sub-agent a: Ended · 1 turn', first)
+        self.assertIn('Sub-agent b: Ended · 1 turn', second)
         self.assertTrue(any(line.endswith('A found 1.') and 'Result' not in line for line in first), first)
         self.assertTrue(any(line.endswith('B found 2.') and 'Result' not in line for line in second), second)
         self.assertFalse(any('B found 2.' in line for line in first), first)
         self.assertFalse(any('A found 1.' in line for line in second), second)
-        self.assertNotIn('Subagent b', first)
+        self.assertNotIn('Sub-agent b: Ended · 1 turn', first)
 
 
 class EndingTests(SubagentCase):

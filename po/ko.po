@@ -12333,3 +12333,66 @@ msgstr "검색 결과가 없습니다."
 #: src/widgets/tool_view.py
 msgid "The host does not say what the search found."
 msgstr "호스트가 검색에서 무엇을 찾았는지 알려 주지 않습니다."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} ended and the agent was told."
+msgstr "{0}이(가) 끝났고 에이전트에게 알렸습니다."
+
+#: src/run_words.py
+msgid "Working"
+msgstr "작업 중"
+
+#: src/run_words.py
+msgid "Ended"
+msgstr "종료됨"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} turn"
+msgid_plural "{0} turns"
+msgstr[0] "{0}턴"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} sub-agent, {1} working"
+msgid_plural "{0} sub-agents, {1} working"
+msgstr[0] "하위 에이전트 {0}개, 작업 중 {1}개"
+
+#: src/widgets/agent_view.py
+msgid "Sub-agents"
+msgstr "하위 에이전트"
+
+#: src/widgets/tool_switches.py
+msgid "The agent may start other agents and give them work."
+msgstr "에이전트가 다른 에이전트를 시작하고 일을 맡길 수 있습니다."
+
+#: src/widgets/tool_switches.py
+msgid "Recipes sub-agents may run"
+msgstr "하위 에이전트가 실행할 수 있는 레시피"
+
+#: src/agent/recipe.py
+msgid "A list of steps cannot run as a sub-agent."
+msgstr "단계 목록은 하위 에이전트로 실행할 수 없습니다."
+
+#: src/agent/recipe.py
+msgid "It no longer passes its checks."
+msgstr "더 이상 검사를 통과하지 않습니다."
+
+#: src/agent/recipe.py
+msgid "It is for the New Agent, and runs only under a New Agent."
+msgstr "새 에이전트용이며 새 에이전트 아래에서만 실행됩니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "It needs the tool {0}, which is not on."
+msgstr "도구 {0}이(가) 필요하지만 켜져 있지 않습니다."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent to {0}:"
+msgstr "{0}에게 보냄:"
+
+#: src/agent/recipe.py
+msgid "No model is bound to its role orchestrator."
+msgstr "해당 orchestrator 역할에 연결된 모델이 없습니다."
