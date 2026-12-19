@@ -37,7 +37,7 @@ An agent's run also has tools of its own, which work on the run itself rather th
 
 ## Starting a run
 
-**New Conductor** (Ctrl+Shift+C, or the **+** button in the section's sidebar or tab bar) opens an Agents tab. *Conductor* is one of the two kinds of agent session. **New Agent**, in the main menu, opens the other, whose runs work in a folder: see [Files, commands and git](os-agent.md#a-new-agent-run).
+**New Conductor** (Ctrl+Shift+C, or the main menu) opens an Agents tab. *Conductor* is one of the two kinds of agent session. **New Agent**, in the main menu or the **+** button in the section's sidebar or tab bar, opens the other, whose runs work in a folder: see [Files, commands and git](os-agent.md#a-new-agent-run). With no tab open, the section offers both, each with a line saying what it is.
 
 1. Describe the task in the entry at the bottom: **Describe the task for the orchestrator.**
 2. Choose the **Orchestrator**'s host and model. It must be a model that can call tools, unless every tool is switched off.

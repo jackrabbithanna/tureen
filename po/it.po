@@ -12799,3 +12799,11 @@ msgstr "Inviato a {0}:"
 #: src/agent/recipe.py
 msgid "No model is bound to its role orchestrator."
 msgstr "Nessun modello è associato al suo ruolo orchestrator."
+
+#: src/widgets/workspace_section.py
+msgid "Works with Tureen’s own tools: chats, images and more."
+msgstr "Lavora con gli strumenti propri di Tureen: chat, immagini e altro."
+
+#: src/widgets/workspace_section.py
+msgid "Also works on your files, in folders you grant it, and can start other agents."
+msgstr "Lavora anche sui tuoi file, nelle cartelle che gli concedi, e può avviare altri agenti."

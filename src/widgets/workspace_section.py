@@ -24,7 +24,7 @@ KINDS = (
          ('chat', 'generate', 'comparison', 'conversation'), 'tureen-chats-symbolic', 'win.new_chat_tab'),
     Kind('decisions', ('decision',), ('decision',), ('decision',), 'tureen-decision-symbolic', 'win.new_decision'),
     Kind('images', ('image',), ('image',), ('image',), 'tureen-image-symbolic', 'win.new_image'),
-    Kind('agents', ('agent',), ('agent',), ('agent',), 'tureen-conductor-symbolic', 'win.new_conductor'),
+    Kind('agents', ('agent',), ('agent',), ('agent',), 'tureen-conductor-symbolic', 'win.new_agent'),
 )
 
 
@@ -40,7 +40,7 @@ def labels(name):
         'decisions': (_('Decisions'), _('Saved Decisions'), _('New Decision'), _('No Saved Decisions'),
                       _('Search decisions')),
         'images': (_('Images'), _('Saved Images'), _('New Image'), _('No Saved Images'), _('Search images')),
-        'agents': (_('Agents'), _('Saved Agent Runs'), _('New Conductor'), _('No Saved Agent Runs'),
+        'agents': (_('Agents'), _('Saved Agent Runs'), _('New Agent'), _('No Saved Agent Runs'),
                    _('Search agent runs')),
     }[name]
 
@@ -68,9 +68,7 @@ class WorkspaceSection:
                          end_action_widget=Gtk.Button(icon_name='list-add-symbolic', tooltip_text=new,
                                                       action_name=kind.action, css_classes=['flat']))
         # With no tab open, the content says so and offers a new one; the bar stays for its buttons.
-        start = Gtk.Button(label=new, action_name=kind.action, halign=Gtk.Align.CENTER,
-                           css_classes=['pill', 'suggested-action'])
-        self.empty = Adw.StatusPage(title=_('Nothing Open'), icon_name=kind.icon, child=start)
+        self.empty = Adw.StatusPage(title=_('Nothing Open'), icon_name=kind.icon, child=self._start(kind, new))
         self.content = Gtk.Stack()
         self.content.add_named(self.tab_view, 'tabs')
         self.content.add_named(self.empty, 'empty')
@@ -84,6 +82,24 @@ class WorkspaceSection:
         self.split_view.bind_property('show-sidebar', self.toggle, 'active',
                                       GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE)
         self.history = None  # the HistorySidebar, once the window has made it
+
+    @staticmethod
+    def _start(kind, new):
+        """The empty content's way to a new tab: one button, or in the Agents section one for each kind of agent
+        session, each with what it is."""
+        if kind.name != 'agents':
+            return Gtk.Button(label=new, action_name=kind.action, halign=Gtk.Align.CENTER,
+                              css_classes=['pill', 'suggested-action'])
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, halign=Gtk.Align.CENTER)
+        for label, action, words in (
+                (_('New Conductor'), 'win.new_conductor', _('Works with Tureen’s own tools: chats, images and more.')),
+                (_('New Agent'), 'win.new_agent',
+                 _('Also works on your files, in folders you grant it, and can start other agents.'))):
+            box.append(Gtk.Button(label=label, action_name=action, halign=Gtk.Align.CENTER,
+                                  css_classes=['pill', 'suggested-action']))
+            box.append(Gtk.Label(label=words, wrap=True, justify=Gtk.Justification.CENTER,
+                                 css_classes=['dim-label']))
+        return box
 
     def _show_content(self):
         self.content.set_visible_child_name('tabs' if self.tab_view.get_n_pages() else 'empty')

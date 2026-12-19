@@ -671,6 +671,34 @@ class AgentViewTests(AgentCase):
         from src.main import NEW_TAB_ACTIONS
         self.assertIn('new_conductor', NEW_TAB_ACTIONS)
 
+    def test_the_agents_section_new_buttons(self):
+        """The section's + makes a New Agent; with nothing open it offers both kinds, each with its line."""
+        window, _first = self.window()
+        section = window.sections['agents']
+
+        def walk(widget):
+            yield widget
+            child = widget.get_first_child()
+            while child is not None:
+                yield from walk(child)
+                child = child.get_next_sibling()
+
+        plus = [each for each in walk(section.split_view) if isinstance(each, Gtk.Button)
+                and each.get_icon_name() == 'list-add-symbolic']
+        self.assertEqual(len(plus), 2)
+        self.assertEqual({(each.get_tooltip_text(), each.get_action_name()) for each in plus},
+                         {(_('New Agent'), 'win.new_agent')})
+        offered = [(each.get_label(), each.get_action_name()) for each in walk(section.empty)
+                   if isinstance(each, Gtk.Button)]
+        self.assertEqual(offered, [(_('New Conductor'), 'win.new_conductor'), (_('New Agent'), 'win.new_agent')])
+        lines = [each.get_label() for each in walk(section.empty)
+                 if isinstance(each, Gtk.Label) and each.has_css_class('dim-label')]
+        self.assertEqual(lines, [_('Works with Tureen’s own tools: chats, images and more.'),
+                                 _('Also works on your files, in folders you grant it, and can start other agents.')])
+        # The other sections keep their one button.
+        self.assertEqual([(each.get_label(), each.get_action_name()) for each in walk(window.sections['images'].empty)
+                          if isinstance(each, Gtk.Button)], [(_('New Image'), 'win.new_image')])
+
     def test_quitting_while_a_run_works_closes_at_once_and_stops_it(self):
         window, _first = self.window()
         tab = self.conductor(window)

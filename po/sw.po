@@ -12791,3 +12791,11 @@ msgstr "Imetumwa kwa {0}:"
 #: src/agent/recipe.py
 msgid "No model is bound to its role orchestrator."
 msgstr "Hakuna modeli iliyofungwa kwenye jukumu lake orchestrator."
+
+#: src/widgets/workspace_section.py
+msgid "Works with Tureen’s own tools: chats, images and more."
+msgstr "Hufanya kazi kwa zana za Tureen zenyewe: gumzo, picha na zaidi."
+
+#: src/widgets/workspace_section.py
+msgid "Also works on your files, in folders you grant it, and can start other agents."
+msgstr "Pia hufanya kazi kwenye faili zako, katika folda unazoipa ruhusa, na inaweza kuanzisha mawakala wengine."

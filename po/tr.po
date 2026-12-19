@@ -12752,3 +12752,11 @@ msgstr "{0} öğesine gönderildi:"
 #: src/agent/recipe.py
 msgid "No model is bound to its role orchestrator."
 msgstr "orchestrator rolüne bağlı bir model yok."
+
+#: src/widgets/workspace_section.py
+msgid "Works with Tureen’s own tools: chats, images and more."
+msgstr "Tureen’in kendi araçlarıyla çalışır: sohbetler, görseller ve daha fazlası."
+
+#: src/widgets/workspace_section.py
+msgid "Also works on your files, in folders you grant it, and can start other agents."
+msgstr "İzin verdiğiniz klasörlerde dosyalarınız üzerinde de çalışır ve başka ajanlar başlatabilir."

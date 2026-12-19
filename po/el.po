@@ -12828,3 +12828,11 @@ msgstr "Στάλθηκε στον {0}:"
 #: src/agent/recipe.py
 msgid "No model is bound to its role orchestrator."
 msgstr "Κανένα μοντέλο δεν είναι δεμένο στον ρόλο του orchestrator."
+
+#: src/widgets/workspace_section.py
+msgid "Works with Tureen’s own tools: chats, images and more."
+msgstr "Δουλεύει με τα εργαλεία του ίδιου του Tureen: συνομιλίες, εικόνες και άλλα."
+
+#: src/widgets/workspace_section.py
+msgid "Also works on your files, in folders you grant it, and can start other agents."
+msgstr "Δουλεύει επίσης στα αρχεία σας, σε φακέλους που του παραχωρείτε, και μπορεί να ξεκινά άλλους πράκτορες."

@@ -12544,3 +12544,11 @@ msgstr "发送给 {0}："
 #: src/agent/recipe.py
 msgid "No model is bound to its role orchestrator."
 msgstr "它的角色 orchestrator 没有绑定模型。"
+
+#: src/widgets/workspace_section.py
+msgid "Works with Tureen’s own tools: chats, images and more."
+msgstr "使用 Tureen 自带的工具：聊天、图像等。"
+
+#: src/widgets/workspace_section.py
+msgid "Also works on your files, in folders you grant it, and can start other agents."
+msgstr "还能在你授权的文件夹中处理你的文件，并可以启动其他智能体。"
