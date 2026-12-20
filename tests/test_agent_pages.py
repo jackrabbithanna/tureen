@@ -52,17 +52,30 @@ class AgentPagesTests(AgentCase):
             os.makedirs(folder)
 
     def sized(self):
-        """A window of 1374 by 1047 pixels, given before it is shown, and its first tab's model read."""
+        """A window of 1374 by 1047 pixels, the screenshot's, and its first tab's model read."""
         window = TureenWindow(context=self.runtime.window_context())
         self.windows.append(window)
-        window.set_default_size(1374, 1047)
-        # Broadway's screen is 1024 by 768, which a window's default size is held to; a size asked for is not.
-        window.set_size_request(1374, 1047)
+        self.frame = (0, 0)
+        self.resize(window, 1374, 1047)
         window.present()
         first = window.tab_view.get_nth_page(0).get_child()
         self.tabs.append(first)
         test_ui.wait_for_model(first)
+        # X11 gives a window less than it asks, by what it keeps for the window's frame: asked again with that added.
+        pump_until(lambda: window.get_width() > 0 and window.get_height() > 0, timeout=WAIT)
+        self.frame = (1374 - window.get_width(), 1047 - window.get_height())
+        self.resize(window, 1374, 1047)
         return window
+
+    def resize(self, window, width, height):
+        """The window asked for `width` by `height` pixels, with what the display keeps of it (`frame`, measured by
+        `sized`); once it is shown, waited for. Broadway's screen is 1024 by 768, which a window's default size is held
+        to; a size asked for is not."""
+        asked = (width + self.frame[0], height + self.frame[1])
+        window.set_size_request(*asked)
+        window.set_default_size(*asked)
+        if window.get_mapped():
+            pump_until(lambda: (window.get_width(), window.get_height()) == (width, height), timeout=WAIT)
 
     def ready(self, tab):
         pump_until(lambda: not tab.tools_unread() and tab.switches.switches and tab.folders.loaded
@@ -505,8 +518,7 @@ class AgentPagesTests(AgentCase):
         # The window made lower, then higher: the line stays one line, and the run's area takes the change.
         for height in (900, 1047):
             before, timeline = window.get_height(), tab.timeline.get_height()
-            window.set_size_request(1374, height)
-            window.set_default_size(1374, height)
+            self.resize(window, 1374, height)
             pump_until(lambda: window.get_height() == height and self.one_line(tab)
                        and tab.timeline.get_height() == split.get_position(), timeout=WAIT)
             self.assertEqual(tab.timeline.get_height() - timeline, height - before)

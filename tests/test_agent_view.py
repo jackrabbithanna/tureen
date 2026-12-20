@@ -724,7 +724,8 @@ class AgentViewTests(AgentCase):
         """The run's area and the editor begin at half of the height each; the pages of the settings scroll under
         Run."""
         window, _first = self.window()
-        window.set_default_size(900, 720)
+        # High enough that half of the tab is more than the editor's least height (Broadway holds it to 768).
+        window.set_default_size(900, 800)
         window.activate_action('win.new_agent', None)
         pump_until(lambda: len(window.sections['agents'].tabs()) == 1, timeout=WAIT)
         tab = self.opened(window.sections['agents'].tabs()[0])
