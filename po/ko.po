@@ -2396,6 +2396,10 @@ msgstr "{total}개 중 {on}개 선택됨"
 msgid "Every tool of {0}"
 msgstr "{0}의 모든 도구"
 
+#: src/widgets/tool_switches.py
+msgid "Files and Commands"
+msgstr "파일 및 명령"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "A manual tool has the name of one of Tureen’s tools: {0}."
@@ -3317,10 +3321,6 @@ msgstr "무작위 시드를 사용하려면 비워 두세요."
 msgid "New Image"
 msgstr "새 이미지"
 
-#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
-msgid "New Conductor"
-msgstr "새 지휘자"
-
 #: src/widgets/agent_view.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
@@ -3335,8 +3335,16 @@ msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
 msgstr "아직 에이전트에 허용된 폴더가 없어서 새 에이전트 실행을 시작할 수 없습니다."
 
 #: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "아직 에이전트에 허용된 폴더가 없습니다. 폴더 페이지의 폴더 선택…으로 하나를 허용하거나 도구 페이지에서 파일 및 명령을 끄세요."
+
+#: src/widgets/agent_view.py
 msgid "Choose a working folder: a New Agent run works in one of the granted folders."
 msgstr "작업 폴더를 선택하세요. 새 에이전트 실행은 허용된 폴더 중 하나에서 작업합니다."
+
+#: src/widgets/agent_view.py
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "파일 도구가 켜져 있으므로 실행에는 작업 폴더가 필요합니다. 폴더 페이지에서 하나를 선택하거나 도구 페이지에서 파일 및 명령을 끄세요."
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5244,8 +5252,16 @@ msgid "Task"
 msgstr "작업"
 
 #: src/widgets/agent_view.py
-msgid "Orchestrator"
-msgstr "오케스트레이터"
+msgid "Agent"
+msgstr "에이전트"
+
+#: src/widgets/agent_view.py
+msgid "More Actions"
+msgstr "추가 작업"
+
+#: src/widgets/agent_view.py
+msgid "Search tools"
+msgstr "도구 검색"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -10977,12 +10993,12 @@ msgid "Further Folders"
 msgstr "추가 폴더"
 
 #: src/widgets/agent_folders.py
-msgid "Add Folder…"
-msgstr "폴더 추가…"
+msgid "No other folder is chosen."
+msgstr "선택한 다른 폴더가 없습니다."
 
 #: src/widgets/agent_folders.py
-msgid "No other folder is granted."
-msgstr "허용된 다른 폴더가 없습니다."
+msgid "Add Folder…"
+msgstr "폴더 추가…"
 
 #: src/widgets/agent_folders.py
 msgid "{path} (not granted)"

@@ -65,10 +65,6 @@
         <attribute name="action">win.new_image</attribute>
       </item>
       <item>
-        <attribute name="label" translatable="yes">New Conductor</attribute>
-        <attribute name="action">win.new_conductor</attribute>
-      </item>
-      <item>
         <attribute name="label" translatable="yes">New Agent</attribute>
         <attribute name="action">win.new_agent</attribute>
       </item>

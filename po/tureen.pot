@@ -42,12 +42,6 @@ msgstr ""
 msgid "New Image"
 msgstr ""
 
-#: data/io.github.jackrabbithanna.Tureen.desktop.in:27
-#: src/shortcuts-dialog.ui:50 src/window.ui:68 src/widgets/agent_view.py:556
-#: src/widgets/workspace_section.py:43
-msgid "New Conductor"
-msgstr ""
-
 #: data/io.github.jackrabbithanna.Tureen.desktop.in:31 src/window.ui:72
 #: src/widgets/agent_view.py:556
 msgid "New Agent"
@@ -11692,6 +11686,10 @@ msgstr ""
 msgid "Every tool of {0}"
 msgstr ""
 
+#: src/widgets/tool_switches.py:148
+msgid "Files and Commands"
+msgstr ""
+
 #: src/widgets/tool_switches.py:159
 #, python-brace-format
 msgid "{on} of {total} chosen"
@@ -12380,8 +12378,16 @@ msgstr ""
 msgid "Task"
 msgstr ""
 
-#: src/widgets/agent_view.py:675
-msgid "Orchestrator"
+#: src/widgets/agent_view.py:862
+msgid "Agent"
+msgstr ""
+
+#: src/widgets/agent_view.py:826
+msgid "More Actions"
+msgstr ""
+
+#: src/widgets/agent_view.py:871
+msgid "Search tools"
 msgstr ""
 
 #: src/widgets/agent_view.py:711
@@ -12408,9 +12414,21 @@ msgstr ""
 msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
 msgstr ""
 
+#: src/widgets/agent_view.py:1496
+msgid ""
+"No folder is granted to the agent yet. Grant one with Choose Folder… on "
+"the Folders page, or switch off Files and Commands on the Tools page."
+msgstr ""
+
 #: src/widgets/agent_view.py:1100
 msgid ""
 "Choose a working folder: a New Agent run works in one of the granted folders."
+msgstr ""
+
+#: src/widgets/agent_view.py:1493
+msgid ""
+"A file tool is on, so the run needs a working folder. Choose one on the "
+"Folders page, or switch off Files and Commands on the Tools page."
 msgstr ""
 
 #: src/widgets/agent_view.py:1507
@@ -13426,8 +13444,8 @@ msgstr ""
 msgid "Further Folders"
 msgstr ""
 
-#: src/widgets/agent_folders.py:419
-msgid "No other folder is granted."
+#: src/widgets/agent_folders.py:438
+msgid "No other folder is chosen."
 msgstr ""
 
 #: src/widgets/agent_folders.py:432 src/widgets/agent_folders.py:445

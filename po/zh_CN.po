@@ -2392,6 +2392,10 @@ msgstr "已选择 {on}/{total}"
 msgid "Every tool of {0}"
 msgstr "{0} 的所有工具"
 
+#: src/widgets/tool_switches.py
+msgid "Files and Commands"
+msgstr "文件和命令"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "A manual tool has the name of one of Tureen’s tools: {0}."
@@ -3313,10 +3317,6 @@ msgstr "留空则使用随机种子。"
 msgid "New Image"
 msgstr "新建图像"
 
-#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
-msgid "New Conductor"
-msgstr "新建指挥"
-
 #: src/widgets/agent_view.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
@@ -3331,8 +3331,16 @@ msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
 msgstr "还没有向智能体授予任何文件夹，因此无法开始新智能体运行。"
 
 #: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "还没有向智能体授予任何文件夹。请在“文件夹”页面用“选择文件夹…”授予一个，或在“工具”页面关闭“文件和命令”。"
+
+#: src/widgets/agent_view.py
 msgid "Choose a working folder: a New Agent run works in one of the granted folders."
 msgstr "请选择一个工作文件夹：新智能体运行在已授予的文件夹之一中工作。"
+
+#: src/widgets/agent_view.py
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "已开启文件工具，因此运行需要一个工作文件夹。请在“文件夹”页面选择一个，或在“工具”页面关闭“文件和命令”。"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5236,8 +5244,16 @@ msgid "Task"
 msgstr "任务"
 
 #: src/widgets/agent_view.py
-msgid "Orchestrator"
-msgstr "编排器"
+msgid "Agent"
+msgstr "智能体"
+
+#: src/widgets/agent_view.py
+msgid "More Actions"
+msgstr "更多操作"
+
+#: src/widgets/agent_view.py
+msgid "Search tools"
+msgstr "搜索工具"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -10962,12 +10978,12 @@ msgid "Further Folders"
 msgstr "其他文件夹"
 
 #: src/widgets/agent_folders.py
-msgid "Add Folder…"
-msgstr "添加文件夹…"
+msgid "No other folder is chosen."
+msgstr "未选择其他文件夹。"
 
 #: src/widgets/agent_folders.py
-msgid "No other folder is granted."
-msgstr "未授予其他文件夹。"
+msgid "Add Folder…"
+msgstr "添加文件夹…"
 
 #: src/widgets/agent_folders.py
 msgid "{path} (not granted)"

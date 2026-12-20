@@ -2472,6 +2472,10 @@ msgstr "{total} araçtan {on} tanesi seçildi"
 msgid "Every tool of {0}"
 msgstr "{0} sunucusunun tüm araçları"
 
+#: src/widgets/tool_switches.py
+msgid "Files and Commands"
+msgstr "Dosyalar ve Komutlar"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "A manual tool has the name of one of Tureen’s tools: {0}."
@@ -3413,10 +3417,6 @@ msgstr "Rastgele bir tohum için boş bırakın."
 msgid "New Image"
 msgstr "Yeni Görsel"
 
-#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
-msgid "New Conductor"
-msgstr "Yeni Şef"
-
 #: src/widgets/agent_view.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
@@ -3431,8 +3431,16 @@ msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
 msgstr "Ajana henüz hiçbir klasöre izin verilmedi, bu yüzden bir Yeni Ajan çalıştırması başlayamaz."
 
 #: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "Ajana henüz hiçbir klasöre izin verilmedi. Klasörler sayfasında Klasör Seç… ile birine izin verin ya da Araçlar sayfasında Dosyalar ve Komutlar seçeneğini kapatın."
+
+#: src/widgets/agent_view.py
 msgid "Choose a working folder: a New Agent run works in one of the granted folders."
 msgstr "Bir çalışma klasörü seçin: Yeni Ajan çalıştırması izin verilen klasörlerden birinde çalışır."
+
+#: src/widgets/agent_view.py
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "Bir dosya aracı açık, bu yüzden çalıştırmanın bir çalışma klasörüne ihtiyacı var. Klasörler sayfasında bir tane seçin ya da Araçlar sayfasında Dosyalar ve Komutlar seçeneğini kapatın."
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5385,8 +5393,16 @@ msgid "Task"
 msgstr "Görev"
 
 #: src/widgets/agent_view.py
-msgid "Orchestrator"
-msgstr "Düzenleyici"
+msgid "Agent"
+msgstr "Ajan"
+
+#: src/widgets/agent_view.py
+msgid "More Actions"
+msgstr "Diğer Eylemler"
+
+#: src/widgets/agent_view.py
+msgid "Search tools"
+msgstr "Araçlarda ara"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -11157,12 +11173,12 @@ msgid "Further Folders"
 msgstr "Diğer Klasörler"
 
 #: src/widgets/agent_folders.py
-msgid "Add Folder…"
-msgstr "Klasör Ekle…"
+msgid "No other folder is chosen."
+msgstr "Başka hiçbir klasör seçilmedi."
 
 #: src/widgets/agent_folders.py
-msgid "No other folder is granted."
-msgstr "Başka hiçbir klasöre izin verilmedi."
+msgid "Add Folder…"
+msgstr "Klasör Ekle…"
 
 #: src/widgets/agent_folders.py
 msgid "{path} (not granted)"

@@ -495,7 +495,6 @@ class TureenWindow(Adw.ApplicationWindow):
                    ('new_model_conversation', lambda *args: self.new_model_conversation_tab()),
                    ('new_decision', lambda *args: self.new_decision_tab()),
                    ('new_image', lambda *args: self.new_image_tab()),
-                   ('new_conductor', lambda *args: self.new_conductor_tab()),
                    ('new_agent', lambda *args: self.new_agent_tab()),
                    ('new_chat_tab', lambda *args: self.new_chat_tab()),
                    ('clear_history', self.on_clear_history),
@@ -658,13 +657,9 @@ class TureenWindow(Adw.ApplicationWindow):
         from .widgets.image_view import ImageTab
         return self._add_tab(ImageTab(self.context, self.context.engine))
 
-    def new_conductor_tab(self):
-        from .widgets.agent_view import AgentTab
-        return self._add_tab(AgentTab(self.context, self.context.engine))
-
     def new_agent_tab(self):
         from .widgets.agent_view import AgentTab
-        return self._add_tab(AgentTab(self.context, self.context.engine, preset='agent'))
+        return self._add_tab(AgentTab(self.context, self.context.engine))
 
     def new_tab(self):
         from .widgets.chat_view import GenerateTab

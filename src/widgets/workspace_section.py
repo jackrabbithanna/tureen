@@ -85,20 +85,17 @@ class WorkspaceSection:
 
     @staticmethod
     def _start(kind, new):
-        """The empty content's way to a new tab: one button, or in the Agents section one for each kind of agent
-        session, each with what it is."""
+        """The empty content's way to a new tab: one button, in the Agents section with what an agent is."""
+        button = Gtk.Button(label=new, action_name=kind.action, halign=Gtk.Align.CENTER,
+                            css_classes=['pill', 'suggested-action'])
         if kind.name != 'agents':
-            return Gtk.Button(label=new, action_name=kind.action, halign=Gtk.Align.CENTER,
-                              css_classes=['pill', 'suggested-action'])
+            return button
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, halign=Gtk.Align.CENTER)
-        for label, action, words in (
-                (_('New Conductor'), 'win.new_conductor', _('Works with Tureen’s own tools: chats, images and more.')),
-                (_('New Agent'), 'win.new_agent',
-                 _('Also works on your files, in folders you grant it, and can start other agents.'))):
-            box.append(Gtk.Button(label=label, action_name=action, halign=Gtk.Align.CENTER,
-                                  css_classes=['pill', 'suggested-action']))
-            box.append(Gtk.Label(label=words, wrap=True, justify=Gtk.Justification.CENTER,
-                                 css_classes=['dim-label']))
+        box.append(button)
+        box.append(Gtk.Label(label='\n'.join([
+            _('Works with Tureen’s own tools: chats, images and more.'),
+            _('Also works on your files, in folders you grant it, and can start other agents.')]),
+            wrap=True, justify=Gtk.Justification.CENTER, css_classes=['dim-label']))
         return box
 
     def _show_content(self):

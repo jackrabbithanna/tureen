@@ -476,6 +476,10 @@ class RecipeViewTests(AgentCase):
         self.assertTrue(waiting.reached.wait(WAIT))
         self.status(ran, 'running')
         pump_until(lambda: ran.steer_box.get_visible(), timeout=WAIT)
+        # Stop in Run's place, by the form's line (WP-268).
+        self.assertTrue(ran.stop_button.get_visible())
+        self.assertFalse(ran.run_button.get_visible())
+        self.assertIs(ran.stop_button.get_parent(), ran.run_button.get_parent())
         ran.steer_entry.set_text('Shorter, please.')
         self.click(ran.steer_button)
         pump_until(lambda: ran.steer_entry.get_text() == '' and self.context.services.idle and not ran.error,
@@ -1058,7 +1062,7 @@ class RecipeViewTests(AgentCase):
         self.recipe('Long', 40, preset='agent')
         window, tab = self.laid('Long')
         picker = tab.folders
-        self.until_laid(tab, window, lambda: picker.loaded and len(picker.checks) == 12 and self.half(tab)
+        self.until_laid(tab, window, lambda: picker.loaded and len(picker.paths()) == 12 and self.half(tab)
                         and self.scrolls(tab) and self.in_view(tab.run_button, window))
         self.assertGreaterEqual(tab.timeline.get_height() * 2, tab.get_height() - 1)
         self.assertGreaterEqual(tab.form_scroller.get_height(), FORM_LEAST)
@@ -1080,7 +1084,7 @@ class RecipeViewTests(AgentCase):
         window, tab = self.laid('Long', height=1)  # the window held at its least height
         # At its least height the window cuts off the foot of whatever its pages hold (its height request is less
         # than its header and its pages' own least height), a recipe's tab or not: Run is held within the tab here.
-        self.until_laid(tab, window, lambda: tab.folders.loaded and len(tab.folders.checks) == 12
+        self.until_laid(tab, window, lambda: tab.folders.loaded and len(tab.folders.paths()) == 12
                         and window.get_height() <= window.measure(Gtk.Orientation.VERTICAL, window.get_width())[0] + 1
                         and self.half(tab) and self.in_view(tab.run_button, tab))
         self.assertGreaterEqual(tab.form_scroller.get_height(), FORM_LEAST)

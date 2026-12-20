@@ -2482,6 +2482,10 @@ msgstr "{on} من {total} مختارة"
 msgid "Every tool of {0}"
 msgstr "كل أدوات {0}"
 
+#: src/widgets/tool_switches.py
+msgid "Files and Commands"
+msgstr "الملفات والأوامر"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "A manual tool has the name of one of Tureen’s tools: {0}."
@@ -3423,10 +3427,6 @@ msgstr "اتركه فارغًا لبذرة عشوائية."
 msgid "New Image"
 msgstr "صورة جديدة"
 
-#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
-msgid "New Conductor"
-msgstr "قائد جديد"
-
 #: src/widgets/agent_view.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
@@ -3441,8 +3441,16 @@ msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
 msgstr "لم يُمنح أي مجلد للوكيل بعد، لذا لا يمكن بدء تشغيل للوكيل الجديد."
 
 #: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "لم يُمنح أي مجلد للوكيل بعد. امنح واحدًا باستخدام «اختيار مجلد…» في صفحة «المجلدات»، أو أوقف «الملفات والأوامر» في صفحة «الأدوات»."
+
+#: src/widgets/agent_view.py
 msgid "Choose a working folder: a New Agent run works in one of the granted folders."
 msgstr "اختر مجلد عمل: يعمل تشغيل الوكيل الجديد في أحد المجلدات الممنوحة."
+
+#: src/widgets/agent_view.py
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "أداة ملفات مفعّلة، لذا يحتاج التشغيل إلى مجلد عمل. اختر واحدًا في صفحة «المجلدات»، أو أوقف «الملفات والأوامر» في صفحة «الأدوات»."
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5380,8 +5388,16 @@ msgid "Task"
 msgstr "المهمة"
 
 #: src/widgets/agent_view.py
-msgid "Orchestrator"
-msgstr "المنسّق"
+msgid "Agent"
+msgstr "وكيل"
+
+#: src/widgets/agent_view.py
+msgid "More Actions"
+msgstr "إجراءات إضافية"
+
+#: src/widgets/agent_view.py
+msgid "Search tools"
+msgstr "البحث في الأدوات"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -11224,12 +11240,12 @@ msgid "Further Folders"
 msgstr "مجلدات أخرى"
 
 #: src/widgets/agent_folders.py
-msgid "Add Folder…"
-msgstr "إضافة مجلد…"
+msgid "No other folder is chosen."
+msgstr "لم يُختر أي مجلد آخر."
 
 #: src/widgets/agent_folders.py
-msgid "No other folder is granted."
-msgstr "لم يُمنح أي مجلد آخر."
+msgid "Add Folder…"
+msgstr "إضافة مجلد…"
 
 #: src/widgets/agent_folders.py
 msgid "{path} (not granted)"

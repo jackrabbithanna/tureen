@@ -2491,6 +2491,10 @@ msgstr "{on} kati ya {total} zimechaguliwa"
 msgid "Every tool of {0}"
 msgstr "Kila zana ya {0}"
 
+#: src/widgets/tool_switches.py
+msgid "Files and Commands"
+msgstr "Faili na Amri"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "A manual tool has the name of one of Tureen’s tools: {0}."
@@ -3438,10 +3442,6 @@ msgstr "Acha tupu kwa thamani ya kuanzia ya nasibu."
 msgid "New Image"
 msgstr "Picha Mpya"
 
-#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
-msgid "New Conductor"
-msgstr "Kiongozi Mpya"
-
 #: src/widgets/agent_view.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
@@ -3456,8 +3456,16 @@ msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
 msgstr "Bado hakuna folda iliyotolewa kwa wakala, kwa hivyo uendeshaji wa Wakala Mpya hauwezi kuanza."
 
 #: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "Bado hakuna folda iliyotolewa kwa wakala. Toa moja kwa Chagua Folda… kwenye ukurasa wa Folda, au zima Faili na Amri kwenye ukurasa wa Zana."
+
+#: src/widgets/agent_view.py
 msgid "Choose a working folder: a New Agent run works in one of the granted folders."
 msgstr "Chagua folda ya kazi: uendeshaji wa Wakala Mpya hufanya kazi katika mojawapo ya folda zilizotolewa."
+
+#: src/widgets/agent_view.py
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "Zana ya faili imewashwa, kwa hivyo uendeshaji unahitaji folda ya kazi. Chagua moja kwenye ukurasa wa Folda, au zima Faili na Amri kwenye ukurasa wa Zana."
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5419,8 +5427,16 @@ msgid "Task"
 msgstr "Kazi"
 
 #: src/widgets/agent_view.py
-msgid "Orchestrator"
-msgstr "Mratibu"
+msgid "Agent"
+msgstr "Wakala"
+
+#: src/widgets/agent_view.py
+msgid "More Actions"
+msgstr "Vitendo Zaidi"
+
+#: src/widgets/agent_view.py
+msgid "Search tools"
+msgstr "Tafuta zana"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -11196,12 +11212,12 @@ msgid "Further Folders"
 msgstr "Folda Zaidi"
 
 #: src/widgets/agent_folders.py
-msgid "Add Folder…"
-msgstr "Ongeza Folda…"
+msgid "No other folder is chosen."
+msgstr "Hakuna folda nyingine iliyochaguliwa."
 
 #: src/widgets/agent_folders.py
-msgid "No other folder is granted."
-msgstr "Hakuna folda nyingine iliyoruhusiwa."
+msgid "Add Folder…"
+msgstr "Ongeza Folda…"
 
 #: src/widgets/agent_folders.py
 msgid "{path} (not granted)"

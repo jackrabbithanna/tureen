@@ -16,6 +16,7 @@ from src.engine import records as rec
 from src.settings_registry import MCP_MAX_TOOLS
 from src.mcp import client
 from src.widgets import timeline as tl
+from src.widgets.tool_switches import ToolGroup
 from test_agent_view import AgentCase, WAIT, made
 from test_chat_view import ViewCase, answer, calls, texts
 from test_ui import pump_until
@@ -102,11 +103,16 @@ class OutsideViewCase(AgentCase):
         return switches.groups[server_id]
 
     def titles(self, switches):
-        """The headings of the panel's rows in order: a tool's title, or a server's name."""
+        """The headings of the panel's rows in order: a tool's title, or a group's name (a server's; in the agent
+        tab, which draws its groups under its list, the file tools' too, WP-268)."""
         found, child = [], switches.list.get_first_child()
         while child is not None:
             if isinstance(child, (Adw.ExpanderRow, Adw.SwitchRow)):
                 found.append(child.get_title())
+            child = child.get_next_sibling()
+        child = switches.flat.get_first_child() if switches.flat is not None else None
+        while child is not None:
+            found.append(child.get_title())
             child = child.get_next_sibling()
         return found
 
@@ -163,17 +169,18 @@ class PanelTests(OutsideViewCase):
         alpha = self.serve('alpha', tool('find'))
         self.group(tab.switches, alpha)
         self.group(chat.options_panel.tool_switches, alpha)
-        # A tool chosen stays chosen as the list is read again, and a group opened stays open; a server switched
-        # off goes from the panel.
+        # A tool chosen stays chosen as the list is read again, and a chat's group opened stays open (the agent tab
+        # draws its groups open, WP-268); a server switched off goes from the panel.
         tab.switches.switches['alpha__find'].set_active(True)
-        tab.switches.groups[alpha].set_expanded(True)
+        chat.options_panel.tool_switches.groups[alpha].set_expanded(True)
         self.runtime.engine.write(lambda: self.storage.db.servers.keep_tool_list(alpha, {
             'find': (tool('find'), 'alpha-find'), 'more': (tool('more'), 'alpha-more')}))
         self.runtime.engine.accept_server_tools({'id': alpha, 'tools': ['more']})
         pump_until(lambda: 'alpha__more' in tab.switches.switches, timeout=WAIT)
         self.assertEqual(tab.switches.outside_on(), ['alpha__find'])
-        self.assertTrue(tab.switches.groups[alpha].get_expanded())  # open as it was
-        self.assertFalse(chat.options_panel.tool_switches.groups[alpha].get_expanded())
+        self.assertTrue(chat.options_panel.tool_switches.groups[alpha].get_expanded())  # open as it was
+        self.assertIsInstance(tab.switches.groups[alpha], ToolGroup)
+        self.assertEqual(tab.switches.groups[alpha].get_subtitle(), '1 of 2 chosen')
         self.runtime.engine.update_server({'id': alpha, 'isEnabled': False})
         pump_until(lambda: alpha not in tab.switches.groups and alpha not in chat.options_panel.tool_switches.groups,
                    timeout=WAIT)

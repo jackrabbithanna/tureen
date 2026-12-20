@@ -2397,6 +2397,10 @@ msgstr "{total} 個中 {on} 個を選択"
 msgid "Every tool of {0}"
 msgstr "{0} のすべてのツール"
 
+#: src/widgets/tool_switches.py
+msgid "Files and Commands"
+msgstr "ファイルとコマンド"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "A manual tool has the name of one of Tureen’s tools: {0}."
@@ -3318,10 +3322,6 @@ msgstr "空欄にするとランダムなシードになります。"
 msgid "New Image"
 msgstr "新しい画像"
 
-#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
-msgid "New Conductor"
-msgstr "新しいコンダクター"
-
 #: src/widgets/agent_view.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
@@ -3336,8 +3336,16 @@ msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
 msgstr "まだエージェントに許可されたフォルダーがないため、新しいエージェントの実行を開始できません。"
 
 #: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "まだエージェントに許可されたフォルダーがありません。「フォルダー」ページの「フォルダーを選択…」で許可するか、「ツール」ページで「ファイルとコマンド」をオフにしてください。"
+
+#: src/widgets/agent_view.py
 msgid "Choose a working folder: a New Agent run works in one of the granted folders."
 msgstr "作業フォルダーを選んでください。新しいエージェントの実行は、許可されたフォルダーのいずれかで作業します。"
+
+#: src/widgets/agent_view.py
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "ファイルのツールがオンになっているため、実行には作業フォルダーが必要です。「フォルダー」ページで選ぶか、「ツール」ページで「ファイルとコマンド」をオフにしてください。"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5243,8 +5251,16 @@ msgid "Task"
 msgstr "タスク"
 
 #: src/widgets/agent_view.py
-msgid "Orchestrator"
-msgstr "オーケストレーター"
+msgid "Agent"
+msgstr "エージェント"
+
+#: src/widgets/agent_view.py
+msgid "More Actions"
+msgstr "その他の操作"
+
+#: src/widgets/agent_view.py
+msgid "Search tools"
+msgstr "ツールを検索"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -10976,12 +10992,12 @@ msgid "Further Folders"
 msgstr "その他のフォルダー"
 
 #: src/widgets/agent_folders.py
-msgid "Add Folder…"
-msgstr "フォルダーを追加…"
+msgid "No other folder is chosen."
+msgstr "ほかに選んだフォルダーはありません。"
 
 #: src/widgets/agent_folders.py
-msgid "No other folder is granted."
-msgstr "ほかに許可されたフォルダーはありません。"
+msgid "Add Folder…"
+msgstr "フォルダーを追加…"
 
 #: src/widgets/agent_folders.py
 msgid "{path} (not granted)"

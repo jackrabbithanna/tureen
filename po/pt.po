@@ -2502,6 +2502,10 @@ msgstr "{on} de {total} escolhidas"
 msgid "Every tool of {0}"
 msgstr "Todas as ferramentas de {0}"
 
+#: src/widgets/tool_switches.py
+msgid "Files and Commands"
+msgstr "Ficheiros e comandos"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "A manual tool has the name of one of Tureen’s tools: {0}."
@@ -3447,10 +3451,6 @@ msgstr "Deixe vazio para uma semente aleatória."
 msgid "New Image"
 msgstr "Nova imagem"
 
-#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
-msgid "New Conductor"
-msgstr "Novo maestro"
-
 #: src/widgets/agent_view.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
@@ -3465,8 +3465,16 @@ msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
 msgstr "Ainda não foi concedida nenhuma pasta ao agente, por isso uma execução de Novo agente não pode começar."
 
 #: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "Ainda não foi concedida nenhuma pasta ao agente. Conceda uma com Escolher pasta… na página Pastas ou desative Ficheiros e comandos na página Ferramentas."
+
+#: src/widgets/agent_view.py
 msgid "Choose a working folder: a New Agent run works in one of the granted folders."
 msgstr "Escolha uma pasta de trabalho: uma execução de Novo agente trabalha numa das pastas concedidas."
+
+#: src/widgets/agent_view.py
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "Uma ferramenta de ficheiros está ativada, por isso a execução precisa de uma pasta de trabalho. Escolha uma na página Pastas ou desative Ficheiros e comandos na página Ferramentas."
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5428,8 +5436,16 @@ msgid "Task"
 msgstr "Tarefa"
 
 #: src/widgets/agent_view.py
-msgid "Orchestrator"
-msgstr "Orquestrador"
+msgid "Agent"
+msgstr "Agente"
+
+#: src/widgets/agent_view.py
+msgid "More Actions"
+msgstr "Mais ações"
+
+#: src/widgets/agent_view.py
+msgid "Search tools"
+msgstr "Pesquisar ferramentas"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -11199,12 +11215,12 @@ msgid "Further Folders"
 msgstr "Outras pastas"
 
 #: src/widgets/agent_folders.py
-msgid "Add Folder…"
-msgstr "Adicionar pasta…"
+msgid "No other folder is chosen."
+msgstr "Nenhuma outra pasta está escolhida."
 
 #: src/widgets/agent_folders.py
-msgid "No other folder is granted."
-msgstr "Nenhuma outra pasta está concedida."
+msgid "Add Folder…"
+msgstr "Adicionar pasta…"
 
 #: src/widgets/agent_folders.py
 msgid "{path} (not granted)"

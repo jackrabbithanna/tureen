@@ -2514,6 +2514,10 @@ msgstr "{on} von {total} gewählt"
 msgid "Every tool of {0}"
 msgstr "Alle Werkzeuge von {0}"
 
+#: src/widgets/tool_switches.py
+msgid "Files and Commands"
+msgstr "Dateien und Befehle"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "A manual tool has the name of one of Tureen’s tools: {0}."
@@ -3471,10 +3475,6 @@ msgstr "Leer lassen für einen zufälligen Startwert."
 msgid "New Image"
 msgstr "Neues Bild"
 
-#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
-msgid "New Conductor"
-msgstr "Neuer Dirigent"
-
 #: src/widgets/agent_view.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
@@ -3489,8 +3489,16 @@ msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
 msgstr "Dem Agenten ist noch kein Ordner freigegeben, daher kann kein Lauf von „Neuer Agent“ starten."
 
 #: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "Dem Agenten ist noch kein Ordner freigegeben. Geben Sie einen mit „Ordner wählen …“ auf der Seite „Ordner“ frei, oder schalten Sie „Dateien und Befehle“ auf der Seite „Werkzeuge“ aus."
+
+#: src/widgets/agent_view.py
 msgid "Choose a working folder: a New Agent run works in one of the granted folders."
 msgstr "Wählen Sie einen Arbeitsordner: Ein Lauf von „Neuer Agent“ arbeitet in einem der freigegebenen Ordner."
+
+#: src/widgets/agent_view.py
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "Ein Dateiwerkzeug ist eingeschaltet, daher braucht der Lauf einen Arbeitsordner. Wählen Sie einen auf der Seite „Ordner“, oder schalten Sie „Dateien und Befehle“ auf der Seite „Werkzeuge“ aus."
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5459,8 +5467,16 @@ msgid "Task"
 msgstr "Aufgabe"
 
 #: src/widgets/agent_view.py
-msgid "Orchestrator"
-msgstr "Orchestrator"
+msgid "Agent"
+msgstr "Agent"
+
+#: src/widgets/agent_view.py
+msgid "More Actions"
+msgstr "Weitere Aktionen"
+
+#: src/widgets/agent_view.py
+msgid "Search tools"
+msgstr "Werkzeuge durchsuchen"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -11241,12 +11257,12 @@ msgid "Further Folders"
 msgstr "Weitere Ordner"
 
 #: src/widgets/agent_folders.py
-msgid "Add Folder…"
-msgstr "Ordner hinzufügen …"
+msgid "No other folder is chosen."
+msgstr "Kein anderer Ordner ist ausgewählt."
 
 #: src/widgets/agent_folders.py
-msgid "No other folder is granted."
-msgstr "Kein anderer Ordner ist freigegeben."
+msgid "Add Folder…"
+msgstr "Ordner hinzufügen …"
 
 #: src/widgets/agent_folders.py
 msgid "{path} (not granted)"

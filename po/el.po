@@ -2505,6 +2505,10 @@ msgstr "{on} από {total} επιλεγμένα"
 msgid "Every tool of {0}"
 msgstr "Όλα τα εργαλεία του {0}"
 
+#: src/widgets/tool_switches.py
+msgid "Files and Commands"
+msgstr "Αρχεία και εντολές"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "A manual tool has the name of one of Tureen’s tools: {0}."
@@ -3456,10 +3460,6 @@ msgstr "Αφήστε κενό για τυχαίο σπόρο."
 msgid "New Image"
 msgstr "Νέα εικόνα"
 
-#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
-msgid "New Conductor"
-msgstr "Νέος μαέστρος"
-
 #: src/widgets/agent_view.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
@@ -3474,8 +3474,16 @@ msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
 msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα, οπότε μια εκτέλεση Νέου πράκτορα δεν μπορεί να ξεκινήσει."
 
 #: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα. Παραχωρήστε έναν με την Επιλογή φακέλου… στη σελίδα Φάκελοι ή απενεργοποιήστε τα Αρχεία και εντολές στη σελίδα Εργαλεία."
+
+#: src/widgets/agent_view.py
 msgid "Choose a working folder: a New Agent run works in one of the granted folders."
 msgstr "Επιλέξτε φάκελο εργασίας: μια εκτέλεση Νέου πράκτορα δουλεύει σε έναν από τους παραχωρημένους φακέλους."
+
+#: src/widgets/agent_view.py
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "Ένα εργαλείο αρχείων είναι ενεργό, οπότε η εκτέλεση χρειάζεται φάκελο εργασίας. Επιλέξτε έναν στη σελίδα Φάκελοι ή απενεργοποιήστε τα Αρχεία και εντολές στη σελίδα Εργαλεία."
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5446,8 +5454,16 @@ msgid "Task"
 msgstr "Εργασία"
 
 #: src/widgets/agent_view.py
-msgid "Orchestrator"
-msgstr "Ενορχηστρωτής"
+msgid "Agent"
+msgstr "Πράκτορας"
+
+#: src/widgets/agent_view.py
+msgid "More Actions"
+msgstr "Περισσότερες ενέργειες"
+
+#: src/widgets/agent_view.py
+msgid "Search tools"
+msgstr "Αναζήτηση εργαλείων"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -11233,12 +11249,12 @@ msgid "Further Folders"
 msgstr "Επιπλέον φάκελοι"
 
 #: src/widgets/agent_folders.py
-msgid "Add Folder…"
-msgstr "Προσθήκη φακέλου…"
+msgid "No other folder is chosen."
+msgstr "Δεν έχει επιλεγεί άλλος φάκελος."
 
 #: src/widgets/agent_folders.py
-msgid "No other folder is granted."
-msgstr "Δεν έχει παραχωρηθεί άλλος φάκελος."
+msgid "Add Folder…"
+msgstr "Προσθήκη φακέλου…"
 
 #: src/widgets/agent_folders.py
 msgid "{path} (not granted)"

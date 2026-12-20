@@ -1,6 +1,7 @@
-"""The guardrails of one session, as expanders an editor shows beside its tools (the Agents tab's): the model each role
-uses, the models the session may use, and when to ask. A widget of its own, which needs only the engine, the
-window's `Directory`, a way to make a call on a worker (`call(work, done)`) and the profile its runs start from.
+"""The guardrails of one session, drawn on two of an editor's pages (the Agents tab's Models and Asking pages): the
+model each role uses, the models the session may use, and when to ask. A panel of its own, which needs only the
+engine, the window's `Directory`, a way to make a call on a worker (`call(work, done)`) and the profile its runs start
+from; its owner places `models_page`, `asking_page` and `notice`.
 
 - **Roles**: each role with a host and model picker limited to the allowed models of its kind (`RolePicker`), first
   offering "Default", the binding every session has (`roles/list`'s `binding`, named in its words). A choice writes
@@ -8,8 +9,9 @@ window's `Directory`, a way to make a call on a worker (`call(work, done)`) and 
 - **Models**: the session's narrowing of the allowed models (`allowedModels/list`'s `own`): none, or whole hosts
   and host and model pairs among those every session of the profile may use; written whole (`allowedModels/set`
   with `contextId`).
-- **Asking**: the per-class `approval.*` values for this session, as its `overrides`, in Preferences' rows
-  (`SettingRow` writing the session's layer); a session may set them either way, looser or tighter.
+- **Asking**: the per-class `approval.*` values for this session, and the most a reply may be long
+  (`agent.max_output_tokens`), as its `overrides` (`OVERRIDES`), in Preferences' rows (`SettingRow` writing the
+  session's layer); a session may set them either way, looser or tighter.
 
 Before there is a session the choices are the draft's (`values`, `restore`, and `changed` when one is made), sent
 with the first run as the settings of the session it makes (`sessionSettings`), so its first run reads them as
@@ -23,13 +25,16 @@ from typing import Callable, Optional
 from gi.repository import Adw, GObject, Gtk
 
 from ..allowed_entries import merged
-from ..settings_registry import default_registry
+from ..settings_registry import MAX_OUTPUT, default_registry
 from .role_picker import RolePicker, entries_of
 from .setting_rows import SettingRow
 from .timeline import plain
+from .tool_switches import boxed
 
 # The classes of risk a session's panel says when to ask about.
 ASKING = tuple(f'approval.{name}' for name in ('paid', 'read', 'write', 'execute', 'network'))
+# The settings the panel writes to the session's layer: the asking rows, and the most a reply may be long.
+OVERRIDES = (*ASKING, MAX_OUTPUT)
 
 
 def kind_words(kind: str) -> str:
@@ -46,24 +51,21 @@ def _listed(pairs: Optional[list]) -> Optional[list]:
     return None if pairs is None else [{'hostId': host_id, 'model': model} for host_id, model in pairs]
 
 
-def _expander(label: str, child: Gtk.Widget) -> Gtk.Expander:
-    return Gtk.Expander(label=label, child=Gtk.ScrolledWindow(child=child, hscrollbar_policy=Gtk.PolicyType.NEVER,
-                                                              max_content_height=260, propagate_natural_height=True))
-
-
-def _boxed(name: str) -> Gtk.ListBox:
-    made = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
-    made.update_property([Gtk.AccessibleProperty.LABEL], [name])
+def _group(title: str, child: Gtk.Widget) -> Gtk.Box:
+    """A heading over `child`."""
+    made = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    made.append(Gtk.Label(label=title, xalign=0, wrap=True, css_classes=['heading']))
+    made.append(child)
     return made
 
 
-class GuardPanel(Gtk.Box):
+class GuardPanel(GObject.Object):
     """See the module."""
 
     __gsignals__ = {'changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
 
     def __init__(self, engine, directory, call: Callable, profile: str = 'agent') -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        super().__init__()
         self.engine, self.directory, self._call, self.profile = engine, directory, call, profile
         self.session: Optional[str] = None
         self.roles: Optional[list] = None  # as `roles/list` gave them; None until read
@@ -71,8 +73,8 @@ class GuardPanel(Gtk.Box):
         self.applies: Optional[list] = None  # what the session's runs may use, as pairs
         self.own_roles: dict = {}  # the session's own bindings: name -> {hostId, model}
         self.own_allowed: Optional[list] = None  # the session's narrowing, as pairs; None for none
-        self.own_overrides: dict = {}  # the session's own `approval.*` values
-        self.values_of: dict = {}  # each asking key's value and layer for the profile (`settings/get`)
+        self.own_overrides: dict = {}  # the session's own values of `OVERRIDES`
+        self.values_of: dict = {}  # each of those keys' value and layer for the profile (`settings/get`)
         self.error = ''
         self.closed = False
         self._drawing = False
@@ -80,15 +82,16 @@ class GuardPanel(Gtk.Box):
         self._jobs: list = []
         self._busy = False
         self._writes = 0  # the session's writes finished, so a read made before one is known to be stale
-        self.roles_list = _boxed(_('Roles'))
-        self.models_list = _boxed(_('Models'))
-        self.asking_list = _boxed(_('Asking'))
-        self.roles_expander = _expander(_('Roles'), self.roles_list)
-        self.models_expander = _expander(_('Models'), self.models_list)
-        self.asking_expander = _expander(_('Asking'), self.asking_list)
+        self.roles_list = boxed(_('Roles'))
+        self.models_list = boxed(_('Allowed Models'))
+        self.asking_list = boxed(_('Asking'))
+        # The Models page: the roles, then the models the session may use; the Asking page: its rows.
+        self.models_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+        self.models_page.append(_group(_('Roles'), self.roles_list))
+        self.models_page.append(_group(_('Allowed Models'), self.models_list))
+        self.asking_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+        self.asking_page.append(self.asking_list)
         self.notice = Gtk.Label(wrap=True, xalign=0, visible=False, css_classes=['error'])
-        for widget in (self.roles_expander, self.models_expander, self.asking_expander, self.notice):
-            self.append(widget)
         self.pickers: dict = {}  # a role's name -> its RolePicker
         # The session's narrowing: limited or not, a check for each host's every model, the pairs, and one to add.
         self.limited = Adw.SwitchRow(title=_('Only These Models'),
@@ -106,10 +109,10 @@ class GuardPanel(Gtk.Box):
         self.add_row = Gtk.ListBoxRow(child=add, activatable=False)
         registry = default_registry()
         self.asking: dict = {}
-        for key in ASKING:
+        for key in OVERRIDES:
             row = SettingRow(engine, lambda work: None, registry.get(key),
                              write=lambda value, key=key: self._override(key, value),
-                             clear=lambda key=key: self._override(key, None), layer='session')
+                             clear=lambda key=key: self._override(key, None, clear=True), layer='session')
             self.asking[key] = row
             self.asking_list.append(row.row)
         self._heard = [directory.connect('roles', lambda *_args: self.load()),
@@ -149,7 +152,7 @@ class GuardPanel(Gtk.Box):
         self.own_allowed = _pairs([entry for entry in allowed if isinstance(entry, dict)]) \
             if isinstance(allowed, list) else None
         overrides = values.get('overrides')
-        self.own_overrides = {key: value for key, value in overrides.items() if key in ASKING} \
+        self.own_overrides = {key: value for key, value in overrides.items() if key in OVERRIDES} \
             if isinstance(overrides, dict) else {}
         self._draw()
 
@@ -217,7 +220,7 @@ class GuardPanel(Gtk.Box):
         def work():
             found = {'roles': engine.list_roles({'profile': profile, **own})['roles'],
                      'allowed': engine.list_allowed_models({'profile': profile, **own}),
-                     'values': engine.get_settings({'keys': list(ASKING), 'profile': profile})['values']}
+                     'values': engine.get_settings({'keys': list(OVERRIDES), 'profile': profile})['values']}
             if session:
                 made = engine.get_session({'contextId': session})
                 found['settings'] = (made or {}).get('settings') or {}
@@ -246,7 +249,7 @@ class GuardPanel(Gtk.Box):
                 self.own_roles = {name: dict(binding) for name, binding in (settings.get('roles') or {}).items()}
                 self.own_allowed = _pairs(settings.get('allowedModels'))
                 self.own_overrides = {key: value for key, value in (settings.get('overrides') or {}).items()
-                                      if key in ASKING}
+                                      if key in OVERRIDES}
                 self.applies = _pairs(found['allowed']['applies'])
             self._draw()
         self._call(work, read)
@@ -401,8 +404,10 @@ class GuardPanel(Gtk.Box):
         self.adding.select(None)
         self._set_allowed([*self.own_allowed, chosen])
 
-    def _override(self, key: str, value) -> None:
-        if value is None:
+    def _override(self, key: str, value, clear: bool = False) -> None:
+        """A row's value written to the session's layer, None among them (the most a reply may be long's
+        Automatic); `clear`, the session's own taken away."""
+        if clear:
             self.own_overrides.pop(key, None)
         else:
             self.own_overrides[key] = value
@@ -415,4 +420,4 @@ class GuardPanel(Gtk.Box):
                           lambda _result, error: self.asking[key].refused(error) if error else None)
 
 
-__all__ = ['ASKING', 'GuardPanel', 'entries_of', 'kind_words']
+__all__ = ['ASKING', 'GuardPanel', 'OVERRIDES', 'entries_of', 'kind_words']

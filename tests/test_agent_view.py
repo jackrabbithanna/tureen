@@ -112,7 +112,7 @@ def pick(picker, host, model):
 
 
 class AgentCase(ToolCase):
-    """A window whose Conductor has the product's default: its own source's tools on, the kit's registered beside
+    """A window whose agent tab has the product's default: its own source's tools on, the kit's registered beside
     them (each a source of its own) and off until a test switches them on."""
 
     def setUp(self):
@@ -141,8 +141,37 @@ class AgentCase(ToolCase):
     # Helpers.
 
     def conductor(self, window):
-        tab = window.new_conductor_tab()
-        return self.opened(tab)
+        """A new agent tab run as a Conductor's was (WP-268): no folder, its file tools and the tools of sub-agents
+        switched off, so that a run is sent Conductor's preset with Tureen's own tools and the plan, named."""
+        tab = self.opened(window.new_agent_tab())
+        tab.switches.files_switch.set_active(False)
+        tab.agent_switches.switch.set_active(False)
+        pump_until(lambda: tab.folder_chosen() and not tab.switches.files_on(), timeout=WAIT)
+        return tab
+
+    def old_conductor(self, window):
+        """A Conductor's session from before one kind of agent (WP-268): run once, its settings then naming no
+        preset and no tools, as a Conductor's kept them when nothing was chosen; opened again."""
+        tab = self.conductor(window)
+        self.begin(tab, 'Look around.', answer('Looked.'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        session = tab.strategy.chat_id
+        self.runtime.engine.update_session({'contextId': session, 'settingsChange': {'request': None}})
+        self.close_agent(tab)
+        return self.reopen(window, session)
+
+    def click(self, button):
+        """A control as the person meets it: one in the tab's menu once the menu is opened (WP-268)."""
+        popover = button.get_ancestor(Gtk.Popover)
+        if popover is not None and isinstance(popover.get_parent(), Gtk.MenuButton) and not popover.get_visible():
+            popover.get_parent().popup()
+        super().click(button)
+
+    def show_page(self, tab, name):
+        """The editor's page `name` shown, as its switcher shows it."""
+        tab.pages.set_visible_child_name(name)
+        pump_until(lambda: tab.page_scrollers[name].get_mapped(), timeout=WAIT)
 
     def opened(self, tab):
         self.agents.append(tab)
@@ -318,10 +347,12 @@ class AgentViewTests(AgentCase):
         self.assertTrue(entered.wait(WAIT))
         self.status(tab, 'running')
         self.assertTrue(tab.stop_button.get_visible())
+        self.assertFalse(tab.run_button.get_visible())  # Stop in Run's place (WP-268)
         self.click(tab.stop_button)
         self.reach(tab, rec.CANCELED)
         self.settled(tab)
-        pump_until(lambda: tab.progress.get_text() == _('Stopped') and not tab.stop_button.get_visible(), timeout=WAIT)
+        pump_until(lambda: tab.progress.get_text() == _('Stopped') and not tab.stop_button.get_visible()
+                   and tab.run_button.get_visible(), timeout=WAIT)
         ending, = self.rows(tab, tl.ENDING)
         self.assertEqual(self.widget(tab, ending).title.get_text(), _('Stopped'))
 
@@ -510,7 +541,7 @@ class AgentViewTests(AgentCase):
 
     def test_the_presets_default_is_what_is_shown_listed_and_offered_and_stays_the_default(self):
         window, _first = self.window()
-        tab = self.conductor(window)
+        tab = self.old_conductor(window)  # a Conductor's session from before: Conductor's default (WP-268)
         default = self.default()
         # The preset's own source only: the kit's tools are registered, and off.
         self.assertTrue(default)
@@ -519,9 +550,11 @@ class AgentViewTests(AgentCase):
         self.assertEqual(self.on(tab), [name for name in tab.switches.switches if name in default])
         self.assertFalse(tab.switches.switches['kit_read'].get_active())
         self.assertIsNone(tab.tool_names())
-        pump_until(lambda: tab.tools_expander.get_label() == _('Tools: {on}/{total}').format(
+        pump_until(lambda: tab.tools_page.get_title() == _('Tools: {on}/{total}').format(
             on=len(self.on(tab)), total=len(tab.switches.switches)), timeout=WAIT)
+        first = self.newest(tab)
         self.begin(tab, 'With the default.', answer('Fine.'))
+        pump_until(lambda: self.newest(tab) != first, timeout=WAIT)
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
         # The plan (WP-265), the loop's own and no switch of the list's, after them.
@@ -650,29 +683,32 @@ class AgentViewTests(AgentCase):
                   for index in range(pages.get_n_items())}
         return selected[0] if len(selected) == 1 and pressed == [titles[selected[0]]] else (selected, pressed)
 
-    def test_the_shortcut_and_new_conductor_open_a_tab(self):
+    def test_new_agent_opens_a_tab_and_no_shortcut_opens_another_kind(self):
         window, _first = self.window()
-        self.assertEqual(window.lookup_action('new_conductor').get_name(), 'new_conductor')
+        self.assertIsNone(window.lookup_action('new_conductor'))
         self.assertEqual(self.switched(window), 'chats')
-        window.activate_action('win.new_conductor', None)
+        window.activate_action('win.new_agent', None)
         pump_until(lambda: len(window.sections['agents'].tabs()) == 1, timeout=WAIT)
         tab = self.opened(window.sections['agents'].tabs()[0])
-        self.assertEqual((tab.mode, tab.title), ('agent', _('New Conductor')))
+        self.assertEqual((tab.mode, tab.title), ('agent', _('New Agent')))
         self.assertEqual(window.section_stack.get_visible_child_name(), 'agents')
         # The header's switcher says so too: Agents is the section selected, and its button the one pressed.
         pump_until(lambda: self.switched(window) == 'agents', timeout=WAIT)
-        # The application's shortcut for it, on an application of the test's own.
+        # The application's shortcuts, on an application of the test's own: none for an agent (WP-268).
         app = TureenApplication('0.0.0')
         app.set_application_id('io.github.jackrabbithanna.Tureen.Test' + uuid.uuid4().hex)
         app.set_flags(Gio.ApplicationFlags.NON_UNIQUE)
         app.register(None)
-        self.assertEqual([Gtk.accelerator_parse(accel) for accel in app.get_accels_for_action('win.new_conductor')],
-                         [Gtk.accelerator_parse('<Control><Shift>c')])
+        self.assertEqual(app.get_accels_for_action('win.new_agent'), [])
+        self.assertEqual(app.get_accels_for_action('win.new_conductor'), [])
+        self.assertEqual(app.get_actions_for_accel('<Control><Shift>c'), [])
         from src.main import NEW_TAB_ACTIONS
-        self.assertIn('new_conductor', NEW_TAB_ACTIONS)
+        self.assertIn('new_agent', NEW_TAB_ACTIONS)
+        self.assertNotIn('new_conductor', NEW_TAB_ACTIONS)
 
     def test_a_session_s_tab_is_split_half_and_half_its_settings_scroll_run_in_view(self):
-        """The run's area and the editor begin at half of the height each; the settings scroll above Run."""
+        """The run's area and the editor begin at half of the height each; the pages of the settings scroll under
+        Run."""
         window, _first = self.window()
         window.set_default_size(900, 720)
         window.activate_action('win.new_agent', None)
@@ -687,26 +723,30 @@ class AgentViewTests(AgentCase):
         self.assertLessEqual(abs(tab.timeline.get_height() - given), 2)
         self.assertIs(split.get_start_child().get_first_child(), tab.timeline)
         self.assertIs(split.get_end_child(), editor)
-        # The task and Run stay put, with the folder picker's line by Run; the settings between scroll.
+        # The agent, the task and Run stay put, with the folder picker's line under the task; the pages under the
+        # switcher, each scrolling by itself (WP-268).
+        self.assertIs(tab.agent_row.get_parent(), editor)
         self.assertIs(tab.chat_input.get_parent(), editor)
-        self.assertIs(tab.settings_scroller.get_parent(), editor)
-        for each in (tab.picker, tab.folders, tab.tools_expander, tab.guards):
-            self.assertTrue(each.is_ancestor(tab.settings_scroller))
+        self.assertTrue(tab.picker.is_ancestor(tab.agent_row))
+        self.assertTrue(tab.run_button.is_ancestor(tab.chat_input))
         self.assertIs(tab.folders.note.get_parent(), editor)
-        self.assertIs(tab.run_button.get_parent().get_parent(), editor)
+        self.assertTrue(tab.pages.is_ancestor(editor) and tab.switcher.is_ancestor(editor))
+        for name, each in (('folders', tab.folders), ('tools', tab.tools_list), ('agents', tab.agents_list),
+                           ('models', tab.guards.models_page), ('asking', tab.guards.asking_page)):
+            self.assertTrue(each.is_ancestor(tab.page_scrollers[name]))
 
         def run_in_view():
             found, box = tab.run_button.compute_bounds(window)
             return tab.run_button.get_mapped() and found and box.get_y() + box.get_height() <= window.get_height() + 1
 
         self.assertTrue(run_in_view())
-        # The handle dragged as far down as it goes: Run stays in view, the settings scrolling in what is left.
+        # The handle dragged as far down as it goes: Run stays in view, the page scrolling in what is left.
         split.set_position(split.get_property('max-position'))
         pump_until(lambda: split.get_position() == split.get_property('max-position') and run_in_view()
-                   and tab.settings_scroller.get_height() >= FORM_LEAST, timeout=WAIT)
+                   and tab.page_scrollers['folders'].get_height() >= FORM_LEAST, timeout=WAIT)
 
     def test_the_agents_section_new_buttons(self):
-        """The section's + makes a New Agent; with nothing open it offers both kinds, each with its line."""
+        """The section's + makes a New Agent; with nothing open it offers one, with what it is (WP-268)."""
         window, _first = self.window()
         section = window.sections['agents']
 
@@ -724,11 +764,12 @@ class AgentViewTests(AgentCase):
                          {(_('New Agent'), 'win.new_agent')})
         offered = [(each.get_label(), each.get_action_name()) for each in walk(section.empty)
                    if isinstance(each, Gtk.Button)]
-        self.assertEqual(offered, [(_('New Conductor'), 'win.new_conductor'), (_('New Agent'), 'win.new_agent')])
+        self.assertEqual(offered, [(_('New Agent'), 'win.new_agent')])
         lines = [each.get_label() for each in walk(section.empty)
                  if isinstance(each, Gtk.Label) and each.has_css_class('dim-label')]
-        self.assertEqual(lines, [_('Works with Tureen’s own tools: chats, images and more.'),
-                                 _('Also works on your files, in folders you grant it, and can start other agents.')])
+        self.assertEqual(lines, ['\n'.join([_('Works with Tureen’s own tools: chats, images and more.'),
+                                            _('Also works on your files, in folders you grant it, and can start '
+                                              'other agents.')])])
         # The other sections keep their one button.
         self.assertEqual([(each.get_label(), each.get_action_name()) for each in walk(window.sections['images'].empty)
                           if isinstance(each, Gtk.Button)], [(_('New Image'), 'win.new_image')])
@@ -1566,7 +1607,7 @@ class GuardTests(AgentCase):
         self.settled(tab)
         guards, host = tab.guards, self.host['id']
         pump_until(lambda: guards.session == tab.strategy.chat_id and guards.roles is not None, timeout=WAIT)
-        self.click_expander(guards.models_expander)
+        self.show_page(tab, 'models')
 
         def allowed(*pairs):
             wanted = [{'hostId': host, 'model': model} for model in pairs]
@@ -1625,7 +1666,7 @@ class GuardTests(AgentCase):
         window, _first = self.window()
         tab = self.conductor(window)
         pump_until(lambda: 'writer' in tab.guards.pickers, timeout=WAIT)
-        self.click_expander(tab.guards.roles_expander)
+        self.show_page(tab, 'models')
         pick(tab.guards.pickers['writer'], self.host['name'], 'test')
         self.assertEqual(tab.read_draft()['settings']['guards'],
                          {'roles': {'writer': {'hostId': self.host['id'], 'model': 'test'}}})
@@ -1659,7 +1700,7 @@ class GuardTests(AgentCase):
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
         pump_until(lambda: tab.guards.session == tab.strategy.chat_id and tab.guards.roles is not None, timeout=WAIT)
-        self.click_expander(tab.guards.models_expander)
+        self.show_page(tab, 'models')
         tab.guards.limited.set_active(True)
         pump_until(lambda: self.session_settings(tab).get('allowedModels') == [], timeout=WAIT)
         self.assertEqual(self.runtime.engine.list_allowed_models(
@@ -1688,7 +1729,7 @@ class GuardTests(AgentCase):
         self.settled(tab)
         row = tab.guards.asking['approval.network']
         pump_until(lambda: tab.guards.session == tab.strategy.chat_id and row.loaded, timeout=WAIT)
-        self.click_expander(tab.guards.asking_expander)
+        self.show_page(tab, 'asking')
         row.row.set_selected(row.descriptor.choices.index('never'))
         pump_until(lambda: self.session_settings(tab).get('overrides') == {'approval.network': 'never'}, timeout=WAIT)
         pump_until(lambda: row.reset.get_visible(), timeout=WAIT)
@@ -1712,7 +1753,7 @@ class GuardTests(AgentCase):
         guards = tab.guards
         paid, network = guards.asking['approval.paid'], guards.asking['approval.network']
         pump_until(lambda: paid.loaded and network.loaded and paid.row.get_selected() == 0, timeout=WAIT)
-        self.click_expander(guards.asking_expander)
+        self.show_page(tab, 'asking')
         paid.row.set_selected(paid.descriptor.choices.index('always'))  # tighter
         network.row.set_selected(network.descriptor.choices.index('never'))  # looser
         chosen = {'approval.paid': 'always', 'approval.network': 'never'}
@@ -1743,11 +1784,12 @@ class GuardTests(AgentCase):
         self.stack.enter_context(provider_patch('list_models', return_value=['test', 'zeta']))
         self.runtime.engine.set_role({'name': 'orchestrator', 'hostId': self.host['id'], 'model': 'zeta'})
         window, _first = self.window()
-        tab = window.new_conductor_tab()
+        tab = window.new_agent_tab()
         self.agents.append(tab)
         pump_until(lambda: tab.picker.input.get_selected_model() == 'zeta' and tab._role_target is not None
-                   and not tab.picker.input._models_loading and not tab.loading and self.context.services.idle,
-                   timeout=WAIT)
+                   and not tab.picker.input._models_loading and not tab.loading and not tab.tools_unread()
+                   and self.context.services.idle, timeout=WAIT)
+        tab.switches.files_switch.set_active(False)  # no folder needed
         tab.chat_input.entry.restore_draft('Hello.')
         tab.draft.changed()
         self.chat.side_effect = script(answer('Hi.'))
@@ -1766,9 +1808,6 @@ class GuardTests(AgentCase):
         pump_until(lambda: found() is not None and found().get_mapped() and found().get_sensitive(), timeout=WAIT)
         found().activate()
 
-    def click_expander(self, expander):
-        expander.set_expanded(True)
-        pump_until(lambda: expander.get_child().get_mapped(), timeout=WAIT)
 
 
 class CostViewTests(AgentCase):
@@ -2069,21 +2108,21 @@ class NewAgentTests(AgentCase):
         window, _first = self.window()
         button, = [button for button in find(window, Gtk.MenuButton) if button.get_primary()]
         items = menu_items(button.get_menu_model())
-        self.assertEqual(items[items.index((_('New Conductor'), 'win.new_conductor')) + 1],
+        self.assertEqual(items[items.index((_('New Image'), 'win.new_image')) + 1],
                          (_('New Agent'), 'win.new_agent'))
         window.activate_action('win.new_agent', None)
         pump_until(lambda: len(window.sections['agents'].tabs()) == 1, timeout=WAIT)
         tab = self.opened(window.sections['agents'].tabs()[0])
-        self.assertEqual((tab.mode, tab.preset, tab.title), ('agent', presets.AGENT, _('New Agent')))
+        # No folder chosen: a run would be sent Conductor's preset, and Run waits for one while a file tool is on.
+        self.assertEqual((tab.mode, tab.preset, tab.title), ('agent', presets.CONDUCTOR, _('New Agent')))
         self.assertEqual(window.section_stack.get_visible_child_name(), 'agents')
-        # Its switches show the OS tools, which Tureen's own list does not hold; a Conductor's neither.
+        # Its switches show the OS tools, which Tureen's own list does not hold, on, in a group of their own.
         pump_until(lambda: {'read', 'edit', 'git'} <= set(tab.switches.switches) and tab.folders.get_visible(),
                    timeout=WAIT)
         self.assertNotIn('read', [tool['name'] for tool in self.context.directory.tools])
-        conductor = self.conductor(window)
-        pump_until(lambda: conductor.switches.switches and not conductor.tools_unread(), timeout=WAIT)
-        self.assertFalse({'read', 'edit', 'git'} & set(conductor.switches.switches))
-        self.assertFalse(conductor.folders.get_visible())
+        self.assertTrue({'read', 'edit', 'git'} <= set(tab.switches.files))
+        self.assertTrue(all(tab.switches.switches[name].get_active() for name in ('read', 'edit', 'git')))
+        self.assertFalse(tab.folder_chosen())
         from src.main import NEW_TAB_ACTIONS
         self.assertIn('new_agent', NEW_TAB_ACTIONS)
 
@@ -2111,7 +2150,9 @@ class NewAgentTests(AgentCase):
         tab.chat_input.entry.restore_draft('Tidy the notes.')
         tab.draft.changed()
         picker = self.picker(tab)
-        words = _('No folder is granted to the agent yet, so a New Agent run cannot start.')
+        # A file tool is on (the New Agent's default): what to do, grant one or switch them off (WP-268).
+        words = _('No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or '
+                  'switch off Files and Commands on the Tools page.')
         pump_until(lambda: picker.note.get_mapped() and picker.note.get_text() == words, timeout=WAIT)
         self.assertTrue(picker.reach.get_mapped())
         self.assertEqual(picker.reach.get_text(), reach_words())
@@ -2186,7 +2227,8 @@ class NewAgentTests(AgentCase):
         tab.chat_input.entry.restore_draft('Tidy the notes.')
         tab.draft.changed()
         picker = self.picker(tab)
-        choose = _('Choose a working folder: a New Agent run works in one of the granted folders.')
+        choose = _('A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch '
+                   'off Files and Commands on the Tools page.')
         pump_until(lambda: strings(picker.working_choice) == [_('No folder chosen'), f'{other} (Read Only)',
                                                               f'{self.work} (Ask Before Writing)']
                    and picker.note.get_mapped() and picker.note.get_text() == choose, timeout=WAIT)
@@ -2194,14 +2236,17 @@ class NewAgentTests(AgentCase):
         self.assertFalse(tab.run_button.get_sensitive())
         picker.working_choice.set_selected(2)
         pump_until(lambda: tab.run_button.get_sensitive() and not picker.note.get_visible(), timeout=WAIT)
-        # The working folder is not among the further ones; the other is, with its level.
-        self.assertEqual(list(picker.checks), [other])
-        row = picker.checks[other].get_parent()
-        while not isinstance(row, Adw.ActionRow):
-            row = row.get_parent()
-        self.assertEqual((row.get_title(), row.get_subtitle()), (other, _('Read Only')))
-        picker.checks[other].set_active(True)
+        # No further folder is chosen; Add Folder… offers the granted ones but the working folder, with their level.
+        self.assertEqual((picker.removers, list(picker.offers)), ({}, [other]))
+        self.assertEqual(picker.further_list.get_row_at_index(0), None)
+        self.assertEqual(picker.offers[other].get_child().get_label(), f'{other} (Read Only)')
+        picker.offers[other].emit('clicked')
         pump_until(lambda: tab.read_draft()['settings'].get('allowedFolders') == [other], timeout=WAIT)
+        # Chosen, it is listed with its level and a button that removes it, and no longer offered.
+        row = picker.further_list.get_row_at_index(0)
+        self.assertEqual((row.get_title(), row.get_subtitle()), (other, _('Read Only')))
+        self.assertEqual((list(picker.removers), list(picker.offers)), ([other], []))
+        self.assertTrue(picker.removers[other].is_ancestor(row))
         self.assertEqual(tab.read_draft()['settings']['folder'], self.work)
         # While the run works the folders are read-only.
         entered = threading.Event()
@@ -2210,7 +2255,7 @@ class NewAgentTests(AgentCase):
         self.assertTrue(entered.wait(WAIT))
         self.status(tab, 'running')
         pump_until(lambda: picker.read_only and not picker.working_choice.get_sensitive()
-                   and not picker.checks[other].get_sensitive()
+                   and not picker.removers[other].get_visible()
                    and not (picker.choose_button.get_visible() or picker.add_button.get_visible()), timeout=WAIT)
         task = self.runtime.engine.get_task({'id': self.newest(tab)})
         record = self.storage.db.runs.get_run(task['id'])['request']
@@ -2340,8 +2385,7 @@ class NewAgentTests(AgentCase):
                    and picker.adding.question.get_heading() == _('Grant Your Whole Home Folder?'), timeout=WAIT)
         self.assertIn('holds your whole home folder', picker.adding.question.get_body())
         picker.adding.question.emit('response', 'grant')
-        pump_until(lambda: picker.further == [self.home] and self.home in picker.checks
-                   and picker.checks[self.home].get_active(), timeout=WAIT)
+        pump_until(lambda: picker.further == [self.home] and self.home in picker.removers, timeout=WAIT)
         self.assertEqual(self.listed(), [(self.home, 'ask'), (self.work, 'ask')])
         # A folder the engine refuses is said in its words, and nothing changes.
         self.choose(picker.granting, '/')
@@ -2369,7 +2413,7 @@ class NewAgentTests(AgentCase):
                        == f'{inside} (in {self.work}, Ask Before Writing)', timeout=WAIT)
             told = self.choose(picker.adding, link)
             self.assertEqual((told, picker.adding.question), ([(self.work, self.work)], None))
-            pump_until(lambda: picker.further == [self.work] and picker.checks[self.work].get_active(), timeout=WAIT)
+            pump_until(lambda: picker.further == [self.work] and self.work in picker.removers, timeout=WAIT)
         self.assertEqual(self.listed(), [(self.work, 'ask')])
         self.chat.side_effect = script(answer('Tidied.'))
         self.click(tab.run_button)
@@ -2449,18 +2493,21 @@ class SubagentPanelTests(AgentCase):
     def test_the_group_is_on_for_a_new_agent_off_for_a_conductor_and_lists_the_five_by_their_titles(self):
         from src.widgets.tool_switches import agent_titles
         window, _first = self.window()
-        conductor = self.ready(self.conductor(window))
+        conductor = self.ready(self.old_conductor(window))
         self.assertFalse(conductor.agent_switches.on())
-        self.assertIsNone(conductor.tool_names())  # the preset's default, as before
+        self.assertIsNone(conductor.tool_names())  # Conductor's default, as before
         self.assertFalse(set(presets.AGENT_TOOLS) & set(conductor._offered()))
-        titles = [row.get_title() for row in conductor.agent_switches.tools]
+        titles = conductor.agent_switches.titles
         self.assertEqual(titles, [agent_titles()[name] for name in presets.AGENT_TOOLS])
+        self.assertIn(' · '.join(titles), conductor.agent_switches.switch.get_subtitle())
         # The titles the tools have, which no list gives the window.
         self.assertEqual(titles, [self.runtime.context.tools.get(name).title for name in presets.AGENT_TOOLS])
         agent = self.ready(self.opened(window.new_agent_tab()))
         self.assertTrue(agent.agent_switches.on())
-        # Nothing chosen: no tools are sent, and the New Agent's default has the five (`presets.default_tools`).
-        self.assertIsNone(agent.tool_names())
+        # Nothing chosen: the draft names no tools, and the New Agent's default has the five
+        # (`presets.default_tools`); with no folder a run is sent Conductor's preset, and so the names (WP-268).
+        self.assertIsNone(agent._tools)
+        self.assertEqual(agent.tool_names(), agent._offered())
         self.assertTrue(set(presets.AGENT_TOOLS) <= set(agent._offered()))
         # Off is a choice, named in full with the others; on again is the default again, nothing named.
         agent.agent_switches.switch.set_active(False)
@@ -2468,9 +2515,9 @@ class SubagentPanelTests(AgentCase):
         self.assertFalse(set(presets.AGENT_TOOLS) & set(agent.tool_names()))
         self.assertEqual(agent.read_draft()['settings']['tools'], [*agent.switches.on(), presets.PLAN])
         agent.agent_switches.switch.set_active(True)
-        self.assertIsNone(agent.tool_names())
+        self.assertIsNone(agent._tools)
         self.assertIsNone(agent.read_draft()['settings']['tools'])
-        # On in a Conductor is a choice: the five after the others and the plan, on in its default (WP-265).
+        # On in a Conductor's session is a choice: the five after the others and the plan, on in its default.
         conductor.agent_switches.switch.set_active(True)
         self.assertEqual(conductor.tool_names(), [*conductor.switches.on(), presets.PLAN, *presets.AGENT_TOOLS])
 
@@ -2481,7 +2528,7 @@ class SubagentPanelTests(AgentCase):
         self.assertEqual(agent.agent_switches.plan.get_title(), _('Plan'))
         self.assertEqual(agent.agent_switches.plan.get_subtitle(),
                          _('The agent keeps a list of steps and marks them as it works.'))
-        tab = self.ready(self.conductor(window))
+        tab = self.ready(self.old_conductor(window))
         self.assertTrue(tab.agent_switches.plan_on())
         self.assertIsNone(tab.tool_names())
         self.assertIn(presets.PLAN, tab._offered())
@@ -2490,9 +2537,11 @@ class SubagentPanelTests(AgentCase):
         tab.agent_switches.plan.set_active(False)
         self.assertEqual(tab.tool_names(), tab.switches.on())
         self.assertEqual(tab.read_draft()['settings']['tools'], tab.switches.on())
-        self.begin(tab, 'Look around.', answer('Looked.'))
-        self.settled(tab)
         session = tab.strategy.chat_id
+        first = self.newest(tab)
+        self.begin(tab, 'Look around.', answer('Looked.'))
+        pump_until(lambda: self.newest(tab) != first, timeout=WAIT)
+        self.settled(tab)
         self.assertNotIn(presets.PLAN, self.offered())
         self.assertNotIn(presets.PLAN, tab._newest().root.fields['request']['tools'])
         pump_until(lambda: self.request(tab).get('tools') == tab.switches.on(), timeout=WAIT)
@@ -2511,13 +2560,9 @@ class SubagentPanelTests(AgentCase):
 
     def test_switched_on_the_five_are_the_session_s_tools_and_switched_off_again_nothing_is_named(self):
         window, _first = self.window()
-        tab = self.ready(self.conductor(window))
-        self.begin(tab, 'Look around.', answer('Looked.'))
-        self.settled(tab)
+        tab = self.ready(self.old_conductor(window))
         session = tab.strategy.chat_id
-        self.assertNotIn('tools', self.request(tab))  # the preset's default: no sub-agents
-        self.close_agent(tab)
-        tab = self.ready(self.reopen(window, session))
+        self.assertNotIn('tools', self.request(tab))  # Conductor's default: no sub-agents
         pump_until(lambda: not tab._tools_reading, timeout=WAIT)
         self.assertFalse(tab.agent_switches.on())
         self.assertIsNone(tab.tool_names())
@@ -2575,7 +2620,7 @@ class SubagentPanelTests(AgentCase):
         needs = engine.put_recipe({'document': {'format': 1, 'name': 'Write', 'prompt': 'Write it.',
                                                 'tools': ['generate_text']}})['recipe']
         window, _first = self.window()
-        tab = self.ready(self.conductor(window))
+        tab = self.ready(self.old_conductor(window))  # a session whose sub-agents were never on
         switches = tab.agent_switches
         self.assertEqual(switches.recipe_switches, {})  # not read while the group is off
         switches.switch.set_active(True)
@@ -2635,7 +2680,7 @@ class SubagentPanelTests(AgentCase):
         engine = self.runtime.engine
         made = engine.put_recipe({'document': {'format': 1, 'name': 'Sum', 'prompt': 'Sum it.'}})['recipe']
         window, _first = self.window()
-        tab = self.ready(self.conductor(window))
+        tab = self.ready(self.old_conductor(window))  # a session whose sub-agents were never on: nothing read yet
         failing = [True]
         real = engine.list_recipes
 
