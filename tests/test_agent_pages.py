@@ -177,7 +177,7 @@ class AgentPagesTests(AgentCase):
         tab.discard_button.emit('clicked')
         pump_until(lambda: not popover.get_visible(), timeout=WAIT)
 
-    def test_a_new_tab_waits_for_a_folder_while_a_file_tool_is_on_and_its_preset_follows_the_folder(self):
+    def test_a_new_tab_waits_for_a_folder_while_a_file_tool_is_on_and_sends_no_preset(self):
         self.storage.db.folders.add(self.work, trust='ask')
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
@@ -187,32 +187,33 @@ class AgentPagesTests(AgentCase):
                   'off Files and Commands on the Tools page.')
         pump_until(lambda: tab.folders.note.get_text() == words and tab.folders.note.get_mapped(), timeout=WAIT)
         self.assertFalse(tab.run_button.get_sensitive())
-        self.assertEqual(tab.preset, presets.CONDUCTOR)
-        # Files and Commands off: no folder is needed, and the run is sent Conductor's preset without them.
+        self.assertFalse(tab.works_in_folders())
+        # Files and Commands off: no folder is needed, and the run is sent none of them, and no preset.
         tab.switches.files_switch.set_active(False)
         self.assertFalse([name for name in tab.switches.files if tab.switches.switches[name].get_active()])
         pump_until(lambda: tab.run_button.get_sensitive() and not tab.folders.note.get_visible(), timeout=WAIT)
         self.begin(tab, 'Look around.', answer('Looked.'))
         self.settled(tab)
         record = self.sent(tab)
-        self.assertEqual(record['preset'], presets.CONDUCTOR)
+        self.assertNotIn('preset', record)
         self.assertFalse(set(record['tools']) & set(tab.switches.files))
-        self.assertNotIn('folder', record)
-        self.assertEqual(self.request(tab)['preset'], presets.CONDUCTOR)
-        # On again, with a working folder: the New Agent's preset, the file tools and the folder sent.
+        # No folder, and no further folder named: the run's folders are none, whatever the session keeps (WP-270).
+        self.assertEqual(('folder' in record, record['allowedFolders']), (False, []))
+        self.assertNotIn('preset', self.request(tab))
+        # On again, with a working folder: the file tools and the folder sent, and still no preset.
         tab.switches.files_switch.set_active(True)
         pump_until(lambda: not tab.run_button.get_sensitive() and tab.folders.note.get_text() == words, timeout=WAIT)
         self.show_page(tab, 'folders')
         pump_until(lambda: len(strings(tab.folders.working_choice)) == 2, timeout=WAIT)
         tab.folders.working_choice.set_selected(1)
-        pump_until(lambda: tab.preset == presets.AGENT and self.request(tab).get('preset') == presets.AGENT
-                   and self.request(tab).get('folder') == self.work, timeout=WAIT)
+        pump_until(lambda: tab.works_in_folders() and self.request(tab).get('folder') == self.work, timeout=WAIT)
+        self.assertNotIn('preset', self.request(tab))
         first = self.newest(tab)
         self.begin(tab, 'Read the notes.', answer('Read.'))
         pump_until(lambda: self.newest(tab) != first, timeout=WAIT)
         self.settled(tab)
         record = self.sent(tab)
-        self.assertEqual((record['preset'], record['folder']), (presets.AGENT, self.work))
+        self.assertEqual(('preset' in record, record['folder']), (False, self.work))
         self.assertTrue(set(tab.switches.files) <= set(record['tools']))
 
     def test_run_waits_while_the_tools_are_read_and_says_so_when_the_folders_cannot_be(self):
@@ -247,36 +248,36 @@ class AgentPagesTests(AgentCase):
                        and tab.folders.note.get_text() == _('The granted folders could not be read.'), timeout=WAIT)
             self.assertFalse(tab.run_button.get_sensitive())
 
-    def test_save_run_as_recipe_follows_the_run_s_preset_not_the_folder_chosen_since(self):
+    def test_save_run_as_recipe_follows_the_run_s_folder_not_the_folder_chosen_since(self):
         self.storage.db.folders.add(self.work, trust='trusted')
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
-        refused = _('A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no '
-                    'command. Save Task as Recipe saves its task as a recipe for the New Agent.')
-        # A Conductor's run, with no folder and Files and Commands off, whose call succeeded: saved as steps ...
+        refused = _('A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and '
+                    'run no command. Save Task as Recipe saves its task instead.')
+        # A run with no folder and Files and Commands off, whose call succeeded: saved as steps ...
         tab.switches.files_switch.set_active(False)
         self.begin(tab, 'Read it.', calls(made('kit_read', key='a')), answer('Read.'), tools=('kit_read',))
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
-        self.assertEqual(self.sent(tab)['preset'], presets.CONDUCTOR)
+        self.assertNotIn('folder', self.sent(tab))
         pump_until(lambda: tab.save_run_button.get_sensitive(), timeout=WAIT)
         # ... whatever folder is chosen since.
         self.show_page(tab, 'folders')
         pump_until(lambda: len(strings(tab.folders.working_choice)) == 2, timeout=WAIT)
         tab.folders.working_choice.set_selected(1)
-        pump_until(lambda: tab.preset == presets.AGENT and tab.folder_chosen(), timeout=WAIT)
+        pump_until(lambda: tab.works_in_folders() and tab.folder_chosen(), timeout=WAIT)
         self.assertTrue(tab.save_run_button.get_sensitive())
-        # A New Agent's run, sent with the folder: refused, and still refused once the folder is taken away.
+        # A run sent with the folder: refused, and still refused once the folder is taken away.
         first = self.newest(tab)
         self.begin(tab, 'Read it again.', calls(made('kit_read', key='b')), answer('Read.'))
         pump_until(lambda: self.newest(tab) != first, timeout=WAIT)
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
-        self.assertEqual(self.sent(tab)['preset'], presets.AGENT)
+        self.assertEqual(self.sent(tab)['folder'], self.work)
         pump_until(lambda: not tab.save_run_button.get_sensitive()
                    and tab.save_run_button.get_tooltip_text() == refused, timeout=WAIT)
         tab.folders.working_choice.set_selected(0)
-        pump_until(lambda: tab._folder is None and tab.preset == presets.CONDUCTOR, timeout=WAIT)
+        pump_until(lambda: tab._folder is None and not tab.works_in_folders(), timeout=WAIT)
         self.assertFalse(tab.save_run_button.get_sensitive())
         self.assertEqual(tab.save_run_button.get_tooltip_text(), refused)
         self.assertIsNone(tab.save_run(), 'not saved')
@@ -336,15 +337,16 @@ class AgentPagesTests(AgentCase):
         self.show_page(opened, 'agents')
         pump_until(lambda: shown(opened) and opened.run_button.get_sensitive(), timeout=WAIT)
         self.assertEqual(opened.chat_input.entry.read_draft(), 'Not sent yet.')
-        self.assertEqual(opened.preset, presets.AGENT)
+        self.assertTrue(opened.works_in_folders())
+        self.assertNotIn('preset', opened.read_draft()['settings'])
         # Run: the session keeps them, and opens with them.
         self.chat.side_effect = script(answer('Summed.'))
         self.click(opened.run_button)
         self.settled(opened)
         session = opened.strategy.chat_id
         record = self.sent(opened)
-        self.assertEqual((record['preset'], record['folder'], record['allowedFolders'], record['thinking'],
-                          record['agentRecipes']), (presets.AGENT, self.work, [self.other], True, [recipe['id']]))
+        self.assertEqual(('preset' in record, record['folder'], record['allowedFolders'], record['thinking'],
+                          record['agentRecipes']), (False, self.work, [self.other], True, [recipe['id']]))
         self.assertIn('kit_read', record['tools'])
         self.close_agent(opened)
         again = self.ready(self.reopen(window, session))
@@ -355,7 +357,8 @@ class AgentPagesTests(AgentCase):
         window, _first = self.window()
         tab = self.ready(self.old_conductor(window))
         self.assertEqual(tab._kind, presets.CONDUCTOR)
-        self.assertIsNone(tab.tool_names())
+        # Sent as its names, since no preset is sent (WP-270).
+        self.assertEqual(tab.tool_names(), self.default())
         self.assertFalse(tab.switches.files_on())
         self.assertFalse(tab.switches.files_switch.get_active())
         self.assertFalse(tab.agent_switches.on())
@@ -366,9 +369,53 @@ class AgentPagesTests(AgentCase):
         pump_until(lambda: self.newest(tab) != first, timeout=WAIT)
         self.settled(tab)
         record = self.sent(tab)
-        self.assertEqual(record['preset'], presets.CONDUCTOR)
+        self.assertNotIn('preset', record)
         self.assertEqual(record['tools'], [*self.default()])
-        self.assertNotIn('tools', self.request(tab))
+        # The session's mark kept as it was, and no tools named.
+        self.assertEqual(self.request(tab), {'kind': 'agent', 'preset': presets.CONDUCTOR})
+
+    def test_old_drafts_of_each_preset_open_with_the_tools_they_had_and_are_kept_with_none(self):
+        """WP-270: a draft of before as the upgrade to version 37 leaves it: one that named no tools marked with
+        Conductor's preset, and one of the New Agent's with its folder. Each opens with the tools it had; the
+        Conductor's is sent and kept as their names, with no preset."""
+        self.storage.db.folders.add(self.work, trust='ask')
+        host = self.storage.get_all_hosts()[0]
+        target = {'host_id': host['id'], 'model': 'test'}
+        # The Conductor's opened last, so that its tab is the one shown and its run button can be clicked.
+        drafts = {'agent': {'preset': presets.AGENT, 'tools': None, 'folder': self.work, 'target': target},
+                  'conductor': {'preset': presets.CONDUCTOR, 'tools': None, 'target': target}}
+        ids = {}
+        for name, settings in drafts.items():
+            ids[name] = str(uuid.uuid4())
+            self.runtime.engine.save_draft({'draft': {'id': ids[name], 'mode': 'agent', 'text': f'From {name}.',
+                                                      'settings': settings, 'revision': 1}})
+        window, _first = self.window()
+        opened = {}
+        for name, draft_id in ids.items():
+            pump_until(lambda: draft_id in window.sections['agents'].history.draft_rows, timeout=WAIT)
+            window.activate_action('win.draft_open', GLib.Variant('s', draft_id))
+            pump_until(lambda: any(t.draft.id == draft_id for t in window.tabs()), timeout=WAIT)
+            opened[name] = self.ready(self.opened(next(t for t in window.tabs() if t.draft.id == draft_id)))
+        # The New Agent's: the one default, its folder chosen and the file tools on; nothing named, no preset kept.
+        agent = opened['agent']
+        self.assertEqual((agent._kind, agent._folder, agent.tool_names()), (presets.AGENT, self.work, None))
+        self.assertTrue(agent.switches.files_on() and agent.agent_switches.on())
+        self.assertNotIn('preset', agent.read_draft()['settings'])
+        # The Conductor's: its default, the file tools and the tools of sub-agents off, sent as their names.
+        conductor = opened['conductor']
+        self.assertEqual((conductor._kind, conductor._folder), (presets.CONDUCTOR, None))
+        self.assertFalse(conductor.switches.files_on() or conductor.agent_switches.on())
+        self.assertTrue(conductor.agent_switches.plan_on())
+        self.assertEqual(conductor.tool_names(), self.default())
+        kept = conductor.read_draft()['settings']
+        self.assertEqual((kept['tools'], 'preset' in kept), (self.default(), False))
+        pump_until(lambda: conductor.run_button.get_sensitive(), timeout=WAIT)
+        self.chat.side_effect = script(answer('Done.'))
+        self.click(conductor.run_button)
+        self.settled(conductor)
+        record = self.sent(conductor)
+        self.assertEqual((record['tools'], 'preset' in record, 'folder' in record), (self.default(), False, False))
+        self.assertNotIn('preset', self.request(conductor))
 
     def test_new_conductor_is_gone(self):
         from src.main import DESKTOP_ACTIONS, NEW_TAB_ACTIONS, TureenApplication
@@ -540,7 +587,7 @@ class AgentPagesTests(AgentCase):
         choice = tab.folders.working_choice
         pump_until(lambda: len(strings(choice)) == 2, timeout=WAIT)
         choice.set_selected(1)
-        pump_until(lambda: tab.preset == presets.AGENT and tab.folder_chosen(), timeout=WAIT)
+        pump_until(lambda: tab.works_in_folders() and tab.folder_chosen(), timeout=WAIT)
         content = ''.join(f'Line {number} of the notes, written whole.\n' for number in range(1, 41))
         self.begin(tab, 'Write the notes.', calls(made('write', path='notes.txt', content=content)),
                    answer('Written.'))

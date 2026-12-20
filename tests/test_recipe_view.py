@@ -3,7 +3,7 @@ list of recipes in the Agents section's sidebar with Run, Rename, Export and Del
 Agents tab, and a recipe imported from a file, shown and checked before it is stored. A real window over a real
 engine, the host's chat scripted and the kit's tools registered. Needs a display.
 
-The kit's tools are not in the Conductor's default set (their sources are not Tureen's), and a recipe never switches
+The kit's tools are not in any default set (their sources are not Tureen's), and a recipe never switches
 a tool on: a recipe run here that needs them has its session's switches set first (`have`), as a session whose
 person switched them on would have them."""
 from gettext import gettext as _
@@ -195,6 +195,7 @@ class RecipeViewTests(AgentCase):
             {'name': 'words', 'type': 'text', 'label': 'Words', 'default': 'Hello'},
             {'name': 'cost', 'type': 'number', 'label': 'Cost', 'default': 0.25},
             {'name': 'paid', 'type': 'yes_no', 'label': 'Paid', 'default': False}])
+        self.assertNotIn('preset', document)  # WP-270
         # Listed in the sidebar, by its name, its form and its description.
         item = self.listed(window, 'Keep and take')
         self.assertEqual(item.get_subtitle(), f"{_('Steps')} · Keeps words and takes them.")
@@ -738,7 +739,7 @@ class RecipeViewTests(AgentCase):
                             for row in dialog.findings.rows))
         dialog.close()
 
-    # A recipe for the New Agent (step 9, WP-230): its folder chosen on its form, never kept in it.
+    # A recipe that works in a folder (step 9, WP-230): its folder chosen on its form, never kept in it.
 
     def folders(self):
         """A home folder and a working folder made under a temporary folder, the store's home the test's own; the
@@ -754,19 +755,19 @@ class RecipeViewTests(AgentCase):
             stream.write('one\ntwo\nthree\n')
         return work
 
-    def test_a_recipe_for_the_new_agent_runs_only_in_a_folder_chosen_on_its_form(self):
+    def test_a_recipe_that_works_in_a_folder_runs_only_in_a_folder_chosen_on_its_form(self):
         work = self.folders()
         self.storage.db.folders.add(work, trust='trusted')
         window, _first = self.window()
         self.put({'format': 1, 'name': 'Tidy', 'preset': 'agent', 'prompt': 'Tidy notes.txt.',
                   'roles': {'orchestrator': {'hostId': self.host['id'], 'model': 'test'}}})
         tab = self.run_recipe(window, 'Tidy')
-        self.assertEqual(tab.preset, presets.AGENT)
-        # The New Agent's picker, on the form, and no folder chosen: Run does not start.
+        self.assertTrue(tab.works_in_folders())
+        # The folder picker, on the form, and no folder chosen: Run does not start.
         picker = tab.folders
         pump_until(lambda: picker.loaded and picker.get_mapped() and self.context.services.idle, timeout=WAIT)
         self.assertIs(picker.get_parent(), tab.form_box)
-        choose = _('Choose a working folder: a New Agent run works in one of the granted folders.')
+        choose = _('Choose a working folder: this recipe works in one of the granted folders.')
         pump_until(lambda: picker.note.get_mapped() and picker.note.get_text() == choose, timeout=WAIT)
         self.assertFalse(tab.run_button.get_sensitive())
         tab.start()
@@ -784,26 +785,27 @@ class RecipeViewTests(AgentCase):
         with open(os.path.join(work, 'notes.txt'), encoding='utf-8') as stream:
             self.assertEqual(stream.read(), 'one\nTWO\nthree\n')
         record = self.storage.db.runs.get_run(task['id'])['request']
-        self.assertEqual((record['preset'], record['folder']), (presets.AGENT, work))
+        self.assertEqual(('preset' in record, record['folder']), (False, work))
         self.assertIn('edit', self.offered())
         # The folder is the run's: the recipe is as it was.
         self.assertNotIn('folder', json.dumps(self.document(self.stored()[0]['id'])))
 
-    def test_a_conductor_s_recipe_form_has_no_folder_picker(self):
+    def test_the_form_of_a_recipe_in_no_folder_has_no_folder_picker(self):
         window, _first = self.window()
         self.put(steps(('kit_read', {'key': 'a'}), name='Plain'))
         tab = self.run_recipe(window, 'Plain')
         self.have(tab, 'kit_read')
         pump_until(lambda: tab.run_button.get_sensitive(), timeout=WAIT)
-        self.assertEqual(tab.preset, 'conductor')
+        self.assertFalse(tab.works_in_folders())
         self.assertFalse(tab.folders.get_visible())
         self.assertIs(tab.folders.get_parent(), tab.form_box)
 
-    def test_the_form_of_a_recipe_for_the_new_agent_names_its_tools_by_their_titles(self):
+    def test_the_form_of_a_recipe_that_names_file_tools_names_them_by_their_titles_and_has_the_picker(self):
         window, _first = self.window()
-        self.put({'format': 1, 'name': 'Tidy', 'preset': 'agent', 'prompt': 'Tidy the notes.',
-                  'tools': ['read', 'edit']})
+        self.put({'format': 1, 'name': 'Tidy', 'prompt': 'Tidy the notes.', 'tools': ['read', 'edit']})
         tab = self.run_recipe(window, 'Tidy')
+        self.assertTrue(tab.works_in_folders())
+        pump_until(lambda: tab.folders.get_visible(), timeout=WAIT)
         pump_until(lambda: [title for title, _sub in self.titles(tab.form.tools)] == ['Read File, Edit File'],
                    timeout=WAIT)
         # And a tool it names that the session has switched off, by its title too.
@@ -813,7 +815,7 @@ class RecipeViewTests(AgentCase):
         words = _('This recipe needs tools that are switched off: {0}').format('Edit File')
         pump_until(lambda: tab.form.switched_off.get_text() == words, timeout=WAIT)
 
-    def test_a_recipe_changed_to_the_new_agent_s_and_back_under_an_open_tab(self):
+    def test_a_recipe_changed_to_work_in_a_folder_and_back_under_an_open_tab(self):
         work = self.folders()
         self.storage.db.folders.add(work, trust='trusted')
         window, _first = self.window()
@@ -823,20 +825,20 @@ class RecipeViewTests(AgentCase):
         tab = self.run_recipe(window, 'Switch')
         pump_until(lambda: tab.run_button.get_sensitive(), timeout=WAIT)
         self.assertFalse(tab.folders.get_visible())
-        # Made a recipe for the New Agent: shown again with the picker, which Run needs.
+        # Made one that works in a folder: shown again with the picker, which Run needs.
         self.put(dict(conductor, preset='agent'), stored['id'])
         self.go(tab)
-        pump_until(lambda: tab.preset == presets.AGENT and tab.sending is None and tab.folders.get_visible()
+        pump_until(lambda: tab.works_in_folders() and tab.sending is None and tab.folders.get_visible()
                    and tab.folders.loaded and self.context.services.idle, timeout=WAIT)
         self.assertFalse(tab.run_button.get_sensitive())
         self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 10})['tasks'], [])
         tab.folders.granting.chooser = lambda widget, chosen: chosen(work)
         tab.folders.granting.choose()
         pump_until(lambda: tab._folder == work and tab.run_button.get_sensitive(), timeout=WAIT)
-        # A Conductor's again: no picker, and the folder chosen before is not sent.
+        # In no folder again: no picker, and the folder chosen before is not sent.
         self.put(conductor, stored['id'])
         self.go(tab)
-        pump_until(lambda: tab.preset == presets.CONDUCTOR and tab.sending is None and not tab.folders.get_visible()
+        pump_until(lambda: not tab.works_in_folders() and tab.sending is None and not tab.folders.get_visible()
                    and tab.run_button.get_sensitive(), timeout=WAIT)
         self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 10})['tasks'], [])
         self.chat.side_effect = script(answer('Hi.'))
@@ -847,10 +849,9 @@ class RecipeViewTests(AgentCase):
         self.assertNotIn('preset', record)
         self.assertFalse({'read', 'edit'} & set(self.offered()))
 
-    def test_an_import_says_it_works_in_a_folder_and_a_conductor_s_does_not(self):
+    def test_an_import_says_it_works_in_a_folder_and_one_in_none_does_not(self):
         window, _first = self.window()
-        document = {'format': 1, 'name': 'Tidy', 'preset': 'agent', 'prompt': 'Tidy the notes.',
-                    'tools': ['read', 'edit']}
+        document = {'format': 1, 'name': 'Tidy', 'prompt': 'Tidy the notes.', 'tools': ['read', 'edit']}
         dialog = self.import_file(window, self.write('tidy.json', json.dumps(document)))
         pump_until(lambda: dialog.clean and dialog.changes.get_visible(), timeout=WAIT)
         self.assertEqual(self.titles(dialog.changes)[0][0], recipes.folder_words())
@@ -916,7 +917,7 @@ class RecipeViewTests(AgentCase):
         # The recipe kept is the file's: nothing on the form changed it.
         self.assertEqual(self.document(self.stored()[0]['id']), document)
 
-    def test_a_new_agent_s_task_saved_is_a_recipe_for_it_with_no_folder_and_its_run_is_not_saved_as_steps(self):
+    def test_a_task_in_a_folder_saved_works_in_one_with_no_folder_or_preset_and_its_run_is_not_saved_as_steps(self):
         work = self.folders()
         self.storage.db.folders.add(work, trust='trusted')
         window, _first = self.window()
@@ -928,8 +929,8 @@ class RecipeViewTests(AgentCase):
         pump_until(lambda: tab._folder == work, timeout=WAIT)
         self.assertFalse(tab.save_run_button.get_sensitive())
         self.assertEqual(tab.save_run_button.get_tooltip_text(), _(
-            'A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save '
-            'Task as Recipe saves its task as a recipe for the New Agent.'))
+            'A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and run no '
+            'command. Save Task as Recipe saves its task instead.'))
         tab.chat_input.entry.restore_draft('Tidy the notes.')
         tab.draft.changed()
         dialog = self.save_dialog(tab, tab.save_task_button)
@@ -939,8 +940,8 @@ class RecipeViewTests(AgentCase):
         # Every tool by its title, the OS tools' as Tureen's.
         titles = {tool['name']: tool['title'] for tool in self.runtime.engine.list_tools({'preset': 'agent'})['tools']}
         (shown, _none), = self.titles(dialog.tools)
-        # The loop's own tools, the plan (WP-265) and the tools of sub-agents (WP-262), on in a New Agent, are never a
-        # recipe's.
+        # The loop's own tools, the plan (WP-265) and the tools of sub-agents (WP-262), on in the one default, are never
+        # a recipe's.
         self.assertTrue(set(presets.OWN_TOOLS) <= set(tab._offered()))
         self.assertEqual(shown, ', '.join(titles[name] for name in tab._offered() if name not in presets.OWN_TOOLS))
         self.assertNotIn(titles[presets.PLAN], shown)
@@ -949,8 +950,9 @@ class RecipeViewTests(AgentCase):
         pump_until(lambda: dialog.closed, timeout=WAIT)
         stored, = self.stored()
         document = self.document(stored['id'])
-        self.assertEqual((document['preset'], document['prompt']), ('agent', 'Tidy the notes.'))
+        self.assertEqual(('preset' in document, document['prompt']), (False, 'Tidy the notes.'))
         self.assertIn('read', document['tools'])
+        self.assertTrue(recipes.works_in_folder(document))
         self.assertNotIn(work, json.dumps(document))
         self.assertNotIn('check', document)  # Save Task as Recipe writes no check (WP-231)
         # Exported and imported, it is the same recipe.
@@ -960,6 +962,8 @@ class RecipeViewTests(AgentCase):
             window.activate_action('win.recipe_export', GLib.Variant('s', stored['id']))
             pump_until(lambda: os.path.exists(path) and os.path.getsize(path) > 0 and self.context.services.idle,
                        timeout=WAIT)
+        with open(path, encoding='utf-8') as stream:
+            self.assertNotIn('preset', json.load(stream))
         self.runtime.engine.delete_recipe({'id': stored['id']})
         pump_until(lambda: not window.recipes.items, timeout=WAIT)
         dialog = self.import_file(window, path)
@@ -971,7 +975,7 @@ class RecipeViewTests(AgentCase):
 
     # The tab's layout (WP-237): the run's area and the form split by a handle, the form scrolling by itself. Each
     # waits for the allocation it reads; nothing depends on the monitor's size, only on the tab's and the window's.
-    # A recipe for the New Agent scrolls its folder picker with the form, so the half rule holds for it too.
+    # A recipe that works in a folder scrolls its folder picker with the form, so the half rule holds for it too.
 
     def grant(self, count):
         """`count` folders made and granted to the agent, the further folders' list as long."""
@@ -983,8 +987,8 @@ class RecipeViewTests(AgentCase):
             self.runtime.engine.add_folder({'path': path})
 
     def recipe(self, name, count, preset='conductor'):
-        """A prompt recipe `name` with `count` variables, its orchestrator bound; a recipe for the New Agent shows
-        the folder picker."""
+        """A prompt recipe `name` with `count` variables, its orchestrator bound; one whose preset is `agent` works
+        in a folder and shows the folder picker."""
         names = [f'v{number}' for number in range(count)]
         prompt = 'Say ' + ' '.join('{{' + each + '}}' for each in names) + '.'
         document = {'format': 1, 'name': name, 'prompt': prompt,
@@ -1057,7 +1061,7 @@ class RecipeViewTests(AgentCase):
         self.assertIs(tab.form.get_parent(), tab.form_box)
         self.assertFalse(tab.folders.get_visible())
 
-    def test_a_long_form_for_the_new_agent_scrolls_with_the_folder_picker_under_half_the_tab_run_in_view(self):
+    def test_a_long_form_in_a_folder_scrolls_with_the_folder_picker_under_half_the_tab_run_in_view(self):
         self.grant(12)
         self.recipe('Long', 40, preset='agent')
         window, tab = self.laid('Long')
@@ -1080,7 +1084,7 @@ class RecipeViewTests(AgentCase):
                         and self.least(tab) and self.in_view(tab.run_button, window)
                         and tab.form_scroller.get_height() >= FORM_LEAST)
 
-    def test_a_new_agent_s_recipe_keeps_half_in_a_window_as_low_as_it_goes(self):
+    def test_a_recipe_in_a_folder_keeps_half_in_a_window_as_low_as_it_goes(self):
         self.grant(12)
         self.recipe('Long', 40, preset='agent')
         window, tab = self.laid('Long', height=1)  # the window held at its least height
@@ -1095,7 +1099,7 @@ class RecipeViewTests(AgentCase):
         self.grant(1)
         self.recipe('Long', 40, preset='agent')
         window, tab = self.laid('Long')
-        words = _('Choose a working folder: a New Agent run works in one of the granted folders.')
+        words = _('Choose a working folder: this recipe works in one of the granted folders.')
         note = tab.folders.note
         self.until_laid(tab, window, lambda: note.get_text() == words and note.get_visible()
                         and self.scrolls(tab) and self.in_view(note, window) and self.in_view(tab.run_button, window))

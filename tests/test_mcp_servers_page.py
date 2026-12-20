@@ -292,11 +292,11 @@ class ServersPageTests(ServersPageCase):
         when a change takes effect; turned on by its row and saved, the server keeps it, and its editor shows it."""
         editor = self.editor()
         self.assertEqual(editor.roots.get_title(), 'Tell This Server the Agent’s Folders')
-        self.assertEqual(editor.roots.get_subtitle(), 'While a call of a New Agent’s run waits, the server may ask for '
-                                                      'the folders that run works in, and is told their real paths. A '
-                                                      'server reached over HTTP is told them too, and may be on '
-                                                      'another computer. A change takes effect when the server is next '
-                                                      'connected.')
+        self.assertEqual(editor.roots.get_subtitle(), 'While a call of an agent’s run with a working folder waits, the '
+                                                      'server may ask for the folders that run works in, and is told '
+                                                      'their real paths. A server reached over HTTP is told them too, '
+                                                      'and may be on another computer. A change takes effect when the '
+                                                      'server is next connected.')
         self.assertFalse(editor.roots.get_active())
         self.fill(editor, 'scripted', self.script())
         self.switch(editor.roots)

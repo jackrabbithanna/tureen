@@ -1,7 +1,7 @@
 """`tureen recipe` (`cli.recipe`): recipes listed, shown, run, imported and exported from a terminal.
 
 Most tests call `cli.main(argv)` in this process against an engine in this process (`test_recipe_run.RecipeCase`:
-the recipe kind and the agent's beside the chat's scripted host, the kit's tools on in Conductor's preset), reached
+the recipe kind and the agent's beside the chat's scripted host, the kit's tools on in the one default), reached
 over a socket by a client of kind `command`, as `test_cli_agent` does. A call is asked about on a pseudo-terminal the
 test opens (`Screen`), never the test's own. A signal runs the command as a child against `daemon_child.py --app`,
 whose model `test` says `Partial` and waits at its gate; the child is signalled by its own process id alone, and
@@ -315,7 +315,7 @@ class ExplainTests(Case):
 
     def test_a_tool_switched_off_is_said_before_any_run(self):
         self.keep(steps(('kit_read', {'key': 'a'}), ('kit_counted', {})))
-        with patch.object(recipe.Words, 'preset', lambda _self: ['kit_read']):
+        with patch.object(recipe.Words, 'default', lambda _self: ['kit_read']):
             status, out, err = self.tureen('recipe', 'run', 'Replay')
             self.assertEqual((status, out, self.tasks()), (statuses.USAGE, '', []))
             self.assertIn('This recipe needs tools that are switched off:', err)
@@ -565,7 +565,7 @@ class ImportExportTests(Case):
 
 
 class AgentRecipeTests(Case):
-    """`tureen recipe run --folder` (step 9, WP-230): a recipe for the New Agent, in folders the test made under a
+    """`tureen recipe run --folder` (step 9, WP-230): a recipe that works in a folder, in folders the test made under a
     temporary folder, the folder store's home folder the test's own; commands in "ask by rule" and none run."""
 
     def setUp(self):
@@ -601,10 +601,10 @@ class AgentRecipeTests(Case):
                               f'{self.notes}: 1 line added, 1 line removed\ntureen: Turn 2\n')
         self.assertEqual(self.content(), 'one\nTWO\nthree\n')
         request = self.request()
-        self.assertEqual((request['preset'], request['folder']), ('agent', self.work))
+        self.assertEqual(('preset' in request, request['folder']), (False, self.work))
         self.assertNotIn('runGrants', request)
         self.assertIn('read', self.offered())
-        # A recipe's run has no tools of sub-agents, even a New Agent's recipe with none named (WP-262).
+        # A recipe's run has no tools of sub-agents, even one that works in a folder with none named (WP-262).
         self.assertFalse({'spawn_agent', 'wait_agent', 'send_input', 'close_agent', 'list_agents'}
                          & (set(request['tools']) | set(self.offered())))
 
@@ -659,7 +659,7 @@ class AgentRecipeTests(Case):
                 self.assertEqual(self.content(), 'one\ntwo\nthree\n')
         self.script.clear()
 
-    def test_without_a_folder_gone_or_for_a_conductor_s_recipe_it_is_bad_arguments(self):
+    def test_without_a_folder_gone_or_for_a_recipe_in_no_folder_it_is_bad_arguments(self):
         for argv, words in (
                 ((), recipe.no_folder_words()),
                 (('--folder', os.path.join(self.root, 'gone')), f'There is no folder at {self.root}/gone.'),
@@ -668,17 +668,20 @@ class AgentRecipeTests(Case):
             with self.subTest(argv=argv):
                 status, out, err = self.tureen('recipe', 'run', 'Tidy', *argv)
                 self.assertEqual((status, out, err), (statuses.USAGE, '', f'tureen: {words}\n'))
+        # One that names a tool for files and commands, and no preset, works in a folder too.
+        self.keep(prompted('Read notes.txt.', name='Reads', roles=ORCHESTRATOR, tools=['read']))
+        status, out, err = self.tureen('recipe', 'run', 'Reads')
+        self.assertEqual((status, out, err), (statuses.USAGE, '', f'tureen: {recipe.no_folder_words()}\n'))
         self.keep(prompted('Say hi.', roles=ORCHESTRATOR))
         for argv in (('--folder', self.work), ('--folder', self.work, '--allow-folder', self.other)):
             with self.subTest(argv=argv):
                 status, out, err = self.tureen('recipe', 'run', 'Asked', *argv)
                 self.assertEqual((status, out, err),
-                                 (statuses.USAGE, '', f'tureen: {recipe.conductor_folder_words()}\n'))
-        self.assertEqual(recipe.conductor_folder_words(), 'This recipe is a Conductor’s and works in no folder: '
-                                                          '--folder and --allow-folder are for a recipe for the New '
-                                                          'Agent.')
-        self.assertEqual(recipe.no_folder_words(), 'This recipe is for the New Agent and works in a folder, and none '
-                                                   'was given. Give one with --folder.')
+                                 (statuses.USAGE, '', f'tureen: {recipe.folderless_words()}\n'))
+        self.assertEqual(recipe.folderless_words(), 'This recipe works in no folder: --folder and --allow-folder are '
+                                                    'for a recipe with tools for files and commands.')
+        self.assertEqual(recipe.no_folder_words(), 'This recipe works in a folder, and none was given. Give one with '
+                                                   '--folder.')
         self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
 
     def test_explain_show_and_import_say_it_works_in_a_folder(self):
@@ -696,13 +699,14 @@ class AgentRecipeTests(Case):
             self.assertIn(words, out.splitlines())
         status, out, _err = self.tureen('recipe', 'run', 'Tidy', '--explain', '--json', '--folder', self.work)
         made = json.loads(out)
-        self.assertEqual((made['preset'], made['folder'], made['allowedFolders'], made['tightens']['worksInFolder'],
-                          made['canRun']), ('agent', self.work, [], True, True))
+        self.assertEqual((made['worksInFolder'], made['folder'], made['allowedFolders'],
+                          made['tightens']['worksInFolder'], made['canRun']), (True, self.work, [], True, True))
+        self.assertNotIn('preset', made)
         self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
         status, out, _err = self.tureen('recipe', 'show', 'Tidy')
         self.assertEqual(status, statuses.OK)
         self.assertIn(folder_words, out.splitlines())
-        self.assertIn('Tools: All of the New Agent’s tools', out.splitlines())
+        self.assertIn('Tools: All of Tureen’s tools, and those for files and commands', out.splitlines())
         path = self.written(prompted('Tidy notes.txt.', name='Again', preset='agent', tools=['read', 'edit']))
         status, out, err = self.tureen('recipe', 'import', path, '--dry-run')
         self.assertEqual((status, err), (statuses.OK, ''))
@@ -714,7 +718,7 @@ class AgentRecipeTests(Case):
         lines = out.splitlines()
         self.assertEqual(lines[0], 'Imported Again.')
         self.assertEqual(lines[lines.index('Changes') + 1], folder_words)
-        # A Conductor's recipe says nothing of the kind.
+        # A recipe that works in no folder says nothing of the kind.
         self.keep(prompted('Say hi.', roles=ORCHESTRATOR))
         status, out, _err = self.tureen('recipe', 'show', 'Asked')
         self.assertNotIn(folder_words, out.splitlines())
@@ -784,7 +788,7 @@ class AgentRecipeTests(Case):
         self.assertEqual((status, err), (statuses.OK, ''))
 
     def checked(self, tries=None, name='Checked'):
-        """A recipe for the New Agent whose check is a script the test wrote in the working folder: it echoes, and
+        """A recipe that works in a folder whose check is a script the test wrote in the working folder: it echoes, and
         passes only where done.txt is there."""
         with open(os.path.join(self.work, 'check.sh'), 'w', encoding='utf-8') as stream:
             stream.write('echo checking\ntest -f done.txt\n')
@@ -882,7 +886,7 @@ class AgentRecipeTests(Case):
         self.assertEqual(status, statuses.OK, err)
         self.assertEqual(self.command_client.get_recipe({'name': 'Checked'})['document'], document)
 
-    def test_export_then_import_gives_the_same_recipe_for_the_new_agent(self):
+    def test_export_then_import_gives_the_same_recipe_that_works_in_a_folder(self):
         status, out, err = self.tureen('recipe', 'export', 'Tidy')
         self.assertEqual((status, err), (statuses.OK, ''))
         kept = self.command_client.get_recipe({'name': 'Tidy'})
@@ -913,7 +917,7 @@ class WorkspaceTests(Workspace, Case):
         self.assertEqual(os.stat(self.space).st_mode & 0o777, 0o700)
         self.assertIn('tureen: Grant this folder for this run only?', screen.text())
         request = self.request()
-        self.assertEqual((request['preset'], request['folder']), ('agent', self.space))
+        self.assertEqual(('preset' in request, request['folder']), (False, self.space))
         self.assertEqual(request['runGrants'], [{'path': self.space}])
         self.assertEqual(self.db.folders.folders(), [])
 

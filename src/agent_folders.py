@@ -38,7 +38,7 @@ the folder is kept under the path as seen, with no `seen`. The granted folders' 
 given read-only) is a `read_only` grant whatever its row says (`grants`). Natively `seen` is NULL and nothing is
 mapped. Callers write on the writer thread.
 
-**A project's instructions** (WP-264, version 36): `instructions`, whether a New Agent's run whose working folder this
+**A project's instructions** (WP-264, version 36): `instructions`, whether an agent's run whose working folder this
 grant holds reads its `AGENTS.md` (`agent.instructions`): `ask` (the first such run asks, and its answer is kept here),
 `yes` or `no`. Every folder starts at `ask`, one granted before version 36 and one a settings file brings alike: a file
 never answers the question for the person (`settings_file` leaves it out).
@@ -236,7 +236,7 @@ def migrate_folder_seen(conn, progress=None):
 
 
 def migrate_folder_instructions(conn, progress=None):
-    """Version 36: whether a New Agent's run in each granted folder reads its project's instructions file (WP-264);
+    """Version 36: whether an agent's run in each granted folder reads its project's instructions file (WP-264);
     every folder granted before is asked about, as a folder granted now is."""
     conn.execute("ALTER TABLE agent_folders ADD COLUMN instructions TEXT NOT NULL DEFAULT 'ask' "
                  "CHECK(instructions IN ('ask', 'yes', 'no'))")

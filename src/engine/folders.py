@@ -42,14 +42,14 @@ is on (`tools.contain.local_services`, with the Landlock rules a command there w
 interpreter outside the folder, the home folder and Tureen's own). `folders/add` takes `shown`, the folder resolved as the person was shown it,
 and refuses (`moved`) a path that resolves elsewhere now; a `home` refusal gives the folder it names in `data.path`,
 for the second confirmation to send as it is. The contained mode's `sentence` is made here, as each list is read,
-from `agent.hide_home` as a New Agent's runs get it (profile `agent`).
+from `agent.hide_home` as an agent's runs get it (profile `agent`).
 
 **Files that may hold secrets** (WP-191): `showSecrets`, given to `folders/add` and `folders/update` and shown in a
 record, lets contained commands in the folder read them; off, as a folder is granted, they are covered
 (`tools.contain`). The window asks before it turns it on.
 
 **A project's instructions** (WP-264): `instructions`, shown in a record and given to `folders/update` (not to
-`folders/add`: a folder starts at `ask`), whether a New Agent's run in the folder reads its `AGENTS.md`: `ask`, `yes`
+`folders/add`: a folder starts at `ask`), whether an agent's run in the folder reads its `AGENTS.md`: `ask`, `yes`
 or `no` (`agent_folders.INSTRUCTIONS`); any other value is the request's fault.
 
 **The notice** (WP-183): every listener of `listen_changes` is told `notifications/folders/list_changed` (`{}`: no
@@ -173,7 +173,7 @@ class FolderCalls(own.Part):
         self._changed(own.FOLDERS_CHANGED, {})
 
     def _hides_home(self) -> bool:
-        """`agent.hide_home` as a New Agent's commands get it from the store's global layers; hidden where it cannot
+        """`agent.hide_home` as an agent's commands get it from the store's global layers; hidden where it cannot
         be read, as the shell tool takes it."""
         try:
             value = self.settings_store.resolve_global(HIDE_HOME, 'agent')[0]

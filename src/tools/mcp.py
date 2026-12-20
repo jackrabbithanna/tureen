@@ -44,12 +44,11 @@ question the call no longer waits on (stopped, ended, its run let go of: `Questi
 asked at once included.
 
 **A run's folders** (step 9, WP-232). A server whose switch is on (`roots`) and that asks for roots while a call
-waits (`client`'s `roots`) is told the folders of the call's run (`told`): only a run whose tools work in folders, a
-New Agent's or a recipe's for it (`ToolContext.works_in_folders`), and of it the folders its own tools may work in
-(`ToolContext.folders`, as `paths.run_folders` made them for the executor), the working folder first, one inside
-another told already left out, each as a `file://` URI of its real path (`paths.real`) with its last part as its name
-(`roots_of`). Any other run, a chat's, a typed call's, a Conductor's or a recipe's of steps, and a run with no folder,
-is told none.
+waits (`client`'s `roots`) is told the folders of the call's run (`told`): only a run whose tools work in folders, an
+agent's or a recipe's with a working folder (`ToolContext.works_in_folders`), and of it the folders its own tools may
+work in (`ToolContext.folders`, as `paths.run_folders` made them for the executor), the working folder first, one
+inside another told already left out, each as a `file://` URI of its real path (`paths.real`) with its last part as its
+name (`roots_of`). Any other run, a chat's, a typed call's, and a run with no working folder, is told none.
 
 **Its result** (`result_of`): the text parts, joined, are a `text` artifact and what the model reads, cut to leave
 room for the rest within the executor's bound (`executor.CONTENT_BYTES`) with the handle to the whole; each image an

@@ -1,4 +1,4 @@
-"""The folders the agent may work in, as the window shows them (step 7, WP-183): the New Agent tab's folder picker,
+"""The folders the agent may work in, as the window shows them (step 7, WP-183): the agent tab's folder picker,
 Preferences' Folders page, and the one way both grant a folder. Everything is read and written through the engine's
 calls (`folders/...`, `rules/...`) on a worker; the window holds no store and builds no sentence the engine sends.
 
@@ -34,7 +34,7 @@ calls (`folders/...`, `rules/...`) on a worker; the window holds no store and bu
   `networkSentence`, which says what the Landlock rules hold, read again when `agent.network_ports` changes, and only
   once the call succeeded), its switch that lets commands read the files that may hold
   secrets, which the sandbox otherwise covers (`showSecrets`, WP-191: turned on only after a question that says what
-  they then read and where it goes, and off at once), whether a New Agent's run there reads its project's
+  they then read and where it goes, and off at once), whether an agent's run there reads its project's
   instructions file, `AGENTS.md` (`instructions`, WP-264: Ask, Read or Do Not Read, the run's question's answer kept
   here too), its variables (a secret one typed into a password entry, kept
   in the keyring and never shown again, only said to be kept and replaceable), the bind-backs Tureen suggests and the
@@ -82,7 +82,7 @@ MODE_FOLLOW_MS, MODE_FOLLOW_TIMES = 1000, 12
 Chooser = Callable[[Gtk.Widget, Callable[[Optional[str]], None]], None]
 
 
-# Whether a New Agent's run in a folder reads its project's instructions file (WP-264, `agent_folders.INSTRUCTIONS`),
+# Whether an agent's run in a folder reads its project's instructions file (WP-264, `agent_folders.INSTRUCTIONS`),
 # in the order the choice offers them.
 INSTRUCTIONS = ('ask', 'yes', 'no')
 
@@ -1026,7 +1026,7 @@ class FolderEditor:
         self._secrets_handler = self.secrets.connect('notify::active', lambda *_args: self._secrets_switched())
         self.instructions = Adw.ComboRow(title=_('Project Instructions'),
                                          model=Gtk.StringList.new(instructions_titles()), subtitle_lines=0,
-                                         subtitle=_('Whether a New Agent run in this folder reads its AGENTS.md file.'))
+                                         subtitle=_('Whether an agent’s run in this folder reads its AGENTS.md file.'))
         self._instructions_handler = self.instructions.connect('notify::selected', lambda *_args: self._instructed())
         for widget in (self.path_row, self.own_row, self.trust, self.network, self.secrets, self.instructions):
             head.add(widget)

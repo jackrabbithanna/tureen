@@ -36,7 +36,7 @@ TOOL, BLOCK = 'tool', 'block'
 FORMS = (TOOL, BLOCK)
 # The model setting as the window's row shows it (`widgets.setting_rows`): a choice of the two forms.
 FORMAT = Descriptor(KEY, 'choice', default=TOOL, choices=FORMS, label=lambda: _('Edit Format'),
-                    help=lambda: _('How this model states a change to a file in a New Agent run: by calling the edit '
+                    help=lambda: _('How this model states a change to a file in an agent’s run: by calling the edit '
                                    'tool, or by writing search/replace blocks in its reply. Some small models do better '
                                    'with blocks.'),
                     choice_labels=lambda: (_('Edit tool'), _('Search/replace blocks')),

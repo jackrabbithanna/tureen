@@ -499,7 +499,7 @@ class EditorTests(FoldersPageCase):
         row = editor.instructions
         model = row.get_model()
         self.assertEqual((row.get_title(), row.get_subtitle(), row.get_selected()),
-                         ('Project Instructions', 'Whether a New Agent run in this folder reads its AGENTS.md file.',
+                         ('Project Instructions', 'Whether an agent’s run in this folder reads its AGENTS.md file.',
                           0))
         self.assertEqual([model.get_string(index) for index in range(model.get_n_items())],
                          ['Ask', 'Read', 'Do Not Read'])

@@ -2530,8 +2530,8 @@ msgid "Edit Format"
 msgstr "Μορφή επεξεργασίας"
 
 #: src/agent/blocks.py
-msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
-msgstr "Πώς δηλώνει αυτό το μοντέλο μια αλλαγή σε αρχείο σε μια εκτέλεση «Νέος πράκτορας»: καλώντας το εργαλείο edit ή γράφοντας μπλοκ αναζήτησης/αντικατάστασης στην απάντησή του. Κάποια μικρά μοντέλα τα πάνε καλύτερα με μπλοκ."
+msgid "How this model states a change to a file in an agent’s run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Πώς δηλώνει αυτό το μοντέλο μια αλλαγή σε αρχείο στην εκτέλεση ενός πράκτορα: καλώντας το εργαλείο edit ή γράφοντας μπλοκ αναζήτησης/αντικατάστασης στην απάντησή του. Κάποια μικρά μοντέλα τα πάνε καλύτερα με μπλοκ."
 
 #: src/agent/blocks.py
 msgid "Edit tool"
@@ -2553,14 +2553,14 @@ msgstr "Το {0} δεν μπόρεσε να αντιστοιχίσει αρκε�
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "Κανένα μοντέλο δεν είναι δεμένο στον ρόλο orchestrator. Δέστε ένα, ή ορίστε έναν διακομιστή και ένα μοντέλο."
 
-#: src/agent/loop.py
-msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
-msgstr "Μια εκτέλεση Νέου πράκτορα δουλεύει σε έναν φάκελο, και δεν επιλέχθηκε κανένας. Επιλέξτε έναν από τους παραχωρημένους φακέλους ως φάκελο εργασίας της."
+#: src/agent/loop.py src/cli/run.py
+msgid "A run with tools for files and commands works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "Μια εκτέλεση με εργαλεία για αρχεία και εντολές δουλεύει σε έναν φάκελο, και δεν επιλέχθηκε κανένας. Επιλέξτε έναν από τους παραχωρημένους φακέλους ως φάκελο εργασίας της."
 
 #: src/agent/loop.py
 #, python-brace-format
-msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
-msgstr "Ο {0} δεν είναι παραχωρημένος φάκελος, οπότε μια εκτέλεση Νέου πράκτορα δεν μπορεί να δουλέψει σε αυτόν."
+msgid "{0} is not a granted folder, so a run cannot work in it."
+msgstr "Ο {0} δεν είναι παραχωρημένος φάκελος, οπότε μια εκτέλεση δεν μπορεί να δουλέψει σε αυτόν."
 
 #: src/agent/loop.py
 #, python-brace-format
@@ -3470,16 +3470,16 @@ msgid "No folder chosen"
 msgstr "Δεν επιλέχθηκε φάκελος"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
-msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα, οπότε μια εκτέλεση Νέου πράκτορα δεν μπορεί να ξεκινήσει."
+msgid "No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run."
+msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα, οπότε αυτή η συνταγή, που δουλεύει σε φάκελο, δεν μπορεί να εκτελεστεί."
 
 #: src/widgets/agent_view.py
 msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
 msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα. Παραχωρήστε έναν με την Επιλογή φακέλου… στη σελίδα Φάκελοι ή απενεργοποιήστε τα Αρχεία και εντολές στη σελίδα Εργαλεία."
 
 #: src/widgets/agent_view.py
-msgid "Choose a working folder: a New Agent run works in one of the granted folders."
-msgstr "Επιλέξτε φάκελο εργασίας: μια εκτέλεση Νέου πράκτορα δουλεύει σε έναν από τους παραχωρημένους φακέλους."
+msgid "Choose a working folder: this recipe works in one of the granted folders."
+msgstr "Επιλέξτε φάκελο εργασίας: αυτή η συνταγή δουλεύει σε έναν από τους παραχωρημένους φακέλους."
 
 #: src/widgets/agent_view.py
 msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
@@ -9120,8 +9120,8 @@ msgid "Tell This Server the Agent’s Folders"
 msgstr "Ενημέρωση αυτού του διακομιστή για τους φακέλους του πράκτορα"
 
 #: src/widgets/mcp_servers.py
-msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
-msgstr "Όσο μια κλήση μιας εκτέλεσης του Νέου πράκτορα περιμένει, ο διακομιστής μπορεί να ρωτήσει για τους φακέλους στους οποίους εργάζεται αυτή η εκτέλεση και ενημερώνεται για τις πραγματικές διαδρομές τους. Ένας διακομιστής που προσεγγίζεται μέσω HTTP ενημερώνεται επίσης και μπορεί να βρίσκεται σε άλλον υπολογιστή. Μια αλλαγή ισχύει την επόμενη φορά που θα συνδεθεί ο διακομιστής."
+msgid "While a call of an agent’s run with a working folder waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "Όσο μια κλήση από την εκτέλεση ενός πράκτορα με φάκελο εργασίας περιμένει, ο διακομιστής μπορεί να ρωτήσει για τους φακέλους στους οποίους εργάζεται αυτή η εκτέλεση και ενημερώνεται για τις πραγματικές διαδρομές τους. Ένας διακομιστής που προσεγγίζεται μέσω HTTP ενημερώνεται επίσης και μπορεί να βρίσκεται σε άλλον υπολογιστή. Μια αλλαγή ισχύει την επόμενη φορά που θα συνδεθεί ο διακομιστής."
 
 #: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
@@ -11384,8 +11384,8 @@ msgid "Project Instructions"
 msgstr "Οδηγίες έργου"
 
 #: src/widgets/agent_folders.py
-msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
-msgstr "Αν μια εκτέλεση Νέου πράκτορα σε αυτόν τον φάκελο διαβάζει το αρχείο του AGENTS.md."
+msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
+msgstr "Αν η εκτέλεση ενός πράκτορα σε αυτόν τον φάκελο διαβάζει το αρχείο του AGENTS.md."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -11698,8 +11698,8 @@ msgid "Step: {0}"
 msgstr "Βήμα: {0}"
 
 #: src/cli/run.py
-msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "Εργασία σε αυτόν τον φάκελο, με τα εργαλεία για αρχεία και εντολές: η εκτέλεση είναι ενός Νέου Πράκτορα. Για φάκελο που δεν καλύπτει καμία παραχώρηση γίνεται ερώτηση στο τερματικό, μόνο για αυτή την εκτέλεση"
+msgid "Work in this folder, with the tools for files and commands; without it the run has none of them. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Εργασία σε αυτόν τον φάκελο, με τα εργαλεία για αρχεία και εντολές· χωρίς αυτόν η εκτέλεση δεν έχει κανένα από αυτά. Για φάκελο που δεν καλύπτει καμία παραχώρηση γίνεται ερώτηση στο τερματικό, μόνο για αυτή την εκτέλεση"
 
 #: src/cli/run.py
 msgid "A further folder the run may use; may be given more than once. Needs --folder"
@@ -12576,32 +12576,32 @@ msgstr "{field}: πρέπει να είναι conductor ή agent."
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
-msgstr "{field}: μια συνταγή για τον Νέο πράκτορα έχει προτροπή, όχι βήματα: τα σταθερά βήματα μιας συνταγής δεν γράφουν κανένα αρχείο και δεν εκτελούν καμία εντολή."
+msgid "{field}: a recipe that works in a folder, with tools for files and commands, has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: μια συνταγή που δουλεύει σε φάκελο, με εργαλεία για αρχεία και εντολές, έχει προτροπή, όχι βήματα: τα σταθερά βήματα μιας συνταγής δεν γράφουν κανένα αρχείο και δεν εκτελούν καμία εντολή."
 
 #: src/agent/player.py
-msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
-msgstr "Αυτή η συνταγή είναι μαέστρου και δεν δουλεύει σε κανέναν φάκελο, οπότε η εκτέλεσή της δεν παίρνει κανέναν. Μόνο μια συνταγή για τον Νέο πράκτορα δουλεύει σε φάκελο."
+msgid "This recipe works in no folder, so its run is given none. Only a recipe with tools for files and commands works in one."
+msgstr "Αυτή η συνταγή δεν δουλεύει σε κανέναν φάκελο, οπότε η εκτέλεσή της δεν παίρνει κανέναν. Μόνο μια συνταγή με εργαλεία για αρχεία και εντολές δουλεύει σε φάκελο."
 
 #: src/cli/recipe.py
-msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "Για συνταγή για τον Νέο πράκτορα: ο φάκελος όπου δουλεύει, με τα εργαλεία για αρχεία και εντολές. Για φάκελο που δεν καλύπτει καμία παραχώρηση γίνεται ερώτηση στο τερματικό, μόνο για αυτή την εκτέλεση"
+msgid "For a recipe that works in a folder: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Για συνταγή που δουλεύει σε φάκελο: ο φάκελος όπου δουλεύει, με τα εργαλεία για αρχεία και εντολές. Για φάκελο που δεν καλύπτει καμία παραχώρηση γίνεται ερώτηση στο τερματικό, μόνο για αυτή την εκτέλεση"
 
 #: src/cli/recipe.py
-msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
-msgstr "Ένας επιπλέον φάκελος που μπορεί να χρησιμοποιήσει μια συνταγή για τον Νέο πράκτορα· μπορεί να δοθεί περισσότερες από μία φορές. Χρειάζεται --folder"
+msgid "A further folder a recipe that works in a folder may use; may be given more than once. Needs --folder"
+msgstr "Ένας επιπλέον φάκελος που μπορεί να χρησιμοποιήσει μια συνταγή που δουλεύει σε φάκελο· μπορεί να δοθεί περισσότερες από μία φορές. Χρειάζεται --folder"
 
 #: src/cli/recipe.py
-msgid "All of the New Agent’s tools"
-msgstr "Όλα τα εργαλεία του Νέου πράκτορα"
+msgid "All of Tureen’s tools, and those for files and commands"
+msgstr "Όλα τα εργαλεία του Tureen, και αυτά για αρχεία και εντολές"
 
 #: src/cli/recipe.py
-msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
-msgstr "Αυτή η συνταγή είναι για τον Νέο πράκτορα και δουλεύει σε φάκελο, αλλά δεν δόθηκε κανένας. Δώστε έναν με --folder."
+msgid "This recipe works in a folder, and none was given. Give one with --folder."
+msgstr "Αυτή η συνταγή δουλεύει σε φάκελο, αλλά δεν δόθηκε κανένας. Δώστε έναν με --folder."
 
 #: src/cli/recipe.py
-msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
-msgstr "Αυτή η συνταγή είναι μαέστρου και δεν δουλεύει σε κανέναν φάκελο: τα --folder και --allow-folder είναι για συνταγή για τον Νέο πράκτορα."
+msgid "This recipe works in no folder: --folder and --allow-folder are for a recipe with tools for files and commands."
+msgstr "Αυτή η συνταγή δεν δουλεύει σε κανέναν φάκελο: τα --folder και --allow-folder είναι για συνταγή με εργαλεία για αρχεία και εντολές."
 
 #: src/cli/recipe.py
 msgid "Working folder"
@@ -12612,13 +12612,8 @@ msgid "Further folder"
 msgstr "Επιπλέον φάκελος"
 
 #: src/widgets/agent_view.py
-msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
-msgstr "Μια εκτέλεση Νέου πράκτορα δεν αποθηκεύεται ως βήματα: τα σταθερά βήματα μιας συνταγής δεν γράφουν κανένα αρχείο και δεν εκτελούν καμία εντολή. Η Αποθήκευση εργασίας ως συνταγής αποθηκεύει την εργασία της ως συνταγή για τον Νέο πράκτορα."
-
-#: src/agent/recipe.py
-#, python-brace-format
-msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
-msgstr "{field}: το {tool} είναι ένα από τα εργαλεία του Νέου πράκτορα, που μόνο μια συνταγή με preset agent μπορεί να ονομάσει."
+msgid "A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task instead."
+msgstr "Μια εκτέλεση που δούλεψε σε φάκελο δεν αποθηκεύεται ως βήματα: τα σταθερά βήματα μιας συνταγής δεν γράφουν κανένα αρχείο και δεν εκτελούν καμία εντολή. Η Αποθήκευση εργασίας ως συνταγής αποθηκεύει αντί γι’ αυτό την εργασία της."
 
 #: src/cli/recipe.py
 msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
@@ -12665,8 +12660,8 @@ msgstr[1] "Αν αποτύχει, το μοντέλο ενημερώνεται �
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
-msgstr "{field}: μόνο μια συνταγή για τον Νέο πράκτορα έχει έλεγχο: εκτελεί μια εντολή στον φάκελο όπου δουλεύει η εκτέλεσή της."
+msgid "{field}: only a recipe that works in a folder has a check: it runs a command in the folder its run works in."
+msgstr "{field}: μόνο μια συνταγή που δουλεύει σε φάκελο έχει έλεγχο: εκτελεί μια εντολή στον φάκελο όπου δουλεύει η εκτέλεσή της."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12839,8 +12834,8 @@ msgid "It no longer passes its checks."
 msgstr "Δεν περνά πλέον τους ελέγχους του."
 
 #: src/agent/recipe.py
-msgid "It is for the New Agent, and runs only under a New Agent."
-msgstr "Είναι για τον «Νέο πράκτορα» και εκτελείται μόνο υπό «Νέο πράκτορα»."
+msgid "It works in a folder, and runs only where a working folder is chosen."
+msgstr "Δουλεύει σε φάκελο και εκτελείται μόνο όπου έχει επιλεγεί φάκελος εργασίας."
 
 #: src/agent/recipe.py
 #, python-brace-format

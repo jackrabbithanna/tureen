@@ -1,6 +1,6 @@
 """Tureen's tools that change the user's files (step 7, WP-174): `write` and `edit`, of the source `os` beside the
 reading tools (`tools.os`), each of the `write` class. Headless; no process. Registered with the reading tools, listed
-nowhere until the New Agent, never offered to an outside MCP client: a typed call reaches them, and tests.
+only for a run with a working folder, never offered to an outside MCP client: a typed call reaches them, and tests.
 
 **Where and who asks.** A call's risk is `Risk(WRITE, where=…)`, the path taken against the run's working folder and
 resolved, a link at its end followed to where it ends; the policy decides by it: `.git` and Tureen's own folders

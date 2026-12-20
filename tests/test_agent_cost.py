@@ -512,7 +512,7 @@ class RequestTests(CostCase):
         # The session's choice is its next runs', a request's own choice first.
         context_id = first['contextId']
         self.engine.update_session({'contextId': context_id, 'settingsChange': {
-            'request': {'kind': 'agent', 'preset': 'conductor', 'thinking': True}}})
+            'request': {'kind': 'agent', 'thinking': True}}})
         task = self.agent('small', [piece('Done.'), done()], context_id=context_id)
         self.assertIs(self.calls[-1]['thinking'], True)
         self.assertIs(self.db.runs.get_run(task['id'])['request']['thinking'], True)

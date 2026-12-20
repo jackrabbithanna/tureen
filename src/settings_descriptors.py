@@ -111,7 +111,7 @@ RULES = Group('rules', TOOLS, lambda: _('Rules'),
 
 def reach_words() -> str:
     """What the agent can reach and what it cannot, for a person meeting the folders first (WP-183): the Folders
-    page's description, and the New Agent's tab until a folder is granted."""
+    page's description, and the agent's tab until a folder is granted."""
     return _('The agent works in the folders you grant it. In them its file tools list, search and read files without '
              'asking, and change files as each folder’s trust level says; anything outside them they ask about every '
              'time. They ask every time before reading Tureen’s own data and settings, even inside a granted folder, '

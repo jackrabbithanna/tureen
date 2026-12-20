@@ -1,21 +1,24 @@
-"""The New Agent (step 7, WP-180): the preset `agent`, whose runs alone have the OS tools, through a real engine with
-the chat's scripted host (no model is called), in folders the test made under a temporary folder (the folder store's
-home folder is the test's own; the keys are in memory).
+"""An agent's run with a working folder (step 7, WP-180; step 11, WP-270): the one rule, a file tool needs a working
+folder, through a real engine with the chat's scripted host (no model is called), in folders the test made under a
+temporary folder (the folder store's home folder is the test's own; the keys are in memory).
 
-A scripted New Agent run reads, edits and runs a command in its working folder: contained, with the bubblewrap form
-faked as `test_os_shell` fakes it (so the path is proved where bubblewrap cannot start), and in "ask by rule"; with the
-real sandbox where it starts (skipped with words where it cannot, as under `flatpak build`). The folder's rules are in
-its system prompt, in each mode, and in no Conductor's. A run with no folder, or one not granted, does not start. Where
-no command can run, `shell` is not offered at all. Then where the OS tools are not: a Conductor run (listing and
-calling: a call of `shell` is an unknown tool's, and no command starts), `--tools all`, a chat, a Conductor's recipe
-(a recipe for the New Agent has them: `test_recipe_agent`) and Tureen's MCP server; and what `tools/list` shows to
-whom. A folder granted for one command's run alone (WP-184's `runGrants`) is checked as the run starts, used at
-`ask` and kept nowhere but in the run's record. A tool that asks a model, the only kind of sub-agent there is, asks
-it with no tools. In the Flatpak (`flatpak.FLATPAK_INFO` faked, the portal's `run` faked to run the command here;
-WP-185): a run in the workspace, granted in the window or on the terminal, runs its command through the portal with the
-workspace writable and its `.git` read-only, offers no git, and has the Flatpak's rules in its prompt; a command in
-a folder seen through a permission runs there too (WP-186); nothing else of the data folder can be a run's folder, and natively the workspace
-is Tureen's own like the rest. Every command is harmless (`cat` of a test file) and ends by itself."""
+A scripted run with a working folder reads, edits and runs a command there: contained, with the bubblewrap form faked
+as `test_os_shell` fakes it (so the path is proved where bubblewrap cannot start), and in "ask by rule"; with the real
+sandbox where it starts (skipped with words where it cannot, as under `flatpak build`). The folder's rules are in its
+system prompt, in each mode, and in no run's without a folder. A run that names a file tool with no folder, or in one
+not granted, does not start. Where no command can run, `shell` is not offered at all. A run with a folder has the OS
+tools and one without has none, whatever its session switched on or its default; no run's record keeps a preset, and
+an old client's preset is read where nothing names the tools. Then where the OS tools are not: a run with no folder
+(listing and calling: a call of `shell` is an unknown tool's, and no command starts), `--tools all`, a chat, a recipe
+naming one with no folder (one with a folder has them: `test_recipe_agent`) and Tureen's MCP server; and what
+`tools/list` shows to whom. A folder granted for one command's run alone (WP-184's `runGrants`) is checked as the
+run starts, used at `ask` and kept nowhere but in the run's record. A tool that asks a model, the only kind of
+sub-agent there is, asks it with no tools. In the Flatpak (`flatpak.FLATPAK_INFO` faked, the portal's `run` faked
+to run the command here; WP-185): a run in the workspace, granted in the window or on the terminal, runs its command
+through the portal with the workspace writable and its `.git` read-only, offers no git, and has the Flatpak's rules
+in its prompt; a command in a folder seen through a permission runs there too (WP-186); nothing else of the data
+folder can be a run's folder, and natively the workspace is Tureen's own like the rest. Every command is harmless
+(`cat` of a test file) and ends by itself."""
 import os
 import shutil
 import tempfile
@@ -94,10 +97,10 @@ class NewAgentCase(AgentCase):
         return patch.object(contain, 'prepared', side_effect=form)
 
     def new_agent(self, *replies, folder=True, **fields):
-        """A New Agent's run in the working folder (`folder` True), in another (a path), or in none (False)."""
+        """An agent's run in the working folder (`folder` True), in another (a path), or in none (False)."""
         if folder is not False:
             fields['folder'] = self.work if folder is True else folder
-        return self.run_agent(*replies, preset=presets.AGENT, **fields)
+        return self.run_agent(*replies, **fields)
 
     def offered(self, index=0):
         return [tool['function']['name'] for tool in self.calls[index].get('tools') or []]
@@ -152,30 +155,34 @@ class RunTests(NewAgentCase):
         self.assertIn('on this computer and not in a sandbox, with the network on, so each command may be asked '
                       'about before it runs.', self.system())
 
-    def test_without_a_folder_or_in_one_not_granted_the_run_does_not_start(self):
+    def test_naming_a_file_tool_without_a_folder_or_in_one_not_granted_the_run_does_not_start(self):
         self.mode(CONTAINED)
-        for folder, words in (
-                (False, 'A New Agent run works in a folder, and none was chosen. Choose one of the granted folders '
-                        'as its working folder.'),
-                ('relative/path', 'relative/path is not a granted folder, so a New Agent run cannot work in it.'),
-                (None, f'{self.root}/elsewhere is not a granted folder, so a New Agent run cannot work in it.')):
-            with self.subTest(folder=folder):
-                task = self.new_agent(folder=self.elsewhere if folder is None else folder)
+        for folder, tools, words in (
+                (False, ['read'], 'A run with tools for files and commands works in a folder, and none was chosen. '
+                                  'Choose one of the granted folders as its working folder.'),
+                (False, ['kit_read', 'shell'], cli_run.file_tool_words()),
+                ('relative/path', None, 'relative/path is not a granted folder, so a run cannot work in it.'),
+                (None, None, f'{self.root}/elsewhere is not a granted folder, so a run cannot work in it.')):
+            with self.subTest(folder=folder, tools=tools):
+                task = self.new_agent(folder=self.elsewhere if folder is None else folder,
+                                      **({'tools': tools} if tools else {}))
                 self.assertEqual(task['status']['state'], rec.REJECTED)
                 self.assertEqual(task['status']['message']['parts'], [rec.text_part(words)])
         self.assertEqual((self.calls, self.started), ([], []))
-        # A Conductor's run needs none.
+        # A run that names none needs no folder: it has none of them.
         task = self.run_agent([piece('Hello.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertFalse(set(OS_TOOLS) & set(self.offered()))
 
     def test_a_session_s_folder_is_its_next_run_s(self):
         self.mode(CONTAINED)
         first = self.new_agent([piece('Hello.'), done()])
         self.engine.update_session({'contextId': first['contextId'], 'settings': {'request': {
-            'kind': 'agent', 'preset': presets.AGENT, 'folder': self.work}}})
-        task = self.run_agent([piece('Again.'), done()], preset=presets.AGENT, context_id=first['contextId'])
+            'kind': 'agent', 'folder': self.work}}})
+        task = self.run_agent([piece('Again.'), done()], context_id=first['contextId'])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(self.db.runs.get_run(task['id'])['request']['folder'], self.work)
+        self.assertLessEqual(set(OS_TOOLS), set(self.offered(1)))
 
     def test_where_no_command_can_run_shell_is_not_offered_and_a_call_of_it_is_unknown(self):
         for check in (None, NO_SHELL):
@@ -211,9 +218,9 @@ class RunGrantTests(NewAgentCase):
     used at `ask`, kept in the run's record and never in the store."""
 
     def command_run(self, *replies, folder=None, grants=None, allowed=None):
-        """A New Agent's run a command sends (profile `cli`), in `folder` (the `elsewhere` folder, not granted)."""
+        """An agent's run a command sends (profile `cli`), in `folder` (the `elsewhere` folder, not granted)."""
         folder = folder or self.elsewhere
-        record = rec.request_record('agent', target=TARGET, preset=presets.AGENT, folder=folder,
+        record = rec.request_record('agent', target=TARGET, folder=folder,
                                     allowed_folders=allowed, run_grants=grants if grants is not None else [
                                         {'path': folder}])
         self.script += [answering(*chunks) for chunks in replies]
@@ -247,7 +254,7 @@ class RunGrantTests(NewAgentCase):
 
     def test_only_a_command_sends_it_only_for_the_run_s_folders_and_each_checked(self):
         self.mode(BY_RULE)
-        record = rec.request_record('agent', target=TARGET, preset=presets.AGENT, folder=self.elsewhere,
+        record = rec.request_record('agent', target=TARGET, folder=self.elsewhere,
                                     run_grants=[{'path': self.elsewhere}])
         params = rec.send_params(rec.message('m-tab', rec.ROLE_USER, [rec.text_part('Do it.')]), record)
         with self.assertRaisesRegex(InvalidParamsError, 'runGrants: only a command may send runGrants'):
@@ -446,12 +453,97 @@ class WorkspaceTests(NewAgentCase):
             self.assertIsNone(self.db.folders.workspace())
 
 
+class OneRuleTests(NewAgentCase):
+    """WP-270: a file tool needs a working folder, and nothing else decides it; no run's record keeps a preset."""
+
+    def record(self, task):
+        return self.db.runs.get_run(task['id'])['request']
+
+    def test_the_file_tools_are_the_os_source_s(self):
+        self.assertEqual(set(presets.FILE_TOOLS), set(self.runtime.context.tools.names(presets.OS)))
+        self.assertEqual(set(presets.FILE_TOOLS), set(OS_TOOLS))
+
+    def test_with_a_folder_the_file_tools_and_without_none_whatever_is_switched_on_or_defaulted(self):
+        self.mode(CONTAINED)
+        chosen = ['kit_read', 'read', 'shell']
+        for folder, settings, has in (
+                (True, None, True), (False, None, False),
+                (True, {'tools': chosen}, True), (False, {'tools': chosen}, False),
+                (False, {'tools': chosen, 'folder': self.work}, True),
+                (True, {'preset': presets.AGENT}, True), (False, {'preset': presets.AGENT}, False),
+                (True, {'preset': presets.CONDUCTOR}, False), (False, {'preset': presets.CONDUCTOR}, False)):
+            with self.subTest(folder=folder, settings=settings):
+                self.calls.clear()
+                first = self.run_agent([piece('First.'), done()])
+                if settings is not None:
+                    self.engine.update_session({'contextId': first['contextId'], 'settings': {'request': {
+                        'kind': 'agent', **settings}}})
+                self.calls.clear()
+                task = self.new_agent([piece('Hello.'), done()], folder=folder, context_id=first['contextId'])
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                record = self.record(task)
+                files = set(OS_TOOLS) & set(record['tools'])
+                self.assertEqual(bool(files), has, record['tools'])
+                self.assertEqual(set(OS_TOOLS) & set(self.offered()), files)
+                self.assertNotIn('preset', record)
+                if settings and 'tools' in settings:
+                    self.assertIn('kit_read', record['tools'])
+
+    def test_no_further_folder_named_and_no_working_folder_is_a_run_in_none_whatever_the_session_keeps(self):
+        # The window sends `allowedFolders: []` where its run has no working folder: the folders go together, so the
+        # session's, which the person may have just cleared, are not taken (`AgentKind.fill`).
+        self.mode(CONTAINED)
+        further = os.path.join(self.work, 'more')
+        os.makedirs(further)
+        first = self.new_agent([piece('First.'), done()])
+        self.engine.update_session({'contextId': first['contextId'], 'settings': {'request': {
+            'kind': 'agent', 'folder': self.work, 'allowedFolders': [further]}}})
+        self.calls.clear()
+        task = self.run_agent([piece(calls=[call('read', path='notes.txt')]), done()], [piece('Could not.'), done()],
+                              context_id=first['contextId'], allowed_folders=[])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        record = self.record(task)
+        self.assertEqual(('folder' in record, record['allowedFolders']), (False, []))
+        self.assertFalse(set(OS_TOOLS) & set(record['tools']))
+        self.assertFalse(set(OS_TOOLS) & set(self.offered()))
+        self.assertIn('Unknown tool: read.', self.results(task['id'])[0])
+        self.assertNotIn('working folder', self.system())
+        self.assertEqual(self.started, [])
+        # How the loop and the executor read such a record: no folder, so nothing to refuse and none to work in.
+        agent = AgentKind(self.runtime.context)
+        self.assertIsNone(agent.refuse(record, {}))
+        self.assertFalse(presets.works_in_folders(record))
+        self.assertEqual(agent.refuse({**record, 'tools': ['read']}, {}), cli_run.file_tool_words())
+        # Without it, the session's folders are the run's.
+        self.calls.clear()
+        task = self.run_agent([piece('Here.'), done()], context_id=first['contextId'])
+        self.assertEqual((self.record(task)['folder'], self.record(task)['allowedFolders']), (self.work, [further]))
+        self.assertIn('read', self.offered())
+
+    def test_an_old_client_s_preset_is_read_where_nothing_names_the_tools_and_not_kept(self):
+        self.mode(CONTAINED)
+        registry = self.runtime.context.tools
+        conductor = presets.default_tools(presets.PRESETS[presets.CONDUCTOR], registry, containment=CONTAINED,
+                                          agents=True)
+        params = loop.send_params('Do it.', TARGET)
+        params['metadata'][rec.EXT]['preset'] = presets.CONDUCTOR
+        self.script.append(answering(piece('Hello.'), done()))
+        task = self.reach(self.engine.send(params)['id'], *rec.TERMINAL)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual((self.record(task)['tools'], 'preset' in self.record(task)), (conductor, False))
+        self.assertIn(presets.PLAN, conductor)
+        self.assertFalse(set(OS_TOOLS) & set(conductor))
+        params['metadata'][rec.EXT]['preset'] = 'nobody'
+        with self.assertRaises(InvalidParamsError):
+            self.engine.send(params)
+
+
 class WhereTheyAreNotTests(NewAgentCase):
-    def test_a_conductor_run_lists_none_and_a_call_of_shell_is_unknown_and_starts_nothing(self):
+    def test_a_run_without_a_folder_lists_none_and_a_call_of_shell_is_unknown_and_starts_nothing(self):
         self.mode(CONTAINED)
         task = self.run_agent([piece(calls=[call('shell', command='cat notes.txt'),
                                             call('read', path=os.path.join(self.work, 'notes.txt'))]), done()],
-                              [piece('Could not.'), done()], folder=self.work)
+                              [piece('Could not.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertFalse(set(OS_TOOLS) & set(self.offered()))
         shell, read = self.results(task['id'])
@@ -460,11 +552,11 @@ class WhereTheyAreNotTests(NewAgentCase):
         self.assertEqual(self.started, [])
         self.assertNotIn('working folder', self.system())
         agent = AgentKind(self.runtime.context)
-        self.assertFalse(set(OS_TOOLS) & set(agent.tool_set({'preset': presets.CONDUCTOR}).every()))
-        self.assertEqual(agent.refuse({'preset': presets.CONDUCTOR, 'tools': ['shell']}, {}),
-                         'There is no tool named shell.')
+        self.assertFalse(set(OS_TOOLS) & set(agent.tool_set({'tools': ['read', 'kit_read']}).every()))
+        self.assertEqual(agent.refuse({'tools': ['shell']}, {}), cli_run.file_tool_words())
+        self.assertEqual(agent.refuse({'tools': ['nothing']}, {}), 'There is no tool named nothing.')
         refused = self.run_agent(tools=['read'])
-        self.assertEqual(refused['status']['message']['parts'], [rec.text_part('There is no tool named read.')])
+        self.assertEqual(refused['status']['message']['parts'], [rec.text_part(cli_run.file_tool_words())])
 
     def test_tools_all_takes_none_of_them(self):
         self.mode(CONTAINED)
@@ -475,28 +567,32 @@ class WhereTheyAreNotTests(NewAgentCase):
         self.assertFalse(set(OS_TOOLS) & set(tools))
         self.assertIn('generate_text', tools)
         self.assertEqual(cli_run.tools_of('shell', listed, output), (False, None))
+        # Named with no folder, said in the engine's words before anything is sent.
+        self.assertEqual(cli_run.tools_of('kit_read,read', listed, output, cli_run.FILE_TOOLS), (False, None))
+        self.assertEqual(output.said[-1], cli_run.file_tool_words())
+        self.assertEqual(cli_run.FILE_TOOLS, presets.FILE_TOOLS)
         task = self.run_agent([piece('Hello.'), done()], tools=tools)
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertFalse(set(OS_TOOLS) & set(self.offered()))
 
-    def test_a_chat_and_a_conductor_s_recipe_have_none(self):
+    def test_a_chat_has_none_and_a_recipe_naming_one_needs_a_folder(self):
         chat = ChatKind(self.runtime.context)
         for name in OS_TOOLS:
             self.assertEqual(chat.refuse({'toolNames': [name]}, {}), f'There is no tool named {name}.')
             self.assertIsNone(chat._tool_set({'toolNames': [name]}).get(name))
-        for document, tool in (
-                ({'format': 1, 'name': 'Replay', 'steps': [{'tool': 'ls', 'args': {'path': self.work}}]}, 'ls'),
-                ({'format': 1, 'name': 'Asked', 'prompt': 'Look.', 'tools': ['read']}, 'read')):
+        for document, words in (
+                ({'format': 1, 'name': 'Replay', 'steps': [{'tool': 'ls', 'args': {'path': self.work}}]},
+                 'steps: a recipe that works in a folder, with tools for files and commands, has a prompt, not '
+                 'steps: a recipe’s fixed steps write no file and run no command.'),
+                ({'format': 1, 'name': 'Asked', 'prompt': 'Look.', 'tools': ['read']}, cli_run.file_tool_words())):
             with self.subTest(document=document['name']):
                 task = self.engine.send(recipe_params(document=document))
                 task = self.reach(task['id'], *rec.TERMINAL)
                 self.assertEqual(task['status']['state'], rec.REJECTED)
-                words = task['status']['message']['parts'][0]['text']
-                self.assertIn(f'{tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may '
-                              'name.', words)
+                self.assertIn(words, task['status']['message']['parts'][0]['text'])
         self.assertEqual((self.calls, self.started), ([], []))
 
-    def test_tools_list_shows_them_for_the_new_agent_s_preset_and_sessions_alone(self):
+    def test_tools_list_shows_them_for_the_default_and_sessions_with_a_folder_alone(self):
         def listed(**params):
             return [tool['name'] for tool in self.engine.list_tools(params)['tools']]
         self.mode(CONTAINED)
@@ -505,10 +601,14 @@ class WhereTheyAreNotTests(NewAgentCase):
         self.assertLessEqual(set(OS_TOOLS), set(listed(preset=presets.AGENT)))
         agent = self.new_agent([piece('Hello.'), done()])
         self.engine.update_session({'contextId': agent['contextId'], 'settings': {'request': {
-            'kind': 'agent', 'preset': presets.AGENT, 'folder': self.work}}})
+            'kind': 'agent', 'folder': self.work}}})
         self.assertLessEqual(set(OS_TOOLS), set(listed(contextId=agent['contextId'])))
-        conductor = self.run_agent([piece('Hello.'), done()])
-        self.assertFalse(set(OS_TOOLS) & set(listed(contextId=conductor['contextId'])))
+        # Its tools switched on, a file tool among them, and its folder gone: none of them.
+        self.engine.update_session({'contextId': agent['contextId'], 'settings': {'request': {
+            'kind': 'agent', 'tools': ['kit_read', 'read']}}})
+        self.assertEqual(listed(contextId=agent['contextId']), ['kit_read'])
+        unfoldered = self.run_agent([piece('Hello.'), done()])
+        self.assertFalse(set(OS_TOOLS) & set(listed(contextId=unfoldered['contextId'])))
         self.mode(BY_RULE)
         self.assertIn('shell', listed(preset=presets.AGENT))
 

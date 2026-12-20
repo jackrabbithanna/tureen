@@ -5,8 +5,8 @@ It is no tool Tureen runs. The host searches as the model answers, where the mod
 (`providers.supports(details, 'web_search')`, the type's `Capabilities.web_search`), when its request offers the
 search as an entry of its tools (`entry`, `providers.WEB_SEARCH`): an agent's run whose session has the tool on, a
 chat whose switch is on (the tool among the turn's `toolNames`). Its definition is never offered as a function
-(`Tool.by_host`), nor listed for or called by a client of Tureen's MCP server, nor listed where no preset names its
-source (`registry.NAMED_ONLY`): only an agent's presets name it, and none has it on by default.
+(`Tool.by_host`), nor listed for or called by a client of Tureen's MCP server, nor listed where nothing names its
+source (`registry.NAMED_ONLY`): only an agent's run's sources name it (`agent.presets`), and no default has it on.
 
 Asked once for a run: before the first request that would offer it, Tureen writes one call of it of its own (a
 permit, `Executor.permit`), which the policy checks as any call of the network class and asks about as Network

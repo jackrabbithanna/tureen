@@ -11,17 +11,17 @@ RECIPE = 'recipe'
 
 
 def request_record(target: Optional[dict] = None, system: Optional[str] = None, thinking=None,
-                   tools: Optional[Iterable[str]] = None, preset: Optional[str] = None,
-                   folder: Optional[str] = None, allowed_folders: Optional[Iterable[str]] = None,
+                   tools: Optional[Iterable[str]] = None, folder: Optional[str] = None,
+                   allowed_folders: Optional[Iterable[str]] = None,
                    agent_recipes: Optional[Iterable[str]] = None) -> dict:
     """The request record of an agent's run: the orchestrator's `target` (`records.target`), or none for the role
-    `orchestrator`'s; `system`, the editable part of the system prompt in place of the preset's setting; `tools`, the
-    names of the tools switched on, and `preset` (`presets.PRESETS`); `folder`, the working folder a New Agent's run
-    needs, and `allowed_folders`, its further folders; `agent_recipes`, the ids of the saved prompt recipes its
-    sub-agents may run (WP-261). What it leaves out of these is the session's, else the preset's (no recipe); the two
-    folders' fields go together."""
+    `orchestrator`'s; `system`, the editable part of the system prompt in place of the setting's; `tools`, the names
+    of the tools switched on; `folder`, the working folder, which a run with the tools for files and commands needs,
+    and `allowed_folders`, its further folders; `agent_recipes`, the ids of the saved prompt recipes its sub-agents may
+    run (WP-261). What it leaves out of these is the session's, else the default (no recipe); the two folders' fields
+    go together, so `allowed_folders` empty and no `folder` is a run in no folder, whatever the session keeps."""
     return rec.request_record(KIND, target=target, system=system, thinking=thinking,
-                              tools=None if tools is None else list(tools), preset=preset, folder=folder,
+                              tools=None if tools is None else list(tools), folder=folder,
                               allowed_folders=None if allowed_folders is None else list(allowed_folders),
                               agent_recipes=None if agent_recipes is None else list(agent_recipes))
 
@@ -35,7 +35,7 @@ def request_message(prompt: str, context_id=None, message_id=None, draft: Option
 
 
 def send_params(prompt: str, target: Optional[dict] = None, system: Optional[str] = None, thinking=None,
-                context_id=None, tools: Optional[Iterable[str]] = None, preset: Optional[str] = None,
+                context_id=None, tools: Optional[Iterable[str]] = None,
                 draft: Optional[tuple] = None, session_settings: Optional[dict] = None,
                 folder: Optional[str] = None, allowed_folders: Optional[Iterable[str]] = None,
                 agent_recipes: Optional[Iterable[str]] = None) -> dict:
@@ -43,8 +43,7 @@ def send_params(prompt: str, target: Optional[dict] = None, system: Optional[str
     makes its session may give it its settings (`session_settings`, as `sessions/update` takes them), the session
     layer of its first run."""
     return rec.send_params(request_message(prompt, context_id, draft=draft, session_settings=session_settings),
-                           request_record(target, system, thinking, tools, preset, folder, allowed_folders,
-                                      agent_recipes))
+                           request_record(target, system, thinking, tools, folder, allowed_folders, agent_recipes))
 
 
 def recipe_record(recipe_id: Optional[str] = None, name: Optional[str] = None, document: Optional[dict] = None,
@@ -52,8 +51,8 @@ def recipe_record(recipe_id: Optional[str] = None, name: Optional[str] = None, d
                   allowed_folders: Optional[Iterable[str]] = None) -> dict:
     """The request record of a recipe's run (`agent.player`): a stored recipe by its id or its name, or a `document`
     carried whole (exactly one), and its variables' `values`; a file variable's is `attachment#k`, the k-th file of
-    the message (`recipe_message`). A recipe for the New Agent's run is given its working `folder` and its further
-    `allowed_folders` here, never by the recipe."""
+    the message (`recipe_message`). The run of a recipe that works in a folder is given its working `folder` and its
+    further `allowed_folders` here, never by the recipe."""
     return rec.request_record(RECIPE, recipe_id=recipe_id, recipe_name=name, document=document, values=values,
                               folder=folder, allowed_folders=None if allowed_folders is None else list(allowed_folders))
 
@@ -71,8 +70,8 @@ def recipe_params(recipe_id: Optional[str] = None, name: Optional[str] = None, d
                   values: Optional[dict] = None, files: Iterable[dict] = (), context_id=None,
                   session_settings: Optional[dict] = None, folder: Optional[str] = None,
                   allowed_folders: Optional[Iterable[str]] = None) -> dict:
-    """`SendMessage` params that run a recipe in the session `context_id`, or in a new agent's session; a recipe for
-    the New Agent in `folder`, with `allowed_folders` beside it."""
+    """`SendMessage` params that run a recipe in the session `context_id`, or in a new agent's session; a recipe that
+    works in a folder in `folder`, with `allowed_folders` beside it."""
     return rec.send_params(recipe_message(files, context_id, session_settings=session_settings),
                            recipe_record(recipe_id, name, document, values, folder, allowed_folders))
 

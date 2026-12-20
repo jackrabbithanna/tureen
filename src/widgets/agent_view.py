@@ -1,6 +1,6 @@
 """An agent session: the task, the agent's host and model, the tools switched on, its folders, and the session's runs
-on the shared timeline, with a run's controls. One kind of agent (step 11, WP-268): a run is sent the New Agent's
-preset where a working folder is chosen, else Conductor's (`preset`).
+on the shared timeline, with a run's controls. One kind of agent (step 11, WP-268, WP-270): a run with a working folder
+chosen has the tools for files and commands, one without has none of them.
 
 Everything shown of a run comes from its events: the timeline reads the session's log and follows a run that works.
 A run is started with `engine.send` (the first makes the session), steered with a message, paused with
@@ -15,10 +15,11 @@ summary; what it summarised is still drawn above it. How the runs are drawn is `
 window's page of a command's session draws with too.
 
 The tools switched on are the session's settings (`request.tools`); a tab with no session keeps them in its draft.
-Nothing switched, a run has its kind's default (`_kind`): a new tab's is the New Agent's, every tool on, the file tools
-too (those only the New Agent's `tools/list` names, which Tureen's list of tools, the directory's, never does); a
-session or draft kept from before, a Conductor's, has Conductor's, without them. Where the default shown is not the
-one of the preset a run is sent, the run is sent the names.
+Nothing switched, a run has the one default: every tool on, the file tools too (those only `tools/list` with the
+default names, which Tureen's list of tools, the directory's, never does). A session or draft kept from before whose
+settings name Conductor's preset (`_kind`) has Conductor's default, without them, and a run of it is sent those names.
+Nothing the tab writes names a preset but such a draft, which keeps Conductor's while its tools are not read
+(`read_draft`).
 
 A run with a file tool on works in a folder (`folder` in its request) and may use further ones (`allowedFolders`),
 each a granted folder or one inside a granted folder, chosen with the folder picker (`agent_folders.FolderPicker`),
@@ -244,12 +245,10 @@ def _arguments(fields):
     return value if isinstance(value, dict) else {}
 
 
-def _recipe_preset(recipe):
-    """The preset a stored recipe's run has (`agent.recipe.preset_of`, named here so that the tab loads nothing of
-    the recipe's checks): the New Agent's for a recipe for it, else Conductor's."""
-    document = recipe.get('document') if isinstance(recipe, dict) else None
-    return presets.AGENT if isinstance(document, dict) and document.get('preset') == presets.AGENT \
-        else presets.CONDUCTOR
+def _recipe_in_folder(recipe):
+    """Whether a stored recipe works in a folder (`agent.recipe.works_in_folder`, loaded once a recipe is shown)."""
+    from ..agent.recipe import works_in_folder
+    return works_in_folder(recipe.get('document') if isinstance(recipe, dict) else None)
 
 
 def _quiet(fields):
@@ -749,15 +748,12 @@ class AgentTab(Gtk.Box):
         # In recipe mode (`recipe`, a stored recipe as `recipes/get` gives it, and `checked`, what `recipes/check`
         # found of it): the editor is the recipe's form (`recipe_form.RecipeForm`), and Run runs it.
         self.recipe, self.form = recipe, None
-        # The preset whose default the tools are while none is named (`_kind`): a new tab's, the New Agent's; a
-        # draft's as it names it, else (one kept from before) Conductor's; a saved session's is read with its
-        # settings; a recipe's run's in recipe mode (WP-230).
-        drafted = ((draft or {}).get('settings') or {}).get('preset') if draft else presets.AGENT
-        self._kind = drafted if isinstance(drafted, str) and drafted in presets.PRESETS else presets.CONDUCTOR
-        if saved is not None:
-            self._kind = presets.CONDUCTOR
-        if recipe is not None:
-            self._kind = _recipe_preset(recipe)
+        # The preset whose default the tools are while none is named (`_kind`): the one default, but Conductor's for a
+        # draft kept from before that names it; a saved session's is read with its settings; in recipe mode the one
+        # default.
+        drafted = ((draft or {}).get('settings') or {}).get('preset') if draft else None
+        self._kind = presets.CONDUCTOR if drafted == presets.CONDUCTOR and saved is None and recipe is None \
+            else presets.AGENT
         self.strategy = SimpleNamespace(chat_id=saved['id'] if saved else None, deleted=False)
         self.title = saved['title'] if saved else _('New Agent')
         if recipe is not None:
@@ -787,8 +783,8 @@ class AgentTab(Gtk.Box):
         # switches do not say what a run gets, and Run waits (`tools_unread`).
         self._tools = None
         self._default = None
-        # The tools the switches list beyond Tureen's, as `tools/list` gives them for the New Agent (in recipe mode
-        # for the recipe's preset): the file tools, and the loop's own.
+        # The tools the switches list beyond Tureen's, as `tools/list` gives them for the one default: the file tools,
+        # and the loop's own.
         self._default_tools = None
         # The recipes the session's sub-agents may run (`agentRecipes`; None: none chosen), and the saved prompt
         # recipes as listed for the switches (`_read_recipes`). Whether the tools of sub-agents are on is `_tools`'
@@ -806,7 +802,7 @@ class AgentTab(Gtk.Box):
         self._tools_reading = self._default_reading = self._tools_failed = False
         # A send whose answer was lost with the connection, until the session says whether it was received.
         self._unanswered = None
-        self._writing = self._write_again = False
+        self._writing = self._write_again = self._write_unread = False
         # The host and model the draft knows of. A list that arrives selects a model, which is no edit.
         self._target = None
         self._draft_target = bool(draft and (draft.get('settings') or {}).get('target'))
@@ -981,7 +977,7 @@ class AgentTab(Gtk.Box):
         self.folders.remove(self.folders.note)
         if recipe is not None:
             # Recipe mode: the recipe's form, and Run and Stop under it, in place of the task, the agent and the
-            # pages; for a recipe for the New Agent, the folder picker between them, which Run needs.
+            # pages; for a recipe that works in a folder, the folder picker between them, which Run needs.
             from .recipe_form import RecipeForm
             self.form = RecipeForm(engine, self.titled, self._call, recipe, checked, changed=self._changed)
             for button in (self.discard_button, self.save_run_button, self.save_task_button):
@@ -1073,9 +1069,13 @@ class AgentTab(Gtk.Box):
     # The draft.
 
     def read_draft(self):
-        # `preset` is the one whose default the tools are while `tools` names none (`_kind`).
-        settings = dict(target=self.picker.value(), tools=None if self._tools is None else list(self._tools),
-                        preset=self._kind, folder=self._folder, allowedFolders=list(self._allowed))
+        # No preset is written: a draft of Conductor's default keeps it as the names its switches show. Only while
+        # those are not read is the mark it was read with kept as it was (`_kind`), so that it keeps its meaning.
+        tools = list(self._tools) if self._tools is not None else self.tool_names()
+        settings = dict(target=self.picker.value(), tools=None if tools is None else list(tools),
+                        folder=self._folder, allowedFolders=list(self._allowed))
+        if tools is None and self._kind == presets.CONDUCTOR:
+            settings['preset'] = presets.CONDUCTOR
         if self._thinking is not None:
             settings['thinking'] = self._thinking
         if self._agent_recipes is not None:
@@ -1092,10 +1092,10 @@ class AgentTab(Gtk.Box):
             self._draft_target = True
             self.picker.select(target)
         # A session's tools are its settings', which its runs get; a draft's are kept only before there is one, with
-        # the preset whose default they are while it names none (a draft kept from before without one: Conductor's).
+        # Conductor's default while it names none where it names that preset (one kept from before), else the one
+        # default.
         if self.strategy.chat_id is None and self.recipe is None and settings:
-            kind = settings.get('preset')
-            kind = kind if isinstance(kind, str) and kind in presets.PRESETS else presets.CONDUCTOR
+            kind = presets.CONDUCTOR if settings.get('preset') == presets.CONDUCTOR else presets.AGENT
             if kind != self._kind:
                 self._kind = kind
                 self._read_default()
@@ -1176,8 +1176,8 @@ class AgentTab(Gtk.Box):
         self._changed()
 
     def _read_saved(self, session):
-        """Read, on a worker, the session's draft and the tools its settings switch on (None: none named, so its
-        preset's default); each shown when it comes, the draft's text winning."""
+        """Read, on a worker, the session's draft and the tools its settings switch on (None: none named, so the
+        default); each shown when it comes, the draft's text winning."""
         def work():
             found = tools = None
             try:
@@ -1206,9 +1206,9 @@ class AgentTab(Gtk.Box):
                 self._system = tools.system if isinstance(tools.system, str) and tools.system else None
                 if isinstance(tools.thinking, bool):
                     self._thinking = tools.thinking
-                # The preset its stored tools' default is: as it names it, else (a session from before) Conductor's;
-                # a recipe's run is given its own preset and folders as it is sent.
-                kind = tools.preset if tools.preset is not None else presets.CONDUCTOR
+                # Whose default its stored tools are while they name none: Conductor's where its settings name it (a
+                # session from before), else the one default; a recipe's run is given its folders as it is sent.
+                kind = presets.CONDUCTOR if tools.preset == presets.CONDUCTOR else presets.AGENT
                 if self.recipe is None and kind != self._kind:
                     self._kind = kind
                     self._read_default()
@@ -1225,16 +1225,18 @@ class AgentTab(Gtk.Box):
             self._tools_reading, self._tools_failed = False, True
 
     def _read_default(self):
-        """Read, on a worker, the tools the switches list beyond Tureen's (`tools/list` with the New Agent's preset, a
-        recipe's own in recipe mode) and the tools `_kind` has on by default (`tools/list` with it): what a run of a
-        session that switched none gets. Read again when Tureen's tools change; the last asked wins."""
+        """Read, on a worker, the tools the switches list beyond Tureen's (`tools/list` with the one default) and the
+        tools `_kind` has on by default (`tools/list` with it): what a run of a session that switched none gets, in
+        recipe mode the file tools left out for a recipe that works in no folder. Read again when Tureen's tools
+        change; the last asked wins."""
         self._default_asked += 1
-        asked, kind, listed, engine = self._default_asked, self._kind, self._listed_preset(), self.engine
+        asked, kind, engine = self._default_asked, self._kind, self.engine
+        folder = self.recipe is None or self.works_in_folders()
         self._default_reading = True
 
         def work():
-            found = engine.list_tools({'preset': listed})['tools']
-            return found, found if kind == listed else engine.list_tools({'preset': kind})['tools']
+            found = engine.list_tools({'preset': presets.AGENT})['tools']
+            return found, found if kind == presets.AGENT else engine.list_tools({'preset': kind})['tools']
 
         def read(result, error):
             if asked != self._default_asked or self._disposed:
@@ -1242,16 +1244,12 @@ class AgentTab(Gtk.Box):
             self._default_reading = False
             if error is None:
                 self._default_tools, default = result
-                self._default = [tool['name'] for tool in default]
+                self._default = [tool['name'] for tool in default
+                                 if folder or tool['name'] not in presets.FILE_TOOLS]
             self._tools_failed = self._tools_failed or error is not None
             self._tools_listed()
             self._changed()
         self._call(work, read)
-
-    def _listed_preset(self):
-        """The preset whose tools the switches list: the New Agent's, which lists every tool; in recipe mode the
-        recipe's run's."""
-        return _recipe_preset(self.recipe) if self.recipe is not None else presets.AGENT
 
     def tools_unread(self):
         """Whether the switches do not yet say what a run would get: the session's choice, the default or Tureen's
@@ -1276,6 +1274,9 @@ class AgentTab(Gtk.Box):
             self._show_tools()
         finally:
             self.draft.restoring = restoring
+        if self._write_unread and not self.tools_unread():
+            self._write_unread = False
+            self._write_request()
 
     def _directory_tools(self):
         """Tureen's tools changed (registered, or read again): the default with them."""
@@ -1288,7 +1289,7 @@ class AgentTab(Gtk.Box):
         says, or as the default does while it is None."""
         listed = self.context.directory.tools
         if listed is not None:
-            # The tools only the preset lists (the file tools), after Tureen's list; the loop's own in its default,
+            # The tools only the default lists (the file tools), after Tureen's list; the loop's own in it,
             # the plan and the tools of sub-agents, are `agent_switches`', not switches of their own.
             known = {tool.get('name') for tool in listed}
             listed = [*listed, *(tool for tool in self._default_tools or ()
@@ -1308,8 +1309,8 @@ class AgentTab(Gtk.Box):
         self._recipes_for()
 
     def file_tools(self) -> list:
-        """The file tools: those only the New Agent's preset lists, never Tureen's list (the directory's), the
-        loop's own left out; none while either is not read."""
+        """The file tools: those only `tools/list` with the one default lists, never Tureen's list (the directory's),
+        the loop's own left out; none while either is not read."""
         listed = self.context.directory.tools
         if listed is None:
             return []
@@ -1327,8 +1328,8 @@ class AgentTab(Gtk.Box):
 
     def _default_own(self) -> list:
         """The loop's own tools in the default (`presets.default_tools` with `agents`, `Preset.own`), where nothing
-        names the tools: the plan in both presets', the five of sub-agents in the New Agent's; none in a recipe's
-        run."""
+        names the tools: the plan and the five of sub-agents in the one default, the plan alone in Conductor's; none in
+        a recipe's run."""
         return list(presets.preset(self._kind).own) if self.recipe is None else []
 
     def _own_part(self) -> list:
@@ -1339,21 +1340,22 @@ class AgentTab(Gtk.Box):
         return [name for name in self._tools if name in presets.OWN_TOOLS]
 
     def agents_on(self) -> bool:
-        """Whether the tools of sub-agents are on: all five named, or nothing named and the default has them (a new
-        tab's, a New Agent's session). A session whose stored tools name only some shows them off, and keeps them as
-        stored until a tool is switched."""
+        """Whether the tools of sub-agents are on: all five named, or nothing named and the default has them (the one
+        default). A session whose stored tools name only some shows them off, and keeps them as stored until a tool is
+        switched."""
         return self.recipe is None and set(presets.AGENT_TOOLS) <= set(self._own_part())
 
     def plan_on(self) -> bool:
-        """Whether the agent's plan is on (WP-265): named, or nothing named (the default of either preset, a session
-        old or new)."""
+        """Whether the agent's plan is on (WP-265): named, or nothing named (the one default, and Conductor's of a
+        session from before)."""
         return self.recipe is None and presets.PLAN in self._own_part()
 
     def tool_names(self):
         """The names of the tools switched on, in the list's order, the loop's own after them, as a run is sent them;
-        None for the default, where it is the one of the preset the run is sent (with the loop's own the preset has
-        on, `fill`), or while the tools are not read (`tools_unread`): never names drawn from half a list."""
-        if self._tools is None and (self._kind == self.preset or self.tools_unread()):
+        None for the one default, which the run is given (`fill`: with the file tools where it has a working folder),
+        or while the tools are not read (`tools_unread`): never names drawn from half a list. Conductor's default (a
+        session or draft from before that names it) is sent as its names, since no preset is."""
+        if self._tools is None and (self._kind == presets.AGENT or self.tools_unread()):
             return None
         return self._offered()
 
@@ -1407,17 +1409,17 @@ class AgentTab(Gtk.Box):
         get is known."""
         if not self.agents_on() or self.tools_unread():
             return
-        key = (self.preset, tuple(self._offered()))
+        key = (self.works_in_folders(), tuple(self._offered()))
         if key != self._recipes_key:
             self._recipes_key = key
             self._read_recipes()
 
     def _read_recipes(self):
         """Read, on a worker, the saved prompt recipes, each with why it cannot run as one of this session's
-        sub-agents (`recipe.unfit_as_subagent`: its form, its checks, its preset, the tools it needs), for the
-        switches. Read again as the group is switched on; the last asked wins."""
+        sub-agents (`recipe.unfit_as_subagent`: its form, its checks, whether it works in a folder where none is
+        chosen, the tools it needs), for the switches. Read again as the group is switched on; the last asked wins."""
         self._recipes_asked += 1
-        asked, preset, tools = self._recipes_asked, self.preset, list(self._offered())
+        asked, folder, tools = self._recipes_asked, self.works_in_folders(), list(self._offered())
 
         session = self.strategy.chat_id
 
@@ -1436,7 +1438,7 @@ class AgentTab(Gtk.Box):
                     continue
                 document = found['document']
                 unfit = recipes.unfit_as_subagent(
-                    document, lambda: self.engine.check_recipe({'document': document})['findings'], preset, tools)
+                    document, lambda: self.engine.check_recipe({'document': document})['findings'], folder, tools)
                 if unfit is None and not bound and not (document.get('roles') or {}).get(ORCHESTRATOR):
                     unfit = (recipes.UNFIT_ROLE, None)
                 made.append((row['id'], row['name'], row.get('description') or '',
@@ -1472,17 +1474,14 @@ class AgentTab(Gtk.Box):
         self._changed()
 
     def _request_part(self):
-        """What the session's settings keep for its next run (`request`): the preset it is sent (the New Agent's with
-        a working folder, else Conductor's), the tools switched on and thinking, each once chosen, and the folders
-        chosen; None when there is none of these. Naming no tools, the preset kept is the one whose default they are
-        (`_kind`), so that naming none keeps its meaning."""
+        """What the session's settings keep for its next run (`request`): the tools switched on and thinking, each
+        once chosen, and the folders chosen; None when there is none of these. No preset is kept: Conductor's default
+        of a session from before is kept as its names (`tool_names`)."""
         tools = self.tool_names()
         recipes = self.agent_recipes(stored=True)
-        preset = self._kind if tools is None and self._tools is None else self.preset
-        if tools is None and self._thinking is None and preset == presets.CONDUCTOR and not self._folder \
-                and not self._allowed and not recipes:
+        if tools is None and self._thinking is None and not self._folder and not self._allowed and not recipes:
             return None
-        part = {'kind': 'agent', 'preset': preset}
+        part = {'kind': 'agent'}
         if tools is not None:
             part['tools'] = list(tools)
         if recipes:
@@ -1498,9 +1497,15 @@ class AgentTab(Gtk.Box):
     def _write_request(self):
         """Keep the tools switched on and thinking in the session's settings (`request`), the other settings as they
         are; one write at a time, the last switched written last. A part that came to hold nothing (the tools the
-        default again, nothing else chosen) removes what the session kept."""
+        default again, nothing else chosen) removes what the session kept. Held while the tools are being read or
+        could not be (`tools_unread`), and written once a read, or one asked again (`_read_tools_again`), succeeds
+        (`_tools_listed`): written before, it would drop the session's stored tools or the Conductor's mark it keeps,
+        which is worse than a write held."""
         session = self.strategy.chat_id
         if session is None:
+            return
+        if self._tools is None and self.tools_unread():
+            self._write_unread = True
             return
         if self._writing:
             self._write_again = True
@@ -1542,22 +1547,16 @@ class AgentTab(Gtk.Box):
 
     # The folders.
 
-    @property
-    def preset(self):
-        """The preset a run is sent (WP-268): the New Agent's where a working folder is chosen, else Conductor's; in
-        recipe mode the recipe's run's (WP-230)."""
-        if self.recipe is not None:
-            return _recipe_preset(self.recipe)
-        return presets.AGENT if self._folder is not None else presets.CONDUCTOR
-
     def works_in_folders(self):
-        """Whether a run is sent a working folder (`presets.works_in_folders` of its preset): one is chosen, or in
-        recipe mode, the recipe is for the New Agent (its folder chosen for each run, never the recipe's)."""
-        return presets.works_in_folders(presets.preset(self.preset))
+        """Whether a run is sent a working folder: one is chosen, or in recipe mode, the recipe works in one
+        (`recipe.works_in_folder`: its folder chosen for each run, never the recipe's)."""
+        if self.recipe is not None:
+            return _recipe_in_folder(self.recipe)
+        return self._folder is not None
 
     def needs_folder(self):
-        """Whether a run may not be sent without a working folder: a file tool is on; in recipe mode, the recipe is
-        for the New Agent."""
+        """Whether a run may not be sent without a working folder: a file tool is on; in recipe mode, the recipe works
+        in a folder."""
         if self.recipe is not None:
             return self.works_in_folders()
         files = set(self.switches.files)
@@ -1584,19 +1583,19 @@ class AgentTab(Gtk.Box):
         if self._folder is not None:
             return ''
         if not granted and self.recipe is not None:
-            # A recipe for the New Agent, whose file tools are not the tab's to switch off.
-            return _('No folder is granted to the agent yet, so a New Agent run cannot start.')
+            # A recipe that works in a folder, whose file tools are not the tab's to switch off.
+            return _('No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run.')
         if not granted:
             return _('No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or '
                      'switch off Files and Commands on the Tools page.')
         if self.recipe is not None:
-            return _('Choose a working folder: a New Agent run works in one of the granted folders.')
+            return _('Choose a working folder: this recipe works in one of the granted folders.')
         return _('A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch '
                  'off Files and Commands on the Tools page.')
 
     def _read_folders(self):
         """Read, on a worker, the granted folders (`folders/list`) a run may work in: on the Folders page, and in
-        recipe mode for a recipe for the New Agent."""
+        recipe mode for a recipe that works in a folder."""
         self.folders.active = self.recipe is None or self.works_in_folders()
         self.folders.refresh()
 
@@ -1614,7 +1613,8 @@ class AgentTab(Gtk.Box):
         if self.recipe is not None:
             self._changed()  # a recipe's run is given its folders as it is sent; nothing keeps them
             return
-        # The preset a run is sent follows the working folder: the recipes its sub-agents may run are read again.
+        # Whether a run works in a folder follows the working folder: the recipes its sub-agents may run are read
+        # again.
         self._recipes_for()
         self.draft.changed()
         if self.strategy.chat_id:
@@ -1642,7 +1642,9 @@ class AgentTab(Gtk.Box):
         tools = self.tool_names()
         agent_recipes = self.agent_recipes()
         folder = self._folder if self.works_in_folders() else None
-        allowed = (self._allowed_granted() or None) if self.works_in_folders() else None
+        # With no working folder, no further folder either, named: the folders go together (`AgentKind.fill`), so the
+        # run is in none, though the session's settings keep one the person has just cleared and not yet written.
+        allowed = (self._allowed_granted() or None) if self.works_in_folders() else []
         try:
             # As the chat checks a turn before anything is stored: the address, a model chosen and not unloading;
             # and the model takes the tools it would be offered.
@@ -1690,7 +1692,7 @@ class AgentTab(Gtk.Box):
                     prompts = {row['id'] for row in self.engine.list_recipes()['recipes'] if row.get('kind') == 'prompt'}
                     chosen = [recipe_id for recipe_id in chosen if recipe_id in prompts] or None
                 sent.params = send_params(prompt, target, thinking=thinking, context_id=context, tools=tools,
-                                          preset=self.preset, draft=(draft_id, revision),
+                                          draft=(draft_id, revision),
                                           session_settings=carried or None, folder=folder,
                                           allowed_folders=allowed, agent_recipes=chosen)
                 sent.task = self.engine.send(sent.params)
@@ -2013,20 +2015,20 @@ class AgentTab(Gtk.Box):
             return True
         return any(item.kind == rd.TOOL_CALL and _ours(item.fields).get('filled') for item in _walk(reader.root))
 
-    def _run_preset(self, reader):
-        """The preset the newest run was sent, as its request says (none named: Conductor's; a recipe's run, its
-        recipe's, which the daemon writes there); with no run, the one a run would be sent now."""
+    def _run_in_folder(self, reader):
+        """Whether the newest run worked in a folder, as its request says (its `folder`, a recipe's run's too, or
+        the preset `agent` an old record names); with no run, whether a run would now."""
         if reader is None:
-            return self.preset
+            return self.works_in_folders()
         record = reader.root.fields.get('request') or {}
-        return presets.AGENT if record.get('preset') == presets.AGENT else presets.CONDUCTOR
+        return presets.works_in_folders(record) or record.get('preset') == presets.AGENT
 
     def _steps_of(self, reader, ended):
-        """(why the newest run cannot be saved as steps, or None; its calls), read once for each ended run: a New
-        Agent's run never is, whatever folder is chosen since."""
-        if self._run_preset(reader) == presets.AGENT:
-            return (_('A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no '
-                      'command. Save Task as Recipe saves its task as a recipe for the New Agent.'), [])
+        """(why the newest run cannot be saved as steps, or None; its calls), read once for each ended run: one that
+        worked in a folder never is, whatever folder is chosen since."""
+        if self._run_in_folder(reader):
+            return (_('A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and '
+                      'run no command. Save Task as Recipe saves its task instead.'), [])
         if reader is None or not ended:
             return _('Only a finished run with a call that succeeded can be saved as steps.'), []
         if self._saved_calls[0] != reader.task_id:
@@ -2063,8 +2065,8 @@ class AgentTab(Gtk.Box):
 
     def save_task(self, *args):
         """The task, saved as a prompt recipe with the tools switched on and the session's own settings and allowed
-        models; its roles saved unbound. With a working folder chosen or a file tool on, a recipe for the New Agent
-        (`preset`), its folders not saved."""
+        models; its roles saved unbound. With a file tool on, a recipe that works in a folder, its folders not saved;
+        no preset."""
         prompt = self.chat_input.entry.read_draft()
         if not prompt.strip() or self.loading:
             return None
@@ -2077,8 +2079,7 @@ class AgentTab(Gtk.Box):
         asking = {key: value for key, value in (own.get('overrides') or {}).items() if key in ASKING}
         data = {'prompt': prompt, 'system': self._system, 'tools': tools,
                 'settings': asking, 'allowed': own.get('allowedModels'),
-                'roles': list(own.get('roles') or ()),
-                'preset': presets.AGENT if self._folder is not None or self.needs_folder() else presets.CONDUCTOR}
+                'roles': list(own.get('roles') or ())}
         return self._present(SaveDialog(self.engine, self.titled, self._call, self._recipe_saved,
                                         name=self.title if self.strategy.chat_id else '', prompt=data))
 
@@ -2098,7 +2099,7 @@ class AgentTab(Gtk.Box):
     def _start_recipe(self):
         """Run the recipe with the form's values, once it is read again and is still what the form shows: its files
         sent with the run, a role's model chosen here written as the session's own. The session's tools are its
-        own (for a new session, those its switches name, else the preset's default): a recipe's only narrow them."""
+        own (for a new session, those its switches name, else the default): a recipe's only narrow them."""
         reader = self._newest()
         busy = reader is not None and self._status(reader) in ('running', 'waiting', 'paused')
         if (self.closing or self.loading or self.sending is not None or busy or self._unanswered is not None
@@ -2112,7 +2113,7 @@ class AgentTab(Gtk.Box):
         bindings = self.form.bindings()
         session, engine, recipe_id = self.strategy.chat_id, self.engine, self.recipe['id']
         shown, document = self.recipe.get('updatedAt'), self.recipe.get('document')
-        # A recipe for the New Agent's folders, as the picker has them now: the run's alone, kept nowhere else.
+        # The folders of a recipe that works in one, as the picker has them now: the run's alone, kept nowhere else.
         folder = self._folder if self.works_in_folders() else None
         allowed = (self._allowed_granted() or None) if self.works_in_folders() else None
         context = session or str(uuid.uuid4())
@@ -2121,9 +2122,7 @@ class AgentTab(Gtk.Box):
             carried = {}
             named = self.tool_names()
             if named is not None:
-                carried['request'] = {'kind': 'agent', 'preset': self.preset, 'tools': named}
-            elif self.preset != presets.CONDUCTOR:
-                carried['request'] = {'kind': 'agent', 'preset': self.preset}  # a New Agent's session, as it opens
+                carried['request'] = {'kind': 'agent', 'tools': named}
             chosen = {name: binding for name, binding in bindings.items() if binding}
             if chosen:
                 carried['roles'] = chosen
@@ -2202,7 +2201,7 @@ class AgentTab(Gtk.Box):
     def _show_recipe(self, recipe, checked):
         """The recipe drawn again on a new form, as it is stored now; the values written are not kept."""
         from .recipe_form import RecipeForm
-        old = self.form
+        old, was = self.form, self.works_in_folders()
         old.close()
         self.recipe = recipe
         self.title = recipe['name']
@@ -2210,9 +2209,9 @@ class AgentTab(Gtk.Box):
                                changed=self._changed)
         self.form_box.remove(old)
         self.form_box.prepend(self.form)
-        if _recipe_preset(recipe) != self._kind:
-            # Made a recipe for the New Agent, or no longer one: that preset's tools, and its folder picker or none.
-            self._kind = _recipe_preset(recipe)
+        if self.works_in_folders() != was:
+            # Made to work in a folder, or no longer: the default with the file tools or without, and its folder
+            # picker or none.
             self._read_default()
             self._read_folders()
         self._form_tools()

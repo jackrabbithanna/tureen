@@ -39,15 +39,15 @@ MINUTES = 'limits.max_minutes'
 
 
 class AgentCase(LoopCase):
-    """The application's agent kind with the chat's scripted host and the kit's tools, which Conductor has on by
-    default beside the product's (the kit is a source of its own); the scripted kinds under every other name but the
-    chat's."""
+    """The application's agent kind with the chat's scripted host and the kit's tools, which the one default has on
+    beside the product's (the kit is a source of its own), with none of the loop's own; the scripted kinds under every
+    other name but the chat's."""
     leave_out = ('chat', 'agent')
 
     def setUp(self):
-        conductor = presets.PRESETS[presets.CONDUCTOR]
-        kit = presets.Preset(conductor.name, (*conductor.sources, 'kit'), conductor.prompt)
-        preset = patch.dict(presets.PRESETS, {presets.CONDUCTOR: kit})
+        agent = presets.PRESETS[presets.AGENT]
+        kit = presets.Preset(agent.name, (*agent.sources, 'kit'), agent.prompt)
+        preset = patch.dict(presets.PRESETS, {presets.AGENT: kit})
         preset.start()
         self.addCleanup(preset.stop)
         # The models the host has loaded, which a run asks the context of (`agent.context`): none, unless a test says.

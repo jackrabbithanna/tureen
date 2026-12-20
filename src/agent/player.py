@@ -6,21 +6,21 @@ the run starts (`fill`, `begin`) the daemon makes them the run's own, so that a 
 run waits changes nothing of it: a stored recipe's document is copied in, and the document is checked for the run's
 profile (`recipe.check`) before anything runs, the stored one again; every variable's value is filled in, its default
 where none was given; what ran is named (`recipe`: its id when stored, its name, its format, and its `updatedAt` as
-its version); the tools are the session's (or its preset's), narrowed by the recipe's own; thinking is off. A
+its version); the tools are the session's (or the default), narrowed by the recipe's own; thinking is off. A
 recipe that may not run is rejected in words: one not found, one whose check finds something, a value that does not
 fit, and, as its settings are resolved with the recipe as their recipe layer (`recipe.layer`), a setting looser than
 the layers below it give, a session's own lower limits among them. Its roles and allowed models are that layer too,
 for every call the run makes (`executor.recipe_layer`). Its session is an agent's.
 
-**A recipe for the New Agent** (its `preset` `agent`, step 9, WP-230) is a prompt whose run has the New Agent's
-preset, written into the record as the run starts (`preset`): its tools are the New Agent's (a New Agent session's
-own, else the preset's default), the OS tools among them, narrowed by the recipe's as any; the system prompt holds the
-folder's rules, then the recipe's `system` in place of the editable part; containment, the folders' trust levels,
-the approvals and the command rules are the New Agent's, untouched. Its folders are the request's alone, given when
-it is run and never by the recipe: `folder`, `allowedFolders` and, from a command, `runGrants`, checked as an agent's
-are (`engine.folders.FolderCalls._run_grants`), and the run is refused in the New Agent's own words without a
-working folder a granted folder holds (`loop.AgentKind.refuse`). A Conductor's recipe is given no folder: a request
-that names one is refused.
+**A recipe that works in a folder** (`recipe.works_in_folder`: it names a file tool, or its `preset` is `agent`) is a
+prompt whose run has a working folder: its tools are the session's (else the default), the file tools among them,
+narrowed by the recipe's as any; the system prompt holds the folder's rules, then the recipe's `system` in place of the
+editable part; containment, the folders' trust levels, the approvals and the command rules are an agent's, untouched.
+Its folders are the request's alone, given when it is run and never by the recipe: `folder`, `allowedFolders` and,
+from a command, `runGrants`, checked as an agent's are (`engine.folders.FolderCalls._run_grants`), and the run is
+refused in an agent's own words without a working folder a granted folder holds (`loop.AgentKind.refuse`). A recipe
+that works in no folder is given none: a request that names one is refused, and its run has no file tool. The record
+keeps no preset.
 
 A file variable's value is `attachment#k`: the k-th file sent with the request, counted from 1 in the message's
 order. In the steps form it is put in as that file's handle, `{"ref": "attachment#k"}`, which the executor reads
@@ -50,8 +50,8 @@ else what a model reads of it. With `result`, the answer of a plain ending is ch
 `validation`); one that fits completes it with `resultChecked: true`. A run that ends with no final answer (at a limit,
 stuck, its context full, an approval unanswered) is not checked: it completes with `resultChecked: false`.
 
-**The check** (WP-231): a recipe for the New Agent with a `check` (`recipe.check_of`) runs its command once the model
-has answered and the answer fits `result` where there is one: one call of `shell`, which the player writes as the
+**The check** (WP-231): a recipe that works in a folder with a `check` (`recipe.check_of`) runs its command once the
+model has answered and the answer fits `result` where there is one: one call of `shell`, which the player writes as the
 answer's and marks `check` (`Executor.write_calls(check=True)`), in a step of its own (`check N`), and the executor
 settles as it settles the model's own calls: the same policy, rules, containment, question (whose card says it is the
 recipe's check), log and limits; a typed call it never is, and `--yes` never answers a command. Exit status 0
@@ -109,9 +109,10 @@ from .request import KIND as AGENT, RECIPE
 KIND = RECIPE
 # The name of a step's step: `step N: <title>`.
 STEP = 'step'
-# What only the daemon writes into a recipe's record.
+# What only the daemon writes into a recipe's record (and `preset`, which it wrote before).
 FILLED = ('recipe', 'tools', 'thinking', 'system', 'recipeLayer', 'namesAttachments', 'preset')
-# The folders a request gives a recipe for the New Agent's run (an agent's own, `agent.request.request_record`).
+# The folders a request gives the run of a recipe that works in a folder (an agent's own,
+# `agent.request.request_record`).
 FOLDERS = ('folder', 'allowedFolders', 'runGrants')
 # The most the variables' values may hold, as JSON: the record is written again with every stretch.
 MOST_VALUES = 64 * 1024
@@ -482,8 +483,10 @@ class RecipeKind(RunKind):
 
     def fill(self, record, session):
         """A stored recipe's document and what names it, read as the run starts; and the tools of the session it
-        starts in (an agent's session of the recipe's preset: its own, else the preset's), which `begin` narrows to
-        the recipe's."""
+        starts in (an agent's session: its own, whatever preset it names, but the loop's own: the plan and the tools of
+        sub-agents, which no recipe's run has), else the one default, without the loop's own too: Tureen's tools alone
+        for a recipe that works in no folder; the file tools left out where the run has no working folder. `begin`
+        narrows them to the recipe's."""
         store = self.app.engine.recipe_store
         found = (store.get(record['recipeId']) if 'recipeId' in record
                  else store.named(record['recipeName']) if 'recipeName' in record else None)
@@ -492,12 +495,10 @@ class RecipeKind(RunKind):
             filled['document'] = found['document']
             filled['recipe'] = {'id': found['id'], 'name': found['name'], 'format': found['format'],
                                 'updatedAt': rec.timestamp(found['updated_at'])}
-        name = recipes.preset_of(filled.get('document'))
         given = presets.requested(session['settings']) if session is not None and session['kind'] == AGENT else {}
-        if given.get('preset', presets.CONDUCTOR) != name:
-            given = {}  # as the loop's: another preset's session gives its own tools to its own runs
-        filled['tools'] = given['tools'] if 'tools' in given else presets.default_tools(
-            presets.preset(name), self.app.tools, containment=self.loop._mode())
+        tools = [name for name in given['tools'] if name not in presets.OWN_TOOLS] if 'tools' in given else \
+            presets.default_tools(presets.PRESETS[presets.AGENT], self.app.tools, containment=self.loop._mode())
+        filled['tools'] = presets.file_tools_left_out(tools, self.app.tools, presets.works_in_folders(filled))
         return filled
 
     def begin(self, record, message, profile):
@@ -509,8 +510,8 @@ class RecipeKind(RunKind):
         if found:
             return Begun(record, message, refusal=_('This recipe cannot run: {0}').format(found[0]['message']))
         if not recipes.works_in_folder(document) and any(key in record for key in FOLDERS):
-            return Begun(record, message, refusal=_('This recipe is a Conductor’s and works in no folder, so its run '
-                                                    'is given none. Only a recipe for the New Agent works in one.'))
+            return Begun(record, message, refusal=_('This recipe works in no folder, so its run is given none. Only a '
+                                                    'recipe with tools for files and commands works in one.'))
         try:
             values = recipes.values(document, record.get('values') or {})
         except recipes.RecipeError as exc:
@@ -527,8 +528,6 @@ class RecipeKind(RunKind):
                                                         'attachment#1 for the first.').format(field=field))
         made = {**record, 'values': values, 'thinking': False,
                 'recipe': record.get('recipe') or {'name': document['name'], 'format': document['format']}}
-        if recipes.works_in_folder(document):
-            made['preset'] = presets.AGENT  # the New Agent's tools, prompt and folders (`loop.AgentKind`)
         if 'tools' in document:
             made['tools'] = [name for name in record.get('tools') or () if name in document['tools']]
         layer = recipes.layer(document)
@@ -553,12 +552,14 @@ class RecipeKind(RunKind):
         return name if isinstance(name, str) and name.strip() else value
 
     def refuse(self, record, settings):
-        """A recipe for the New Agent's run, refused as a New Agent's is (`loop.AgentKind.refuse`, in its words): with
-        no working folder, or one no granted folder holds and none granted for the run alone. None for a
-        Conductor's."""
-        if record.get('preset') == presets.AGENT:
-            return self.loop.refuse(record, settings)
-        return None
+        """The run of a recipe that works in a folder, refused as an agent's is (`loop.AgentKind.refuse`, in its
+        words): with no working folder, or one no granted folder holds and none granted for the run alone. None for
+        one that works in none."""
+        if not recipes.works_in_folder(record.get('document')):
+            return None
+        if not presets.works_in_folders(record):
+            return self.loop._unfoldered(record)
+        return self.loop.refuse(record, settings)
 
     def steers(self, record):
         document = record.get('document')

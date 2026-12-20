@@ -21,7 +21,7 @@ from .mcp_servers import (McpServerDatabase, migrate_accepted_definitions, migra
                           migrate_server_roots, migrate_server_sandbox, migrate_tool_names)
 from .recipe_store import RecipeDatabase, migrate_recipes
 from .rule_store import RuleDatabase, migrate_rules
-from .run_store import RunDatabase, migrate_artifact_pages, migrate_quick_origin, migrate_runs
+from .run_store import CONDUCTOR_MARKS, RunDatabase, migrate_artifact_pages, migrate_quick_origin, migrate_runs
 from .settings_store import SettingsDatabase, migrate_refusal_fallback, migrate_roles, migrate_settings
 from .vectors import load_extension, migrate_vectors, preflight_legacy_vectors
 from .web_store import MIGRATION as WEB_MIGRATION
@@ -101,15 +101,18 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_quick_origin,
     # Version 32: whether a contained outside MCP server's sandbox has the network, on for every server kept before.
     migrate_server_network,
-    # Version 33: whether an outside MCP server is told the folders of a New Agent's run, off for every server kept
+    # Version 33: whether an outside MCP server is told the folders of an agent's run, off for every server kept
     # before.
     migrate_server_roots,
     # Version 34: whether a host lets another of its models answer a request its model declines, on for every host.
     migrate_refusal_fallback,
     # Version 35: a PDF's pages, kept with its artifact; null for every other artifact and every one kept before.
     migrate_artifact_pages,
-    # Version 36: whether a New Agent's run in each granted folder reads its AGENTS.md; asked for every folder.
+    # Version 36: whether an agent's run in each granted folder reads its AGENTS.md; asked for every folder.
     migrate_folder_instructions,
+    # Version 37: an agent session or draft that names no preset and no tools marked with Conductor's preset, the
+    # default it had (`run_store.CONDUCTOR_MARKS`).
+    CONDUCTOR_MARKS,
 ]
 # The migrations that make again a table other tables' foreign keys name: run with foreign keys off, so that dropping
 # the old table deletes nothing that names it. Each checks the keys that name it before it commits.

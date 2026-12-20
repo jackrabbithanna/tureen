@@ -1,5 +1,5 @@
 """The Flatpak's workspace (step 7, WP-185, C34): where the Flatpak's agent works when nothing else is granted, a
-folder no person would look in, so its files are listed in the New Agent tab and can be exported. Headless; files
+folder no person would look in, so its files are listed in the agent's tab and can be exported. Headless; files
 alone, no process.
 
 **One workspace,** `default`, in the folder `workspaces` of Tureen's data folder (`paths.workspace_of`): C34 and CF7

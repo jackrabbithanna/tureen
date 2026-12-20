@@ -210,12 +210,12 @@ class UseTests(RunsCase):
         task = self.go([piece(calls=[ECHO_CALL]), done()], [piece('I could not.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertFalse([name for name in self.offered() if name.startswith('scripted')])
-        self.assertTrue(self.offered())  # Tureen's and the kit's, by the preset's default
+        self.assertTrue(self.offered())  # Tureen's and the kit's, by the default
         self.assertEqual(self.called(), [])
         self.assertEqual(self.ended(task['id']), [(ECHO, ev.ENDED_REFUSED, 'switched_off')])
         self.assertEqual(self.server_starts(task['id']), [])
-        # A new session lists none of them either, by the preset's default.
-        listed = self.engine.list_tools({'preset': 'conductor'})['tools']
+        # A new session lists none of them either, by the default.
+        listed = self.engine.list_tools({'preset': 'agent'})['tools']
         self.assertFalse([tool for tool in listed if 'outside' in tool])
 
     def test_tools_list_says_where_an_outside_tool_comes_from(self):

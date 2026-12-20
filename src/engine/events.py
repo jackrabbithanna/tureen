@@ -53,7 +53,7 @@ EDIT_FORMAT = TUREEN + ':editFormat'
 # working folder has uncommitted changes (C10, step 7, WP-182): its `value` names the `folder` and holds the words a
 # person reads (`text`). It never goes to the model.
 UNCOMMITTED = TUREEN + ':uncommitted'
-# The name of the `CUSTOM` event by which a New Agent's run keeps, once, before its first request, the project's
+# The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the project's
 # instructions file it reads (`agent.instructions`, step 10, WP-264): its `value` names the `folder` and the `file`,
 # its size as read (`bytes`), whether it was `cut`, the `content` every request of the run sends in its system prompt,
 # and the words a person reads (`text`). The run's own, never a message to the model; no view shows its `content`.

@@ -2539,8 +2539,8 @@ msgid "Edit Format"
 msgstr "Bearbeitungsformat"
 
 #: src/agent/blocks.py
-msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
-msgstr "Wie dieses Modell in einem Lauf von „Neuer Agent“ eine Änderung an einer Datei angibt: durch Aufruf des Werkzeugs edit oder durch Suchen-und-Ersetzen-Blöcke in seiner Antwort. Manche kleinen Modelle kommen mit Blöcken besser zurecht."
+msgid "How this model states a change to a file in an agent’s run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Wie dieses Modell im Lauf eines Agenten eine Änderung an einer Datei angibt: durch Aufruf des Werkzeugs edit oder durch Suchen-und-Ersetzen-Blöcke in seiner Antwort. Manche kleinen Modelle kommen mit Blöcken besser zurecht."
 
 #: src/agent/blocks.py
 msgid "Edit tool"
@@ -2562,14 +2562,14 @@ msgstr "{0} hat in diesem Lauf mehrere Suchen-und-Ersetzen-Blöcke nicht zuordne
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "An die Rolle orchestrator ist kein Modell gebunden. Binden Sie eines, oder nennen Sie einen Host und ein Modell."
 
-#: src/agent/loop.py
-msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
-msgstr "Ein Lauf von „Neuer Agent“ arbeitet in einem Ordner, und es wurde keiner gewählt. Wählen Sie einen der freigegebenen Ordner als seinen Arbeitsordner."
+#: src/agent/loop.py src/cli/run.py
+msgid "A run with tools for files and commands works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "Ein Lauf mit Werkzeugen für Dateien und Befehle arbeitet in einem Ordner, und es wurde keiner gewählt. Wählen Sie einen der freigegebenen Ordner als seinen Arbeitsordner."
 
 #: src/agent/loop.py
 #, python-brace-format
-msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
-msgstr "{0} ist kein freigegebener Ordner, daher kann ein Lauf von „Neuer Agent“ nicht darin arbeiten."
+msgid "{0} is not a granted folder, so a run cannot work in it."
+msgstr "{0} ist kein freigegebener Ordner, daher kann ein Lauf nicht darin arbeiten."
 
 #: src/agent/loop.py
 #, python-brace-format
@@ -3485,16 +3485,16 @@ msgid "No folder chosen"
 msgstr "Kein Ordner gewählt"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
-msgstr "Dem Agenten ist noch kein Ordner freigegeben, daher kann kein Lauf von „Neuer Agent“ starten."
+msgid "No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run."
+msgstr "Dem Agenten ist noch kein Ordner freigegeben, daher kann dieses Rezept, das in einem Ordner arbeitet, nicht laufen."
 
 #: src/widgets/agent_view.py
 msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
 msgstr "Dem Agenten ist noch kein Ordner freigegeben. Geben Sie einen mit „Ordner wählen …“ auf der Seite „Ordner“ frei, oder schalten Sie „Dateien und Befehle“ auf der Seite „Werkzeuge“ aus."
 
 #: src/widgets/agent_view.py
-msgid "Choose a working folder: a New Agent run works in one of the granted folders."
-msgstr "Wählen Sie einen Arbeitsordner: Ein Lauf von „Neuer Agent“ arbeitet in einem der freigegebenen Ordner."
+msgid "Choose a working folder: this recipe works in one of the granted folders."
+msgstr "Wählen Sie einen Arbeitsordner: Dieses Rezept arbeitet in einem der freigegebenen Ordner."
 
 #: src/widgets/agent_view.py
 msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
@@ -9128,8 +9128,8 @@ msgid "Tell This Server the Agent’s Folders"
 msgstr "Diesem Server die Ordner des Agenten mitteilen"
 
 #: src/widgets/mcp_servers.py
-msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
-msgstr "Während ein Aufruf eines Laufs des Neuen Agenten wartet, darf der Server nach den Ordnern fragen, in denen dieser Lauf arbeitet, und erfährt ihre echten Pfade. Ein über HTTP erreichter Server erfährt sie ebenfalls und kann auf einem anderen Computer sein. Eine Änderung wirkt, sobald der Server das nächste Mal verbunden wird."
+msgid "While a call of an agent’s run with a working folder waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "Während ein Aufruf aus dem Lauf eines Agenten mit Arbeitsordner wartet, darf der Server nach den Ordnern fragen, in denen dieser Lauf arbeitet, und erfährt ihre echten Pfade. Ein über HTTP erreichter Server erfährt sie ebenfalls und kann auf einem anderen Computer sein. Eine Änderung wirkt, sobald der Server das nächste Mal verbunden wird."
 
 #: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
@@ -11392,8 +11392,8 @@ msgid "Project Instructions"
 msgstr "Projektanweisungen"
 
 #: src/widgets/agent_folders.py
-msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
-msgstr "Ob ein Lauf von „Neuer Agent“ in diesem Ordner seine Datei AGENTS.md liest."
+msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
+msgstr "Ob der Lauf eines Agenten in diesem Ordner seine Datei AGENTS.md liest."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -11706,8 +11706,8 @@ msgid "Step: {0}"
 msgstr "Schritt: {0}"
 
 #: src/cli/run.py
-msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "In diesem Ordner arbeiten, mit den Werkzeugen für Dateien und Befehle: Der Lauf gehört einem neuen Agenten. Nach einem Ordner, den keine Freigabe umfasst, wird im Terminal gefragt, nur für diesen Lauf"
+msgid "Work in this folder, with the tools for files and commands; without it the run has none of them. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "In diesem Ordner arbeiten, mit den Werkzeugen für Dateien und Befehle; ohne ihn hat der Lauf keines davon. Nach einem Ordner, den keine Freigabe umfasst, wird im Terminal gefragt, nur für diesen Lauf"
 
 #: src/cli/run.py
 msgid "A further folder the run may use; may be given more than once. Needs --folder"
@@ -12584,32 +12584,32 @@ msgstr "{field}: muss conductor oder agent sein."
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
-msgstr "{field}: Ein Rezept für „Neuer Agent“ hat einen Prompt, keine Schritte: Die festen Schritte eines Rezepts schreiben keine Datei und führen keinen Befehl aus."
+msgid "{field}: a recipe that works in a folder, with tools for files and commands, has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: Ein Rezept, das in einem Ordner arbeitet, mit Werkzeugen für Dateien und Befehle, hat einen Prompt, keine Schritte: Die festen Schritte eines Rezepts schreiben keine Datei und führen keinen Befehl aus."
 
 #: src/agent/player.py
-msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
-msgstr "Dieses Rezept gehört zum Dirigenten und arbeitet in keinem Ordner, daher erhält sein Lauf keinen. Nur ein Rezept für „Neuer Agent“ arbeitet in einem."
+msgid "This recipe works in no folder, so its run is given none. Only a recipe with tools for files and commands works in one."
+msgstr "Dieses Rezept arbeitet in keinem Ordner, daher erhält sein Lauf keinen. Nur ein Rezept mit Werkzeugen für Dateien und Befehle arbeitet in einem."
 
 #: src/cli/recipe.py
-msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "Für ein Rezept für „Neuer Agent“: der Ordner, in dem es arbeitet, mit den Werkzeugen für Dateien und Befehle. Nach einem Ordner, den keine Freigabe umfasst, wird im Terminal gefragt, nur für diesen Lauf"
+msgid "For a recipe that works in a folder: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Für ein Rezept, das in einem Ordner arbeitet: der Ordner, in dem es arbeitet, mit den Werkzeugen für Dateien und Befehle. Nach einem Ordner, den keine Freigabe umfasst, wird im Terminal gefragt, nur für diesen Lauf"
 
 #: src/cli/recipe.py
-msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
-msgstr "Ein weiterer Ordner, den ein Rezept für „Neuer Agent“ verwenden darf; kann mehrmals angegeben werden. Benötigt --folder"
+msgid "A further folder a recipe that works in a folder may use; may be given more than once. Needs --folder"
+msgstr "Ein weiterer Ordner, den ein Rezept, das in einem Ordner arbeitet, verwenden darf; kann mehrmals angegeben werden. Benötigt --folder"
 
 #: src/cli/recipe.py
-msgid "All of the New Agent’s tools"
-msgstr "Alle Werkzeuge von „Neuer Agent“"
+msgid "All of Tureen’s tools, and those for files and commands"
+msgstr "Alle Werkzeuge von Tureen und die für Dateien und Befehle"
 
 #: src/cli/recipe.py
-msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
-msgstr "Dieses Rezept ist für „Neuer Agent“ und arbeitet in einem Ordner, aber es wurde keiner angegeben. Geben Sie einen mit --folder an."
+msgid "This recipe works in a folder, and none was given. Give one with --folder."
+msgstr "Dieses Rezept arbeitet in einem Ordner, aber es wurde keiner angegeben. Geben Sie einen mit --folder an."
 
 #: src/cli/recipe.py
-msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
-msgstr "Dieses Rezept gehört zum Dirigenten und arbeitet in keinem Ordner: --folder und --allow-folder sind für ein Rezept für „Neuer Agent“."
+msgid "This recipe works in no folder: --folder and --allow-folder are for a recipe with tools for files and commands."
+msgstr "Dieses Rezept arbeitet in keinem Ordner: --folder und --allow-folder sind für ein Rezept mit Werkzeugen für Dateien und Befehle."
 
 #: src/cli/recipe.py
 msgid "Working folder"
@@ -12620,13 +12620,8 @@ msgid "Further folder"
 msgstr "Weiterer Ordner"
 
 #: src/widgets/agent_view.py
-msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
-msgstr "Ein Lauf von „Neuer Agent“ wird nicht als Schritte gespeichert: Die festen Schritte eines Rezepts schreiben keine Datei und führen keinen Befehl aus. „Aufgabe als Rezept speichern“ speichert seine Aufgabe als Rezept für „Neuer Agent“."
-
-#: src/agent/recipe.py
-#, python-brace-format
-msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
-msgstr "{field}: {tool} ist eines der Werkzeuge von „Neuer Agent“, die nur ein Rezept mit dem preset agent nennen darf."
+msgid "A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task instead."
+msgstr "Ein Lauf, der in einem Ordner gearbeitet hat, wird nicht als Schritte gespeichert: Die festen Schritte eines Rezepts schreiben keine Datei und führen keinen Befehl aus. „Aufgabe als Rezept speichern“ speichert stattdessen seine Aufgabe."
 
 #: src/cli/recipe.py
 msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
@@ -12673,8 +12668,8 @@ msgstr[1] "Schlägt sie fehl, wird das Modell informiert und darf die Arbeit bis
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
-msgstr "{field}: Nur ein Rezept für „Neuer Agent“ hat eine Prüfung: Sie führt einen Befehl in dem Ordner aus, in dem sein Lauf arbeitet."
+msgid "{field}: only a recipe that works in a folder has a check: it runs a command in the folder its run works in."
+msgstr "{field}: Nur ein Rezept, das in einem Ordner arbeitet, hat eine Prüfung: Sie führt einen Befehl in dem Ordner aus, in dem sein Lauf arbeitet."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12847,8 +12842,8 @@ msgid "It no longer passes its checks."
 msgstr "Es besteht seine Prüfungen nicht mehr."
 
 #: src/agent/recipe.py
-msgid "It is for the New Agent, and runs only under a New Agent."
-msgstr "Es ist für „Neuer Agent“ und läuft nur unter „Neuer Agent“."
+msgid "It works in a folder, and runs only where a working folder is chosen."
+msgstr "Es arbeitet in einem Ordner und läuft nur, wo ein Arbeitsordner gewählt ist."
 
 #: src/agent/recipe.py
 #, python-brace-format

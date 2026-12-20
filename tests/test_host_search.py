@@ -68,11 +68,13 @@ class ModuleTests(unittest.TestCase):
         self.assertEqual(found.hosted(), ['web_search'])
         self.assertEqual([tool['function']['name'] for tool in found.wire_tools()], ['kit_read'])
         self.assertEqual([tool['name'] for tool in found.mcp_tools()], ['kit_read'])
-        # Both presets list it; neither has it on by default.
+        # Every agent's run may name it, with a working folder or without; no default has it on.
+        self.assertIn(HOST, presets.sources())
+        for folder in (True, False):
+            self.assertIn('web_search', presets.listed(registry, folder=folder))
         for name in (presets.CONDUCTOR, presets.AGENT):
             preset = presets.preset(name)
             self.assertIn(HOST, preset.sources)
-            self.assertIn('web_search', presets.listed(preset, registry))
             self.assertNotIn('web_search', presets.default_tools(preset, registry))
 
     def test_what_is_offered_and_what_is_written(self):
@@ -344,7 +346,7 @@ class RecipeTests(Fixture):
         super().setUp()
         self.tools.register(HOST, host_search.host_tools())
 
-    def test_a_recipe_may_name_it_for_either_preset_and_no_step_may_call_it(self):
+    def test_a_recipe_may_name_it_in_a_folder_or_not_and_no_step_may_call_it(self):
         self.assertEqual(self.found(changed(PROMPT, tools=['kit_read', 'web_search'])), [])
         self.assertEqual(self.found(changed(PROMPT, preset='agent', tools=['web_search'])), [])
         self.refused(steps_with('web_search'), 'steps[1].tool', 'there is no tool named web_search', alone=False)

@@ -1,16 +1,18 @@
-"""A recipe for the New Agent (step 9, WP-230): a prompt recipe whose `preset` is `agent`, run through a real engine
-with the chat's scripted host (no model is called) in folders the test made under a temporary folder, the folder
-store's home folder the test's own (`test_new_agent.NewAgentCase`), commands in "ask by rule" and only `cat` of a test
-file and a recipe's check, a script the test wrote there that echoes, tests for a file, counts or sleeps three seconds
-at most.
+"""A recipe that works in a folder (step 9, WP-230; step 11, WP-270): a prompt recipe whose `preset` is `agent` (a
+document of before) or that names a tool for files and commands, run through a real engine with the chat's scripted
+host (no model is called) in folders the test made under a temporary folder, the folder store's home folder the test's
+own (`test_new_agent.NewAgentCase`), commands in "ask by rule" and only `cat` of a test file and a recipe's check, a
+script the test wrote there that echoes, tests for a file, counts or sleeps three seconds at most.
 
-Its run is the New Agent's: the OS tools, the folder's rules in the system prompt and the recipe's `system` after
-them, its folders the request's alone, refused in the New Agent's own words without one a grant holds; the recipe's
-`tools` narrow the OS tools as any; nothing it says loosens what the New Agent asks about. A command's folder granted
-for the run alone (`runGrants`) is checked as a New Agent's is. A Conductor's recipe is given no folder and runs as
-before. A recipe's check (WP-231) runs after the answer through the executor as the model's call would, is given back
-to the model while it fails within its tries, and fails the run with the code `check` past them or where it did not
-run."""
+Its run is an agent's with a working folder: the OS tools, the folder's rules in the system prompt and the recipe's
+`system` after them, its folders the request's alone, refused in an agent's run's own words without one a grant
+holds; the recipe's `tools` narrow the OS tools as any; nothing it says loosens what an agent's run asks about. A
+command's folder granted for the run alone (`runGrants`) is checked as an agent's is. A recipe that works in no folder
+is given none and runs as before. No run's record keeps a preset. A database of version 36 opens at 37 with its
+sessions, drafts and recipes running with the tools they had. A recipe's check (WP-231) runs after the answer through
+the executor as the model's call would, is given back to the model while it fails within its tries, and fails the run
+with the code `check` past them or where it did not run."""
+import json
 import os
 import shutil
 import unittest
@@ -22,20 +24,22 @@ from src.engine import records as rec
 from src.engine.errors import ClientNotPermittedError, FolderRefusedError, InvalidParamsError
 from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE
 from test_chat_run import answering, call, done, piece
+from legacy_schema import database_at
 from test_new_agent import BY_RULE, NOTES, OS_TOOLS, NewAgentCase
-from test_recipe_run import RecipeCase, steps
+from test_recipe_run import RecipeCase, prompted, steps
 
 ORCHESTRATOR = {'orchestrator': {'hostId': 'a41d', 'model': 'one'}}
 
 
 def for_agent(prompt='Tidy {{file}}.', **more):
-    """A recipe for the New Agent: a prompt, run by the orchestrator's model."""
+    """A recipe that works in a folder, as a document of before names it (`preset` `agent`): a prompt, run by the
+    orchestrator's model."""
     return {'format': 1, 'name': 'Tidy', 'preset': 'agent', 'prompt': prompt, 'roles': ORCHESTRATOR,
             'variables': [{'name': 'file', 'type': 'text', 'default': 'notes.txt'}], **more}
 
 
 class Case(NewAgentCase, RecipeCase):
-    """The New Agent's case with the application's recipe kind beside the agent's."""
+    """The case of an agent's run with a working folder, with the application's recipe kind beside the agent's."""
 
     def setUp(self):
         super().setUp()
@@ -72,7 +76,7 @@ class RunTests(Case):
         self.assertLessEqual(set(OS_TOOLS) - {'git'}, set(self.offered()))
         self.assertEqual(self.calls[0]['messages'][-1], {'role': 'user', 'content': 'Tidy notes.txt.'})
         record = self.record(task['id'])
-        self.assertEqual((record['preset'], record['folder']), (presets.AGENT, self.work))
+        self.assertEqual(('preset' in record, record['folder']), (False, self.work))
         self.assertEqual(self.db.runs.get_run(task['id'])['kind'], 'recipe')
         self.assertEqual(self.db.runs.get_session(task['contextId'])['kind'], 'agent')
         # The prompt: Tureen's rules and the roles, then the folder's rules, then the recipe's system.
@@ -98,24 +102,36 @@ class RunTests(Case):
         self.assertEqual((self.started, self.content()), ([], NOTES))
         self.assertEqual(self.record(task['id'])['tools'], ['read'])
 
-    def test_without_a_folder_or_in_one_not_granted_or_gone_it_is_refused_in_the_new_agent_s_words(self):
+    def test_without_a_folder_or_in_one_not_granted_or_gone_it_is_refused_in_an_agent_s_run_s_words(self):
         gone = self.place('gone')
         shutil.rmtree(gone)
         for folder in (False, 'relative/path', self.elsewhere, gone):
             with self.subTest(folder=folder):
-                agent = self.new_agent(folder=folder)
-                task = self.run_recipe(for_agent(), folder=folder)
-                self.assertEqual(task['status']['state'], rec.REJECTED)
-                self.assertEqual(task['status']['message']['parts'], agent['status']['message']['parts'])
+                agent = self.new_agent(folder=folder, tools=['read'])
+                for document in (for_agent(), dict(for_agent(), preset=None, tools=['read'])):
+                    document = {key: value for key, value in document.items() if value is not None}
+                    task = self.run_recipe(document, folder=folder)
+                    self.assertEqual(task['status']['state'], rec.REJECTED)
+                    self.assertEqual(task['status']['message']['parts'], agent['status']['message']['parts'])
         self.assertEqual(self.words(self.run_recipe(for_agent(), folder=False)),
-                         'A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as '
-                         'its working folder.')
+                         'A run with tools for files and commands works in a folder, and none was chosen. Choose one '
+                         'of the granted folders as its working folder.')
         self.assertEqual(self.words(self.run_recipe(for_agent(), folder=self.elsewhere)),
-                         f'{self.elsewhere} is not a granted folder, so a New Agent run cannot work in it.')
+                         f'{self.elsewhere} is not a granted folder, so a run cannot work in it.')
         self.assertEqual((self.calls, self.started), ([], []))
 
-    def test_a_granted_folder_gone_since_starts_as_a_new_agent_s_and_its_tools_say_so(self):
-        """The engine does not refuse a granted folder that is gone, for the New Agent or its recipe: the window's
+    def test_a_recipe_that_names_a_file_tool_and_no_preset_works_in_its_folder(self):
+        document = {key: value for key, value in for_agent(tools=['read']).items() if key != 'preset'}
+        self.assertTrue(recipe.works_in_folder(document))
+        task = self.run_recipe(document, [piece(calls=[call('read', path='notes.txt')]), done()],
+                               [piece('Read.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.results(task['id']))
+        self.assertEqual(self.ended(task['id']), [('read', 'ok', None)])
+        self.assertEqual(self.offered(), ['read'])
+        self.assertIn(f'Your working folder is {self.work};', self.system())
+
+    def test_a_granted_folder_gone_since_starts_as_an_agent_s_run_and_its_tools_say_so(self):
+        """The engine does not refuse a granted folder that is gone, for an agent's run or a recipe's: the window's
         picker and `--folder` do (`test_cli_recipe`); here both runs go the same way."""
         gone = self.place('gone')
         self.db.folders.add(gone, trust='trusted')
@@ -128,21 +144,25 @@ class RunTests(Case):
         self.assertEqual([ended[:2] for ended in self.ended(task['id'])],
                          [ended[:2] for ended in self.ended(agent['id'])])
 
-    def test_steps_for_the_new_agent_are_refused_and_nothing_runs(self):
-        task = self.run_recipe(steps(('read', {'path': 'notes.txt'}), preset='agent'))
-        self.assertEqual(task['status']['state'], rec.REJECTED)
-        self.assertTrue(self.words(task).startswith('This recipe cannot run: steps: a recipe for the New Agent has a '
-                                                    'prompt, not steps'), self.words(task))
+    def test_steps_in_a_folder_are_refused_and_nothing_runs(self):
+        for document in (steps(('read', {'path': 'notes.txt'}), preset='agent'),
+                         steps(('read', {'path': 'notes.txt'}))):
+            with self.subTest(document=document):
+                task = self.run_recipe(document)
+                self.assertEqual(task['status']['state'], rec.REJECTED)
+                self.assertTrue(self.words(task).startswith(
+                    'This recipe cannot run: steps: a recipe that works in a folder, with tools for files and '
+                    'commands, has a prompt, not steps'), self.words(task))
         self.assertEqual((self.calls, self.started), ([], []))
 
-    def test_a_conductor_s_recipe_is_given_no_folder_and_without_one_runs_as_before(self):
+    def test_a_recipe_that_works_in_no_folder_is_given_none_and_without_one_runs_as_before(self):
         conductor = {'format': 1, 'name': 'Asked', 'prompt': 'Say hi.', 'roles': ORCHESTRATOR}
         for fields in ({'folder': self.work}, {'allowedFolders': [self.work]}):
             with self.subTest(fields=fields):
                 task = self.play(conductor, **fields)
                 self.assertEqual(task['status']['state'], rec.REJECTED)
-                self.assertEqual(self.words(task), 'This recipe is a Conductor’s and works in no folder, so its run is '
-                                                   'given none. Only a recipe for the New Agent works in one.')
+                self.assertEqual(self.words(task), 'This recipe works in no folder, so its run is given none. Only a '
+                                                   'recipe with tools for files and commands works in one.')
         self.assertEqual(self.calls, [])
         task = self.run_recipe(conductor, [piece('Hi.'), done()], folder=False)
         self.assertEqual(task['status']['state'], rec.COMPLETED)
@@ -150,33 +170,45 @@ class RunTests(Case):
         self.assertFalse(set(OS_TOOLS) & set(self.offered()))
         self.assertNotIn('working folder', self.system())
 
-    def test_it_runs_with_the_new_agent_s_tools_whatever_session_it_starts_in(self):
+    def test_it_runs_with_the_file_tools_whatever_session_it_starts_in(self):
         conductor = self.run_agent([piece('Hello.'), done()])
         task = self.run_recipe(for_agent(), [piece('Here.'), done()], context_id=conductor['contextId'])
         self.assertEqual(task['status']['state'], rec.COMPLETED, self.words(task))
         self.assertIn('read', self.offered(-1))
-        # A New Agent's session's own tools are its runs': the recipe's run among them.
+        # A session's own tools are its runs': the recipe's run among them.
         agent = self.new_agent([piece('Hello.'), done()])
         self.engine.update_session({'contextId': agent['contextId'], 'settings': {'request': {
-            'kind': 'agent', 'preset': presets.AGENT, 'folder': self.work, 'tools': ['read', 'ls']}}})
+            'kind': 'agent', 'folder': self.work, 'tools': ['read', 'ls']}}})
         task = self.run_recipe(for_agent(), [piece('Here.'), done()], context_id=agent['contextId'])
         self.assertEqual(task['status']['state'], rec.COMPLETED, self.words(task))
         self.assertEqual(sorted(self.offered(-1)), ['ls', 'read'])
 
-    def test_a_conductor_s_recipe_in_a_new_agent_s_session_has_the_conductor_s_tools_and_no_folder(self):
+    def test_in_a_session_whose_tools_name_the_loop_s_own_it_runs_with_the_session_s_others(self):
+        # The plan and the tools of sub-agents are an agent's run's own: a recipe's run never has them, so they are
+        # not taken from the session (were they, the run would be refused, "There is no tool named update_plan.").
+        agent = self.new_agent([piece('Hello.'), done()])
+        stored = [presets.PLAN, 'read', presets.AGENT_TOOLS[0], 'kit_read']
+        self.engine.update_session({'contextId': agent['contextId'], 'settings': {'request': {
+            'kind': 'agent', 'folder': self.work, 'tools': stored}}})
+        task = self.run_recipe(for_agent(), [piece('Here.'), done()], context_id=agent['contextId'])
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.words(task))
+        self.assertEqual(sorted(self.offered(-1)), ['kit_read', 'read'])
+        self.assertEqual(self.record(task['id'])['tools'], ['read', 'kit_read'])
+
+    def test_a_recipe_in_no_folder_in_a_session_with_one_has_its_tools_but_the_file_tools_and_no_folder(self):
         conductor = {'format': 1, 'name': 'Asked', 'prompt': 'Say hi.', 'roles': ORCHESTRATOR}
         self.script.append(answering(piece('Hi.'), done()))
         alone = self.play(conductor)
         self.assertEqual(alone['status']['state'], rec.COMPLETED, self.words(alone))
-        default = sorted(self.offered(-1))
+        self.assertFalse(set(OS_TOOLS) & set(self.offered(-1)))
+        self.assertIn('kit_read', self.offered(-1))
         agent = self.new_agent([piece('Hello.'), done()])
         self.engine.update_session({'contextId': agent['contextId'], 'settings': {'request': {
-            'kind': 'agent', 'preset': presets.AGENT, 'folder': self.work, 'tools': ['read', 'shell', 'kit_read']}}})
+            'kind': 'agent', 'folder': self.work, 'tools': ['read', 'shell', 'kit_read']}}})
         task = self.run_recipe(conductor, [piece(calls=[call('read', path='notes.txt')]), done()],
                                [piece('Could not.'), done()], folder=False, context_id=agent['contextId'])
         self.assertEqual(task['status']['state'], rec.COMPLETED, self.words(task))
-        self.assertEqual(sorted(self.offered(-2)), default)
-        self.assertFalse(set(OS_TOOLS) & set(self.offered(-2)))
+        self.assertEqual(self.offered(-2), ['kit_read'])
         self.assertIn('Unknown tool: read.', self.results(task['id'])[0])
         record = self.record(task['id'])
         self.assertNotIn('preset', record)
@@ -193,8 +225,8 @@ class RunTests(Case):
 
 
 class TightenTests(Case):
-    """Nothing a recipe for the New Agent says loosens what the New Agent asks about: an approval made looser, the
-    agent's own settings, a folder's trust; its tools only narrow."""
+    """Nothing a recipe that works in a folder says loosens what an agent's run asks about: an approval made looser,
+    the agent's own settings, a folder's trust; its tools only narrow."""
 
     def test_a_looser_approval_or_an_agent_s_setting_is_refused_before_anything_runs(self):
         for settings in ({'approval.write': 'never'}, {'approval.execute': 'never'}, {'agent.contain': False},
@@ -223,7 +255,7 @@ class TightenTests(Case):
 
 
 class RunGrantTests(Case):
-    """From a command, a folder no grant holds granted for the run alone (`runGrants`), checked as a New Agent's."""
+    """From a command, a folder no grant holds granted for the run alone (`runGrants`), checked as an agent's run's."""
 
     def test_a_command_s_run_grant_is_used_and_kept_in_the_run_s_record_alone(self):
         with open(os.path.join(self.elsewhere, 'notes.txt'), 'w', encoding='utf-8') as stream:
@@ -261,7 +293,7 @@ CHECK_SCRIPT = 'echo checking\ntest -f done.txt\n'
 
 
 class CheckCase(Case):
-    """A recipe for the New Agent with a check (step 9, WP-231): its command a script the test wrote in the working
+    """A recipe that works in a folder with a check (step 9, WP-231): its command a script the test wrote in the working
     folder, which echoes and tests for a file; asked about on its card in "ask by rule", unless a rule allows it."""
 
     def setUp(self):
@@ -600,6 +632,87 @@ class CheckLimitTests(CheckCase):
                     seen.add((passes, task['status']['state']))
                     self.script.clear()
         self.assertEqual(seen, {(False, rec.FAILED), (True, rec.COMPLETED), (True, rec.FAILED)})
+
+
+class UpgradedTests(Case):
+    """WP-270's upgrade: a database of version 36 holding an agent session of before with no request, one that names
+    Conductor's preset and tools, one with the New Agent's preset and a folder, a draft of each, and a stored recipe of
+    each preset, opened at version 37 as the runtime opens it: each session and recipe runs with the tools it had, and
+    each draft names what it named, the one that named nothing marked with Conductor's preset (`test_upgrade` has the
+    migration's own test; `test_agent_view`, the window's reading of the marks)."""
+
+    def open(self):
+        if not getattr(self, 'kept', False):
+            self.kept = True
+            older = database_at(os.path.join(self.folder, 'tureen.db'), 36)
+            try:
+                with older._get_conn() as conn:
+                    for name, settings in (
+                            ('bare', {}),
+                            ('named', {'request': {'kind': 'agent', 'preset': presets.CONDUCTOR,
+                                                   'tools': ['kit_read']}}),
+                            ('foldered', {'request': {'kind': 'agent', 'preset': presets.AGENT, 'folder': self.work}})):
+                        conn.execute("INSERT INTO sessions(id, kind, title, is_pinned, origin, settings, created_at, "
+                                     "updated_at) VALUES (?, 'agent', ?, 0, 'window', ?, 1, 1)",
+                                     (name, name, json.dumps(settings)))
+                    for name, settings in (
+                            ('bare', {'target': None, 'tools': None}),
+                            ('named', {'preset': presets.CONDUCTOR, 'tools': ['kit_read']}),
+                            ('foldered', {'preset': presets.AGENT, 'folder': self.work, 'tools': None})):
+                        conn.execute("INSERT INTO drafts(id, mode, session_id, text, settings, targets, revision, "
+                                     "updated_at) VALUES (?, 'agent', NULL, 'Do it.', ?, '[]', 1, 1)",
+                                     (f'{name}-draft', json.dumps(settings)))
+                    conn.commit()
+                older.recipes.put(prompted('Say hi.', name='Plain', preset=presets.CONDUCTOR, roles=ORCHESTRATOR))
+                older.recipes.put(for_agent())
+            finally:
+                older.close()
+        return super().open()
+
+    def test_each_session_and_recipe_runs_with_the_tools_it_had_and_each_draft_names_what_it_named(self):
+        registry, mode = self.runtime.context.tools, self.runtime.engine.containment
+        conductor = presets.default_tools(presets.PRESETS[presets.CONDUCTOR], registry, containment=mode, agents=True)
+        foldered = presets.default_tools(presets.PRESETS[presets.AGENT], registry, containment=mode, agents=True)
+        self.assertFalse(set(OS_TOOLS) & set(conductor))
+        self.assertIn(presets.PLAN, conductor)
+        self.assertLessEqual({'read', 'edit', 'shell'}, set(foldered))
+        with self.db._get_conn() as conn:
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 37)
+            sessions = {row[0]: json.loads(row[1]) for row in conn.execute('SELECT id, settings FROM sessions')}
+            drafts = {row[0]: json.loads(row[1]) for row in conn.execute('SELECT id, settings FROM drafts')}
+        self.assertEqual(sessions, {
+            'bare': {'request': {'kind': 'agent', 'preset': presets.CONDUCTOR}},
+            'named': {'request': {'kind': 'agent', 'preset': presets.CONDUCTOR, 'tools': ['kit_read']}},
+            'foldered': {'request': {'kind': 'agent', 'preset': presets.AGENT, 'folder': self.work}}})
+        self.assertEqual(drafts, {
+            'bare-draft': {'target': None, 'tools': None, 'preset': presets.CONDUCTOR},
+            'named-draft': {'preset': presets.CONDUCTOR, 'tools': ['kit_read']},
+            'foldered-draft': {'preset': presets.AGENT, 'folder': self.work, 'tools': None}})
+        for name, tools, folder in (('bare', conductor, None), ('named', ['kit_read'], None),
+                                    ('foldered', foldered, self.work)):
+            with self.subTest(session=name):
+                listed = [tool['name'] for tool in self.engine.list_tools({'contextId': name})['tools']]
+                task = self.run_agent([piece('Hello.'), done()], context_id=name)
+                self.assertEqual(task['status']['state'], rec.COMPLETED, self.words(task))
+                record = self.record(task['id'])
+                self.assertEqual((record['tools'], record.get('folder'), 'preset' in record), (tools, folder, False))
+                self.assertEqual(listed, tools)
+        # A recipe of Conductor's has Tureen's tools alone, no folder; one of the New Agent's, the file tools in one.
+        plain, tidy = (self.db.recipes.named(name) for name in ('Plain', 'Tidy'))
+        self.script.append(answering(piece('Hi.'), done()))
+        task = self.play(recipe_id=plain['id'])
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.words(task))
+        record = self.record(task['id'])
+        self.assertEqual([name for name in record['tools'] if registry.source(name) != 'kit'],
+                         presets.default_tools(presets.PRESETS[presets.CONDUCTOR], registry, containment=mode))
+        self.assertNotIn('folder', record)
+        self.script.append(answering(piece('Tidied.'), done()))
+        task = self.play(recipe_id=tidy['id'], folder=self.work)
+        self.assertEqual(task['status']['state'], rec.COMPLETED, self.words(task))
+        record = self.record(task['id'])
+        self.assertEqual((record['tools'], record['folder'], 'preset' in record),
+                         (presets.default_tools(presets.PRESETS[presets.AGENT], registry, containment=mode), self.work,
+                          False))
 
 
 if __name__ == '__main__':

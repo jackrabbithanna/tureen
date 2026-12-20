@@ -16,7 +16,7 @@ own (so its later runs have it too): limited to the models the run may use, and 
 without one. A role with no model either way is said before Run; the run still asks for one when it needs it, except
 the orchestrator, which a prompt's run asks first and fails without: while it has none, Run waits for one.
 
-**Tools.** A recipe's tools only narrow the session's (the switches its session has on, else the preset's default):
+**Tools.** A recipe's tools only narrow the session's (the switches its session has on, else the default):
 the window never switches one on for a recipe. A tool the recipe needs (its `tools`, else its steps' tools) that the
 session does not have on is said, and Run waits (`ready`); nothing here switches it on. The recipe's tools are shown
 under what it tightens only when they leave out a tool the session has."""
@@ -99,8 +99,8 @@ def models_words(entries, directory) -> str:
 
 
 class PresetTitles:
-    """The directory, whose `tool` also finds the tools only a preset lists (the New Agent's OS tools, which Tureen's
-    own list leaves out), in the records `tools/list` gives for that preset: the ones an Agents tab reads for its
+    """The directory, whose `tool` also finds the tools only a default lists (those for files and commands, which
+    Tureen's own list leaves out), in the records `tools/list` gives for it: the ones an Agents tab reads for its
     switches (`AgentTab._default_tools`), or an import's dry run reads. `listed()` gives them, None until read; all
     else is the directory's."""
 
@@ -128,8 +128,8 @@ def tightens_rows(tightens: Optional[dict], directory, session_tools: Optional[l
     """(the rows of what a recipe tightens, the rows of what it only changes), from `recipes/check`'s `tightens`:
     each setting it sets with the value it gives and the value it replaces, but not one it sets to the value it
     replaces; the models it narrows to; and the tools it narrows to, when they leave out one of `session_tools` (the
-    session's; with none given, Tureen's tools). A recipe for the New Agent (`worksInFolder`) changes the run's place
-    and tools: said first among what it changes (`recipe.folder_words`), then its check where it has one, the
+    session's; with none given, Tureen's tools). A recipe that works in a folder (`worksInFolder`) changes the run's
+    place and tools: said first among what it changes (`recipe.folder_words`), then its check where it has one, the
     command whole on its row (`recipe.check_words`)."""
     tightened: list = []
     changed: list = []
@@ -302,7 +302,7 @@ class RecipeForm(Gtk.Box):
 
     def _tools_row(self) -> None:
         """The tools the recipe names, by their titles: drawn again once the session's are read, when the tab's
-        directory knows the titles of the tools only its preset lists (`PresetTitles`)."""
+        directory knows the titles of the tools only the default lists (`PresetTitles`)."""
         named = run_tools(self.document)
         self.tools.set_rows([plain_row(tools_words(named, self.directory))] if named is not None else [])
 

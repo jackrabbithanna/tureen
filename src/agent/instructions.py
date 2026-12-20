@@ -1,4 +1,4 @@
-"""A project's instructions file (step 10, WP-264, decision 31): `AGENTS.md` at the top of a New Agent run's working
+"""A project's instructions file (step 10, WP-264, decision 31): `AGENTS.md` at the top of an agent's run's working
 folder, read into the run once, before its first request, and sent in every request's system prompt after Tureen's
 own rules and the folder's (`block`, `agent.loop.system_prompt`), under words that say it is the project's own text and
 changes nothing of what the run may do. No widgets.

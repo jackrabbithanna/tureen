@@ -133,20 +133,21 @@ words). The recipes a run offers are its record's `agentRecipes` (ids, filled as
 checked as it starts, `AgentKind.refuse`); each that can run under it is named in the parent's system prompt after its
 words (`recipes_words`), in the record's order, read from the store as each stretch starts. One can only narrow, decided
 as the prompt names it and again at the spawn, the recipe as stored then (`_shaped`): a list of steps never runs; one
-for the New Agent runs only under a New Agent, in the run's folders, and a Conductor's under either, given no folder;
-its tools are its own, each one the parent has on (and `shell` for its check), or the parent's that its preset lists;
-its model is the role orchestrator's as its roles and allowed models narrow the run's (`recipeLayer`, which the
-executor reads for every call of the sub-agent), one the run may use; its settings are the run's with each of its own
-that tightens (`_tightened`, the sub-agent's `Child.settings`), but for the limits counted over the run (`RUN_LIMITS`:
-Maximum tool calls, the cost budget, the time limit, the sub-agents at once), which stay the run's for every agent. A file variable is a handle of the session, or, for a
-recipe for the New Agent, a path, decided as a `read` of it is: the call's risk carries where it lies and whether it may
-hold keys (`_Prepared.risk`), so a path outside the folders or a guarded file is asked about, as `read` would be, and
-the prompt reads its full path. The spawn's record keeps the recipe's id, name and version, its document as it was then
-and the values (`KEY`), so a later stretch and a new engine start it again the same, whatever was saved since. Its
-loop is the recipe's own (`agent.player.RecipeLoop`): its first message the prompt filled, its `system` the editable
-part, its answer checked against its schema and its check run as for a recipe's run alone, an answer that does not fit
-or a check that fails past its tries a failure for the parent. `wait_agent` gives an answer its schema checked as JSON,
-and it and `list_agents` name the recipe (`recipe`).
+that works in a folder runs only under a run with a working folder, in the run's folders, and one that works in none
+under any, given no folder; its tools are its own, each one the parent has on (and `shell` for its check), or the
+parent's, the file tools only where it works in a folder; its model is the role orchestrator's as its roles and allowed
+models narrow the run's (`recipeLayer`, which the executor reads for every call of the sub-agent), one the run may use;
+its settings are the run's with each of its own that tightens (`_tightened`, the sub-agent's `Child.settings`), but for
+the limits counted over the run (`RUN_LIMITS`: Maximum tool calls, the cost budget, the time limit, the sub-agents at
+once), which stay the run's for every agent. A file variable is a handle of the session, or, for a recipe that works in
+a folder, a path, decided as a `read` of it is: the call's risk carries where it lies and whether it may hold keys
+(`_Prepared.risk`), so a path outside the folders or a guarded file is asked about, as `read` would be, and the prompt
+reads its full path. The spawn's record keeps the recipe's id, name and version, its document as it was then and the
+values (`KEY`), so a later stretch and a new engine start it again the same, whatever was saved since. Its loop is the
+recipe's own (`agent.player.RecipeLoop`): its first message the prompt filled, its `system` the editable part, its
+answer checked against its schema and its check run as for a recipe's run alone, an answer that does not fit or a check
+that fails past its tries a failure for the parent. `wait_agent` gives an answer its schema checked as JSON, and it and
+`list_agents` name the recipe (`recipe`).
 
 **Known limits.** The cost budget is checked against the log before each request and as calls are checked, so the
 requests in flight in other agents may pass it, each by what one request costs; it is not held. A `wait_agent` call in
@@ -207,7 +208,7 @@ RESTING_NOTE = 'It waits while the run asks the user something, and takes the me
 # Why a recipe cannot run as a sub-agent here (`recipe.unfit_as_subagent`), in words a model reads.
 _UNFIT = {recipes.UNFIT_STEPS: 'The recipe {name} is a list of steps, not a prompt, and cannot run as a sub-agent.',
           recipes.UNFIT_CHECKS: 'The recipe {name} cannot run: it no longer passes its checks.',
-          recipes.UNFIT_NEW_AGENT: 'The recipe {name} is for the New Agent, and runs only under a New Agent.',
+          recipes.UNFIT_FOLDER: 'The recipe {name} works in a folder, and this run has none.',
           recipes.UNFIT_TOOL: 'The recipe {name} needs the tool {tool}, which you do not have.'}
 
 # The words for a child, after the rules of the system prompt (proposed by WP-257; the user reads them at the stop).
@@ -222,8 +223,8 @@ PARENT = ('Sub-agents: spawn_agent starts another agent on a task of its own and
           'run does not end while one works. Delegate sparingly: start a sub-agent only for a part of the work that '
           'stands by itself and that its task describes whole, since it sees nothing of this conversation. Do the rest '
           'yourself. A sub-agent cannot start others.')
-# Added to the words above for a run that works in folders, a New Agent's (proposed by the lead for WP-260; the user
-# reads them at the stop): to a parent, and to a child.
+# Added to the words above for a run that works in folders, one with a working folder (proposed by the lead for
+# WP-260; the user reads them at the stop): to a parent, and to a child.
 PARENT_FOLDERS = 'Divide the work so that no two agents write the same files.'
 CHILD_FOLDERS = ('You are not alone in this folder: other agents of this run may change files while you work. Do not undo '
                  'a change you did not make, and read a file again before you change it.')
@@ -239,7 +240,8 @@ RECIPES = ('Recipes: in place of a task, spawn_agent can start a sub-agent that 
            'name, and variables, an object of its variables\' values; a file is a path in your folders, or a handle '
            'such as text#1. A recipe has its own instructions, tools and model, and where it has a schema its answer is '
            'JSON that fits it. The recipes you may start:')
-# What a run's record keeps of its folders: a Conductor's recipe run as a sub-agent is given none (`agent.player`).
+# What a run's record keeps of its folders: a recipe that works in no folder, run as a sub-agent, is given none
+# (`agent.player`).
 FOLDERS = ('folder', 'allowedFolders', 'runGrants')
 # The limits counted over the whole run, every agent's calls, cost, time worked (WP-263) and sub-agents together: each
 # the run's for every agent, so a recipe's value for one of them is never put in its sub-agent's settings
@@ -900,23 +902,23 @@ class Agents:
                 child.told = True
 
     def _record(self, ours: dict) -> dict:
-        """A child's record: the parent's, with the child's target and tools; a recipe's as `_recipe_record` makes
-        it."""
-        made = {**self.context.request, 'target': ours.get('target'), 'tools': list(ours.get('tools') or ())}
+        """A child's record: the parent's (but a preset a run of before kept), with the child's target and tools; a
+        recipe's as `_recipe_record` makes it. A child works in its parent's folders, where the parent has one."""
+        made = {**{key: value for key, value in self.context.request.items() if key != 'preset'},
+                'target': ours.get('target'), 'tools': list(ours.get('tools') or ())}
         document = ours.get('document')
         return self._recipe_record(made, document, ours) if isinstance(document, dict) else made
 
     def _recipe_record(self, made: dict, document: dict, ours: dict) -> dict:
         """A recipe's sub-agent's record, as a recipe's run alone has it (`agent.player.RecipeKind.begin`), from what
-        its spawn kept (`ours`): the recipe's document as it was then and its values; its preset; its `system`
-        filled, else none (the preset's setting); thinking off; its layer of roles and allowed models
-        (`recipeLayer`), which the executor narrows the run's with; the run's settings as it tightens them
-        (`_tightened`); a Conductor's recipe no folder. Never the recipes the run offers."""
+        its spawn kept (`ours`): the recipe's document as it was then and its values; its `system` filled, else none
+        (the setting's); thinking off; its layer of roles and allowed models (`recipeLayer`), which the executor
+        narrows the run's with; the run's settings as it tightens them (`_tightened`); a recipe that works in no folder
+        no folder. Never the recipes the run offers."""
         values = dict(ours.get('values') or {})
         dropped = ('system', 'agentRecipes', *(() if recipes.works_in_folder(document) else FOLDERS))
         made = {key: value for key, value in made.items() if key not in dropped}
-        made.update(preset=recipes.preset_of(document), document=document, values=values, thinking=False,
-                    settings=self._tightened(document))
+        made.update(document=document, values=values, thinking=False, settings=self._tightened(document))
         if isinstance(ours.get('recipe'), dict):
             made['recipe'] = dict(ours['recipe'])
         if isinstance(document.get('system'), str):
@@ -979,8 +981,8 @@ class Agents:
     def _shaped(self, row: dict) -> tuple:
         """(the tools, (host id, model)) a sub-agent running the recipe `row` has under this run: it may only narrow.
         ToolError, in words a model reads, where it cannot run here: a list of steps; a recipe that no longer passes its
-        checks; one for the New Agent under a Conductor; one that needs a tool the parent lacks (its own tools, or
-        `shell` for its check); one whose model, the role orchestrator's as its roles and allowed models narrow the
+        checks; one that works in a folder under a run with none; one that needs a tool the parent lacks (its own tools,
+        or `shell` for its check); one whose model, the role orchestrator's as its roles and allowed models narrow the
         run's (`executor.role`), the run may not use or that has none."""
         document, name = row['document'], row['name']
         # What the recipe and the run's record decide, as the window's list of them does (`recipe.unfit_as_subagent`);
@@ -988,13 +990,13 @@ class Agents:
         # settings and the run's profile.
         unfit = recipes.unfit_as_subagent(document, lambda: recipes.check(
             document, self.kind.app.tools, self.kind.app.engine.settings_store, self.context.profile),
-                                          presets.preset(self.context.request.get('preset')).name, self.parent_tools)
+                                          presets.works_in_folders(self.context.request), self.parent_tools)
         if unfit is not None:
             raise ToolError(_UNFIT[unfit[0]].format(name=name, tool=unfit[1]))
         own = document.get('tools')
-        preset = presets.preset(recipes.preset_of(document))
         mode = self.kind._mode()
-        listed = set(presets.listed(preset, self.kind.app.tools, presets.has_shell(mode), mode))
+        listed = set(presets.listed(self.kind.app.tools, presets.has_shell(mode), mode,
+                                    folder=recipes.works_in_folder(document)))
         tools = [tool for tool in (own if isinstance(own, list) else self.parent_tools) if tool in listed]
         looking = owners.Owned(self.context)
         layer = recipes.layer(document)
@@ -1073,9 +1075,9 @@ class Agents:
 
     def _file(self, row: dict, name: str, value: Any, ctx: ToolContext) -> tuple:
         """A file variable's value as the recipe's prompt reads it, and the risk of a `read` of it: a handle (`text#1`,
-        or `{"ref": "text#1"}`) of what this session keeps, as it is, with none; else a path, for a recipe for the New
-        Agent alone, taken as `read` takes it among the run's folders (`tools.os.Read.risk`: where it lies, and whether
-        it may hold keys), its full path; ToolError, in words a model reads, for anything else."""
+        or `{"ref": "text#1"}`) of what this session keeps, as it is, with none; else a path, for a recipe that works
+        in a folder alone, taken as `read` takes it among the run's folders (`tools.os.Read.risk`: where it lies, and
+        whether it may hold keys), its full path; ToolError, in words a model reads, for anything else."""
         field = f'variables.{name}'
         # `{"ref": handle}` reaches the tool as the executor resolved it (its `artifactId` beside it).
         given = value.get('ref') if isinstance(value, dict) else value

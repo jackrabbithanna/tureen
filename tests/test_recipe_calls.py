@@ -128,9 +128,10 @@ class RecipeCallTests(RecipeCase):
                                                           'only be made stricter here.'}], 'tightens': None})
         self.assertEqual(self.call('list_recipes'), {'recipes': []})
 
-    def test_a_recipe_for_the_new_agent_says_it_works_in_a_folder_before_it_is_kept(self):
-        """WP-230: `tightens.worksInFolder`, in the call's schema, for a recipe for the New Agent alone; the OS tools
-        are its alone to name; a field naming a folder is refused and nothing is kept."""
+    def test_a_recipe_that_works_in_a_folder_says_so_before_it_is_kept(self):
+        """WP-230: `tightens.worksInFolder`, in the call's schema, for a recipe that works in a folder alone: one whose
+        preset is `agent` or that names a tool for files and commands (WP-270); a field naming a folder is refused and
+        nothing is kept."""
         agent = dict(copy.deepcopy(PROMPT), preset='agent', tools=['read', 'edit'])
         expected = {'findings': [], 'tightens': {'settings': [], 'allowedModels': None, 'tools': ['read', 'edit'],
                                                  'worksInFolder': True}}
@@ -138,7 +139,7 @@ class RecipeCallTests(RecipeCase):
         self.assertEqual(self.call('import_recipe', {'document': agent, 'dryRun': True}), expected)
         self.assertNotIn('worksInFolder', self.call('check_recipe', {'document': PROMPT})['tightens'])
         found = self.call('check_recipe', {'document': dict(PROMPT, tools=['read'])})
-        self.assertEqual([item['field'] for item in found['findings']], ['tools[1]'])
+        self.assertEqual((found['findings'], found['tightens']['worksInFolder']), ([], True))
         found = self.call('import_recipe', {'document': dict(agent, folder='/var/tmp')})
         self.assertEqual(found['findings'], [{'field': 'folder', 'message': 'folder: a recipe has no such field.'}])
         kept = self.call('import_recipe', {'document': agent})

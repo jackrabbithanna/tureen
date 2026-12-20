@@ -362,18 +362,18 @@ Its status is 0 when the recipe could run, and 2 when it could not.
 prints it as one JSON object.
 .TP
 .BI \-\-folder " PATH"
-For a recipe for the New Agent: the folder it works in, with the tools that list, search, read, write and edit files
-and run commands there.
+For a recipe that works in a folder (one that names a tool for files and commands): the folder it works in, with
+the tools that list, search, read, write and edit files and run commands there.
 It is taken as
 .B run
 takes its
 .BR \-\-folder ,
 and a folder no grant holds is asked about on the terminal for this run only; with no terminal, or answered no,
 the run is not started and the status is 3.
-Such a recipe without it, and a Conductor's recipe with it, are bad arguments, with status 2.
+Such a recipe without it, and a recipe that works in no folder with it, are bad arguments, with status 2.
 .TP
 .BI \-\-allow\-folder " PATH"
-A further folder a recipe for the New Agent may use; it may be given more than once, and only with
+A further folder a recipe that works in a folder may use; it may be given more than once, and only with
 .BR \-\-folder .
 .PP
 It also takes the run options.
@@ -445,7 +445,9 @@ gives them;
 for every tool listed, or
 .B none
 for none.
-Without it, all of Tureen's tools.
+Without it, all of Tureen's tools, and with
+.B \-\-folder
+those for files and commands too.
 A name no tool has is bad arguments, said before anything is sent.
 A call to a tool not named is refused as switched off, which the model reads.
 .TP
@@ -466,8 +468,7 @@ It may only lower the setting
 (none unless set); a higher value is bad arguments.
 .TP
 .BI \-\-folder " PATH"
-Work in this folder: the run is a New Agent's, with the tools that list, search, read, write and edit files and run
-commands, and git.
+Work in this folder, with the tools that list, search, read, write and edit files and run commands, and git.
 The path is taken against the current directory and resolved, and that is the folder shown and used.
 A folder a granted folder holds, itself or one above it, is used under that grant.
 A folder no grant holds is asked about on the terminal, for this run only: answered yes, it may be used while the
@@ -478,7 +479,9 @@ granted for good in Tureen's window, under Folders in Preferences.
 The root folder and Tureen's own folders are refused.
 Without
 .BR \-\-folder ,
-the run is the Conductor's, with none of these tools, whatever the current directory.
+the run has none of these tools, whatever the current directory, and a
+.B \-\-tools
+that names one is bad arguments.
 .TP
 .BI \-\-allow\-folder " PATH"
 A further folder the run may use, taken as
@@ -504,8 +507,8 @@ each call that ended
 and a summary of earlier work
 .RI ( "Summarising earlier work" )
 are said on standard error as they come: on a terminal in one line rewritten in place, else a line each.
-In a New Agent's run, a file's change is said with its path and its counts, a command with its exit code, and a git
-operation by its name, on the call's line; with
+In a run with a working folder, a file's change is said with its path and its counts, a command with its exit code,
+and a git operation by its name, on the call's line; with
 .BR \-\-trace ,
 a command's output as it comes too.
 A run that reached a limit, was stuck repeating itself or filled its model's context still prints its answer so

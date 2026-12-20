@@ -377,12 +377,11 @@ def asks_roles(profile: str, request: dict) -> bool:
 
 
 def works_in_folders(context) -> bool:
-    """Whether a run's tools work in its folders (`ToolContext.works_in_folders`): an agent's run, or a recipe's, of a
-    preset with the OS tools (`presets.works_in_folders`), as its record says; never a chat's, a typed call's, a
-    Conductor's or a recipe's of steps, whatever folders its request names. The kinds by their names
-    (`agent.request.KIND`, `RECIPE`), as `'tool'` is here, so that Quick Ask loads no more of the agent."""
-    return context.kind in ('agent', 'recipe') and presets.works_in_folders(
-        presets.preset(context.request.get('preset')))
+    """Whether a run's tools work in its folders (`ToolContext.works_in_folders`): an agent's run, or a recipe's, whose
+    record names a working folder (`presets.works_in_folders`); never a chat's or a typed call's, whatever folders its
+    request names. The kinds by their names (`agent.request.KIND`, `RECIPE`), as `'tool'` is here, so that Quick Ask
+    loads no more of the agent."""
+    return context.kind in ('agent', 'recipe') and presets.works_in_folders(context.request)
 
 
 def typed(context, written: 'Written', starts: Iterable['Written']) -> bool:

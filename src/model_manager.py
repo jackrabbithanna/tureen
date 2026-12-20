@@ -1,6 +1,6 @@
 """The model manager: a host's models, those loaded in its memory, and pulling, unloading and deleting one, all
 through the engine's calls (`models/...`, a pull as a job); and the details of one model, with its own settings at
-their head: its edit format for a New Agent run (step 7, WP-181), a row of the two forms (`agent.blocks.FORMAT`) read
+their head: its edit format for an agent's run (step 7, WP-181), a row of the two forms (`agent.blocks.FORMAT`) read
 and written with `modelSettings/get` and `modelSettings/set` in the host's lane."""
 from gettext import gettext as _
 from typing import Any, List, Dict, Optional

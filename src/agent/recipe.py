@@ -13,12 +13,7 @@ A document is a JSON object:
 - `allowedModels` and `tools`, which may only narrow;
 - `steps`, each `{tool, args}`, replayed with no model; or `prompt` and an optional `system`, an agent's run. Not both;
 - `result`, a JSON Schema the final answer must fit; `whenUnattended`, `refuse` (the default) or `fail`;
-- `preset` (step 9, WP-230), whose session's preset the run has (`agent.presets`): `conductor`, the default, which a
-  document need not write, or `agent`, a recipe for the New Agent, whose run has the OS tools in a folder given when it
-  is run. Such a recipe is a prompt: a file's fixed steps write no file and run no command. No field names a folder:
-  a path means nothing on another computer, and a file must not grant itself one, so a field that would is unknown
-  and refused like any other;
-- `check` (step 9, WP-231), for a recipe for the New Agent alone: `{command, tries?}`, a command run in the run's
+- `check` (step 9, WP-231), for a recipe that works in a folder alone: `{command, tries?}`, a command run in the run's
   working folder when its model has answered, which must end with exit status 0 for the run to complete (the
   player's). `command` is one line of at most `MOST_COMMAND` characters, never filled: a placeholder or a handle in it
   is refused (`PLACEHOLDER`, `handles.IN_TEXT`), so that no value given when the recipe runs becomes part of a command
@@ -26,7 +21,15 @@ A document is a JSON object:
   (`commands.git_refused`), the policy's own readings of a command's words, nothing being run. Whatever else the
   policy decides of it (asked, allowed by a rule, contained) is decided at the run. `tries`, 1 by default and at most
   `MOST_TRIES`, is how many times a failing check is given back to the model to fix the work. A recipe whose `tools`
-  leave out `shell` cannot run its check, and is refused.
+  leave out `shell` cannot run its check, and is refused;
+- `preset`, which no recipe is written with now: `conductor` or `agent` (`agent.presets`), read where a document of
+  before holds it.
+
+**A recipe works in a folder** (`works_in_folder`) where it names a tool for files and commands (its `tools`, or a
+step's tool: `presets.FILE_TOOLS`), or its `preset` is `agent`: its run has a working folder, given when it is run,
+and may have those tools. Such a recipe is a prompt: fixed steps write no file and run no command. No field names a
+folder: a path means nothing on another computer, and a file must not grant itself one, so a field that would is
+unknown and refused like any other. A recipe that names neither a preset nor tools has Tureen's tools alone.
 
 A check names the field it refuses, numbering a list's items from 1 (`steps[2].args`) and a variable by its name
 (`variables.topic.default`). A name the document gave that a finding repeats (an unknown field, a setting's key, a
@@ -49,7 +52,7 @@ from ..settings_descriptors import SettingRefused, finite_number
 from ..structured import schema_validator
 from ..tools import commands, handles
 from ..tools.registry import check_arguments
-from .presets import AGENT, CONDUCTOR, PRESETS
+from .presets import AGENT, CONDUCTOR, FILE_TOOLS, sources
 
 FORMAT = 1
 # What a recipe may hold: its whole JSON, and how many steps, variables and choices of one variable.
@@ -83,7 +86,7 @@ UNATTENDED = ('refuse', 'fail')
 REFUSE = 'refuse'
 FIELDS = ('format', 'name', 'description', 'preset', 'variables', 'roles', 'settings', 'allowedModels', 'tools',
           'steps', 'prompt', 'system', 'result', 'check', 'whenUnattended')
-# The presets a recipe's run may have (`agent.presets`): Conductor's, the default, and the New Agent's.
+# The presets a document of before may name (`agent.presets`).
 RECIPE_PRESETS = (CONDUCTOR, AGENT)
 VARIABLE_FIELDS = ('name', 'type', 'label', 'default', 'choices')
 STEP_FIELDS = ('tool', 'args')
@@ -200,24 +203,34 @@ def when_unattended(document: dict) -> str:
 
 
 def preset_of(document: Any) -> str:
-    """The preset a recipe's run has: `agent` for a recipe for the New Agent, else Conductor's (a document that names
-    none, or is not one that may be read)."""
+    """The preset a document of before names: `agent`, else Conductor's (a document that names none, or is not one
+    that may be read). Nothing decides from it but `works_in_folder`."""
     return AGENT if isinstance(document, dict) and document.get('preset') == AGENT else CONDUCTOR
 
 
 def works_in_folder(document: Any) -> bool:
-    """Whether a recipe's run is a New Agent's, with the OS tools in a folder given when it is run."""
-    return preset_of(document) == AGENT
+    """Whether a recipe's run works in a folder given when it is run, with the tools for files and commands: it names
+    one of them (its `tools`, or a step's `tool`), or its `preset` is `agent` (a document of before)."""
+    if not isinstance(document, dict):
+        return False
+    if preset_of(document) == AGENT:
+        return True
+    tools = document.get('tools')
+    steps = document.get('steps')
+    named = [*(tools if isinstance(tools, list) else ()),
+             *(step.get('tool') for step in steps if isinstance(step, dict))] if isinstance(steps, list) else \
+        list(tools if isinstance(tools, list) else ())
+    return any(isinstance(name, str) and name in FILE_TOOLS for name in named)
 
 
 def folder_words() -> str:
-    """What a recipe for the New Agent changes, as every place that shows what a file would do says it."""
+    """What a recipe that works in a folder changes, as every place that shows what a file would do says it."""
     return _('Works in a folder you choose, with the agent’s file and command tools')
 
 
 def check_of(document: Any) -> Optional[dict]:
     """A checked recipe's check as its run has it, `{command, tries}` (`tries` 1 where the recipe gives none); None
-    for a recipe with none, or one not for the New Agent."""
+    for a recipe with none, or one that works in no folder."""
     given = document.get('check') if works_in_folder(document) else None
     if not isinstance(given, dict) or not isinstance(given.get('command'), str):
         return None
@@ -227,24 +240,26 @@ def check_of(document: Any) -> Optional[dict]:
 
 # Why a saved recipe cannot run as a sub-agent of a run (`unfit_as_subagent`, WP-261, shared with the window's list
 # of the recipes a session's sub-agents may run, WP-262): a list of steps; one that no longer passes its checks; one
-# for the New Agent under a Conductor; one that needs a tool the run lacks.
-UNFIT_STEPS, UNFIT_CHECKS, UNFIT_NEW_AGENT, UNFIT_TOOL = 'steps', 'checks', 'new-agent', 'tool'
+# that works in a folder under a run with none; one that needs a tool the run lacks.
+UNFIT_STEPS, UNFIT_CHECKS, UNFIT_FOLDER, UNFIT_TOOL = 'steps', 'checks', 'folder', 'tool'
 # Why the window says a recipe cannot run where it can see it before a run: no binding of its role orchestrator
 # applies, the session's nor the recipe's own (`unfit_words`; the executor decides as the run starts).
 UNFIT_ROLE = 'role'
 
 
-def unfit_as_subagent(document: Any, findings: Callable[[], list], preset: Any, tools: Iterable[str]) -> Optional[tuple]:
-    """Why the recipe `document` cannot run as a sub-agent of a run of `preset` that has `tools` on, by what the recipe
-    and the run's record decide, in this order: (one of the `UNFIT_` reasons, the tool it lacks or None); None where
-    these allow it. `findings()` is what the recipe's checks find, asked only of a prompt recipe. Its model, the role
-    orchestrator's as the run's roles and allowed models narrow it, is the executor's to decide as it starts."""
+def unfit_as_subagent(document: Any, findings: Callable[[], list], folder: bool,
+                      tools: Iterable[str]) -> Optional[tuple]:
+    """Why the recipe `document` cannot run as a sub-agent of a run that has `tools` on, and a working folder where
+    `folder`, by what the recipe and the run's record decide, in this order: (one of the `UNFIT_` reasons, the tool it
+    lacks or None); None where these allow it. `findings()` is what the recipe's checks find, asked only of a prompt
+    recipe. Its model, the role orchestrator's as the run's roles and allowed models narrow it, is the executor's to
+    decide as it starts."""
     if not isinstance(document, dict) or form(document) != PROMPT:
         return UNFIT_STEPS, None
     if findings():
         return UNFIT_CHECKS, None
-    if works_in_folder(document) and preset != AGENT:
-        return UNFIT_NEW_AGENT, None
+    if works_in_folder(document) and not folder:
+        return UNFIT_FOLDER, None
     own = document.get('tools')
     needed = list(own) if isinstance(own, list) else []
     if check_of(document) is not None and SHELL not in needed:
@@ -260,7 +275,7 @@ def unfit_words(reason: str, tool: Optional[str] = None) -> str:
     """Why a recipe cannot run as a sub-agent (`unfit_as_subagent`), as the session's list of them says it."""
     return {UNFIT_STEPS: _('A list of steps cannot run as a sub-agent.'),
             UNFIT_CHECKS: _('It no longer passes its checks.'),
-            UNFIT_NEW_AGENT: _('It is for the New Agent, and runs only under a New Agent.'),
+            UNFIT_FOLDER: _('It works in a folder, and runs only where a working folder is chosen.'),
             UNFIT_TOOL: _('It needs the tool {0}, which is not on.').format(tool or ''),
             UNFIT_ROLE: _('No model is bound to its role orchestrator.')}[reason]
 
@@ -476,9 +491,9 @@ def tightening(document: dict, settings, profile: str) -> dict:
     """What a checked recipe would change for a run of `profile`, for a person to see before it is stored: each of
     its settings with the value it gives, the value the layers below it give (`was`) and whether it tightens (a
     setting with a direction, made stricter; a setting with none is only replaced), the models it lets that run use
-    (`allowedModels`, null when it narrows none) and the tools it switches on (`tools`, null); and, for a recipe for
-    the New Agent alone, `worksInFolder` true: its run works in a folder chosen when it runs, with the OS tools
-    (`folder_words`), and its `check` where it has one (`check_of`, `check_words`)."""
+    (`allowedModels`, null when it narrows none) and the tools it switches on (`tools`, null); and, for a recipe that
+    works in a folder alone, `worksInFolder` true: its run works in a folder chosen when it runs, with the tools for
+    files and commands (`folder_words`), and its `check` where it has one (`check_of`, `check_words`)."""
     recipe = layer(document)
     changed = []
     for key, value in (document.get('settings') or {}).items():
@@ -871,12 +886,12 @@ class _Check:
 
     def _tools(self) -> Optional[list]:
         """The tools the recipe names, when it names them; None when it does not (every tool of its run). Each is
-        one its run's preset lists (`ToolRegistry.listed` with the preset's sources): the OS tools only for a recipe
-        for the New Agent."""
+        one a recipe's run may name (`ToolRegistry.listed` with `presets.sources`): a tool for files and commands
+        makes it a recipe that works in a folder."""
         tools = self._list('tools', MOST_ITEMS)
         if tools is None:
             return None
-        listed = self.tools.listed(PRESETS[preset_of(self.document)].sources) if self.tools is not None else ()
+        listed = self.tools.listed(sources()) if self.tools is not None else ()
         seen: list = []
         for number, name in enumerate(tools, 1):
             field = f'tools[{number}]'
@@ -892,16 +907,10 @@ class _Check:
 
     def _no_tool(self, field: str, name: str) -> None:
         """A tool the recipe names that is not registered: why, where its source can say (an outside server's tool
-        switched off, not accepted or gone: `ToolRegistry.explain`); one of the New Agent's OS tools named by a
-        Conductor's recipe, that only a recipe for the New Agent may name it; else that there is none."""
+        switched off, not accepted or gone: `ToolRegistry.explain`); else that there is none."""
         explain = getattr(self.tools, 'explain', None)
         why = explain(name) if explain is not None else None
-        source = getattr(self.tools, 'source', None)
-        if why is None and source is not None and source(name) in PRESETS[AGENT].sources \
-                and source(name) not in PRESETS[preset_of(self.document)].sources:
-            self.add(field, _('{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is '
-                              'agent may name.'), tool=shown(name))
-        elif why is not None:
+        if why is not None:
             self.add(field, '{field}: {why}', why=why)
         else:
             self.add(field, _('{field}: there is no tool named {tool}.'), tool=shown(name))
@@ -917,9 +926,9 @@ class _Check:
         if not has_steps and not has_prompt:
             self.add('steps', _('{field}: a recipe needs steps or a prompt.'))
             return
-        if has_steps and document.get('preset') == AGENT:
-            self.add('steps', _('{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps '
-                                'write no file and run no command.'))
+        if has_steps and works_in_folder(document):
+            self.add('steps', _('{field}: a recipe that works in a folder, with tools for files and commands, has a '
+                                'prompt, not steps: a recipe’s fixed steps write no file and run no command.'))
             return
         if has_prompt:
             self._text('prompt', document['prompt'], lines=True, needed=True)
@@ -1004,15 +1013,15 @@ class _Check:
                      reason=shown(str(exc) or type(exc).__name__, MOST_REASON))
 
     def _check(self, tools: Optional[list]) -> None:
-        """A check (see the module): only a recipe for the New Agent's; an object of `command` and `tries`; its
+        """A check (see the module): only a recipe's that works in a folder; an object of `command` and `tries`; its
         command one line, never filled, and none the policy refuses for its words alone; `tries` 1 to `MOST_TRIES`;
         and `shell` among the recipe's tools where it names them."""
         document = self.document
         if 'check' not in document:
             return
-        if document.get('preset') != AGENT:
-            self.add('check', _('{field}: only a recipe for the New Agent has a check: it runs a command in the folder '
-                                'its run works in.'))
+        if not works_in_folder(document):
+            self.add('check', _('{field}: only a recipe that works in a folder has a check: it runs a command in the '
+                                'folder its run works in.'))
             return
         given = document['check']
         if not self._object('check', given):
@@ -1087,8 +1096,8 @@ def _placed(args: Any) -> bool:
 def check(document: Any, tools=None, settings=None, profile: str = 'agent') -> list:
     """What is wrong with a recipe, as findings `{field, message}`, in the order the fields are checked, at most
     `MOST_FINDINGS` and one more that says there are more; none when it may be stored and run. `tools` is the tool
-    registry (`ToolRegistry`), whose tools listed for the recipe's preset alone it may name (`listed`: the OS tools for
-    a recipe for the New Agent alone): without it no tool, no step's arguments and no handle's kind is checked.
+    registry (`ToolRegistry`), of whose tools it may name those a recipe's run may (`listed` with
+    `presets.sources`): without it no tool, no step's arguments and no handle's kind is checked.
     `settings` is
     the settings store (`SettingsDatabase`): without it no setting, role, host or allowed model is checked against
     what is stored. `profile` is the profile the recipe's run will have."""

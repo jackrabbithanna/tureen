@@ -154,12 +154,14 @@ class PiecesTests(unittest.TestCase):
                          ({'writer': None}, ['kit_wait'], 'Be {{tone}}.'))
         self.assertNotIn('preset', document)
 
-    def test_a_new_agent_s_task_is_a_recipe_for_the_new_agent_and_its_folder_is_not_saved(self):
-        """WP-230: the preset written, `agent`; Conductor's, the default, is not; no field holds a folder."""
-        document = prompt_document('Tidy', '', 'Tidy the notes.', tools=['read', 'edit'], preset='agent')
-        self.assertEqual(document, {'format': 1, 'name': 'Tidy', 'preset': 'agent', 'tools': ['read', 'edit'],
-                                    'prompt': 'Tidy the notes.'})
-        self.assertNotIn('preset', prompt_document('Tidy', '', 'Tidy the notes.', preset='conductor'))
+    def test_a_task_in_a_folder_is_a_recipe_that_works_in_one_and_its_folder_is_not_saved(self):
+        """WP-230, WP-270: no preset written; the tools for files and commands it names make it work in a folder; no
+        field holds a folder."""
+        document = prompt_document('Tidy', '', 'Tidy the notes.', tools=['read', 'edit'])
+        self.assertEqual(document,
+                         {'format': 1, 'name': 'Tidy', 'tools': ['read', 'edit'], 'prompt': 'Tidy the notes.'})
+        self.assertTrue(recipes.works_in_folder(document))
+        self.assertNotIn('preset', prompt_document('Tidy', '', 'Tidy the notes.'))
         self.assertEqual(recipes.check(document), [])
 
 

@@ -6,8 +6,9 @@ Each tool and each limit; a paged read of a file and of a kept list by its handl
 with bad bytes and a name with control characters; a secret file read (asked every time, the question naming the
 model's host) and searched (skipped, named); a path outside (asked every time) and one through a link out (asked); a
 relative path with no working folder (refused); a path changed into a link between the check and the open. Then where
-the tools are: a New Agent's run and its preset's list have them (WP-180); no other list of the engine's, no Conductor
-run, no chat and no outside MCP client has them, and an outside client's call of one is refused. Nothing here reaches beyond the test's own folders; no process is started."""
+the tools are: an agent's run with a working folder and the one default's list have them (WP-180, WP-270); no other
+list of the engine's, no run without a working folder, no chat and no outside MCP client has them, and an outside
+client's call of one is refused. Nothing here reaches beyond the test's own folders; no process is started."""
 import base64
 import os
 import shutil
@@ -392,7 +393,7 @@ class SecretPatternTests(unittest.TestCase):
 
 
 class WhereTheyAreTests(OsCase):
-    def test_a_new_agent_has_them_and_no_other_list_no_conductor_run_and_no_chat_but_a_typed_call_does(self):
+    def test_a_run_in_a_folder_has_them_and_no_other_list_no_run_without_one_and_no_chat_but_a_typed_call_does(self):
         registry = self.runtime.context.tools
         self.assertEqual(registry.names(os_tools.SOURCE), [*NAMES, 'write', 'edit', 'command', 'git'])
         self.assertEqual(registry.source('read'), 'os')
@@ -402,14 +403,16 @@ class WhereTheyAreTests(OsCase):
         listed = [tool['name'] for tool in self.engine.list_tools({'preset': presets.AGENT})['tools']]
         self.assertLessEqual(set(NAMES), set(listed))
         agent = AgentKind(self.runtime.context)
-        self.assertLessEqual(set(NAMES), set(agent.tool_set({'preset': presets.AGENT}).names()))
-        self.assertIsNone(agent.refuse({'preset': presets.AGENT, 'tools': NAMES, 'folder': self.work}, {}))
-        conductor = agent.tool_set({'preset': presets.CONDUCTOR})
-        self.assertFalse(set(NAMES) & set(conductor.every()))
-        named = agent.tool_set({'preset': presets.CONDUCTOR, 'tools': ['read', 'list_models']})
+        self.assertLessEqual(set(NAMES), set(agent.tool_set({'folder': self.work, 'tools': NAMES}).names()))
+        self.assertIsNone(agent.refuse({'tools': NAMES, 'folder': self.work}, {}))
+        # The folder decides, and no preset: a record of before that names the New Agent's has them in its folder.
+        for record in ({'tools': NAMES}, {'preset': presets.AGENT}, {'preset': presets.CONDUCTOR}):
+            self.assertFalse(set(NAMES) & set(agent.tool_set(record).every()), record)
+        self.assertLessEqual(set(NAMES), set(agent.tool_set({'preset': presets.AGENT, 'folder': self.work}).names()))
+        named = agent.tool_set({'tools': ['read', 'list_models']})
         self.assertEqual(named.names(), ['list_models'])
         self.assertIsNone(named.get('read'))
-        self.assertEqual(agent.refuse({'tools': ['read']}, {}), 'There is no tool named read.')
+        self.assertEqual(agent.refuse({'tools': ['read']}, {}), agent._unfoldered({}))
         chat = ChatKind(self.runtime.context)
         self.assertEqual(chat.refuse({'toolNames': ['ls']}, {}), 'There is no tool named ls.')
         self.assertIsNone(chat._tool_set({'toolNames': ['ls']}).get('ls'))

@@ -5,6 +5,7 @@ from gettext import gettext as _
 import base64
 import json
 import os
+import sys
 import tempfile
 import threading
 import unittest
@@ -142,7 +143,7 @@ class AgentCase(ToolCase):
 
     def conductor(self, window):
         """A new agent tab run as a Conductor's was (WP-268): no folder, its file tools and the tools of sub-agents
-        switched off, so that a run is sent Conductor's preset with Tureen's own tools and the plan, named."""
+        switched off, so that a run is sent Tureen's own tools and the plan, named, and no preset (WP-270)."""
         tab = self.opened(window.new_agent_tab())
         tab.switches.files_switch.set_active(False)
         tab.agent_switches.switch.set_active(False)
@@ -151,13 +152,15 @@ class AgentCase(ToolCase):
 
     def old_conductor(self, window):
         """A Conductor's session from before one kind of agent (WP-268): run once, its settings then naming no
-        preset and no tools, as a Conductor's kept them when nothing was chosen; opened again."""
+        tools and Conductor's preset, as the upgrade to version 37 marks one that named neither (WP-270); opened
+        again."""
         tab = self.conductor(window)
         self.begin(tab, 'Look around.', answer('Looked.'))
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
         session = tab.strategy.chat_id
-        self.runtime.engine.update_session({'contextId': session, 'settingsChange': {'request': None}})
+        self.runtime.engine.update_session({'contextId': session, 'settingsChange': {
+            'request': {'kind': 'agent', 'preset': presets.CONDUCTOR}}})
         self.close_agent(tab)
         return self.reopen(window, session)
 
@@ -517,7 +520,7 @@ class AgentViewTests(AgentCase):
         pump_until(lambda: (self.runtime.engine.get_session({'contextId': session})['settings'].get('request') or {})
                    .get('tools') is not None, timeout=WAIT)
         request = self.runtime.engine.get_session({'contextId': session})['settings']['request']
-        self.assertEqual((request['kind'], request['preset']), ('agent', 'conductor'))
+        self.assertEqual((request['kind'], 'preset' in request), ('agent', False))
         self.assertNotIn('kit_read', request['tools'])
         listed = [tool['name'] for tool in self.runtime.engine.list_tools({'contextId': session})['tools']]
         self.assertNotIn('kit_read', listed)
@@ -556,6 +559,7 @@ class AgentViewTests(AgentCase):
     def test_the_presets_default_is_what_is_shown_listed_and_offered_and_stays_the_default(self):
         window, _first = self.window()
         tab = self.old_conductor(window)  # a Conductor's session from before: Conductor's default (WP-268)
+        self.assertEqual(tab._kind, presets.CONDUCTOR)
         default = self.default()
         # The preset's own source only: the kit's tools are registered, and off.
         self.assertTrue(default)
@@ -563,7 +567,8 @@ class AgentViewTests(AgentCase):
         self.assertIn('kit_read', tab.switches.switches)
         self.assertEqual(self.on(tab), [name for name in tab.switches.switches if name in default])
         self.assertFalse(tab.switches.switches['kit_read'].get_active())
-        self.assertIsNone(tab.tool_names())
+        # Sent as its names, since no preset is sent (WP-270).
+        self.assertEqual(tab.tool_names(), default)
         pump_until(lambda: tab.tools_page.get_title() == _('Tools: {on}/{total}').format(
             on=len(self.on(tab)), total=len(tab.switches.switches)), timeout=WAIT)
         first = self.newest(tab)
@@ -575,7 +580,7 @@ class AgentViewTests(AgentCase):
         self.assertEqual(self.offered(), [*self.on(tab), presets.PLAN])
         self.assertNotIn('kit_read', self.offered())
         session = tab.strategy.chat_id
-        # Nothing switched: the session names no tools, and its list is the preset's default.
+        # Nothing switched: the session names no tools, its mark kept, and its list is the preset's default.
         self.assertNotIn('tools', presets.requested(
             self.runtime.engine.get_session({'contextId': session})['settings']))
         listed = [tool['name'] for tool in self.runtime.engine.list_tools({'contextId': session})['tools']]
@@ -583,7 +588,8 @@ class AgentViewTests(AgentCase):
         # Reopened, it is still the default, not a list of its own.
         self.close_agent(tab)
         again = self.reopen(window, session)
-        self.assertIsNone(again.tool_names())
+        pump_until(lambda: not again.tools_unread(), timeout=WAIT)
+        self.assertEqual((again._kind, again.tool_names()), (presets.CONDUCTOR, default))
         self.assertEqual(self.on(again), self.on(tab))
         self.begin(again, 'Again.', answer('Again.'))
         self.reach(again, rec.COMPLETED)
@@ -1404,7 +1410,7 @@ class AgentViewTests(AgentCase):
         self.chat.side_effect = script(calls(made('kit_wait')), answer('Second done.'))
         host = self.storage.get_all_hosts()[0]
         self.runtime.engine.send(send_params('Second.', rec.target(host['id'], 'test', host['name']),
-                                             context_id=session, tools=['kit_wait'], preset=presets.CONDUCTOR))
+                                             context_id=session, tools=['kit_wait']))
         self.assertTrue(waiting.reached.wait(WAIT))
         again = self.reopen(window, session)
         self.status(again, 'running')
@@ -2142,8 +2148,9 @@ class NewAgentTests(AgentCase):
         window.activate_action('win.new_agent', None)
         pump_until(lambda: len(window.sections['agents'].tabs()) == 1, timeout=WAIT)
         tab = self.opened(window.sections['agents'].tabs()[0])
-        # No folder chosen: a run would be sent Conductor's preset, and Run waits for one while a file tool is on.
-        self.assertEqual((tab.mode, tab.preset, tab.title), ('agent', presets.CONDUCTOR, _('New Agent')))
+        # No folder chosen: a run would be sent none, and Run waits for one while a file tool is on.
+        self.assertEqual((tab.mode, tab._kind, tab.works_in_folders(), tab.title),
+                         ('agent', presets.AGENT, False, _('New Agent')))
         self.assertEqual(window.section_stack.get_visible_child_name(), 'agents')
         # Its switches show the OS tools, which Tureen's own list does not hold, on, in a group of their own.
         pump_until(lambda: {'read', 'edit', 'git'} <= set(tab.switches.switches) and tab.folders.get_visible(),
@@ -2288,11 +2295,14 @@ class NewAgentTests(AgentCase):
                    and not (picker.choose_button.get_visible() or picker.add_button.get_visible()), timeout=WAIT)
         task = self.runtime.engine.get_task({'id': self.newest(tab)})
         record = self.storage.db.runs.get_run(task['id'])['request']
-        self.assertEqual((record['preset'], record['folder'], record['allowedFolders']),
-                         (presets.AGENT, self.work, [other]))
+        self.assertEqual(('preset' in record, record['folder'], record['allowedFolders']), (False, self.work, [other]))
+        self.assertTrue({'read', 'edit'} <= set(record['tools']))
+        # The session's settings and the draft keep the folders and no preset (WP-270).
         session = self.runtime.engine.get_session({'contextId': task['contextId']})
         given = presets.requested(session['settings'])
         self.assertEqual((given.get('folder'), given.get('allowedFolders')), (self.work, [other]))
+        self.assertNotIn('preset', session['settings']['request'])
+        self.assertNotIn('preset', tab.read_draft()['settings'])
         self.click(tab.stop_button)
         self.reach(tab, rec.CANCELED)
         # Between runs they are chosen again, and the next run is sent the new choice.
@@ -2524,7 +2534,7 @@ class SubagentPanelTests(AgentCase):
         window, _first = self.window()
         conductor = self.ready(self.old_conductor(window))
         self.assertFalse(conductor.agent_switches.on())
-        self.assertIsNone(conductor.tool_names())  # Conductor's default, as before
+        self.assertEqual(conductor.tool_names(), conductor._offered())  # Conductor's default, sent as its names
         self.assertFalse(set(presets.AGENT_TOOLS) & set(conductor._offered()))
         titles = conductor.agent_switches.titles
         self.assertEqual(titles, [agent_titles()[name] for name in presets.AGENT_TOOLS])
@@ -2533,10 +2543,10 @@ class SubagentPanelTests(AgentCase):
         self.assertEqual(titles, [self.runtime.context.tools.get(name).title for name in presets.AGENT_TOOLS])
         agent = self.ready(self.opened(window.new_agent_tab()))
         self.assertTrue(agent.agent_switches.on())
-        # Nothing chosen: the draft names no tools, and the New Agent's default has the five
-        # (`presets.default_tools`); with no folder a run is sent Conductor's preset, and so the names (WP-268).
+        # Nothing chosen: the draft names no tools, and the one default has the five (`presets.default_tools`),
+        # which a run is given and sent no names for (WP-270).
         self.assertIsNone(agent._tools)
-        self.assertEqual(agent.tool_names(), agent._offered())
+        self.assertIsNone(agent.tool_names())
         self.assertTrue(set(presets.AGENT_TOOLS) <= set(agent._offered()))
         # Off is a choice, named in full with the others; on again is the default again, nothing named.
         agent.agent_switches.switch.set_active(False)
@@ -2559,7 +2569,7 @@ class SubagentPanelTests(AgentCase):
                          _('The agent keeps a list of steps and marks them as it works.'))
         tab = self.ready(self.old_conductor(window))
         self.assertTrue(tab.agent_switches.plan_on())
-        self.assertIsNone(tab.tool_names())
+        self.assertEqual(tab.tool_names(), tab._offered())  # Conductor's default, sent as its names (WP-270)
         self.assertIn(presets.PLAN, tab._offered())
         self.assertNotIn(presets.PLAN, tab.switches.switches)  # no switch of the list's own
         # Off is a choice, written: the others named without it, and a run is not offered it.
@@ -2579,22 +2589,25 @@ class SubagentPanelTests(AgentCase):
         tab = self.ready(self.reopen(window, session))
         pump_until(lambda: not tab._tools_reading and tab._tools is not None, timeout=WAIT)
         self.assertFalse(tab.agent_switches.plan_on())
-        # On again is the default again: what the session stored is cleared.
+        # On again is Conductor's default again, which its tools named keep: no preset is written (WP-270), so the
+        # session is read as the one kind's from then on, and the one default is not Conductor's.
+        self.assertEqual(tab._kind, presets.AGENT)
         tab.agent_switches.plan.set_active(True)
-        self.assertIsNone(tab.tool_names())
-        pump_until(lambda: 'tools' not in self.request(tab), timeout=WAIT)
+        self.assertEqual(tab.tool_names(), [*tab.switches.on(), presets.PLAN])
+        pump_until(lambda: self.request(tab).get('tools') == [*tab.switches.on(), presets.PLAN], timeout=WAIT)
+        self.assertNotIn('preset', self.request(tab))
         self.begin(tab, 'Again.', answer('Again.'))
         self.settled(tab)
         self.assertIn(presets.PLAN, self.offered())
 
-    def test_switched_on_the_five_are_the_session_s_tools_and_switched_off_again_nothing_is_named(self):
+    def test_switched_on_the_five_are_the_session_s_tools_and_switched_off_again_none_of_them_is_named(self):
         window, _first = self.window()
         tab = self.ready(self.old_conductor(window))
         session = tab.strategy.chat_id
         self.assertNotIn('tools', self.request(tab))  # Conductor's default: no sub-agents
         pump_until(lambda: not tab._tools_reading, timeout=WAIT)
         self.assertFalse(tab.agent_switches.on())
-        self.assertIsNone(tab.tool_names())
+        self.assertEqual(tab.tool_names(), tab._offered())  # Conductor's default, sent as its names (WP-270)
         tab.agent_switches.switch.set_active(True)
         pump_until(lambda: set(presets.AGENT_TOOLS) <= set(self.request(tab).get('tools') or ()), timeout=WAIT)
         self.assertEqual(self.request(tab)['tools'][-5:], list(presets.AGENT_TOOLS))
@@ -2604,16 +2617,65 @@ class SubagentPanelTests(AgentCase):
         self.begin(tab, 'Again.', answer('Again.'))
         self.settled(tab)
         self.assertTrue(set(presets.AGENT_TOOLS) <= set(tab._newest().root.fields['request']['tools']))
-        # Off again, with nothing else chosen: the part is empty, and what the session kept goes (WP-262's B.2).
+        # Off again, with nothing else chosen: Conductor's default again, named, since the session is the one kind's
+        # now and its default has the five (WP-270; a new session's part is empty again: WP-262's B.2,
+        # `test_the_group_is_on_for_a_new_agent_off_for_a_conductor_and_lists_the_five_by_their_titles`).
         tab.agent_switches.switch.set_active(False)
-        pump_until(lambda: 'tools' not in self.request(tab), timeout=WAIT)
+        pump_until(lambda: self.request(tab).get('tools') == [*tab.switches.on(), presets.PLAN], timeout=WAIT)
         self.assertNotIn('agentRecipes', self.request(tab))
-        self.assertIsNone(tab.tool_names())
+        self.assertEqual(tab.tool_names(), [*tab.switches.on(), presets.PLAN])
         self.begin(tab, 'Once more.', answer('Once more.'))
         pump_until(lambda: len(self.runtime.engine.list_tasks({'contextId': session})['tasks']) == 3
                    and len(tab.timeline.session.runs) == 3, timeout=WAIT)
         self.settled(tab)
         self.assertFalse(set(presets.AGENT_TOOLS) & set(tab._newest().root.fields['request']['tools']))
+
+    def test_a_write_asked_while_the_tools_are_read_is_held_and_then_keeps_the_conductor_s_default(self):
+        """WP-270: a session's request written before its tools are read would drop the tools it stores or the
+        Conductor's mark; the write is held (`_write_request`) and made once they are read, with them."""
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Look around.', answer('Looked.'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        session = tab.strategy.chat_id
+        marked = {'kind': 'agent', 'preset': presets.CONDUCTOR}
+        self.runtime.engine.update_session({'contextId': session, 'settingsChange': {'request': marked}})
+        self.close_agent(tab)
+        # The tab's read of the session's settings (`_read_saved`, on a worker), held until the gate opens; every
+        # other read of the session as it was.
+        gate, entered, real = threading.Event(), threading.Event(), self.context.engine.get_session
+        self.addCleanup(gate.set)
+
+        def held(params=None):
+            if sys._getframe(1).f_code.co_qualname.endswith('_read_saved.<locals>.work') and not gate.is_set():
+                entered.set()
+                gate.wait(WAIT)
+            return real(params)
+        with patch.object(self.context.engine, 'get_session', held):
+            window.open_session(session)
+            pump_until(lambda: any(getattr(t.strategy, 'chat_id', None) == session and not t.closing
+                                   for t in window.tabs()), timeout=WAIT)
+            tab = next(t for t in window.tabs() if getattr(t.strategy, 'chat_id', None) == session and not t.closing)
+            pump_until(lambda: entered.is_set() and tab._tools_reading, timeout=WAIT)
+            self.assertTrue(tab.tools_unread())
+            self.assertFalse(tab.thinking_switch.get_active())
+            tab.thinking_switch.set_active(True)
+            # Held: no write started, the mark kept.
+            self.assertEqual((tab._write_unread, tab._writing), (True, False))
+            self.assertEqual(self.request(tab), marked)
+            gate.set()
+            self.ready(self.opened(tab))
+        # Written once the tools are read: thinking on and Conductor's default, as its names, which keep its meaning.
+        self.assertEqual(tab._kind, presets.CONDUCTOR)
+        default = tab._offered()
+        self.assertIn(presets.PLAN, default)
+        self.assertFalse(set(presets.FILE_TOOLS + presets.AGENT_TOOLS) & set(default))
+        written = {'kind': 'agent', 'tools': default, 'thinking': True}
+        pump_until(lambda: self.request(tab) == written, timeout=WAIT)
+        # And no later write drops them.
+        pump_until(lambda: not tab._writing and not tab._write_unread and self.context.services.idle, timeout=WAIT)
+        self.assertEqual(self.request(tab), written)
 
     def test_a_session_that_names_some_of_the_five_shows_the_group_off_and_keeps_them_as_stored(self):
         window, _first = self.window()
@@ -2623,7 +2685,7 @@ class SubagentPanelTests(AgentCase):
         session = tab.strategy.chat_id
         stored = [*tab.switches.on(), 'spawn_agent', 'wait_agent']
         self.runtime.engine.update_session({'contextId': session, 'settingsChange': {
-            'request': {'kind': 'agent', 'preset': tab.preset, 'tools': stored}}})
+            'request': {'kind': 'agent', 'tools': stored}}})
         self.close_agent(tab)
         tab = self.ready(self.reopen(window, session))
         pump_until(lambda: not tab._tools_reading and tab._tools == stored, timeout=WAIT)
@@ -2665,8 +2727,8 @@ class SubagentPanelTests(AgentCase):
         self.assertTrue(rows[plain['id']].get_sensitive() and rows[plain['id']].get_visible())
         self.assertEqual(rows[plain['id']].get_subtitle(), 'Sums it up.')
         self.assertFalse(rows[folder['id']].get_sensitive())
-        self.assertEqual(rows[folder['id']].get_subtitle(), _('It is for the New Agent, and runs only under a New '
-                                                              'Agent.'))
+        self.assertEqual(rows[folder['id']].get_subtitle(), _('It works in a folder, and runs only where a working '
+                                                              'folder is chosen.'))
         self.assertTrue(rows[needs['id']].get_sensitive())
         # A tool it needs switched off: it cannot run under the session, and says why.
         tab.switches.switches['generate_text'].set_active(False)

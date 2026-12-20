@@ -208,7 +208,7 @@ complete -c tureen -n '__tureen_at "recipe run"' -l file -d 'The argument is a f
 complete -c tureen -n '__tureen_at "recipe run"' -l name -d 'The argument is a recipe’s name'
 complete -c tureen -n '__tureen_at "recipe run"' -l var -x -a '(__tureen_variables)' -d 'A variable’s value: NAME=VALUE, or NAME=@PATH'
 complete -c tureen -n '__tureen_at "recipe run"' -l explain -d 'Print what would run, and run nothing'
-complete -c tureen -n '__tureen_at "recipe run"' -l folder -x -a '(__fish_complete_directories)' -d 'For a recipe for the New Agent, the folder it works in'
+complete -c tureen -n '__tureen_at "recipe run"' -l folder -x -a '(__fish_complete_directories)' -d 'For a recipe that works in a folder, the folder it works in'
 complete -c tureen -n '__tureen_at "recipe run"' -l allow-folder -x -a '(__fish_complete_directories)' -d 'A further folder the recipe may use'
 complete -c tureen -n '__tureen_at "recipe run" 0; and not __fish_contains_opt file' -a '(__tureen_names recipes)'
 complete -c tureen -n '__tureen_at "recipe run" 0; and __fish_contains_opt file' -F
@@ -227,7 +227,7 @@ complete -c tureen -n '__tureen_at "run"' -l tools -x -a '(__tureen_tool_set)' -
 complete -c tureen -n '__tureen_at "run"' -l system -x -d 'What to tell the model besides Tureen’s rules'
 complete -c tureen -n '__tureen_at "run"' -l max-turns -x -d 'The most turns, no more than the setting'
 complete -c tureen -n '__tureen_at "run"' -l max-minutes -x -d 'The most minutes of work, no more than the setting'
-complete -c tureen -n '__tureen_at "run"' -l folder -x -a '(__fish_complete_directories)' -d 'Work in this folder, as a New Agent'
+complete -c tureen -n '__tureen_at "run"' -l folder -x -a '(__fish_complete_directories)' -d 'Work in this folder, with the tools for files and commands'
 complete -c tureen -n '__tureen_at "run"' -l allow-folder -x -a '(__fish_complete_directories)' -d 'A further folder the run may use'
 complete -c tureen -n '__tureen_at "run"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "run"' -l model -x -d 'The model'

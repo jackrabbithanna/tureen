@@ -2,9 +2,10 @@
 which asks for them in the middle of a call in either form. With the server's switch on the client declares
 `roots` in both forms and answers a request that belongs to a call with that call's folders, a request that belongs to
 none or to several with none; with it off it declares nothing more and refuses as before, the folders never looked at.
-Nothing sends `notifications/roots/list_changed`. What a run is told: a New Agent's run its working folder first and
-then its others, each once, by its real path, encoded; a recipe for the New Agent its folder; a folder granted for the
-run alone; a chat's turn, a Conductor's run, its recipe and a typed call none. A switch changed while the server's
+Nothing sends `notifications/roots/list_changed`. What a run is told: an agent's run with a working folder that folder
+first and then its others, each once, by its real path, encoded; a recipe's run in a folder its folder; a folder
+granted for the run alone; a chat's turn, an agent's run without a working folder, a recipe's in none and a typed call
+none. A switch changed while the server's
 connection is open ends it, and the next call is told as the switch now says.
 
 Every folder is one the test made under a temporary folder; no model is called (the chat's scripted host). The waits
@@ -93,14 +94,15 @@ class PartsTests(unittest.TestCase):
         self.assertEqual(outside.roots_of(paths.Folders()), [])
         self.assertEqual(outside.roots_of(None), [])
 
-    def test_only_a_new_agent_s_run_or_a_recipe_s_for_it_is_told_its_folders(self):
-        for kind, preset, told in (('agent', presets.AGENT, True), ('recipe', presets.AGENT, True),
-                                   ('agent', presets.CONDUCTOR, False), ('agent', None, False),
-                                   ('recipe', None, False), ('recipe', 'other', False),
-                                   ('chat', presets.AGENT, False), ('tool', presets.AGENT, False),
-                                   ('decision', presets.AGENT, False)):
-            with self.subTest(kind=kind, preset=preset):
-                context = SimpleNamespace(kind=kind, request={'preset': preset} if preset else {})
+    def test_only_an_agent_s_or_a_recipe_s_run_with_a_working_folder_is_told_its_folders(self):
+        for kind, request, told in (('agent', {'folder': '/srv/work'}, True), ('recipe', {'folder': '/srv/work'}, True),
+                                    ('agent', {'folder': '/srv/work', 'preset': presets.CONDUCTOR}, True),
+                                    ('agent', {'preset': presets.AGENT}, False), ('agent', {}, False),
+                                    ('agent', {'folder': ''}, False), ('recipe', {'allowedFolders': ['/srv']}, False),
+                                    ('chat', {'folder': '/srv/work'}, False), ('tool', {'folder': '/srv/work'}, False),
+                                    ('decision', {'folder': '/srv/work'}, False)):
+            with self.subTest(kind=kind, request=request):
+                context = SimpleNamespace(kind=kind, request=request)
                 self.assertIs(executor.works_in_folders(context), told)
 
     def test_a_pending_call_tells_its_context_s_folders_only_where_its_run_works_in_them(self):
@@ -255,7 +257,7 @@ class HttpRootsTests(HttpCase):
 
 
 class RunRootsTests(NewAgentCase, RecipeCase, RunsCase):
-    """In runs, through the engine: the New Agent's working folder the test made granted `trusted`, a folder inside
+    """In runs, through the engine: an agent's working folder the test made granted `trusted`, a folder inside
     it and the `elsewhere` folder granted `ask`."""
 
     def setUp(self):
@@ -326,7 +328,7 @@ class RunRootsTests(NewAgentCase, RecipeCase, RunsCase):
     def test_a_folder_granted_for_a_command_s_run_alone_is_told(self):
         third = self.place('third')
         self.told_server()
-        record = rec.request_record('agent', target=TARGET, preset=presets.AGENT, folder=third,
+        record = rec.request_record('agent', target=TARGET, folder=third,
                                     tools=[self.tool], run_grants=[{'path': third}])
         self.script += [answering(*chunks) for chunks in self.calls_echo()]
         params = rec.send_params(rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part('Do it.')]), record)
@@ -335,18 +337,18 @@ class RunRootsTests(NewAgentCase, RecipeCase, RunsCase):
         self.assertDone(task)
         self.assertEqual(self.got(), [self.roots(third)])
 
-    def test_a_recipe_for_the_new_agent_is_told_its_folders(self):
+    def test_a_recipe_that_works_in_a_folder_is_told_its_folders(self):
         self.told_server()
         self.script += [answering(*chunks) for chunks in self.calls_echo()]
-        # An outside tool is on in a run whose New Agent's session has it on, the recipe's tools narrowing those.
+        # An outside tool is on in a run whose session has it on, the recipe's tools narrowing those.
         task = self.play(for_agent(tools=['read', self.tool]), folder=self.work, allowedFolders=[self.elsewhere],
-                         session_settings={'request': {'preset': presets.AGENT, 'tools': ['read', self.tool]}})
+                         session_settings={'request': {'tools': ['read', self.tool]}})
         self.assertDone(task)
-        self.assertEqual(self.record(task['id'])['preset'], presets.AGENT)
+        self.assertEqual(self.record(task['id'])['folder'], self.work)
         self.assertEqual(self.got(), [self.roots(self.work, self.elsewhere)],
                          (self.ended(task['id']), self.results(task['id']), self.offered()))
 
-    def test_a_chat_a_conductor_s_run_its_recipe_and_a_typed_call_are_told_no_folder(self):
+    def test_a_chat_a_run_and_a_recipe_without_a_working_folder_and_a_typed_call_are_told_no_folder(self):
         server_id = self.told_server()
         task = self.turn(*self.calls_echo(), names=(self.tool,))
         self.assertDone(task)
@@ -358,7 +360,7 @@ class RunRootsTests(NewAgentCase, RecipeCase, RunsCase):
         task = self.play({'format': 1, 'name': 'Plain', 'prompt': 'Do it.', 'roles': ORCHESTRATOR,
                           'tools': [self.tool]}, session_settings={'request': {'tools': [self.tool]}})
         self.assertDone(task)
-        self.assertNotEqual(self.record(task['id']).get('preset'), presets.AGENT)
+        self.assertNotIn('folder', self.record(task['id']))
         self.assertEqual(self.got(), [{'roots': []}] * 3, self.ended(task['id']))
         made = test_tool_run.in_process(self.engine).send(tool_run.send_params(self.tool, {'q': 'hi'}), 'tab')
         self.assertEqual(self.reach(made['id'], *rec.TERMINAL)['status']['state'], rec.COMPLETED)

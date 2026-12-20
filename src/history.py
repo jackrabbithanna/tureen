@@ -74,15 +74,6 @@ def _marks(values):
     return '(' + ','.join('?' * len(values)) + ')'
 
 
-def _preset(column, preset):
-    """The condition on a session (`column` its id) that a run of it started from `preset` (an agent's, whose
-    record names it: `agent.presets`), and its values; none without a preset."""
-    if preset is None:
-        return '', ()
-    return (f" AND EXISTS (SELECT 1 FROM runs r WHERE r.session_id={column} AND json_extract(r.request,'$.preset')=?)",
-            (preset,))
-
-
 def _limit(key, expanded):
     return -1 if key in expanded else SHOWN + 1
 
@@ -228,13 +219,13 @@ def listed_sessions(connections, kinds=None, until=None):
             (*kinds, HISTORY, float('inf') if until is None else until))]
 
 
-def session_page(connections, kinds=None, pinned=None, origin=None, after=None, limit=50, preset=None):
+def session_page(connections, kinds=None, pinned=None, origin=None, after=None, limit=50):
     """Sessions of `kinds` newest made first, `limit` of them after the (created_at, id) `after`, and one more if there
     is one: a session's place never moves, so a listing read in pages while sessions are written sees each that
     stays exactly once. Each row is the session's whole row. `kinds` are the listed ones and `tool`; without, every
     listed kind, and `tool` too when every origin asked is the activity's (`ACTIVITY`). `origin` is one origin or a
     list of them (the Activity window's `cli` and `mcp` together); without, every origin but a quick ask's, which is
-    never listed. With `preset`, only the agent sessions a run of which started from it."""
+    never listed."""
     origins = LISTABLE if origin is None else (origin,) if isinstance(origin, str) else tuple(origin)
     origins = tuple(each for each in origins if each in LISTABLE)
     if kinds is None:
@@ -250,25 +241,23 @@ def session_page(connections, kinds=None, pinned=None, origin=None, after=None, 
     if after is not None:
         conditions.append('(created_at<? OR (created_at=? AND id<?))')
         values += [after[0], after[0], after[1]]
-    by_preset, preset_values = _preset('sessions.id', preset)
     with connections.connection() as conn:
         return [dict(row) for row in conn.execute(
-            f'SELECT * FROM sessions WHERE {" AND ".join(conditions)}{by_preset} ORDER BY created_at DESC,id DESC '
-            'LIMIT ?', (*values, *preset_values, limit + 1))]
+            f'SELECT * FROM sessions WHERE {" AND ".join(conditions)} ORDER BY created_at DESC,id DESC LIMIT ?',
+            (*values, limit + 1))]
 
 
-def search_hits(connections, query, session_id=None, after=None, limit=50, preset=None):
+def search_hits(connections, query, session_id=None, after=None, limit=50):
     """What a search finds, `limit` hits after `after` and one more if there is one. Without `session_id`: the
     history's listed sessions whose title matches, newest entry first, then each message of theirs that matches; with
     it, only that session's messages (find in session), whatever its origin but a quick ask's. `after` is a hit's (phase, rowid): titles are phase 0, messages 1. Each
     hit is its `session_id`, `kind`, `title`, the message's `uid` and `run_id` (None for a title), `snippet` (after
     the name of the sub-agent that wrote the message, where one did: `named`),
-    `phase` and `rowid`. With `preset`, only in the agent sessions a run of which started from it."""
+    `phase` and `rowid`."""
     expression = match_expression(query)
     if not expression:
         return []
     phase, rowid = after if after is not None else (0, None)
-    by_preset, preset_values = _preset('s.id', preset)
     hits: list = []
     with connections.connection() as conn:
         if session_id is None and phase == 0:
@@ -276,9 +265,8 @@ def search_hits(connections, query, session_id=None, after=None, limit=50, prese
                     NULL AS run_id,s.title AS snippet,0 AS phase,title_search.rowid AS rowid
                 FROM title_search JOIN sessions s ON s.id=title_search.session_id
                 WHERE title_search MATCH ? AND s.kind IN {_marks(LISTED)} AND s.origin=? AND title_search.rowid<?
-                {by_preset} ORDER BY title_search.rowid DESC LIMIT ?''',
-                                           (expression, *LISTED, HISTORY, rowid or float('inf'), *preset_values,
-                                            limit + 1))]
+                ORDER BY title_search.rowid DESC LIMIT ?''',
+                                           (expression, *LISTED, HISTORY, rowid or float('inf'), limit + 1))]
             rowid = None
         if len(hits) <= limit:
             scope, values = ('s.id=? AND s.origin!=?', (session_id, QUICK)) if session_id is not None else (
@@ -289,8 +277,8 @@ def search_hits(connections, query, session_id=None, after=None, limit=50, prese
                 FROM message_search JOIN sessions s ON s.id=message_search.session_id
                 LEFT JOIN messages d ON d.uid=message_search.message_uid
                 WHERE message_search MATCH ? AND {scope} AND message_search.rowid<?
-                {by_preset} ORDER BY message_search.rowid DESC LIMIT ?''',
-                (expression, *values, rowid or float('inf'), *preset_values, limit + 1 - len(hits)))]
+                ORDER BY message_search.rowid DESC LIMIT ?''',
+                (expression, *values, rowid or float('inf'), limit + 1 - len(hits)))]
     return hits
 
 

@@ -1362,15 +1362,15 @@ class WatchTests(GitCase):
 
 
 class WhereItIsTests(GitCase):
-    def test_a_new_agent_has_it_and_no_other_list_no_conductor_run_and_no_chat_but_a_typed_call_does(self):
+    def test_a_run_in_a_folder_has_it_and_no_other_list_no_run_without_one_and_no_chat_but_a_typed_call_does(self):
         self.assertEqual(self.runtime.context.tools.source('git'), 'os')
         for params in ({}, {'preset': presets.CONDUCTOR}):
             self.assertNotIn('git', [tool['name'] for tool in self.engine.list_tools(params)['tools']])
         self.assertIn('git', [tool['name'] for tool in self.engine.list_tools({'preset': presets.AGENT})['tools']])
         agent = AgentKind(self.runtime.context)
-        self.assertIn('git', agent.tool_set({'preset': presets.AGENT}).names())
-        self.assertNotIn('git', agent.tool_set({'preset': presets.CONDUCTOR}).every())
-        self.assertEqual(agent.refuse({'tools': ['git']}, {}), 'There is no tool named git.')
+        self.assertIn('git', agent.tool_set({'folder': self.work, 'tools': ['git']}).names())
+        self.assertNotIn('git', agent.tool_set({'preset': presets.AGENT}).every())
+        self.assertEqual(agent.refuse({'tools': ['git']}, {}), agent._unfoldered({}))
         self.assertEqual(ChatKind(self.runtime.context).refuse({'toolNames': ['git']}, {}),
                          'There is no tool named git.')
         self.ok('status')

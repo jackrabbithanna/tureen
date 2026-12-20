@@ -2497,8 +2497,8 @@ msgid "Edit Format"
 msgstr "Düzenleme biçimi"
 
 #: src/agent/blocks.py
-msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
-msgstr "Bu modelin bir Yeni Ajan çalışmasında bir dosyadaki değişikliği nasıl belirttiği: edit aracını çağırarak ya da yanıtına bul/değiştir blokları yazarak. Bazı küçük modeller bloklarla daha iyi iş çıkarır."
+msgid "How this model states a change to a file in an agent’s run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Bu modelin bir ajan çalıştırmasında bir dosyadaki değişikliği nasıl belirttiği: edit aracını çağırarak ya da yanıtına bul/değiştir blokları yazarak. Bazı küçük modeller bloklarla daha iyi iş çıkarır."
 
 #: src/agent/blocks.py
 msgid "Edit tool"
@@ -2520,14 +2520,14 @@ msgstr "{0} bu çalışmada birkaç bul/değiştir bloğunu eşleştiremedi. edi
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "orchestrator rolüne bağlı bir model yok. Bir tane bağlayın ya da bir sunucu ve bir model belirtin."
 
-#: src/agent/loop.py
-msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
-msgstr "Yeni Ajan çalıştırması bir klasörde çalışır ve hiçbiri seçilmedi. İzin verilen klasörlerden birini çalışma klasörü olarak seçin."
+#: src/agent/loop.py src/cli/run.py
+msgid "A run with tools for files and commands works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "Dosya ve komut araçları olan bir çalıştırma bir klasörde çalışır ve hiçbiri seçilmedi. İzin verilen klasörlerden birini çalışma klasörü olarak seçin."
 
 #: src/agent/loop.py
 #, python-brace-format
-msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
-msgstr "{0} izin verilen bir klasör değil, bu yüzden Yeni Ajan çalıştırması orada çalışamaz."
+msgid "{0} is not a granted folder, so a run cannot work in it."
+msgstr "{0} izin verilen bir klasör değil, bu yüzden bir çalıştırma orada çalışamaz."
 
 #: src/agent/loop.py
 #, python-brace-format
@@ -3427,16 +3427,16 @@ msgid "No folder chosen"
 msgstr "Klasör seçilmedi"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
-msgstr "Ajana henüz hiçbir klasöre izin verilmedi, bu yüzden bir Yeni Ajan çalıştırması başlayamaz."
+msgid "No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run."
+msgstr "Ajana henüz hiçbir klasöre izin verilmedi, bu yüzden bir klasörde çalışan bu tarif çalışamaz."
 
 #: src/widgets/agent_view.py
 msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
 msgstr "Ajana henüz hiçbir klasöre izin verilmedi. Klasörler sayfasında Klasör Seç… ile birine izin verin ya da Araçlar sayfasında Dosyalar ve Komutlar seçeneğini kapatın."
 
 #: src/widgets/agent_view.py
-msgid "Choose a working folder: a New Agent run works in one of the granted folders."
-msgstr "Bir çalışma klasörü seçin: Yeni Ajan çalıştırması izin verilen klasörlerden birinde çalışır."
+msgid "Choose a working folder: this recipe works in one of the granted folders."
+msgstr "Bir çalışma klasörü seçin: bu tarif izin verilen klasörlerden birinde çalışır."
 
 #: src/widgets/agent_view.py
 msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
@@ -9044,8 +9044,8 @@ msgid "Tell This Server the Agent’s Folders"
 msgstr "Bu sunucuya ajanın klasörlerini bildir"
 
 #: src/widgets/mcp_servers.py
-msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
-msgstr "Yeni Ajan çalıştırmasının bir çağrısı beklerken sunucu, bu çalıştırmanın çalıştığı klasörleri sorabilir ve bunların gerçek yolları kendisine bildirilir. HTTP üzerinden ulaşılan bir sunucuya da bildirilir ve bu sunucu başka bir bilgisayarda olabilir. Bir değişiklik, sunucuya bir sonraki bağlanışta etkili olur."
+msgid "While a call of an agent’s run with a working folder waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "Çalışma klasörü olan bir ajan çalıştırmasının bir çağrısı beklerken sunucu, bu çalıştırmanın çalıştığı klasörleri sorabilir ve bunların gerçek yolları kendisine bildirilir. HTTP üzerinden ulaşılan bir sunucuya da bildirilir ve bu sunucu başka bir bilgisayarda olabilir. Bir değişiklik, sunucuya bir sonraki bağlanışta etkili olur."
 
 #: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
@@ -11308,8 +11308,8 @@ msgid "Project Instructions"
 msgstr "Proje Yönergeleri"
 
 #: src/widgets/agent_folders.py
-msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
-msgstr "Bu klasördeki bir Yeni Ajan çalıştırmasının AGENTS.md dosyasını okuyup okumayacağı."
+msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
+msgstr "Bu klasördeki bir ajan çalıştırmasının AGENTS.md dosyasını okuyup okumayacağı."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -11622,8 +11622,8 @@ msgid "Step: {0}"
 msgstr "Adım: {0}"
 
 #: src/cli/run.py
-msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "Bu klasörde, dosya ve komut araçlarıyla çalış: çalıştırma bir Yeni Ajan’ındır. Hiçbir iznin kapsamadığı bir klasör, yalnızca bu çalıştırma için uçbirimde sorulur"
+msgid "Work in this folder, with the tools for files and commands; without it the run has none of them. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Bu klasörde, dosya ve komut araçlarıyla çalış; o olmadan çalıştırmanın bunlardan hiçbiri olmaz. Hiçbir iznin kapsamadığı bir klasör, yalnızca bu çalıştırma için uçbirimde sorulur"
 
 #: src/cli/run.py
 msgid "A further folder the run may use; may be given more than once. Needs --folder"
@@ -12500,32 +12500,32 @@ msgstr "{field}: conductor veya agent olmalı."
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
-msgstr "{field}: Yeni Ajan için bir tarifin adımları değil bir istemi olur: bir tarifin sabit adımları dosya yazmaz ve komut çalıştırmaz."
+msgid "{field}: a recipe that works in a folder, with tools for files and commands, has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: Dosya ve komut araçlarıyla bir klasörde çalışan bir tarifin adımları değil bir istemi olur: bir tarifin sabit adımları dosya yazmaz ve komut çalıştırmaz."
 
 #: src/agent/player.py
-msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
-msgstr "Bu tarif bir Şef’e aittir ve hiçbir klasörde çalışmaz, bu yüzden çalıştırmasına klasör verilmez. Yalnızca Yeni Ajan için bir tarif bir klasörde çalışır."
+msgid "This recipe works in no folder, so its run is given none. Only a recipe with tools for files and commands works in one."
+msgstr "Bu tarif hiçbir klasörde çalışmaz, bu yüzden çalıştırmasına klasör verilmez. Yalnızca dosya ve komut araçları olan bir tarif bir klasörde çalışır."
 
 #: src/cli/recipe.py
-msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "Yeni Ajan için bir tarif için: çalıştığı klasör, dosya ve komut araçlarıyla. Hiçbir iznin kapsamadığı bir klasör, yalnızca bu çalıştırma için terminalde sorulur"
+msgid "For a recipe that works in a folder: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Bir klasörde çalışan bir tarif için: çalıştığı klasör, dosya ve komut araçlarıyla. Hiçbir iznin kapsamadığı bir klasör, yalnızca bu çalıştırma için terminalde sorulur"
 
 #: src/cli/recipe.py
-msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
-msgstr "Yeni Ajan için bir tarifin kullanabileceği ek bir klasör; birden çok kez verilebilir. --folder gerektirir"
+msgid "A further folder a recipe that works in a folder may use; may be given more than once. Needs --folder"
+msgstr "Bir klasörde çalışan bir tarifin kullanabileceği ek bir klasör; birden çok kez verilebilir. --folder gerektirir"
 
 #: src/cli/recipe.py
-msgid "All of the New Agent’s tools"
-msgstr "Yeni Ajan’ın tüm araçları"
+msgid "All of Tureen’s tools, and those for files and commands"
+msgstr "Tureen’in tüm araçları ve dosya ile komut araçları"
 
 #: src/cli/recipe.py
-msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
-msgstr "Bu tarif Yeni Ajan içindir ve bir klasörde çalışır, ancak hiçbiri verilmedi. --folder ile bir tane verin."
+msgid "This recipe works in a folder, and none was given. Give one with --folder."
+msgstr "Bu tarif bir klasörde çalışır, ancak hiçbiri verilmedi. --folder ile bir tane verin."
 
 #: src/cli/recipe.py
-msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
-msgstr "Bu tarif bir Şef’e aittir ve hiçbir klasörde çalışmaz: --folder ve --allow-folder, Yeni Ajan için bir tarif içindir."
+msgid "This recipe works in no folder: --folder and --allow-folder are for a recipe with tools for files and commands."
+msgstr "Bu tarif hiçbir klasörde çalışmaz: --folder ve --allow-folder, dosya ve komut araçları olan bir tarif içindir."
 
 #: src/cli/recipe.py
 msgid "Working folder"
@@ -12536,13 +12536,8 @@ msgid "Further folder"
 msgstr "Ek klasör"
 
 #: src/widgets/agent_view.py
-msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
-msgstr "Yeni Ajan çalıştırması adımlar olarak kaydedilmez: bir tarifin sabit adımları dosya yazmaz ve komut çalıştırmaz. Görevi Tarif Olarak Kaydet, görevini Yeni Ajan için bir tarif olarak kaydeder."
-
-#: src/agent/recipe.py
-#, python-brace-format
-msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
-msgstr "{field}: {tool}, Yeni Ajan’ın araçlarından biridir; onu yalnızca preset değeri agent olan bir tarif adlandırabilir."
+msgid "A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task instead."
+msgstr "Bir klasörde çalışmış bir çalıştırma adımlar olarak kaydedilmez: bir tarifin sabit adımları dosya yazmaz ve komut çalıştırmaz. Bunun yerine Görevi Tarif Olarak Kaydet, görevini kaydeder."
 
 #: src/cli/recipe.py
 msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
@@ -12589,8 +12584,8 @@ msgstr[1] "Başarısız olursa model bilgilendirilir ve çalıştırma başarıs
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
-msgstr "{field}: yalnızca Yeni Ajan için bir tarifin denetimi olur: çalıştırmasının çalıştığı klasörde bir komut çalıştırır."
+msgid "{field}: only a recipe that works in a folder has a check: it runs a command in the folder its run works in."
+msgstr "{field}: yalnızca bir klasörde çalışan bir tarifin denetimi olur: çalıştırmasının çalıştığı klasörde bir komut çalıştırır."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12763,8 +12758,8 @@ msgid "It no longer passes its checks."
 msgstr "Artık denetimlerinden geçmiyor."
 
 #: src/agent/recipe.py
-msgid "It is for the New Agent, and runs only under a New Agent."
-msgstr "Yeni Ajan içindir ve yalnızca bir Yeni Ajan altında çalışır."
+msgid "It works in a folder, and runs only where a working folder is chosen."
+msgstr "Bir klasörde çalışır ve yalnızca bir çalışma klasörü seçildiğinde çalışır."
 
 #: src/agent/recipe.py
 #, python-brace-format

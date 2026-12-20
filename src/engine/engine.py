@@ -1772,8 +1772,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         `sessions/update` checks `settings`; refused for a session there already): they are the run's session layer
         from its start (`_starting_session`) and are stored as the new session's in the run's own transaction.
 
-        What the request leaves out the kind may fill from the session's settings (`RunKind.fill`: an agent's preset,
-        tools and system prompt), here, before the record is kept: a later stretch and a restart read what the run
+        What the request leaves out the kind may fill from the session's settings (`RunKind.fill`: an agent's tools,
+        folders and system prompt), here, before the record is kept: a later stretch and a restart read what the run
         started with, however the session's settings change meanwhile.
 
         Where a command's session is kept (`keep`, `_keeping`): `none` only for a session the request makes, and

@@ -289,7 +289,7 @@ _tureen__recipe_run() {
     '(--file)--name[the argument is a recipe'\''s name]' \
     '*--var=[a variable'\''s value, NAME=VALUE or NAME=@PATH]:variable:_tureen_variables' \
     '--explain[print what would run, and run nothing]' \
-    '--folder=[for a recipe for the New Agent, the folder it works in]:folder:_files -/' \
+    '--folder=[for a recipe that works in a folder, the folder it works in]:folder:_files -/' \
     '*--allow-folder=[a further folder the recipe may use]:folder:_files -/' \
     $_tureen_run \
     '1:recipe:{ if (( $+opt_args[--file] )); then _files; else _tureen_names recipes; fi }'
@@ -332,7 +332,7 @@ _tureen__run() {
     '--system=[what to tell the model besides Tureen'\''s rules]:text: ' \
     '--max-turns=[the most turns, no more than the setting]:number: ' \
     '--max-minutes=[the most minutes of work, no more than the setting]:number: ' \
-    '--folder=[work in this folder, as a New Agent]:folder:_files -/' \
+    '--folder=[work in this folder, with the tools for files and commands]:folder:_files -/' \
     '*--allow-folder=[a further folder the run may use]:folder:_files -/' \
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
     '--model=[the model]:model: ' \

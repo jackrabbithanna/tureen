@@ -8,21 +8,19 @@ switched on, and its calls go to the executor as one round (`Executor.run_calls`
 read, names no tool or does not fit one is settled with an error the model reads. The run completes when a reply
 calls nothing, waits when the executor or the turn limit asks, and fails when a request fails twice running.
 
-The run's tools, its preset and the editable part of its system prompt are fixed as it starts, in its own record
-(`AgentKind.fill`): the request's, else the session's settings', else the preset's (`presets`). The model is offered
+The run's tools and the editable part of its system prompt are fixed as it starts, in its own record
+(`AgentKind.fill`): the request's, else the session's settings', else the default (`presets`). The model is offered
 the tools switched on; every other registered tool is in the executor's set switched off, so a call to one is refused
 in words the model reads (`policy.SWITCHED_OFF`), whatever it was offered, and a name no tool has is unknown.
 Over `mcp_client.max_tools` outside tools, their definitions are held back and the model is offered `find_tools`;
 each tool it finds is offered from the next request on, in every later stretch too (`tools.finding`).
 
-The tools a run may name are those listed for its preset (`presets.listed`): only the New Agent's names the OS tools
-(step 7, WP-180), so a Conductor's, a Conductor's recipe's and a chat's never have them, and a call of one there is an
-unknown tool's; a recipe for the New Agent (step 9, WP-230) is run by this loop with the New Agent's preset, and has
-them as a New Agent's run does. A New Agent's run does not start without a working folder that a granted folder
-holds (`refuse`); `shell` is not offered at all where the daemon decided no command can run, and the system prompt
-holds the folder's rules (`folder_rules`) between the roles and the editable part. A tool that asks a model
-(`generate_text`, `decide`, `generate_image`) asks it with no tools, so nothing it asks reaches the OS tools or the
-folders.
+A file tool needs a working folder (`presets.works_in_folders`): a run whose record names one may have the OS tools,
+and a run with none has none of them, so a call of one there is an unknown tool's, as a chat's is. A request that names
+one with no folder, or a folder no granted folder holds, does not start (`refuse`); `shell` is not offered at all where
+the daemon decided no command can run, and the system prompt of a run with a folder holds the folder's rules
+(`folder_rules`) between the roles and the editable part. A tool that asks a model (`generate_text`, `decide`,
+`generate_image`) asks it with no tools, so nothing it asks reaches the OS tools or the folders.
 
 The edit format (step 7, WP-181, C8): each stretch reads its model's `edit_format` (`model_settings`, `edit_form`). In
 the block form, `edit` is held back (callable, not offered), the folder's rules describe search/replace blocks
@@ -208,7 +206,7 @@ write {{text#1}} inside a text argument, and the text is put in its place, or gi
 argument's value to pass the file itself. A path reaches into a result: {{decision#3.answers.age_fit.answer}}."""
 
 
-# The folder's rules, the part Tureen writes for a run with the OS tools (the New Agent's, WP-180), between the roles
+# The folder's rules, the part Tureen writes for a run with a working folder (WP-180), between the roles
 # and the editable part. The edit format's own part is `EDIT_FORMAT` in the tool form, and the block form's words
 # (`agent.blocks.prompt`) for a model whose edit format is `block` (WP-181, `folder_rules(edit=)`).
 EDIT_FORMAT = ('To change part of a file, call edit with its path, old_text copied exactly from what read gave, and '
@@ -671,8 +669,8 @@ def abandoned(context) -> bool:
 
 
 def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
-    """What export writes of an agent's session: its title; the preset, the tools switched on and the editable part
-    of the system prompt its last run used; and each run whose host was asked as its messages: the task and every
+    """What export writes of an agent's session: its title; the tools switched on and the editable part of the system
+    prompt its last run used; and each run whose host was asked as its messages: the task and every
     message sent while it worked, each reply with its calls, each call's result, each summary of earlier work
     where it was made (role `summary`), the messages it summarised still there, and each agent's plan as it last stood
     (role `plan`, `_with_plans`). `runs` are the session's runs as
@@ -687,13 +685,12 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
         messages += _with_plans(tree, transcript(tree, encoded, lambda text, thinking, metadata, model=model: dict(
             role='assistant', **model, content=text, thinking_content=thinking, response_metadata=metadata),
             _summary_message))
-    found = presets.preset(record.get('preset'))
     system = record.get('system')
     if system is None:
-        resolved = (record.get('settings') or {}).get(found.prompt)
+        resolved = (record.get('settings') or {}).get(presets.stored(record.get('preset')).prompt)
         system = resolved.get('value') if isinstance(resolved, dict) else None
     return dict(id=session['id'], title=session['title'], kind=KIND, created_at=session['created_at'],
-                updated_at=session['updated_at'], preset=found.name, tools=presets.names(record.get('tools')) or [],
+                updated_at=session['updated_at'], tools=presets.names(record.get('tools')) or [],
                 system=system if isinstance(system, str) else None, messages=messages)
 
 
@@ -801,6 +798,7 @@ class AgentKind(RunKind):
         self.settings = db.settings
 
     def check(self, record):
+        # A preset is still taken from a client of before (`agent.presets`), and read where nothing names the tools.
         if 'preset' in record and record['preset'] not in presets.PRESETS:
             raise rec.InvalidRequest(f"preset: {record['preset']!r} is not a preset", ('preset',))
         names = record.get('tools') or []
@@ -811,27 +809,27 @@ class AgentKind(RunKind):
             raise rec.InvalidRequest('agentRecipes: a recipe is named more than once', ('agentRecipes',))
 
     def fill(self, record, session):
-        """The run's preset, tools, system prompt, thinking, folders and the recipes its sub-agents may run
-        (`agentRecipes`), fixed as it starts: the request's; else, in an agent's session of the same preset, the
-        session's settings' (`presets.requested`); else the preset's, its default tools (the system prompt is then left
-        out, and the preset's setting is read from the run's settings; with the loop's own tools the preset has on,
-        `presets.default_tools`: the plan, and the tools of sub-agents in the New Agent's), thinking off, no folder and
-        no recipe. The
-        folders are taken together: a request that names one names the run's."""
+        """The run's tools, system prompt, thinking, folders and the recipes its sub-agents may run (`agentRecipes`),
+        fixed as it starts: the request's; else, in an agent's session, the session's settings'
+        (`presets.requested`); else the default (`presets.default_tools`, with the loop's own tools it has on: the plan
+        and the tools of sub-agents) of the preset the request or the session names (old data, `presets.stored`), or
+        the one default; the system prompt then left out (its setting is read from the run's settings), thinking off,
+        no folder and no recipe. The folders are taken together: a request that names one names the run's. Where the
+        run has no working folder, the file tools are left out of what came from the session or a default; one the
+        request itself names is refused (`refuse`). The record keeps no preset."""
         given = presets.requested(session['settings']) if session is not None and session['kind'] == KIND else {}
-        name = record.get('preset') or given.get('preset') or presets.CONDUCTOR
-        if given.get('preset', presets.CONDUCTOR) != name:
-            given = {}
-        filled = {**record, 'preset': name}
+        filled = {key: value for key, value in record.items() if key != 'preset'}
+        if 'folder' not in filled and 'allowedFolders' not in filled:  # the folders go together
+            filled.update({field: given[field] for field in ('folder', 'allowedFolders') if field in given})
         if 'tools' not in filled:
-            filled['tools'] = given['tools'] if 'tools' in given else presets.default_tools(
-                presets.preset(name), self.app.tools, containment=self._mode(), agents=self.offers_agents)
+            tools = given['tools'] if 'tools' in given else presets.default_tools(
+                presets.stored(record.get('preset') or given.get('preset')), self.app.tools,
+                containment=self._mode(), agents=self.offers_agents)
+            filled['tools'] = presets.file_tools_left_out(tools, self.app.tools, presets.works_in_folders(filled))
         if 'system' not in filled and 'system' in given:
             filled['system'] = given['system']
         if 'thinking' not in filled:
             filled['thinking'] = given.get('thinking', False)  # off unless the request or the session says
-        if 'folder' not in filled and 'allowedFolders' not in filled:  # the folders go together
-            filled.update({field: given[field] for field in ('folder', 'allowedFolders') if field in given})
         if 'agentRecipes' not in filled and 'agentRecipes' in given:
             # The session's: one deleted or made a list of steps since it was chosen is left out, the run starting
             # with those that remain (the request's own are refused instead, `refuse`).
@@ -840,9 +838,12 @@ class AgentKind(RunKind):
         return filled
 
     def refuse(self, record, settings):
-        found = presets.preset(record.get('preset'))
-        registered = set(self.app.tools.listed((*found.sources, presets.AGENTS) if self.offers_agents
-                                               else found.sources))
+        """Why the run cannot start, in words; None when it can. Its tools are those an agent's run may name
+        (`presets.sources`, and the loop's own where the kind offers them), and its recipes saved prompt recipes; a run
+        with a working folder, or one that names a file tool, needs a folder a granted folder holds (`_unfoldered`)."""
+        registry = self.app.tools
+        registered = set(registry.listed((*presets.sources(), presets.AGENTS) if self.offers_agents
+                                         else presets.sources()))
         for name in record.get('tools') or []:
             if name not in registered:
                 return _('There is no tool named {0}.').format(name)
@@ -850,7 +851,7 @@ class AgentKind(RunKind):
             if not self._prompt_recipe(recipe_id):
                 return _('{0} is not the id of a saved prompt recipe, so this run cannot offer it to its '
                          'sub-agents.').format(recipe_id)
-        if presets.works_in_folders(found):
+        if presets.works_in_folders(record) or presets.file_tools(record.get('tools'), registry):
             return self._unfoldered(record)
         return None
 
@@ -866,19 +867,19 @@ class AgentKind(RunKind):
         return getattr(getattr(self.app, 'engine', None), 'recipe_store', None)
 
     def _unfoldered(self, record) -> Optional[str]:
-        """Why a run with the OS tools cannot start in the folder its record names: it names none, or one no granted
+        """Why a run that works in a folder cannot start in the one its record names: it names none, or one no granted
         folder holds (as `agent_folders.holding` finds it) nor any granted for the run alone (`runGrants`, WP-184); None
-        when it can."""
+        when it can. A recipe's run that works in a folder is refused with these words too (`agent.player`)."""
         folder = record.get('folder')
         if not folder:
-            return _('A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as '
-                     'its working folder.')
+            return _('A run with tools for files and commands works in a folder, and none was chosen. Choose one of '
+                     'the granted folders as its working folder.')
         store = self.app.executor.folders
         grants = paths.with_run_grants(store.grants(), record.get('runGrants')) if store is not None else []
         if not os.path.isabs(folder) or store is None or \
                 paths.Folders(granted=tuple(grants), own=store.own(), workspace=store.workspace()).where(folder).grant \
                 is None:
-            return _('{0} is not a granted folder, so a New Agent run cannot work in it.').format(folder)
+            return _('{0} is not a granted folder, so a run cannot work in it.').format(folder)
         return None
 
     def _mode(self) -> Any:
@@ -899,8 +900,8 @@ class AgentKind(RunKind):
 
     def edit_form(self, record, target) -> str:
         """How the run's model states a change to a file (WP-181, C8): its own `edit_format` (`model_settings`), read
-        as each stretch starts, for a run with the OS tools; `tool` for any other run."""
-        if not presets.works_in_folders(presets.preset(record.get('preset'))):
+        as each stretch starts, for a run with a working folder; `tool` for any other run."""
+        if not presets.works_in_folders(record):
             return blocks.TOOL
         return blocks.form_of(self.settings.model_setting(target['hostId'], target['model'], blocks.KEY,
                                                           blocks.TOOL))
@@ -914,13 +915,13 @@ class AgentKind(RunKind):
 
     def tool_set(self, record):
         """The run's set: the tools its record switches on that are registered now, and every other registered tool
-        switched off; of the tools listed for its preset (`presets.listed`), so the OS tools only in a New Agent's
-        run, and `shell` there only where commands can run. A name no longer registered or not listed is left out,
+        switched off; of the tools a run may name (`presets.listed`), so the OS tools only in a run with a working
+        folder, and `shell` there only where commands can run. A name no longer registered or not listed is left out,
         and a call to it is settled as unknown."""
         registry = self.app.tools
         mode = self._mode()
-        registered = presets.listed(presets.preset(record.get('preset')), registry, presets.has_shell(mode), mode,
-                                    agents=self.offers_agents)
+        registered = presets.listed(registry, presets.has_shell(mode), mode, agents=self.offers_agents,
+                                    folder=presets.works_in_folders(record))
         on = [name for name in presets.run_tools(record, registry) if name in registered]
         return registry.tool_set(on, off=[name for name in registered if name not in on])
 
@@ -997,10 +998,10 @@ class AgentKind(RunKind):
 
     def _wire(self, context, tools, form=blocks.TOOL):
         record = context.request
-        prompt = presets.preset(record.get('preset')).prompt
+        prompt = presets.stored(record.get('preset')).prompt
         editable = record['system'] if 'system' in record else context.settings.get(prompt, DEFAULT_AGENT_PROMPT)
         child = owners.of(context) is not None
-        part = subagents.words(child, presets.works_in_folders(presets.preset(record.get('preset')))) \
+        part = subagents.words(child, presets.works_in_folders(record)) \
             if child or subagents.SPAWN in tools.names() else None
         agents = getattr(context, 'agents', None)
         if part is not None and not child and isinstance(agents, subagents.Agents):
@@ -1021,10 +1022,10 @@ class AgentKind(RunKind):
                                  store.workspace() if store is not None else None)
 
     def _folder_rules(self, context, form=blocks.TOOL) -> Optional[str]:
-        """The folder's rules for a run with the OS tools (`folder_rules`), from its record's folders and the
-        granted folders as they are now, the edit format's part in the run's `form`; None for a run without them."""
+        """The folder's rules for a run with a working folder (`folder_rules`), from its record's folders and the
+        granted folders as they are now, the edit format's part in the run's `form`; None for a run without one."""
         record = context.request
-        if not presets.works_in_folders(presets.preset(record.get('preset'))):
+        if not presets.works_in_folders(record):
             return None
         folders = self._run_folders(record)
         kept = None
@@ -1038,9 +1039,10 @@ class AgentKind(RunKind):
 
     @staticmethod
     def _project(context) -> Optional[str]:
-        """The project's instructions file as the run kept it, for a run with the OS tools (`agent.instructions`):
-        read from the log, every agent of the run alike; None where it read none, and for a run without them."""
-        if not presets.works_in_folders(presets.preset(context.request.get('preset'))):
+        """The project's instructions file as the run kept it, for a run with a working folder
+        (`agent.instructions`): read from the log, every agent of the run alike; None where it read none, and for a run
+        without one."""
+        if not presets.works_in_folders(context.request):
             return None
         return instructions.block(instructions.kept(event for _s, event in context.history()))
 
@@ -1140,7 +1142,7 @@ class AgentKind(RunKind):
         except (ValueError, ProviderError) as exc:
             return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
         if fresh:
-            if owner is None and presets.works_in_folders(presets.preset(context.request.get('preset'))):
+            if owner is None and presets.works_in_folders(context.request):
                 # The project's instructions file, decided once before the run's first request (WP-264): asked, or
                 # kept in the log, from which every request's system prompt reads it.
                 asked = self._instructions(context)
@@ -1245,7 +1247,7 @@ class AgentKind(RunKind):
         would refuse, there is no repository or no git, or no answer came in time, nothing is said, and the run goes
         on either way."""
         record = context.request
-        if not presets.works_in_folders(presets.preset(record.get('preset'))):
+        if not presets.works_in_folders(record):
             return
         tool = self.app.tools.get(git_tool.Git.name)
         store = self.app.executor.folders
@@ -1269,7 +1271,7 @@ class AgentKind(RunKind):
         """Once a run, after `blocks.SUGGEST_AFTER` edits that did not match in the form the run uses, suggest the
         other form to the person (`ev.EDIT_FORMAT`, a `CUSTOM` event the timeline shows), naming the model."""
         owner = owners.of(context)
-        if not presets.works_in_folders(presets.preset(context.request.get('preset'))) or \
+        if not presets.works_in_folders(context.request) or \
                 blocks.suggested(history, owner=owner):
             return
         count = blocks.failures(history, stretch.form, owner=owner)

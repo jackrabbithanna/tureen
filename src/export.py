@@ -168,7 +168,7 @@ def export_markdown(snapshot):
                       participant.get('system') or '', '', '```json',
                       json.dumps(participant, ensure_ascii=False, indent=2), '```', '']
     if snapshot.get('kind') == 'agent':
-        parts += ['Preset: ' + snapshot['preset'], '', 'Tools: ' + (', '.join(snapshot['tools']) or 'none'), '']
+        parts += ['Tools: ' + (', '.join(snapshot['tools']) or 'none'), '']
     if snapshot.get('system'):
         parts += ['## System', '', snapshot['system'], '']
     for message in snapshot.get('messages', []):

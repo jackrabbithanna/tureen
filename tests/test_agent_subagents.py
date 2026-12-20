@@ -4,10 +4,10 @@ a new engine while one works, the number at once, the contexts each model is sen
 model by role and by name, its tools narrowed, the count of calls, `tureen history show`; a message to a working child,
 one that interrupts its reply or its round, one to an ended child in the same stretch and a later one, a close of a
 working one and an ended one, `list_agents`, the parent told once and the requests that tell it, the run that waits for
-its agents through an early answer, a stop, a pause, a message and the turn limit; agents in one folder of a New Agent's
-run (WP-260), two children writing one file one after the other or refused in words, Revert of a child's change and of
-all the run's, and the words of the prompts; every log well formed, and every thread a test starts ended at a
-deadline."""
+its agents through an early answer, a stop, a pause, a message and the turn limit; agents in one folder of an agent's
+run with a working folder (WP-260), two children writing one file one after the other or refused in words, Revert of a
+child's change and of all the run's, and the words of the prompts; every log well formed, and every thread a test
+starts ended at a deadline."""
 import json
 import os
 import tempfile
@@ -288,7 +288,7 @@ class TwoChildrenTests(SubagentCase):
                       [['system', 'user', 'assistant', 'tool', 'tool', 'assistant', 'tool', 'assistant', 'tool']])
         self.assertIn(subagents.PARENT, self.calls[0]['messages'][0]['content'])
         self.assertNotIn(subagents.CHILD, self.calls[0]['messages'][0]['content'])
-        # A Conductor's run works in no folder: neither is told of agents in one folder (WP-260).
+        # A run without a working folder: neither is told of agents in one folder (WP-260).
         self.assertNotIn(subagents.PARENT_FOLDERS, self.calls[0]['messages'][0]['content'])
         # A child's context is its task and its own turns; its prompt the child's words; no tools of this part.
         for name in ('Task A.', 'Task B.'):
@@ -817,7 +817,7 @@ class StretchTests(SubagentCase):
 
     def test_the_placeholders_are_in_no_list_and_a_tool_run_of_one_ends_in_words(self):
         names = [tool['name'] for tool in self.engine.list_tools({})['tools']]
-        names += [tool['name'] for tool in self.engine.list_tools({'preset': 'conductor'})['tools']]
+        names += [tool['name'] for tool in self.engine.list_tools({'preset': presets.AGENT})['tools']]
         task = self.go([piece('Done.'), done()])  # an agent's session with them switched on
         names += [tool['name'] for tool in self.engine.list_tools({'contextId': task['contextId']})['tools']]
         self.assertIn('kit_read', names)
@@ -2435,7 +2435,7 @@ def file_call(name, path, **arguments):
 
 
 class FolderCase(SubagentCase):
-    """A New Agent's run with sub-agents in a working folder the test made under a temporary folder, granted
+    """An agent's run with sub-agents in a working folder the test made under a temporary folder, granted
     `trusted` so that its file tools run unasked (the folder store's home folder is the test's own; the keys in
     memory), its notes file written first (WP-260)."""
 
@@ -2465,7 +2465,7 @@ class FolderCase(SubagentCase):
 
     def start(self, *replies, tools=FOLDER_ON, prompt='Do it.', profile='tab'):
         self.script += [answering(*chunks) for chunks in replies]
-        return self.sent(send_params(prompt, TARGET, tools=tools, preset=presets.AGENT, folder=self.work), profile)
+        return self.sent(send_params(prompt, TARGET, tools=tools, folder=self.work), profile)
 
     def child_results(self, task_id, child_id):
         """A child's calls and what each ended with, in order: (name, ending, content)."""
@@ -2476,7 +2476,7 @@ class FolderCase(SubagentCase):
 
 class FolderTests(FolderCase):
     """Agents in one folder (WP-260): two children write one file, one after the other or refused; Revert puts back
-    a child's changes with the run's; the words of a New Agent's run."""
+    a child's changes with the run's; the words of a run with a working folder."""
 
     def test_the_second_child_writes_and_edits_on_what_the_first_left(self):
         self.child('Task A.', answering(piece(calls=[file_call('write', 'notes.txt', content='A\n')]), done()),
@@ -2668,7 +2668,8 @@ class RecipeChildTests(RecipeChildCase):
         first = self.keep(recipe_doc('First'))
         lacking = self.keep(recipe_doc('Writes', tools=['kit_write']))
         agent = self.keep(recipe_doc('Folder', preset='agent'))
-        self.chosen = [second['id'], lacking['id'], first['id'], agent['id']]
+        files = self.keep(recipe_doc('Files', tools=['kit_read', 'read']))
+        self.chosen = [second['id'], lacking['id'], first['id'], agent['id'], files['id']]
         task = self.go([piece(calls=[call('kit_read', key='x')]), done()], [piece('Done.'), done()],
                        tools=['kit_read', *subagents.NAMES])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
@@ -2677,16 +2678,17 @@ class RecipeChildTests(RecipeChildCase):
         self.assertIn(f'{subagents.PARENT}\n\n{subagents.RECIPES}\n- Second: Sums a topic up.\n'
                       '  - topic (choice of a, b; optional)\n- First: Sums a topic up.\n'
                       '  - topic (text; required): What to sum up\n\nRoles:', one)
-        for name in ('Writes', 'Folder'):
+        for name in ('Writes', 'Folder', 'Files'):
             self.assertNotIn(f'- {name}', one)
-        # Neither may be started: each in words that say why; a recipe not chosen in words that name those that are.
+        # None may be started: each in words that say why; a recipe not chosen in words that name those that are.
         self.tasks.clear()
         task = self.go([piece(calls=[spawn_recipe('Writes', {'topic': 'x'}), spawn_recipe('Folder', {'topic': 'x'}),
-                                     spawn_recipe('Absent')]), done()], [piece('Done.'), done()],
-                       tools=['kit_read', *subagents.NAMES])
+                                     spawn_recipe('Files', {'topic': 'x'}), spawn_recipe('Absent')]), done()],
+                       [piece('Done.'), done()], tools=['kit_read', *subagents.NAMES])
         self.assertEqual(self.spawned(task['id']), [
             'The recipe Writes needs the tool kit_write, which you do not have.',
-            'The recipe Folder is for the New Agent, and runs only under a New Agent.',
+            'The recipe Folder works in a folder, and this run has none.',
+            'The recipe Files works in a folder, and this run has none.',
             'No recipe named Absent is offered to this run. Those that are: Second, First.'])
         self.assertEqual(self.started(task['id']), [])
 
@@ -2731,7 +2733,7 @@ class RecipeChildTests(RecipeChildCase):
         self.assertEqual((failed['type'], failed['code']), (ev.SUBAGENT_ERROR, 'result'))
         self.assertWellFormed(task['id'])
 
-    def test_a_file_variable_takes_a_handle_this_session_keeps_and_no_path_for_a_conductor_s_recipe(self):
+    def test_a_file_variable_takes_a_handle_this_session_keeps_and_no_path_for_a_recipe_in_no_folder(self):
         row = self.keep(recipe_doc('Read', prompt='Read {{source}}.',
                                    variables=[{'name': 'source', 'type': 'file', 'label': 'The text'}]))
         self.chosen = [row['id']]
@@ -2918,14 +2920,17 @@ class RecipeChoiceTests(RecipeChildCase):
         self.assertEqual(kind.fill({'kind': 'agent', 'agentRecipes': [one['id']]}, session)['agentRecipes'],
                          [one['id']])
         self.assertNotIn('agentRecipes', kind.fill({'kind': 'agent'}, None))
-        self.assertNotIn('agentRecipes', kind.fill({'kind': 'agent', 'preset': presets.AGENT}, session))
+        # An old client's preset is no other kind of session's: the session's are taken, and the preset is not kept.
+        filled = kind.fill({'kind': 'agent', 'preset': presets.AGENT}, session)
+        self.assertEqual((filled['agentRecipes'], 'preset' in filled), ([two['id']], False))
 
 
 RECIPE_ON = ['read', 'write', 'edit', 'shell', *subagents.NAMES]
 
 
 class RecipeFolderCase(FolderCase, RecipeChildCase):
-    """A New Agent's run with sub-agents that run recipes for the New Agent (WP-261), commands asked by rule."""
+    """An agent's run with sub-agents in a working folder that run recipes that work in one (WP-261), commands asked by
+    rule."""
 
     def setUp(self):
         super().setUp()
@@ -2936,7 +2941,7 @@ class RecipeFolderCase(FolderCase, RecipeChildCase):
 
     def start(self, *replies, tools=RECIPE_ON, prompt='Do it.', profile='tab'):
         self.script += [answering(*chunks) for chunks in replies]
-        return self.sent(send_params(prompt, TARGET, tools=tools, preset=presets.AGENT, folder=self.work,
+        return self.sent(send_params(prompt, TARGET, tools=tools, folder=self.work,
                                      agent_recipes=self.chosen or None), profile)
 
 
@@ -3002,7 +3007,7 @@ class RecipeFolderTests(RecipeFolderCase):
         self.assertEqual({event.get('subagentRunId') for event in checks}, {child_id})
         self.assertWellFormed(task['id'])
 
-    def test_a_conductor_s_recipe_under_a_new_agent_has_no_folder_and_no_os_tools(self):
+    def test_a_recipe_in_no_folder_under_a_run_with_one_has_no_folder_and_no_os_tools(self):
         self.chosen = [self.keep(recipe_doc())['id']]
         self.child('Sum up tides.', answering(piece('Tides.'), done()))
         task = self.go([piece(calls=[spawn_recipe('Summarise', {'topic': 'tides'}, name='s')]), done()],
