@@ -249,9 +249,11 @@ class ExportTests(SettingsFileCase):
         # No secret: each the keyring's fake holds, and each password an address held, with its user.
         kept = [*self.keys.saved.values(), *self.keys.server_secrets.values(), *self.keys.folder_secrets.values()]
         self.assertEqual(sorted(kept), sorted([KEY, HEADER_SECRET, ENV_SECRET, FOLDER_SECRET]))
+        # The test's own folder, whose random name may hold a user's (`tureen-settings-file-uj0hzbob`), left out.
+        written = text.replace(self.root, '')
         for secret in (*kept, *SECRETS, 'alice', 'bob'):
             with self.subTest(secret=secret):
-                self.assertNotIn(secret, text)
+                self.assertNotIn(secret, written)
 
     def test_nothing_this_computer_found_out_or_knows_a_thing_by_is_written(self):
         ids = self.fill()
