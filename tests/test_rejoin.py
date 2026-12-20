@@ -158,6 +158,13 @@ class RejoinCase(DaemonCase):
                    timeout=WAIT)
         return tab
 
+    def conductor(self, window):
+        """A new agent tab with no folder and its file tools off, as a Conductor's ran (WP-268)."""
+        tab = self.opened(window.new_agent_tab())
+        tab.switches.files_switch.set_active(False)
+        pump_until(lambda: tab.folder_chosen(), timeout=WAIT)
+        return tab
+
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
 class RejoinTests(RejoinCase):
@@ -365,7 +372,7 @@ class RejoinTests(RejoinCase):
                 'folder': tab._folder, 'shown': shown(tab)[-1500:], 'log': logged}
 
     def start_conductor(self, window):
-        return self.run_agent(self.opened(window.new_conductor_tab()), 'Do it.')
+        return self.run_agent(self.conductor(window), 'Do it.')
 
     def new_agent(self, window):
         work = os.path.join(self.base, 'work')
@@ -468,7 +475,7 @@ class WaitingTests(RejoinCase):
                     [piece('Fetched.'), done()])
         window = self.window(self.start())
         pid = self.daemon_pid(window)
-        tab = self.opened(window.new_conductor_tab())
+        tab = self.conductor(window)
         switch = tab.switches.switches['kit_network']
         pump_until(lambda: switch.get_sensitive() and tab.tools_list.get_sensitive(), timeout=WAIT)
         switch.set_active(True)

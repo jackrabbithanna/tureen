@@ -400,10 +400,9 @@ class SettingTests(BlockCase):
         with self.assertRaises(EngineError):
             engine.get_model_settings({'hostId': 'nowhere', 'model': 'one'})
 
-    def test_a_conductor_run_is_in_the_tool_form_whatever_its_model_s_setting(self):
-        from src.agent import presets
+    def test_a_run_without_a_folder_is_in_the_tool_form_whatever_its_model_s_setting(self):
         self.form(blocks.BLOCK)
-        task = self.run_agent([piece(block('notes.txt', 'two\n', 'TWO\n')), done()], preset=presets.CONDUCTOR)
+        task = self.run_agent([piece(block('notes.txt', 'two\n', 'TWO\n')), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(self.starts(task['id']), [])
         self.assertNotIn(blocks.SEARCH, self.system(0))

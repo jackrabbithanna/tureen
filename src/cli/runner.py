@@ -1134,18 +1134,22 @@ class Runner:
 
     # The run.
 
-    def run(self, record: dict, parts: list, context_id: Optional[str] = None) -> int:
+    def run(self, record: dict, parts: list, context_id: Optional[str] = None,
+            session_settings: Optional[dict] = None) -> int:
+        """Send the run and follow it; the exit status. `session_settings`, the settings the message gives the new
+        session it makes (`records.start_metadata`)."""
         if self._used:
             raise RuntimeError('A Runner runs one run')
         self._used = True
-        status = self._run(record, parts, context_id)
+        status = self._run(record, parts, context_id, session_settings)
         if self._stuck:
             # The follower's thread is stuck writing to an output nobody reads, holding what the interpreter's own
             # end would wait for: the process ends here, with the status.
             self._end_process(status)
         return status
 
-    def _run(self, record: dict, parts: list, context_id: Optional[str]) -> int:
+    def _run(self, record: dict, parts: list, context_id: Optional[str],
+             session_settings: Optional[dict] = None) -> int:
         follower = None
         try:
             self._install()
@@ -1156,7 +1160,8 @@ class Runner:
             if self._stopping is not None:
                 return self._interrupted()
             message_id = str(uuid.uuid4())  # known before it is sent: the words of a send given up name it
-            message = rec.message(message_id, rec.ROLE_USER, parts, context_id=context_id)
+            message = rec.message(message_id, rec.ROLE_USER, parts, context_id=context_id,
+                                  metadata=rec.start_metadata(session_settings=session_settings))
             params = rec.send_params(message, record)
             self._sending = True
             try:

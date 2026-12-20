@@ -1,4 +1,4 @@
-"""A project's instructions file (step 10, WP-264): `AGENTS.md` at the top of a New Agent run's working folder, asked
+"""A project's instructions file (step 10, WP-264): `AGENTS.md` at the top of an agent's run's working folder, asked
 about once and kept on the folder's grant, read before the run's first request into a `CUSTOM` event, and sent from
 the log in every request's system prompt; a folder granted for the run alone, nobody to ask, a file over the size, a
 link out, a folder, an empty file; read once, whatever the disk says after; the policy as before, the measure, the
@@ -12,7 +12,7 @@ import uuid
 from unittest.mock import patch
 
 import test_tool_run
-from src.agent import instructions, presets
+from src.agent import instructions
 from src.agent import context as contexts
 from src.cli import approver, history, runner
 from src.cli.output import Output
@@ -54,10 +54,10 @@ class InstructionsCase(NewAgentCase):
         return self.new_agent([piece('Done.'), done()], **fields)
 
     def command_run(self, *replies, folder=None, answers=False):
-        """A New Agent's run a command sends (profile `cli`), in `folder` granted for the run alone, its terminal
+        """An agent's run a command sends (profile `cli`), in `folder` granted for the run alone, its terminal
         answering where `answers`."""
         folder = folder or self.elsewhere
-        record = rec.request_record('agent', target=TARGET, preset=presets.AGENT, folder=folder,
+        record = rec.request_record('agent', target=TARGET, folder=folder,
                                     run_grants=[{'path': folder}], can_answer=True if answers else None)
         self.script += [answering(*chunks) for chunks in replies]
         params = rec.send_params(rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part('Do it.')]), record)
@@ -160,7 +160,7 @@ class AskedTests(InstructionsCase):
 
     def test_nobody_to_ask_reads_nothing_and_keeps_the_folder_asking(self):
         self.instructions()
-        record = rec.request_record('agent', target=TARGET, preset=presets.AGENT, folder=self.work)
+        record = rec.request_record('agent', target=TARGET, folder=self.work)
         self.script += [answering(piece('Done.'), done())]
         params = rec.send_params(rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part('Do it.')]), record)
         task = test_tool_run.in_process(self.engine).send(params, 'cli')
@@ -414,10 +414,10 @@ class ReadOnceTests(InstructionsCase):
         self.assertEqual(self.kept(task['id']), [])
         self.assertNotIn(instructions.PROJECT, self.system(1))
 
-    def test_a_conductor_s_run_never_looks(self):
+    def test_a_run_without_a_working_folder_never_looks(self):
         self.instructions()
         with patch.object(instructions, 'read') as looked:
-            task = self.run_agent([piece('Done.'), done()], preset=presets.CONDUCTOR, folder=self.work)
+            task = self.run_agent([piece('Done.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         looked.assert_not_called()
         self.assertEqual(self.kept(task['id']), [])

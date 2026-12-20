@@ -1,7 +1,7 @@
 """Tureen's git tool (step 7, WP-178): `git{operation, …}`, of the source `os` beside the file tools and `shell`.
-Headless. Registered with them, listed nowhere until the New Agent, never offered to an outside MCP client: a call the
-user types reaches it, and tests. Local work, and `fetch`, `pull` and `push` (WP-179, **Remotes** below); in the
-Flatpak there is none (WP-187).
+Headless. Registered with them, listed only for a run with a working folder, never offered to an outside MCP client: a
+call the user types reaches it, and tests. Local work, and `fetch`, `pull` and `push` (WP-179, **Remotes** below); in
+the Flatpak there is none (WP-187).
 
 **Operations.** Reading: `status`, `diff`, `log`, `show`. Changing: `add`, `commit`, `branch` (create one, or list
 them; no deletion), `switch` (to a branch, or a new one), `restore` (the working tree from the index, or the index

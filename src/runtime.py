@@ -107,12 +107,12 @@ class Runtime:
         # Tureen's own tools, before the engine re-arms the runs that wait: such a run must find its tool.
         self._context.tools.register(tureen_tools.SOURCE,
                                      [*tureen_tools.tureen_tools(self._context), *web_tools.web_tools()])
-        # The search a model's host runs (WP-254): listed for an agent's presets alone, never offered as a function.
+        # The search a model's host runs (WP-254): listed for an agent's run alone, never offered as a function.
         self._context.tools.register(host_search.SOURCE, host_search.host_tools())
         # The placeholders of an agent's loop's own tools (WP-257, WP-265): the loop puts its own in their place.
         self._context.tools.register(AGENTS, [*plan_tools(), *agent_tools()])
-        # The OS tools (step 7), listed nowhere and offered to no MCP client until the New Agent: a typed call reaches
-        # them (`ToolRegistry.listed`).
+        # The OS tools (step 7), listed only for a run with a working folder and offered to no MCP client: a typed
+        # call reaches them (`ToolRegistry.listed`).
         storage = self._context.storage
         db = storage.db
         context = self._context

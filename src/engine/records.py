@@ -626,8 +626,8 @@ COMMON: dict = {
 # What the daemon writes into a request record, and a client may not send.
 DAEMON_FIELDS = ('settings', 'profile', 'typed')
 # What only a client of kind `command` may send (the `cli` profile, `names.CLIENT_KINDS`); from any other the
-# request is refused (`engine`). `runGrants` among them (WP-184): an agent's run's, and a recipe for the New Agent's
-# (WP-230).
+# request is refused (`engine`). `runGrants` among them (WP-184): an agent's run's, and that of a recipe that works in
+# a folder (WP-230).
 COMMAND_FIELDS = ('canAnswer', 'askWindow', 'yes', 'keep', 'runGrants')
 # What only a run of the `mcp` profile may carry: the daemon's own MCP server, in process, alone starts one (`engine`).
 MCP_FIELDS = ('askClient',)
@@ -667,9 +667,10 @@ KINDS: dict = {
                  ('target', 'questions')),
     'image': ({'target': _is_target, 'options': _object}, ('target',)),
     # An agent's loop (`agent`): its orchestrator's `target`, or the role `orchestrator` when it names none; `system`,
-    # the editable part of its system prompt in place of its preset's setting; `preset`, the preset its session
-    # started from (`agent.presets`, which the kind checks, so that a command need not load it); `tools`, the registered tools switched on, by name. The daemon fills the last
-    # three from the session when the request leaves them out (`agent.loop.AgentKind.fill`). `folder` is the run's
+    # the editable part of its system prompt in place of the setting's; `tools`, the registered tools switched on, by
+    # name; `preset`, which no client writes now, taken from one of before (`agent.presets`, which the kind checks, so
+    # that a command need not load it) and read where nothing names the tools. The daemon fills the system prompt and
+    # the tools from the session when the request leaves them out (`agent.loop.AgentKind.fill`). `folder` is the run's
     # working folder and `allowedFolders` its further folders, each a full path (one that is not is not used), filled
     # from the session as the tools are; what they let the run reach is the granted folders' (`tools.paths`).
     # `environment` is taken and unused: a command's environment is fixed by the daemon and the folder's own values,
@@ -689,9 +690,9 @@ KINDS: dict = {
     # stored one, every variable's value, `recipe` (what ran: its `id` when stored, `name`, `format` and `updatedAt`),
     # `tools` (the session's, narrowed by the recipe's), `thinking`, a prompt's `system`, filled, and what the executor
     # reads without knowing the kind: `recipeLayer` (the recipe's settings layer) and, for fixed steps,
-    # `namesAttachments` (`attachment#k` names the message's files); and `preset`, the New Agent's for a recipe for it
-    # (step 9, WP-230). Such a recipe's folders are the request's, as an agent's are: `folder`, `allowedFolders` and a
-    # command's `runGrants`, which a Conductor's recipe is refused.
+    # `namesAttachments` (`attachment#k` names the message's files); and `preset`, which it wrote before. A recipe's
+    # folders are the request's, as an agent's are: `folder`, `allowedFolders` and a command's `runGrants`, which a
+    # recipe that works in no folder is refused (`agent.recipe.works_in_folder`).
     'recipe': ({'recipeId': _is_text, 'recipeName': _is_text, 'document': _object, 'values': _object,
                 'recipe': lambda v: (isinstance(v, dict) and set(v) <= {'id', 'name', 'format', 'updatedAt'}
                                      and _is_text(v.get('name')) and _between(1, 2 ** 31)(v.get('format'))

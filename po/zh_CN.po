@@ -2392,6 +2392,10 @@ msgstr "已选择 {on}/{total}"
 msgid "Every tool of {0}"
 msgstr "{0} 的所有工具"
 
+#: src/widgets/tool_switches.py
+msgid "Files and Commands"
+msgstr "文件和命令"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "A manual tool has the name of one of Tureen’s tools: {0}."
@@ -2412,8 +2416,8 @@ msgid "Edit Format"
 msgstr "编辑格式"
 
 #: src/agent/blocks.py
-msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
-msgstr "此模型在新建智能体运行中如何表述对文件的更改：调用 edit 工具，或在回复中写出搜索/替换块。一些小模型用块效果更好。"
+msgid "How this model states a change to a file in an agent’s run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "此模型在智能体运行中如何表述对文件的更改：调用 edit 工具，或在回复中写出搜索/替换块。一些小模型用块效果更好。"
 
 #: src/agent/blocks.py
 msgid "Edit tool"
@@ -2435,14 +2439,14 @@ msgstr "{0} 在本次运行中有多个搜索/替换块未能匹配。它改用 
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "角色 orchestrator 没有绑定模型。请绑定一个，或指定主机和模型。"
 
-#: src/agent/loop.py
-msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
-msgstr "新智能体运行在一个文件夹中工作，但没有选择文件夹。请选择一个已授予的文件夹作为其工作文件夹。"
+#: src/agent/loop.py src/cli/run.py
+msgid "A run with tools for files and commands works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "带有文件和命令工具的运行在一个文件夹中工作，但没有选择文件夹。请选择一个已授予的文件夹作为其工作文件夹。"
 
 #: src/agent/loop.py
 #, python-brace-format
-msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
-msgstr "{0} 不是已授予的文件夹，因此新智能体运行无法在其中工作。"
+msgid "{0} is not a granted folder, so a run cannot work in it."
+msgstr "{0} 不是已授予的文件夹，因此运行无法在其中工作。"
 
 #: src/agent/loop.py
 #, python-brace-format
@@ -3313,10 +3317,6 @@ msgstr "留空则使用随机种子。"
 msgid "New Image"
 msgstr "新建图像"
 
-#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
-msgid "New Conductor"
-msgstr "新建指挥"
-
 #: src/widgets/agent_view.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
@@ -3327,12 +3327,20 @@ msgid "No folder chosen"
 msgstr "未选择文件夹"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
-msgstr "还没有向智能体授予任何文件夹，因此无法开始新智能体运行。"
+msgid "No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run."
+msgstr "还没有向智能体授予任何文件夹，因此这个在文件夹中工作的配方无法运行。"
 
 #: src/widgets/agent_view.py
-msgid "Choose a working folder: a New Agent run works in one of the granted folders."
-msgstr "请选择一个工作文件夹：新智能体运行在已授予的文件夹之一中工作。"
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "还没有向智能体授予任何文件夹。请在“文件夹”页面用“选择文件夹…”授予一个，或在“工具”页面关闭“文件和命令”。"
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: this recipe works in one of the granted folders."
+msgstr "请选择一个工作文件夹：此配方在已授予的文件夹之一中工作。"
+
+#: src/widgets/agent_view.py
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "已开启文件工具，因此运行需要一个工作文件夹。请在“文件夹”页面选择一个，或在“工具”页面关闭“文件和命令”。"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5236,8 +5244,26 @@ msgid "Task"
 msgstr "任务"
 
 #: src/widgets/agent_view.py
-msgid "Orchestrator"
-msgstr "编排器"
+msgid "Agent"
+msgstr "智能体"
+
+#: src/widgets/agent_view.py
+msgid "More Actions"
+msgstr "更多操作"
+
+#: src/widgets/agent_view.py
+msgid "Toggle Bottom Panel"
+msgstr "切换底部面板"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] "{0} 个工具"
+
+#: src/widgets/agent_view.py
+msgid "Search tools"
+msgstr "搜索工具"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -7415,6 +7441,21 @@ msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes 
 msgstr[0] "--max-minutes 只能降低时间上限，命令的时间上限为 {0} 分钟。"
 
 #: src/cli/run.py
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
+msgstr "运行以其设置为起点的已保存智能体：其模型、思考、指示、工具、配方、角色、允许的模型和设置，其他选项叠加在其上"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for this agent."
+msgstr "--max-turns 只能降低轮数上限，此智能体的上限为 {0}。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for this agent."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for this agent."
+msgstr[0] "--max-minutes 只能降低时间上限，此智能体的时间上限为 {0} 分钟。"
+
+#: src/cli/run.py
 #, python-brace-format
 msgid "The run cannot be asked: {0}"
 msgstr "无法请求该运行：{0}"
@@ -8837,8 +8878,8 @@ msgid "Tell This Server the Agent’s Folders"
 msgstr "告知此服务器智能体的文件夹"
 
 #: src/widgets/mcp_servers.py
-msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
-msgstr "当新建智能体运行中的某个调用正在等待时，服务器可以询问该运行所使用的文件夹，并会被告知它们的真实路径。通过 HTTP 连接的服务器也会被告知，而它可能位于另一台计算机上。更改将在下次连接该服务器时生效。"
+msgid "While a call of an agent’s run with a working folder waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "当带有工作文件夹的智能体运行中的某个调用正在等待时，服务器可以询问该运行所使用的文件夹，并会被告知它们的真实路径。通过 HTTP 连接的服务器也会被告知，而它可能位于另一台计算机上。更改将在下次连接该服务器时生效。"
 
 #: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
@@ -9224,6 +9265,16 @@ msgstr "{field}：系统提示词与提示词搭配，而不是与步骤搭配�
 msgid "{field}: a recipe has no such field."
 msgstr "{field}：配方没有这样的字段。"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field}：智能体没有这样的字段。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field}：{name} 是内置智能体的名称。请换一个名称。"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9254,6 +9305,11 @@ msgstr "{field}：此变量已声明但从未使用。"
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field}：允许了允许的模型所不允许的内容，而配方只能缩小其范围。"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field}：允许了允许的模型所不允许的内容，而导入的智能体只能缩小其范围。"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9263,6 +9319,16 @@ msgstr "{field}：必须为 null 或包含 hostId 和 model 的对象。"
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field}：将角色绑定到此配方不能使用的模型。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field}：将角色绑定到此智能体不能使用的模型。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field}：指定了此智能体不能使用的模型。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9294,10 +9360,20 @@ msgstr "{field}：这与类型 {type} 不符。"
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr "{field}：大小为 {size} KiB，而配方最多只能有 {most} KiB。"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field}：大小为 {size} KiB，而智能体最多只能有 {most} KiB。"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field}：此配方由更新版本的 Tureen 制作（格式 {format}）。请更新 Tureen 以使用它。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}：此智能体由更新版本的 Tureen 制作（格式 {format}）。请更新 Tureen 以使用它。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9323,6 +9399,11 @@ msgstr "{field}：{tool} 不在配方的工具中。"
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field}：没有名为 {tool} 的工具。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field}：没有名为 {name} 的已保存提示配方。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9363,6 +9444,11 @@ msgstr "{field}：此处使用了变量 {name}，但未声明。"
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}：另一个配方名为 {name}。"
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field}：另一个智能体名为 {name}。"
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -9804,6 +9890,10 @@ msgstr "服务器 {name} 重定向到 {address}（HTTP {status}），Tureen 不�
 msgid "There is no such recipe."
 msgstr "没有这样的配方。"
 
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "没有这样的智能体。"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: is nested more than {most} levels deep."
@@ -9973,9 +10063,17 @@ msgstr "导入"
 msgid "Import Recipe"
 msgstr "导入配方"
 
+#: src/export.py src/widgets/agent_list.py
+msgid "Import Agent"
+msgstr "导入智能体"
+
 #: src/widgets/recipe_list.py
 msgid "Import Recipe…"
 msgstr "导入配方…"
+
+#: src/widgets/recipe_list.py
+msgid "Import Agent…"
+msgstr "导入智能体…"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Label"
@@ -10011,13 +10109,64 @@ msgstr "配方"
 msgid "Recipe actions"
 msgstr "配方操作"
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr "智能体操作"
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr "复制"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr "{name}（副本）"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr "{name}（副本）{number}"
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr "重命名智能体"
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr "输入此智能体的新名称。"
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr "删除智能体？"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr "永久删除智能体“{0}”？由其创建的会话会保留各自的设置。"
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr "保存为智能体"
+
 #: src/export.py
 msgid "Recipe exported"
 msgstr "配方已导出"
 
+#: src/export.py
+msgid "Export Agent"
+msgstr "导出智能体"
+
+#: src/export.py
+msgid "Agent exported"
+msgstr "智能体已导出"
+
 #: src/widgets/recipe_list.py
 msgid "Recipe imported"
 msgstr "配方已导入"
+
+#: src/widgets/agent_list.py
+msgid "Agent imported"
+msgstr "智能体已导入"
 
 #: src/widgets/agent_view.py
 msgid "Recipe saved"
@@ -10042,6 +10191,59 @@ msgstr "将运行保存为配方…"
 #: src/widgets/agent_view.py
 msgid "Save Task as Recipe…"
 msgstr "将任务保存为配方…"
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr "保存为智能体…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr "将更改保存到“{name}”"
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr "此标签页的设置与已保存智能体的设置不同。"
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr "从默认值开始"
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr "留空时，使用 Tureen 为智能体提供的默认指示。"
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr "使用其新设置"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr "智能体的模型 {model} 在此不可用，因此保留所选模型。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr "已省略，因为没有同名的已保存提示配方：{names}。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr "“{name}”已被删除。此标签页保留从中获取的设置。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr "自此标签页获取其设置以来，“{name}”已更改。"
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr "智能体已保存"
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr "此智能体已不存在。"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -10151,6 +10353,15 @@ msgstr "此文件大于 {0} KiB：不可能是配方。"
 msgid "This file is not a recipe."
 msgstr "此文件不是配方。"
 
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be an agent."
+msgstr "此文件大于 {0} KiB：不可能是智能体。"
+
+#: src/export.py
+msgid "This file is not an agent."
+msgstr "此文件不是智能体。"
+
 #: src/widgets/agent_view.py
 msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
 msgstr "此配方在显示后已更改。现已按当前内容重新显示：请检查后再次运行。"
@@ -10174,6 +10385,134 @@ msgstr "{field}：无法读取文件 {0}：{1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}：{0} 大于 {1}，这是发送给 Tureen 的文件的上限。"
+
+#: src/cli/agents.py
+msgid "List, show, import, export and delete saved agents"
+msgstr "列出、显示、导入、导出和删除已保存的智能体"
+
+#: src/cli/agents.py
+msgid "Tureen’s saved agents: each a name and the settings a new agent’s run starts from, its model, instructions, tools and limits. They are made and changed in Tureen’s window, moved as JSON files, and given to tureen run with --agent."
+msgstr "Tureen 的已保存智能体：每个都是一个名称，以及新智能体运行的起始设置，即其模型、指示、工具和上限。它们在 Tureen 的窗口中创建和更改，以 JSON 文件移动，并通过 --agent 交给 tureen run。"
+
+#: src/cli/agents.py
+msgid "List the saved agents"
+msgstr "列出已保存的智能体"
+
+#: src/cli/agents.py
+msgid "List the saved agents: each one’s name and description."
+msgstr "列出已保存的智能体：每个的名称和描述。"
+
+#: src/cli/agents.py
+msgid "Show a saved agent"
+msgstr "显示已保存的智能体"
+
+#: src/cli/agents.py
+msgid "Show a saved agent in words: its model, Thinking, instructions, tools, the recipes its sub-agents may run, its roles, allowed models and settings."
+msgstr "用文字显示已保存的智能体：其模型、思考、指示、工具、其子代理可以运行的配方、其角色、允许的模型和设置。"
+
+#: src/cli/agents.py
+msgid "The agent’s name, as tureen agents list gives it"
+msgstr "智能体的名称，与 tureen agents list 给出的一致"
+
+#: src/cli/agents.py
+msgid "Import an agent from a file"
+msgstr "从文件导入智能体"
+
+#: src/cli/agents.py
+msgid "Check a saved agent’s JSON file and keep it as a new agent. It may only narrow and tighten what a run may do: what the checks find is said, and nothing is kept."
+msgstr "检查已保存智能体的 JSON 文件，并将其保存为新智能体。它只能缩小和收紧运行可以做的事：会说明检查发现的问题，并且不保存任何内容。"
+
+#: src/cli/agents.py
+msgid "The agent’s file"
+msgstr "智能体的文件"
+
+#: src/cli/agents.py
+msgid "Only check it: keep nothing"
+msgstr "只检查：不保存任何内容"
+
+#: src/cli/agents.py
+msgid "Write a saved agent out as a JSON file"
+msgstr "将已保存的智能体写出为 JSON 文件"
+
+#: src/cli/agents.py
+msgid "Write a saved agent’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "将已保存智能体的文档按窗口导出的方式写出为 JSON：写到标准输出，或用 -o 写到文件。"
+
+#: src/cli/agents.py
+msgid "A new file, or a folder to write it to under the agent’s name"
+msgstr "新文件，或以智能体名称写入的文件夹"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent"
+msgstr "删除已保存的智能体"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent; sessions made from it keep their settings. On a terminal its name is asked for again."
+msgstr "删除已保存的智能体；由其创建的会话会保留各自的设置。在终端上会再次询问其名称。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "There is no agent named {0}. tureen agents list gives the agents."
+msgstr "没有名为 {0} 的智能体。tureen agents list 会列出智能体。"
+
+#: src/cli/agents.py src/widgets/agent_list.py
+#, python-brace-format
+msgid "The model bound to the role {0}"
+msgstr "绑定到角色 {0} 的模型"
+
+#: src/cli/agents.py
+msgid "No agent is saved. tureen agents import FILE adds one."
+msgstr "没有保存任何智能体。tureen agents import FILE 可添加一个。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "The agent could not be written out: {0}"
+msgstr "无法写出智能体：{0}"
+
+#: src/cli/agents.py
+msgid "Stopped before the agent was written out."
+msgstr "在写出智能体之前已停止。"
+
+#: src/cli/agents.py
+msgid "Deleting an agent is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "删除智能体需要在终端上确认，而这里没有终端：请给出 --yes-delete 以不经询问直接删除。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Delete the agent “{0}”? This cannot be undone."
+msgstr "删除智能体“{0}”？此操作无法撤销。"
+
+#: src/cli/agents.py
+msgid "Sessions made from it keep their settings."
+msgstr "由其创建的会话会保留各自的设置。"
+
+#: src/cli/agents.py
+msgid "Type its name, in capitals or not, to delete it, Enter to keep it: "
+msgstr "输入其名称（不区分大小写）以删除，按 Enter 保留: "
+
+#: src/cli/agents.py
+msgid "The agent was already gone."
+msgstr "智能体已经不存在。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Deleted the agent “{0}”."
+msgstr "已删除智能体“{0}”。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Without --folder, the agent’s tools for files and commands are left out: {0}"
+msgstr "没有 --folder 时，智能体用于文件和命令的工具会被省略：{0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Left out, as there is no tool by its name here: {0}"
+msgstr "已省略，因为这里没有同名的工具：{0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is not one of the agent’s tools: with --agent, --tools can only narrow them."
+msgstr "{0} 不是该智能体的工具之一：使用 --agent 时，--tools 只能缩小其工具。"
 
 #: src/cli/recipe.py
 msgid "List, show, run, import and export recipes"
@@ -10962,12 +11301,12 @@ msgid "Further Folders"
 msgstr "其他文件夹"
 
 #: src/widgets/agent_folders.py
-msgid "Add Folder…"
-msgstr "添加文件夹…"
+msgid "No other folder is chosen."
+msgstr "未选择其他文件夹。"
 
 #: src/widgets/agent_folders.py
-msgid "No other folder is granted."
-msgstr "未授予其他文件夹。"
+msgid "Add Folder…"
+msgstr "添加文件夹…"
 
 #: src/widgets/agent_folders.py
 msgid "{path} (not granted)"
@@ -11086,8 +11425,8 @@ msgid "Project Instructions"
 msgstr "项目说明"
 
 #: src/widgets/agent_folders.py
-msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
-msgstr "新建智能体在此文件夹中的运行是否读取其 AGENTS.md 文件。"
+msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
+msgstr "智能体在此文件夹中的运行是否读取其 AGENTS.md 文件。"
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -11400,8 +11739,8 @@ msgid "Step: {0}"
 msgstr "步骤：{0}"
 
 #: src/cli/run.py
-msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "在此文件夹中工作，使用文件和命令工具：本次运行属于新代理。任何授予都不包含的文件夹会在终端中询问，仅限本次运行"
+msgid "Work in this folder, with the tools for files and commands; without it the run has none of them. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "在此文件夹中工作，使用文件和命令工具；没有它，本次运行就没有这些工具。任何授予都不包含的文件夹会在终端中询问，仅限本次运行"
 
 #: src/cli/run.py
 msgid "A further folder the run may use; may be given more than once. Needs --folder"
@@ -12268,32 +12607,32 @@ msgstr "{field}：必须是 conductor 或 agent。"
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
-msgstr "{field}：新智能体的配方只有提示词，没有步骤：配方的固定步骤不写入任何文件，也不运行任何命令。"
+msgid "{field}: a recipe that works in a folder, with tools for files and commands, has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}：在文件夹中工作、带有文件和命令工具的配方只有提示词，没有步骤：配方的固定步骤不写入任何文件，也不运行任何命令。"
 
 #: src/agent/player.py
-msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
-msgstr "此配方属于指挥，不在任何文件夹中工作，因此其运行不会获得文件夹。只有新智能体的配方才在文件夹中工作。"
+msgid "This recipe works in no folder, so its run is given none. Only a recipe with tools for files and commands works in one."
+msgstr "此配方不在任何文件夹中工作，因此其运行不会获得文件夹。只有带有文件和命令工具的配方才在文件夹中工作。"
 
 #: src/cli/recipe.py
-msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "用于新智能体的配方：它工作的文件夹，带有文件和命令工具。任何授权都不包含的文件夹会在终端中询问，仅限本次运行"
+msgid "For a recipe that works in a folder: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "用于在文件夹中工作的配方：它工作的文件夹，带有文件和命令工具。任何授权都不包含的文件夹会在终端中询问，仅限本次运行"
 
 #: src/cli/recipe.py
-msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
-msgstr "新智能体的配方可以使用的另一个文件夹；可多次给出。需要 --folder"
+msgid "A further folder a recipe that works in a folder may use; may be given more than once. Needs --folder"
+msgstr "在文件夹中工作的配方可以使用的另一个文件夹；可多次给出。需要 --folder"
 
 #: src/cli/recipe.py
-msgid "All of the New Agent’s tools"
-msgstr "新智能体的所有工具"
+msgid "All of Tureen’s tools, and those for files and commands"
+msgstr "Tureen 的所有工具，以及文件和命令工具"
 
 #: src/cli/recipe.py
-msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
-msgstr "此配方用于新智能体，需要在文件夹中工作，但没有给出文件夹。请用 --folder 给出一个。"
+msgid "This recipe works in a folder, and none was given. Give one with --folder."
+msgstr "此配方需要在文件夹中工作，但没有给出文件夹。请用 --folder 给出一个。"
 
 #: src/cli/recipe.py
-msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
-msgstr "此配方属于指挥，不在任何文件夹中工作：--folder 和 --allow-folder 用于新智能体的配方。"
+msgid "This recipe works in no folder: --folder and --allow-folder are for a recipe with tools for files and commands."
+msgstr "此配方不在任何文件夹中工作：--folder 和 --allow-folder 用于带有文件和命令工具的配方。"
 
 #: src/cli/recipe.py
 msgid "Working folder"
@@ -12304,13 +12643,8 @@ msgid "Further folder"
 msgstr "其他文件夹"
 
 #: src/widgets/agent_view.py
-msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
-msgstr "新智能体的运行不会保存为步骤：配方的固定步骤不写入任何文件，也不运行任何命令。“将任务保存为配方”会把它的任务保存为新智能体的配方。"
-
-#: src/agent/recipe.py
-#, python-brace-format
-msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
-msgstr "{field}：{tool} 是新智能体的工具，只有 preset 为 agent 的配方才能指定它。"
+msgid "A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task instead."
+msgstr "在文件夹中工作过的运行不会保存为步骤：配方的固定步骤不写入任何文件，也不运行任何命令。“将任务保存为配方”会改为保存它的任务。"
 
 #: src/cli/recipe.py
 msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
@@ -12356,8 +12690,8 @@ msgstr[0] "如果失败，模型会收到通知，并可在运行失败前最多
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
-msgstr "{field}：只有新智能体的配方才有检查：它会在其运行工作的文件夹中运行一条命令。"
+msgid "{field}: only a recipe that works in a folder has a check: it runs a command in the folder its run works in."
+msgstr "{field}：只有在文件夹中工作的配方才有检查：它会在其运行工作的文件夹中运行一条命令。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12528,8 +12862,8 @@ msgid "It no longer passes its checks."
 msgstr "它已无法通过检查。"
 
 #: src/agent/recipe.py
-msgid "It is for the New Agent, and runs only under a New Agent."
-msgstr "它适用于新建智能体，只能在新建智能体下运行。"
+msgid "It works in a folder, and runs only where a working folder is chosen."
+msgstr "它在文件夹中工作，只在选择了工作文件夹时运行。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12552,3 +12886,7 @@ msgstr "使用 Tureen 自带的工具：聊天、图像等。"
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
 msgstr "还能在你授权的文件夹中处理你的文件，并可以启动其他智能体。"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
+msgstr "已保存的智能体"

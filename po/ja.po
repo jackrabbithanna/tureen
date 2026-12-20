@@ -2397,6 +2397,10 @@ msgstr "{total} 個中 {on} 個を選択"
 msgid "Every tool of {0}"
 msgstr "{0} のすべてのツール"
 
+#: src/widgets/tool_switches.py
+msgid "Files and Commands"
+msgstr "ファイルとコマンド"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "A manual tool has the name of one of Tureen’s tools: {0}."
@@ -2417,8 +2421,8 @@ msgid "Edit Format"
 msgstr "編集形式"
 
 #: src/agent/blocks.py
-msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
-msgstr "新しいエージェントの実行で、このモデルがファイルの変更をどう示すか: edit ツールを呼び出すか、返答に検索/置換ブロックを書くか。小さなモデルの中にはブロックのほうがうまくいくものがあります。"
+msgid "How this model states a change to a file in an agent’s run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "エージェントの実行で、このモデルがファイルの変更をどう示すか: edit ツールを呼び出すか、返答に検索/置換ブロックを書くか。小さなモデルの中にはブロックのほうがうまくいくものがあります。"
 
 #: src/agent/blocks.py
 msgid "Edit tool"
@@ -2440,14 +2444,14 @@ msgstr "{0} はこの実行で複数の検索/置換ブロックを一致させ�
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "ロール orchestrator にモデルが割り当てられていません。割り当てるか、ホストとモデルを指定してください。"
 
-#: src/agent/loop.py
-msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
-msgstr "新しいエージェントの実行はフォルダーの中で作業しますが、フォルダーが選ばれていません。許可されたフォルダーのいずれかを作業フォルダーとして選んでください。"
+#: src/agent/loop.py src/cli/run.py
+msgid "A run with tools for files and commands works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "ファイルとコマンドのツールを持つ実行はフォルダーの中で作業しますが、フォルダーが選ばれていません。許可されたフォルダーのいずれかを作業フォルダーとして選んでください。"
 
 #: src/agent/loop.py
 #, python-brace-format
-msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
-msgstr "{0} は許可されたフォルダーではないため、新しいエージェントの実行はそこで作業できません。"
+msgid "{0} is not a granted folder, so a run cannot work in it."
+msgstr "{0} は許可されたフォルダーではないため、実行はそこで作業できません。"
 
 #: src/agent/loop.py
 #, python-brace-format
@@ -3318,10 +3322,6 @@ msgstr "空欄にするとランダムなシードになります。"
 msgid "New Image"
 msgstr "新しい画像"
 
-#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
-msgid "New Conductor"
-msgstr "新しいコンダクター"
-
 #: src/widgets/agent_view.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
@@ -3332,12 +3332,20 @@ msgid "No folder chosen"
 msgstr "フォルダーが選ばれていません"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
-msgstr "まだエージェントに許可されたフォルダーがないため、新しいエージェントの実行を開始できません。"
+msgid "No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run."
+msgstr "まだエージェントに許可されたフォルダーがないため、フォルダーで作業するこのレシピは実行できません。"
 
 #: src/widgets/agent_view.py
-msgid "Choose a working folder: a New Agent run works in one of the granted folders."
-msgstr "作業フォルダーを選んでください。新しいエージェントの実行は、許可されたフォルダーのいずれかで作業します。"
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "まだエージェントに許可されたフォルダーがありません。「フォルダー」ページの「フォルダーを選択…」で許可するか、「ツール」ページで「ファイルとコマンド」をオフにしてください。"
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: this recipe works in one of the granted folders."
+msgstr "作業フォルダーを選んでください。このレシピは、許可されたフォルダーのいずれかで作業します。"
+
+#: src/widgets/agent_view.py
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "ファイルのツールがオンになっているため、実行には作業フォルダーが必要です。「フォルダー」ページで選ぶか、「ツール」ページで「ファイルとコマンド」をオフにしてください。"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5243,8 +5251,26 @@ msgid "Task"
 msgstr "タスク"
 
 #: src/widgets/agent_view.py
-msgid "Orchestrator"
-msgstr "オーケストレーター"
+msgid "Agent"
+msgstr "エージェント"
+
+#: src/widgets/agent_view.py
+msgid "More Actions"
+msgstr "その他の操作"
+
+#: src/widgets/agent_view.py
+msgid "Toggle Bottom Panel"
+msgstr "下部パネルの表示切替"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] "{0} 個のツール"
+
+#: src/widgets/agent_view.py
+msgid "Search tools"
+msgstr "ツールを検索"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -7429,6 +7455,21 @@ msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes 
 msgstr[0] "--max-minutes は時間制限を下げることしかできません。コマンドの時間制限は {0} 分です。"
 
 #: src/cli/run.py
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
+msgstr "実行の出発点となる設定を持つ保存されたエージェント: モデル、思考、指示、ツール、レシピ、ロール、許可されたモデル、設定。ほかのオプションはその上に重ねられます"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for this agent."
+msgstr "--max-turns はターン数の上限を下げることしかできません。このエージェントの上限は {0} です。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for this agent."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for this agent."
+msgstr[0] "--max-minutes は時間制限を下げることしかできません。このエージェントの時間制限は {0} 分です。"
+
+#: src/cli/run.py
 #, python-brace-format
 msgid "The run cannot be asked: {0}"
 msgstr "実行を依頼できません: {0}"
@@ -8851,8 +8892,8 @@ msgid "Tell This Server the Agent’s Folders"
 msgstr "このサーバーにエージェントのフォルダーを伝える"
 
 #: src/widgets/mcp_servers.py
-msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
-msgstr "新しいエージェントの実行の呼び出しが待機している間、サーバーはその実行が作業するフォルダーを尋ねることができ、その実際のパスが伝えられます。HTTP で接続するサーバーにも伝えられ、そのサーバーは別のコンピューター上にある場合があります。変更は、次にサーバーに接続したときに有効になります。"
+msgid "While a call of an agent’s run with a working folder waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "作業フォルダーのあるエージェントの実行の呼び出しが待機している間、サーバーはその実行が作業するフォルダーを尋ねることができ、その実際のパスが伝えられます。HTTP で接続するサーバーにも伝えられ、そのサーバーは別のコンピューター上にある場合があります。変更は、次にサーバーに接続したときに有効になります。"
 
 #: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
@@ -9238,6 +9279,16 @@ msgstr "{field}: システムプロンプトはプロンプトと一緒に使い
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: レシピにそのようなフィールドはありません。"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field}: エージェントにそのようなフィールドはありません。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field}: {name} は組み込みのエージェントの名前です。別の名前を選んでください。"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9268,6 +9319,11 @@ msgstr "{field}: この変数は宣言されていますが、一度も使われ
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field}: 許可されたモデルが許可していないものを許可しています。レシピはそれを狭めることしかできません。"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field}: 許可されたモデルが許可していないものを許可しています。インポートしたエージェントはそれを狭めることしかできません。"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9277,6 +9333,16 @@ msgstr "{field}: null か、hostId と model のオブジェクトである必�
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field}: このレシピが使えないモデルにロールを割り当てています。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field}: このエージェントが使えないモデルにロールを割り当てています。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field}: このエージェントが使えないモデルを指定しています。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9308,10 +9374,20 @@ msgstr "{field}: これは型 {type} に合いません。"
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr "{field}: {size} KiB あります。レシピは最大 {most} KiB までです。"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field}: {size} KiB あります。エージェントは最大 {most} KiB までです。"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field}: このレシピは新しいバージョンの Tureen で作られました (形式 {format})。使うには Tureen を更新してください。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: このエージェントは新しいバージョンの Tureen で作られました (形式 {format})。使うには Tureen を更新してください。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9337,6 +9413,11 @@ msgstr "{field}: {tool} はレシピのツールに含まれていません。"
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field}: {tool} という名前のツールはありません。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field}: {name} という名前の保存されたプロンプトレシピはありません。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9377,6 +9458,11 @@ msgstr "{field}: 変数 {name} がここで使われていますが、宣言さ�
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: 別のレシピの名前が {name} です。"
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field}: 別のエージェントの名前が {name} です。"
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -9818,6 +9904,10 @@ msgstr "サーバー {name} は {address} へリダイレクトしました (HTT
 msgid "There is no such recipe."
 msgstr "そのようなレシピはありません。"
 
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "そのようなエージェントはありません。"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: is nested more than {most} levels deep."
@@ -9987,9 +10077,17 @@ msgstr "インポート"
 msgid "Import Recipe"
 msgstr "レシピをインポート"
 
+#: src/export.py src/widgets/agent_list.py
+msgid "Import Agent"
+msgstr "エージェントをインポート"
+
 #: src/widgets/recipe_list.py
 msgid "Import Recipe…"
 msgstr "レシピをインポート…"
+
+#: src/widgets/recipe_list.py
+msgid "Import Agent…"
+msgstr "エージェントをインポート…"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Label"
@@ -10025,13 +10123,64 @@ msgstr "レシピ"
 msgid "Recipe actions"
 msgstr "レシピの操作"
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr "エージェントの操作"
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr "複製"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr "{name}（コピー）"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr "{name}（コピー）{number}"
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr "エージェントの名前を変更"
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr "このエージェントの新しい名前を入力してください。"
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr "エージェントを削除しますか?"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr "エージェント「{0}」を完全に削除しますか? これから作られたセッションは設定を保持します。"
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr "エージェントとして保存"
+
 #: src/export.py
 msgid "Recipe exported"
 msgstr "レシピをエクスポートしました"
 
+#: src/export.py
+msgid "Export Agent"
+msgstr "エージェントをエクスポート"
+
+#: src/export.py
+msgid "Agent exported"
+msgstr "エージェントをエクスポートしました"
+
 #: src/widgets/recipe_list.py
 msgid "Recipe imported"
 msgstr "レシピをインポートしました"
+
+#: src/widgets/agent_list.py
+msgid "Agent imported"
+msgstr "エージェントをインポートしました"
 
 #: src/widgets/agent_view.py
 msgid "Recipe saved"
@@ -10056,6 +10205,59 @@ msgstr "実行をレシピとして保存…"
 #: src/widgets/agent_view.py
 msgid "Save Task as Recipe…"
 msgstr "タスクをレシピとして保存…"
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr "エージェントとして保存…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr "変更を「{name}」に保存"
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr "このタブの設定は保存済みのエージェントの設定と異なります。"
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr "既定から始める"
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr "空のままにすると、エージェント向けの Tureen の既定の指示が使われます。"
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr "新しい設定を使う"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr "エージェントのモデル {model} がここにないため、選択中のモデルのままです。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr "同じ名前の保存されたプロンプトレシピがないため、除外しました: {names}。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr "「{name}」は削除されました。このタブはそこから取った設定を保持します。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr "このタブが設定を取ってから「{name}」は変更されています。"
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr "エージェントを保存しました"
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr "このエージェントはもう存在しません。"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -10165,6 +10367,15 @@ msgstr "このファイルは {0} KiB を超えています。レシピにはな
 msgid "This file is not a recipe."
 msgstr "このファイルはレシピではありません。"
 
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be an agent."
+msgstr "このファイルは {0} KiB を超えています。エージェントにはなりません。"
+
+#: src/export.py
+msgid "This file is not an agent."
+msgstr "このファイルはエージェントではありません。"
+
 #: src/widgets/agent_view.py
 msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
 msgstr "このレシピは表示された後に変更されました。現在の内容で表示し直しました。確認してからもう一度実行してください。"
@@ -10188,6 +10399,134 @@ msgstr "{field}: ファイル {0} を読み込めませんでした: {1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: {0} は {1} を超えています。これは Tureen に送るファイルの上限です。"
+
+#: src/cli/agents.py
+msgid "List, show, import, export and delete saved agents"
+msgstr "保存されたエージェントの一覧、表示、インポート、エクスポート、削除"
+
+#: src/cli/agents.py
+msgid "Tureen’s saved agents: each a name and the settings a new agent’s run starts from, its model, instructions, tools and limits. They are made and changed in Tureen’s window, moved as JSON files, and given to tureen run with --agent."
+msgstr "Tureen の保存されたエージェント: それぞれが名前と、新しいエージェントの実行の出発点となる設定 (モデル、指示、ツール、制限) です。Tureen のウィンドウで作成・変更し、JSON ファイルとして移し、--agent で tureen run に渡します。"
+
+#: src/cli/agents.py
+msgid "List the saved agents"
+msgstr "保存されたエージェントを一覧表示"
+
+#: src/cli/agents.py
+msgid "List the saved agents: each one’s name and description."
+msgstr "保存されたエージェントを一覧表示: それぞれの名前と説明。"
+
+#: src/cli/agents.py
+msgid "Show a saved agent"
+msgstr "保存されたエージェントを表示"
+
+#: src/cli/agents.py
+msgid "Show a saved agent in words: its model, Thinking, instructions, tools, the recipes its sub-agents may run, its roles, allowed models and settings."
+msgstr "保存されたエージェントを言葉で表示: モデル、思考、指示、ツール、サブエージェントが実行できるレシピ、ロール、許可されたモデル、設定。"
+
+#: src/cli/agents.py
+msgid "The agent’s name, as tureen agents list gives it"
+msgstr "tureen agents list が示すエージェントの名前"
+
+#: src/cli/agents.py
+msgid "Import an agent from a file"
+msgstr "ファイルからエージェントをインポート"
+
+#: src/cli/agents.py
+msgid "Check a saved agent’s JSON file and keep it as a new agent. It may only narrow and tighten what a run may do: what the checks find is said, and nothing is kept."
+msgstr "保存されたエージェントの JSON ファイルを確認し、新しいエージェントとして保存します。実行にできることを狭め、厳しくすることしかできません: 確認で見つかったことを伝え、何も保存しません。"
+
+#: src/cli/agents.py
+msgid "The agent’s file"
+msgstr "エージェントのファイル"
+
+#: src/cli/agents.py
+msgid "Only check it: keep nothing"
+msgstr "確認だけ: 何も保存しない"
+
+#: src/cli/agents.py
+msgid "Write a saved agent out as a JSON file"
+msgstr "保存されたエージェントを JSON ファイルとして書き出す"
+
+#: src/cli/agents.py
+msgid "Write a saved agent’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "保存されたエージェントのドキュメントを、ウィンドウがエクスポートするのと同じ JSON で書き出します: 標準出力へ、または -o でファイルへ。"
+
+#: src/cli/agents.py
+msgid "A new file, or a folder to write it to under the agent’s name"
+msgstr "新しいファイル、またはエージェントの名前で書き込むフォルダー"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent"
+msgstr "保存されたエージェントを削除"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent; sessions made from it keep their settings. On a terminal its name is asked for again."
+msgstr "保存されたエージェントを削除します。それから作られたセッションは設定を保持します。端末では名前をもう一度尋ねます。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "There is no agent named {0}. tureen agents list gives the agents."
+msgstr "{0} という名前のエージェントはありません。tureen agents list でエージェントがわかります。"
+
+#: src/cli/agents.py src/widgets/agent_list.py
+#, python-brace-format
+msgid "The model bound to the role {0}"
+msgstr "ロール {0} に割り当てられたモデル"
+
+#: src/cli/agents.py
+msgid "No agent is saved. tureen agents import FILE adds one."
+msgstr "保存されたエージェントはありません。tureen agents import FILE で追加できます。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "The agent could not be written out: {0}"
+msgstr "エージェントを書き出せませんでした: {0}"
+
+#: src/cli/agents.py
+msgid "Stopped before the agent was written out."
+msgstr "エージェントを書き出す前に停止しました。"
+
+#: src/cli/agents.py
+msgid "Deleting an agent is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "エージェントの削除は端末で確認しますが、ここには端末がありません。確認せずに削除するには --yes-delete を指定してください。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Delete the agent “{0}”? This cannot be undone."
+msgstr "エージェント「{0}」を削除しますか? この操作は元に戻せません。"
+
+#: src/cli/agents.py
+msgid "Sessions made from it keep their settings."
+msgstr "それから作られたセッションは設定を保持します。"
+
+#: src/cli/agents.py
+msgid "Type its name, in capitals or not, to delete it, Enter to keep it: "
+msgstr "削除するには名前 (大文字小文字は問いません) を入力、残すには Enter: "
+
+#: src/cli/agents.py
+msgid "The agent was already gone."
+msgstr "エージェントはすでにありませんでした。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Deleted the agent “{0}”."
+msgstr "エージェント「{0}」を削除しました。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Without --folder, the agent’s tools for files and commands are left out: {0}"
+msgstr "--folder がないため、ファイルとコマンドのためのエージェントのツールは除外されます: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Left out, as there is no tool by its name here: {0}"
+msgstr "この名前のツールがここにないため、除外しました: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is not one of the agent’s tools: with --agent, --tools can only narrow them."
+msgstr "{0} はエージェントのツールではありません: --agent では、--tools はツールを絞り込むことしかできません。"
 
 #: src/cli/recipe.py
 msgid "List, show, run, import and export recipes"
@@ -10976,12 +11315,12 @@ msgid "Further Folders"
 msgstr "その他のフォルダー"
 
 #: src/widgets/agent_folders.py
-msgid "Add Folder…"
-msgstr "フォルダーを追加…"
+msgid "No other folder is chosen."
+msgstr "ほかに選んだフォルダーはありません。"
 
 #: src/widgets/agent_folders.py
-msgid "No other folder is granted."
-msgstr "ほかに許可されたフォルダーはありません。"
+msgid "Add Folder…"
+msgstr "フォルダーを追加…"
 
 #: src/widgets/agent_folders.py
 msgid "{path} (not granted)"
@@ -11100,8 +11439,8 @@ msgid "Project Instructions"
 msgstr "プロジェクトの指示"
 
 #: src/widgets/agent_folders.py
-msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
-msgstr "このフォルダーでの新しいエージェントの実行が AGENTS.md ファイルを読み込むかどうか。"
+msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
+msgstr "このフォルダーでのエージェントの実行が AGENTS.md ファイルを読み込むかどうか。"
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -11414,8 +11753,8 @@ msgid "Step: {0}"
 msgstr "ステップ: {0}"
 
 #: src/cli/run.py
-msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "このフォルダーで、ファイルとコマンドのツールを使って作業します。実行は新しいエージェントのものです。どの許可にも含まれないフォルダーは、この実行に限り端末で尋ねられます"
+msgid "Work in this folder, with the tools for files and commands; without it the run has none of them. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "このフォルダーで、ファイルとコマンドのツールを使って作業します。指定しない場合、実行はそれらのツールを持ちません。どの許可にも含まれないフォルダーは、この実行に限り端末で尋ねられます"
 
 #: src/cli/run.py
 msgid "A further folder the run may use; may be given more than once. Needs --folder"
@@ -12282,32 +12621,32 @@ msgstr "{field}: conductor または agent である必要があります。"
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
-msgstr "{field}: 新しいエージェントのレシピにはステップではなくプロンプトがあります。レシピの固定ステップはファイルを書かず、コマンドも実行しません。"
+msgid "{field}: a recipe that works in a folder, with tools for files and commands, has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: ファイルとコマンドのツールを使ってフォルダーで作業するレシピには、ステップではなくプロンプトがあります。レシピの固定ステップはファイルを書かず、コマンドも実行しません。"
 
 #: src/agent/player.py
-msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
-msgstr "このレシピはコンダクターのもので、どのフォルダーでも作業しないため、その実行にはフォルダーが渡されません。フォルダーで作業するのは新しいエージェントのレシピだけです。"
+msgid "This recipe works in no folder, so its run is given none. Only a recipe with tools for files and commands works in one."
+msgstr "このレシピはどのフォルダーでも作業しないため、その実行にはフォルダーが渡されません。フォルダーで作業するのは、ファイルとコマンドのツールを持つレシピだけです。"
 
 #: src/cli/recipe.py
-msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "新しいエージェントのレシピ用: 作業するフォルダー。ファイルとコマンドのツールを使います。どの許可にも含まれないフォルダーは、この実行に限り端末で確認されます"
+msgid "For a recipe that works in a folder: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "フォルダーで作業するレシピ用: 作業するフォルダー。ファイルとコマンドのツールを使います。どの許可にも含まれないフォルダーは、この実行に限り端末で確認されます"
 
 #: src/cli/recipe.py
-msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
-msgstr "新しいエージェントのレシピが使える追加のフォルダー。複数回指定できます。--folder が必要です"
+msgid "A further folder a recipe that works in a folder may use; may be given more than once. Needs --folder"
+msgstr "フォルダーで作業するレシピが使える追加のフォルダー。複数回指定できます。--folder が必要です"
 
 #: src/cli/recipe.py
-msgid "All of the New Agent’s tools"
-msgstr "新しいエージェントのすべてのツール"
+msgid "All of Tureen’s tools, and those for files and commands"
+msgstr "Tureen のすべてのツールと、ファイルとコマンドのツール"
 
 #: src/cli/recipe.py
-msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
-msgstr "このレシピは新しいエージェント用でフォルダーの中で作業しますが、フォルダーが指定されていません。--folder で指定してください。"
+msgid "This recipe works in a folder, and none was given. Give one with --folder."
+msgstr "このレシピはフォルダーの中で作業しますが、フォルダーが指定されていません。--folder で指定してください。"
 
 #: src/cli/recipe.py
-msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
-msgstr "このレシピはコンダクターのもので、どのフォルダーでも作業しません。--folder と --allow-folder は新しいエージェントのレシピ用です。"
+msgid "This recipe works in no folder: --folder and --allow-folder are for a recipe with tools for files and commands."
+msgstr "このレシピはどのフォルダーでも作業しません。--folder と --allow-folder は、ファイルとコマンドのツールを持つレシピ用です。"
 
 #: src/cli/recipe.py
 msgid "Working folder"
@@ -12318,13 +12657,8 @@ msgid "Further folder"
 msgstr "追加のフォルダー"
 
 #: src/widgets/agent_view.py
-msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
-msgstr "新しいエージェントの実行はステップとして保存されません。レシピの固定ステップはファイルを書かず、コマンドも実行しないためです。「タスクをレシピとして保存」でそのタスクを新しいエージェントのレシピとして保存できます。"
-
-#: src/agent/recipe.py
-#, python-brace-format
-msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
-msgstr "{field}: {tool} は新しいエージェントのツールで、preset が agent のレシピだけが指定できます。"
+msgid "A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task instead."
+msgstr "フォルダーで作業した実行はステップとして保存されません。レシピの固定ステップはファイルを書かず、コマンドも実行しないためです。代わりに「タスクをレシピとして保存」でそのタスクを保存できます。"
 
 #: src/cli/recipe.py
 msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
@@ -12370,8 +12704,8 @@ msgstr[0] "失敗すると、モデルに伝えられ、実行が失敗する前
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
-msgstr "{field}: チェックを持てるのは新しいエージェントのレシピだけです。チェックは実行が作業するフォルダーでコマンドを実行します。"
+msgid "{field}: only a recipe that works in a folder has a check: it runs a command in the folder its run works in."
+msgstr "{field}: チェックを持てるのはフォルダーで作業するレシピだけです。チェックは実行が作業するフォルダーでコマンドを実行します。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12542,8 +12876,8 @@ msgid "It no longer passes its checks."
 msgstr "チェックに合格しなくなりました。"
 
 #: src/agent/recipe.py
-msgid "It is for the New Agent, and runs only under a New Agent."
-msgstr "新しいエージェント用で、新しいエージェントの下でのみ実行されます。"
+msgid "It works in a folder, and runs only where a working folder is chosen."
+msgstr "フォルダーの中で作業するため、作業フォルダーが選ばれている場合にのみ実行されます。"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12566,3 +12900,7 @@ msgstr "Tureen 独自のツールで作業します：チャット、画像な�
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
 msgstr "許可したフォルダー内のファイルも扱い、ほかのエージェントを起動できます。"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
+msgstr "保存済みのエージェント"

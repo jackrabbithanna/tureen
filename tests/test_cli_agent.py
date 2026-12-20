@@ -1,7 +1,7 @@
 """`tureen run` (`cli.run`): an agent's run a command starts, printed, asked about and ended with a status.
 
 Most tests call `cli.main(argv)` in this process against an engine in this process (`test_agent_cost.CostCase`, an
-agent's case: the scripted host, the kit's tools on in Conductor's preset), reached over a socket by a client of kind
+agent's case: the scripted host, the kit's tools on in the one default), reached over a socket by a client of kind
 `command`, as `test_cli_chat` does. A call is asked about on a pseudo-terminal the test opens (`Screen`), never the
 test's own. A signal and a closed standard output run the command as a child against `daemon_child.py --app`, whose
 model `test` says `Partial` and waits at its gate; the child is signalled by its own process id alone, and every
@@ -16,6 +16,7 @@ import tempfile
 import threading
 import time
 import unittest
+from dataclasses import replace
 from unittest.mock import patch
 
 import test_cli_chat
@@ -99,8 +100,8 @@ class AnswerTests(Case):
                               'tureen: Turn 2: Counted: done\ntureen: Turn 3\n')
         task = self.task_of()
         request = self.request(task['id'])
-        self.assertEqual((request['kind'], request['preset'], request['target']),
-                         ('agent', 'conductor', rec.target('a41d', 'one')))
+        self.assertEqual((request['kind'], 'preset' in request, request['target']),
+                         ('agent', False, rec.target('a41d', 'one')))
         self.assertEqual(self.engine.get_session({'contextId': task['contextId']})['origin'], 'cli')
         self.assertEqual(self.answer_text(task['id']), [rec.text_part('All done.')])
 
@@ -179,7 +180,7 @@ class ToolSetTests(Case):
         self.assertEqual(self.ended(task_id), [('kit_read', 'ok', None), ('kit_network', 'refused', policy.SWITCHED_OFF)])
         self.assertEqual(self.kit['kit_network'].calls, [])
 
-    def test_all_names_every_tool_listed_none_names_none_and_without_it_the_preset_s(self):
+    def test_all_names_every_tool_listed_none_names_none_and_without_it_the_default_s(self):
         listed = [tool['name'] for tool in self.command_client.list_tools()['tools']]
         self.replies([piece('Done.'), done()], [piece('Done.'), done()], [piece('Done.'), done()])
         status, _out, _err = self.ask(*MODEL, '--tools', 'all', 'Do it.')
@@ -189,8 +190,10 @@ class ToolSetTests(Case):
         self.assertEqual((status, self.request()['tools']), (statuses.OK, []))
         self.assertIsNone(self.calls[-1]['tools'])
         status, _out, _err = self.ask(*MODEL, 'Do it.')
-        preset = [tool['name'] for tool in self.command_client.list_tools({'preset': 'conductor'})['tools']]
-        self.assertEqual((status, self.request()['tools']), (statuses.OK, preset))
+        # The one default, with no working folder none of the file tools.
+        default = [tool['name'] for tool in self.command_client.list_tools({'preset': presets.AGENT})['tools']
+                   if tool['name'] not in presets.FILE_TOOLS]
+        self.assertEqual((status, self.request()['tools']), (statuses.OK, default))
 
     def test_an_unknown_or_empty_name_is_bad_arguments_before_any_run(self):
         for given, said in (('kit_read,no_such_tool', 'There is no tool named no_such_tool. tureen tools list gives '
@@ -610,7 +613,7 @@ class WorkspaceTests(Workspace, Case):
         self.assertIn('tureen: Grant this folder for this run only?', screen.text())
         self.assertIn(f'  {self.space}\n', screen.text())
         request = self.request()
-        self.assertEqual((request['preset'], request['folder']), ('agent', self.space))
+        self.assertEqual(('preset' in request, request['folder']), (False, self.space))
         self.assertEqual(request['runGrants'], [{'path': self.space}])
         self.assertEqual(self.db.folders.folders(), [])
         self.assertEqual(self.command_client.list_folders()['folders'], [])
@@ -691,8 +694,9 @@ class WorkspaceTests(Workspace, Case):
 
 
 class FolderTests(Case):
-    """`tureen run --folder` (step 7, WP-184): a New Agent's run, in folders the test made under a temporary folder,
-    the folder store's home folder the test's own; commands in "ask by rule" and never run here."""
+    """`tureen run --folder` (step 7, WP-184): a run with the tools for files and commands, in folders the test made
+    under a temporary folder, the folder store's home folder the test's own; commands in "ask by rule" and never run
+    here."""
 
     def setUp(self):
         super().setUp()
@@ -715,7 +719,7 @@ class FolderTests(Case):
         with open(self.notes, encoding='utf-8') as stream:
             return stream.read()
 
-    def test_a_run_in_a_granted_folder_is_a_new_agent_s_and_its_edit_is_asked_and_made(self):
+    def test_a_run_in_a_granted_folder_has_the_file_tools_and_its_edit_is_asked_and_made(self):
         self.db.folders.add(self.work, trust='ask')
         self.read_and_edit()
         screen = Screen(self)
@@ -723,7 +727,7 @@ class FolderTests(Case):
         self.assertEqual((status, out), (statuses.OK, 'Edited.\n'), err)
         self.assertEqual(self.content(), 'one\nTWO\nthree\n')
         request = self.request()
-        self.assertEqual((request['preset'], request['folder']), ('agent', self.work))
+        self.assertEqual(('preset' in request, request['folder']), (False, self.work))
         self.assertNotIn('runGrants', request)
         self.assertEqual(self.ended(self.task_of()['id']), [('read', 'ok', None), ('edit', 'ok', None)])
         # The question: the file, the counts and the diff; one line a step, the change said as history says it.
@@ -736,20 +740,26 @@ class FolderTests(Case):
         self.assertIn(f': done · {self.notes}: 1 line added, 1 line removed', shown(err))
         self.assertIn('read', self.offered())
 
-    def test_a_new_agent_s_run_has_the_tools_of_sub_agents_and_a_conductor_s_none(self):
-        # The New Agent's default where nothing names the tools (`presets.default_tools`, WP-262).
+    def test_the_default_has_the_plan_and_the_tools_of_sub_agents_with_a_folder_or_without(self):
+        # The one default where nothing names the tools (`presets.default_tools`, WP-262, WP-270), with its own tools
+        # (this case's default has none of them).
+        own = patch.dict(presets.PRESETS, {presets.AGENT: replace(presets.PRESETS[presets.AGENT],
+                                                                  own=presets.OWN_TOOLS)})
+        own.start()
+        self.addCleanup(own.stop)
         self.db.folders.add(self.work, trust='ask')
         self.replies([piece('Looked.'), done()], [piece('Looked.'), done()])
         status, out, err = self.ask(*MODEL, '--folder', self.work, 'Look.')
         self.assertEqual((status, out), (statuses.OK, 'Looked.\n'), err)
-        self.assertEqual(self.request()['tools'][-5:], list(presets.AGENT_TOOLS))
+        self.assertEqual(self.request()['tools'][-6:], list(presets.OWN_TOOLS))
         self.assertIn('read', self.request()['tools'])
-        self.assertTrue(set(presets.AGENT_TOOLS) <= set(self.offered()))
+        self.assertTrue(set(presets.OWN_TOOLS) <= set(self.offered()))
         status, out, err = self.ask(*MODEL, 'Look.')
         self.assertEqual((status, out), (statuses.OK, 'Looked.\n'), err)
-        self.assertEqual(self.request()['preset'], 'conductor')
-        self.assertFalse(set(presets.AGENT_TOOLS) & set(self.request()['tools']))
-        self.assertFalse(set(presets.AGENT_TOOLS) & set(self.offered(-1)))
+        self.assertNotIn('preset', self.request())
+        self.assertEqual(self.request()['tools'][-6:], list(presets.OWN_TOOLS))
+        self.assertFalse(set(presets.FILE_TOOLS) & set(self.request()['tools']))
+        self.assertFalse(set(presets.FILE_TOOLS) & set(self.offered(-1)))
 
     def test_a_folder_inside_a_granted_one_is_used_under_its_grant_without_a_question(self):
         self.db.folders.add(self.root, trust='trusted', home_confirmed=True)
@@ -837,12 +847,23 @@ class FolderTests(Case):
         self.assertEqual((status, err), (statuses.USAGE, f'tureen: There is no folder at {self.root}/none.\n'))
         self.assertEqual(len(self.tasks()), count)
 
-    def test_without_folder_the_run_is_conductor_s_with_no_os_tools(self):
+    def test_without_folder_the_run_has_no_os_tools_and_one_named_is_refused_before_any_run(self):
         self.replies([piece('Hello.'), done()])
         status, _out, err = self.ask(*MODEL, 'Hi.')
         self.assertEqual(status, statuses.OK, err)
-        self.assertEqual(self.request()['preset'], 'conductor')
+        self.assertNotIn('preset', self.request())
         self.assertNotIn('read', self.offered())
+        count = len(self.tasks())
+        status, out, err = self.ask(*MODEL, '--tools', 'kit_read,read', 'Hi.')
+        self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: A run with tools for files and commands '
+                                                                  'works in a folder, and none was chosen. Choose one '
+                                                                  'of the granted folders as its working folder.\n'))
+        self.assertEqual(len(self.tasks()), count)
+        # With one, it may name them.
+        self.db.folders.add(self.work, trust='ask')
+        self.replies([piece('Hello.'), done()])
+        status, _out, err = self.ask(*MODEL, '--folder', self.work, '--tools', 'kit_read,read', 'Hi.')
+        self.assertEqual((status, self.request()['tools']), (statuses.OK, ['kit_read', 'read']), err)
 
 
 class ParserTests(unittest.TestCase):
@@ -852,7 +873,7 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(runner.step_words('plan\x1b[2J'), 'plan�[2J')
         # The names the agent gives its steps, which the command names without loading the agent.
         self.assertEqual((runner.TURN_STEP, runner.SUMMARY_STEP), (loop.TURN, summaries.STEP))
-        self.assertEqual((run.KIND, run.PRESET), (loop.KIND, 'conductor'))
+        self.assertEqual((run.KIND, run.DEFAULT, run.FILE_TOOLS), (loop.KIND, presets.AGENT, presets.FILE_TOOLS))
 
     def test_a_command_s_output_as_it_comes_with_trace(self):
         self.assertEqual(runner.new_output('', 'a\n'), 'a\n')

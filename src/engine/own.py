@@ -1,4 +1,4 @@
-"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, outside MCP servers, granted folders, tools and knowledge: the
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, saved agents, outside MCP servers, granted folders, tools and knowledge: the
 JSON Schema of each one's params and result and of each notice, the check the engine makes of what it is sent, and
 the records they share.
 
@@ -19,7 +19,6 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import best_match
 
 from ..agent import recipe as recipe_forms
-from ..agent.presets import PRESETS as AGENT_PRESETS
 from ..history import ACTIVITY_KINDS, CATEGORIES, DRAFT_MODES, LISTABLE, LISTED, QUICK
 from ..knowledge import PRESETS
 from ..providers import Capabilities
@@ -27,8 +26,8 @@ from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
 from .names import (CHANGES, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
-                    IMPORT_WAITING, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED, SETTINGS_CHANGED,
-                    STORAGE_FAILED, TOOLS_CHANGED)
+                    AGENTS_CHANGED, IMPORT_WAITING, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
+                    SETTINGS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
 
 # Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
 # must not load a store; a test holds the two together).
@@ -53,12 +52,11 @@ LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': PAGE_MOST}
 KINDS = {'type': 'array', 'items': {'enum': list(LISTED)}, 'uniqueItems': True}
 # What `sessions/list` may list: the listed kinds and a `tool` run's, which the activity record holds.
 LIST_KINDS = {'type': 'array', 'items': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'uniqueItems': True}
-# The parts of a session's settings (`settings_store.PARTS['session']`), which `sessions/update`'s `settingsChange` names.
-SESSION_PARTS = ('request', 'overrides', 'allowedModels', 'roles')
+# The parts of a session's settings (`settings_store.PARTS['session']`), which `sessions/update`'s `settingsChange` names;
+# `agent`, the saved agent they were taken from (WP-271).
+SESSION_PARTS = ('request', 'overrides', 'allowedModels', 'roles', 'agent')
 # The origins a listing names (`history.LISTABLE`); a session's record may also say a quick ask's, which none lists.
 ORIGINS = list(LISTABLE)
-# An agent session's preset, by which a listing or a search may be narrowed (`agent.presets`).
-PRESET = {'enum': list(AGENT_PRESETS)}
 MODES = {'type': 'array', 'items': {'enum': list(DRAFT_MODES)}, 'uniqueItems': True}
 TEXT = {'type': 'string'}
 FLAG = {'type': 'boolean'}
@@ -133,10 +131,9 @@ DEFS: dict = {
                                          'origin': {'oneOf': [{'enum': ORIGINS}, {
                                              'type': 'array', 'items': {'enum': ORIGINS}, 'minItems': 1,
                                              'uniqueItems': True}]},
-                                         'preset': PRESET, 'cursor': ID, 'limit': LIMIT}),
+                                         'cursor': ID, 'limit': LIMIT}),
     'sessions/list#result': _list('sessions', 'Session'),
-    'sessions/search#params': _object({'query': {'type': 'string'}}, {'contextId': ID, 'preset': PRESET, 'cursor': ID,
-                                                                       'limit': LIMIT}),
+    'sessions/search#params': _object({'query': {'type': 'string'}}, {'contextId': ID, 'cursor': ID, 'limit': LIMIT}),
     'sessions/search#result': _list('hits', 'Hit'),
     'sessions/update#params': {**_object({'contextId': ID}, {'title': {'type': 'string', 'minLength': 1},
                                                              'isPinned': {'type': 'boolean'},
@@ -485,8 +482,8 @@ DEFS.update({
 
 # Recipes (`engine.recipes`): a recipe as a list shows it and whole; what a recipe's checks found, each `{field,
 # message}`; and what a recipe that passed them would change for a run: its settings, each with the value the layers
-# below give and whether it tightens (a setting with no direction is only replaced), the models it lets the run use
-# and the tools it switches on (null where it narrows none); and, for a recipe for the New Agent alone, `worksInFolder`
+# below give and whether it tightens (a setting with no direction is only replaced), the models it lets the run use and
+# the tools it switches on (null where it narrows none); and, for a recipe that works in a folder alone, `worksInFolder`
 # (step 9, WP-230): its run works in a folder chosen when it runs, with the OS tools; and its `check` where it has one
 # (WP-231): the command run in that folder as the run ends, and how many times a failure is given back to the model.
 FINDINGS = {'type': 'array', 'items': _object({'field': NAME, 'message': TEXT})}
@@ -518,6 +515,25 @@ DEFS.update({
     RECIPES_CHANGED: _object({'recipeIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
+# Saved agents (`engine.agents`, step 11): an agent as a list shows it and whole; what an import's checks found, each
+# `{field, message}`, as a recipe's.
+DEFS.update({
+    'AgentRow': _object({'id': ID, 'name': NAME, 'description': TEXT, 'createdAt': TIME, 'updatedAt': TIME}),
+    'Agent': _object({'id': ID, 'name': NAME, 'document': DOCUMENT, 'format': COUNT, 'createdAt': TIME,
+                      'updatedAt': TIME}),
+    'agents/list#params': _object({}),
+    'agents/list#result': _object({'agents': {'type': 'array', 'items': _ref('AgentRow')}}),
+    'agents/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
+    'agents/get#result': {'oneOf': [{'type': 'null'}, _ref('Agent')]},
+    'agents/put#params': _object({'document': DOCUMENT}, {'id': ID}),
+    'agents/put#result': _object({'agent': _ref('AgentRow'), 'created': FLAG}),
+    'agents/delete#params': _object({'id': ID}),
+    'agents/delete#result': _object({'deleted': FLAG}),
+    'agents/import#params': _object({'document': DOCUMENT}, {'dryRun': FLAG}),
+    'agents/import#result': _object({'findings': FINDINGS}, {'agent': _ref('AgentRow'), 'created': FLAG}),
+    AGENTS_CHANGED: _object({'agentIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
+})
+
 # Outside MCP servers (`engine.servers`): a server as a call gives it and as a record shows it. A secret environment
 # value or header is given as `{"secret": "<value>"}`, or as `{"secret": true}` to keep the one kept, and shown only as
 # `{"secret": true}`. What fits together is the repository's to say (`mcp_servers.check`), in words.
@@ -528,7 +544,7 @@ SECRET_KEPT = _object({'secret': {'const': True}})
 # `contained`: whether a server over stdio runs in a sandbox (WP-188), `containedFolders` the further folders its
 # sandbox shows, each read-only unless `write`; `containedNetwork` whether that sandbox has the network (WP-224, on);
 # `suggestedFolders` (a record's alone) those Tureen suggests for its command and the user has not added. `roots`:
-# whether the server is told the folders of a New Agent's run while one of its calls waits (WP-232, off).
+# whether the server is told the folders of an agent's run while one of its calls waits (WP-232, off).
 SERVER_FOLDERS = {'type': 'array', 'items': _object({'path': {'type': 'string', 'minLength': 1, 'pattern': '^/'},
                                                      'write': FLAG})}
 SERVER_FIELDS = {'command': NULL_TEXT, 'arguments': {'type': 'array', 'items': TEXT}, 'workingFolder': NULL_TEXT,
@@ -605,7 +621,7 @@ DEFS.update({
 FOLDER_TRUST = ('read_only', 'ask', 'trusted')
 FOLDER_PATH = {'type': 'string', 'minLength': 1, 'pattern': '^/'}
 FOLDER_BINDS = {'type': 'array', 'items': FOLDER_PATH, 'uniqueItems': True}
-# Whether a New Agent's run in the folder reads its project's instructions file (WP-264): asked, read, not read.
+# Whether an agent's run in the folder reads its project's instructions file (WP-264): asked, read, not read.
 FOLDER_INSTRUCTIONS = ('ask', 'yes', 'no')
 FOLDER_GIVEN = {'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
                 'environment': SERVER_VALUES_IN, 'binds': FOLDER_BINDS, 'showSecrets': FLAG}
@@ -769,7 +785,7 @@ DEFS.update({
 })
 
 # Tureen's tools (`engine.tools`), in MCP's shape: what a `tool` run may call. A tool's risk class is not here. With
-# `contextId`, an agent session's tools switched on (its settings', else its preset's); a session of another kind has
+# `contextId`, an agent session's tools switched on (its settings', else the default); a session of another kind has
 # every tool.
 DEFS.update({
     'McpTool': _object({'name': NAME, 'title': TEXT, 'description': TEXT, 'inputSchema': {'type': 'object'}},
@@ -864,6 +880,8 @@ CALLS = {
     'allowedModels/list': 'list_allowed_models', 'allowedModels/set': 'set_allowed_models',
     'recipes/list': 'list_recipes', 'recipes/get': 'get_recipe', 'recipes/check': 'check_recipe',
     'recipes/put': 'put_recipe', 'recipes/delete': 'delete_recipe', 'recipes/import': 'import_recipe',
+    'agents/list': 'list_agents', 'agents/get': 'get_agent', 'agents/put': 'put_agent',
+    'agents/delete': 'delete_agent', 'agents/import': 'import_agent',
     'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',
     'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
     'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
@@ -1040,13 +1058,14 @@ def read_capabilities(value: dict) -> Capabilities:
 
 class Part:
     """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`,
-    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `tools`)."""
+    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `agents`, `tools`)."""
     storage: Any
     context: Any
     run_store: Any
     settings_store: Any
     rule_store: Any
     recipe_store: Any
+    agent_store: Any
     server_store: Any
     folder_store: Any
     containment: Any

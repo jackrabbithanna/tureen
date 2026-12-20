@@ -269,7 +269,7 @@ class MigrationTests(Fixture):
         self.assertEqual(self.version(self.path), 17)
 
     def test_a_new_database_has_the_tables_and_indexes_as_the_page_writes_them(self):
-        self.assertEqual(self.version(self.path), 36)
+        self.assertEqual(self.version(self.path), 38)
         with self.db._get_conn() as conn:
             stored = schema(conn)
             for statement in statements(PAGE_SQL) + statements(ARTIFACT_INDEXES):
@@ -303,9 +303,9 @@ class MigrationTests(Fixture):
     def test_an_upgrade_from_version_17_names_every_host_and_writes_the_defaults(self):
         self.version_17(['Local Ollama', 'local  ollama', 'LM Studio (10.0.0.136)', '本地', '', 'Local-Ollama'])
         db = self.open()
-        self.assertIn('.pre-v36-', db.backup_path)
+        self.assertIn('.pre-v38-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 17)
-        self.assertEqual(self.version(self.path), 36)
+        self.assertEqual(self.version(self.path), 38)
         names = [db.settings.short_name(f'h{index}') for index in range(6)]
         self.assertEqual(names, ['local-ollama', 'local-ollama-2', 'lm-studio-10-0-0-136', 'host', 'host-2', 'local-ollama-3'])
         for name in names:
@@ -336,8 +336,8 @@ class MigrationTests(Fixture):
     def test_version_21_adds_the_orchestrator_once_whatever_path_the_database_took(self):
         self.version_20()
         upgraded = self.open()
-        self.assertIn('.pre-v36-', upgraded.backup_path)
-        self.assertEqual(self.version(self.path), 36)
+        self.assertIn('.pre-v38-', upgraded.backup_path)
+        self.assertEqual(self.version(self.path), 38)
         roles = self.roles_of(upgraded)
         self.assertEqual([role for role in roles if role[0] == 'orchestrator'], [('orchestrator', 'chat', None, None, 1)])
         fresh = DatabaseManager(str(Path(self.temp.name) / 'fresh.db'))
@@ -829,7 +829,8 @@ class SessionSettingsTests(Fixture):
 
     def test_the_shape_of_the_layering_rule_is_accepted(self):
         for values in (self.EXAMPLE, {}, {'request': 'anything at all'}, {'allowedModels': []},
-                       {'allowedModels': [{'hostId': None, 'model': None}]}, {'roles': {'mine': None}}):
+                       {'allowedModels': [{'hostId': None, 'model': None}]}, {'roles': {'mine': None}},
+                       {'agent': {'id': 'a1', 'name': 'Reviewer', 'updatedAt': '2026-12-20T10:00:00.000Z'}}):
             with self.subTest(values=values):
                 self.assertIs(self.settings.check_session(values), values)
 
@@ -848,6 +849,13 @@ class SessionSettingsTests(Fixture):
             'roles not an object': ({'roles': ['writer']}, MalformedSettings),
             'a binding with no model': ({'roles': {'writer': {'hostId': 'h'}}}, MalformedSettings),
             'a binding with an empty host': ({'roles': {'writer': {'hostId': '', 'model': 'm'}}}, MalformedSettings),
+            # The saved agent a session was taken from (WP-271): its id, name and `updatedAt`, each text.
+            'an agent not an object': ({'agent': 'Reviewer'}, MalformedSettings),
+            'an agent missing its time': ({'agent': {'id': 'a1', 'name': 'Reviewer'}}, MalformedSettings),
+            'an agent with more': ({'agent': {'id': 'a1', 'name': 'R', 'updatedAt': 't', 'document': {}}},
+                                   MalformedSettings),
+            'an agent with an empty name': ({'agent': {'id': 'a1', 'name': '', 'updatedAt': 't'}}, MalformedSettings),
+            'an agent whose id is a number': ({'agent': {'id': 1, 'name': 'R', 'updatedAt': 't'}}, MalformedSettings),
         }
         for name, (values, error) in refused.items():
             with self.subTest(name):

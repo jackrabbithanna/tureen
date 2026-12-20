@@ -168,7 +168,7 @@ def export_markdown(snapshot):
                       participant.get('system') or '', '', '```json',
                       json.dumps(participant, ensure_ascii=False, indent=2), '```', '']
     if snapshot.get('kind') == 'agent':
-        parts += ['Preset: ' + snapshot['preset'], '', 'Tools: ' + (', '.join(snapshot['tools']) or 'none'), '']
+        parts += ['Tools: ' + (', '.join(snapshot['tools']) or 'none'), '']
     if snapshot.get('system'):
         parts += ['## System', '', snapshot['system'], '']
     for message in snapshot.get('messages', []):
@@ -249,30 +249,48 @@ def recipe_json(document):
     return json.dumps(document, ensure_ascii=False, indent=2) + '\n'
 
 
-# How many bytes of a recipe's file's name its name may give, before `.json`.
+def agent_json(document):
+    """A saved agent's document as its file holds it: the document as stored, format 1, pretty-printed, as a
+    recipe's (`recipe_json`)."""
+    return recipe_json(document)
+
+
+# How many bytes of a recipe's or an agent's file's name its name may give, before `.json`.
 NAME_BYTES = 200
-# The most of a file read as a recipe: a pretty-printed export takes more than the compact document the engine's
-# check bounds (`agent.recipe.MOST_BYTES`), which judges the size of what is read.
+# The most of a file read as a recipe or an agent: a pretty-printed export takes more than the compact document the
+# engine's check bounds (`agent.recipe.MOST_BYTES`, an agent's too), which judges the size of what is read.
 READ_TIMES = 4
+
+
+def _file_name(name, fallback):
+    kept = ''.join('_' if character in '/\\' or not character.isprintable() else character for character in name or '')
+    kept = kept.strip(' .')
+    cut = kept.encode('utf-8')[:NAME_BYTES].decode('utf-8', 'ignore').strip(' .')
+    return (cut or fallback) + '.json'
 
 
 def recipe_file_name(name):
     """The name a recipe's file is offered under: its name, with nothing a file's name cannot hold, cut to
     `NAME_BYTES` bytes of UTF-8 (never inside a character), and `.json`."""
-    kept = ''.join('_' if character in '/\\' or not character.isprintable() else character for character in name or '')
-    kept = kept.strip(' .')
-    cut = kept.encode('utf-8')[:NAME_BYTES].decode('utf-8', 'ignore').strip(' .')
-    return (cut or 'recipe') + '.json'
+    return _file_name(name, 'recipe')
 
 
-def read_recipe(data):
-    """What a recipe's file holds: (the document, None), or (None, the words of why it cannot be a recipe): larger
-    than `READ_TIMES` times what a recipe may hold, not text in UTF-8, not JSON, or not a JSON object. Its size and
-    shape are otherwise the engine's checks' to judge."""
+def agent_file_name(name):
+    """The name a saved agent's file is offered under, made as a recipe's (`recipe_file_name`)."""
+    return _file_name(name, 'agent')
+
+
+def _most_read():
+    """The most bytes of a file read as a recipe or an agent."""
     from .agent.recipe import MOST_BYTES
-    most = READ_TIMES * MOST_BYTES
-    if len(data) > most:
-        return None, _('This file is larger than {0} KiB: it cannot be a recipe.').format(most // 1024)
+    return READ_TIMES * MOST_BYTES
+
+
+def _read_document(data, larger, not_one):
+    """What a file holds: (a JSON object, None), or (None, words): `larger()` past `_most_read`, not text in UTF-8,
+    not JSON, or `not_one()` for JSON that is no object."""
+    if len(data) > _most_read():
+        return None, larger()
     try:
         text = data.decode('utf-8-sig')
     except UnicodeDecodeError:
@@ -284,17 +302,32 @@ def read_recipe(data):
     except (ValueError, RecursionError):
         return None, _('This file is not JSON.')
     if not isinstance(found, dict):
-        return None, _('This file is not a recipe.')
+        return None, not_one()
     return found, None
 
 
-def choose_recipe_import(parent, submit, done):
-    """Ask which file to import a recipe from; read it on a worker (`submit`), at most one byte more than
-    `read_recipe` takes, and give `done(document, refusal)` on the main loop."""
+def read_recipe(data):
+    """What a recipe's file holds: (the document, None), or (None, the words of why it cannot be a recipe): larger
+    than `READ_TIMES` times what a recipe may hold, not text in UTF-8, not JSON, or not a JSON object. Its size and
+    shape are otherwise the engine's checks' to judge."""
+    return _read_document(
+        data, lambda: _('This file is larger than {0} KiB: it cannot be a recipe.').format(_most_read() // 1024),
+        lambda: _('This file is not a recipe.'))
+
+
+def read_agent(data):
+    """What a saved agent's file holds, read as a recipe's is (`read_recipe`), in an agent's words."""
+    return _read_document(
+        data, lambda: _('This file is larger than {0} KiB: it cannot be an agent.').format(_most_read() // 1024),
+        lambda: _('This file is not an agent.'))
+
+
+def _choose_import(parent, submit, done, title, read_document):
+    """Ask which file to import from; read it on a worker (`submit`), at most one byte more than `read_document`
+    takes, and give `done(document, refusal)` on the main loop."""
     from gi.repository import Gtk, GLib
-    from .agent.recipe import MOST_BYTES
-    most = READ_TIMES * MOST_BYTES
-    dialog = Gtk.FileDialog(title=_('Import Recipe'))
+    most = _most_read()
+    dialog = Gtk.FileDialog(title=title)
 
     def chosen(dialog, result):
         try:
@@ -316,7 +349,7 @@ def choose_recipe_import(parent, submit, done):
                         size += len(piece)
                 finally:
                     stream.close(None)
-                made = read_recipe(b''.join(pieces))
+                made = read_document(b''.join(pieces))
             except GLib.Error as exc:
                 made = (None, exc.message or _('Error occurred.'))
             GLib.idle_add(lambda: done(*made) and False)
@@ -324,9 +357,22 @@ def choose_recipe_import(parent, submit, done):
     dialog.open(parent, None, chosen)
 
 
-def choose_recipe_export(parent, engine, submit, recipe_id):
-    """Ask where to save a stored recipe, offering its name; its document is read (`recipes/get`) and written as
-    `recipe_json` on a worker (`submit`). What happens is said in the window's plain words (`say`)."""
+def choose_recipe_import(parent, submit, done):
+    """Ask which file to import a recipe from; read it on a worker (`submit`), at most one byte more than
+    `read_recipe` takes, and give `done(document, refusal)` on the main loop."""
+    _choose_import(parent, submit, done, _('Import Recipe'), read_recipe)
+
+
+def choose_agent_import(parent, submit, done):
+    """Ask which file to import a saved agent from, read as a recipe's is (`choose_recipe_import`), with
+    `read_agent`."""
+    _choose_import(parent, submit, done, _('Import Agent'), read_agent)
+
+
+def _choose_export(parent, submit, get, title, file_name, exported, gone):
+    """Ask where to save what `get()` reads on a worker (`submit`), a stored record with its `name` and `document`
+    (None: gone), offering `file_name(name)`; it is written on a worker as JSON (`recipe_json`). What happens is said
+    in the window's plain words (`say`): `exported`, `gone`, or what went wrong."""
     from gi.repository import Gio, GLib, Gtk
 
     def say(words):
@@ -335,16 +381,16 @@ def choose_recipe_export(parent, engine, submit, recipe_id):
 
     def read():
         try:
-            found, error = engine.get_recipe({'id': recipe_id}), None
+            found, error = get(), None
         except Exception as exc:
             found, error = None, str(exc) or _('Error occurred.')
         GLib.idle_add(lambda: ask(found, error) and False)
 
     def ask(found, error):
         if found is None:
-            say(error or _('This recipe no longer exists.'))
+            say(error or gone)
             return
-        dialog = Gtk.FileDialog(title=_('Export Recipe'), initial_name=recipe_file_name(found['name']))
+        dialog = Gtk.FileDialog(title=title, initial_name=file_name(found['name']))
         text = recipe_json(found['document']).encode('utf-8')
 
         def chosen(dialog, result):
@@ -356,10 +402,24 @@ def choose_recipe_export(parent, engine, submit, recipe_id):
             def write():
                 try:
                     file.replace_contents(text, None, False, Gio.FileCreateFlags.REPLACE_DESTINATION, None)
-                    GLib.idle_add(say, _('Recipe exported'))
+                    GLib.idle_add(say, exported)
                 except Exception as exc:
                     GLib.idle_add(say, (exc.message if isinstance(exc, GLib.Error) else str(exc))
                                   or _('Error occurred.'))
             submit(write)
         dialog.save(parent, None, chosen)
     submit(read)
+
+
+def choose_recipe_export(parent, engine, submit, recipe_id):
+    """Ask where to save a stored recipe, offering its name; its document is read (`recipes/get`) and written as
+    `recipe_json` on a worker (`submit`). What happens is said in the window's plain words (`say`)."""
+    _choose_export(parent, submit, lambda: engine.get_recipe({'id': recipe_id}), _('Export Recipe'),
+                   recipe_file_name, _('Recipe exported'), _('This recipe no longer exists.'))
+
+
+def choose_agent_export(parent, engine, submit, agent_id):
+    """Ask where to save a saved agent, offering its name; its document is read (`agents/get`) and written as
+    `agent_json` on a worker (`submit`), as a recipe's is (`choose_recipe_export`)."""
+    _choose_export(parent, submit, lambda: engine.get_agent({'id': agent_id}), _('Export Agent'),
+                   agent_file_name, _('Agent exported'), _('This agent no longer exists.'))

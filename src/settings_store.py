@@ -32,8 +32,10 @@ BUILTIN_ROLES = (*ROLES_V18, (ORCHESTRATOR, 'chat'))
 ROLE_KINDS = ('chat', 'decision', 'image', 'embedding')
 # The profiles given "any configured host" when the database is made; `mcp` allows nothing until the user adds some.
 ANY_HOST_PROFILES = ('tab', 'cli', 'agent')
-# The parts of a session's settings, and of a recipe's or a request's values.
-PARTS = {'session': ('request', 'overrides', 'allowedModels', 'roles'),
+# The parts of a session's settings, and of a recipe's or a request's values. A session's `agent` names the saved
+# agent its settings were taken from (step 11, WP-271): `{id, name, updatedAt}`, when the agent was last changed as the
+# session took it; kept as it is when that agent changes or is deleted.
+PARTS = {'session': ('request', 'overrides', 'allowedModels', 'roles', 'agent'),
          'recipe': ('overrides', 'allowedModels', 'roles'),
          'request': ('overrides', 'allowedModels', 'roles')}
 
@@ -242,7 +244,8 @@ def check_settings(registry, values, layer='session'):
     """Check a session's settings, or a recipe's or a request's values, and return them.
 
     Refuses an unknown part, an override that is unknown, that only the global layers may set, or that fails
-    its descriptor, and a malformed allowed-models entry or role binding. A session's `request` is not checked here.
+    its descriptor, a malformed allowed-models entry or role binding, and a session's `agent` that is not its id, name
+    and `updatedAt`, each text. A session's `request` is not checked here.
     """
     if not isinstance(values, dict):
         raise MalformedSettings(_('These settings are malformed.'), layer=layer)
@@ -272,6 +275,11 @@ def check_settings(registry, values, layer='session'):
                                   and _named(binding['hostId']) and _named(binding['model']))
                 for name, binding in roles.items()):
             raise _malformed('roles', layer)
+    if 'agent' in values:
+        agent = values['agent']
+        if not isinstance(agent, dict) or set(agent) != {'id', 'name', 'updatedAt'} or not all(
+                _named(part) for part in agent.values()):
+            raise _malformed('agent', layer)
     return values
 
 

@@ -2,18 +2,20 @@
 #
 # Installed where bash-completion looks for it (data/meson.build). The commands and their options are fixed text,
 # kept in step with the command line's parsers by tests/test_cli_complete.py. The names of hosts, collections,
-# tools, sessions, settings, recipes, a recipe's variables and the roles the user added come from `tureen complete`,
-# which asks a Tureen that is running and never starts one: with none running, nothing is offered. Each name is inserted quoted as one word (printf %q).
+# tools, sessions, settings, recipes, saved agents, a recipe's variables and the roles the user added come from
+# `tureen complete`, which asks a Tureen that is running and never starts one: with none running, nothing is offered.
+# Each name is inserted quoted as one word (printf %q).
 
 # The options that take a value, in every command that has them; but --file of `recipe run` takes none.
-_tureen_valued='--allow-folder --args --budget --continue --count --criteria --document --file --folder --format --host --image --kind --limit --max-minutes --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes'
+_tureen_valued='--agent --allow-folder --args --budget --continue --count --criteria --document --file --folder --format --host --image --kind --limit --max-minutes --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes'
 # The commands that hold commands of their own.
-_tureen_groups='collections history hosts recipe rules settings tools'
+_tureen_groups='agents collections history hosts recipe rules settings tools'
 
 _tureen_actions()
 {
     case $1 in
-        '') echo 'chat collections decide history hosts image mcp models quick-ask recipe rules run search settings tools' ;;
+        '') echo 'agents chat collections decide history hosts image mcp models quick-ask recipe rules run search settings tools' ;;
+        'agents') echo 'list show import export delete' ;;
         'collections') echo 'list create add build delete' ;;
         'history') echo 'list show export' ;;
         'hosts') echo 'list test' ;;
@@ -29,6 +31,12 @@ _tureen_options()
     local run='--json --trace --no-stream --yes --ask-window --save --no-log'
     case $1 in
         '') echo '-h --help --version' ;;
+        'agents') echo '-h --help' ;;
+        'agents list') echo '-h --help --json' ;;
+        'agents show') echo '-h --help --json' ;;
+        'agents import') echo '-h --help --dry-run --json' ;;
+        'agents export') echo '-h --help -o --output' ;;
+        'agents delete') echo '-h --help --yes-delete' ;;
         'chat') echo "-h --help --system --image --document --file --schema --tool --continue --host --model --role $run" ;;
         'collections') echo '-h --help' ;;
         'collections list') echo '-h --help --json' ;;
@@ -56,7 +64,7 @@ _tureen_options()
         'recipe export') echo '-h --help -o --output' ;;
         'rules') echo '-h --help' ;;
         'rules list') echo '-h --help --json' ;;
-        'run') echo "-h --help --tools --system --max-turns --max-minutes --folder --allow-folder --host --model --role $run" ;;
+        'run') echo "-h --help --agent --tools --system --max-turns --max-minutes --folder --allow-folder --host --model --role $run" ;;
         'search') echo "-h --help --count --budget $run" ;;
         'settings') echo '-h --help' ;;
         'settings list') echo '-h --help --profile --json' ;;
@@ -131,6 +139,7 @@ _tureen_value()
         --tool) _tureen_names tools ;;
         --tools) _tureen_tool_set ;;
         --continue) _tureen_names sessions ;;
+        --agent) _tureen_names agents ;;
         --var) [[ $1 == 'recipe run' ]] && _tureen_variables ;;
         --image|--document|--file|--schema|-o|--output) _tureen_files '' ;;
         --folder|--allow-folder) _tureen_folders ;;
@@ -164,7 +173,8 @@ _tureen_argument()
         'hosts test:0') _tureen_names hosts ;;
         'recipe run:0') if [[ -n $as_file ]]; then _tureen_files ''; else _tureen_names recipes; fi ;;
         'recipe show:0'|'recipe export:0') _tureen_names recipes ;;
-        'recipe import:0'|'settings import:0') _tureen_files '' ;;
+        'agents show:0'|'agents export:0'|'agents delete:0') _tureen_names agents ;;
+        'recipe import:0'|'settings import:0'|'agents import:0') _tureen_files '' ;;
     esac
 }
 

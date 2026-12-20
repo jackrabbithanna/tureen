@@ -1,7 +1,7 @@
-"""An agent's session and its tool set (WP-102), without widgets: what a run records of its preset, its tools and its
-system prompt, from the request, the session's settings or the preset; the model offered the tools switched on and a
-call to one switched off refused in words it reads; `tools/list` by session; and the session kind in the history: listed,
-by preset, found, exported, and a command's in the activity."""
+"""An agent's session and its tool set (WP-102), without widgets: what a run records of its tools and its system
+prompt, from the request, the session's settings or the default, and no preset (WP-270); the model offered the tools
+switched on and a call to one switched off refused in words it reads; `tools/list` by session and by preset; and the
+session kind in the history: listed, found, exported, and a command's in the activity."""
 import json
 import unittest
 import uuid
@@ -49,19 +49,20 @@ class ToolSetTests(SessionCase):
     def test_a_session_with_two_tools_on_offers_the_model_those_two_and_lists_them(self):
         first = self.run_agent([piece('Hello.'), done()])
         context_id = first['contextId']
-        # The first run recorded the preset's default, which these tests' Conductor widens to the kit's tools.
+        # The first run recorded the one default, which these tests widen to the kit's tools; with no working folder,
+        # none of the file tools.
         record = self.kept(first['id'])
-        self.assertEqual(record['preset'], presets.CONDUCTOR)
+        self.assertNotIn('preset', record)
         self.assertEqual(record['tools'], [*self.runtime.context.tools.names('tureen'), *self.kit])
         self.assertNotIn('system', record)
         self.assertEqual(self.listed(contextId=context_id), record['tools'])
-        self.settle(context_id, preset=presets.CONDUCTOR, tools=TWO)
+        self.settle(context_id, tools=TWO)
         self.assertEqual(self.listed(contextId=context_id), TWO)
         task = self.run_agent([piece('Done.'), done()], context_id=context_id)
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(self.offered(), TWO)
         self.assertEqual(self.echoed(task['id']), TWO)
-        self.assertEqual((self.kept(task['id'])['tools'], self.kept(task['id'])['preset']), (TWO, presets.CONDUCTOR))
+        self.assertEqual((self.kept(task['id'])['tools'], 'preset' in self.kept(task['id'])), (TWO, False))
         # The request's own set wins over the session's.
         task = self.run_agent([piece('Done.'), done()], context_id=context_id, tools=['kit_read'])
         self.assertEqual(self.offered(), ['kit_read'])
@@ -148,28 +149,34 @@ class ToolSetTests(SessionCase):
         agent = self.run_agent([piece('Hello.'), done()])
         self.engine.update_session({'contextId': agent['contextId'], 'settings': {}})
         self.assertEqual(self.listed(contextId=agent['contextId']),
-                         presets.default_tools(presets.PRESETS[presets.CONDUCTOR], self.runtime.context.tools))
+                         presets.default_tools(presets.PRESETS[presets.AGENT], self.runtime.context.tools,
+                                               folder=False))
         self.settle(agent['contextId'], tools=['kit_counted', 'kit_gone', 'kit_read'])
         self.assertEqual(self.listed(contextId=agent['contextId']), ['kit_counted', 'kit_read'])
         with self.assertRaises(SessionNotFoundError):
             self.engine.list_tools({'contextId': 'no-such-session'})
 
     def test_tools_list_by_preset_gives_what_a_new_session_starts_with(self):
-        default = presets.default_tools(presets.PRESETS[presets.CONDUCTOR], self.runtime.context.tools)
-        self.assertEqual(self.listed(preset=presets.CONDUCTOR), default)
+        registry, mode = self.runtime.context.tools, self.engine.containment
+        default = presets.default_tools(presets.PRESETS[presets.AGENT], registry, presets.has_shell(mode), mode)
+        self.assertEqual(self.listed(preset=presets.AGENT), default)
+        # A new session with no working folder: the one default, but the file tools.
         agent = self.run_agent([piece('Hello.'), done()])
-        self.assertEqual(self.listed(contextId=agent['contextId']), self.listed(preset=presets.CONDUCTOR))
+        self.assertEqual(self.listed(contextId=agent['contextId']),
+                         presets.file_tools_left_out(default, registry, False))
+        # Conductor's, what an old session that names it has: Tureen's tools and the plan.
+        self.assertEqual(self.listed(preset=presets.CONDUCTOR),
+                         presets.default_tools(presets.PRESETS[presets.CONDUCTOR], registry, agents=True))
         with self.assertRaises(InvalidParamsError):
             self.engine.list_tools({'preset': 'no-such-preset'})
 
 
 class HistoryTests(SessionCase):
-    def test_an_agent_session_is_listed_under_its_kind_by_preset_and_found(self):
+    def test_an_agent_session_is_listed_under_its_kind_and_found(self):
         chat = self.turn([piece('A chat.'), done()], prompt='Lantern chat')['contextId']
         agent = self.run_agent([piece('A lantern is described.'), done()], prompt='Describe the lantern')['contextId']
         self.assertEqual(self.session_ids(kinds=['agent']), [agent])
         self.assertEqual(self.session_ids(), [agent, chat])
-        self.assertEqual(self.session_ids(preset=presets.CONDUCTOR), [agent])
         self.assertEqual(self.db.runs.get_session(agent)['kind'], 'agent')
         overview = self.engine.sessions_overview({'kinds': ['agent'], 'modes': ['agent']})
         sections = {section['name']: [row['contextId'] for row in section['items']] for section in overview['sections']}
@@ -180,11 +187,11 @@ class HistoryTests(SessionCase):
         found = self.engine.search_sessions({'query': 'lantern'})['hits']
         self.assertEqual({(hit['contextId'], hit['kind']) for hit in found if 'messageId' not in hit},
                          {(agent, 'agent'), (chat, 'chat')})
-        found = self.engine.search_sessions({'query': 'lantern', 'preset': presets.CONDUCTOR})['hits']
-        self.assertTrue(found)
-        self.assertEqual({hit['contextId'] for hit in found}, {agent})
-        with self.assertRaises(InvalidParamsError):
-            self.engine.list_sessions({'preset': 'nobody'})
+        # A preset no longer filters them (WP-270): it is no param of either.
+        for asked in (self.engine.list_sessions, lambda params: self.engine.search_sessions({'query': 'lantern',
+                                                                                              **params})):
+            with self.assertRaises(InvalidParamsError):
+                asked({'preset': presets.CONDUCTOR})
         self.engine.update_session({'contextId': agent, 'isPinned': True})
         self.assertTrue(self.engine.get_session({'contextId': agent})['isPinned'])
 
@@ -195,13 +202,14 @@ class HistoryTests(SessionCase):
         made = self.engine.export_session({'contextId': context_id, 'format': 'markdown'})
         text = read_whole(self.engine, made['artifactId'])[0].decode('utf-8')
         self.assertTrue(text.startswith('# Read a\n'))
-        for line in ('Preset: conductor', 'Tools: kit_read, kit_counted', '## System\n\nBe brief.', '## User\n\nRead a',
+        self.assertNotIn('Preset:', text)
+        for line in ('Tools: kit_read, kit_counted', '## System\n\nBe brief.', '## User\n\nRead a',
                      '## one\n\nReading.', '## Tool\n\n' + READ, '## one\n\nIt is read.'):
             self.assertIn(line, text)
         made = self.engine.export_session({'contextId': context_id, 'format': 'json'})
         conversation = json.loads(read_whole(self.engine, made['artifactId'])[0])['conversation']
-        self.assertEqual((conversation['kind'], conversation['preset'], conversation['tools'], conversation['system']),
-                         ('agent', 'conductor', TWO, 'Be brief.'))
+        self.assertEqual((conversation['kind'], 'preset' in conversation, conversation['tools'],
+                          conversation['system']), ('agent', False, TWO, 'Be brief.'))
         self.assertEqual([(message['role'], message['content']) for message in conversation['messages']],
                          [('user', 'Read a'), ('assistant', 'Reading.'), ('tool', READ), ('assistant', 'It is read.')])
         self.assertEqual(conversation['messages'][1]['tool_calls'], [call('kit_read', key='a')])
@@ -223,8 +231,7 @@ class CarriedSettingsTests(SessionCase):
 
     CARRIED = {'overrides': {'approval.network': 'never', 'approval.read': 'always'},
                'roles': {'writer': {'hostId': 'a41d', 'model': 'two'}},
-               'request': {'kind': KIND, 'preset': presets.CONDUCTOR,
-                           'tools': ['kit_read', 'kit_network', 'kit_roled']}}
+               'request': {'kind': KIND, 'tools': ['kit_read', 'kit_network', 'kit_roled']}}
 
     def open(self):
         self.kit['kit_roled'] = self.__dict__.setdefault('roled', Roled())

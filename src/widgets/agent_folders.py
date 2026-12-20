@@ -1,4 +1,4 @@
-"""The folders the agent may work in, as the window shows them (step 7, WP-183): the New Agent tab's folder picker,
+"""The folders the agent may work in, as the window shows them (step 7, WP-183): the agent tab's folder picker,
 Preferences' Folders page, and the one way both grant a folder. Everything is read and written through the engine's
 calls (`folders/...`, `rules/...`) on a worker; the window holds no store and builds no sentence the engine sends.
 
@@ -14,17 +14,19 @@ calls (`folders/...`, `rules/...`) on a worker; the window holds no store and bu
   engine's words. Until the first `folders/list` answer nothing is offered to choose.
 - **Every view reads the folders** as it is made, as it is shown, and for each `notifications/folders/list_changed`
   (`Directory`'s signal `folders`), from this window or any other client.
-- **The picker** (`FolderPicker`): the working folder and the further allowed folders, each with its trust level,
-  chosen among the granted folders or from the dialog; with no folder granted it says what the agent can and cannot
-  reach (`settings_descriptors.reach_words`). The tab says why Run is off (`set_note`; the line `note`, which a
-  recipe's tab moves by Run, the picker scrolling with the form there) and keeps a session's folders
-  read-only while one of its runs is under way (`set_read_only`). A working folder whose grant holds Tureen's own
-  folders has a line that says commands do not run there. **In the Flatpak** (WP-185) the drop-down also offers
-  "Workspace", the folder `folders/list` names (`workspace`), granted at `ask` as it is first chosen (`folders/add`,
-  which makes it); with it chosen, the picker says that commands there have the Flatpak runtime's tools alone, lists
-  its files (`workspace/files`, bounded, read again with Refresh) and exports them with Export… into a folder chosen
-  with the desktop's dialog (`exporter`, a callable a test replaces): the engine copies (`workspace/export`), and a
-  file there already is replaced only after a question. Natively nothing of this is shown.
+- **The picker** (`FolderPicker`, the Agents tab's Folders page): the working folder, chosen among the granted folders
+  or from the dialog, and the further allowed folders, a line each with its trust level and a remove button, added
+  with Add Folder…, which offers the granted folders not chosen and, last, the dialog; with no folder granted it says
+  what the agent can and cannot reach (`settings_descriptors.reach_words`). The tab says why Run is off (`set_note`;
+  the line `note`, which a recipe's tab moves by Run, the picker scrolling with the form there) and keeps a session's
+  folders read-only while one of its runs is under way (`set_read_only`). A working folder whose grant holds
+  Tureen's own folders has a line that says commands do not run there. **In the Flatpak** (WP-185) the drop-down
+  also offers "Workspace", the folder `folders/list` names (`workspace`), granted at `ask` as it is first chosen
+  (`folders/add`, which makes it); with it chosen, the picker says that commands there have the Flatpak runtime's
+  tools alone, lists its files (`workspace/files`, bounded, read again with Refresh) and exports them with Export…
+  into a folder chosen with the desktop's dialog (`exporter`, a callable a test replaces): the engine copies
+  (`workspace/export`), and a file there already is replaced only after a question. Natively nothing of this is
+  shown.
 - **The page** (`FolderMode`, `AgentFolders`, `FolderEditor`): at its head where commands run and why (CF6), in the
   words of `folders/list`'s `containment` in every mode, read again when `agent.contain` or `agent.hide_home` changes;
   the list of granted folders, each opened as a subpage with its trust level (raised to Write Without Asking only after
@@ -32,7 +34,7 @@ calls (`folders/...`, `rules/...`) on a worker; the window holds no store and bu
   `networkSentence`, which says what the Landlock rules hold, read again when `agent.network_ports` changes, and only
   once the call succeeded), its switch that lets commands read the files that may hold
   secrets, which the sandbox otherwise covers (`showSecrets`, WP-191: turned on only after a question that says what
-  they then read and where it goes, and off at once), whether a New Agent's run there reads its project's
+  they then read and where it goes, and off at once), whether an agent's run there reads its project's
   instructions file, `AGENTS.md` (`instructions`, WP-264: Ask, Read or Do Not Read, the run's question's answer kept
   here too), its variables (a secret one typed into a password entry, kept
   in the keyring and never shown again, only said to be kept and replaceable), the bind-backs Tureen suggests and the
@@ -67,6 +69,7 @@ from ..import_words import FOLDER_TRUST as TRUST, folder_trust_titles as trust_t
 from ..settings_descriptors import reach_words
 from ..settings_registry import CONTAIN, HIDE_HOME, NETWORK_PORTS
 from .timeline import visible, visible_line
+from .tool_switches import boxed
 
 log = logging.getLogger(__name__)
 
@@ -79,7 +82,7 @@ MODE_FOLLOW_MS, MODE_FOLLOW_TIMES = 1000, 12
 Chooser = Callable[[Gtk.Widget, Callable[[Optional[str]], None]], None]
 
 
-# Whether a New Agent's run in a folder reads its project's instructions file (WP-264, `agent_folders.INSTRUCTIONS`),
+# Whether an agent's run in a folder reads its project's instructions file (WP-264, `agent_folders.INSTRUCTIONS`),
 # in the order the choice offers them.
 INSTRUCTIONS = ('ask', 'yes', 'no')
 
@@ -133,6 +136,11 @@ def holds_own_words(path: str) -> str:
     """Said of a folder that holds Tureen's own folders and is not read only."""
     return _('The sandbox runs no command in {path} while it is not read only, because it holds Tureen’s own '
              'folders.').format(path=visible_line(path))
+
+
+def failed_words() -> str:
+    """What the picker, and the tab where Run waits for a folder, say when the granted folders could not be read."""
+    return _('The granted folders could not be read.')
 
 
 def network_words(folder: Optional[dict]) -> str:
@@ -201,12 +209,6 @@ def holder(folders, path: Optional[str]) -> Optional[dict]:
             if found is None or len(granted) > len(found['path']):
                 found = folder
     return found
-
-
-def _boxed(name: str) -> Gtk.ListBox:
-    made = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
-    made.update_property([Gtk.AccessibleProperty.LABEL], [name])
-    return made
 
 
 def _label(*classes: str) -> Gtk.Label:
@@ -386,9 +388,9 @@ class Granting:
 
 
 class FolderPicker(Gtk.Box):
-    """The New Agent tab's folders (see the module): `working`, a path or None, and `further`, paths; `changed` is
-    emitted when the person changes either, `listed` when the granted folders have been read. Reads them while
-    `active`."""
+    """The agent tab's folders (see the module): `working`, a path or None, and `further`, paths; `changed` is
+    emitted when the person changes either, `listed` when the granted folders have been read or their read failed
+    (`failed`, until a read succeeds). Reads them while `active`."""
     __gsignals__ = {'changed': (GObject.SignalFlags.RUN_FIRST, None, ()),
                     'listed': (GObject.SignalFlags.RUN_FIRST, None, ())}
 
@@ -396,6 +398,7 @@ class FolderPicker(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.engine, self.directory = context.engine, context.directory
         self.granted: Optional[list] = None  # as `folders/list` gave them; None until read
+        self.failed = False  # the last read failed
         self.working: Optional[str] = None
         self.further: list = []
         self.workspace: Optional[str] = None  # the Flatpak's, as `folders/list` names it; None natively
@@ -407,7 +410,8 @@ class FolderPicker(Gtk.Box):
         self.closed = False
         self._reading = self._again = False
         self._choices: list = [None]  # the working folder's choices, by index, as shown
-        self.checks: dict = {}  # a further folder's path -> its check button
+        self.removers: dict = {}  # a further folder's path -> its remove button
+        self.offers: dict = {}  # a granted folder Add Folder… offers: its path -> its button there
         self.granting = Granting(context, self, lambda: self.granted, self._chose_working, self._say, True,
                                  self._show_buttons)
         self.adding = Granting(context, self, lambda: self.granted, self._chose_further, self._say, True,
@@ -424,12 +428,16 @@ class FolderPicker(Gtk.Box):
         self.append(working)
         further = Gtk.Box(spacing=12)
         further.append(Gtk.Label(label=_('Further Folders'), xalign=0, hexpand=True, css_classes=['heading']))
-        self.add_button = Gtk.Button(label=_('Loading…'), sensitive=False)
-        self.add_button.connect('clicked', lambda _button: self.adding.choose())
+        # Add Folder… offers the granted folders not chosen, then the dialog.
+        self.offered = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.add_popover = Gtk.Popover(child=self.offered)
+        self.add_button = Gtk.MenuButton(label=_('Loading…'), sensitive=False, popover=self.add_popover)
+        self.dialog_button = Gtk.Button(child=Gtk.Label(label=_('Choose Folder…'), xalign=0), css_classes=['flat'])
+        self.dialog_button.connect('clicked', lambda _button: self._offer_chosen(None))
         further.append(self.add_button)
         self.append(further)
-        self.further_list = _boxed(_('Further Folders'))
-        self.further_empty = Gtk.Label(label=_('No other folder is granted.'), wrap=True, margin_top=6,
+        self.further_list = boxed(_('Further Folders'))
+        self.further_empty = Gtk.Label(label=_('No other folder is chosen.'), wrap=True, margin_top=6,
                                        margin_bottom=6, margin_start=12, margin_end=12, css_classes=['dim-label'])
         self.further_list.set_placeholder(self.further_empty)
         self.append(self.further_list)
@@ -455,7 +463,7 @@ class FolderPicker(Gtk.Box):
         self.tools_note.set_text(workspace_words())
         self.tools_note.set_visible(True)
         self.workspace_box.append(self.tools_note)
-        self.files_list = _boxed(_('Workspace Files'))
+        self.files_list = boxed(_('Workspace Files'))
         self.files_list.set_placeholder(Gtk.Label(label=_('The workspace is empty.'), wrap=True, margin_top=6,
                                                   margin_bottom=6, css_classes=['dim-label']))
         self.workspace_box.append(self.files_list)
@@ -498,9 +506,12 @@ class FolderPicker(Gtk.Box):
         if self._again:
             self.refresh()
         if found is None:
-            self._say(_('The granted folders could not be read.'))
+            self.failed = True
+            self._say(failed_words())
+            self.emit('listed')
             return
-        if self.notice.get_text() == _('The granted folders could not be read.'):
+        self.failed = False
+        if self.notice.get_text() == failed_words():
             self._say('')
         self.granted = found['folders']
         self.workspace = found.get('workspace')
@@ -645,13 +656,11 @@ class FolderPicker(Gtk.Box):
         self.warning.set_visible(bool(words))
 
     def _show_further(self) -> None:
-        """A check for each granted folder but the working one, and for a further folder not itself granted."""
-        granted = self.paths() or []
+        """A line for each further folder chosen, with its trust level and a remove button; and what Add Folder…
+        offers: each granted folder neither chosen nor the working one, then the dialog."""
         _clear(self.further_list)
-        self.checks = {}
-        shown = [path for path in granted if path != self.working]
-        shown += [path for path in self.further if path not in shown]
-        for path in shown:
+        self.removers = {}
+        for path in self.further:
             folder = self.holder(path)
             if folder is None:
                 subtitle = _('Not granted')
@@ -660,15 +669,26 @@ class FolderPicker(Gtk.Box):
                                                           trust=trust_title(folder['trust']))
             else:
                 subtitle = trust_title(folder['trust'])
-            check = Gtk.CheckButton(active=path in self.further, sensitive=not self.read_only,
-                                    valign=Gtk.Align.CENTER)
-            check.update_property([Gtk.AccessibleProperty.LABEL], [visible_line(path)])
-            check.connect('toggled', lambda button, path=path: self._toggled(path, button.get_active()))
-            row = Adw.ActionRow(title=visible_line(path), use_markup=False, activatable_widget=check,
-                                subtitle=subtitle)
-            row.add_prefix(check)
-            self.checks[path] = check
+            row = Adw.ActionRow(title=visible_line(path), use_markup=False, subtitle=subtitle)
+            remove = Gtk.Button(icon_name='list-remove-symbolic', tooltip_text=_('Remove'), valign=Gtk.Align.CENTER,
+                                css_classes=['flat'], visible=not self.read_only)
+            remove.update_property([Gtk.AccessibleProperty.LABEL],
+                                   [_('Remove {name}').format(name=visible_line(path))])
+            remove.connect('clicked', lambda _button, path=path: self._remove(path))
+            row.add_suffix(remove)
+            self.removers[path] = remove
             self.further_list.append(row)
+        self.add_popover.popdown()
+        _clear(self.offered)
+        self.offers = {}
+        for path in self.paths() or ():
+            if path == self.working or path in self.further:
+                continue
+            button = Gtk.Button(child=Gtk.Label(label=self._label(path), xalign=0), css_classes=['flat'])
+            button.connect('clicked', lambda _button, path=path: self._offer_chosen(path))
+            self.offers[path] = button
+            self.offered.append(button)
+        self.offered.append(self.dialog_button)
 
     def _picked(self, *_args) -> None:
         index = self.working_choice.get_selected()
@@ -696,10 +716,27 @@ class FolderPicker(Gtk.Box):
             return
         self._chose_working(found, found['path'])
 
-    def _toggled(self, path: str, on: bool) -> None:
-        if self.read_only or on == (path in self.further):
+    def _offer_chosen(self, path: Optional[str]) -> None:
+        """One of Add Folder…'s offers taken: a granted folder added, or the dialog opened (None)."""
+        self.add_popover.popdown()
+        if path is None:
+            self.adding.choose()
+        else:
+            self.add_further(path)
+
+    def add_further(self, path: str) -> None:
+        """Choose the granted folder `path` as a further folder."""
+        if self.read_only or path == self.working or path in self.further:
             return
-        self.further = [*self.further, path] if on else [found for found in self.further if found != path]
+        self.further = [*self.further, path]
+        self._show_further()
+        self.emit('changed')
+
+    def _remove(self, path: str) -> None:
+        if self.read_only or path not in self.further:
+            return
+        self.further = [found for found in self.further if found != path]
+        self._show_further()
         self.emit('changed')
 
     def _held(self, folder: dict) -> None:
@@ -830,7 +867,7 @@ class AgentFolders:
         self.editor: Optional['FolderEditor'] = None
         self.closed = False
         self._reading = self._again = False
-        self.list = _boxed(_('Granted Folders'))
+        self.list = boxed(_('Granted Folders'))
         self.granting = Granting(context, self.list, lambda: self.folders, self._granted, self.say, False,
                                  self._show_adding)
         self.add_row = Adw.ActionRow(title=_('Add Folder…'), activatable=True, use_markup=False,
@@ -989,7 +1026,7 @@ class FolderEditor:
         self._secrets_handler = self.secrets.connect('notify::active', lambda *_args: self._secrets_switched())
         self.instructions = Adw.ComboRow(title=_('Project Instructions'),
                                          model=Gtk.StringList.new(instructions_titles()), subtitle_lines=0,
-                                         subtitle=_('Whether a New Agent run in this folder reads its AGENTS.md file.'))
+                                         subtitle=_('Whether an agent’s run in this folder reads its AGENTS.md file.'))
         self._instructions_handler = self.instructions.connect('notify::selected', lambda *_args: self._instructed())
         for widget in (self.path_row, self.own_row, self.trust, self.network, self.secrets, self.instructions):
             head.add(widget)
@@ -998,11 +1035,11 @@ class FolderEditor:
             title=_('Variables'),
             description=_('Given to each command run in this folder, beside Tureen’s short fixed list. A secret '
                           'value is kept in the keyring and never shown again; enter a new one to replace it.'))
-        self.variables = _boxed(_('Variables'))
+        self.variables = boxed(_('Variables'))
         self.variables.set_placeholder(Gtk.Label(label=_('No variables'), margin_top=12, margin_bottom=12,
                                                  css_classes=['dim-label']))
         variables.add(self.variables)
-        self.form = _boxed(_('Add or Change a Variable'))
+        self.form = boxed(_('Add or Change a Variable'))
         self.name_row = Adw.EntryRow(title=_('Name'))
         self.value_row = Adw.EntryRow(title=_('Value'))
         self.secret_row = Adw.PasswordEntryRow(title=_('Secret Value'), visible=False)
@@ -1021,7 +1058,7 @@ class FolderEditor:
             description=_('Folders in your home folder that the sandbox shows, read-only, so that a project’s tools '
                           'work there. Tureen suggests them from the project’s files; nothing is bound back until '
                           'you confirm it. They are used only while the home folder is hidden from commands.'))
-        self.binds = _boxed(_('Bound Back for Tools'))
+        self.binds = boxed(_('Bound Back for Tools'))
         self.binds.set_placeholder(Gtk.Label(label=_('Nothing is bound back, and nothing is suggested.'), wrap=True,
                                              margin_top=12, margin_bottom=12, css_classes=['dim-label']))
         binds.add(self.binds)
@@ -1033,7 +1070,7 @@ class FolderEditor:
         self.look_again = Gtk.Button(label=_('Look Again'), valign=Gtk.Align.CENTER)
         self.look_again.connect('clicked', lambda _button: self._rescan())
         repositories.set_header_suffix(self.look_again)
-        self.repositories = _boxed(_('Repositories'))
+        self.repositories = boxed(_('Repositories'))
         self.repositories_empty = Gtk.Label(wrap=True, margin_top=12, margin_bottom=12, margin_start=12,
                                             margin_end=12, css_classes=['dim-label'])
         self.repositories.set_placeholder(self.repositories_empty)

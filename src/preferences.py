@@ -781,7 +781,7 @@ class McpRulesList(RulesList):
 
 class CommandRulesList(RulesList):
     """The command prefixes allowed or never allowed (`rules/list` of kind `command`) for the window's profile, ''
-    (the user's own work: a tab's, and a New Agent's runs, judged as profile `agent`), on the Folders page; the Tools
+    (the user's own work: a tab's, and an agent's runs, judged as profile `agent`), on the Folders page; the Tools
     page lists them too, among every rule. A rule is kept for the profile, not for a folder: it covers a command in any
     folder. Each prefix is shown as a shell reads it, in a monospace font, as one line, marked Allow or Never."""
     kind = 'command'

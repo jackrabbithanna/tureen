@@ -3,6 +3,7 @@ filling `{{variable}}`; the values of a recipe's variables; the recipe as the se
 only tighten and narrow; and the store (`recipe_store`) with version 22, which makes its table and keeps the rest."""
 import copy
 import functools
+import json
 import sqlite3
 import unicodedata
 import tempfile
@@ -346,7 +347,7 @@ class CheckTests(Fixture):
 
 
 class OsRead(KitTool):
-    """Stands for an OS tool: registered under the source `os`, which only the New Agent's preset names."""
+    """Stands for an OS tool: registered under the source `os`, a tool for files and commands."""
     name, title = 'read', 'Read File'
     description = 'Read a file.'
     input_schema = _object({'path': {'type': 'string'}}, ['path'])
@@ -358,8 +359,9 @@ def steps_with(tool):
 
 
 class PresetTests(Fixture):
-    """A recipe for the New Agent (step 9, WP-230): `preset` in format 1, Conductor's by default; a prompt alone; no
-    field that names a folder; the OS tools named by it alone; and what it would change says so."""
+    """A recipe that works in a folder (step 9, WP-230; step 11, WP-270): one that names a tool for files and commands,
+    or whose `preset`, read in format 1 where a document of before holds it, is `agent`; a prompt alone; no field that
+    names a folder; any recipe may name the OS tools; and what it would change says so."""
 
     def setUp(self):
         super().setUp()
@@ -368,7 +370,7 @@ class PresetTests(Fixture):
     def agent(self, **parts):
         return changed(PROMPT, preset='agent', **parts)
 
-    def test_conductor_by_default_and_the_new_agent_s_for_a_prompt(self):
+    def test_in_a_folder_for_a_prompt_that_names_a_file_tool_or_the_agent_s_preset_and_else_in_none(self):
         self.assertEqual(recipe.FORMAT, 1)
         self.assertEqual((recipe.preset_of(PROMPT), recipe.preset_of(STEPS)), ('conductor', 'conductor'))
         self.assertEqual((recipe.preset_of(None), recipe.preset_of('agent')), ('conductor', 'conductor'))
@@ -378,6 +380,13 @@ class PresetTests(Fixture):
         self.assertEqual(recipe.preset_of(self.agent()), 'agent')
         self.assertTrue(recipe.works_in_folder(self.agent()))
         self.assertFalse(recipe.works_in_folder(changed(PROMPT, preset='conductor')))
+        for document, works in ((PROMPT, False), (STEPS, False), (changed(PROMPT, tools=['kit_read']), False),
+                                (changed(PROMPT, tools=['kit_read', 'read']), True),
+                                (changed(PROMPT, preset='conductor', tools=['shell']), True),
+                                (steps_with('read'), True), (None, False), ('read', False),
+                                (changed(PROMPT, tools='read'), False), (changed(STEPS, steps=['read']), False)):
+            with self.subTest(document=document):
+                self.assertIs(recipe.works_in_folder(document), works)
         from src.agent import presets
         self.assertEqual(recipe.RECIPE_PRESETS, (presets.CONDUCTOR, presets.AGENT))
 
@@ -387,11 +396,13 @@ class PresetTests(Fixture):
                 self.refused(changed(PROMPT, preset=given) if given is not None else dict(PROMPT, preset=None),
                              'preset', 'must be conductor or agent')
 
-    def test_steps_for_the_new_agent_are_refused_by_their_field(self):
-        found = self.refused(changed(STEPS, preset='agent'), 'steps',
-                             'a recipe for the New Agent has a prompt, not steps', alone=False)
-        self.assertIn('write no file and run no command', found[[item['field'] for item in found].index('steps')]
-                      ['message'])
+    def test_steps_in_a_folder_are_refused_by_their_field(self):
+        for document in (changed(STEPS, preset='agent'), steps_with('read')):
+            with self.subTest(document=document):
+                found = self.refused(document, 'steps', 'a recipe that works in a folder, with tools for files and '
+                                                        'commands, has a prompt, not steps', alone=False)
+                self.assertIn('write no file and run no command',
+                              found[[item['field'] for item in found].index('steps')]['message'])
         self.assertEqual(self.found(changed(STEPS, preset='conductor')), [])
 
     def test_a_field_that_would_name_or_grant_a_folder_is_refused(self):
@@ -400,13 +411,12 @@ class PresetTests(Fixture):
                 with self.subTest(field=name, value=value):
                     self.refused(self.agent(**{name: value}), name, 'a recipe has no such field')
 
-    def test_the_os_tools_are_named_by_a_recipe_for_the_new_agent_alone(self):
-        self.assertEqual(self.found(self.agent(tools=['kit_read', 'read'])), [])
-        words = 'read is one of the New Agent’s tools, which only a recipe whose preset is agent may name.'
-        self.refused(changed(PROMPT, tools=['kit_read', 'read']), 'tools[2]', words)
-        self.refused(changed(PROMPT, preset='conductor', tools=['read']), 'tools[1]', words)
-        # A step's tool says so too; a tool that is no one's is said to be none.
-        self.refused(steps_with('read'), 'steps[1].tool', words, alone=False)
+    def test_any_recipe_may_name_the_os_tools(self):
+        for document in (self.agent(tools=['kit_read', 'read']), changed(PROMPT, tools=['kit_read', 'read']),
+                         changed(PROMPT, preset='conductor', tools=['read'])):
+            with self.subTest(document=document):
+                self.assertEqual(self.found(document), [])
+        # A tool that is no one's is said to be none.
         self.refused(changed(PROMPT, tools=['nothing']), 'tools[1]', 'there is no tool named nothing.')
 
     def test_what_it_would_change_says_it_works_in_a_folder(self):
@@ -415,10 +425,11 @@ class PresetTests(Fixture):
         self.assertNotIn('worksInFolder', recipe.tightening(PROMPT, self.settings, 'agent'))
         self.assertNotIn('worksInFolder', recipe.tightening(changed(PROMPT, preset='conductor'), self.settings,
                                                             'agent'))
+        self.assertIs(recipe.tightening(changed(PROMPT, tools=['read']), self.settings, 'agent')['worksInFolder'], True)
         self.assertEqual(recipe.folder_words(), 'Works in a folder you choose, with the agent’s file and command '
                                                 'tools')
 
-    def test_it_may_not_loosen_what_the_new_agent_alone_would_ask_about(self):
+    def test_it_may_not_loosen_what_an_agent_s_run_alone_would_ask_about(self):
         """Its settings tighten only: running commands or writing files unasked is refused, and so is a setting of
         the agent's own (containment, the home folder hidden), which only Preferences sets."""
         for key, value in (('approval.execute', 'never'), ('approval.write', 'never'),
@@ -439,9 +450,9 @@ class OsShell(KitTool):
 
 
 class CheckFieldTests(Fixture):
-    """A recipe's check (step 9, WP-231): `check: {command, tries}` for a recipe for the New Agent alone, its command
-    one line never filled and none the policy refuses by its words, `tries` a whole number from 1 to 3; and what it
-    would change says what it runs. Nothing is run."""
+    """A recipe's check (step 9, WP-231): `check: {command, tries}` for a recipe that works in a folder alone, its
+    command one line never filled and none the policy refuses by its words, `tries` a whole number from 1 to 3; and
+    what it would change says what it runs. Nothing is run."""
 
     def setUp(self):
         super().setUp()
@@ -456,6 +467,8 @@ class CheckFieldTests(Fixture):
             with self.subTest(check=check):
                 self.assertEqual(self.found(self.agent(check)), [])
         self.assertEqual(self.found(changed(PROMPT, preset='agent', tools=None, check={'command': 'true'})), [])
+        # One that works in a folder by the tools it names, and no preset.
+        self.assertEqual(self.found(changed(PROMPT, tools=['read', 'shell'], check={'command': 'true'})), [])
         self.assertEqual(recipe.FIELDS.index('check'), recipe.FIELDS.index('result') + 1)
         self.assertEqual((recipe.CHECK_FIELDS, recipe.MOST_TRIES), (('command', 'tries'), 3))
 
@@ -482,8 +495,8 @@ class CheckFieldTests(Fixture):
             with self.subTest(check=given):
                 self.refused(self.agent(given), 'check', 'must be an object')
 
-    def test_a_conductor_s_recipe_with_a_check_is_refused(self):
-        words = 'only a recipe for the New Agent has a check'
+    def test_a_recipe_in_no_folder_with_a_check_is_refused(self):
+        words = 'only a recipe that works in a folder has a check: it runs a command in the folder its run works in.'
         self.refused(changed(PROMPT, check={'command': 'true'}), 'check', words)
         self.refused(changed(PROMPT, preset='conductor', check={'command': 'true'}), 'check', words)
         self.assertIsNone(recipe.check_of(changed(PROMPT, check={'command': 'true'})))
@@ -905,7 +918,7 @@ class MigrationTests(Fixture):
             return conn.execute('PRAGMA user_version').fetchone()[0]
 
     def test_a_new_database_has_the_table_as_written(self):
-        self.assertEqual(self.version(self.path), 36)
+        self.assertEqual(self.version(self.path), 38)
         with self.db._get_conn() as conn:
             sql = conn.execute("SELECT sql FROM sqlite_master WHERE name='recipes'").fetchone()[0]
             index = conn.execute("SELECT sql FROM sqlite_master WHERE name='recipes_folded_name'").fetchone()[0]
@@ -934,12 +947,18 @@ class MigrationTests(Fixture):
         old.close()
         self.assertEqual(self.version(self.path), 21)
         upgraded = self.open()
-        self.assertIn('.pre-v36-', upgraded.backup_path)
+        self.assertIn('.pre-v38-', upgraded.backup_path)
         self.assertEqual((self.version(self.path), self.version(upgraded.backup_path), upgraded.upgraded_from),
-                         (36, 21, 21))
+                         (38, 21, 21))
         with upgraded._get_conn() as conn:
             after = {table: [tuple(row) for row in conn.execute(f'SELECT {names} FROM {table} ORDER BY 1')]
                      for table, names in columns.items()}
+        # The agent session, which names no tools, is marked with Conductor's preset at version 37 (WP-270).
+        index = columns['sessions'].split(', ').index('settings')
+        (session,) = after['sessions']
+        self.assertEqual(json.loads(session[index]), {'overrides': {'approval.read': 'always'},
+                                                      'request': {'kind': 'agent', 'preset': 'conductor'}})
+        after['sessions'] = [(*session[:index], before['sessions'][0][index], *session[index + 1:])]
         self.assertEqual(after, before)
         self.assertEqual(upgraded.recipes.recipes(), [])
         made, _created = upgraded.recipes.put(STEPS)

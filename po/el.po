@@ -2505,6 +2505,10 @@ msgstr "{on} από {total} επιλεγμένα"
 msgid "Every tool of {0}"
 msgstr "Όλα τα εργαλεία του {0}"
 
+#: src/widgets/tool_switches.py
+msgid "Files and Commands"
+msgstr "Αρχεία και εντολές"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "A manual tool has the name of one of Tureen’s tools: {0}."
@@ -2526,8 +2530,8 @@ msgid "Edit Format"
 msgstr "Μορφή επεξεργασίας"
 
 #: src/agent/blocks.py
-msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
-msgstr "Πώς δηλώνει αυτό το μοντέλο μια αλλαγή σε αρχείο σε μια εκτέλεση «Νέος πράκτορας»: καλώντας το εργαλείο edit ή γράφοντας μπλοκ αναζήτησης/αντικατάστασης στην απάντησή του. Κάποια μικρά μοντέλα τα πάνε καλύτερα με μπλοκ."
+msgid "How this model states a change to a file in an agent’s run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Πώς δηλώνει αυτό το μοντέλο μια αλλαγή σε αρχείο στην εκτέλεση ενός πράκτορα: καλώντας το εργαλείο edit ή γράφοντας μπλοκ αναζήτησης/αντικατάστασης στην απάντησή του. Κάποια μικρά μοντέλα τα πάνε καλύτερα με μπλοκ."
 
 #: src/agent/blocks.py
 msgid "Edit tool"
@@ -2549,14 +2553,14 @@ msgstr "Το {0} δεν μπόρεσε να αντιστοιχίσει αρκε�
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "Κανένα μοντέλο δεν είναι δεμένο στον ρόλο orchestrator. Δέστε ένα, ή ορίστε έναν διακομιστή και ένα μοντέλο."
 
-#: src/agent/loop.py
-msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
-msgstr "Μια εκτέλεση Νέου πράκτορα δουλεύει σε έναν φάκελο, και δεν επιλέχθηκε κανένας. Επιλέξτε έναν από τους παραχωρημένους φακέλους ως φάκελο εργασίας της."
+#: src/agent/loop.py src/cli/run.py
+msgid "A run with tools for files and commands works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "Μια εκτέλεση με εργαλεία για αρχεία και εντολές δουλεύει σε έναν φάκελο, και δεν επιλέχθηκε κανένας. Επιλέξτε έναν από τους παραχωρημένους φακέλους ως φάκελο εργασίας της."
 
 #: src/agent/loop.py
 #, python-brace-format
-msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
-msgstr "Ο {0} δεν είναι παραχωρημένος φάκελος, οπότε μια εκτέλεση Νέου πράκτορα δεν μπορεί να δουλέψει σε αυτόν."
+msgid "{0} is not a granted folder, so a run cannot work in it."
+msgstr "Ο {0} δεν είναι παραχωρημένος φάκελος, οπότε μια εκτέλεση δεν μπορεί να δουλέψει σε αυτόν."
 
 #: src/agent/loop.py
 #, python-brace-format
@@ -3456,10 +3460,6 @@ msgstr "Αφήστε κενό για τυχαίο σπόρο."
 msgid "New Image"
 msgstr "Νέα εικόνα"
 
-#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
-msgid "New Conductor"
-msgstr "Νέος μαέστρος"
-
 #: src/widgets/agent_view.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
@@ -3470,12 +3470,20 @@ msgid "No folder chosen"
 msgstr "Δεν επιλέχθηκε φάκελος"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
-msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα, οπότε μια εκτέλεση Νέου πράκτορα δεν μπορεί να ξεκινήσει."
+msgid "No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run."
+msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα, οπότε αυτή η συνταγή, που δουλεύει σε φάκελο, δεν μπορεί να εκτελεστεί."
 
 #: src/widgets/agent_view.py
-msgid "Choose a working folder: a New Agent run works in one of the granted folders."
-msgstr "Επιλέξτε φάκελο εργασίας: μια εκτέλεση Νέου πράκτορα δουλεύει σε έναν από τους παραχωρημένους φακέλους."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα. Παραχωρήστε έναν με την Επιλογή φακέλου… στη σελίδα Φάκελοι ή απενεργοποιήστε τα Αρχεία και εντολές στη σελίδα Εργαλεία."
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: this recipe works in one of the granted folders."
+msgstr "Επιλέξτε φάκελο εργασίας: αυτή η συνταγή δουλεύει σε έναν από τους παραχωρημένους φακέλους."
+
+#: src/widgets/agent_view.py
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "Ένα εργαλείο αρχείων είναι ενεργό, οπότε η εκτέλεση χρειάζεται φάκελο εργασίας. Επιλέξτε έναν στη σελίδα Φάκελοι ή απενεργοποιήστε τα Αρχεία και εντολές στη σελίδα Εργαλεία."
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5446,8 +5454,27 @@ msgid "Task"
 msgstr "Εργασία"
 
 #: src/widgets/agent_view.py
-msgid "Orchestrator"
-msgstr "Ενορχηστρωτής"
+msgid "Agent"
+msgstr "Πράκτορας"
+
+#: src/widgets/agent_view.py
+msgid "More Actions"
+msgstr "Περισσότερες ενέργειες"
+
+#: src/widgets/agent_view.py
+msgid "Toggle Bottom Panel"
+msgstr "Εναλλαγή κάτω πλαισίου"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] "{0} εργαλείο"
+msgstr[1] "{0} εργαλεία"
+
+#: src/widgets/agent_view.py
+msgid "Search tools"
+msgstr "Αναζήτηση εργαλείων"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -7668,6 +7695,22 @@ msgstr[0] "Το --max-minutes μπορεί μόνο να χαμηλώσει το
 msgstr[1] "Το --max-minutes μπορεί μόνο να χαμηλώσει το χρονικό όριο, που είναι {0} λεπτά για μια εντολή."
 
 #: src/cli/run.py
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
+msgstr "Ένας αποθηκευμένος πράκτορας από τις ρυθμίσεις του οποίου ξεκινά η εκτέλεση: το μοντέλο του, ο συλλογισμός, οι οδηγίες, τα εργαλεία, οι συνταγές, οι ρόλοι, τα επιτρεπόμενα μοντέλα και οι ρυθμίσεις του, με τις άλλες επιλογές από πάνω"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for this agent."
+msgstr "Το --max-turns μπορεί μόνο να χαμηλώσει το όριο γύρων, που είναι {0} για αυτόν τον πράκτορα."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for this agent."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for this agent."
+msgstr[0] "Το --max-minutes μπορεί μόνο να χαμηλώσει το χρονικό όριο, που είναι {0} λεπτό για αυτόν τον πράκτορα."
+msgstr[1] "Το --max-minutes μπορεί μόνο να χαμηλώσει το χρονικό όριο, που είναι {0} λεπτά για αυτόν τον πράκτορα."
+
+#: src/cli/run.py
 #, python-brace-format
 msgid "The run cannot be asked: {0}"
 msgstr "Η εκτέλεση δεν μπορεί να ζητηθεί: {0}"
@@ -9093,8 +9136,8 @@ msgid "Tell This Server the Agent’s Folders"
 msgstr "Ενημέρωση αυτού του διακομιστή για τους φακέλους του πράκτορα"
 
 #: src/widgets/mcp_servers.py
-msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
-msgstr "Όσο μια κλήση μιας εκτέλεσης του Νέου πράκτορα περιμένει, ο διακομιστής μπορεί να ρωτήσει για τους φακέλους στους οποίους εργάζεται αυτή η εκτέλεση και ενημερώνεται για τις πραγματικές διαδρομές τους. Ένας διακομιστής που προσεγγίζεται μέσω HTTP ενημερώνεται επίσης και μπορεί να βρίσκεται σε άλλον υπολογιστή. Μια αλλαγή ισχύει την επόμενη φορά που θα συνδεθεί ο διακομιστής."
+msgid "While a call of an agent’s run with a working folder waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "Όσο μια κλήση από την εκτέλεση ενός πράκτορα με φάκελο εργασίας περιμένει, ο διακομιστής μπορεί να ρωτήσει για τους φακέλους στους οποίους εργάζεται αυτή η εκτέλεση και ενημερώνεται για τις πραγματικές διαδρομές τους. Ένας διακομιστής που προσεγγίζεται μέσω HTTP ενημερώνεται επίσης και μπορεί να βρίσκεται σε άλλον υπολογιστή. Μια αλλαγή ισχύει την επόμενη φορά που θα συνδεθεί ο διακομιστής."
 
 #: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
@@ -9482,6 +9525,16 @@ msgstr "{field}: μια προτροπή συστήματος συνοδεύει
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: μια συνταγή δεν έχει τέτοιο πεδίο."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field}: ένας πράκτορας δεν έχει τέτοιο πεδίο."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field}: το {name} είναι το όνομα του ενσωματωμένου πράκτορα. Επιλέξτε άλλο."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9512,6 +9565,11 @@ msgstr "{field}: αυτή η μεταβλητή δηλώνεται και δεν
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field}: επιτρέπει ό,τι δεν επιτρέπουν τα επιτρεπόμενα μοντέλα, και μια συνταγή μπορεί μόνο να τα περιορίσει."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field}: επιτρέπει ό,τι δεν επιτρέπουν τα επιτρεπόμενα μοντέλα, και ένας εισαγόμενος πράκτορας μπορεί μόνο να τα περιορίσει."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9521,6 +9579,16 @@ msgstr "{field}: πρέπει να είναι null ή αντικείμενο μ�
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field}: δεσμεύει τον ρόλο σε μοντέλο που αυτή η συνταγή δεν μπορεί να χρησιμοποιήσει."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field}: δεσμεύει τον ρόλο σε μοντέλο που αυτός ο πράκτορας δεν μπορεί να χρησιμοποιήσει."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field}: ονομάζει μοντέλο που αυτός ο πράκτορας δεν μπορεί να χρησιμοποιήσει."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9552,10 +9620,20 @@ msgstr "{field}: αυτό δεν ταιριάζει στον τύπο {type}."
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr "{field}: είναι {size} KiB, και μια συνταγή μπορεί να έχει το πολύ {most} KiB."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field}: είναι {size} KiB, και ένας πράκτορας μπορεί να έχει το πολύ {most} KiB."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field}: αυτή η συνταγή φτιάχτηκε από νεότερη έκδοση του Tureen (μορφή {format}). Ενημερώστε το Tureen για να τη χρησιμοποιήσετε."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: αυτός ο πράκτορας φτιάχτηκε από νεότερη έκδοση του Tureen (μορφή {format}). Ενημερώστε το Tureen για να τον χρησιμοποιήσετε."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9581,6 +9659,11 @@ msgstr "{field}: το {tool} δεν είναι στα εργαλεία της σ
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field}: δεν υπάρχει εργαλείο με όνομα {tool}."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field}: δεν υπάρχει αποθηκευμένη συνταγή προτροπής με όνομα {name}."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9621,6 +9704,11 @@ msgstr "{field}: η μεταβλητή {name} χρησιμοποιείται ε�
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: μια άλλη συνταγή ονομάζεται {name}."
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field}: ένας άλλος πράκτορας ονομάζεται {name}."
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -10062,6 +10150,10 @@ msgstr "Ο διακομιστής {name} ανακατεύθυνε στο {addres
 msgid "There is no such recipe."
 msgstr "Δεν υπάρχει τέτοια συνταγή."
 
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "Δεν υπάρχει τέτοιος πράκτορας."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: is nested more than {most} levels deep."
@@ -10231,9 +10323,17 @@ msgstr "Εισαγωγή"
 msgid "Import Recipe"
 msgstr "Εισαγωγή συνταγής"
 
+#: src/export.py src/widgets/agent_list.py
+msgid "Import Agent"
+msgstr "Εισαγωγή πράκτορα"
+
 #: src/widgets/recipe_list.py
 msgid "Import Recipe…"
 msgstr "Εισαγωγή συνταγής…"
+
+#: src/widgets/recipe_list.py
+msgid "Import Agent…"
+msgstr "Εισαγωγή πράκτορα…"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Label"
@@ -10269,13 +10369,64 @@ msgstr "Συνταγή"
 msgid "Recipe actions"
 msgstr "Ενέργειες συνταγής"
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr "Ενέργειες πράκτορα"
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr "Διπλασιασμός"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr "{name} (αντίγραφο)"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr "{name} (αντίγραφο) {number}"
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr "Μετονομασία πράκτορα"
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr "Εισαγάγετε νέο όνομα για αυτόν τον πράκτορα."
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr "Διαγραφή πράκτορα;"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr "Οριστική διαγραφή του πράκτορα «{0}»; Οι συνεδρίες που δημιουργήθηκαν από αυτόν κρατούν τις ρυθμίσεις τους."
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr "Αποθήκευση ως πράκτορα"
+
 #: src/export.py
 msgid "Recipe exported"
 msgstr "Η συνταγή εξήχθη"
 
+#: src/export.py
+msgid "Export Agent"
+msgstr "Εξαγωγή πράκτορα"
+
+#: src/export.py
+msgid "Agent exported"
+msgstr "Ο πράκτορας εξήχθη"
+
 #: src/widgets/recipe_list.py
 msgid "Recipe imported"
 msgstr "Η συνταγή εισήχθη"
+
+#: src/widgets/agent_list.py
+msgid "Agent imported"
+msgstr "Ο πράκτορας εισήχθη"
 
 #: src/widgets/agent_view.py
 msgid "Recipe saved"
@@ -10300,6 +10451,59 @@ msgstr "Αποθήκευση εκτέλεσης ως συνταγής…"
 #: src/widgets/agent_view.py
 msgid "Save Task as Recipe…"
 msgstr "Αποθήκευση εργασίας ως συνταγής…"
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr "Αποθήκευση ως πράκτορα…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr "Αποθήκευση αλλαγών στον «{name}»"
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr "Οι ρυθμίσεις αυτής της καρτέλας διαφέρουν από εκείνες του αποθηκευμένου πράκτορα."
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr "Έναρξη από την προεπιλογή"
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr "Αν μείνει κενό, χρησιμοποιούνται οι προεπιλεγμένες οδηγίες του Tureen για έναν πράκτορα."
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr "Χρήση των νέων ρυθμίσεών του"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr "Το μοντέλο του πράκτορα, {model}, δεν υπάρχει εδώ, οπότε μένει το επιλεγμένο μοντέλο."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr "Παραλείφθηκαν, αφού καμία αποθηκευμένη συνταγή προτροπής δεν έχει αυτό το όνομα: {names}."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr "Ο «{name}» διαγράφηκε. Αυτή η καρτέλα κρατά τις ρυθμίσεις που πήρε από αυτόν."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr "Ο «{name}» άλλαξε από τότε που αυτή η καρτέλα πήρε τις ρυθμίσεις του."
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr "Ο πράκτορας αποθηκεύτηκε"
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr "Αυτός ο πράκτορας δεν υπάρχει πια."
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -10409,6 +10613,15 @@ msgstr "Αυτό το αρχείο είναι μεγαλύτερο από {0} Ki
 msgid "This file is not a recipe."
 msgstr "Αυτό το αρχείο δεν είναι συνταγή."
 
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be an agent."
+msgstr "Αυτό το αρχείο είναι μεγαλύτερο από {0} KiB: δεν μπορεί να είναι πράκτορας."
+
+#: src/export.py
+msgid "This file is not an agent."
+msgstr "Αυτό το αρχείο δεν είναι πράκτορας."
+
 #: src/widgets/agent_view.py
 msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
 msgstr "Αυτή η συνταγή άλλαξε από τότε που εμφανίστηκε. Εμφανίζεται ξανά όπως είναι τώρα: ελέγξτε την και εκτελέστε την ξανά."
@@ -10432,6 +10645,134 @@ msgstr "{field}: δεν ήταν δυνατή η ανάγνωση του αρχ�
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: το {0} είναι μεγαλύτερο από {1}, το μέγιστο για ένα αρχείο που αποστέλλεται στο Tureen."
+
+#: src/cli/agents.py
+msgid "List, show, import, export and delete saved agents"
+msgstr "Λίστα, εμφάνιση, εισαγωγή, εξαγωγή και διαγραφή αποθηκευμένων πρακτόρων"
+
+#: src/cli/agents.py
+msgid "Tureen’s saved agents: each a name and the settings a new agent’s run starts from, its model, instructions, tools and limits. They are made and changed in Tureen’s window, moved as JSON files, and given to tureen run with --agent."
+msgstr "Οι αποθηκευμένοι πράκτορες του Tureen: ο καθένας ένα όνομα και οι ρυθμίσεις από τις οποίες ξεκινά η εκτέλεση ενός νέου πράκτορα, το μοντέλο, οι οδηγίες, τα εργαλεία και τα όριά του. Δημιουργούνται και αλλάζουν στο παράθυρο του Tureen, μεταφέρονται ως αρχεία JSON και δίνονται στο tureen run με --agent."
+
+#: src/cli/agents.py
+msgid "List the saved agents"
+msgstr "Λίστα των αποθηκευμένων πρακτόρων"
+
+#: src/cli/agents.py
+msgid "List the saved agents: each one’s name and description."
+msgstr "Λίστα των αποθηκευμένων πρακτόρων: το όνομα και η περιγραφή του καθενός."
+
+#: src/cli/agents.py
+msgid "Show a saved agent"
+msgstr "Εμφάνιση ενός αποθηκευμένου πράκτορα"
+
+#: src/cli/agents.py
+msgid "Show a saved agent in words: its model, Thinking, instructions, tools, the recipes its sub-agents may run, its roles, allowed models and settings."
+msgstr "Εμφάνιση ενός αποθηκευμένου πράκτορα με λόγια: το μοντέλο του, ο συλλογισμός, οι οδηγίες, τα εργαλεία, οι συνταγές που μπορούν να εκτελούν οι υποπράκτορές του, οι ρόλοι, τα επιτρεπόμενα μοντέλα και οι ρυθμίσεις του."
+
+#: src/cli/agents.py
+msgid "The agent’s name, as tureen agents list gives it"
+msgstr "Το όνομα του πράκτορα, όπως το δίνει το tureen agents list"
+
+#: src/cli/agents.py
+msgid "Import an agent from a file"
+msgstr "Εισαγωγή ενός πράκτορα από αρχείο"
+
+#: src/cli/agents.py
+msgid "Check a saved agent’s JSON file and keep it as a new agent. It may only narrow and tighten what a run may do: what the checks find is said, and nothing is kept."
+msgstr "Έλεγχος του αρχείου JSON ενός αποθηκευμένου πράκτορα και διατήρησή του ως νέου πράκτορα. Μπορεί μόνο να περιορίσει και να αυστηροποιήσει ό,τι μπορεί να κάνει μια εκτέλεση: ό,τι βρίσκουν οι έλεγχοι λέγεται, και τίποτα δεν κρατιέται."
+
+#: src/cli/agents.py
+msgid "The agent’s file"
+msgstr "Το αρχείο του πράκτορα"
+
+#: src/cli/agents.py
+msgid "Only check it: keep nothing"
+msgstr "Μόνο έλεγχος: να μην κρατηθεί τίποτα"
+
+#: src/cli/agents.py
+msgid "Write a saved agent out as a JSON file"
+msgstr "Εγγραφή ενός αποθηκευμένου πράκτορα ως αρχείου JSON"
+
+#: src/cli/agents.py
+msgid "Write a saved agent’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "Εγγραφή του εγγράφου ενός αποθηκευμένου πράκτορα ως JSON, όπως το εξάγει το παράθυρο: στην τυπική έξοδο, ή σε αρχείο με -o."
+
+#: src/cli/agents.py
+msgid "A new file, or a folder to write it to under the agent’s name"
+msgstr "Ένα νέο αρχείο, ή ένας φάκελος όπου θα γραφτεί με το όνομα του πράκτορα"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent"
+msgstr "Διαγραφή ενός αποθηκευμένου πράκτορα"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent; sessions made from it keep their settings. On a terminal its name is asked for again."
+msgstr "Διαγραφή ενός αποθηκευμένου πράκτορα· οι συνεδρίες που δημιουργήθηκαν από αυτόν κρατούν τις ρυθμίσεις τους. Σε τερματικό ζητείται ξανά το όνομά του."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "There is no agent named {0}. tureen agents list gives the agents."
+msgstr "Δεν υπάρχει πράκτορας με όνομα {0}. Το tureen agents list δίνει τους πράκτορες."
+
+#: src/cli/agents.py src/widgets/agent_list.py
+#, python-brace-format
+msgid "The model bound to the role {0}"
+msgstr "Το μοντέλο που είναι δεμένο στον ρόλο {0}"
+
+#: src/cli/agents.py
+msgid "No agent is saved. tureen agents import FILE adds one."
+msgstr "Δεν είναι αποθηκευμένος κανένας πράκτορας. Το tureen agents import FILE προσθέτει έναν."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "The agent could not be written out: {0}"
+msgstr "Ο πράκτορας δεν μπόρεσε να γραφτεί: {0}"
+
+#: src/cli/agents.py
+msgid "Stopped before the agent was written out."
+msgstr "Σταμάτησε πριν γραφτεί ο πράκτορας."
+
+#: src/cli/agents.py
+msgid "Deleting an agent is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "Για τη διαγραφή πράκτορα γίνεται ερώτηση σε τερματικό, και εδώ δεν υπάρχει: δώστε --yes-delete για να διαγραφεί χωρίς ερώτηση."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Delete the agent “{0}”? This cannot be undone."
+msgstr "Διαγραφή του πράκτορα «{0}»; Αυτό δεν μπορεί να αναιρεθεί."
+
+#: src/cli/agents.py
+msgid "Sessions made from it keep their settings."
+msgstr "Οι συνεδρίες που δημιουργήθηκαν από αυτόν κρατούν τις ρυθμίσεις τους."
+
+#: src/cli/agents.py
+msgid "Type its name, in capitals or not, to delete it, Enter to keep it: "
+msgstr "Πληκτρολογήστε το όνομά του, με κεφαλαία ή όχι, για να διαγραφεί, Enter για να μείνει: "
+
+#: src/cli/agents.py
+msgid "The agent was already gone."
+msgstr "Ο πράκτορας είχε ήδη φύγει."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Deleted the agent “{0}”."
+msgstr "Ο πράκτορας «{0}» διαγράφηκε."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Without --folder, the agent’s tools for files and commands are left out: {0}"
+msgstr "Χωρίς --folder, τα εργαλεία του πράκτορα για αρχεία και εντολές παραλείπονται: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Left out, as there is no tool by its name here: {0}"
+msgstr "Παραλείφθηκαν, αφού δεν υπάρχει εδώ εργαλείο με αυτό το όνομα: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is not one of the agent’s tools: with --agent, --tools can only narrow them."
+msgstr "Το {0} δεν είναι ένα από τα εργαλεία του πράκτορα: με --agent, το --tools μπορεί μόνο να τα περιορίσει."
 
 #: src/cli/recipe.py
 msgid "List, show, run, import and export recipes"
@@ -11233,12 +11574,12 @@ msgid "Further Folders"
 msgstr "Επιπλέον φάκελοι"
 
 #: src/widgets/agent_folders.py
-msgid "Add Folder…"
-msgstr "Προσθήκη φακέλου…"
+msgid "No other folder is chosen."
+msgstr "Δεν έχει επιλεγεί άλλος φάκελος."
 
 #: src/widgets/agent_folders.py
-msgid "No other folder is granted."
-msgstr "Δεν έχει παραχωρηθεί άλλος φάκελος."
+msgid "Add Folder…"
+msgstr "Προσθήκη φακέλου…"
 
 #: src/widgets/agent_folders.py
 msgid "{path} (not granted)"
@@ -11357,8 +11698,8 @@ msgid "Project Instructions"
 msgstr "Οδηγίες έργου"
 
 #: src/widgets/agent_folders.py
-msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
-msgstr "Αν μια εκτέλεση Νέου πράκτορα σε αυτόν τον φάκελο διαβάζει το αρχείο του AGENTS.md."
+msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
+msgstr "Αν η εκτέλεση ενός πράκτορα σε αυτόν τον φάκελο διαβάζει το αρχείο του AGENTS.md."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -11671,8 +12012,8 @@ msgid "Step: {0}"
 msgstr "Βήμα: {0}"
 
 #: src/cli/run.py
-msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "Εργασία σε αυτόν τον φάκελο, με τα εργαλεία για αρχεία και εντολές: η εκτέλεση είναι ενός Νέου Πράκτορα. Για φάκελο που δεν καλύπτει καμία παραχώρηση γίνεται ερώτηση στο τερματικό, μόνο για αυτή την εκτέλεση"
+msgid "Work in this folder, with the tools for files and commands; without it the run has none of them. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Εργασία σε αυτόν τον φάκελο, με τα εργαλεία για αρχεία και εντολές· χωρίς αυτόν η εκτέλεση δεν έχει κανένα από αυτά. Για φάκελο που δεν καλύπτει καμία παραχώρηση γίνεται ερώτηση στο τερματικό, μόνο για αυτή την εκτέλεση"
 
 #: src/cli/run.py
 msgid "A further folder the run may use; may be given more than once. Needs --folder"
@@ -12549,32 +12890,32 @@ msgstr "{field}: πρέπει να είναι conductor ή agent."
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
-msgstr "{field}: μια συνταγή για τον Νέο πράκτορα έχει προτροπή, όχι βήματα: τα σταθερά βήματα μιας συνταγής δεν γράφουν κανένα αρχείο και δεν εκτελούν καμία εντολή."
+msgid "{field}: a recipe that works in a folder, with tools for files and commands, has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: μια συνταγή που δουλεύει σε φάκελο, με εργαλεία για αρχεία και εντολές, έχει προτροπή, όχι βήματα: τα σταθερά βήματα μιας συνταγής δεν γράφουν κανένα αρχείο και δεν εκτελούν καμία εντολή."
 
 #: src/agent/player.py
-msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
-msgstr "Αυτή η συνταγή είναι μαέστρου και δεν δουλεύει σε κανέναν φάκελο, οπότε η εκτέλεσή της δεν παίρνει κανέναν. Μόνο μια συνταγή για τον Νέο πράκτορα δουλεύει σε φάκελο."
+msgid "This recipe works in no folder, so its run is given none. Only a recipe with tools for files and commands works in one."
+msgstr "Αυτή η συνταγή δεν δουλεύει σε κανέναν φάκελο, οπότε η εκτέλεσή της δεν παίρνει κανέναν. Μόνο μια συνταγή με εργαλεία για αρχεία και εντολές δουλεύει σε φάκελο."
 
 #: src/cli/recipe.py
-msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "Για συνταγή για τον Νέο πράκτορα: ο φάκελος όπου δουλεύει, με τα εργαλεία για αρχεία και εντολές. Για φάκελο που δεν καλύπτει καμία παραχώρηση γίνεται ερώτηση στο τερματικό, μόνο για αυτή την εκτέλεση"
+msgid "For a recipe that works in a folder: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Για συνταγή που δουλεύει σε φάκελο: ο φάκελος όπου δουλεύει, με τα εργαλεία για αρχεία και εντολές. Για φάκελο που δεν καλύπτει καμία παραχώρηση γίνεται ερώτηση στο τερματικό, μόνο για αυτή την εκτέλεση"
 
 #: src/cli/recipe.py
-msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
-msgstr "Ένας επιπλέον φάκελος που μπορεί να χρησιμοποιήσει μια συνταγή για τον Νέο πράκτορα· μπορεί να δοθεί περισσότερες από μία φορές. Χρειάζεται --folder"
+msgid "A further folder a recipe that works in a folder may use; may be given more than once. Needs --folder"
+msgstr "Ένας επιπλέον φάκελος που μπορεί να χρησιμοποιήσει μια συνταγή που δουλεύει σε φάκελο· μπορεί να δοθεί περισσότερες από μία φορές. Χρειάζεται --folder"
 
 #: src/cli/recipe.py
-msgid "All of the New Agent’s tools"
-msgstr "Όλα τα εργαλεία του Νέου πράκτορα"
+msgid "All of Tureen’s tools, and those for files and commands"
+msgstr "Όλα τα εργαλεία του Tureen, και αυτά για αρχεία και εντολές"
 
 #: src/cli/recipe.py
-msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
-msgstr "Αυτή η συνταγή είναι για τον Νέο πράκτορα και δουλεύει σε φάκελο, αλλά δεν δόθηκε κανένας. Δώστε έναν με --folder."
+msgid "This recipe works in a folder, and none was given. Give one with --folder."
+msgstr "Αυτή η συνταγή δουλεύει σε φάκελο, αλλά δεν δόθηκε κανένας. Δώστε έναν με --folder."
 
 #: src/cli/recipe.py
-msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
-msgstr "Αυτή η συνταγή είναι μαέστρου και δεν δουλεύει σε κανέναν φάκελο: τα --folder και --allow-folder είναι για συνταγή για τον Νέο πράκτορα."
+msgid "This recipe works in no folder: --folder and --allow-folder are for a recipe with tools for files and commands."
+msgstr "Αυτή η συνταγή δεν δουλεύει σε κανέναν φάκελο: τα --folder και --allow-folder είναι για συνταγή με εργαλεία για αρχεία και εντολές."
 
 #: src/cli/recipe.py
 msgid "Working folder"
@@ -12585,13 +12926,8 @@ msgid "Further folder"
 msgstr "Επιπλέον φάκελος"
 
 #: src/widgets/agent_view.py
-msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
-msgstr "Μια εκτέλεση Νέου πράκτορα δεν αποθηκεύεται ως βήματα: τα σταθερά βήματα μιας συνταγής δεν γράφουν κανένα αρχείο και δεν εκτελούν καμία εντολή. Η Αποθήκευση εργασίας ως συνταγής αποθηκεύει την εργασία της ως συνταγή για τον Νέο πράκτορα."
-
-#: src/agent/recipe.py
-#, python-brace-format
-msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
-msgstr "{field}: το {tool} είναι ένα από τα εργαλεία του Νέου πράκτορα, που μόνο μια συνταγή με preset agent μπορεί να ονομάσει."
+msgid "A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task instead."
+msgstr "Μια εκτέλεση που δούλεψε σε φάκελο δεν αποθηκεύεται ως βήματα: τα σταθερά βήματα μιας συνταγής δεν γράφουν κανένα αρχείο και δεν εκτελούν καμία εντολή. Η Αποθήκευση εργασίας ως συνταγής αποθηκεύει αντί γι’ αυτό την εργασία της."
 
 #: src/cli/recipe.py
 msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
@@ -12638,8 +12974,8 @@ msgstr[1] "Αν αποτύχει, το μοντέλο ενημερώνεται �
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
-msgstr "{field}: μόνο μια συνταγή για τον Νέο πράκτορα έχει έλεγχο: εκτελεί μια εντολή στον φάκελο όπου δουλεύει η εκτέλεσή της."
+msgid "{field}: only a recipe that works in a folder has a check: it runs a command in the folder its run works in."
+msgstr "{field}: μόνο μια συνταγή που δουλεύει σε φάκελο έχει έλεγχο: εκτελεί μια εντολή στον φάκελο όπου δουλεύει η εκτέλεσή της."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12812,8 +13148,8 @@ msgid "It no longer passes its checks."
 msgstr "Δεν περνά πλέον τους ελέγχους του."
 
 #: src/agent/recipe.py
-msgid "It is for the New Agent, and runs only under a New Agent."
-msgstr "Είναι για τον «Νέο πράκτορα» και εκτελείται μόνο υπό «Νέο πράκτορα»."
+msgid "It works in a folder, and runs only where a working folder is chosen."
+msgstr "Δουλεύει σε φάκελο και εκτελείται μόνο όπου έχει επιλεγεί φάκελος εργασίας."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12836,3 +13172,7 @@ msgstr "Δουλεύει με τα εργαλεία του ίδιου του Tur
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
 msgstr "Δουλεύει επίσης στα αρχεία σας, σε φακέλους που του παραχωρείτε, και μπορεί να ξεκινά άλλους πράκτορες."
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
+msgstr "Αποθηκευμένοι πράκτορες"

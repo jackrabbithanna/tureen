@@ -10,7 +10,7 @@ from src.engine import events as ev
 
 TARGET = {'hostId': 'a41d', 'model': 'one', 'hostName': 'Local'}
 CHILD_TARGET = {'hostId': 'a41d', 'model': 'two', 'hostName': 'Local'}
-REQUEST = {'kind': 'agent', 'preset': 'conductor', 'target': TARGET, 'tools': ['kit_read', 'kit_write']}
+REQUEST = {'kind': 'agent', 'target': TARGET, 'tools': ['kit_read', 'kit_write']}
 NAMES = ('a', 'b', 'c')
 QUESTION = 'Sub-agent a: Allow Note to run?'
 TOLD_C = 'Sub-agent c has ended. Its answer is kept as text#1: use wait_agent to read it, or pass {{text#1}} on.'

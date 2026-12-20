@@ -20,12 +20,12 @@ NAME = re.compile(r'[A-Za-z0-9_-]{1,64}')
 NAME_LENGTH = 64
 # An outside server's tool is registered as `server__part` (`tools.mcp`, `mcp_servers`).
 OUTSIDE_JOIN = '__'
-# The source of the OS tools (`tools.os`, step 7): listed only for a run of a preset that names it, the New Agent's
-# (`agent.presets`, WP-180), and never offered to an outside MCP client (`mcp.server`, and a run of the `mcp` profile
-# refuses them, `executor`); a call the user typed reaches them too (`tool_run`).
+# The source of the OS tools (`tools.os`, step 7), the tools for files and commands: listed only for a run with a
+# working folder (`agent.presets`), and never offered to an outside MCP client (`mcp.server`, and a run of the `mcp`
+# profile refuses them, `executor`); a call the user typed reaches them too (`tool_run`).
 OS = 'os'
 # The source of the tools a model's host runs as it answers (`tools.host_search`, WP-254): listed only where it is named
-# (an agent's presets, a chat's own switch), never offered as functions, nor to an outside MCP client.
+# (an agent's run, a chat's own switch), never offered as functions, nor to an outside MCP client.
 HOST = 'host'
 # The source of the tools an agent's loop has of its own (`agent.subagents`, WP-257, WP-258; `agent.plan`, WP-265):
 # `update_plan`, `spawn_agent`, `wait_agent`, `send_input`, `close_agent` and `list_agents`, registered as placeholders
@@ -370,9 +370,9 @@ class ToolRegistry:
 
     def listed(self, sources: Iterable[str] = ()) -> list:
         """The names of the tools of every source but those listed only where named (`NAMED_ONLY`) and not named in
-        `sources`: what a run, a chat, a recipe and `tools/list` may name and offer. A run's `sources` are its
-        preset's (`agent.presets`), so only a New Agent's names the OS tools. A call the user typed reaches any
-        registered tool (`names`)."""
+        `sources`: what a run, a chat, a recipe and `tools/list` may name and offer. A run names the OS tools' source
+        only where it has a working folder (`agent.presets.listed`). A call the user typed reaches any registered tool
+        (`names`)."""
         named = set(sources)
         with self._lock:
             hidden = {name for source in NAMED_ONLY if source not in named for name in self._sources.get(source, ())}

@@ -89,17 +89,18 @@ Generate images from a prompt on OpenAI, OpenRouter, the Vercel AI Gateway, and 
 
 [Structured output →](documentation/structured-output.md) · [Tool calling →](documentation/tool-calling.md)
 
-### Agents: Conductor and New Agent
+### Agents
 
-Give a model a task, and it works on it in turns, calling tools and reading their results until it answers. The Agents section has two kinds of session:
+Give a model a task, and it works on it in turns, calling tools and reading their results until it answers:
 
-- **Conductor** works with Tureen's own tools: it asks other models for text, decisions and images, searches your knowledge collections, fetches web pages, and uses the tools of outside MCP servers you choose
-- **New Agent** also works on your files, in folders you grant it: it reads, searches, writes and edits files, runs commands, and uses git
+- It works with Tureen's own tools: it asks other models for text, decisions and images, searches your knowledge collections, fetches web pages, and uses the tools of outside MCP servers you choose
+- Given a working folder, it also works on your files, in folders you grant it: it reads, searches, writes and edits files, runs commands, and uses git
+- Save what a tab is set to, its model, instructions, tools and limits, as a named agent, choose it again in a new tab, and move it to another computer as a file
 - Every call is checked by your approval settings and rules, and the ones that must be asked about wait for you on a card in the timeline
 - Limits on turns, tool calls, cost, and run time, with spending shown as the run works
 - A plan the agent keeps and updates as it goes
 - Message the agent while it works, pause and continue, and get a desktop notification when it needs you or ends
-- The run and its settings are split by a handle you can drag
+- The run and its settings are split by a handle you can drag, and the settings fold away to one line
 
 [Agent runs →](documentation/agents.md) · [Files, commands and git →](documentation/os-agent.md)
 
@@ -127,7 +128,7 @@ Save a finished run, or a task with variables, as a recipe and run it again with
 
 ### Command line
 
-`tureen` with a command does from a terminal or a script what the window does: `chat`, `decide`, `image`, `run` an agent's task (with `--folder` for a New Agent), run a `recipe`, `search` a collection, and list `models`, `hosts`, `tools`, `history`, `settings`, and `rules`. The commands share the window's hosts, settings, and history through Tureen's background service. Approvals are asked on the terminal, `--json` gives output for scripts, and exit statuses are documented. Shell completion and a man page are included.
+`tureen` with a command does from a terminal or a script what the window does: `chat`, `decide`, `image`, `run` an agent's task (in a folder with `--folder`, from a saved agent with `--agent`), run a `recipe`, `search` a collection, and list `models`, `hosts`, `tools`, `history`, `settings`, and `rules`. The commands share the window's hosts, settings, and history through Tureen's background service. Approvals are asked on the terminal, `--json` gives output for scripts, and exit statuses are documented. Shell completion and a man page are included.
 
 [Read more →](documentation/command-line.md)
 

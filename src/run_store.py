@@ -170,6 +170,29 @@ def migrate_artifact_pages(conn, progress=None):
     conn.execute('ALTER TABLE artifacts ADD COLUMN pages INTEGER')
 
 
+# Version 37 (step 11, WP-270): an agent session or draft that named no preset and no tools had Conductor's default,
+# where now it would have the one default (`agent.presets`). Each is marked with Conductor's preset, which keeps its
+# meaning: a session's `request` (made, with its kind, where there was none), a draft of an agent's tab its settings.
+# A preset other than the two was read as Conductor's too, and tools that are not a list of names, as `presets.names`
+# reads them (the window's drafts and the sessions' settings alike), as none. Nothing else changes.
+CONDUCTOR_MARKS = '''
+UPDATE sessions SET settings = json_set(settings, '$.request', json('{"kind":"agent","preset":"conductor"}'))
+WHERE kind = 'agent' AND json_valid(settings) AND json_type(settings) = 'object'
+    AND json_type(settings, '$.request') IS NOT 'object';
+UPDATE sessions SET settings = json_set(settings, '$.request.preset', 'conductor')
+WHERE kind = 'agent' AND json_valid(settings) AND json_type(settings) = 'object'
+    AND json_type(settings, '$.request') = 'object'
+    AND coalesce(json_extract(settings, '$.request.preset'), '') NOT IN ('conductor', 'agent')
+    AND (json_type(settings, '$.request.tools') IS NOT 'array'
+         OR EXISTS (SELECT 1 FROM json_each(sessions.settings, '$.request.tools') WHERE type != 'text' OR value = ''));
+UPDATE drafts SET settings = json_set(settings, '$.preset', 'conductor')
+WHERE mode = 'agent' AND json_valid(settings) AND json_type(settings) = 'object'
+    AND coalesce(json_extract(settings, '$.preset'), '') NOT IN ('conductor', 'agent')
+    AND (json_type(settings, '$.tools') IS NOT 'array'
+         OR EXISTS (SELECT 1 FROM json_each(drafts.settings, '$.tools') WHERE type != 'text' OR value = ''));
+'''
+
+
 # What a restart closes; the two waiting states are left to be answered.
 UNFINISHED = (records.WORKING, records.SUBMITTED)
 # A start event's row keeps, joined, the pieces that followed it: the passing event they replay as, and its key.

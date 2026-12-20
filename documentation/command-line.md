@@ -1,6 +1,6 @@
 # Command line
 
-`tureen` followed by a command does from a terminal or a script what the window does: ask a model, make a decision or an image, give a model a task to work on with Tureen's tools, run a recipe, search a collection, and list hosts, models, tools, sessions, settings and rules. `tureen` with no arguments opens the window, as before.
+`tureen` followed by a command does from a terminal or a script what the window does: ask a model, make a decision or an image, give a model a task to work on with Tureen's tools, run a recipe or a saved agent, search a collection, and list hosts, models, tools, sessions, settings and rules. `tureen` with no arguments opens the window, as before.
 
 Every command is a client of Tureen's background service, the daemon the window uses too. A command opens no database and reads no keyring; it asks the daemon. When no daemon is running, the command starts one, and the daemon ends by itself once nothing has needed it for a while. The window and the commands share the daemon, the hosts, the settings and the history.
 
@@ -15,8 +15,9 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen chat [PROMPT]` | Asks a model one turn of a chat and prints the answer as it arrives |
 | `tureen decide` | Asks a decision model questions about a text and prints one answer a line |
 | `tureen image PROMPT` | Makes images and writes each to a file |
-| `tureen run [PROMPT]` | Gives a model a task to work on with Tureen's tools and prints its answer; with `--folder`, a New Agent's task in a folder of yours |
+| `tureen run [PROMPT]` | Gives a model a task to work on with Tureen's tools and prints its answer; with `--folder`, a task in a folder of yours; with `--agent`, a saved agent's |
 | `tureen recipe list`, `show NAME`, `run NAME\|FILE`, `import FILE`, `export NAME` | Lists, shows, runs, imports and exports recipes |
+| `tureen agents list`, `show NAME`, `import FILE`, `export NAME`, `delete NAME` | Lists, shows, imports, exports and deletes saved agents |
 | `tureen search COLLECTION QUERY` | Prints the passages of a collection nearest a query |
 | `tureen models` | Lists the models commands may use, by host |
 | `tureen hosts list`, `hosts test [NAME]` | Lists the hosts; asks whether they answer |
@@ -28,7 +29,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen mcp` | Serves Tureen's tools to an MCP client over standard input and output: see [MCP server](mcp-server.md) |
 | `tureen quick-ask` | Opens quick ask, a small window for a question, starting Tureen if it is not running; takes no arguments and prints nothing: see [Quick ask](desktop.md#quick-ask) |
 
-Hosts, settings and rules are changed in the window only, but for the notification switches `settings import` sets at once, and recipes are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` and `tools call` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
+Hosts, settings and rules are changed in the window only, but for the notification switches `settings import` sets at once, and recipes and saved agents are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` and `tools call` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
 
 ### Choosing a model
 
@@ -108,13 +109,27 @@ tureen run --tools list_models,generate_text "Which of my models can see images?
 
 - **The prompt** is taken as `chat` takes it: the argument, standard input, or both.
 - **The model** is named with `--host` and `--model`, or `--role` (see [Choosing a model](#choosing-a-model)). Without them it is the model bound to the role `orchestrator`; with none bound, the command says so and ends with status 2.
-- `--tools NAMES` names the tools the model may call, parted by commas, as `tureen tools list` gives them; `all` names every tool listed and `none` none at all. Without it the model has all of Tureen's tools. A name no tool has is bad arguments, said before anything is sent. A call to a tool not named is refused as switched off; the model reads the refusal.
+- `--tools NAMES` names the tools the model may call, parted by commas, as `tureen tools list` gives them; `all` names every tool listed and `none` none at all. Without it the run has what a new tab in the window has: all of Tureen's tools but the host's web search, the [plan](agents.md#the-plan) and the tools of [sub-agents](agents.md#sub-agents), with `--folder` the tools for files and commands too, and no outside server's tool. A name no tool has is bad arguments, said before anything is sent. A call to a tool not named is refused as switched off; the model reads the refusal.
 - `--system TEXT` is what to tell the model besides the rules Tureen always gives it, in place of the setting `agent.system_prompt`.
-- `--folder PATH` makes the run a New Agent's, working in that folder with the tools that list, search, read, write and edit files, run commands and use git (see [Files, commands and git](os-agent.md)). The path is taken against the current directory and resolved, and that is the folder shown and used. A folder a granted folder holds, itself or one above it, is used under that grant. A folder no grant holds is asked about on the terminal, for this run only: answered yes, the run may use it while it lasts, and it is not added to the granted folders; your home folder, or one that holds it, is asked about a second time. With no terminal, or answered no, the run is not started and the status is 3; a folder is granted for good in Tureen's window, under **Folders** in Preferences, and no command grants one. `--yes` grants no folder. Without `--folder`, the run is a Conductor's, with none of these tools, whatever the current directory.
+- `--folder PATH` is the run's working folder: it works there with the tools that list, search, read, write and edit files, run commands and use git (see [Files, commands and git](os-agent.md)). The path is taken against the current directory and resolved, and that is the folder shown and used. A folder a granted folder holds, itself or one above it, is used under that grant. A folder no grant holds is asked about on the terminal, for this run only: answered yes, the run may use it while it lasts, and it is not added to the granted folders; your home folder, or one that holds it, is asked about a second time. With no terminal, or answered no, the run is not started and the status is 3; a folder is granted for good in Tureen's window, under **Folders** in Preferences, and no command grants one. `--yes` grants no folder. Without `--folder`, the run has none of these tools, whatever the current directory, and a `--tools` that names one is bad arguments: **A run with tools for files and commands works in a folder, and none was chosen. Choose one of the granted folders as its working folder.**
 - `--allow-folder PATH` is a further folder the run may use, taken as `--folder` is. It may be given more than once, and only with `--folder`.
+- `--agent NAME` starts the run from a [saved agent](agents.md#saved-agents)'s settings, the other options laid over them, as **A saved agent's run** below says.
 - `--max-turns N` lowers the most turns the model may take before it is asked whether to go on. It can only lower the setting `limits.max_turns` (12 unless changed); a higher value is bad arguments.
 - `--max-minutes N` stops the run after N minutes of work, every agent's together, unless it is allowed more (see [Run time limit](agents.md#run-time-limit)). N is a whole number, 1 or more. It can only lower the setting `limits.max_minutes`, which sets no limit unless changed; a higher value is bad arguments.
 - It takes the run options, but not `--no-log`: a run is always kept, so that what it did can be looked at. It is kept in the activity, or with `--save` in the history, where the window's **Agents** section lists it. `tureen history show ID` and `export ID` show it as any session.
+
+**A saved agent's run.** `--agent NAME` starts the run from a saved agent's settings (see [Saved agents](agents.md#saved-agents)), the agent found by its name whatever its case. A name no agent has is bad arguments: **There is no agent named …. tureen agents list gives the agents.** The command's own options are laid over the agent's:
+
+```sh
+tureen run --agent reviewer --folder ~/projects/site "Review the last change."
+```
+
+- **Its model** is the run's, unless `--host`, `--model` or `--role` names one; a role the agent binds is its own binding. An agent that names no model uses the role `orchestrator`, its own binding first.
+- **Its instructions,** unless `--system` gives others, and its Thinking.
+- **Its tools.** `--tools` only narrows them, `all` giving its own and `none` none: a name the agent does not have is bad arguments, **… is not one of the agent’s tools: with --agent, --tools can only narrow them.** Without `--folder`, the tools for files and commands it names are left out of the run, and standard error says so: **Without --folder, the agent’s tools for files and commands are left out: …** A tool it names that Tureen does not list here, one of a server since removed say, is left out too: **Left out, as there is no tool by its name here: …**
+- **The recipes its sub-agents may run** are sent while the tools of sub-agents are on; one no saved prompt recipe here has the name of is left out, and said: **Left out, as no saved prompt recipe has its name: ….**
+- **Its roles, allowed models and settings** become the new session's own, as when it is chosen in a tab, and the session keeps what the run was sent, its tools, instructions, Thinking and recipes, but no folder, so that it shows in the window what it ran with. A run without `--agent` gives its session none of these.
+- **Limits only tighten.** `--max-turns` and `--max-minutes` lower the agent's own limit where it sets one, and a higher value is bad arguments: **--max-turns can only lower the limit of turns, which is … for this agent.**
 
 **Output.** Only the answer goes to standard output: the run's last reply that said something, printed whole once the run has completed, never as it comes, since the replies before it are the model's working. Each turn, each tool call that ended and a summary of earlier work are said on standard error as they come; on a terminal they share one line, rewritten in place, and a call that ended stays above it:
 
@@ -123,7 +138,7 @@ tureen: Turn 1: Look: done
 tureen: Turn 2: calling Fetch
 ```
 
-In a pipe each is a line of its own (`tureen: Turn 1`, `tureen: Turn 1: Look: done`, `tureen: Summarising earlier work`). In a New Agent's run, a file's change is said with its path and its counts, a command with its exit code, or with **Still running when the call returned.** where it was [kept running](os-agent.md#commands-that-keep-running), and a git operation by its name, on the call's line; with `--trace`, a command's output as it comes too. With `--json` the run's events are printed instead, and nothing more is said on standard error but the run's id.
+In a pipe each is a line of its own (`tureen: Turn 1`, `tureen: Turn 1: Look: done`, `tureen: Summarising earlier work`). In a run with a working folder, a file's change is said with its path and its counts, a command with its exit code, or with **Still running when the call returned.** where it was [kept running](os-agent.md#commands-that-keep-running), and a git operation by its name, on the call's line; with `--trace`, a command's output as it comes too. With `--json` the run's events are printed instead, and nothing more is said on standard error but the run's id.
 
 **Sub-agents, the plan and the instructions file.** Each line of a [sub-agent](agents.md#sub-agents)'s work starts with its name, its trace lines too, and its ending is said in a word, such as **Ended** or **Failed**. The [plan](agents.md#the-plan) is printed whole under **Plan:**, a step a line with its mark, `[x]` done, `[>]` in progress and `[ ]` pending, when its steps change, and otherwise only the steps whose mark changed; a sub-agent's under its name. A run that read the project's [`AGENTS.md`](os-agent.md#the-projects-instructions-file) says so, with its size and never its text. In a pipe:
 
@@ -146,7 +161,7 @@ tureen: agent-1: Ended
 
 ### recipe
 
-A recipe is a run saved to be run again with other values: fixed steps, replayed with no model, or a prompt that a model works on with Tureen's tools, or, in a recipe for the New Agent, with the tools for files, commands and git in a folder given with the run. Each has typed variables. Recipes are made in the window (**Save Run as Recipe…** on a finished run, or **Save Task as Recipe…**), kept by Tureen, and moved between computers as JSON files. [Recipes](recipes.md) describes them, their variables, what they may tighten and the file's format.
+A recipe is a run saved to be run again with other values: fixed steps, replayed with no model, or a prompt that a model works on with Tureen's tools, or, in a recipe that works in a folder, with the tools for files, commands and git in a folder given with the run. Each has typed variables. Recipes are made in the window (**Save Run as Recipe…** on a finished run, or **Save Task as Recipe…**), kept by Tureen, and moved between computers as JSON files. [Recipes](recipes.md) describes them, their variables, what they may tighten and the file's format.
 
 ```sh
 tureen recipe list
@@ -158,7 +173,7 @@ tureen recipe export "Weekly report" -o ~/recipes/
 ```
 
 - `recipe list` prints each recipe's name, its form (**Steps** or **Prompt**), how many variables it has, and its description. `--json` prints the call's result.
-- `recipe show NAME` prints a recipe in words: its form and description; each variable with its type, its default and its choices; the roles it uses and whether each is bound; its tools; what it does with nobody to ask; whether its answer must fit a JSON Schema; what it would tighten for a command, or what its checks find for one; and its steps, each with its tool and arguments, or its prompt and system prompt. For a recipe for the New Agent, its tools are the New Agent's, and what it changes says that it works in a folder you choose, and what its check runs. `--json` prints the recipe as Tureen keeps it, its document whole.
+- `recipe show NAME` prints a recipe in words: its form and description; each variable with its type, its default and its choices; the roles it uses and whether each is bound; its tools; what it does with nobody to ask; whether its answer must fit a JSON Schema; what it would tighten for a command, or what its checks find for one; and its steps, each with its tool and arguments, or its prompt and system prompt. For a recipe that works in a folder, what it changes says that it works in a folder you choose, and what its check runs. `--json` prints the recipe as Tureen keeps it, its document whole.
 - `recipe import FILE` checks a recipe's file and keeps it as a new recipe, then says what it would tighten for a command. What the checks find is said, each naming the field, and nothing is kept (status 2). A name another recipe has, whatever its case, is said the same way, as is a file that is not JSON, not a JSON object, or larger than a recipe may be. `--dry-run` only checks it and says what it would tighten, keeping nothing. `--json` prints the call's result.
 - `recipe export NAME` writes a recipe's document as JSON, the same bytes the window exports: to standard output, or with `-o` to a new file, or to a folder under the recipe's name (`Weekly report.json`). A file already there is never replaced: the next free number is added. Exporting a recipe and importing the file gives the same document.
 
@@ -209,7 +224,7 @@ Limits and approval, for a command
 It can run.
 ```
 
-It shows the steps with the variables filled, a handle to an earlier step's result left as written, or the prompt and the system prompt filled; the tools; the limits and approval settings a command has, with each one the recipe changes and what it was; the roles the recipe uses and which are not bound; and whether it could run, and if not why. For a recipe for the New Agent it shows first, under **Changes**, that it works in a folder you choose and its check, then the folders given, each one no grant holds marked: **Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started.** It then ends with **It can run on a terminal, once each folder no grant holds is granted there for this run.** Its status is 0 when the recipe could run and 2 when it could not. With `--json` it prints all of this as one JSON object, with `folderGranted` and `notGranted` for a recipe for the New Agent.
+It shows the steps with the variables filled, a handle to an earlier step's result left as written, or the prompt and the system prompt filled; the tools; the limits and approval settings a command has, with each one the recipe changes and what it was; the roles the recipe uses and which are not bound; and whether it could run, and if not why. For a recipe that works in a folder it shows first, under **Changes**, that it works in a folder you choose and its check, then the folders given, each one no grant holds marked: **Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started.** It then ends with **It can run on a terminal, once each folder no grant holds is granted there for this run.** Its status is 0 when the recipe could run and 2 when it could not. With `--json` it prints all of this as one JSON object, with `folderGranted` and `notGranted` for a recipe that works in a folder.
 
 **Output.** As `run`: each step on standard error as it starts and each call as it ends, the answer on standard output:
 
@@ -224,14 +239,14 @@ A steps recipe's answer is the text its last step gave; a prompt's is the model'
 
 **Approval.** Each step's call is asked about as a model's call is, not as a call you typed: the recipe's author chose it. A recipe may make the approval settings stricter; `--yes CLASS` is yours, and lets that class run unasked whatever the recipe says. With no terminal and without `--ask-window`, a call that would be asked about cannot be: what happens then is the recipe's `whenUnattended`. With `refuse` (the default) the call is refused: a steps recipe ends failed at that step, and a prompt's model reads the refusal and goes on. With `fail` the run fails at once. See [With nobody to ask](recipes.md#with-nobody-to-ask-whenunattended).
 
-**A recipe for the New Agent** (see [Recipes](recipes.md#a-recipe-for-the-new-agent)) works in a folder given with the run, as `run --folder` does:
+**A recipe that works in a folder** (see [Recipes](recipes.md#a-recipe-that-works-in-a-folder)) is given its folder with the run, as `run --folder` is:
 
 ```sh
 tureen recipe run "Make the tests pass" --var module=parser --folder ~/projects/site
 ```
 
 - `--folder PATH` is its working folder, and `--allow-folder PATH` a further folder, given more than once if need be and only with `--folder`. They are taken as `run` takes them (see [run](#run)): a folder no grant holds is asked about on the terminal for this run only, and your home folder a second time; with no terminal, or answered no, the run is not started and the status is 3. `--yes` grants no folder.
-- Without `--folder` it is not run, and the status is 2: **This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder.** A Conductor's recipe given `--folder` is refused with status 2 too: it works in no folder.
+- Without `--folder` it is not run, and the status is 2: **This recipe works in a folder, and none was given. Give one with --folder.** A recipe that works in no folder given `--folder` is refused with status 2 too.
 - **Its check** (see [The check](recipes.md#the-check)) runs as a `shell` call of the run's, asked about on the terminal as the model's commands are, its step said on standard error as **The recipe’s check, run 1**. A check that failed past its tries, or did not run, fails the run with the code `check`: its words are said on standard error, and the model's answer is not printed. The status is 1, also when the check was not run because nobody could be asked.
 
 **Statuses.**
@@ -240,10 +255,30 @@ tureen recipe run "Make the tests pass" --var module=parser --folder ~/projects/
 | --- | --- |
 | 0 | The run completed |
 | 1 | A step failed: its tool failed, or it could not be filled (`tureen: Step 2 (Look) failed: …`). Or the answer did not fit the recipe's result: the answer is printed all the same, and why it does not fit is said on standard error. Or the recipe's check failed, or did not run |
-| 2 | Bad arguments: a variable, a recipe not found, what the checks found, a tool switched off, an unbound `orchestrator`, `--no-log`, a recipe for the New Agent with no `--folder`, a Conductor's given one |
+| 2 | Bad arguments: a variable, a recipe not found, what the checks found, a tool switched off, an unbound `orchestrator`, `--no-log`, a recipe that works in a folder with no `--folder`, one that works in no folder given one |
 | 3 | A step was refused, or nobody could be asked about it; or a folder no grant holds was not granted for the run |
 | 4 | It reached a limit, was stuck, or its model's context was full. When the recipe has a result, the command says that it was not checked |
 | 130 | Stopped with Ctrl+C |
+
+### agents
+
+A saved agent is a name and the settings a new agent's run starts from: its model, Thinking, instructions, tools, the recipes its sub-agents may run, and its session's roles, allowed models and settings. Agents are made and changed in the window (**Save as Agent…**), kept by Tureen, moved between computers as JSON files, and given to `run` with `--agent`. [Saved agents](agents.md#saved-agents) describes them and what an imported one may hold.
+
+```sh
+tureen agents list
+tureen agents show reviewer
+tureen agents export reviewer -o ~/agents/
+tureen agents import ~/agents/reviewer.json --dry-run
+tureen agents delete reviewer
+```
+
+- `agents list` prints each agent's name and description; with none saved, **No agent is saved. tureen agents import FILE adds one.** `--json` prints the call's result.
+- `agents show NAME` prints an agent in words: its name, description, model, Thinking, tools, the recipes its sub-agents may run, roles, allowed models, settings and instructions. `--json` prints the agent as Tureen keeps it, its document whole.
+- `agents import FILE` reads the file as the window reads one and checks it as one from elsewhere: it may only narrow and tighten what a run may have, from the window and from a command, and names no folder. What the checks find is said, a line each naming its field, then **Nothing was imported.**, with status 2. Otherwise it says **Imported ….** `--dry-run` only checks it: **… can be imported. Nothing was kept.** `--json` prints the call's result.
+- `agents export NAME` writes the agent's document as JSON, the same bytes the window exports: to standard output, or with `-o` to a new file, or to a folder under the agent's name (`reviewer.json`). A file already there is never replaced: the next free number is added.
+- `agents delete NAME` deletes an agent; sessions made from it keep their settings. On a terminal it asks first, **Delete the agent “…”? This cannot be undone.**, and the agent's name must be typed again, in capitals or not: anything else, or Enter alone, deletes nothing, **Nothing was deleted.**, with status 1. Without a terminal it needs `--yes-delete`, which asks nothing (status 2 without it).
+
+A name is found whatever its case; a name no agent has is bad arguments (status 2). An agent made on another computer that names a model, a role's model or allowed models is refused there unless its hosts' ids are the same: see [Saved agents](agents.md#export-and-import).
 
 ### search
 
@@ -281,7 +316,7 @@ tureen tools call list_models --args '{"kind": "image"}'
 
 The tools of [outside MCP servers](mcp-client.md) you accepted and left on are listed and called by their `server__tool` names, such as `tureen tools call example__echo`.
 
-The tools an agent's run keeps to itself, `update_plan` and the five of [sub-agents](agents.md#sub-agents), are not listed, and a call of one ends in words: they work only inside an agent's run. The New Agent's tools, `ls`, `find`, `grep`, `read`, `write`, `edit`, `shell` and `git`, are not listed by `tools list`, and are called by those names (see [A call you type](os-agent.md#a-call-you-type)):
+The tools an agent's run keeps to itself, `update_plan` and the five of [sub-agents](agents.md#sub-agents), are not listed, and a call of one ends in words: they work only inside an agent's run. The tools for files and commands, `ls`, `find`, `grep`, `read`, `write`, `edit`, `shell` and `git`, are not listed by `tools list`, and are called by those names (see [A call you type](os-agent.md#a-call-you-type)):
 
 ```sh
 tureen tools call shell --folder ~/projects/site --args '{"command": "make check"}'
@@ -300,7 +335,7 @@ tureen history export 3f0c9a2e-… --format markdown -o notes/
 ```
 
 - `history list` prints the window's sessions, newest first: the id that `show`, `export` and `chat --continue` take, when each was started, its kind and its title. `--activity` lists what commands did instead (see [The activity](#the-activity)). `--kind` takes `chat`, `comparison`, `conversation`, `decision`, `image`, `agent` or `tool`; `--limit` 1 to 100, 20 without it. When there are older sessions, it says so on standard error.
-- `history show` prints a session turn by turn: the prompt, the reasoning, each tool call and how it ended, the reply, a decision's answers, an image's files, and a tool run's call and result. A New Agent's file step shows its path and counts, and a command's step its command and exit code. A recipe's run names its recipe, and each of its steps over its call. Each [sub-agent](agents.md#sub-agents) has one heading under the call that started it, **Sub-agent …: …** with its name, its recipe's, its state and its turns, then its plan as it last stood and its work; what was sent to it is under **Sent to …:**, and its ending is a note, **… ended and the agent was told.** The plan of the run's own agent is printed under **Plan:** as it last stood, and a project's instructions file read is a note too. A chat's turn that **Run Again** or **Edit** replaced (see [Run Again and Edit](chats.md#run-again-and-edit)) is printed as any other turn, with no mark, and `--json` gives every run with what it replaced but does not say which turns are current; `history export` writes the chat as the window exports it, its Markdown with the current turns only.
+- `history show` prints a session turn by turn: the prompt, the reasoning, each tool call and how it ended, the reply, a decision's answers, an image's files, and a tool run's call and result. The file step of a run with a working folder shows its path and counts, and a command's step its command and exit code. A recipe's run names its recipe, and each of its steps over its call. Each [sub-agent](agents.md#sub-agents) has one heading under the call that started it, **Sub-agent …: …** with its name, its recipe's, its state and its turns, then its plan as it last stood and its work; what was sent to it is under **Sent to …:**, and its ending is a note, **… ended and the agent was told.** The plan of the run's own agent is printed under **Plan:** as it last stood, and a project's instructions file read is a note too. A chat's turn that **Run Again** or **Edit** replaced (see [Run Again and Edit](chats.md#run-again-and-edit)) is printed as any other turn, with no mark, and `--json` gives every run with what it replaced but does not say which turns are current; `history export` writes the chat as the window exports it, its Markdown with the current turns only.
 - `history export` writes a session as Markdown (without `--format`) or JSON, as the window exports it: to standard output, or with `-o` to a new file. A tool run's session cannot be exported; `history show --json` gives it whole.
 
 ### settings and rules
@@ -348,7 +383,7 @@ The answer goes to standard output, and everything else to standard error, after
 `--json` is the one stable format; plain output is for people and may change.
 
 - **A command that starts a run** prints the run's events, one JSON object a line, as they came, ending with `RUN_FINISHED` or `RUN_ERROR`. The run's id is said on standard error as `tureen: run ID`. A run refused before it started prints no events.
-- **A command that makes plain calls** (`hosts`, `tools list`, `history`, `settings`, `rules`, `collections list` and `create`, `models --kind embedding`) prints the call's result as one JSON object. `hosts test --json` prints `{"results": [...]}`, each host's id and name with whether it answered.
+- **A command that makes plain calls** (`hosts`, `tools list`, `history`, `settings`, `rules`, `collections list` and `create`, `agents list`, `show` and `import`, `models --kind embedding`) prints the call's result as one JSON object. `hosts test --json` prints `{"results": [...]}`, each host's id and name with whether it answered.
 
 ```sh
 tureen chat --json "Say hello." | jq -c 'select(.type == "TEXT_MESSAGE_CONTENT") | .delta'
@@ -373,14 +408,14 @@ The first Ctrl+C stops the run and waits for it to end; a second ends the comman
 
 Who chose a call decides whether it is asked about.
 
-- **The call you typed** (`tools call`, `search`, `models`, `decide`, `image`) is not asked about, whatever it does: typing it is the approval. A typed `tools call` of an outside MCP server's tool is not asked about whatever the server's trust level either (see [A call you type](mcp-client.md#a-call-you-type)), nor is one of the New Agent's tools, a `shell` command and a git push among them, though none of their refusals is lifted (see [A call you type](os-agent.md#a-call-you-type)). `--yes` changes nothing for a typed call.
+- **The call you typed** (`tools call`, `search`, `models`, `decide`, `image`) is not asked about, whatever it does: typing it is the approval. A typed `tools call` of an outside MCP server's tool is not asked about whatever the server's trust level either (see [A call you type](mcp-client.md#a-call-you-type)), nor is one of the tools for files and commands, a `shell` command and a git push among them, though none of their refusals is lifted (see [A call you type](os-agent.md#a-call-you-type)). `--yes` changes nothing for a typed call.
 - **Any other call**, a call a model chooses (`chat --tool`) or a recipe's step, is decided as in the window, by the approval settings and the **Always Allow** rules, and asked about where they do not allow it; an outside MCP server's tool, by its server's trust level.
 - **A call to an address on this computer or your local network** is asked about every time.
 - Refusals, **Never Allow** rules, the models allowed for commands and the limits on a run always hold.
 
 On a terminal, the question is written to the terminal and the answer read from it, not from standard input, so a prompt piped in does not answer it. It shows the tool, its class, the address, the model and host, and the call's arguments. A change to a file shows the file, the lines it adds and removes and its diff, cut to fit the terminal with the number of lines not shown above it; a command shows itself whole, its folder, its time limit and where it would run; a git operation shows its fields. Warnings start with `!`. Answer **y** (yes, once), **a** (yes, for the rest of this run) or **n** (no), then Enter; Enter alone is no. A call asked about every time offers only **y** and **n**, and so does input sent to a [command kept running](os-agent.md#commands-that-keep-running) that is not contained. The limit on a run offers **c** (carry on) and **f** (finish here); at the [time limit](agents.md#run-time-limit), **f** fails the run. A run with `--folder` whose working folder has a project's [`AGENTS.md`](os-agent.md#the-projects-instructions-file) asks once, before its first request, whether to read it: **y** reads it into the run and **n** does not, and with no terminal it is not read. A question of a [sub-agent](agents.md#sub-agents)'s starts with its name. Keys typed before the question appeared are dropped, an answer from a terminal makes no rule, and Ctrl+C at the question stops the run.
 
-`--yes CLASS` skips the question for calls of that class for this run: `paid`, `read`, `write` or `network`. It may be given more than once. `--yes write` also lets a New Agent's changes in a folder at **Ask Before Writing** run; a **Read Only** folder still refuses them, and a git push is asked about whatever `--yes` says. `--yes execute` is refused: a call that runs a program is not let through by `--yes`.
+`--yes CLASS` skips the question for calls of that class for this run: `paid`, `read`, `write` or `network`. It may be given more than once. `--yes write` also lets a run's changes in a folder at **Ask Before Writing** run; a **Read Only** folder still refuses them, and a git push is asked about whatever `--yes` says. `--yes execute` is refused: a call that runs a program is not let through by `--yes`.
 
 **With no terminal**, as in a script or a cron job, or when the command runs in the background, nothing can be asked. The call is refused at once, the run says so, and the command adds what would have allowed it, then ends with status 3:
 
@@ -438,7 +473,7 @@ Two settings, under **Command Line** on the **General** page of Preferences, cha
 
 ## A command started by Tureen's agent
 
-A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `history list` and `show`, `settings list`, `get` and `export`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain` work; `hosts test` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import`, `settings import` and the other `collections` commands) ends with status 3 and says:
+A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `history list` and `show`, `settings list`, `get` and `export`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, and `agents list`, `show` and `export` work; `hosts test` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import`, `agents import` and `delete`, `settings import` and the other `collections` commands) ends with status 3 and says:
 
 ```text
 tureen: This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything.
@@ -520,7 +555,7 @@ tureen tureen://session/3f0c9a2e-…
 - A session a command made is not in the window's history: the window says to read it with `tureen history show ID`.
 - A notification's **Open** shows its session the same way.
 
-The desktop file declares the `tureen` scheme, so the desktop sends such links to Tureen once it is installed. Right-clicking Tureen's icon in the dock or the app grid offers **New Chat**, **New Decision**, **New Image**, **New Conductor** and **New Agent**, each opening that kind of tab. They are the application's actions `new-chat`, `new-decision`, `new-image`, `new-conductor` and `new-agent`, which a keyboard shortcut set in Settings can also run:
+The desktop file declares the `tureen` scheme, so the desktop sends such links to Tureen once it is installed. Right-clicking Tureen's icon in the dock or the app grid offers **New Chat**, **New Decision**, **New Image** and **New Agent**, each opening that kind of tab. They are the application's actions `new-chat`, `new-decision`, `new-image` and `new-agent`, which a keyboard shortcut set in Settings can also run:
 
 ```sh
 gapplication action io.github.jackrabbithanna.Tureen new-chat
@@ -537,9 +572,9 @@ alias tureen='flatpak run io.github.jackrabbithanna.Tureen'
 ```
 
 - Standard input and standard output work as in a native install, so `--args -`, piped prompts and `history export` to standard output work.
-- The Flatpak is given no access to your files, so a path given to `--image`, `--document`, `--file`, `--schema`, `--args @FILE`, `collections add` or `-o` is looked for inside the Flatpak's sandbox, not in your home folder. Pipe the file in, or give the Flatpak access to a folder with `flatpak override --user --filesystem=…`, which is your choice. What such a permission, or a folder chosen in the window, means for the New Agent is in [In the Flatpak](os-agent.md#in-the-flatpak).
+- The Flatpak is given no access to your files, so a path given to `--image`, `--document`, `--file`, `--schema`, `--args @FILE`, `collections add` or `-o` is looked for inside the Flatpak's sandbox, not in your home folder. Pipe the file in, or give the Flatpak access to a folder with `flatpak override --user --filesystem=…`, which is your choice. What such a permission, or a folder chosen in the window, means for an agent's run is in [In the Flatpak](os-agent.md#in-the-flatpak).
 - The Flatpak keeps its data under `~/.var/app/io.github.jackrabbithanna.Tureen/`, apart from a native install: the two do not share hosts or sessions.
-- The New Agent's [workspace](os-agent.md#nothing-granted-the-workspace) is `~/.var/app/io.github.jackrabbithanna.Tureen/data/tureen/workspaces/default`. `run --folder` and `recipe run --folder` with that path work from a terminal: where the window has not granted it, the workspace is made if it is not there yet, and you are asked on the terminal whether to grant it for that run, as for any folder not granted. Beside the workspace, `--folder` takes a folder granted in the window through the file dialog, by its real path, with no permission, and a folder Tureen has a `--filesystem` permission for, as above. Commands run in the workspace and in a folder with that permission; in a folder from the file dialog the file tools work and no command runs, as [A folder from the file dialog](os-agent.md#a-folder-from-the-file-dialog) says.
+- The agent's [workspace](os-agent.md#nothing-granted-the-workspace) is `~/.var/app/io.github.jackrabbithanna.Tureen/data/tureen/workspaces/default`. `run --folder` and `recipe run --folder` with that path work from a terminal: where the window has not granted it, the workspace is made if it is not there yet, and you are asked on the terminal whether to grant it for that run, as for any folder not granted. Beside the workspace, `--folder` takes a folder granted in the window through the file dialog, by its real path, with no permission, and a folder Tureen has a `--filesystem` permission for, as above. Commands run in the workspace and in a folder with that permission; in a folder from the file dialog the file tools work and no command runs, as [A folder from the file dialog](os-agent.md#a-folder-from-the-file-dialog) says.
 - The man page and the shell completion are not installed by the Flatpak.
 
 ## Shell completion
@@ -554,7 +589,7 @@ A native install puts completion for bash, zsh and fish where each shell looks f
 
 The paths are under the install's prefix, such as `/usr` or `/usr/local`. With a prefix the shell does not look in, load the file yourself: `source` it in bash, add its folder to `fpath` before `compinit` in zsh, or copy it to `~/.config/fish/completions/` for fish.
 
-Commands, options and fixed values complete from the script itself. The names of hosts, collections, tools, sessions, settings and recipes come from a Tureen that is already running, and so do a recipe's variables after `recipe run NAME --var`: completion never starts the background service, so with none running those names are not offered. Model names are not completed, since listing them can make the daemon ask the host.
+Commands, options and fixed values complete from the script itself. The names of hosts, collections, tools, sessions, settings, recipes and saved agents come from a Tureen that is already running, and so do a recipe's variables after `recipe run NAME --var`: completion never starts the background service, so with none running those names are not offered. Model names are not completed, since listing them can make the daemon ask the host.
 
 ## Environment
 

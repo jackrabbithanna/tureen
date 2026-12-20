@@ -2482,6 +2482,10 @@ msgstr "{on} من {total} مختارة"
 msgid "Every tool of {0}"
 msgstr "كل أدوات {0}"
 
+#: src/widgets/tool_switches.py
+msgid "Files and Commands"
+msgstr "الملفات والأوامر"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "A manual tool has the name of one of Tureen’s tools: {0}."
@@ -2507,8 +2511,8 @@ msgid "Edit Format"
 msgstr "تنسيق التعديل"
 
 #: src/agent/blocks.py
-msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
-msgstr "كيف يعبّر هذا النموذج عن تغيير في ملف في تشغيل «وكيل جديد»: باستدعاء أداة التعديل، أو بكتابة كتل بحث واستبدال في ردّه. بعض النماذج الصغيرة تُحسن العمل بالكتل."
+msgid "How this model states a change to a file in an agent’s run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "كيف يعبّر هذا النموذج عن تغيير في ملف في تشغيل وكيل: باستدعاء أداة التعديل، أو بكتابة كتل بحث واستبدال في ردّه. بعض النماذج الصغيرة تُحسن العمل بالكتل."
 
 #: src/agent/blocks.py
 msgid "Edit tool"
@@ -2530,14 +2534,14 @@ msgstr "أخفق {0} في مطابقة عدة كتل بحث واستبدال ف�
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "لا يوجد نموذج مرتبط بالدور orchestrator. اربط نموذجًا، أو سمِّ مضيفًا ونموذجًا."
 
-#: src/agent/loop.py
-msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
-msgstr "يعمل تشغيل الوكيل الجديد في مجلد، ولم يُختر أي مجلد. اختر أحد المجلدات الممنوحة ليكون مجلد عمله."
+#: src/agent/loop.py src/cli/run.py
+msgid "A run with tools for files and commands works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "يعمل التشغيل الذي له أدوات الملفات والأوامر في مجلد، ولم يُختر أي مجلد. اختر أحد المجلدات الممنوحة ليكون مجلد عمله."
 
 #: src/agent/loop.py
 #, python-brace-format
-msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
-msgstr "{0} ليس مجلدًا ممنوحًا، لذا لا يمكن لتشغيل الوكيل الجديد أن يعمل فيه."
+msgid "{0} is not a granted folder, so a run cannot work in it."
+msgstr "{0} ليس مجلدًا ممنوحًا، لذا لا يمكن لتشغيلٍ أن يعمل فيه."
 
 #: src/agent/loop.py
 #, python-brace-format
@@ -3423,10 +3427,6 @@ msgstr "اتركه فارغًا لبذرة عشوائية."
 msgid "New Image"
 msgstr "صورة جديدة"
 
-#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
-msgid "New Conductor"
-msgstr "قائد جديد"
-
 #: src/widgets/agent_view.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
@@ -3437,12 +3437,20 @@ msgid "No folder chosen"
 msgstr "لم يُختر أي مجلد"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
-msgstr "لم يُمنح أي مجلد للوكيل بعد، لذا لا يمكن بدء تشغيل للوكيل الجديد."
+msgid "No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run."
+msgstr "لم يُمنح أي مجلد للوكيل بعد، لذا لا يمكن تشغيل هذه الوصفة، فهي تعمل في مجلد."
 
 #: src/widgets/agent_view.py
-msgid "Choose a working folder: a New Agent run works in one of the granted folders."
-msgstr "اختر مجلد عمل: يعمل تشغيل الوكيل الجديد في أحد المجلدات الممنوحة."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "لم يُمنح أي مجلد للوكيل بعد. امنح واحدًا باستخدام «اختيار مجلد…» في صفحة «المجلدات»، أو أوقف «الملفات والأوامر» في صفحة «الأدوات»."
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: this recipe works in one of the granted folders."
+msgstr "اختر مجلد عمل: تعمل هذه الوصفة في أحد المجلدات الممنوحة."
+
+#: src/widgets/agent_view.py
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "أداة ملفات مفعّلة، لذا يحتاج التشغيل إلى مجلد عمل. اختر واحدًا في صفحة «المجلدات»، أو أوقف «الملفات والأوامر» في صفحة «الأدوات»."
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5380,8 +5388,31 @@ msgid "Task"
 msgstr "المهمة"
 
 #: src/widgets/agent_view.py
-msgid "Orchestrator"
-msgstr "المنسّق"
+msgid "Agent"
+msgstr "وكيل"
+
+#: src/widgets/agent_view.py
+msgid "More Actions"
+msgstr "إجراءات إضافية"
+
+#: src/widgets/agent_view.py
+msgid "Toggle Bottom Panel"
+msgstr "تبديل اللوحة السفلية"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] "{0} أداة"
+msgstr[1] "{0} أداة"
+msgstr[2] "{0} أداتان"
+msgstr[3] "{0} أدوات"
+msgstr[4] "{0} أداة"
+msgstr[5] "{0} أداة"
+
+#: src/widgets/agent_view.py
+msgid "Search tools"
+msgstr "البحث في الأدوات"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -7587,6 +7618,26 @@ msgstr[4] "يمكن لـ --max-minutes فقط خفض الحد الزمني، و�
 msgstr[5] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو {0} دقيقة لأمر."
 
 #: src/cli/run.py
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
+msgstr "وكيل محفوظ يبدأ التشغيل من إعداداته: نموذجه والتفكير وتعليماته وأدواته ووصفاته وأدواره والنماذج المسموح بها وإعداداته، وتوضع الخيارات الأخرى فوقها"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for this agent."
+msgstr "يمكن لـ --max-turns فقط خفض حد الأدوار، وهو {0} لهذا الوكيل."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for this agent."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for this agent."
+msgstr[0] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو {0} دقيقة لهذا الوكيل."
+msgstr[1] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو دقيقة واحدة ({0}) لهذا الوكيل."
+msgstr[2] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو دقيقتان ({0}) لهذا الوكيل."
+msgstr[3] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو {0} دقائق لهذا الوكيل."
+msgstr[4] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو {0} دقيقة لهذا الوكيل."
+msgstr[5] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو {0} دقيقة لهذا الوكيل."
+
+#: src/cli/run.py
 #, python-brace-format
 msgid "The run cannot be asked: {0}"
 msgstr "لا يمكن طلب العملية: {0}"
@@ -9024,8 +9075,8 @@ msgid "Tell This Server the Agent’s Folders"
 msgstr "إخبار هذا الخادم بمجلدات الوكيل"
 
 #: src/widgets/mcp_servers.py
-msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
-msgstr "بينما ينتظر استدعاءٌ من تشغيل للوكيل الجديد، يمكن للخادم أن يسأل عن المجلدات التي يعمل فيها ذلك التشغيل، فيُخبَر بمساراتها الحقيقية. والخادم الذي يُوصَل إليه عبر HTTP يُخبَر بها أيضًا، وقد يكون على حاسوب آخر. يسري التغيير عند الاتصال بالخادم في المرة القادمة."
+msgid "While a call of an agent’s run with a working folder waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "بينما ينتظر استدعاءٌ من تشغيل وكيل له مجلد عمل، يمكن للخادم أن يسأل عن المجلدات التي يعمل فيها ذلك التشغيل، فيُخبَر بمساراتها الحقيقية. والخادم الذي يُوصَل إليه عبر HTTP يُخبَر بها أيضًا، وقد يكون على حاسوب آخر. يسري التغيير عند الاتصال بالخادم في المرة القادمة."
 
 #: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
@@ -9421,6 +9472,16 @@ msgstr "{field}: موجّه النظام يأتي مع موجّه، لا مع خ
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: لا يوجد في الوصفة حقل كهذا."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field}: لا يوجد في الوكيل حقل كهذا."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field}: {name} هو اسم الوكيل المدمج. اختر اسمًا آخر."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9451,6 +9512,11 @@ msgstr "{field}: هذا المتغير مُعلن ولا يُستخدم أبدً
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field}: يسمح بما لا تسمح به النماذج المسموح بها، والوصفة لا يمكنها إلا تضييقها."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field}: يسمح بما لا تسمح به النماذج المسموح بها، والوكيل المستورد لا يمكنه إلا تضييقها."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9460,6 +9526,16 @@ msgstr "{field}: يجب أن يكون null أو كائنًا من hostId وmodel
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field}: يربط الدور بنموذج لا يمكن لهذه الوصفة استخدامه."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field}: يربط الدور بنموذج لا يمكن لهذا الوكيل استخدامه."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field}: يسمّي نموذجًا لا يمكن لهذا الوكيل استخدامه."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9491,10 +9567,20 @@ msgstr "{field}: هذا لا يناسب النوع {type}."
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr "{field}: حجمها {size} KiB، ويمكن أن تحوي الوصفة {most} KiB على الأكثر."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field}: حجمه {size} KiB، ويمكن أن يحوي الوكيل {most} KiB على الأكثر."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field}: صُنعت هذه الوصفة بإصدار أحدث من Tureen (التنسيق {format}). حدّث Tureen لاستخدامها."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: صُنع هذا الوكيل بإصدار أحدث من Tureen (التنسيق {format}). حدّث Tureen لاستخدامه."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9520,6 +9606,11 @@ msgstr "{field}: {tool} ليست من أدوات الوصفة."
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field}: لا توجد أداة باسم {tool}."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field}: لا توجد وصفة موجّه محفوظة باسم {name}."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9560,6 +9651,11 @@ msgstr "{field}: يُستخدم المتغير {name} هنا ولم يُعلن �
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: توجد وصفة أخرى باسم {name}."
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field}: يوجد وكيل آخر باسم {name}."
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -10001,6 +10097,10 @@ msgstr "أعاد الخادم {name} التوجيه إلى {address} (HTTP {stat
 msgid "There is no such recipe."
 msgstr "لا توجد وصفة كهذه."
 
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "لا يوجد وكيل كهذا."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: is nested more than {most} levels deep."
@@ -10170,9 +10270,17 @@ msgstr "استيراد"
 msgid "Import Recipe"
 msgstr "استيراد وصفة"
 
+#: src/export.py src/widgets/agent_list.py
+msgid "Import Agent"
+msgstr "استيراد وكيل"
+
 #: src/widgets/recipe_list.py
 msgid "Import Recipe…"
 msgstr "استيراد وصفة…"
+
+#: src/widgets/recipe_list.py
+msgid "Import Agent…"
+msgstr "استيراد وكيل…"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Label"
@@ -10208,13 +10316,64 @@ msgstr "وصفة"
 msgid "Recipe actions"
 msgstr "إجراءات الوصفة"
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr "إجراءات الوكيل"
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr "تكرار"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr "{name} (نسخة)"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr "{name} (نسخة) {number}"
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr "إعادة تسمية الوكيل"
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr "أدخل اسمًا جديدًا لهذا الوكيل."
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr "حذف الوكيل؟"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr "هل تريد حذف الوكيل “{0}” نهائيًا؟ تحتفظ الجلسات المنشأة منه بإعداداتها."
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr "حفظ كوكيل"
+
 #: src/export.py
 msgid "Recipe exported"
 msgstr "صُدّرت الوصفة"
 
+#: src/export.py
+msgid "Export Agent"
+msgstr "تصدير الوكيل"
+
+#: src/export.py
+msgid "Agent exported"
+msgstr "صُدّر الوكيل"
+
 #: src/widgets/recipe_list.py
 msgid "Recipe imported"
 msgstr "استُوردت الوصفة"
+
+#: src/widgets/agent_list.py
+msgid "Agent imported"
+msgstr "استُورد الوكيل"
 
 #: src/widgets/agent_view.py
 msgid "Recipe saved"
@@ -10239,6 +10398,59 @@ msgstr "حفظ التشغيل كوصفة…"
 #: src/widgets/agent_view.py
 msgid "Save Task as Recipe…"
 msgstr "حفظ المهمة كوصفة…"
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr "حفظ كوكيل…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr "حفظ التغييرات في “{name}”"
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr "تختلف إعدادات هذا اللسان عن إعدادات الوكيل المحفوظ."
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr "البدء من الافتراضي"
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr "إذا تُرك فارغًا، تُستخدم تعليمات Tureen الافتراضية للوكيل."
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr "استخدام إعداداته الجديدة"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr "نموذج الوكيل، {model}، غير موجود هنا، لذا يبقى النموذج المختار."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr "استُبعدت، إذ لا توجد وصفة موجّه محفوظة بهذا الاسم: {names}."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr "حُذف “{name}”. يحتفظ هذا اللسان بالإعدادات التي أخذها منه."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr "تغيّر “{name}” منذ أخذ هذا اللسان إعداداته."
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr "حُفظ الوكيل"
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr "لم يعد هذا الوكيل موجودًا."
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -10348,6 +10560,15 @@ msgstr "هذا الملف أكبر من {0} KiB: لا يمكن أن يكون و�
 msgid "This file is not a recipe."
 msgstr "هذا الملف ليس وصفة."
 
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be an agent."
+msgstr "هذا الملف أكبر من {0} KiB: لا يمكن أن يكون وكيلًا."
+
+#: src/export.py
+msgid "This file is not an agent."
+msgstr "هذا الملف ليس وكيلًا."
+
 #: src/widgets/agent_view.py
 msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
 msgstr "تغيّرت هذه الوصفة منذ عرضها. تُعرض الآن من جديد كما هي: راجعها ثم شغّلها مرة أخرى."
@@ -10371,6 +10592,134 @@ msgstr "{field}: تعذّرت قراءة الملف {0}: {1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: ‏{0} أكبر من {1}، وهو أقصى حجم لملف يُرسل إلى Tureen."
+
+#: src/cli/agents.py
+msgid "List, show, import, export and delete saved agents"
+msgstr "اعرض الوكلاء المحفوظين واستوردهم وصدّرهم واحذفهم"
+
+#: src/cli/agents.py
+msgid "Tureen’s saved agents: each a name and the settings a new agent’s run starts from, its model, instructions, tools and limits. They are made and changed in Tureen’s window, moved as JSON files, and given to tureen run with --agent."
+msgstr "وكلاء Tureen المحفوظون: لكل منهم اسم والإعدادات التي يبدأ منها تشغيل وكيل جديد، أي نموذجه وتعليماته وأدواته وحدوده. يُنشؤون ويُغيَّرون في نافذة Tureen، ويُنقلون كملفات JSON، ويُعطَون لـ tureen run مع --agent."
+
+#: src/cli/agents.py
+msgid "List the saved agents"
+msgstr "اعرض الوكلاء المحفوظين"
+
+#: src/cli/agents.py
+msgid "List the saved agents: each one’s name and description."
+msgstr "اعرض الوكلاء المحفوظين: اسم كل منهم ووصفه."
+
+#: src/cli/agents.py
+msgid "Show a saved agent"
+msgstr "اعرض وكيلًا محفوظًا"
+
+#: src/cli/agents.py
+msgid "Show a saved agent in words: its model, Thinking, instructions, tools, the recipes its sub-agents may run, its roles, allowed models and settings."
+msgstr "اعرض وكيلًا محفوظًا بالكلمات: نموذجه والتفكير وتعليماته وأدواته والوصفات التي يمكن لوكلائه الفرعيين تشغيلها وأدواره والنماذج المسموح بها وإعداداته."
+
+#: src/cli/agents.py
+msgid "The agent’s name, as tureen agents list gives it"
+msgstr "اسم الوكيل، كما يعطيه tureen agents list"
+
+#: src/cli/agents.py
+msgid "Import an agent from a file"
+msgstr "استورد وكيلًا من ملف"
+
+#: src/cli/agents.py
+msgid "Check a saved agent’s JSON file and keep it as a new agent. It may only narrow and tighten what a run may do: what the checks find is said, and nothing is kept."
+msgstr "افحص ملف JSON لوكيل محفوظ واحفظه كوكيل جديد. لا يمكنه إلا أن يضيّق ويشدّد ما يمكن للتشغيل فعله: يُقال ما تجده الفحوص، ولا يُحفظ شيء."
+
+#: src/cli/agents.py
+msgid "The agent’s file"
+msgstr "ملف الوكيل"
+
+#: src/cli/agents.py
+msgid "Only check it: keep nothing"
+msgstr "افحصه فقط: لا تحفظ شيئًا"
+
+#: src/cli/agents.py
+msgid "Write a saved agent out as a JSON file"
+msgstr "اكتب وكيلًا محفوظًا كملف JSON"
+
+#: src/cli/agents.py
+msgid "Write a saved agent’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "اكتب مستند وكيل محفوظ بصيغة JSON، كما تصدّره النافذة: إلى المخرج القياسي، أو إلى ملف مع -o."
+
+#: src/cli/agents.py
+msgid "A new file, or a folder to write it to under the agent’s name"
+msgstr "ملف جديد، أو مجلد يُكتب فيه باسم الوكيل"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent"
+msgstr "احذف وكيلًا محفوظًا"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent; sessions made from it keep their settings. On a terminal its name is asked for again."
+msgstr "احذف وكيلًا محفوظًا؛ تحتفظ الجلسات المنشأة منه بإعداداتها. على الطرفية يُسأل عن اسمه مرة أخرى."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "There is no agent named {0}. tureen agents list gives the agents."
+msgstr "لا يوجد وكيل باسم {0}. يعطي tureen agents list الوكلاء."
+
+#: src/cli/agents.py src/widgets/agent_list.py
+#, python-brace-format
+msgid "The model bound to the role {0}"
+msgstr "النموذج المرتبط بالدور {0}"
+
+#: src/cli/agents.py
+msgid "No agent is saved. tureen agents import FILE adds one."
+msgstr "لا يوجد وكيل محفوظ. يضيف tureen agents import FILE وكيلًا."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "The agent could not be written out: {0}"
+msgstr "تعذّرت كتابة الوكيل: {0}"
+
+#: src/cli/agents.py
+msgid "Stopped before the agent was written out."
+msgstr "توقف قبل كتابة الوكيل."
+
+#: src/cli/agents.py
+msgid "Deleting an agent is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "يُسأل عن حذف الوكيل على طرفية، ولا توجد طرفية هنا: أعطِ --yes-delete لحذفه دون سؤال."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Delete the agent “{0}”? This cannot be undone."
+msgstr "أتريد حذف الوكيل «{0}»؟ لا يمكن التراجع عن ذلك."
+
+#: src/cli/agents.py
+msgid "Sessions made from it keep their settings."
+msgstr "تحتفظ الجلسات المنشأة منه بإعداداتها."
+
+#: src/cli/agents.py
+msgid "Type its name, in capitals or not, to delete it, Enter to keep it: "
+msgstr "اكتب اسمه، بأحرف كبيرة أو لا، لحذفه، أو Enter للإبقاء عليه: "
+
+#: src/cli/agents.py
+msgid "The agent was already gone."
+msgstr "كان الوكيل قد حُذف بالفعل."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Deleted the agent “{0}”."
+msgstr "حُذف الوكيل «{0}»."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Without --folder, the agent’s tools for files and commands are left out: {0}"
+msgstr "من دون --folder، تُترك أدوات الوكيل للملفات والأوامر: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Left out, as there is no tool by its name here: {0}"
+msgstr "استُبعدت، إذ لا توجد أداة بهذا الاسم هنا: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is not one of the agent’s tools: with --agent, --tools can only narrow them."
+msgstr "{0} ليست من أدوات الوكيل: مع --agent لا يمكن لـ --tools إلا أن تضيّقها."
 
 #: src/cli/recipe.py
 msgid "List, show, run, import and export recipes"
@@ -11224,12 +11573,12 @@ msgid "Further Folders"
 msgstr "مجلدات أخرى"
 
 #: src/widgets/agent_folders.py
-msgid "Add Folder…"
-msgstr "إضافة مجلد…"
+msgid "No other folder is chosen."
+msgstr "لم يُختر أي مجلد آخر."
 
 #: src/widgets/agent_folders.py
-msgid "No other folder is granted."
-msgstr "لم يُمنح أي مجلد آخر."
+msgid "Add Folder…"
+msgstr "إضافة مجلد…"
 
 #: src/widgets/agent_folders.py
 msgid "{path} (not granted)"
@@ -11348,8 +11697,8 @@ msgid "Project Instructions"
 msgstr "تعليمات المشروع"
 
 #: src/widgets/agent_folders.py
-msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
-msgstr "ما إذا كان تشغيل الوكيل الجديد في هذا المجلد يقرأ ملف AGENTS.md الخاص به."
+msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
+msgstr "ما إذا كان تشغيل الوكيل في هذا المجلد يقرأ ملف AGENTS.md الخاص به."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -11662,8 +12011,8 @@ msgid "Step: {0}"
 msgstr "خطوة: {0}"
 
 #: src/cli/run.py
-msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "العمل في هذا المجلد، بأدوات الملفات والأوامر: التشغيل لوكيل جديد. يُسأل في الطرفية عن مجلد لا تشمله أي منحة، لهذا التشغيل فقط"
+msgid "Work in this folder, with the tools for files and commands; without it the run has none of them. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "العمل في هذا المجلد، بأدوات الملفات والأوامر؛ ومن دونه لا يكون للتشغيل أي منها. يُسأل في الطرفية عن مجلد لا تشمله أي منحة، لهذا التشغيل فقط"
 
 #: src/cli/run.py
 msgid "A further folder the run may use; may be given more than once. Needs --folder"
@@ -12580,32 +12929,32 @@ msgstr "{field}: يجب أن يكون conductor أو agent."
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
-msgstr "{field}: لوصفة الوكيل الجديد موجّه، لا خطوات: الخطوات الثابتة للوصفة لا تكتب أي ملف ولا تشغّل أي أمر."
+msgid "{field}: a recipe that works in a folder, with tools for files and commands, has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: للوصفة التي تعمل في مجلد، بأدوات الملفات والأوامر، موجّه لا خطوات: الخطوات الثابتة للوصفة لا تكتب أي ملف ولا تشغّل أي أمر."
 
 #: src/agent/player.py
-msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
-msgstr "هذه الوصفة للقائد ولا تعمل في أي مجلد، لذا لا يُعطى تشغيلها أي مجلد. وصفة الوكيل الجديد وحدها تعمل في مجلد."
+msgid "This recipe works in no folder, so its run is given none. Only a recipe with tools for files and commands works in one."
+msgstr "هذه الوصفة لا تعمل في أي مجلد، لذا لا يُعطى تشغيلها أي مجلد. الوصفة التي لها أدوات الملفات والأوامر وحدها تعمل في مجلد."
 
 #: src/cli/recipe.py
-msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "لوصفة الوكيل الجديد: المجلد الذي تعمل فيه، مع أدوات الملفات والأوامر. يُسأل في الطرفية عن مجلد لا تشمله أي منحة، لهذا التشغيل فقط"
+msgid "For a recipe that works in a folder: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "لوصفة تعمل في مجلد: المجلد الذي تعمل فيه، مع أدوات الملفات والأوامر. يُسأل في الطرفية عن مجلد لا تشمله أي منحة، لهذا التشغيل فقط"
 
 #: src/cli/recipe.py
-msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
-msgstr "مجلد إضافي قد تستخدمه وصفة الوكيل الجديد؛ يمكن إعطاؤه أكثر من مرة. يحتاج إلى --folder"
+msgid "A further folder a recipe that works in a folder may use; may be given more than once. Needs --folder"
+msgstr "مجلد إضافي قد تستخدمه وصفة تعمل في مجلد؛ يمكن إعطاؤه أكثر من مرة. يحتاج إلى --folder"
 
 #: src/cli/recipe.py
-msgid "All of the New Agent’s tools"
-msgstr "كل أدوات الوكيل الجديد"
+msgid "All of Tureen’s tools, and those for files and commands"
+msgstr "كل أدوات Tureen، وأدوات الملفات والأوامر"
 
 #: src/cli/recipe.py
-msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
-msgstr "هذه الوصفة للوكيل الجديد وتعمل في مجلد، ولم يُعطَ أي مجلد. أعطِ واحدًا باستخدام --folder."
+msgid "This recipe works in a folder, and none was given. Give one with --folder."
+msgstr "هذه الوصفة تعمل في مجلد، ولم يُعطَ أي مجلد. أعطِ واحدًا باستخدام --folder."
 
 #: src/cli/recipe.py
-msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
-msgstr "هذه الوصفة للقائد ولا تعمل في أي مجلد: الخياران --folder و--allow-folder لوصفة الوكيل الجديد."
+msgid "This recipe works in no folder: --folder and --allow-folder are for a recipe with tools for files and commands."
+msgstr "هذه الوصفة لا تعمل في أي مجلد: الخياران --folder و--allow-folder لوصفة لها أدوات الملفات والأوامر."
 
 #: src/cli/recipe.py
 msgid "Working folder"
@@ -12616,13 +12965,8 @@ msgid "Further folder"
 msgstr "مجلد إضافي"
 
 #: src/widgets/agent_view.py
-msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
-msgstr "لا يُحفظ تشغيل الوكيل الجديد كخطوات: الخطوات الثابتة للوصفة لا تكتب أي ملف ولا تشغّل أي أمر. «حفظ المهمة كوصفة» يحفظ مهمته كوصفة للوكيل الجديد."
-
-#: src/agent/recipe.py
-#, python-brace-format
-msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
-msgstr "{field}: {tool} من أدوات الوكيل الجديد، ولا تسمّيها إلا وصفة قيمة preset فيها agent."
+msgid "A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task instead."
+msgstr "لا يُحفظ التشغيل الذي عمل في مجلد كخطوات: الخطوات الثابتة للوصفة لا تكتب أي ملف ولا تشغّل أي أمر. «حفظ المهمة كوصفة» يحفظ مهمته بدلًا من ذلك."
 
 #: src/cli/recipe.py
 msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
@@ -12673,8 +13017,8 @@ msgstr[5] "إذا فشل، يُبلَّغ النموذج ويمكنه إصلاح
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
-msgstr "{field}: وصفة الوكيل الجديد وحدها لها فحص: فهو يشغّل أمرًا في المجلد الذي يعمل فيه تشغيلها."
+msgid "{field}: only a recipe that works in a folder has a check: it runs a command in the folder its run works in."
+msgstr "{field}: الوصفة التي تعمل في مجلد وحدها لها فحص: فهو يشغّل أمرًا في المجلد الذي يعمل فيه تشغيلها."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12855,8 +13199,8 @@ msgid "It no longer passes its checks."
 msgstr "لم يعد يجتاز فحوصه."
 
 #: src/agent/recipe.py
-msgid "It is for the New Agent, and runs only under a New Agent."
-msgstr "إنه للوكيل الجديد، ولا يعمل إلا تحت وكيل جديد."
+msgid "It works in a folder, and runs only where a working folder is chosen."
+msgstr "إنها تعمل في مجلد، ولا تُشغَّل إلا حيث يُختار مجلد عمل."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12879,3 +13223,7 @@ msgstr "يعمل بأدوات Tureen الخاصة: المحادثات والصو
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
 msgstr "يعمل أيضًا على ملفاتك، في المجلدات التي تمنحه إياها، ويمكنه بدء وكلاء آخرين."
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
+msgstr "الوكلاء المحفوظون"

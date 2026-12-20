@@ -32,7 +32,7 @@ and its rules and accepted tools stay, since the program is the same (`mcp_serve
 server that does not give them is run as the server is kept, contained or not.
 
 **A run's folders** (step 9, WP-232): `roots`, off to begin with, for a server of either transport, is whether the
-server is told the folders of a New Agent's run that asks while one of its calls waits (`tools.mcp`). The client
+server is told the folders of an agent's run that asks while one of its calls waits (`tools.mcp`). The client
 declares it as a connection opens, so a change of it ends the server's connection as a change of how it runs does,
 and the next call connects with the switch as it then is; its rules and accepted tools stay (`mcp_servers.PROGRAM`).
 

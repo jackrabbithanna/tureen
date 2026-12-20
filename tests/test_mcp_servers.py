@@ -349,7 +349,7 @@ class MigrationTests(StoreCase):
             return conn.execute('PRAGMA user_version').fetchone()[0]
 
     def test_a_new_database_has_the_columns_and_the_tool_list(self):
-        self.assertEqual(self.version(self.path), 36)
+        self.assertEqual(self.version(self.path), 38)
         with self.db._get_conn() as conn:
             table, = conn.execute("SELECT sql FROM sqlite_master WHERE name='mcp_server_tool_list'").fetchone()
             columns = {row['name']: (row['type'], row['notnull'], row['dflt_value'])
@@ -388,7 +388,7 @@ class MigrationTests(StoreCase):
             conn.commit()
         old.close()
         upgraded = self.open()
-        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (36, 23))
+        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (38, 23))
         self.assertEqual({row['tool']: (row['registered'], row['mark']) for row in upgraded.servers.tool_list(server['id'])},
                          {'read.file': ('read_file_2', None), 'read_file': ('read_file', None), 'write': ('write', None)})
         upgraded.close()
@@ -408,7 +408,7 @@ class MigrationTests(StoreCase):
             conn.commit()
         old.close()
         upgraded = self.open()
-        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (36, 24))
+        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (38, 24))
         self.assertEqual({row['tool']: (row['mark'], row['accepted_definition'])
                           for row in upgraded.servers.tool_list(server['id'])},
                          {'same': (None, {'name': 'same', 'description': 'Said.'}), 'changed': ('changed', None),
@@ -432,9 +432,9 @@ class MigrationTests(StoreCase):
         old.close()
         self.assertEqual(self.version(self.path), 22)
         upgraded = self.open()
-        self.assertIn('.pre-v36-', upgraded.backup_path)
+        self.assertIn('.pre-v38-', upgraded.backup_path)
         self.assertEqual((self.version(self.path), self.version(upgraded.backup_path), upgraded.upgraded_from),
-                         (36, 22, 22))
+                         (38, 22, 22))
         kept = upgraded.servers.get('s1')
         self.assertEqual((kept['name'], kept['command'], kept['environment'], kept['is_required'],
                           kept['model_answers'], kept['added_at']), ('kept', 'kept-server', {'A': 'b'}, False, False, 1.0))

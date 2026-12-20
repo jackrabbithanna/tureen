@@ -15,7 +15,7 @@ is the engine's to ask as it is given, since that reads the file system. Version
 the network (step 9, WP-224): `contained_network`, on, for every server kept before as for a new one; off, a contained
 server's sandbox has no network. A server over HTTP keeps the switch but nothing reads it, so that one moved from stdio
 to HTTP is not refused for a switch the window no longer shows. Version 33 gives every server a switch for telling it
-the folders of a New Agent's run that asks while one of its calls waits (step 9, WP-232): `roots`, off, for every
+the folders of an agent's run that asks while one of its calls waits (step 9, WP-232): `roots`, off, for every
 server kept before as for a new one; read as a connection opens, where the client declares it (`mcp.client`). It is
 not part of what makes a server another program.
 
@@ -169,12 +169,12 @@ def migrate_server_network(conn, progress=None):
     conn.execute(SANDBOX_NETWORK)
 
 
-# Version 33: whether a server is told the folders of a New Agent's run (WP-232); off for every server kept before.
+# Version 33: whether a server is told the folders of an agent's run (WP-232); off for every server kept before.
 ROOTS = 'ALTER TABLE mcp_servers ADD COLUMN roots INTEGER NOT NULL DEFAULT 0'
 
 
 def migrate_server_roots(conn, progress=None):
-    """Version 33: whether each server is told a New Agent's folders, off for every one kept before."""
+    """Version 33: whether each server is told the folders of an agent's run, off for every one kept before."""
     conn.execute(ROOTS)
 
 

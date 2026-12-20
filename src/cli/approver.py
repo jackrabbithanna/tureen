@@ -176,14 +176,16 @@ def terminal(output, device: Optional[str] = None) -> Optional['Terminal']:
 
 
 def run(service, record: dict, parts: list, options, answer=None, context_id: Optional[str] = None,
-        result=None, after=None, named: Optional[str] = None, titles: Optional[dict] = None) -> int:
+        result=None, after=None, named: Optional[str] = None, titles: Optional[dict] = None,
+        session_settings: Optional[dict] = None) -> int:
     """Start a run of `record` and follow it to its end (`runner.Runner`), asking its questions on the terminal when
     there is one; the exit status. With no terminal, a call refused for want of one is explained (`explain`), after
     a run that completed too (a chat goes on past a refused call). `after(runner, status)`, when given, is called
     last, and gives the exit status in its place (a chat's reply checked against its schema). `named` and `titles`
     are an agent's run's (the runner's: its answer, and its steps shown with the tools' titles). Where the session is
     kept (`options.keep`, `--save` or `--no-log`) goes in the request here, for every command; `--no-log` is for a
-    new session alone, and with `context_id` is bad arguments, said before anything is sent."""
+    new session alone, and with `context_id` is bad arguments, said before anything is sent. `session_settings`, the
+    settings the message gives the new session it makes (a saved agent's, `tureen run --agent`)."""
     from . import options as given
     from .runner import Runner
     if options.keep == given.NOT_KEPT and context_id is not None:
@@ -199,7 +201,7 @@ def run(service, record: dict, parts: list, options, answer=None, context_id: Op
     made = Runner(service, options, asking if asking is not None or not options.ask_window else Window(service.output),
                   answer, result, named, titles)
     try:
-        status = made.run(record, parts, context_id)
+        status = made.run(record, parts, context_id, session_settings)
     finally:
         if asking is not None:
             asking.close()

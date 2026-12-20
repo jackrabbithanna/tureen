@@ -1,7 +1,8 @@
-"""The warning of uncommitted changes as a New Agent run starts (C10, step 7, WP-182): `Git.uncommitted` looks with
-the git tool's own hardened, pinned start, bounded, and says nothing where the tool would refuse, there is no
-repository or no git; `AgentKind` says it once, as a `CUSTOM` event `events.UNCOMMITTED` that never goes to the model,
-for a run whose working folder's repository has uncommitted changes, and not for a clean one, none, or a Conductor run.
+"""The warning of uncommitted changes as an agent's run in a folder starts (C10, step 7, WP-182): `Git.uncommitted`
+looks with the git tool's own hardened, pinned start, bounded, and says nothing where the tool would refuse, there is
+no repository or no git; `AgentKind` says it once, as a `CUSTOM` event `events.UNCOMMITTED` that never goes to the
+model, for a run whose working folder's repository has uncommitted changes, and not for a clean one, none, or a run
+without a working folder.
 
 Every repository is one the test made under a temporary folder, pinned as `test_os_git` pins it (`GIT_DIR`,
 `GIT_WORK_TREE`, the ceiling above the test's folder, no global or system configuration, no hooks, no fsmonitor); the
@@ -12,7 +13,6 @@ import time
 import unittest
 from unittest.mock import patch
 
-from src.agent import presets
 from src.agent.loop import uncommitted_words
 from src.engine import events as ev
 from src.engine import records as rec
@@ -155,11 +155,11 @@ class RunTests(UncommittedCase):
         with patch.object(git_tool, 'program', side_effect=ToolError('There is no git.')):
             self.assertEqual(self.warnings(self.run_once()['id']), [])
 
-    def test_a_conductor_run_does_not_look(self):
+    def test_a_run_without_a_working_folder_does_not_look(self):
         self.repository()
         self.write('new.txt', 'new\n')
         with patch.object(git_tool.Git, 'uncommitted') as looked:
-            task = self.run_agent([piece('Done.'), done()], preset=presets.CONDUCTOR, folder=self.work)
+            task = self.run_agent([piece('Done.'), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         looked.assert_not_called()
         self.assertEqual(self.warnings(task['id']), [])

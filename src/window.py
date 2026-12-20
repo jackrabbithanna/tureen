@@ -128,9 +128,11 @@ class TureenWindow(Adw.ApplicationWindow):
             section.sidebar.connect('activated', self.on_history_activated)
             section.tab_view.connect('notify::selected-page', lambda *args, s=section: self.on_tab_switched(s))
             section.tab_view.connect('close-page', self._on_close_page)
-        # The recipes, under the Agents section's history.
+        # The recipes, under the Agents section's history, and the saved agents above them (WP-272).
         from .widgets.recipe_list import RecipeList
+        from .widgets.agent_list import AgentList
         self.recipes = RecipeList(self, self.sections['agents'])
+        self.saved_agents = AgentList(self, self.sections['agents'], self.recipes.section)
         # Every section's rows, for the actions on a session wherever it is listed.
         self.chat_rows = ChainMap(*(section.history.chat_rows for section in self.sections.values()))
         self.draft_rows = ChainMap(*(section.history.draft_rows for section in self.sections.values()))
@@ -246,6 +248,7 @@ class TureenWindow(Adw.ApplicationWindow):
             section.history.popover.popdown()
             section.set_sensitive(False)
         self.recipes.close()
+        self.saved_agents.close()
         self.knowledge_view.set_sensitive(False)
         self.knowledge_view.close_dialogs()
         keep_runs = self.context.runs_outlive and not stop_runs
@@ -495,7 +498,6 @@ class TureenWindow(Adw.ApplicationWindow):
                    ('new_model_conversation', lambda *args: self.new_model_conversation_tab()),
                    ('new_decision', lambda *args: self.new_decision_tab()),
                    ('new_image', lambda *args: self.new_image_tab()),
-                   ('new_conductor', lambda *args: self.new_conductor_tab()),
                    ('new_agent', lambda *args: self.new_agent_tab()),
                    ('new_chat_tab', lambda *args: self.new_chat_tab()),
                    ('clear_history', self.on_clear_history),
@@ -513,7 +515,8 @@ class TureenWindow(Adw.ApplicationWindow):
             action.connect('activate', lambda action, param, cb=callback: cb(action, param) if not self._shutting_down else None)
             self.add_action(action)
         for name, callback in [('history_pin', self.pin_chat), ('history_rename', self.rename_chat), ('history_delete', self.delete_chat), ('history_export_json', lambda id: self.export_chat(id, 'json')), ('history_export_md', lambda id: self.export_chat(id, 'markdown')),
-                               ('draft_open', self.open_draft), ('draft_discard', self.discard_draft)]:
+                               ('draft_open', self.open_draft), ('draft_discard', self.discard_draft),
+                               ('new_agent_from', lambda agent_id: self.new_agent_tab(agent_id))]:
             action = Gio.SimpleAction.new(name, GLib.VariantType.new('s'))
             action.connect('activate', lambda a, p, cb=callback: cb(p.get_string()) if not self._shutting_down else None)
             self.add_action(action)
@@ -658,13 +661,10 @@ class TureenWindow(Adw.ApplicationWindow):
         from .widgets.image_view import ImageTab
         return self._add_tab(ImageTab(self.context, self.context.engine))
 
-    def new_conductor_tab(self):
+    def new_agent_tab(self, agent_id=None):
+        """A new Agents tab; with `agent_id`, the saved agent's settings chosen in it (WP-272)."""
         from .widgets.agent_view import AgentTab
-        return self._add_tab(AgentTab(self.context, self.context.engine))
-
-    def new_agent_tab(self):
-        from .widgets.agent_view import AgentTab
-        return self._add_tab(AgentTab(self.context, self.context.engine, preset='agent'))
+        return self._add_tab(AgentTab(self.context, self.context.engine, agent=agent_id))
 
     def new_tab(self):
         from .widgets.chat_view import GenerateTab
@@ -722,6 +722,8 @@ class TureenWindow(Adw.ApplicationWindow):
             return
         if hasattr(item, 'recipe_id'):
             self.recipes.menu(item.recipe_id, self._sidebar_menu)
+        elif hasattr(item, 'agent_id'):
+            self.saved_agents.menu(item.agent_id, self._sidebar_menu)
         elif hasattr(item, 'draft_id'):
             for label, action in [(_('Continue'), 'draft_open'), (_('Discard Draft'), 'draft_discard')]:
                 entry = Gio.MenuItem.new(label, None)
@@ -793,6 +795,13 @@ class TureenWindow(Adw.ApplicationWindow):
             if agents.split_view.get_collapsed():
                 agents.split_view.set_show_sidebar(False)
             self.recipes.run(item.recipe_id)
+            return
+        if hasattr(item, 'agent_id'):
+            # A saved agent's row opens a new Agents tab with it chosen.
+            agents = self.sections['agents']
+            if agents.split_view.get_collapsed():
+                agents.split_view.set_show_sidebar(False)
+            self.new_agent_tab(item.agent_id)
             return
         section = self._listing(item)
         if hasattr(item, 'category_toggle'):

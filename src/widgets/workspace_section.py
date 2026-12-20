@@ -1,11 +1,18 @@
 """One section of the window: a sidebar of saved sessions beside the tabs that show them.
 
 Chats, decisions, images and agents each have one. A section lists and opens only its own
-kinds of session and draft.
+kinds of session and draft. The Agents section offers its saved agents beside New Agent (WP-272): the tab bar's
+button is a split button whose menu lists them while there are any, and the empty page lists them under New Agent,
+each opening a new tab with it chosen (`win.new_agent_from`, `set_agents`).
 """
 from dataclasses import dataclass
 from gettext import gettext as _
-from gi.repository import Adw, GObject, Gtk
+from gi.repository import Adw, GLib, GObject, Gio, Gtk
+
+from ..notifications import plain
+
+# The window's action that opens a new Agents tab with a saved agent chosen, by its id.
+NEW_AGENT_FROM = 'win.new_agent_from'
 
 
 @dataclass(frozen=True)
@@ -55,7 +62,8 @@ class WorkspaceSection:
         self.title, self.empty_title = title, empty
 
         self.sidebar = Adw.Sidebar(placeholder=Adw.StatusPage(title=empty, icon_name=kind.icon))
-        # The sidebar's header: New, and what a section adds of its own (the Agents section's Import Recipe).
+        # The sidebar's header: New, and what a section adds of its own (the Agents section's Import…, a menu of Import
+        # Recipe… and Import Agent…).
         self.header = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False,
                                     title_widget=Adw.WindowTitle(title=sidebar_title))
         self.header.pack_start(Gtk.Button(icon_name='list-add-symbolic', tooltip_text=new, action_name=kind.action))
@@ -64,9 +72,21 @@ class WorkspaceSection:
 
         self.tab_view = Adw.TabView()
         self.toggle = Gtk.ToggleButton(icon_name='tureen-sidebar-symbolic', tooltip_text=_('Toggle Sidebar'))
-        bar = Adw.TabBar(view=self.tab_view, autohide=False, start_action_widget=self.toggle,
-                         end_action_widget=Gtk.Button(icon_name='list-add-symbolic', tooltip_text=new,
-                                                      action_name=kind.action, css_classes=['flat']))
+        self.new_button = Gtk.Button(icon_name='list-add-symbolic', tooltip_text=new, action_name=kind.action,
+                                     css_classes=['flat'])
+        self.bar = Adw.TabBar(view=self.tab_view, autohide=False, start_action_widget=self.toggle,
+                              end_action_widget=self.new_button)
+        # The Agents section's saved agents: the split button that takes the button's place while there are any,
+        # its menu, and the empty page's list.
+        self.agents_menu = self.split_button = self.agents_list = None
+        if kind.name == 'agents':
+            self.agents_menu = Gio.Menu()
+            self.split_button = Adw.SplitButton(icon_name='list-add-symbolic', tooltip_text=new,
+                                                action_name=kind.action, menu_model=self.agents_menu,
+                                                dropdown_tooltip=_('Saved Agents'), css_classes=['flat'])
+            self.agents_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'],
+                                           visible=False)
+            self.agents_list.update_property([Gtk.AccessibleProperty.LABEL], [_('Saved Agents')])
         # With no tab open, the content says so and offers a new one; the bar stays for its buttons.
         self.empty = Adw.StatusPage(title=_('Nothing Open'), icon_name=kind.icon, child=self._start(kind, new))
         self.content = Gtk.Stack()
@@ -75,7 +95,7 @@ class WorkspaceSection:
         self.tab_view.connect('notify::n-pages', lambda *args: self._show_content())
         self._show_content()
         content_view = Adw.ToolbarView(content=self.content)
-        content_view.add_top_bar(bar)
+        content_view.add_top_bar(self.bar)
 
         self.split_view = Adw.OverlaySplitView(min_sidebar_width=220, max_sidebar_width=300,
                                                sidebar=sidebar_view, content=content_view)
@@ -83,23 +103,43 @@ class WorkspaceSection:
                                       GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE)
         self.history = None  # the HistorySidebar, once the window has made it
 
-    @staticmethod
-    def _start(kind, new):
-        """The empty content's way to a new tab: one button, or in the Agents section one for each kind of agent
-        session, each with what it is."""
+    def _start(self, kind, new):
+        """The empty content's way to a new tab: one button, in the Agents section with what an agent is and the
+        saved agents under it."""
+        button = Gtk.Button(label=new, action_name=kind.action, halign=Gtk.Align.CENTER,
+                            css_classes=['pill', 'suggested-action'])
         if kind.name != 'agents':
-            return Gtk.Button(label=new, action_name=kind.action, halign=Gtk.Align.CENTER,
-                              css_classes=['pill', 'suggested-action'])
+            return button
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, halign=Gtk.Align.CENTER)
-        for label, action, words in (
-                (_('New Conductor'), 'win.new_conductor', _('Works with Tureen’s own tools: chats, images and more.')),
-                (_('New Agent'), 'win.new_agent',
-                 _('Also works on your files, in folders you grant it, and can start other agents.'))):
-            box.append(Gtk.Button(label=label, action_name=action, halign=Gtk.Align.CENTER,
-                                  css_classes=['pill', 'suggested-action']))
-            box.append(Gtk.Label(label=words, wrap=True, justify=Gtk.Justification.CENTER,
-                                 css_classes=['dim-label']))
+        box.append(button)
+        box.append(Gtk.Label(label='\n'.join([
+            _('Works with Tureen’s own tools: chats, images and more.'),
+            _('Also works on your files, in folders you grant it, and can start other agents.')]),
+            wrap=True, justify=Gtk.Justification.CENTER, css_classes=['dim-label']))
+        box.append(self.agents_list)
         return box
+
+    def set_agents(self, agents):
+        """The saved agents (`agents/list`'s), each opening a new tab with it chosen: in the split button's menu,
+        which takes the tab bar's button's place while there are any, and in the empty page's list."""
+        if self.agents_menu is None:
+            return
+        self.agents_menu.remove_all()
+        while (row := self.agents_list.get_row_at_index(0)) is not None:
+            self.agents_list.remove(row)
+        for agent in agents:
+            name, chosen = plain(agent['name']), GLib.Variant('s', agent['id'])
+            entry = Gio.MenuItem.new(name.replace('_', '__'), None)  # a menu's label is read with mnemonics
+            entry.set_action_and_target_value(NEW_AGENT_FROM, chosen)
+            self.agents_menu.append_item(entry)
+            row = Adw.ActionRow(title=name, subtitle=' '.join(plain(agent.get('description') or '').split()),
+                                use_markup=False, activatable=True, action_name=NEW_AGENT_FROM)
+            row.set_action_target_value(chosen)
+            self.agents_list.append(row)
+        self.agents_list.set_visible(bool(agents))
+        wanted = self.split_button if agents else self.new_button
+        if self.bar.get_end_action_widget() is not wanted:
+            self.bar.set_end_action_widget(wanted)
 
     def _show_content(self):
         self.content.set_visible_child_name('tabs' if self.tab_view.get_n_pages() else 'empty')

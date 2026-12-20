@@ -24,9 +24,10 @@ read for handles again. A `role` argument of a tool whose schema's `role` is Tur
 role, saved unbound; any other tool's `role` is an argument like the rest.
 
 **A prompt** is the tab's task with its tools, the session's own settings and allowed models; its variables are the
-`{{name}}` placeholders the person writes in it, each given a label, a type and a default (`placeholders`). A New
-Agent's task is a recipe for the New Agent (`preset`), with its tools, the OS tools among them, and never its folder.
-A New Agent's run is not saved as steps (the window's): fixed steps write no file and run no command.
+`{{name}}` placeholders the person writes in it, each given a label, a type and a default (`placeholders`). It is
+written with no preset and never with its folder: where its tools name a tool for files and commands, it works in a
+folder chosen when it runs (`recipe.works_in_folder`). A run that worked in a folder is not saved as steps (the
+window's): fixed steps write no file and run no command.
 
 **A number** a person writes (`read_number`): digits with a sign, a decimal point and an exponent as Python writes
 them, no underscores, finite; a whole number stays whole. Nothing written is no number given."""
@@ -288,18 +289,14 @@ def placeholders(*texts: str) -> list:
 
 def prompt_document(name: str, description: str, prompt: str, system: Optional[str] = None,
                     tools: Optional[list] = None, settings: Optional[dict] = None,
-                    allowed: Optional[list] = None, roles=(), variables: Optional[dict] = None,
-                    preset: Optional[str] = None) -> dict:
+                    allowed: Optional[list] = None, roles=(), variables: Optional[dict] = None) -> dict:
     """The prompt recipe of a tab's task: `variables` gives each placeholder's `{label, type, default?}`, by name;
     one it does not give is text with no default. `allowed` are the allowed models as `{hostId, model}`, None for no
-    narrowing; `roles` the roles saved unbound. `preset` is the tab's: a New Agent's task is a recipe for the New
-    Agent (`preset: "agent"`), its folder not saved; Conductor's, the default, is not written."""
+    narrowing; `roles` the roles saved unbound. No preset and no folder is written."""
     variables = variables or {}
     document: dict = {'format': recipes.FORMAT, 'name': name}
     if description:
         document['description'] = description
-    if preset == recipes.AGENT:
-        document['preset'] = recipes.AGENT
     made = []
     for each in placeholders(prompt, system or ''):
         given = variables.get(each) or {}

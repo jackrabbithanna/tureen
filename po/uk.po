@@ -2494,6 +2494,10 @@ msgstr "Вибрано {on} з {total}"
 msgid "Every tool of {0}"
 msgstr "Усі інструменти {0}"
 
+#: src/widgets/tool_switches.py
+msgid "Files and Commands"
+msgstr "Файли й команди"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "A manual tool has the name of one of Tureen’s tools: {0}."
@@ -2516,8 +2520,8 @@ msgid "Edit Format"
 msgstr "Формат редагування"
 
 #: src/agent/blocks.py
-msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
-msgstr "Як ця модель позначає зміну у файлі під час запуску «Новий агент»: викликом інструмента edit або блоками пошуку й заміни у своїй відповіді. Деяким малим моделям краще вдаються блоки."
+msgid "How this model states a change to a file in an agent’s run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Як ця модель позначає зміну у файлі під час запуску агента: викликом інструмента edit або блоками пошуку й заміни у своїй відповіді. Деяким малим моделям краще вдаються блоки."
 
 #: src/agent/blocks.py
 msgid "Edit tool"
@@ -2539,14 +2543,14 @@ msgstr "{0} не вдалося зіставити кілька блоків п�
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "До ролі orchestrator не прив’язано жодної моделі. Прив’яжіть одну або вкажіть хост і модель."
 
-#: src/agent/loop.py
-msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
-msgstr "Запуск Нового агента працює в теці, а жодної не вибрано. Виберіть одну з наданих тек як його робочу теку."
+#: src/agent/loop.py src/cli/run.py
+msgid "A run with tools for files and commands works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "Запуск з інструментами для файлів і команд працює в теці, а жодної не вибрано. Виберіть одну з наданих тек як його робочу теку."
 
 #: src/agent/loop.py
 #, python-brace-format
-msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
-msgstr "{0} не є наданою текою, тому запуск Нового агента не може в ній працювати."
+msgid "{0} is not a granted folder, so a run cannot work in it."
+msgstr "{0} не є наданою текою, тому запуск не може в ній працювати."
 
 #: src/agent/loop.py
 #, python-brace-format
@@ -3445,10 +3449,6 @@ msgstr "Залиште порожнім для випадкового почат
 msgid "New Image"
 msgstr "Нове зображення"
 
-#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
-msgid "New Conductor"
-msgstr "Новий диригент"
-
 #: src/widgets/agent_view.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
@@ -3459,12 +3459,20 @@ msgid "No folder chosen"
 msgstr "Теку не вибрано"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
-msgstr "Агентові ще не надано жодної теки, тому запуск Нового агента не може початися."
+msgid "No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run."
+msgstr "Агентові ще не надано жодної теки, тому цей рецепт, що працює в теці, не може запуститися."
 
 #: src/widgets/agent_view.py
-msgid "Choose a working folder: a New Agent run works in one of the granted folders."
-msgstr "Виберіть робочу теку: запуск Нового агента працює в одній із наданих тек."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "Агентові ще не надано жодної теки. Надайте її за допомогою «Вибрати теку…» на сторінці «Теки» або вимкніть «Файли й команди» на сторінці «Інструменти»."
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: this recipe works in one of the granted folders."
+msgstr "Виберіть робочу теку: цей рецепт працює в одній із наданих тек."
+
+#: src/widgets/agent_view.py
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "Увімкнено інструмент для файлів, тому запуску потрібна робоча тека. Виберіть її на сторінці «Теки» або вимкніть «Файли й команди» на сторінці «Інструменти»."
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5429,8 +5437,28 @@ msgid "Task"
 msgstr "Завдання"
 
 #: src/widgets/agent_view.py
-msgid "Orchestrator"
-msgstr "Оркестратор"
+msgid "Agent"
+msgstr "Агент"
+
+#: src/widgets/agent_view.py
+msgid "More Actions"
+msgstr "Інші дії"
+
+#: src/widgets/agent_view.py
+msgid "Toggle Bottom Panel"
+msgstr "Показати або сховати нижню панель"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] "{0} інструмент"
+msgstr[1] "{0} інструменти"
+msgstr[2] "{0} інструментів"
+
+#: src/widgets/agent_view.py
+msgid "Search tools"
+msgstr "Шукати інструменти"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -7635,6 +7663,23 @@ msgstr[1] "--max-minutes може лише знизити ліміт часу, �
 msgstr[2] "--max-minutes може лише знизити ліміт часу, який для команди становить {0} хвилин."
 
 #: src/cli/run.py
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
+msgstr "Збережений агент, з налаштувань якого починається запуск: його модель, міркування, інструкції, інструменти, рецепти, ролі, дозволені моделі й налаштування, а інші параметри накладаються поверх"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for this agent."
+msgstr "--max-turns може лише знизити ліміт ходів, який для цього агента становить {0}."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for this agent."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for this agent."
+msgstr[0] "--max-minutes може лише знизити ліміт часу, який для цього агента становить {0} хвилину."
+msgstr[1] "--max-minutes може лише знизити ліміт часу, який для цього агента становить {0} хвилини."
+msgstr[2] "--max-minutes може лише знизити ліміт часу, який для цього агента становить {0} хвилин."
+
+#: src/cli/run.py
 #, python-brace-format
 msgid "The run cannot be asked: {0}"
 msgstr "Запуск не можна запросити: {0}"
@@ -9063,8 +9108,8 @@ msgid "Tell This Server the Agent’s Folders"
 msgstr "Повідомляти цьому серверу теки агента"
 
 #: src/widgets/mcp_servers.py
-msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
-msgstr "Поки виклик запуску Нового агента чекає, сервер може запитати про теки, у яких працює цей запуск, і отримує їхні справжні шляхи. Сервер, до якого звертаються через HTTP, також їх отримує, і він може бути на іншому комп’ютері. Зміна набуває чинності під час наступного підключення до сервера."
+msgid "While a call of an agent’s run with a working folder waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "Поки виклик запуску агента з робочою текою чекає, сервер може запитати про теки, у яких працює цей запуск, і отримує їхні справжні шляхи. Сервер, до якого звертаються через HTTP, також їх отримує, і він може бути на іншому комп’ютері. Зміна набуває чинності під час наступного підключення до сервера."
 
 #: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
@@ -9454,6 +9499,16 @@ msgstr "{field}: системний запит іде із запитом, а н
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: рецепт не має такого поля."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field}: агент не має такого поля."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field}: {name} — це назва вбудованого агента. Виберіть іншу."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9484,6 +9539,11 @@ msgstr "{field}: ця змінна оголошена й ніколи не ви�
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field}: дозволяє те, чого не дозволяють дозволені моделі, а рецепт може лише звужувати їх."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field}: дозволяє те, чого не дозволяють дозволені моделі, а імпортований агент може лише звужувати їх."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9493,6 +9553,16 @@ msgstr "{field}: має бути null або об’єктом із hostId і mo
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field}: прив’язує роль до моделі, яку цей рецепт не може використовувати."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field}: прив’язує роль до моделі, яку цей агент не може використовувати."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field}: називає модель, яку цей агент не може використовувати."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9524,10 +9594,20 @@ msgstr "{field}: це не відповідає типу {type}."
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr "{field}: має {size} КіБ, а рецепт може містити щонайбільше {most} КіБ."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field}: має {size} КіБ, а агент може містити щонайбільше {most} КіБ."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field}: цей рецепт створено новішою версією Tureen (формат {format}). Оновіть Tureen, щоб ним скористатися."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: цього агента створено новішою версією Tureen (формат {format}). Оновіть Tureen, щоб ним скористатися."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9553,6 +9633,11 @@ msgstr "{field}: {tool} немає серед інструментів реце�
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field}: немає інструмента з назвою {tool}."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field}: немає збереженого рецепта запиту з назвою {name}."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9593,6 +9678,11 @@ msgstr "{field}: змінна {name} використовується тут і 
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: інший рецепт має назву {name}."
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field}: інший агент має назву {name}."
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -10034,6 +10124,10 @@ msgstr "Сервер {name} переспрямував на {address} (HTTP {sta
 msgid "There is no such recipe."
 msgstr "Такого рецепта немає."
 
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "Такого агента немає."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: is nested more than {most} levels deep."
@@ -10203,9 +10297,17 @@ msgstr "Імпортувати"
 msgid "Import Recipe"
 msgstr "Імпортувати рецепт"
 
+#: src/export.py src/widgets/agent_list.py
+msgid "Import Agent"
+msgstr "Імпортувати агента"
+
 #: src/widgets/recipe_list.py
 msgid "Import Recipe…"
 msgstr "Імпортувати рецепт…"
+
+#: src/widgets/recipe_list.py
+msgid "Import Agent…"
+msgstr "Імпортувати агента…"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Label"
@@ -10241,13 +10343,64 @@ msgstr "Рецепт"
 msgid "Recipe actions"
 msgstr "Дії з рецептом"
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr "Дії з агентом"
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr "Дублювати"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr "{name} (копія)"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr "{name} (копія) {number}"
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr "Перейменувати агента"
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr "Введіть нову назву цього агента."
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr "Видалити агента?"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr "Остаточно видалити агента «{0}»? Сеанси, створені з нього, зберігають свої налаштування."
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr "Зберегти як агента"
+
 #: src/export.py
 msgid "Recipe exported"
 msgstr "Рецепт експортовано"
 
+#: src/export.py
+msgid "Export Agent"
+msgstr "Експортувати агента"
+
+#: src/export.py
+msgid "Agent exported"
+msgstr "Агента експортовано"
+
 #: src/widgets/recipe_list.py
 msgid "Recipe imported"
 msgstr "Рецепт імпортовано"
+
+#: src/widgets/agent_list.py
+msgid "Agent imported"
+msgstr "Агента імпортовано"
 
 #: src/widgets/agent_view.py
 msgid "Recipe saved"
@@ -10272,6 +10425,59 @@ msgstr "Зберегти запуск як рецепт…"
 #: src/widgets/agent_view.py
 msgid "Save Task as Recipe…"
 msgstr "Зберегти завдання як рецепт…"
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr "Зберегти як агента…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr "Зберегти зміни в «{name}»"
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr "Налаштування цієї вкладки відрізняються від налаштувань збереженого агента."
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr "Почати з типових"
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr "Якщо залишити порожнім, використовуються типові інструкції Tureen для агента."
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr "Використати його нові налаштування"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr "Моделі агента, {model}, тут немає, тож вибрана модель залишається."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr "Пропущено, бо немає збереженого рецепта запиту з такою назвою: {names}."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr "«{name}» видалено. Ця вкладка зберігає налаштування, які взяла з нього."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr "«{name}» змінився відтоді, як ця вкладка взяла його налаштування."
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr "Агента збережено"
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr "Цього агента більше немає."
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -10381,6 +10587,15 @@ msgstr "Цей файл більший за {0} КіБ: він не може б�
 msgid "This file is not a recipe."
 msgstr "Цей файл не є рецептом."
 
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be an agent."
+msgstr "Цей файл більший за {0} КіБ: він не може бути агентом."
+
+#: src/export.py
+msgid "This file is not an agent."
+msgstr "Цей файл не є агентом."
+
 #: src/widgets/agent_view.py
 msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
 msgstr "Цей рецепт змінився відтоді, як його показано. Його показано знову таким, яким він є зараз: перевірте його й запустіть знову."
@@ -10404,6 +10619,134 @@ msgstr "{field}: не вдалося прочитати файл {0}: {1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: {0} більший за {1} — найбільший розмір файлу, надісланого до Tureen."
+
+#: src/cli/agents.py
+msgid "List, show, import, export and delete saved agents"
+msgstr "Перелічити, показати, імпортувати, експортувати й видалити збережених агентів"
+
+#: src/cli/agents.py
+msgid "Tureen’s saved agents: each a name and the settings a new agent’s run starts from, its model, instructions, tools and limits. They are made and changed in Tureen’s window, moved as JSON files, and given to tureen run with --agent."
+msgstr "Збережені агенти Tureen: кожен — це назва й налаштування, з яких починається запуск нового агента, його модель, інструкції, інструменти й ліміти. Їх створюють і змінюють у вікні Tureen, переносять як файли JSON і передають tureen run з --agent."
+
+#: src/cli/agents.py
+msgid "List the saved agents"
+msgstr "Перелічити збережених агентів"
+
+#: src/cli/agents.py
+msgid "List the saved agents: each one’s name and description."
+msgstr "Перелічити збережених агентів: назва й опис кожного."
+
+#: src/cli/agents.py
+msgid "Show a saved agent"
+msgstr "Показати збереженого агента"
+
+#: src/cli/agents.py
+msgid "Show a saved agent in words: its model, Thinking, instructions, tools, the recipes its sub-agents may run, its roles, allowed models and settings."
+msgstr "Показати збереженого агента словами: його модель, міркування, інструкції, інструменти, рецепти, які можуть виконувати його субагенти, його ролі, дозволені моделі й налаштування."
+
+#: src/cli/agents.py
+msgid "The agent’s name, as tureen agents list gives it"
+msgstr "Назва агента, як її дає tureen agents list"
+
+#: src/cli/agents.py
+msgid "Import an agent from a file"
+msgstr "Імпортувати агента з файлу"
+
+#: src/cli/agents.py
+msgid "Check a saved agent’s JSON file and keep it as a new agent. It may only narrow and tighten what a run may do: what the checks find is said, and nothing is kept."
+msgstr "Перевірити файл JSON збереженого агента й зберегти його як нового агента. Він може лише звузити й посилити те, що може робити запуск: сказано, що знаходять перевірки, і нічого не зберігається."
+
+#: src/cli/agents.py
+msgid "The agent’s file"
+msgstr "Файл агента"
+
+#: src/cli/agents.py
+msgid "Only check it: keep nothing"
+msgstr "Лише перевірити: нічого не зберігати"
+
+#: src/cli/agents.py
+msgid "Write a saved agent out as a JSON file"
+msgstr "Записати збереженого агента як файл JSON"
+
+#: src/cli/agents.py
+msgid "Write a saved agent’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "Записати документ збереженого агента як JSON, як його експортує вікно: у стандартний вивід або у файл з -o."
+
+#: src/cli/agents.py
+msgid "A new file, or a folder to write it to under the agent’s name"
+msgstr "Новий файл або тека, куди записати його під назвою агента"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent"
+msgstr "Видалити збереженого агента"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent; sessions made from it keep their settings. On a terminal its name is asked for again."
+msgstr "Видалити збереженого агента; сеанси, створені з нього, зберігають свої налаштування. У терміналі його назву запитують ще раз."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "There is no agent named {0}. tureen agents list gives the agents."
+msgstr "Немає агента з назвою {0}. tureen agents list дає агентів."
+
+#: src/cli/agents.py src/widgets/agent_list.py
+#, python-brace-format
+msgid "The model bound to the role {0}"
+msgstr "Модель, прив’язана до ролі {0}"
+
+#: src/cli/agents.py
+msgid "No agent is saved. tureen agents import FILE adds one."
+msgstr "Жодного агента не збережено. tureen agents import FILE додає агента."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "The agent could not be written out: {0}"
+msgstr "Не вдалося записати агента: {0}"
+
+#: src/cli/agents.py
+msgid "Stopped before the agent was written out."
+msgstr "Зупинено до того, як агента було записано."
+
+#: src/cli/agents.py
+msgid "Deleting an agent is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "Про видалення агента запитують у терміналі, а тут його немає: укажіть --yes-delete, щоб видалити його без запитання."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Delete the agent “{0}”? This cannot be undone."
+msgstr "Видалити агента «{0}»? Це не можна скасувати."
+
+#: src/cli/agents.py
+msgid "Sessions made from it keep their settings."
+msgstr "Сеанси, створені з нього, зберігають свої налаштування."
+
+#: src/cli/agents.py
+msgid "Type its name, in capitals or not, to delete it, Enter to keep it: "
+msgstr "Введіть його назву, великими літерами чи ні, щоб видалити його, Enter, щоб залишити: "
+
+#: src/cli/agents.py
+msgid "The agent was already gone."
+msgstr "Агента вже не було."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Deleted the agent “{0}”."
+msgstr "Агента «{0}» видалено."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Without --folder, the agent’s tools for files and commands are left out: {0}"
+msgstr "Без --folder інструменти агента для файлів і команд не використовуються: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Left out, as there is no tool by its name here: {0}"
+msgstr "Пропущено, бо тут немає інструмента з такою назвою: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is not one of the agent’s tools: with --agent, --tools can only narrow them."
+msgstr "{0} не є одним з інструментів агента: з --agent параметр --tools може лише звузити їх."
 
 #: src/cli/recipe.py
 msgid "List, show, run, import and export recipes"
@@ -11218,12 +11561,12 @@ msgid "Further Folders"
 msgstr "Додаткові теки"
 
 #: src/widgets/agent_folders.py
-msgid "Add Folder…"
-msgstr "Додати теку…"
+msgid "No other folder is chosen."
+msgstr "Жодну іншу теку не вибрано."
 
 #: src/widgets/agent_folders.py
-msgid "No other folder is granted."
-msgstr "Жодну іншу теку не надано."
+msgid "Add Folder…"
+msgstr "Додати теку…"
 
 #: src/widgets/agent_folders.py
 msgid "{path} (not granted)"
@@ -11342,8 +11685,8 @@ msgid "Project Instructions"
 msgstr "Інструкції проєкту"
 
 #: src/widgets/agent_folders.py
-msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
-msgstr "Чи читає запуск «Нового агента» в цій теці її файл AGENTS.md."
+msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
+msgstr "Чи читає запуск агента в цій теці її файл AGENTS.md."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -11656,8 +11999,8 @@ msgid "Step: {0}"
 msgstr "Крок: {0}"
 
 #: src/cli/run.py
-msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "Працювати в цій теці, з інструментами для файлів і команд: запуск належить Новому агентові. Про теку, яку не охоплює жоден дозвіл, запитують у терміналі, лише для цього запуску"
+msgid "Work in this folder, with the tools for files and commands; without it the run has none of them. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Працювати в цій теці, з інструментами для файлів і команд; без неї запуск не має жодного з них. Про теку, яку не охоплює жоден дозвіл, запитують у терміналі, лише для цього запуску"
 
 #: src/cli/run.py
 msgid "A further folder the run may use; may be given more than once. Needs --folder"
@@ -12544,32 +12887,32 @@ msgstr "{field}: має бути conductor або agent."
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
-msgstr "{field}: рецепт для Нового агента має запит, а не кроки: фіксовані кроки рецепта не записують жодного файлу й не виконують жодної команди."
+msgid "{field}: a recipe that works in a folder, with tools for files and commands, has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: рецепт, що працює в теці, з інструментами для файлів і команд, має запит, а не кроки: фіксовані кроки рецепта не записують жодного файлу й не виконують жодної команди."
 
 #: src/agent/player.py
-msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
-msgstr "Цей рецепт належить диригентові й не працює в жодній теці, тож його запуск не отримує жодної. Лише рецепт для Нового агента працює в теці."
+msgid "This recipe works in no folder, so its run is given none. Only a recipe with tools for files and commands works in one."
+msgstr "Цей рецепт не працює в жодній теці, тож його запуск не отримує жодної. Лише рецепт з інструментами для файлів і команд працює в теці."
 
 #: src/cli/recipe.py
-msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "Для рецепта для Нового агента: тека, у якій він працює, з інструментами для файлів і команд. Про теку, яку не охоплює жоден дозвіл, питають у терміналі, лише для цього запуску"
+msgid "For a recipe that works in a folder: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Для рецепта, що працює в теці: тека, у якій він працює, з інструментами для файлів і команд. Про теку, яку не охоплює жоден дозвіл, питають у терміналі, лише для цього запуску"
 
 #: src/cli/recipe.py
-msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
-msgstr "Додаткова тека, яку може використовувати рецепт для Нового агента; можна вказати кілька разів. Потребує --folder"
+msgid "A further folder a recipe that works in a folder may use; may be given more than once. Needs --folder"
+msgstr "Додаткова тека, яку може використовувати рецепт, що працює в теці; можна вказати кілька разів. Потребує --folder"
 
 #: src/cli/recipe.py
-msgid "All of the New Agent’s tools"
-msgstr "Усі інструменти Нового агента"
+msgid "All of Tureen’s tools, and those for files and commands"
+msgstr "Усі інструменти Tureen, а також для файлів і команд"
 
 #: src/cli/recipe.py
-msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
-msgstr "Цей рецепт для Нового агента й працює в теці, але жодної не вказано. Вкажіть її за допомогою --folder."
+msgid "This recipe works in a folder, and none was given. Give one with --folder."
+msgstr "Цей рецепт працює в теці, але жодної не вказано. Вкажіть її за допомогою --folder."
 
 #: src/cli/recipe.py
-msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
-msgstr "Цей рецепт належить диригентові й не працює в жодній теці: --folder і --allow-folder призначені для рецепта для Нового агента."
+msgid "This recipe works in no folder: --folder and --allow-folder are for a recipe with tools for files and commands."
+msgstr "Цей рецепт не працює в жодній теці: --folder і --allow-folder призначені для рецепта з інструментами для файлів і команд."
 
 #: src/cli/recipe.py
 msgid "Working folder"
@@ -12580,13 +12923,8 @@ msgid "Further folder"
 msgstr "Додаткова тека"
 
 #: src/widgets/agent_view.py
-msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
-msgstr "Запуск Нового агента не зберігається як кроки: фіксовані кроки рецепта не записують жодного файлу й не виконують жодної команди. «Зберегти завдання як рецепт» зберігає його завдання як рецепт для Нового агента."
-
-#: src/agent/recipe.py
-#, python-brace-format
-msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
-msgstr "{field}: {tool} — один з інструментів Нового агента, які може називати лише рецепт із preset agent."
+msgid "A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task instead."
+msgstr "Запуск, що працював у теці, не зберігається як кроки: фіксовані кроки рецепта не записують жодного файлу й не виконують жодної команди. Натомість «Зберегти завдання як рецепт» зберігає його завдання."
 
 #: src/cli/recipe.py
 msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
@@ -12634,8 +12972,8 @@ msgstr[2] "Якщо вона не пройде, модель отримає по
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
-msgstr "{field}: перевірку має лише рецепт для Нового агента: вона виконує команду в теці, у якій працює його запуск."
+msgid "{field}: only a recipe that works in a folder has a check: it runs a command in the folder its run works in."
+msgstr "{field}: перевірку має лише рецепт, що працює в теці: вона виконує команду в теці, у якій працює його запуск."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12810,8 +13148,8 @@ msgid "It no longer passes its checks."
 msgstr "Більше не проходить своїх перевірок."
 
 #: src/agent/recipe.py
-msgid "It is for the New Agent, and runs only under a New Agent."
-msgstr "Він для Нового агента і працює лише під Новим агентом."
+msgid "It works in a folder, and runs only where a working folder is chosen."
+msgstr "Він працює в теці й запускається лише там, де вибрано робочу теку."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12834,3 +13172,7 @@ msgstr "Працює з власними інструментами Tureen: ча
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
 msgstr "Також працює з вашими файлами в теках, до яких ви надаєте доступ, і може запускати інших агентів."
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
+msgstr "Збережені агенти"

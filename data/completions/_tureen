@@ -2,9 +2,9 @@
 #
 # zsh completion for tureen, Tureen's command line. Installed where zsh looks for completion functions
 # (data/meson.build). The commands and their options are fixed text, kept in step with the command line's parsers
-# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings, recipes, a recipe's
-# variables and the roles the user added come from `tureen complete`, which asks a Tureen that is running and never starts one: with none running, nothing is
-# offered. compadd quotes each name as one word as it inserts it.
+# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings, recipes, saved agents, a
+# recipe's variables and the roles the user added come from `tureen complete`, which asks a Tureen that is running and
+# never starts one: with none running, nothing is offered. compadd quotes each name as one word as it inserts it.
 
 # The names of $1, from a Tureen that is running.
 _tureen_names() {
@@ -69,6 +69,7 @@ _tureen() {
     command)
       local -a commands
       commands=(
+        'agents:list, show, import, export and delete saved agents'
         'chat:ask a model, as a chat does'
         'collections:list, create, fill, build and delete collections'
         'decide:ask a decision model questions about a text'
@@ -111,6 +112,51 @@ _tureen__mcp() {
 
 _tureen__quick-ask() {
   _message 'no arguments'
+}
+
+_tureen__agents() {
+  _tureen_group agents list show import export delete
+}
+
+_tureen__agents_list() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--json[print the result as JSON]'
+}
+
+_tureen__agents_show() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--json[print the result as JSON]' \
+    '1:agent:_tureen_names agents'
+}
+
+_tureen__agents_import() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--dry-run[only check it, and keep nothing]' \
+    '--json[print the result as JSON]' \
+    '1:file:_files'
+}
+
+_tureen__agents_export() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '(-o --output)-o+[a new file, or a folder]:path:_files' \
+    '(-o --output)--output=[a new file, or a folder]:path:_files' \
+    '1:agent:_tureen_names agents'
+}
+
+_tureen__agents_delete() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--yes-delete[delete without asking]' \
+    '1:agent:_tureen_names agents'
 }
 
 _tureen__chat() {
@@ -289,7 +335,7 @@ _tureen__recipe_run() {
     '(--file)--name[the argument is a recipe'\''s name]' \
     '*--var=[a variable'\''s value, NAME=VALUE or NAME=@PATH]:variable:_tureen_variables' \
     '--explain[print what would run, and run nothing]' \
-    '--folder=[for a recipe for the New Agent, the folder it works in]:folder:_files -/' \
+    '--folder=[for a recipe that works in a folder, the folder it works in]:folder:_files -/' \
     '*--allow-folder=[a further folder the recipe may use]:folder:_files -/' \
     $_tureen_run \
     '1:recipe:{ if (( $+opt_args[--file] )); then _files; else _tureen_names recipes; fi }'
@@ -328,11 +374,12 @@ _tureen__run() {
   _arguments \
     '(- : *)-h[show this help and exit]' \
     '(- : *)--help[show this help and exit]' \
+    '--agent=[a saved agent whose settings the run starts from]:agent:_tureen_names agents' \
     '--tools=[the tools the model may call, parted by commas]:tools:_tureen_tool_set' \
     '--system=[what to tell the model besides Tureen'\''s rules]:text: ' \
     '--max-turns=[the most turns, no more than the setting]:number: ' \
     '--max-minutes=[the most minutes of work, no more than the setting]:number: ' \
-    '--folder=[work in this folder, as a New Agent]:folder:_files -/' \
+    '--folder=[work in this folder, with the tools for files and commands]:folder:_files -/' \
     '*--allow-folder=[a further folder the run may use]:folder:_files -/' \
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
     '--model=[the model]:model: ' \

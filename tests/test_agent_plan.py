@@ -150,13 +150,14 @@ class WordsTests(unittest.TestCase):
 
 
 class PlanCase(AgentCase):
-    """The agent's run with Conductor's default holding the plan, as the product's does."""
+    """The agent's run with the default holding the plan, as the product's does (and the tools of sub-agents
+    beside it, which these tests leave out)."""
 
     def setUp(self):
         super().setUp()
-        conductor = presets.PRESETS[presets.CONDUCTOR]
-        kept = patch.dict(presets.PRESETS, {presets.CONDUCTOR: presets.Preset(
-            conductor.name, conductor.sources, conductor.prompt, REAL[presets.CONDUCTOR].own)})
+        agent = presets.PRESETS[presets.AGENT]
+        kept = patch.dict(presets.PRESETS, {presets.AGENT: presets.Preset(
+            agent.name, agent.sources, agent.prompt, (presets.PLAN,))})
         kept.start()
         self.addCleanup(kept.stop)
 
@@ -296,7 +297,7 @@ class DefaultTests(PlanCase):
         session = first['contextId']
         self.assertIn(plans.NAME, self.offered(self.calls[-1]))
         self.engine.update_session({'contextId': session, 'settingsChange': {
-            'request': {'kind': 'agent', 'preset': presets.CONDUCTOR, 'tools': ['kit_read']}}})
+            'request': {'kind': 'agent', 'tools': ['kit_read']}}})
         again = self.run_agent([piece('Two.'), done()], context_id=session)
         self.assertEqual(again['status']['state'], rec.COMPLETED)
         self.assertEqual(self.offered(self.calls[-1]), ['kit_read'])

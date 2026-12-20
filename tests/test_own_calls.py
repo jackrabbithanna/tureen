@@ -67,6 +67,9 @@ SOME = {
     # Recipes (`test_recipe_calls` makes them work): a document no check passes, stored by none.
     'recipes/list': {}, 'recipes/get': {'id': 'x'}, 'recipes/check': {'document': {}},
     'recipes/put': {'document': {}}, 'recipes/delete': {'id': 'x'}, 'recipes/import': {'document': {}},
+    # Saved agents (`test_agent_calls` makes them work): a document no check passes, stored by none.
+    'agents/list': {}, 'agents/get': {'id': 'x'}, 'agents/put': {'document': {}}, 'agents/delete': {'id': 'x'},
+    'agents/import': {'document': {}},
     # Outside MCP servers (`test_mcp_servers` makes them work): none of this id, and one no row could hold.
     'servers/list': {}, 'servers/get': {'id': 'x'}, 'servers/add': {'name': 'tureen', 'transport': 'stdio'},
     'servers/update': {'id': 'x', 'trust': 'ask'}, 'servers/remove': {'id': 'x'},
@@ -104,12 +107,13 @@ WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 
           'models/pull', 'jobs/cancel', 'collections/create', 'collections/update', 'collections/build',
           'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
-          'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import', 'settings/import'}
+          'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import', 'settings/import', 'agents/delete',
+          'agents/import'}
 WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
                 'servers/log', 'folders/add', 'folders/update', 'folders/remove', 'changes/revert', 'modelSettings/set',
-                'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport'}
+                'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.
 WINDOW_UNLESS_OWN = {'roles/set', 'roles/clear', 'allowedModels/set'}
 
@@ -675,6 +679,12 @@ class AccessTests(test_engine.EngineCase):
         client.list_recipes()
         client.get_recipe({'name': 'Ask'})
         client.delete_recipe({'id': made['id']})
+        agent = {'format': 1, 'name': 'Reviewer', 'thinking': True}
+        client.import_agent({'document': agent, 'dryRun': True})
+        made = client.put_agent({'document': agent})['agent']
+        client.list_agents()
+        client.get_agent({'name': 'Reviewer'})
+        client.delete_agent({'id': made['id']})
         # A server with no secret: the keyring is not asked.
         server = client.add_server({'name': 'notes', 'transport': 'stdio', 'command': 'notes-server'})
         client.list_servers()

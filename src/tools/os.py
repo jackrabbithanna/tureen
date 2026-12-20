@@ -1,7 +1,7 @@
 """Tureen's tools that read the user's files (step 7, WP-173): `ls`, `find`, `grep` and `read`, of the source `os`
 (`SOURCE`), each of the `read` class. Headless. A file tool starts no process (CF3): `find` and `grep` are this
-module's own code. Registered by the runtime, listed nowhere until the New Agent (WP-180, `ToolRegistry.listed`), and
-never offered to an outside MCP client: a call the user types reaches them, and tests.
+module's own code. Registered by the runtime, listed only for a run with a working folder (`agent.presets.listed`),
+and never offered to an outside MCP client: a call the user types reaches them, and tests.
 
 **Where.** A path is taken against the run's working folder and checked (`ToolContext.folders`, `tools.paths`); the
 risk carries where it lies (`Risk.where`), and the policy runs a call inside the run's folders and asks every time

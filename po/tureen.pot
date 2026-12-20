@@ -42,12 +42,6 @@ msgstr ""
 msgid "New Image"
 msgstr ""
 
-#: data/io.github.jackrabbithanna.Tureen.desktop.in:27
-#: src/shortcuts-dialog.ui:50 src/window.ui:68 src/widgets/agent_view.py:556
-#: src/widgets/workspace_section.py:43
-msgid "New Conductor"
-msgstr ""
-
 #: data/io.github.jackrabbithanna.Tureen.desktop.in:31 src/window.ui:72
 #: src/widgets/agent_view.py:556
 msgid "New Agent"
@@ -326,11 +320,8 @@ msgstr ""
 msgid "Edit Format"
 msgstr ""
 
-#: src/agent/blocks.py:38
-msgid ""
-"How this model states a change to a file in a New Agent run: by calling the "
-"edit tool, or by writing search/replace blocks in its reply. Some small "
-"models do better with blocks."
+#: src/agent/blocks.py
+msgid "How this model states a change to a file in an agent’s run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
 msgstr ""
 
 #: src/agent/blocks.py:41
@@ -416,15 +407,13 @@ msgstr ""
 msgid "There is no tool named {0}."
 msgstr ""
 
-#: src/agent/loop.py:633
-msgid ""
-"A New Agent run works in a folder, and none was chosen. Choose one of the "
-"granted folders as its working folder."
+#: src/agent/loop.py src/cli/run.py
+msgid "A run with tools for files and commands works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
 msgstr ""
 
-#: src/agent/loop.py:640
+#: src/agent/loop.py
 #, python-brace-format
-msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
+msgid "{0} is not a granted folder, so a run cannot work in it."
 msgstr ""
 
 #: src/agent/loop.py:802
@@ -601,10 +590,8 @@ msgstr ""
 msgid "This recipe cannot run: {0}"
 msgstr ""
 
-#: src/agent/player.py:489
-msgid ""
-"This recipe is a Conductor’s and works in no folder, so its run is given "
-"none. Only a recipe for the New Agent works in one."
+#: src/agent/player.py
+msgid "This recipe works in no folder, so its run is given none. Only a recipe with tools for files and commands works in one."
 msgstr ""
 
 #: src/agent/player.py:503
@@ -768,9 +755,24 @@ msgstr ""
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr ""
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr ""
+
 #: src/agent/recipe.py:559
 #, python-brace-format
 msgid "{field}: a recipe has no such field."
+msgstr ""
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr ""
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
 msgstr ""
 
 #: src/agent/recipe.py:563
@@ -799,6 +801,11 @@ msgstr ""
 msgid ""
 "{field}: this recipe was made by a newer version of Tureen (format "
 "{format}). Update Tureen to use it."
+msgstr ""
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr ""
 
 #: src/agent/recipe.py:602 src/agent/recipe.py:844 src/agent/recipe.py:922
@@ -955,6 +962,11 @@ msgid ""
 "them."
 msgstr ""
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr ""
+
 #: src/agent/recipe.py:813
 #, python-brace-format
 msgid "{field}: there is no role named {name}."
@@ -975,16 +987,24 @@ msgstr ""
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr ""
 
-#: src/agent/recipe.py:862
+#: src/agent/saved.py
 #, python-brace-format
-msgid ""
-"{field}: {tool} is one of the New Agent’s tools, which only a recipe whose "
-"preset is agent may name."
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr ""
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
 msgstr ""
 
 #: src/agent/recipe.py:867
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
+msgstr ""
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
 msgstr ""
 
 #: src/agent/recipe.py:875
@@ -997,11 +1017,9 @@ msgstr ""
 msgid "{field}: a recipe needs steps or a prompt."
 msgstr ""
 
-#: src/agent/recipe.py:881
+#: src/agent/recipe.py
 #, python-brace-format
-msgid ""
-"{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s "
-"fixed steps write no file and run no command."
+msgid "{field}: a recipe that works in a folder, with tools for files and commands, has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
 msgstr ""
 
 #: src/agent/recipe.py:889
@@ -1025,11 +1043,9 @@ msgid ""
 "{field}: is not a JSON Schema an answer can be checked against: {reason}"
 msgstr ""
 
-#: src/agent/recipe.py:974
+#: src/agent/recipe.py
 #, python-brace-format
-msgid ""
-"{field}: only a recipe for the New Agent has a check: it runs a command in "
-"the folder its run works in."
+msgid "{field}: only a recipe that works in a folder has a check: it runs a command in the folder its run works in."
 msgstr ""
 
 #: src/agent/recipe.py:987
@@ -3549,6 +3565,152 @@ msgstr ""
 msgid "Something went wrong that Tureen did not expect: {0}"
 msgstr ""
 
+#: src/cli/agents.py:44
+msgid "List, show, import, export and delete saved agents"
+msgstr ""
+
+#: src/cli/agents.py:45
+msgid ""
+"Tureen’s saved agents: each a name and the settings a new agent’s run starts "
+"from, its model, instructions, tools and limits. They are made and changed "
+"in Tureen’s window, moved as JSON files, and given to tureen run with --"
+"agent."
+msgstr ""
+
+#: src/cli/agents.py:51
+msgid "List the saved agents"
+msgstr ""
+
+#: src/cli/agents.py:52
+msgid "List the saved agents: each one’s name and description."
+msgstr ""
+
+#: src/cli/agents.py:55
+msgid "Show a saved agent"
+msgstr ""
+
+#: src/cli/agents.py:56
+msgid ""
+"Show a saved agent in words: its model, Thinking, instructions, tools, the "
+"recipes its sub-agents may run, its roles, allowed models and settings."
+msgstr ""
+
+#: src/cli/agents.py:59 src/cli/agents.py:73 src/cli/agents.py:79
+msgid "The agent’s name, as tureen agents list gives it"
+msgstr ""
+
+#: src/cli/agents.py:62
+msgid "Import an agent from a file"
+msgstr ""
+
+#: src/cli/agents.py:63
+msgid ""
+"Check a saved agent’s JSON file and keep it as a new agent. It may only "
+"narrow and tighten what a run may do: what the checks find is said, and "
+"nothing is kept."
+msgstr ""
+
+#: src/cli/agents.py:66
+msgid "The agent’s file"
+msgstr ""
+
+#: src/cli/agents.py:67
+msgid "Only check it: keep nothing"
+msgstr ""
+
+#: src/cli/agents.py:70
+msgid "Write a saved agent out as a JSON file"
+msgstr ""
+
+#: src/cli/agents.py:71
+msgid ""
+"Write a saved agent’s document out as JSON, as the window exports it: to "
+"standard output, or to a file with -o."
+msgstr ""
+
+#: src/cli/agents.py:74
+msgid "A new file, or a folder to write it to under the agent’s name"
+msgstr ""
+
+#: src/cli/agents.py:76
+msgid "Delete a saved agent"
+msgstr ""
+
+#: src/cli/agents.py:77
+msgid ""
+"Delete a saved agent; sessions made from it keep their settings. On a "
+"terminal its name is asked for again."
+msgstr ""
+
+#: src/cli/agents.py:95
+#, python-brace-format
+msgid "There is no agent named {0}. tureen agents list gives the agents."
+msgstr ""
+
+#: src/cli/agents.py:138 src/widgets/agent_list.py:261
+#, python-brace-format
+msgid "The model bound to the role {0}"
+msgstr ""
+
+#: src/cli/agents.py:180
+msgid "No agent is saved. tureen agents import FILE adds one."
+msgstr ""
+
+#: src/cli/agents.py:257
+#, python-brace-format
+msgid "The agent could not be written out: {0}"
+msgstr ""
+
+#: src/cli/agents.py:261
+msgid "Stopped before the agent was written out."
+msgstr ""
+
+#: src/cli/agents.py:277
+msgid ""
+"Deleting an agent is asked about on a terminal, and there is none here: give "
+"--yes-delete to delete it without asking."
+msgstr ""
+
+#: src/cli/agents.py:280
+#, python-brace-format
+msgid "Delete the agent “{0}”? This cannot be undone."
+msgstr ""
+
+#: src/cli/agents.py:281
+msgid "Sessions made from it keep their settings."
+msgstr ""
+
+#: src/cli/agents.py:284
+msgid "Type its name, in capitals or not, to delete it, Enter to keep it: "
+msgstr ""
+
+#: src/cli/agents.py:295
+msgid "The agent was already gone."
+msgstr ""
+
+#: src/cli/agents.py:297
+#, python-brace-format
+msgid "Deleted the agent “{0}”."
+msgstr ""
+
+#: src/cli/agents.py:366
+#, python-brace-format
+msgid ""
+"Without --folder, the agent’s tools for files and commands are left out: {0}"
+msgstr ""
+
+#: src/cli/agents.py:393
+#, python-brace-format
+msgid "Left out, as there is no tool by its name here: {0}"
+msgstr ""
+
+#: src/cli/agents.py:380
+#, python-brace-format
+msgid ""
+"{0} is not one of the agent’s tools: with --agent, --tools can only narrow "
+"them."
+msgstr ""
+
 #: src/cli/recipe.py:57
 msgid "List, show, run, import and export recipes"
 msgstr ""
@@ -3627,17 +3789,12 @@ msgstr ""
 msgid "Print what would run, with the variables filled, and run nothing"
 msgstr ""
 
-#: src/cli/recipe.py:90
-msgid ""
-"For a recipe for the New Agent: the folder it works in, with the tools for "
-"files and commands. A folder no grant holds is asked about on the terminal, "
-"for this run only"
+#: src/cli/recipe.py
+msgid "For a recipe that works in a folder: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
 msgstr ""
 
-#: src/cli/recipe.py:92
-msgid ""
-"A further folder a recipe for the New Agent may use; may be given more than "
-"once. Needs --folder"
+#: src/cli/recipe.py
+msgid "A further folder a recipe that works in a folder may use; may be given more than once. Needs --folder"
 msgstr ""
 
 #: src/cli/recipe.py:95
@@ -3679,10 +3836,8 @@ msgid ""
 "--save."
 msgstr ""
 
-#: src/cli/recipe.py:119
-msgid ""
-"This recipe is for the New Agent and works in a folder, and none was given. "
-"Give one with --folder."
+#: src/cli/recipe.py
+msgid "This recipe works in a folder, and none was given. Give one with --folder."
 msgstr ""
 
 #: src/cli/recipe.py:124
@@ -3691,10 +3846,8 @@ msgid ""
 "run only, and with no terminal it is not started."
 msgstr ""
 
-#: src/cli/recipe.py:130
-msgid ""
-"This recipe is a Conductor’s and works in no folder: --folder and --allow-"
-"folder are for a recipe for the New Agent."
+#: src/cli/recipe.py
+msgid "This recipe works in no folder: --folder and --allow-folder are for a recipe with tools for files and commands."
 msgstr ""
 
 #: src/cli/recipe.py:135
@@ -3795,8 +3948,8 @@ msgstr ""
 msgid "Description"
 msgstr ""
 
-#: src/cli/recipe.py:394
-msgid "All of the New Agent’s tools"
+#: src/cli/recipe.py
+msgid "All of Tureen’s tools, and those for files and commands"
 msgstr ""
 
 #: src/cli/recipe.py:394
@@ -4031,11 +4184,8 @@ msgid ""
 "Stop the run after N minutes of work, at most the setting limits.max_minutes"
 msgstr ""
 
-#: src/cli/run.py:77
-msgid ""
-"Work in this folder, with the tools for files and commands: the run is a New "
-"Agent’s. A folder no grant holds is asked about on the terminal, for this "
-"run only"
+#: src/cli/run.py
+msgid "Work in this folder, with the tools for files and commands; without it the run has none of them. A folder no grant holds is asked about on the terminal, for this run only"
 msgstr ""
 
 #: src/cli/run.py:79
@@ -4086,6 +4236,30 @@ msgid ""
 msgid_plural ""
 "--max-minutes can only lower the time limit, which is {0} minutes for a "
 "command."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/cli/run.py:82
+msgid ""
+"A saved agent whose settings the run starts from: its model, Thinking, "
+"instructions, tools, recipes, roles, allowed models and settings, the other "
+"options laid over them"
+msgstr ""
+
+#: src/cli/run.py:244
+#, python-brace-format
+msgid ""
+"--max-turns can only lower the limit of turns, which is {0} for this agent."
+msgstr ""
+
+#: src/cli/run.py:255
+#, python-brace-format
+msgid ""
+"--max-minutes can only lower the time limit, which is {0} minute for this "
+"agent."
+msgid_plural ""
+"--max-minutes can only lower the time limit, which is {0} minutes for this "
+"agent."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -5072,8 +5246,17 @@ msgstr ""
 msgid "{field}: another recipe is named {name}."
 msgstr ""
 
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr ""
+
 #: src/engine/recipes.py:65
 msgid "There is no such recipe."
+msgstr ""
+
+#: src/engine/agents.py
+msgid "There is no such agent."
 msgstr ""
 
 #: src/engine/roles.py:118
@@ -5214,8 +5397,21 @@ msgstr ""
 msgid "This file is not a recipe."
 msgstr ""
 
+#: src/export.py:321
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be an agent."
+msgstr ""
+
+#: src/export.py:322
+msgid "This file is not an agent."
+msgstr ""
+
 #: src/export.py:274 src/widgets/recipe_dialogs.py:378
 msgid "Import Recipe"
+msgstr ""
+
+#: src/export.py:369 src/widgets/agent_list.py:292
+msgid "Import Agent"
 msgstr ""
 
 #: src/export.py:322 src/widgets/agent_view.py:1705
@@ -5229,6 +5425,14 @@ msgstr ""
 
 #: src/export.py:336
 msgid "Recipe exported"
+msgstr ""
+
+#: src/export.py:424
+msgid "Export Agent"
+msgstr ""
+
+#: src/export.py:425
+msgid "Agent exported"
 msgstr ""
 
 #: src/mcp/client.py:196
@@ -7932,8 +8136,8 @@ msgstr ""
 msgid "Project Instructions"
 msgstr ""
 
-#: src/widgets/agent_folders.py:992
-msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
+#: src/widgets/agent_folders.py
+msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
 msgstr ""
 
 #: src/widgets/agent_folders.py:89
@@ -11692,6 +11896,10 @@ msgstr ""
 msgid "Every tool of {0}"
 msgstr ""
 
+#: src/widgets/tool_switches.py:148
+msgid "Files and Commands"
+msgstr ""
+
 #: src/widgets/tool_switches.py:159
 #, python-brace-format
 msgid "{on} of {total} chosen"
@@ -12380,8 +12588,27 @@ msgstr ""
 msgid "Task"
 msgstr ""
 
-#: src/widgets/agent_view.py:675
-msgid "Orchestrator"
+#: src/widgets/agent_view.py:862
+msgid "Agent"
+msgstr ""
+
+#: src/widgets/agent_view.py:826
+msgid "More Actions"
+msgstr ""
+
+#: src/widgets/agent_view.py:895 src/widgets/agent_view.py:896
+msgid "Toggle Bottom Panel"
+msgstr ""
+
+#: src/widgets/agent_view.py:2451
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/agent_view.py:871
+msgid "Search tools"
 msgstr ""
 
 #: src/widgets/agent_view.py:711
@@ -12390,6 +12617,59 @@ msgstr ""
 
 #: src/widgets/agent_view.py:713
 msgid "Save Task as Recipe…"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr ""
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
 msgstr ""
 
 #: src/widgets/agent_view.py:980
@@ -12404,20 +12684,28 @@ msgid ""
 "again with Choose Folder… or in Preferences, under Folders."
 msgstr ""
 
-#: src/widgets/agent_view.py:1098
-msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
+#: src/widgets/agent_view.py
+msgid "No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run."
 msgstr ""
 
-#: src/widgets/agent_view.py:1100
+#: src/widgets/agent_view.py:1496
 msgid ""
-"Choose a working folder: a New Agent run works in one of the granted folders."
+"No folder is granted to the agent yet. Grant one with Choose Folder… on "
+"the Folders page, or switch off Files and Commands on the Tools page."
 msgstr ""
 
-#: src/widgets/agent_view.py:1507
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: this recipe works in one of the granted folders."
+msgstr ""
+
+#: src/widgets/agent_view.py:1493
 msgid ""
-"A New Agent’s run is not saved as steps: a recipe’s fixed steps write no "
-"file and run no command. Save Task as Recipe saves its task as a recipe for "
-"the New Agent."
+"A file tool is on, so the run needs a working folder. Choose one on the "
+"Folders page, or switch off Files and Commands on the Tools page."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task instead."
 msgstr ""
 
 #: src/widgets/agent_view.py:1510 src/widgets/agent_view.py:1517
@@ -13009,12 +13297,8 @@ msgid ""
 "Off: the server cannot reach the network, nor services on this computer."
 msgstr ""
 
-#: src/widgets/mcp_servers.py:84
-msgid ""
-"While a call of a New Agent’s run waits, the server may ask for the folders "
-"that run works in, and is told their real paths. A server reached over HTTP "
-"is told them too, and may be on another computer. A change takes effect when "
-"the server is next connected."
+#: src/widgets/mcp_servers.py
+msgid "While a call of an agent’s run with a working folder waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
 msgstr ""
 
 #: src/widgets/mcp_servers.py:98
@@ -13426,8 +13710,8 @@ msgstr ""
 msgid "Further Folders"
 msgstr ""
 
-#: src/widgets/agent_folders.py:419
-msgid "No other folder is granted."
+#: src/widgets/agent_folders.py:438
+msgid "No other folder is chosen."
 msgstr ""
 
 #: src/widgets/agent_folders.py:432 src/widgets/agent_folders.py:445
@@ -13812,8 +14096,51 @@ msgstr ""
 msgid "Import Recipe…"
 msgstr ""
 
+#: src/widgets/recipe_list.py:35
+msgid "Import Agent…"
+msgstr ""
+
 #: src/widgets/recipe_list.py:90
 msgid "Recipe actions"
+msgstr ""
+
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr ""
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr ""
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr ""
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr ""
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr ""
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr ""
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr ""
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr ""
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
 msgstr ""
 
 #: src/widgets/recipe_list.py:110
@@ -13843,6 +14170,10 @@ msgstr ""
 
 #: src/widgets/recipe_list.py:223
 msgid "Recipe imported"
+msgstr ""
+
+#: src/widgets/agent_list.py:239
+msgid "Agent imported"
 msgstr ""
 
 #: src/widgets/history_sidebar.py:58
@@ -14212,7 +14543,7 @@ msgid "It no longer passes its checks."
 msgstr ""
 
 #: src/agent/recipe.py
-msgid "It is for the New Agent, and runs only under a New Agent."
+msgid "It works in a folder, and runs only where a working folder is chosen."
 msgstr ""
 
 #: src/agent/recipe.py
@@ -14235,4 +14566,8 @@ msgstr ""
 
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
+msgstr ""
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
 msgstr ""

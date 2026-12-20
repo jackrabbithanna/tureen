@@ -334,14 +334,13 @@ def keys_in_memory(keyring: Optional[str] = None):
 
 def as_the_application(fail_open: bool, migrate: float = 0.0, kit: bool = False, kit_preset: bool = False):
     """The application's kinds, over providers patched in this process: no host is asked anything. With `kit`, the
-    test tools beside the product's; with `kit_preset`, in Conductor's preset too."""
+    test tools beside the product's; with `kit_preset`, in the one default too, with none of the loop's own."""
     from provider_fixture import provider_patch
     from src.runtime import Runtime
     if kit_preset:
         from src.agent import presets
-        conductor = presets.PRESETS[presets.CONDUCTOR]
-        presets.PRESETS[presets.CONDUCTOR] = presets.Preset(conductor.name, (*conductor.sources, 'kit'),
-                                                            conductor.prompt)
+        agent = presets.PRESETS[presets.AGENT]
+        presets.PRESETS[presets.AGENT] = presets.Preset(agent.name, (*agent.sources, 'kit'), agent.prompt)
     if kit:
         from tool_kit import kit_tools
         begun = Runtime.start

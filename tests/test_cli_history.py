@@ -364,9 +364,9 @@ class AgentTests(HistoryCase):
         self.assert_program_lines(lines)
         status, out, err = self.tureen('history', 'export', session)
         self.assertEqual((status, err), (statuses.OK, ''))
-        for line in ('# Look up a.', 'Preset: conductor', 'Tools: kit_read', '## User\n\nLook up a.',
-                     '## test\n\nIt is a.'):
+        for line in ('# Look up a.', 'Tools: kit_read', '## User\n\nLook up a.', '## test\n\nIt is a.'):
             self.assertIn(line, out)
+        self.assertNotIn('Preset:', out)
         status, out, err = self.tureen('history', 'export', session, '--format', 'json')
         self.assertEqual((status, err), (statuses.OK, ''))
         conversation = json.loads(out)['conversation']
@@ -640,7 +640,7 @@ class MarkedTests(HistoryCase):
 
 
 class OsStepTests(HistoryCase):
-    """A New Agent's file steps and a typed command's step (step 7, WP-184), in words and in JSON, in a folder the
+    """An agent's file steps and a typed command's step (step 7, WP-184), in words and in JSON, in a folder the
     test granted under its own temporary folder; commands in "ask by rule", harmless and short."""
 
     def setUp(self):

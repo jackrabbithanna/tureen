@@ -1,5 +1,6 @@
-"""An agent session (preset Conductor, or the New Agent's): the task, the orchestrator's host and model, the tools
-switched on, a New Agent's working folder, and the session's runs on the shared timeline, with a run's controls.
+"""An agent session: the task, the agent's host and model, the tools switched on, its folders, and the session's runs
+on the shared timeline, with a run's controls. One kind of agent (step 11, WP-268, WP-270): a run with a working folder
+chosen has the tools for files and commands, one without has none of them.
 
 Everything shown of a run comes from its events: the timeline reads the session's log and follows a run that works.
 A run is started with `engine.send` (the first makes the session), steered with a message, paused with
@@ -14,31 +15,49 @@ summary; what it summarised is still drawn above it. How the runs are drawn is `
 window's page of a command's session draws with too.
 
 The tools switched on are the session's settings (`request.tools`); a tab with no session keeps them in its draft.
-Nothing switched, a run has its preset's default, which `tools/list` names for the preset and the switches show: the
-New Agent's holds the OS tools, which Tureen's list of tools (the directory's) never does, so its switches show them
-from that answer.
+Nothing switched, a run has the one default: every tool on, the file tools too (those only `tools/list` with the
+default names, which Tureen's list of tools, the directory's, never does). A session or draft kept from before whose
+settings name Conductor's preset (`_kind`) has Conductor's default, without them, and a run of it is sent those names.
+Nothing the tab writes names a preset but such a draft, which keeps Conductor's while its tools are not read
+(`read_draft`).
 
-A New Agent's run works in a folder (`folder` in its request) and may use further ones (`allowedFolders`), each a
-granted folder or one inside a granted folder, chosen with the folder picker (`agent_folders.FolderPicker`), which
-shows each one's trust level and grants a folder chosen in the desktop's dialog after saying what that allows; with
-none chosen, none granted, or the one chosen no longer granted, Run is off and a line says why and how to go on. A
-session's folders are shown read-only while one of its runs is sent or under way, and can be chosen again between.
+A run with a file tool on works in a folder (`folder` in its request) and may use further ones (`allowedFolders`),
+each a granted folder or one inside a granted folder, chosen with the folder picker (`agent_folders.FolderPicker`),
+which shows each one's trust level and grants a folder chosen in the desktop's dialog after saying what that allows;
+with none chosen, none granted, or the one chosen no longer granted, Run is off and a line says why and how to go on.
+A session's folders are shown read-only while one of its runs is sent or under way, and can be chosen again between.
 Closing the tab stops a run that works, keeping what it said; one that waits keeps waiting.
 
-The run's area and the editor are split by a handle the person drags (`RunSplit`, WP-237): in recipe mode the form
-and the folder picker scroll together above Run, and the run's area has at least half of the tab's height to begin
-with; otherwise the settings under the task (the orchestrator, the folders, thinking, the tools and the guardrails)
-scroll together above Run, and the two parts begin with half of the height each. Run stays in view in both, with the
-folder picker's line on why Run is off.
+The run's area and the editor are split by a handle the person drags (`RunSplit`, WP-237), each with half of the
+height to begin with. The editor holds the agent's row (the agent chosen, its host and model, thinking, and a menu of
+the draft's and the run's actions), the task with Run at its right and the line on why Run is off under it, then a
+switcher over the pages of the settings (`pages`, each one scroller, `add_page`): Folders, Tools, Sub-agents, Models,
+Asking and Instructions, the orchestrator's own for this tab in place of the setting's (`_system`, the session's
+`request.system`). In recipe mode the form and the folder picker scroll together above Run, and the run's area has at
+least half of the tab's height to begin with. Run stays in view in both, with the line on why it is off.
+
+Saved agents (step 11, WP-272): the agent's drop-down offers "Agent", the built-in, then each saved agent
+(`agents/list`). Choosing one copies its settings into the tab (`choose_agent`): the model, Thinking, the
+instructions, the tools, the recipes its sub-agents may run (by name, made the ids of the saved prompt recipes of
+those names), the roles, the allowed models and the session's own overrides; never the folders or the task. The
+session, or the draft, keeps which agent it took them from and when that agent was last changed (`_agent`, the
+settings part `agent`). A mark after the drop-down says the tab differs from the agent as it is now, and the menu then
+offers Save Changes; Save as Agent… keeps the tab as a new one. Where the agent has changed since, or was deleted, a
+line over the pages says so; nothing of a later change reaches the tab unless Use Its New Settings is pressed.
+
+A button at the start of the agent's row (in recipe mode, of Run's) folds the editor to that one line, which then says
+what the tab will run and holds Run or Stop, and opens it again to the height it had (WP-269, `fold`); a drag of the
+handle to its lowest folds it too, and Run folds it once the engine has the run. Each tab keeps its own fold and
+height while it is open; nothing is stored.
 """
 from decimal import Decimal
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 import json
 import logging
 import uuid
 from types import SimpleNamespace
 from typing import Callable, Optional
-from gi.repository import GLib, GObject, Gio, Gtk, Pango
+from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
 from ..tools import host_search
 from ..agent import presets
 from ..agent.request import RECIPE, recipe_params, send_params, steer_params
@@ -56,9 +75,11 @@ from ..records import WireOptions
 from .. import run_words
 from ..run_words import ours as _ours, spending, walk as _walk
 from ..sending import check_target
+from ..settings_registry import AGENT_PROMPT
 from . import timeline as tl
 from .answering import Answering, newest, paused
-from .agent_folders import FolderPicker
+from .agent_folders import FolderPicker, failed_words
+from .agent_list import SaveAgentDialog, refused_words
 from .approval_card import ApprovalRow, check_mark_words, tool_state
 from .chat_input import ChatInput
 from .chat_view import ChatReplyRow, ChatUserRow, find_sent
@@ -66,8 +87,8 @@ from .decision_answers import CARDS, answer_card
 from .model_target import TargetPicker
 from . import reverting
 from .reverting import FILE_TOOLS, Reverting
-from .session_guards import GuardPanel
-from .tool_switches import AgentSwitches, ToolSwitches
+from .session_guards import ASKING, GuardPanel
+from .tool_switches import AgentSwitches, ToolSwitches, boxed
 from .tool_view import figures, text_result, tool_renderers
 
 # How a reply's end says what the next turn is to do (`agent.loop.AGAIN`, `REASONED`, `EMPTY`, `CUT`, `CUT_REASONED`),
@@ -86,36 +107,58 @@ CHECK_STEP = CHECK_MARK = 'check'
 AGENT_PROFILE = 'agent'
 ORCHESTRATOR = 'orchestrator'
 # The tab's split (WP-237, `RunSplit`): the least height of the run's timeline, which shows an approval card's
-# buttons, and of the scroller of the form or the settings, a few lines of them above Run, in pixels.
+# buttons, and of the scroller of the form or of a page of the settings, a few lines of them, in pixels.
 RUN_AREA_LEAST = 160
 FORM_LEAST = 96
+# How far above where the opened editor's least would put it a folded editor's handle must be dragged to open it
+# (`RunSplit`), so that a drag held at the fold neither opens nor folds it at each move.
+OPEN_DRAG = 12
 
 log = logging.getLogger(__name__)
 
 
 class RunSplit(Gtk.Paned):
     """The tab's two parts (WP-237): the run's area above (`top`: the timeline and the run's lines and controls) and
-    the editor below (a scroller of the recipe's form or of the session's settings, then the line on why Run is off
-    and Run), with the handle between them to drag. The run's area takes the height the window gains; neither part
-    is made smaller than its least height, the editor's being the scroller's least and Run's row.
+    the editor below (the session's task, Run and its pages, or a scroller of the recipe's form above Run), with the
+    handle between them to drag. The run's area takes the height the window gains; neither part is made smaller than
+    its least height, the editor's being its scroller's least and its rows'.
 
     The handle is placed once, at the first allocation with a height (`placed`). With `even` (a session's tab) it is
     placed at half of the height. Else (recipe mode) the editor is at its natural height where that leaves the run's
     area at least half of the height, else the run's area at half; the editor's natural height is found from what it
     holds at that moment: the folder picker's parts, read from `folders/list` on a worker, may come after, and then
-    scroll with the form. After that the handle is the person's, and nothing here moves it again; it is kept for the
-    life of the tab and stored nowhere."""
+    scroll with the form. After that the handle is the person's; it is kept for the life of the tab and stored
+    nowhere.
 
-    def __init__(self, top: Gtk.Widget, editor: Gtk.Widget, even: bool = False) -> None:
+    The editor folds to one line and opens again (WP-269, `fold`, its owner hiding and showing what the line leaves
+    out): folded, the handle is at the bottom and the run's area takes whatever the window gains or loses; opened, the
+    editor has the height it had as it was folded, or where a drag folded it, its first height again. A drag of the
+    handle to its lowest folds it, and one of a folded editor's handle up past where the opened editor's least would
+    put it opens it there (`dragged`, told whether it folded); a smaller one leaves it folded."""
+
+    def __init__(self, top: Gtk.Widget, editor: Gtk.Widget, even: bool = False,
+                 dragged: Optional[Callable[[bool], None]] = None) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, start_child=top, end_child=editor,
                          resize_start_child=True, resize_end_child=False, shrink_start_child=False,
                          shrink_end_child=False, vexpand=True)
         self.even = even
         self.placed = self._forgotten = False
         self._placing = 0
+        # Folded: the editor's height to open to (None: its first height again), and the opened editor's least with
+        # the handle, as the height under the handle (None: not known, so a drag does not open it).
+        self.folded = False
+        self._kept: Optional[int] = None
+        self._least: Optional[int] = None
+        self.dragged = dragged
+        self._allocating = self._moving = False
+        self.connect('notify::position', lambda *_args: self._moved())
 
     def do_size_allocate(self, width: int, height: int, baseline: int) -> None:
-        Gtk.Paned.do_size_allocate(self, width, height, baseline)
+        self._allocating = True  # a position the allocation keeps within the least heights is no drag
+        try:
+            Gtk.Paned.do_size_allocate(self, width, height, baseline)
+        finally:
+            self._allocating = False
         if not self.placed and not self._forgotten and not self._placing and height > 0:
             # Placed after this allocation, not within it: a position set here would allocate again.
             self._placing = GLib.idle_add(self._place)
@@ -123,18 +166,64 @@ class RunSplit(Gtk.Paned):
     def _place(self) -> bool:
         """The first position (see the class), once the paned and its editor have been allocated."""
         self._placing = 0
-        height, width = self.get_height(), self.get_width()
         editor = self.get_end_child()
-        if self.placed or editor is None or height <= 0 or editor.get_height() <= 0:
+        if self.placed or editor is None or self.get_height() <= 0 or editor.get_height() <= 0:
             return GLib.SOURCE_REMOVE
-        # The handle: what the two children's allocations, with the editor's margins, leave of the height.
-        given = editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
-        handle = max(0, height - self.get_position() - given)
-        natural = editor.measure(Gtk.Orientation.VERTICAL, width)[1]
-        half = (height - handle + 1) // 2
-        self.set_position(half if self.even else max((height + 1) // 2, height - handle - natural))
+        self._move(self.get_height() if self.folded else self._first())
         self.placed = True
         return GLib.SOURCE_REMOVE
+
+    def _first(self) -> int:
+        """The first position: half of the height, or in recipe mode the editor's natural height where that leaves the
+        run's area at least half (see the class)."""
+        height, editor = self.get_height(), self.get_end_child()
+        # The handle: what the two children's allocations, with the editor's margins, leave of the height.
+        given = editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
+        handle = max(0, height - self.get_start_child().get_height() - given)
+        if self.even:
+            return (height - handle + 1) // 2
+        natural = editor.measure(Gtk.Orientation.VERTICAL, self.get_width())[1]
+        return max((height + 1) // 2, height - handle - natural)
+
+    def _move(self, position: int) -> None:
+        """The handle put at `position` by the tab, which is no drag."""
+        self._moving = True
+        try:
+            self.set_position(position)
+        finally:
+            self._moving = False
+
+    def fold(self, folded: bool, dragged: bool = False) -> None:
+        """Fold the editor, what its line leaves out hidden already, keeping its height to open to; or open it, what
+        it holds shown already, to that height. Folded or opened by a drag, the drag's position is kept: opened later,
+        the editor has its first height again."""
+        if folded == self.folded:
+            return
+        self.folded = folded
+        height = self.get_height()
+        if not self.placed or height <= 0:
+            self._kept = self._least = None  # placed folded, or as a new tab, once it has a height (`_place`)
+            return
+        if folded:
+            self._kept = None if dragged else height - self.get_position()
+            self._least = height - self.get_property('max-position')
+            self._move(height)  # at the editor's least once it is allocated
+        elif not dragged:
+            self._move(self._first() if self._kept is None else height - self._kept)
+
+    def _moved(self) -> None:
+        """The handle dragged, or moved by its keys: to its lowest it folds the editor; a folded one's stays at the
+        bottom unless moved past where the opened editor's least would put it (see the class)."""
+        if self._allocating or self._moving or not self.placed or self._forgotten or self.dragged is None:
+            return
+        height, position = self.get_height(), self.get_position()
+        if not self.folded:
+            if position >= self.get_property('max-position'):
+                self.dragged(True)
+        elif self._least is not None and position < height - self._least - OPEN_DRAG:
+            self.dragged(False)
+        else:
+            self._move(height)
 
     def forget(self) -> None:
         """No placing after the tab is closed."""
@@ -168,12 +257,51 @@ def _arguments(fields):
     return value if isinstance(value, dict) else {}
 
 
-def _recipe_preset(recipe):
-    """The preset a stored recipe's run has (`agent.recipe.preset_of`, named here so that the tab loads nothing of
-    the recipe's checks): the New Agent's for a recipe for it, else Conductor's."""
-    document = recipe.get('document') if isinstance(recipe, dict) else None
-    return presets.AGENT if isinstance(document, dict) and document.get('preset') == presets.AGENT \
-        else presets.CONDUCTOR
+def _recipe_in_folder(recipe):
+    """Whether a stored recipe works in a folder (`agent.recipe.works_in_folder`, loaded once a recipe is shown)."""
+    from ..agent.recipe import works_in_folder
+    return works_in_folder(recipe.get('document') if isinstance(recipe, dict) else None)
+
+
+def _agent_part(value):
+    """A session's or draft's `agent` part as the tab keeps it, `{id, name, updatedAt}` each text; None where it does
+    not read as one."""
+    if not isinstance(value, dict) or set(value) != {'id', 'name', 'updatedAt'} or not all(
+            isinstance(part, str) and part for part in value.values()):
+        return None
+    return dict(value)
+
+
+def _system_of(text):
+    """Instructions as they are kept: None for none, or for only spaces."""
+    return text if isinstance(text, str) and text.strip() else None
+
+
+def _bound(roles):
+    """The roles an agent binds, a role left unbound (null) not among them."""
+    return {name: dict(binding) for name, binding in roles.items() if isinstance(binding, dict)} \
+        if isinstance(roles, dict) else {}
+
+
+def _compared(fields, default):
+    """A saved agent's fields (its document, or a tab's as `AgentTab.agent_fields` gives them) as they are compared
+    for the mark: what each means, not how it is written. `default`, the names of the one default's tools, which no
+    `tools` means; Thinking off and none alike, a recipe's name whatever its case, a role left unbound as none."""
+    tools = fields.get('tools')
+    allowed = fields.get('allowedModels')
+    return (fields.get('target'), bool(fields.get('thinking')), _system_of(fields.get('system')),
+            frozenset(tools if isinstance(tools, list) else default),
+            frozenset(name.casefold() for name in fields.get('agentRecipes') or () if isinstance(name, str)),
+            {name: (binding.get('hostId'), binding.get('model'))
+             for name, binding in _bound(fields.get('roles')).items()},
+            None if not isinstance(allowed, list) else frozenset(
+                (entry.get('hostId'), entry.get('model')) for entry in allowed if isinstance(entry, dict)),
+            dict(fields.get('settings') or {}))
+
+
+def _buffer_text(view):
+    buffer = view.get_buffer()
+    return buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False)
 
 
 def _quiet(fields):
@@ -667,26 +795,46 @@ class AgentTab(Gtk.Box):
                     'request-changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
     title = GObject.Property(type=str, default='')
 
-    def __init__(self, context, engine, saved=None, draft=None, recipe=None, checked=None, preset=None):
+    def __init__(self, context, engine, saved=None, draft=None, recipe=None, checked=None, agent=None):
+        """`agent`: the id of a saved agent a new tab is opened with, chosen as it is read (`choose_agent`)."""
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.context, self.engine, self.mode = context, engine, 'agent'
-        # The preset: as asked, else a draft's, else Conductor's; a saved session's is read with its settings.
-        drafted = ((draft or {}).get('settings') or {}).get('preset')
-        given = preset if preset is not None else drafted
-        self.preset = given if isinstance(given, str) and given in presets.PRESETS else presets.CONDUCTOR
-        if recipe is not None:
-            self.preset = _recipe_preset(recipe)  # a recipe for the New Agent's run is a New Agent's (WP-230)
-        self.strategy = SimpleNamespace(chat_id=saved['id'] if saved else None, deleted=False)
-        new = _('New Agent') if self.preset == presets.AGENT else _('New Conductor')
-        self.title = saved['title'] if saved else new
         # In recipe mode (`recipe`, a stored recipe as `recipes/get` gives it, and `checked`, what `recipes/check`
         # found of it): the editor is the recipe's form (`recipe_form.RecipeForm`), and Run runs it.
         self.recipe, self.form = recipe, None
+        # The preset whose default the tools are while none is named (`_kind`): the one default, but Conductor's for a
+        # draft kept from before that names it; a saved session's is read with its settings; in recipe mode the one
+        # default.
+        drafted = ((draft or {}).get('settings') or {}).get('preset') if draft else None
+        self._kind = presets.CONDUCTOR if drafted == presets.CONDUCTOR and saved is None and recipe is None \
+            else presets.AGENT
+        self.strategy = SimpleNamespace(chat_id=saved['id'] if saved else None, deleted=False)
+        self.title = saved['title'] if saved else _('New Agent')
         if recipe is not None:
             self.title = recipe['name']
-        # The session's own system prompt, when its settings name one; the save dialog open, while it is.
+        # The orchestrator's instructions for this tab, the editable part of the system prompt in place of the
+        # setting's (the Instructions page; the session's `request.system`): None for none, which a run leaves to the
+        # setting. The save dialog open, while it is.
         self._system = None
+        self._showing_system = False  # while the field is given the instructions, which is no edit
         self.save_dialog = None
+        # The saved agents listed for the drop-down (`agents/list`; None until read), the one the tab took its
+        # settings from (the session's or draft's part `agent`: {id, name, updatedAt}; None for the built-in), that
+        # agent as it is now (`agents/get`, with its document; None until read, or where it is gone, `_agent_gone`),
+        # and what choosing it left out, said on the line over the pages.
+        self._agents = None
+        self._agent = None
+        self._agent_now = None
+        self._agent_gone = False
+        self._agent_said = []
+        self._agents_asked = self._choosing = 0
+        self._agents_reading = False  # while the latest read of them is out (`_read_agents`)
+        self._listing = False  # while the drop-down's list or choice is set, which is no choice of the person's
+        self._marked = False  # whether the drop-down's accessible description says the mark
+        self._saving_agent = False  # while Save Changes is put
+        # The saved prompt recipes' names by id, as read: the recipes an agent keeps are named (WP-271); None for an id
+        # no saved prompt recipe has any longer.
+        self._recipe_names = {}
         # The newest ended run's calls a recipe's steps would be saved from, by its task id (`_steps_of`); the roles
         # this tab's form bound in its session, which only it may clear.
         self._saved_calls = (None, (None, []))
@@ -704,12 +852,14 @@ class AgentTab(Gtk.Box):
         self._pausing = self._stopping = False
         self._found = None
         self._shown_state = None
-        # The tools switched on: a list of names, or None for the preset's default, which `tools/list` names for
-        # the preset (`_default`, None until read). A session's choice is read from its settings; until both are
-        # read the switches do not say what a run gets, and Run waits (`tools_unread`).
+        # The tools switched on: a list of names, or None for the default of `_kind`, which `tools/list` names for
+        # it (`_default`, None until read). A session's choice is read from its settings; until both are read the
+        # switches do not say what a run gets, and Run waits (`tools_unread`).
         self._tools = None
         self._default = None
-        self._default_tools = None  # the preset's default as `tools/list` gives it, for the tools only it lists
+        # The tools the switches list beyond Tureen's, as `tools/list` gives them for the one default: the file tools,
+        # and the loop's own.
+        self._default_tools = None
         # The recipes the session's sub-agents may run (`agentRecipes`; None: none chosen), and the saved prompt
         # recipes as listed for the switches (`_read_recipes`). Whether the tools of sub-agents are on is `_tools`'
         # (`agents_on`).
@@ -719,14 +869,14 @@ class AgentTab(Gtk.Box):
         # The directory, with the titles of those tools too: what the recipe form and the save dialog name tools by.
         from .recipe_form import PresetTitles
         self.titled = PresetTitles(context.directory, lambda: self._default_tools)
-        # A New Agent's working folder (None: none chosen) and its further folders, as the picker has them.
+        # The working folder (None: none chosen) and the further folders, as the picker has them.
         self._folder = None
         self._allowed = []
         self._default_asked = 0
         self._tools_reading = self._default_reading = self._tools_failed = False
         # A send whose answer was lost with the connection, until the session says whether it was received.
         self._unanswered = None
-        self._writing = self._write_again = False
+        self._writing = self._write_again = self._write_unread = False
         # The host and model the draft knows of. A list that arrives selects a model, which is no edit.
         self._target = None
         self._draft_target = bool(draft and (draft.get('settings') or {}).get('target'))
@@ -784,93 +934,177 @@ class AgentTab(Gtk.Box):
         for child in (self.notice, self.progress, self.spending, self.steer_box, self.controls):
             self.append(child)
 
-        # The editor: the task, the orchestrator, the tools, and Run and Stop.
-        self.editor = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_start=12, margin_end=12,
+        # The editor (WP-268): the agent's row, the task with Run at its right, and the pages of the settings.
+        self.editor = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin_start=12, margin_end=12,
                               margin_bottom=12)
         self.chat_input = ChatInput()
         self.chat_input.discovery_enabled = False
         self.chat_input.connection_box.set_visible(False)
         self.chat_input.attach_button.get_parent().set_visible(False)
         self.chat_input.send_button.set_visible(False)
+        self.chat_input.capability_notice.set_visible(False)  # the task's field has no model of its own
         self.chat_input.entry.set_placeholder_text(_('Describe the task for the orchestrator.'))
         self.chat_input.entry.update_property([Gtk.AccessibleProperty.LABEL], [_('Task')])
         self.chat_input.entry.connect('activate', self.start)
         inner = self.chat_input.entry.get_parent().get_parent()
         for side in ('start', 'end', 'top', 'bottom'):
             inner.set_property('margin-' + side, 0)
-        self.editor.append(self.chat_input)
+        # Run, and Stop in its place while a run is sent or works, at the task's right, where a chat's send is.
+        self.run_button = Gtk.Button(label=_('Run'), valign=Gtk.Align.END, css_classes=['suggested-action'])
+        self.run_button.connect('clicked', self.start)
+        self.stop_button = Gtk.Button(label=_('Stop'), valign=Gtk.Align.END, visible=False,
+                                      css_classes=['destructive-action'])
+        self.stop_button.connect('clicked', lambda *args: self.stop())
+        self.task_row = self.chat_input.send_button.get_parent()
+        self.task_row.append(self.run_button)
+        self.task_row.append(self.stop_button)
+        # The button that folds the lower half to one line and opens it again (WP-269), first in the agent's row (in
+        # recipe mode, in Run's): that row is the line (`line`), which says, folded, what the tab will run
+        # (`line_words`), with Run and Stop moved into it.
+        self.fold_button = Gtk.ToggleButton(icon_name='tureen-bottom-panel-symbolic', active=True,
+                                            tooltip_text=_('Toggle Bottom Panel'), valign=Gtk.Align.CENTER)
+        self.fold_button.update_property([Gtk.AccessibleProperty.LABEL], [_('Toggle Bottom Panel')])
+        self.line_label = Gtk.Label(xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END, visible=False)
+        self._fold_dragged = False  # while a drag of the handle folds or opens it (`fold`)
+        # The agent's, the draft's and the run's actions, in the menu at the agent's row's end; each closes it as it is
+        # clicked. The tab kept as a new saved agent, and its changes kept in the agent it took its settings from,
+        # shown while the mark is (WP-272).
+        self.save_agent_button = Gtk.Button(label=_('Save as Agent…'), css_classes=['flat'])
+        self.save_changes_button = Gtk.Button(label=_('Save Changes to “{name}”').format(name=''),
+                                              css_classes=['flat'], visible=False)
+        self.discard_button = Gtk.Button(label=_('Discard Draft'), css_classes=['flat'])
+        # A finished run's calls saved as a recipe's steps, and the task as a prompt recipe (`recipe_dialogs`).
+        self.save_run_button = Gtk.Button(label=_('Save Run as Recipe…'), css_classes=['flat'])
+        self.save_task_button = Gtk.Button(label=_('Save Task as Recipe…'), css_classes=['flat'])
+        # The newest run's file changes put back, once asked (`reverting`); shown while it has some not put back.
+        self.revert_all_button = Gtk.Button(label=_('Revert All…'), css_classes=['flat'], visible=False)
+        self.actions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.menu_button = Gtk.MenuButton(icon_name='view-more-symbolic', tooltip_text=_('More Actions'),
+                                          valign=Gtk.Align.CENTER, popover=Gtk.Popover(child=self.actions))
+        self.menu_button.update_property([Gtk.AccessibleProperty.LABEL], [_('More Actions')])
+        for button in (self.save_agent_button, self.save_changes_button, self.discard_button, self.save_run_button,
+                       self.save_task_button, self.revert_all_button):
+            button.get_child().set_xalign(0)
+            button.connect('clicked', lambda _button: self.menu_button.popdown())
+            button.connect('notify::visible', lambda *_args: self._show_menu())
+            self.actions.append(button)
+        self.save_agent_button.connect('clicked', lambda *_args: self.save_agent())
+        self.save_changes_button.connect('clicked', lambda *_args: self.save_changes())
+        self.discard_button.connect('clicked', self.discard_draft)
+        self.save_run_button.connect('clicked', self.save_run)
+        self.save_task_button.connect('clicked', self.save_task)
+        self.revert_all_button.connect('clicked', lambda *args: self.rows.reverting.revert_all(self._newest()))
+        self.rows.changes_read = self._changed
+        # The agent's row: its host and model, Thinking beside the model, the model's prices and context, the menu.
         target = ((draft or {}).get('settings') or {}).get('target')
         self.picker = TargetPicker(context, self._target_changed, target if isinstance(target, dict) else None)
-        orchestrator = Gtk.Box(spacing=12)
-        orchestrator.append(Gtk.Label(label=_('Orchestrator'), xalign=0, css_classes=['heading']))
-        orchestrator.append(self.picker)
-        self.editor.append(orchestrator)
-        # A New Agent's folders, granted ones or one granted here, and why Run is off without one (WP-183).
-        self.folders = FolderPicker(context)
-        self.folders.set_visible(False)
-        self.folders.connect('changed', self._folder_chosen)
-        self.folders.connect('listed', lambda *_args: self._changed())
-        self.editor.append(self.folders)
         # Thinking, for a model that can think: off unless switched on.
-        self.thinking_row = Gtk.Box(spacing=12, visible=False)
-        self.thinking_row.append(Gtk.Label(label=_('Thinking'), xalign=0, hexpand=True))
+        self.thinking_row = Gtk.Box(spacing=6, visible=False)
+        self.thinking_row.append(Gtk.Label(label=_('Thinking'), xalign=0))
         self.thinking_switch = Gtk.Switch(valign=Gtk.Align.CENTER)
         self.thinking_switch.update_property([Gtk.AccessibleProperty.LABEL], [_('Thinking')])
         self.thinking_switch.connect('notify::active', self._thinking_switched)
         self.thinking_row.append(self.thinking_switch)
-        self.editor.append(self.thinking_row)
-        self.tools_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
-        self.tools_list.update_property([Gtk.AccessibleProperty.LABEL], [_('Tools')])
-        # The tools of sub-agents, one group, and the recipes they may run (WP-262), under the tools.
-        self.agents_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
-        self.agents_list.update_property([Gtk.AccessibleProperty.LABEL], [_('Sub-agents')])
-        listed = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        listed.append(self.tools_list)
-        listed.append(self.agents_list)
-        self.tools_expander = Gtk.Expander(label=_('Tools'), child=Gtk.ScrolledWindow(
-            child=listed, hscrollbar_policy=Gtk.PolicyType.NEVER, max_content_height=260,
-            propagate_natural_height=True))
-        self.switches = ToolSwitches(self.tools_list, self._switched)
+        self.thinking_cell = Gtk.FlowBoxChild(child=self.thinking_row, focusable=False, visible=False)
+        chosen = self.picker.input
+        model_cell = chosen.model_dropdown.get_parent().get_parent()  # the model's column, in its FlowBox cell
+        chosen.connection_box.insert(self.thinking_cell, model_cell.get_index() + 1)
+        # One line: each choice's label at its left, the model's prices and context beside them; the chat's thinking
+        # level, which the picker hides, takes no place in it.
+        for column in (self.picker.panel.host_row, chosen.model_dropdown.get_parent()):
+            column.set_orientation(Gtk.Orientation.HORIZONTAL)
+            column.set_spacing(6)
+            column.get_first_child().set_valign(Gtk.Align.CENTER)
+        chosen.model_summary.set_valign(Gtk.Align.CENTER)
+        chosen.model_summary.set_margin_bottom(0)
+        chosen.thinking_dropdown.get_parent().get_parent().set_visible(False)
+        self.agent_row = Gtk.Box(spacing=12)
+        # The agent chosen (WP-272): "Agent", the built-in, then each saved agent by name; after it the mark, shown
+        # while the tab's settings differ from the agent's as it is now.
+        factory = Gtk.SignalListItemFactory()
+        factory.connect('setup', lambda _factory, item: item.set_child(
+            Gtk.Label(ellipsize=Pango.EllipsizeMode.END, max_width_chars=24, xalign=0)))
+        factory.connect('bind', lambda _factory, item: item.get_child().set_text(item.get_item().get_string()))
+        self.agent_choice = Gtk.DropDown(model=Gtk.StringList.new([_('Agent')]), factory=factory,
+                                         valign=Gtk.Align.CENTER)
+        self.agent_choice.update_property([Gtk.AccessibleProperty.LABEL], [_('Agent')])
+        self.agent_choice.connect('notify::selected', lambda *_args: self._agent_picked())
+        marked = _('This tab’s settings differ from the saved agent’s.')
+        self.agent_mark = Gtk.Label(label='•', visible=False, tooltip_text=marked, css_classes=['accent', 'heading'])
+        self.agent_mark.update_property([Gtk.AccessibleProperty.DESCRIPTION], [marked])
+        self.agent_box = Gtk.Box(spacing=4)
+        self.agent_box.append(self.agent_choice)
+        self.agent_box.append(self.agent_mark)
+        for child in (self.agent_box, self.picker, self.menu_button):
+            self.agent_row.append(child)
+        # The folders, granted ones or one granted here, and why Run is off without one (WP-183).
+        self.folders = FolderPicker(context)
+        self.folders.connect('changed', self._folder_chosen)
+        self.folders.connect('listed', lambda *_args: self._changed())
+        # The tools: a search, Tureen's own (`tools_list`), then each group (`tool_groups`): the file tools', then each
+        # outside server's.
+        self.tool_search = Gtk.SearchEntry(placeholder_text=_('Search tools'))
+        self.tool_search.update_property([Gtk.AccessibleProperty.LABEL], [_('Search tools')])
+        self.tool_search.connect('search-changed', lambda entry: self.switches.filter(entry.get_text()))
+        self.tools_list = boxed(_('Tools'))
+        self.tool_groups = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+        self.switches = ToolSwitches(self.tools_list, self._switched, flat=self.tool_groups)
+        tools = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        for child in (self.tool_search, self.tools_list, self.tool_groups):
+            tools.append(child)
+        # The agent's plan, the tools of sub-agents and the recipes they may run (WP-262, WP-265).
+        self.agents_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.agent_switches = AgentSwitches(self.agents_list, self._agents_switched)
-        # Opened, a read of the recipes that failed is tried again (`_read_recipes`).
-        self.tools_expander.connect('notify::expanded', lambda expander, _spec: self._recipes_for()
-                                    if expander.get_expanded() and not self._disposed else None)
-        self.editor.append(self.tools_expander)
         # The session's guardrails: the roles' models, the models it may use, and when to ask.
         self.guards = GuardPanel(engine, context.directory, self._call, profile=AGENT_PROFILE)
-        self.guards.connect('changed', lambda *args: self.draft.changed())
-        self.editor.append(self.guards)
-        buttons = Gtk.Box(spacing=6)
-        self.run_button = Gtk.Button(label=_('Run'), css_classes=['suggested-action'])
-        self.run_button.connect('clicked', self.start)
-        self.stop_button = Gtk.Button(label=_('Stop'), visible=False, css_classes=['destructive-action'])
-        self.stop_button.connect('clicked', lambda *args: self.stop())
-        self.discard_button = Gtk.Button(label=_('Discard Draft'), css_classes=['flat'])
-        self.discard_button.connect('clicked', self.discard_draft)
-        # A finished run's calls saved as a recipe's steps, and the task as a prompt recipe (`recipe_dialogs`).
-        self.save_run_button = Gtk.Button(label=_('Save Run as Recipe…'), css_classes=['flat'])
-        self.save_run_button.connect('clicked', self.save_run)
-        self.save_task_button = Gtk.Button(label=_('Save Task as Recipe…'), css_classes=['flat'])
-        self.save_task_button.connect('clicked', self.save_task)
-        # The newest run's file changes put back, once asked (`reverting`); shown while it has some not put back.
-        self.revert_all_button = Gtk.Button(label=_('Revert All…'), css_classes=['flat'], visible=False)
-        self.revert_all_button.connect('clicked', lambda *args: self.rows.reverting.revert_all(self._newest()))
-        self.rows.changes_read = self._changed
-        for button in (self.run_button, self.stop_button, self.discard_button, self.save_run_button,
-                       self.save_task_button, self.revert_all_button):
-            buttons.append(button)
-        self.editor.append(buttons)
+        self.guards.connect('changed', lambda *args: (self.draft.changed(), self._show_agent()))
+        self.guards.connect('shown', lambda *args: self._show_agent())
+        # The orchestrator's instructions for this tab (answer 10): the page is the field, which scrolls by itself;
+        # under it, while it is shown, the line that says what an empty one means, with Start from the Default while
+        # it is empty.
+        self.instructions = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False, top_margin=6,
+                                         bottom_margin=6, left_margin=6, right_margin=6)
+        self.instructions.update_property([Gtk.AccessibleProperty.LABEL], [_('Instructions')])
+        self.instructions.get_buffer().connect('changed', lambda *_args: self._instructions_edited())
+        self.from_default = Gtk.Button(label=_('Start from the Default'), valign=Gtk.Align.CENTER)
+        self.from_default.connect('clicked', lambda *_args: self.start_from_default())
+        self.instructions_line = Gtk.Box(spacing=12, margin_top=6, visible=False)
+        self.instructions_line.append(Gtk.Label(
+            label=_('Left empty, Tureen’s default instructions for an agent are used.'), wrap=True, xalign=0,
+            hexpand=True, css_classes=['dim-label']))
+        self.instructions_line.append(self.from_default)
+        # The line over the pages (WP-272): the agent the tab took its settings from changed since, with Use Its New
+        # Settings, or deleted; and what choosing it left out.
+        self.agent_line = Gtk.Box(spacing=12, margin_bottom=6, visible=False)
+        self.agent_words = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, hexpand=True)
+        self.use_new_button = Gtk.Button(label=_('Use Its New Settings'), valign=Gtk.Align.CENTER)
+        self.use_new_button.connect('clicked', lambda *_args: self.use_new_settings())
+        self.agent_line.append(self.agent_words)
+        self.agent_line.append(self.use_new_button)
+        # The pages, under their switcher; another is one call (`add_page`).
+        self.pages = Adw.ViewStack(vexpand=True)
+        self.page_scrollers = {}
+        if recipe is None:
+            self.add_page('folders', _('Folders'), self.folders)
+        self.tools_page = self.add_page('tools', _('Tools'), tools)
+        self.add_page('agents', _('Sub-agents'), self.agents_list)
+        self.add_page('models', _('Models'), self.guards.models_page)
+        self.add_page('asking', _('Asking'), self.guards.asking_page)
+        if recipe is None:
+            self.add_page('instructions', _('Instructions'), self.instructions, framed=True)
+        self.switcher = Adw.InlineViewSwitcher(stack=self.pages, homogeneous=True)
+        # Shown, a read of the recipes that failed is tried again (`_read_recipes`); the Instructions page has its
+        # line under it.
+        self.pages.connect('notify::visible-child-name', lambda *_args: self._page_shown())
+        self.folders.remove(self.folders.note)
         if recipe is not None:
-            # Recipe mode: the recipe's form and Run and Stop, in place of the task, the orchestrator and the tools;
-            # for a recipe for the New Agent, the New Agent's folder picker between them, which Run needs.
+            # Recipe mode: the recipe's form, and Run and Stop under it, in place of the task, the agent and the
+            # pages; for a recipe that works in a folder, the folder picker between them, which Run needs.
             from .recipe_form import RecipeForm
             self.form = RecipeForm(engine, self.titled, self._call, recipe, checked, changed=self._changed)
-            self.editor.remove(buttons)
-            self.editor.remove(self.folders)
-            for button in (self.discard_button, self.save_run_button, self.save_task_button):
+            for button in (self.save_agent_button, self.save_changes_button, self.discard_button,
+                           self.save_run_button, self.save_task_button):
                 button.set_visible(False)
-            self.editor = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_start=12, margin_end=12,
-                                  margin_bottom=12)
             # The form and the folder picker scroll together in what Run leaves of the editor's height (WP-237).
             self.form_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
             self.form_box.append(self.form)
@@ -880,22 +1114,39 @@ class AgentTab(Gtk.Box):
                                                     min_content_height=FORM_LEAST, propagate_natural_height=True,
                                                     vexpand=True)
             self.editor.append(self.form_scroller)
+            # The folder picker's line on why Run is off, then the fold's button, Run and the menu, never scrolled out
+            # of view: the line.
+            self.editor.append(self.folders.note)
+            self.line = Gtk.Box(spacing=6)
+            self.line.append(self.fold_button)
+            self.line.append(self.line_label)
+            for button in (self.run_button, self.stop_button):
+                button.set_valign(Gtk.Align.FILL)
+                self.task_row.remove(button)
+                self.line.append(button)
+            self.agent_row.remove(self.menu_button)  # the agent's row is not shown in recipe mode: the menu is here
+            self.line.append(self.menu_button)
+            self.editor.append(self.line)
+            # What the line leaves out, folded.
+            self._unfolded = [self.form_scroller]
         else:
-            # The settings under the task scroll together in what the task and Run leave of the editor's height.
-            self.editor.remove(buttons)
-            settings = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-            for child in (orchestrator, self.folders, self.thinking_row, self.tools_expander, self.guards):
-                self.editor.remove(child)
-                settings.append(child)
-            self.settings_scroller = Gtk.ScrolledWindow(child=settings, hscrollbar_policy=Gtk.PolicyType.NEVER,
-                                                        vscrollbar_policy=Gtk.PolicyType.AUTOMATIC,
-                                                        min_content_height=FORM_LEAST, propagate_natural_height=True,
-                                                        vexpand=True)
-            self.editor.append(self.settings_scroller)
-        # The folder picker's line on why Run is off sits by Run, so that it is never scrolled out of view.
-        self.folders.remove(self.folders.note)
-        self.editor.append(self.folders.note)
-        self.editor.append(buttons)
+            self.line = self.agent_row
+            self.agent_row.prepend(self.fold_button)
+            self.agent_row.insert_child_after(self.line_label, self.picker)
+            self.editor.append(self.agent_row)
+            self.editor.append(self.chat_input)
+            # The line on why Run is off, under the task; the guardrails' error over the pages, whichever is shown.
+            self.editor.append(self.folders.note)
+            self.editor.append(self.guards.notice)
+            # The switcher on its pages, the agent's line over them and the Instructions page's under it.
+            pages = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
+            for child in (self.agent_line, self.switcher, self.pages, self.instructions_line):
+                pages.append(child)
+            self.editor.append(pages)
+            self._unfolded = [self.agent_box, self.picker, self.chat_input, pages]
+        for note in (self.folders.note, self.guards.notice):
+            note.connect('notify::visible', self._note_shown)
+        self._show_menu()
         # The run's area and the editor, split by a handle to drag (`RunSplit`): the timeline and the run's lines and
         # controls under it above, as they were, the editor below.
         top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
@@ -903,13 +1154,18 @@ class AgentTab(Gtk.Box):
             self.remove(child)
             top.append(child)
         self.timeline.set_size_request(-1, RUN_AREA_LEAST)
-        self.split = RunSplit(top, self.editor, even=recipe is None)
+        self.split = RunSplit(top, self.editor, even=recipe is None,
+                              dragged=lambda folded: self.fold(folded, dragged=True))
         self.append(self.split)
+        self.fold_button.connect('notify::active', lambda *_args: self._folded())
 
         directory = context.directory
         self._tools_heard = directory.connect('tools', self._directory_tools)
         # The saved recipes changed (one saved, deleted, made steps): those the sub-agents may run are read again.
         self._recipes_heard = directory.connect('recipes', lambda *_args: self._recipes_changed())
+        # The saved agents changed (one saved, renamed, deleted, by any client): the drop-down and the agent the tab
+        # took its settings from are read again.
+        self._agents_heard = directory.connect('agents', lambda *_args: self._read_agents())
         if directory.tools is None:
             directory.reload_tools()
         self._read_default()
@@ -924,20 +1180,47 @@ class AgentTab(Gtk.Box):
             self._read_saved(saved['id'])
             self.guards.set_session(saved['id'])
         self._read_orchestrator()
+        self._read_agents()
+        if agent is not None and recipe is None:
+            self.choose_agent(agent)
         self._changed()
+
+    def add_page(self, name, title, child, framed=False):
+        """A page of the editor's switcher, `name` titled `title`: `child` in a scroller of its own, which scrolls
+        only up and down (`page_scrollers`). `framed`: the page is a field (`child`, which scrolls itself), framed and
+        kept off the switcher as the other pages' rows are. Returns the stack's page."""
+        scroller = Gtk.ScrolledWindow(child=child, hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                      vscrollbar_policy=Gtk.PolicyType.AUTOMATIC, min_content_height=FORM_LEAST,
+                                      vexpand=True)
+        if framed:
+            scroller.add_css_class('editor-frame')
+            scroller.set_margin_top(12)
+        else:
+            child.set_margin_top(12)
+            child.set_margin_bottom(12)
+        self.page_scrollers[name] = scroller
+        return self.pages.add_titled(scroller, name, title)
 
     # The draft.
 
     def read_draft(self):
-        settings = dict(target=self.picker.value(), tools=None if self._tools is None else list(self._tools))
+        # No preset is written: a draft of Conductor's default keeps it as the names its switches show. Only while
+        # those are not read is the mark it was read with kept as it was (`_kind`), so that it keeps its meaning.
+        tools = list(self._tools) if self._tools is not None else self.tool_names()
+        settings = dict(target=self.picker.value(), tools=None if tools is None else list(tools),
+                        folder=self._folder, allowedFolders=list(self._allowed))
+        if tools is None and self._kind == presets.CONDUCTOR:
+            settings['preset'] = presets.CONDUCTOR
         if self._thinking is not None:
             settings['thinking'] = self._thinking
         if self._agent_recipes is not None:
             settings['agentRecipes'] = list(self._agent_recipes)
+        if self._system is not None:
+            settings['system'] = self._system
+        if self._agent is not None:
+            settings['agent'] = dict(self._agent)
         if self.strategy.chat_id is None:
             settings['guards'] = self.guards.values()  # a session's are its settings'
-        if self.works_in_folders():
-            settings.update(preset=self.preset, folder=self._folder, allowedFolders=list(self._allowed))
         return dict(text=self.chat_input.entry.read_draft(), settings=settings)
 
     def _apply_draft(self, draft):
@@ -947,7 +1230,14 @@ class AgentTab(Gtk.Box):
         if isinstance(target, dict) and target.get('model'):
             self._draft_target = True
             self.picker.select(target)
-        # A session's tools are its settings', which its runs get; a draft's are kept only before there is one.
+        # A session's tools are its settings', which its runs get; a draft's are kept only before there is one, with
+        # Conductor's default while it names none where it names that preset (one kept from before), else the one
+        # default.
+        if self.strategy.chat_id is None and self.recipe is None and settings:
+            kind = presets.CONDUCTOR if settings.get('preset') == presets.CONDUCTOR else presets.AGENT
+            if kind != self._kind:
+                self._kind = kind
+                self._read_default()
         if self.strategy.chat_id is None and 'tools' in settings:
             self._tools = presets.names(settings.get('tools'))
         if self.strategy.chat_id is None and isinstance(settings.get('thinking'), bool):
@@ -956,10 +1246,15 @@ class AgentTab(Gtk.Box):
             self._agent_recipes = presets.names(settings.get('agentRecipes'))
         if self.strategy.chat_id is None and 'guards' in settings:
             self.guards.restore(settings.get('guards'))
-        if self.strategy.chat_id is None and self.works_in_folders() and 'folder' in settings:
-            self._folder = settings['folder'] if isinstance(settings['folder'], str) else None
+        if self.strategy.chat_id is None and 'folder' in settings:
+            self._folder = settings['folder'] if isinstance(settings['folder'], str) and settings['folder'] else None
             self._allowed = presets.names(settings.get('allowedFolders')) or []
             self._show_folders()
+        # The instructions and the agent the settings were taken from, a session's in its settings.
+        if self.strategy.chat_id is None and self.recipe is None and 'system' in settings:
+            self._set_system(_system_of(settings.get('system')))
+        if self.strategy.chat_id is None and self.recipe is None and 'agent' in settings:
+            self._agent = _agent_part(settings.get('agent'))
         self.draft.restored(draft)
 
     def restore_draft(self, draft):
@@ -970,6 +1265,7 @@ class AgentTab(Gtk.Box):
         self._apply_draft(draft)
         self._show_tools()
         self.draft.restoring = restoring
+        self._read_agents()
         self._changed()
 
     def discard_draft(self, *args):
@@ -1014,7 +1310,7 @@ class AgentTab(Gtk.Box):
         self._call(lambda: self.engine.list_roles(params), read)
 
     def _target_changed(self, *args):
-        if not hasattr(self, 'run_button'):
+        if not hasattr(self, 'split'):
             return
         value = self.picker.value()
         # While a list is on its way to the model it was asked for, what it selects first is not a choice.
@@ -1025,8 +1321,8 @@ class AgentTab(Gtk.Box):
         self._changed()
 
     def _read_saved(self, session):
-        """Read, on a worker, the session's draft and the tools its settings switch on (None: none named, so its
-        preset's default); each shown when it comes, the draft's text winning."""
+        """Read, on a worker, the session's draft and the tools its settings switch on (None: none named, so the
+        default); each shown when it comes, the draft's text winning."""
         def work():
             found = tools = None
             try:
@@ -1039,7 +1335,8 @@ class AgentTab(Gtk.Box):
                 tools = SimpleNamespace(names=given.get('tools'), thinking=given.get('thinking'),
                                         system=given.get('system'), preset=given.get('preset'),
                                         folder=given.get('folder'), allowed=given.get('allowedFolders'),
-                                        recipes=given.get('agentRecipes'))
+                                        recipes=given.get('agentRecipes'),
+                                        agent=((made or {}).get('settings') or {}).get('agent'))
             except Exception:
                 tools = None
             GLib.idle_add(read, found, tools)
@@ -1052,19 +1349,24 @@ class AgentTab(Gtk.Box):
             if tools is not None:
                 self._tools = tools.names
                 self._agent_recipes = tools.recipes
-                self._system = tools.system if isinstance(tools.system, str) and tools.system else None
+                self._set_system(_system_of(tools.system))
+                if self.recipe is None:
+                    self._agent = _agent_part(tools.agent)
                 if isinstance(tools.thinking, bool):
                     self._thinking = tools.thinking
-                if tools.preset is not None and tools.preset != self.preset:
-                    self.preset = tools.preset  # a New Agent's session: its default tools and its folders
+                # Whose default its stored tools are while they name none: Conductor's where its settings name it (a
+                # session from before), else the one default; a recipe's run is given its folders as it is sent.
+                kind = presets.CONDUCTOR if tools.preset == presets.CONDUCTOR else presets.AGENT
+                if self.recipe is None and kind != self._kind:
+                    self._kind = kind
                     self._read_default()
-                    self._read_folders()
-                if self.works_in_folders():
+                if self.recipe is None:
                     self._folder, self._allowed = tools.folder, list(tools.allowed or [])
                     self._show_folders()
             if found and not self.draft.dirty:
                 self.restore_draft(found)
             self._tools_listed()
+            self._read_agents()
             self._changed()
             return False
         self._tools_reading = True
@@ -1072,27 +1374,35 @@ class AgentTab(Gtk.Box):
             self._tools_reading, self._tools_failed = False, True
 
     def _read_default(self):
-        """Read, on a worker, the tools the preset has on by default (`tools/list` with the preset): what a run of
-        a session that switched none gets. Read again when Tureen's tools change; the last asked wins."""
+        """Read, on a worker, the tools the switches list beyond Tureen's (`tools/list` with the one default) and the
+        tools `_kind` has on by default (`tools/list` with it): what a run of a session that switched none gets, in
+        recipe mode the file tools left out for a recipe that works in no folder. Read again when Tureen's tools
+        change; the last asked wins."""
         self._default_asked += 1
-        asked = self._default_asked
+        asked, kind, engine = self._default_asked, self._kind, self.engine
+        folder = self.recipe is None or self.works_in_folders()
         self._default_reading = True
+
+        def work():
+            found = engine.list_tools({'preset': presets.AGENT})['tools']
+            return found, found if kind == presets.AGENT else engine.list_tools({'preset': kind})['tools']
 
         def read(result, error):
             if asked != self._default_asked or self._disposed:
                 return
             self._default_reading = False
             if error is None:
-                self._default = [tool['name'] for tool in result['tools']]
-                self._default_tools = result['tools']
+                self._default_tools, default = result
+                self._default = [tool['name'] for tool in default
+                                 if folder or tool['name'] not in presets.FILE_TOOLS]
             self._tools_failed = self._tools_failed or error is not None
             self._tools_listed()
             self._changed()
-        self._call(lambda: self.engine.list_tools({'preset': self.preset}), read)
+        self._call(work, read)
 
     def tools_unread(self):
-        """Whether the switches do not yet say what a run would get: the session's choice, the preset's default
-        or Tureen's tools are being read, or could not be."""
+        """Whether the switches do not yet say what a run would get: the session's choice, the default or Tureen's
+        tools are being read, or could not be."""
         return (self._tools_reading or self._default_reading or self._tools_failed
                 or self.context.directory.tools is None or (self._tools is None and self._default is None))
 
@@ -1113,20 +1423,23 @@ class AgentTab(Gtk.Box):
             self._show_tools()
         finally:
             self.draft.restoring = restoring
+        if self._write_unread and not self.tools_unread():
+            self._write_unread = False
+            self._write_request()
 
     def _directory_tools(self):
-        """Tureen's tools changed (registered, or read again): the preset's default with them."""
+        """Tureen's tools changed (registered, or read again): the default with them."""
         self._tools_listed()
         self._read_default()
         self._changed()
 
     def _show_tools(self):
-        """A switch for each of Tureen's tools, as the directory lists them, on as `_tools` says, or as the
-        preset's default does while it is None."""
+        """A switch for each of Tureen's tools, as the directory lists them, and for each file tool, on as `_tools`
+        says, or as the default does while it is None."""
         listed = self.context.directory.tools
         if listed is not None:
-            # The tools only the preset lists (the New Agent's OS tools), after Tureen's list; the loop's own in its
-            # default, the plan and the tools of sub-agents, are `agent_switches`', not switches of their own.
+            # The tools only the default lists (the file tools), after Tureen's list; the loop's own in it,
+            # the plan and the tools of sub-agents, are `agent_switches`', not switches of their own.
             known = {tool.get('name') for tool in listed}
             listed = [*listed, *(tool for tool in self._default_tools or ()
                                  if tool.get('name') not in known and tool.get('name') not in presets.OWN_TOOLS)]
@@ -1134,56 +1447,66 @@ class AgentTab(Gtk.Box):
             if host_search.NAME not in known:
                 listed.append(host_search.listing())
         limit = getattr(self.context.directory, 'tool_limit', None)
-        if listed != self.switches.tools or limit != self.switches.limit:
-            self.switches.set_tool_list(listed, limit)
+        files = self.file_tools()
+        if listed != self.switches.tools or limit != self.switches.limit or files != self.switches.files:
+            self.switches.set_tool_list(listed, limit, files)
         self.switches.set_names(self._tools if self._tools is not None else self._default or [])
-        self.tools_expander.set_visible(bool(self.switches.switches))
-        self.agents_list.set_visible(self.recipe is None)
         self.agent_switches.set_on(self.agents_on())
         self.agent_switches.set_plan(self.plan_on())
         self.agent_switches.set_chosen(self._agent_recipes or [])
         self._label_tools()
         self._recipes_for()
 
+    def file_tools(self) -> list:
+        """The file tools: those only `tools/list` with the one default lists, never Tureen's list (the directory's),
+        the loop's own left out; none while either is not read."""
+        listed = self.context.directory.tools
+        if listed is None:
+            return []
+        known = {tool.get('name') for tool in listed}
+        return [tool['name'] for tool in self._default_tools or ()
+                if tool.get('name') not in known and tool.get('name') not in presets.OWN_TOOLS]
+
     def _label_tools(self):
+        """The Tools page's title: how many of its tools are on, once that is known."""
         if self.tools_unread():
-            self.tools_expander.set_label(_('Tools'))
+            self.tools_page.set_title(_('Tools'))
         else:
-            self.tools_expander.set_label(_('Tools: {on}/{total}').format(
+            self.tools_page.set_title(_('Tools: {on}/{total}').format(
                 on=len(self.switches.on()), total=len(self.switches.switches)))
 
     def _default_own(self) -> list:
-        """The loop's own tools in the preset's default (`presets.default_tools` with `agents`, `Preset.own`), where
-        nothing names the tools: the plan in both presets', the five of sub-agents in the New Agent's; none in a
-        recipe's run."""
-        return list(presets.preset(self.preset).own) if self.recipe is None else []
+        """The loop's own tools in the default (`presets.default_tools` with `agents`, `Preset.own`), where nothing
+        names the tools: the plan and the five of sub-agents in the one default, the plan alone in Conductor's; none in
+        a recipe's run."""
+        return list(presets.preset(self._kind).own) if self.recipe is None else []
 
     def _own_part(self) -> list:
         """The loop's own tools a run would have, the plan and the tools of sub-agents: those `_tools` names (some,
-        all or none, as stored), or the preset's default's while it names none."""
+        all or none, as stored), or the default's while it names none."""
         if self._tools is None:
             return self._default_own()
         return [name for name in self._tools if name in presets.OWN_TOOLS]
 
     def agents_on(self) -> bool:
-        """Whether the tools of sub-agents are on: all five named, or nothing named and the preset's default has them
-        (a New Agent's session, old or new). A session whose stored tools name only some shows them off, and keeps
-        them as stored until a tool is switched."""
+        """Whether the tools of sub-agents are on: all five named, or nothing named and the default has them (the one
+        default). A session whose stored tools name only some shows them off, and keeps them as stored until a tool is
+        switched."""
         return self.recipe is None and set(presets.AGENT_TOOLS) <= set(self._own_part())
 
     def plan_on(self) -> bool:
-        """Whether the agent's plan is on (WP-265): named, or nothing named (the default of either preset, a session
-        old or new)."""
+        """Whether the agent's plan is on (WP-265): named, or nothing named (the one default, and Conductor's of a
+        session from before)."""
         return self.recipe is None and presets.PLAN in self._own_part()
 
     def tool_names(self):
         """The names of the tools switched on, in the list's order, the loop's own after them, as a run is sent them;
-        None for the preset's default (with the loop's own the preset has on, `fill`)."""
-        if self._tools is None:
+        None for the one default, which the run is given (`fill`: with the file tools where it has a working folder),
+        or while the tools are not read (`tools_unread`): never names drawn from half a list. Conductor's default (a
+        session or draft from before that names it) is sent as its names, since no preset is."""
+        if self._tools is None and (self._kind == presets.AGENT or self.tools_unread()):
             return None
-        others = self.switches.on() if self.switches.tools is not None else [
-            name for name in self._tools if name not in presets.OWN_TOOLS]
-        return [*others, *self._own_part()]
+        return self._offered()
 
     def agent_recipes(self, stored: bool = False) -> Optional[list]:
         """The ids of the recipes the session's sub-agents may run, while the tools of sub-agents are on and some
@@ -1196,15 +1519,18 @@ class AgentTab(Gtk.Box):
         return self.agent_switches.recipe_ids() or None
 
     def _offered(self):
-        """The names a run would be offered: those switched on, or the preset's default."""
-        named = self.tool_names()
-        return named if named is not None else [*(name for name in self._default or ()
-                                                  if name in self.switches.switches), *self._default_own()]
+        """The names a run would be offered: those switched on, or the default's, in the list's order and the loop's
+        own after them."""
+        if self._tools is None:
+            return [*(name for name in self._default or () if name in self.switches.switches), *self._default_own()]
+        others = self.switches.on() if self.switches.tools is not None else [
+            name for name in self._tools if name not in presets.OWN_TOOLS]
+        return [*others, *self._own_part()]
 
     def _agents_switched(self):
         """The plan, the tools of sub-agents or a recipe switched. The plan and the group are a choice of tools,
-        stored as any is: named with the others; where that is the preset's default again, nothing is named. The
-        plan switched keeps the tools of sub-agents as they were, some of the five a session stored among them."""
+        stored as any is: named with the others; where that is the default again, nothing is named. The plan
+        switched keeps the tools of sub-agents as they were, some of the five a session stored among them."""
         on, plan = self.agent_switches.on(), self.agent_switches.plan_on()
         if on != self.agents_on() or plan != self.plan_on():
             agents = list(presets.AGENT_TOOLS) if on else [] if self.agents_on() else [
@@ -1214,7 +1540,13 @@ class AgentTab(Gtk.Box):
                        *self._default_own()]
             self._tools = None if set(chosen) == set(default) else chosen
             self._label_tools()
-        self._agent_recipes = self.agent_switches.recipe_ids()
+        # The recipes as chosen, in the order chosen: those switched on, and those chosen that cannot run now (unfit,
+        # or not listed) kept as they were (WP-272), which a run is not sent.
+        switched = self.agent_switches.recipe_ids()
+        fit = {found[0] for found in self.agent_switches.recipes or () if found[3] is None}
+        before = list(self._agent_recipes or ())
+        self._agent_recipes = [*(recipe_id for recipe_id in before if recipe_id in switched or recipe_id not in fit),
+                               *(recipe_id for recipe_id in switched if recipe_id not in before)]
         self._recipes_for()
         self.draft.changed()
         if self.strategy.chat_id:
@@ -1232,17 +1564,17 @@ class AgentTab(Gtk.Box):
         get is known."""
         if not self.agents_on() or self.tools_unread():
             return
-        key = (self.preset, tuple(self._offered()))
+        key = (self.works_in_folders(), tuple(self._offered()))
         if key != self._recipes_key:
             self._recipes_key = key
             self._read_recipes()
 
     def _read_recipes(self):
         """Read, on a worker, the saved prompt recipes, each with why it cannot run as one of this session's
-        sub-agents (`recipe.unfit_as_subagent`: its form, its checks, its preset, the tools it needs), for the
-        switches. Read again as the group is switched on; the last asked wins."""
+        sub-agents (`recipe.unfit_as_subagent`: its form, its checks, whether it works in a folder where none is
+        chosen, the tools it needs), for the switches. Read again as the group is switched on; the last asked wins."""
         self._recipes_asked += 1
-        asked, preset, tools = self._recipes_asked, self.preset, list(self._offered())
+        asked, folder, tools = self._recipes_asked, self.works_in_folders(), list(self._offered())
 
         session = self.strategy.chat_id
 
@@ -1261,7 +1593,7 @@ class AgentTab(Gtk.Box):
                     continue
                 document = found['document']
                 unfit = recipes.unfit_as_subagent(
-                    document, lambda: self.engine.check_recipe({'document': document})['findings'], preset, tools)
+                    document, lambda: self.engine.check_recipe({'document': document})['findings'], folder, tools)
                 if unfit is None and not bound and not (document.get('roles') or {}).get(ORCHESTRATOR):
                     unfit = (recipes.UNFIT_ROLE, None)
                 made.append((row['id'], row['name'], row.get('description') or '',
@@ -1274,8 +1606,10 @@ class AgentTab(Gtk.Box):
             if error is not None:
                 self._recipes_key = None  # tried again at the next change, or the next opening of the tools
                 return
+            self._recipe_names.update((recipe_id, name) for recipe_id, name, *_rest in found)
             self.agent_switches.set_recipes(found)
             self.agent_switches.set_chosen(self._agent_recipes or [])
+            self._show_agent()
         self._call(work, read)
 
     def _switched(self):
@@ -1298,31 +1632,40 @@ class AgentTab(Gtk.Box):
 
     def _request_part(self):
         """What the session's settings keep for its next run (`request`): the tools switched on and thinking, each
-        once chosen, and a New Agent's preset and working folder; None when there is none of these."""
+        once chosen, the instructions given and the folders chosen; None when there is none of these. No preset is
+        kept: Conductor's default of a session from before is kept as its names (`tool_names`)."""
         tools = self.tool_names()
-        folders = self.works_in_folders()
         recipes = self.agent_recipes(stored=True)
-        if tools is None and self._thinking is None and not folders and not recipes:
+        if (tools is None and self._thinking is None and not self._folder and not self._allowed and not recipes
+                and self._system is None):
             return None
-        part = {'kind': 'agent', 'preset': self.preset}
+        part = {'kind': 'agent'}
         if tools is not None:
             part['tools'] = list(tools)
         if recipes:
             part['agentRecipes'] = recipes
         if self._thinking is not None:
             part['thinking'] = self._thinking
-        if folders and self._folder:
+        if self._system is not None:
+            part['system'] = self._system
+        if self._folder:
             part['folder'] = self._folder
-        if folders and self._allowed:
+        if self._allowed:
             part['allowedFolders'] = list(self._allowed)
         return part
 
     def _write_request(self):
-        """Keep the tools switched on and thinking in the session's settings (`request`), the other settings as they
-        are; one write at a time, the last switched written last. A part that came to hold nothing (the tools the
-        preset's default again, nothing else chosen) removes what the session kept."""
+        """Keep the tools switched on, thinking and the instructions in the session's settings (`request`), the other
+        settings as they are; one write at a time, the last switched written last. A part that came to hold nothing
+        (the tools the default again, nothing else chosen) removes what the session kept. Held while the tools are
+        being read or could not be (`tools_unread`), and written once a read, or one asked again
+        (`_read_tools_again`), succeeds (`_tools_listed`): written before, it would drop the session's stored tools or
+        the Conductor's mark it keeps, which is worse than a write held."""
         session = self.strategy.chat_id
         if session is None:
+            return
+        if self._tools is None and self.tools_unread():
+            self._write_unread = True
             return
         if self._writing:
             self._write_again = True
@@ -1341,6 +1684,422 @@ class AgentTab(Gtk.Box):
                 self._write_request()
         # In the guardrails' queue: one write of the session's settings at a time, none lost between two.
         self.guards.change_parts({'request': part}, written)
+
+    # The instructions (answer 10).
+
+    def _set_system(self, text):
+        """The instructions shown as `text` (None for none), which is no edit of the person's."""
+        self._system = text
+        if _buffer_text(self.instructions) != (text or ''):
+            showing, self._showing_system = self._showing_system, True
+            try:
+                self.instructions.get_buffer().set_text(text or '')
+            finally:
+                self._showing_system = showing
+        self._show_instructions()
+
+    def _instructions_edited(self):
+        """The instructions typed: kept as the other choices are, in the draft and in the session's settings."""
+        if self._showing_system:
+            return
+        system, self._system = self._system, _system_of(_buffer_text(self.instructions))
+        self._show_instructions()
+        if system == self._system:
+            return
+        self.draft.changed()
+        if self.strategy.chat_id:
+            self._write_request()
+        self._changed()
+
+    def _show_instructions(self):
+        """The line under the Instructions page, while it is shown; Start from the Default in it while the field is
+        empty."""
+        shown = self.pages.get_visible_child_name() == 'instructions'
+        self.instructions_line.set_visible(self.recipe is None and shown)
+        self.from_default.set_visible(self._system is None)
+
+    def _page_shown(self):
+        if self._disposed:
+            return
+        if self.pages.get_visible_child_name() == 'agents':
+            self._recipes_for()
+        self._show_instructions()
+
+    def start_from_default(self):
+        """Read, on a worker, the setting's instructions (`agent.system_prompt`, as the tab's runs have it) and put them
+        in the field to be edited, while it is still empty."""
+        engine = self.engine
+
+        def read(result, error):
+            if self._disposed or self._system is not None:
+                return
+            if error is not None:
+                self.error = str(error) or _('Error occurred.')
+                self._changed()
+                return
+            text = (((result or {}).get('values') or {}).get(AGENT_PROMPT) or {}).get('value')
+            if isinstance(text, str) and text.strip():
+                self.instructions.get_buffer().set_text(text)  # an edit, kept as one typed
+        self._call(lambda: engine.get_settings({'keys': [AGENT_PROMPT], 'profile': AGENT_PROFILE}), read)
+
+    # Saved agents (WP-272).
+
+    def _read_agents(self):
+        """Read, on a worker, the saved agents for the drop-down, the one the tab took its settings from as it is now
+        (`agents/get`; None where it was deleted), and the saved prompt recipes' names where the tab holds a recipe not
+        named yet; the last asked wins, `_agents_reading` while it is out."""
+        if self.recipe is not None or self._disposed or self.closing:
+            return
+        self._agents_asked += 1
+        self._agents_reading = True
+        asked, chosen, engine = self._agents_asked, self._agent, self.engine
+        unnamed = [recipe_id for recipe_id in self._agent_recipes or () if recipe_id not in self._recipe_names]
+
+        def work():
+            listed = engine.list_agents()['agents']
+            now = engine.get_agent({'id': chosen['id']}) if chosen is not None else None
+            names = {row['id']: row['name'] for row in engine.list_recipes()['recipes']
+                     if row.get('kind') == 'prompt'} if unnamed else None
+            return listed, now, names
+
+        def read(result, error):
+            if asked != self._agents_asked or self._disposed:
+                return
+            self._agents_reading = False
+            if error is not None:
+                return  # read again at the next notice
+            self._agents, now, names = result
+            if names is not None:
+                self._recipe_names.update({recipe_id: None for recipe_id in unnamed}, **names)
+            if chosen is not None and self._agent is not None and chosen['id'] == self._agent['id']:
+                self._agent_now, self._agent_gone = now, now is None
+            self._show_agents()
+            self._show_agent()
+        self._call(work, read)
+
+    def _choice_held(self):
+        """Whether a saved agent's settings may not be put in the tab now: a run is being sent (the choice would be
+        lost), the session's settings are being read or could not be (what they hold would be lost, or put back over
+        the choice), or the tab is loading or closing."""
+        return (self.recipe is not None or self._disposed or self.closing or self.loading
+                or self.sending is not None or self._tools_reading or self._tools_failed)
+
+    def _show_agents(self):
+        """The drop-down: "Agent", then each saved agent by name, the one chosen selected; one not listed (deleted, or
+        not read yet) after them, by the name the tab took."""
+        agents = list(self._agents or ())
+        names = [_('Agent'), *(tl.visible_line(agent['name']) for agent in agents)]
+        chosen = (self._agent or {}).get('id')
+        index = next((number for number, agent in enumerate(agents, 1) if agent['id'] == chosen), 0)
+        if chosen is not None and not index:
+            names.append(tl.visible_line(self._agent['name']))
+            index = len(names) - 1
+        model = self.agent_choice.get_model()
+        listing, self._listing = self._listing, True
+        try:
+            if [model.get_string(number) for number in range(model.get_n_items())] != names:
+                model.splice(0, model.get_n_items(), names)
+            if self.agent_choice.get_selected() != index:
+                self.agent_choice.set_selected(index)
+        finally:
+            self._listing = listing
+
+    def _agent_picked(self):
+        """The person chose in the drop-down: "Agent", or a saved agent; the one by the name the tab took, not listed,
+        is no choice."""
+        index = self.agent_choice.get_selected()
+        if self._listing or self._disposed or index == Gtk.INVALID_LIST_POSITION:
+            return
+        if self._choice_held() or self.tools_unread():
+            self._show_agents()  # no choice now: back on the agent the tab has
+            return
+        agents = self._agents or []
+        if index == 0:
+            self.choose_agent(None)
+        elif index <= len(agents):
+            self.choose_agent(agents[index - 1]['id'])
+
+    def agent_name(self):
+        """The name of the saved agent the tab took its settings from, as listed now, else as it took it; None for the
+        built-in."""
+        if self._agent is None:
+            return None
+        return next((agent['name'] for agent in self._agents or () if agent['id'] == self._agent['id']),
+                    self._agent['name'])
+
+    def choose_agent(self, agent_id):
+        """Copy a saved agent's settings into the tab (answer 12), read on a worker; for None ("Agent", the built-in),
+        its defaults. Asks nothing; the folders and the task stay as they are. The last chosen wins."""
+        if self.recipe is not None or self._disposed:
+            return
+        self._choosing += 1
+        if agent_id is None:
+            self._take_agent(None)
+            return
+        asked, engine = self._choosing, self.engine
+        hosts = {host['id'] for host in self.context.directory.hosts or ()}
+
+        def work():
+            found = engine.get_agent({'id': agent_id})
+            if found is None:
+                return None
+            document = found['document']
+            # The saved prompt recipes, by id: an agent keeps them by name.
+            names = {row['id']: row['name'] for row in engine.list_recipes()['recipes']
+                     if row.get('kind') == 'prompt'} if document.get('agentRecipes') else {}
+            # Its model, where the host has it (a host that cannot list its models has none here); without one, the
+            # role orchestrator's, its own binding first.
+            target, place = document.get('target'), None
+            if isinstance(target, dict):
+                try:
+                    listed = engine.list_models({'hostId': target['hostId'], 'kind': 'chat'})['models'] \
+                        if target['hostId'] in hosts else []
+                except Exception:
+                    listed = []
+                here = any(model.get('name') == target['model'] for model in listed)
+                place = ('target' if here else 'missing', {'host_id': target['hostId'], 'model': target['model']})
+            else:
+                bound = _bound(document.get('roles')).get(ORCHESTRATOR) or next(
+                    (role.get('applies') for role in engine.list_roles({'profile': AGENT_PROFILE})['roles']
+                     if role['name'] == ORCHESTRATOR), None)
+                if bound:
+                    place = ('role', {'host_id': bound['hostId'], 'model': bound['model']})
+            return found, names, place
+
+        def read(result, error):
+            if asked != self._choosing or self._disposed or self.closing:
+                return
+            if self._choice_held():
+                self._show_agents()  # chosen as a run was sent, or as the session is read: not taken
+                return
+            if error is not None or result is None:
+                self.error = _('This agent no longer exists.') if error is None else str(error) or _('Error occurred.')
+                self._show_agents()  # back on the agent the tab has
+                self._changed()
+                return
+            self._take_agent(*result)
+        self._call(work, read)
+
+    def _take_agent(self, found, names=None, place=None):
+        """Put a saved agent's settings in the tab (`found`, as `agents/get` gives it; `names`, the saved prompt
+        recipes' names by id; `place`, where its model is), or the built-in's defaults for None, and keep which agent
+        the tab took them from: the draft's, or the session's settings' part `agent`, written with its roles,
+        allowed models and overrides in one change, then its request."""
+        document = found['document'] if found is not None else {}
+        said = []
+        if place is not None:
+            kind, value = place
+            if kind == 'missing':
+                said.append(_('The agent’s model, {model}, is not here, so the model chosen stays.').format(
+                    model=tl.visible_line(value['model'])))
+            else:
+                self._draft_target = True
+                self.picker.select(value)
+                self._role_target = value if kind == 'role' else None
+        self._thinking = document['thinking'] if isinstance(document.get('thinking'), bool) else None
+        self._set_system(_system_of(document.get('system')))
+        if self._kind != presets.AGENT:
+            self._kind = presets.AGENT
+            self._read_default()
+        self._tools = presets.names(document.get('tools'))
+        ids = {name.casefold(): recipe_id for recipe_id, name in (names or {}).items()}
+        self._recipe_names.update(names or {})
+        wanted = [name for name in document.get('agentRecipes') or () if isinstance(name, str)]
+        missing = [name for name in wanted if name.casefold() not in ids]
+        self._agent_recipes = [ids[name.casefold()] for name in wanted if name.casefold() in ids] or None
+        if missing:
+            said.append(_('Left out, as no saved prompt recipe has its name: {names}.').format(
+                names=', '.join(tl.visible_line(name) for name in missing)))
+        self._agent = None if found is None else {'id': found['id'], 'name': found['name'],
+                                                   'updatedAt': found['updatedAt']}
+        self._agent_now, self._agent_gone, self._agent_said = found, False, said
+        self._recipes_key = None
+        self._show_tools()
+        session = self.strategy.chat_id
+
+        def replaced(_result, error):
+            # The request written once the parts are; refused, the tab shows what the session holds, read again.
+            if self._disposed or self.closing or session != self.strategy.chat_id:
+                return
+            if error is None:
+                self._write_request()
+                return
+            self.error = str(error) or _('Error occurred.')
+            self._changed()
+            self._read_saved(session)
+        self.guards.replace({'roles': _bound(document.get('roles')), 'allowedModels': document.get('allowedModels'),
+                             'overrides': document.get('settings')},
+                            {'agent': self._agent} if session else None, replaced if session else None)
+        self.draft.changed()
+        self._show_agents()
+        self._read_agents()  # the agent as stored now: another client may have put it since it was read
+        self._changed()
+
+    def use_new_settings(self):
+        """Use Its New Settings: the agent the tab took its settings from copied again, as it is now."""
+        if self._agent is not None:
+            self.choose_agent(self._agent['id'])
+
+    def agent_fields(self):
+        """The tab as a saved agent's document holds it (answer 12), each field only where the tab holds one: the
+        model a run would be sent, Thinking once chosen, the instructions given, the tools named, the recipes chosen
+        for its sub-agents by name, the session's own roles, allowed models and overrides. Not the folders, not the
+        task. None while the tools, or a chosen recipe's name, are not known."""
+        if self.recipe is not None or self.tools_unread():
+            return None
+        fields = {}
+        value = self.picker.value()
+        if value.get('host_id') and value.get('model') and value != self._role_target:
+            fields['target'] = {'hostId': value['host_id'], 'model': value['model']}
+        if self._thinking is not None:
+            fields['thinking'] = self._thinking
+        if self._system is not None:
+            fields['system'] = self._system
+        tools = self.tool_names()
+        if tools is not None:
+            fields['tools'] = list(tools)
+        # The recipes as chosen (`_agent_recipes`), whether or not they can run now and whether or not the tools of
+        # sub-agents are on; one no saved prompt recipe has any longer left out.
+        chosen = list(self._agent_recipes or ())
+        if any(recipe_id not in self._recipe_names for recipe_id in chosen):
+            return None
+        named = [self._recipe_names[recipe_id] for recipe_id in chosen if self._recipe_names[recipe_id] is not None]
+        if named:
+            fields['agentRecipes'] = named
+        own = self.guards.values()
+        if own.get('roles'):
+            fields['roles'] = own['roles']
+        if own.get('allowedModels') is not None:
+            fields['allowedModels'] = own['allowedModels']
+        if own.get('overrides'):
+            fields['settings'] = own['overrides']
+        return fields
+
+    def agent_differs(self):
+        """Whether the tab's settings differ from the saved agent's it took them from, as that agent is now: the mark.
+        Never for the built-in, nor while the agent or the tab's model or tools are being read."""
+        return self._compared_agent(self.agent_fields()) is True
+
+    def _compared_agent(self, fields):
+        """Whether the tab's settings (`fields`, `agent_fields`') differ from the agent's as it is now: True or False,
+        None while that cannot be told (the built-in, the agent or the tab's model or tools being read)."""
+        now = self._agent_now
+        if self._agent is None or now is None or fields is None or self.picker.input.pending_model_selection:
+            return None
+        default = [*(tool['name'] for tool in self._default_tools or () if tool['name'] in self.switches.switches),
+                   *presets.preset(presets.AGENT).own]
+        return _compared(fields, default) != _compared(now['document'], default)
+
+    def _show_agent(self):
+        """The mark and Save Changes, as the tab is against the agent it took its settings from; and the line over the
+        pages: that agent changed since, with Use Its New Settings, or deleted, and what choosing it left out."""
+        if self.recipe is not None or self._disposed or not hasattr(self, 'split'):
+            return
+        fields = self.agent_fields()
+        compared = self._compared_agent(fields)
+        part, now = self._agent, self._agent_now
+        if (compared is False and not self._agent_gone and not self.closing and now['updatedAt'] > part['updatedAt']
+                and now['id'] == part['id']):
+            # Changed since in its name or description alone, or back to what the tab holds: nothing new to take. The
+            # tab keeps the agent as it is now, in the draft or the session's settings.
+            self._agent = part = {'id': part['id'], 'name': now['name'], 'updatedAt': now['updatedAt']}
+            self.draft.changed()
+            if self.strategy.chat_id:
+                self.guards.change_parts({'agent': dict(part)})
+        differs = compared is True
+        self.agent_mark.set_visible(differs)
+        if differs != self._marked:
+            # The mark said to a screen reader, as the drop-down's description, while it shows.
+            self._marked = differs
+            if differs:
+                self.agent_choice.update_property([Gtk.AccessibleProperty.DESCRIPTION],
+                                                  [self.agent_mark.get_tooltip_text()])
+            else:
+                self.agent_choice.reset_property(Gtk.AccessibleProperty.DESCRIPTION)
+        self.save_changes_button.set_visible(differs)
+        self.save_changes_button.set_label(_('Save Changes to “{name}”').format(
+            name=tl.visible_line(now['name']) if now is not None else ''))
+        self.save_changes_button.set_sensitive(self.sending is None and not self._saving_agent)
+        self.save_agent_button.set_sensitive(fields is not None and not self._saving_agent)
+        # Chosen only while choosing is safe: not while a run is sent, nor while the session's settings or the tools
+        # are being read or could not be, and only as the model is.
+        choosable = not self._choice_held() and not self.tools_unread() and self.picker.get_sensitive()
+        self.agent_choice.set_sensitive(choosable)
+        self.use_new_button.set_sensitive(choosable)
+        lines = []
+        newer = differs and not self._agent_gone and now['updatedAt'] > part['updatedAt']
+        if part is not None and self._agent_gone:
+            lines.append(_('“{name}” was deleted. This tab keeps the settings it took from it.').format(
+                name=tl.visible_line(part['name'])))
+        elif newer:
+            lines.append(_('“{name}” has changed since this tab took its settings.').format(
+                name=tl.visible_line(now['name'])))
+        lines += self._agent_said
+        self.agent_words.set_text('\n'.join(lines))
+        self.agent_line.set_visible(bool(lines))
+        self.use_new_button.set_visible(newer)
+
+    def save_agent(self, *args):
+        """Save as Agent…: the tab kept as a new saved agent, named in a dialog; the tab then has it chosen."""
+        if self.recipe is not None or self.save_dialog is not None or self.agent_fields() is None:
+            return None
+        from ..agent.saved import FORMAT
+
+        def document(name, description):
+            fields = self.agent_fields()
+            if fields is None:
+                return None
+            return {'format': FORMAT, 'name': name, **({'description': description} if description else {}),
+                    **fields}
+        return self._present(SaveAgentDialog(self.engine, self._call, document, self._agent_saved))
+
+    def _agent_saved(self, row, document):
+        if self._disposed:
+            return
+        self._took(row, document)
+        window = self.get_root()
+        if hasattr(window, 'say'):
+            window.say(_('Agent saved'))
+
+    def save_changes(self, *args):
+        """Save Changes: the tab put in the saved agent it took its settings from, under its id, its name and
+        description kept. A refusal is said on the tab's error line."""
+        part, now = self._agent, self._agent_now
+        fields = self.agent_fields()
+        if self.recipe is not None or part is None or now is None or fields is None or self._saving_agent:
+            return
+        from ..agent.saved import FORMAT
+        kept = now['document']
+        document = {'format': FORMAT, 'name': now['name'],
+                    **({'description': kept['description']} if isinstance(kept.get('description'), str) else {}),
+                    **fields}
+        agent_id, engine = part['id'], self.engine
+        self._saving_agent = True
+
+        def done(result, error):
+            self._saving_agent = False
+            if self._disposed:
+                return
+            if error is not None:
+                self.error = refused_words(error)
+                self._changed()
+                return
+            self._took(result['agent'], document)
+        self._changed()
+        self._call(lambda: engine.put_agent({'document': document, 'id': agent_id}), done)
+
+    def _took(self, row, document):
+        """The tab has the agent stored as `row` (`agents/put`'s) chosen, holding `document`: kept as the agent it took
+        its settings from, in the draft and the session's settings."""
+        self._agent = {'id': row['id'], 'name': row['name'], 'updatedAt': row['updatedAt']}
+        self._agent_now = {**row, 'document': document}
+        self._agent_gone, self._agent_said = False, []
+        self.draft.changed()
+        if self.strategy.chat_id:
+            self.guards.change_parts({'agent': dict(self._agent)})
+        self._read_agents()
+        self._show_agents()
+        self._changed()
 
     # Running.
 
@@ -1362,37 +2121,58 @@ class AgentTab(Gtk.Box):
                 and self.picker.panel.get_selected_host() is not None and not self.picker.input.capabilities_loading
                 and self.folder_chosen())
 
-    # A New Agent's working folder.
+    # The folders.
 
     def works_in_folders(self):
-        """Whether the tab's runs have the OS tools, and so need a working folder (`presets.works_in_folders`): a New
-        Agent's, and in recipe mode a recipe for the New Agent's (its folder chosen for each run, never the
-        recipe's)."""
-        return presets.works_in_folders(presets.preset(self.preset))
+        """Whether a run is sent a working folder: one is chosen, or in recipe mode, the recipe works in one
+        (`recipe.works_in_folder`: its folder chosen for each run, never the recipe's)."""
+        if self.recipe is not None:
+            return _recipe_in_folder(self.recipe)
+        return self._folder is not None
+
+    def needs_folder(self):
+        """Whether a run may not be sent without a working folder: a file tool is on; in recipe mode, the recipe works
+        in a folder."""
+        if self.recipe is not None:
+            return self.works_in_folders()
+        files = set(self.switches.files)
+        return any(name in files for name in self._offered())
 
     def folder_chosen(self):
-        """Whether a run may be sent as far as its folder goes: one of the granted folders is chosen, or the tab's
-        runs need none."""
+        """Whether a run may be sent as far as its folder goes: the one chosen is one of the granted folders, or in
+        one; with none chosen, whether the run needs none."""
+        if self._folder is None and self.recipe is None:
+            return not self.needs_folder()
         return not self.works_in_folders() or self.folders.holder(self._folder) is not None
 
     def folder_words(self):
-        """Why Run is off for want of a working folder, for a person; '' when it is not, or while the granted folders
-        are being read."""
+        """Why Run is off for want of a working folder, for a person, and how to go on; '' when it is not, or while
+        the granted folders are being read (once their read failed, that)."""
         granted = self.folders.paths()
-        if not self.works_in_folders() or granted is None:
+        if self._folder is None and not self.needs_folder():
             return ''
+        if granted is None:
+            return failed_words() if self.folders.failed else ''
         if self._folder is not None and self.folders.holder(self._folder) is None:
             return _('The working folder {path} is no longer granted. Choose another, or grant it again with Choose '
                      'Folder… or in Preferences, under Folders.').format(path=tl.visible_line(self._folder))
+        if self._folder is not None:
+            return ''
+        if not granted and self.recipe is not None:
+            # A recipe that works in a folder, whose file tools are not the tab's to switch off.
+            return _('No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run.')
         if not granted:
-            return _('No folder is granted to the agent yet, so a New Agent run cannot start.')
-        if self._folder is None:
-            return _('Choose a working folder: a New Agent run works in one of the granted folders.')
-        return ''
+            return _('No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or '
+                     'switch off Files and Commands on the Tools page.')
+        if self.recipe is not None:
+            return _('Choose a working folder: this recipe works in one of the granted folders.')
+        return _('A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch '
+                 'off Files and Commands on the Tools page.')
 
     def _read_folders(self):
-        """Read, on a worker, the granted folders (`folders/list`) a New Agent's run may work in."""
-        self.folders.active = self.works_in_folders()
+        """Read, on a worker, the granted folders (`folders/list`) a run may work in: on the Folders page, and in
+        recipe mode for a recipe that works in a folder."""
+        self.folders.active = self.recipe is None or self.works_in_folders()
         self.folders.refresh()
 
     def _show_folders(self):
@@ -1409,6 +2189,9 @@ class AgentTab(Gtk.Box):
         if self.recipe is not None:
             self._changed()  # a recipe's run is given its folders as it is sent; nothing keeps them
             return
+        # Whether a run works in a folder follows the working folder: the recipes its sub-agents may run are read
+        # again.
+        self._recipes_for()
         self.draft.changed()
         if self.strategy.chat_id:
             self._write_request()
@@ -1435,7 +2218,9 @@ class AgentTab(Gtk.Box):
         tools = self.tool_names()
         agent_recipes = self.agent_recipes()
         folder = self._folder if self.works_in_folders() else None
-        allowed = (self._allowed_granted() or None) if self.works_in_folders() else None
+        # With no working folder, no further folder either, named: the folders go together (`AgentKind.fill`), so the
+        # run is in none, though the session's settings keep one the person has just cleared and not yet written.
+        allowed = (self._allowed_granted() or None) if self.works_in_folders() else []
         try:
             # As the chat checks a turn before anything is stored: the address, a model chosen and not unloading;
             # and the model takes the tools it would be offered.
@@ -1448,15 +2233,19 @@ class AgentTab(Gtk.Box):
         target = rec.target(value['host_id'], value['model'], host.get('name'))
         if self._role_target is not None and value == self._role_target:
             target = None  # the role orchestrator's, untouched: the role decides as the run starts
-        # A new session is made with the draft's guardrails and its tools switched on as its settings: its first
-        # run's session layer, as every later run's.
+        # A new session is made with the draft's guardrails, its tools switched on, its instructions and the agent it
+        # took them from as its settings: its first run's session layer, as every later run's.
         carried = None
         if self.strategy.chat_id is None:
             carried = self.guards.values()
             if self._request_part() is not None:
                 carried['request'] = self._request_part()
-        # Thinking as switched, for a model that can think; else the run's default (off) or the session's.
+            if self._agent is not None:
+                carried['agent'] = dict(self._agent)
+        # Thinking as switched, for a model that can think; else the run's default (off) or the session's. The
+        # instructions as given, none leaving them to the session's and then to the setting.
         thinking = self.thinking_switch.get_active() if self.thinking_row.get_visible() else None
+        system = self._system
         self.draft.flush()
         session, draft_id, revision = self.strategy.chat_id, self.draft.id, self.draft.revision
         # A new session's id is chosen here, so that a send whose answer is lost can be looked for in it.
@@ -1482,8 +2271,8 @@ class AgentTab(Gtk.Box):
                     # the run would refuse (the session's own are left out by the run itself).
                     prompts = {row['id'] for row in self.engine.list_recipes()['recipes'] if row.get('kind') == 'prompt'}
                     chosen = [recipe_id for recipe_id in chosen if recipe_id in prompts] or None
-                sent.params = send_params(prompt, target, thinking=thinking, context_id=context, tools=tools,
-                                          preset=self.preset, draft=(draft_id, revision),
+                sent.params = send_params(prompt, target, system=system, thinking=thinking, context_id=context,
+                                          tools=tools, draft=(draft_id, revision),
                                           session_settings=carried or None, folder=folder,
                                           allowed_folders=allowed, agent_recipes=chosen)
                 sent.task = self.engine.send(sent.params)
@@ -1553,9 +2342,16 @@ class AgentTab(Gtk.Box):
             self.draft.flush()
         if not self.closing:
             self.timeline.follow(task['id'])
+        self._fold_sent(sending, refused)
         self.emit('chat-updated', session, self.title)
         self._changed()
         return False
+
+    def _fold_sent(self, sending, refused):
+        """Run folds the lower half once the engine has the run (WP-269); not where it refused it, nor one stopped as
+        it was sent. Nothing opens it again but the person."""
+        if not refused and not sending.cancel.is_cancelled() and not self.closing and not self._shutting_down:
+            self.fold()
 
     def _find_unanswered(self):
         """Whether the engine stored the send whose answer was lost (`chat_view.find_sent`). Stored, the tab goes
@@ -1799,11 +2595,20 @@ class AgentTab(Gtk.Box):
             return True
         return any(item.kind == rd.TOOL_CALL and _ours(item.fields).get('filled') for item in _walk(reader.root))
 
+    def _run_in_folder(self, reader):
+        """Whether the newest run worked in a folder, as its request says (its `folder`, a recipe's run's too, or
+        the preset `agent` an old record names); with no run, whether a run would now."""
+        if reader is None:
+            return self.works_in_folders()
+        record = reader.root.fields.get('request') or {}
+        return presets.works_in_folders(record) or record.get('preset') == presets.AGENT
+
     def _steps_of(self, reader, ended):
-        """(why the newest run cannot be saved as steps, or None; its calls), read once for each ended run."""
-        if self.works_in_folders():
-            return (_('A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no '
-                      'command. Save Task as Recipe saves its task as a recipe for the New Agent.'), [])
+        """(why the newest run cannot be saved as steps, or None; its calls), read once for each ended run: one that
+        worked in a folder never is, whatever folder is chosen since."""
+        if self._run_in_folder(reader):
+            return (_('A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and '
+                      'run no command. Save Task as Recipe saves its task instead.'), [])
         if reader is None or not ended:
             return _('Only a finished run with a call that succeeded can be saved as steps.'), []
         if self._saved_calls[0] != reader.task_id:
@@ -1840,8 +2645,8 @@ class AgentTab(Gtk.Box):
 
     def save_task(self, *args):
         """The task, saved as a prompt recipe with the tools switched on and the session's own settings and allowed
-        models; its roles saved unbound. A New Agent's is a recipe for the New Agent (`preset`), its folders not
-        saved."""
+        models; its roles saved unbound. With a file tool on, a recipe that works in a folder, its folders not saved;
+        no preset."""
         prompt = self.chat_input.entry.read_draft()
         if not prompt.strip() or self.loading:
             return None
@@ -1850,9 +2655,11 @@ class AgentTab(Gtk.Box):
         # The loop's own tools, the plan and the tools of sub-agents, are an agent's run's, never a recipe's
         # (`presets.AGENTS`).
         tools = [name for name in self._offered() if name not in presets.OWN_TOOLS]
+        # The asking choices alone, which the dialog shows: the longest reply is the session's, not the recipe's.
+        asking = {key: value for key, value in (own.get('overrides') or {}).items() if key in ASKING}
         data = {'prompt': prompt, 'system': self._system, 'tools': tools,
-                'settings': dict(own.get('overrides') or {}), 'allowed': own.get('allowedModels'),
-                'roles': list(own.get('roles') or ()), 'preset': self.preset}
+                'settings': asking, 'allowed': own.get('allowedModels'),
+                'roles': list(own.get('roles') or ())}
         return self._present(SaveDialog(self.engine, self.titled, self._call, self._recipe_saved,
                                         name=self.title if self.strategy.chat_id else '', prompt=data))
 
@@ -1872,7 +2679,7 @@ class AgentTab(Gtk.Box):
     def _start_recipe(self):
         """Run the recipe with the form's values, once it is read again and is still what the form shows: its files
         sent with the run, a role's model chosen here written as the session's own. The session's tools are its
-        own (for a new session, those its switches name, else the preset's default): a recipe's only narrow them."""
+        own (for a new session, those its switches name, else the default): a recipe's only narrow them."""
         reader = self._newest()
         busy = reader is not None and self._status(reader) in ('running', 'waiting', 'paused')
         if (self.closing or self.loading or self.sending is not None or busy or self._unanswered is not None
@@ -1886,7 +2693,7 @@ class AgentTab(Gtk.Box):
         bindings = self.form.bindings()
         session, engine, recipe_id = self.strategy.chat_id, self.engine, self.recipe['id']
         shown, document = self.recipe.get('updatedAt'), self.recipe.get('document')
-        # A recipe for the New Agent's folders, as the picker has them now: the run's alone, kept nowhere else.
+        # The folders of a recipe that works in one, as the picker has them now: the run's alone, kept nowhere else.
         folder = self._folder if self.works_in_folders() else None
         allowed = (self._allowed_granted() or None) if self.works_in_folders() else None
         context = session or str(uuid.uuid4())
@@ -1895,9 +2702,7 @@ class AgentTab(Gtk.Box):
             carried = {}
             named = self.tool_names()
             if named is not None:
-                carried['request'] = {'kind': 'agent', 'preset': self.preset, 'tools': named}
-            elif self.preset != presets.CONDUCTOR:
-                carried['request'] = {'kind': 'agent', 'preset': self.preset}  # a New Agent's session, as it opens
+                carried['request'] = {'kind': 'agent', 'tools': named}
             chosen = {name: binding for name, binding in bindings.items() if binding}
             if chosen:
                 carried['roles'] = chosen
@@ -1976,7 +2781,7 @@ class AgentTab(Gtk.Box):
     def _show_recipe(self, recipe, checked):
         """The recipe drawn again on a new form, as it is stored now; the values written are not kept."""
         from .recipe_form import RecipeForm
-        old = self.form
+        old, was = self.form, self.works_in_folders()
         old.close()
         self.recipe = recipe
         self.title = recipe['name']
@@ -1984,9 +2789,9 @@ class AgentTab(Gtk.Box):
                                changed=self._changed)
         self.form_box.remove(old)
         self.form_box.prepend(self.form)
-        if _recipe_preset(recipe) != self.preset:
-            # Made a recipe for the New Agent, or no longer one: that preset's tools, and its folder picker or none.
-            self.preset = _recipe_preset(recipe)
+        if self.works_in_folders() != was:
+            # Made to work in a folder, or no longer: the default with the file tools or without, and its folder
+            # picker or none.
             self._read_default()
             self._read_folders()
         self._form_tools()
@@ -2029,7 +2834,8 @@ class AgentTab(Gtk.Box):
             self.strategy.chat_id = session
             if not self.closing:
                 self.timeline.open(self.engine, session)
-        if task['status']['state'] == rec.REJECTED:
+        refused = task['status']['state'] == rec.REJECTED
+        if refused:
             # Refused as it started: said at the form, the values kept, the variable it names marked.
             said = task['status'].get('message') or {}
             self.form.refused(''.join(part.get('text', '') for part in said.get('parts', [])) or _('Error occurred.'))
@@ -2037,6 +2843,7 @@ class AgentTab(Gtk.Box):
             self._stopping = sending.cancel.is_cancelled()
         if not self.closing:
             self.timeline.follow(task['id'])
+        self._fold_sent(sending, refused)
         self.emit('chat-updated', session, self.title)
         self._changed()
         return False
@@ -2108,17 +2915,19 @@ class AgentTab(Gtk.Box):
         self.editor.set_sensitive(editing)
         reading = self._tools_reading or self._default_reading
         self.picker.set_sensitive(not sending and not self._tools_reading)
-        folders = self.works_in_folders()
-        self.folders.set_visible(folders)
+        self.folders.set_visible(self.recipe is None or self.works_in_folders())
         # A session's folders are its runs': shown, not changed, while one is sent or under way; chosen again between.
         self.folders.set_read_only(sending or running or waiting)
         self.folders.set_note(self.folder_words())
-        self.tools_list.set_sensitive(not sending and not self.tools_unread())
-        self.agents_list.set_sensitive(not sending and not self.tools_unread())
+        for listed in (self.tools_list, self.tool_groups, self.agents_list):
+            listed.set_sensitive(not sending and not self.tools_unread())
         self._label_tools()
+        self.line_label.set_text(self.line_words())
         self.run_button.set_sensitive(editing and not sending and not running and not waiting and not reading
                                       and self._unanswered is None and self._ready())
+        # Stop in Run's place while a run is sent or under way.
         self.stop_button.set_visible(sending or running or waiting)
+        self.run_button.set_visible(not self.stop_button.get_visible())
         self.stop_button.set_sensitive(not self._stopping)
         self.discard_button.set_sensitive(not sending)
         if self.recipe is None:
@@ -2157,12 +2966,78 @@ class AgentTab(Gtk.Box):
         self.spending.set_text(said)
         self.spending.set_visible(bool(said))
         self._show_thinking()
+        self._show_agent()
         self.emit('request-changed')
         self._finish_close()
 
+    def _show_menu(self):
+        """The menu, shown while one of its actions is and the lower half is open."""
+        self.menu_button.set_visible(self.fold_button.get_active() and any(button.get_visible() for button in (
+            self.save_agent_button, self.save_changes_button, self.discard_button, self.save_run_button,
+            self.save_task_button, self.revert_all_button)))
+
+    # The lower half folded to one line and opened again (WP-269).
+
+    @property
+    def folded(self) -> bool:
+        return not self.fold_button.get_active()
+
+    def fold(self, folded: bool = True, dragged: bool = False) -> None:
+        """Fold the lower half to its line, or open it, as its button does; `dragged`, as a drag of the handle did
+        (`RunSplit.fold`)."""
+        self._fold_dragged = dragged
+        try:
+            self.fold_button.set_active(not folded)
+        finally:
+            self._fold_dragged = False
+
+    def _folded(self):
+        """The button pressed, or the lower half folded or opened for it: the line alone shown, Run and Stop moved
+        into it, and the keyboard's focus on the button where it was in what is hidden; or all shown again, Run and
+        Stop back at the task's right. Then the handle (`RunSplit.fold`)."""
+        folded = self.folded
+        root = self.get_root()
+        focus = root.get_focus() if root is not None else None
+        if folded and focus is not None and any(focus.is_ancestor(part) for part in self._unfolded):
+            self.fold_button.grab_focus()  # before what holds the focus is hidden, which would leave it nowhere
+        for part in self._unfolded:
+            part.set_visible(not folded)
+        for note in (self.folders.note, self.guards.notice):
+            note.set_visible(not folded and bool(note.get_text()))
+        self.line_label.set_visible(folded)
+        if self.recipe is None:
+            source, row = (self.task_row, self.line) if folded else (self.line, self.task_row)
+            for button in (self.run_button, self.stop_button):
+                if button.get_parent() is source:
+                    source.remove(button)
+                    row.append(button)
+        self._show_menu()
+        self.split.fold(folded, self._fold_dragged)
+
+    def _note_shown(self, note, _spec):
+        """Folded, neither the line on why Run is off nor the guardrails' error shows (`_folded` shows them again)."""
+        if self.folded and note.get_visible():
+            note.set_visible(False)
+
+    def line_words(self) -> str:
+        """What the tab will run, for its folded line: the agent chosen ("Agent", or a saved agent's name), its model,
+        the working folder's last part (or that none is chosen) and how many tools are on; in recipe mode the recipe's
+        name, and its folder where it works in one."""
+        folder = tl.visible_line(GLib.path_get_basename(self._folder)) if self._folder else _('No folder chosen')
+        if self.recipe is not None:
+            return ' · '.join([self.recipe['name'], *([folder] if self.works_in_folders() else [])])
+        named = self.agent_name()
+        words = [tl.visible_line(named) if named else _('Agent'), self.picker.value().get('model') or '', folder]
+        if not self.tools_unread():
+            count = len(self._offered())
+            words.append(ngettext('{0} tool', '{0} tools', count).format(count))
+        return ' · '.join(word for word in words if word)
+
     def _show_thinking(self):
         """The Thinking switch, shown for a model whose details say it can think, as switched (off until then)."""
-        self.thinking_row.set_visible(thinks(self.picker.input.selected_details()))
+        shown = thinks(self.picker.input.selected_details())
+        self.thinking_row.set_visible(shown)
+        self.thinking_cell.set_visible(shown)
         showing, self._showing_thinking = self._showing_thinking, True
         self.thinking_switch.set_active(bool(self._thinking))
         self._showing_thinking = showing
@@ -2249,6 +3124,9 @@ class AgentTab(Gtk.Box):
         if self._recipes_heard is not None:
             self._recipes_heard()
             self._recipes_heard = None
+        if self._agents_heard is not None:
+            self._agents_heard()
+            self._agents_heard = None
         self.guards.close()
         self.folders.close()
         self.answers.close()

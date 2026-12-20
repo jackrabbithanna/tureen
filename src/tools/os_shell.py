@@ -1,6 +1,6 @@
 """Tureen's tool that runs a command (step 7, WP-177): `shell`, of the source `os` beside the file tools, of the
-`execute` class. Headless. Registered with them, listed nowhere until the New Agent, never offered to an outside MCP
-client: a call the user types reaches it, and tests.
+`execute` class. Headless. Registered with them, listed only for a run with a working folder, never offered to an
+outside MCP client: a call the user types reaches it, and tests.
 
 **Where it runs** is the mode the daemon decided as it started (`Engine.containment`, `tools.contain.decide`): contained,
 in the bubblewrap profile (`contain.form`) with the working folder's network switch, the home folder hidden as the

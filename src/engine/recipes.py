@@ -4,10 +4,11 @@ importing one: checked, then put unless the checks found something or it is only
 
 A document is checked as it is loaded (`agent.recipe.check`) against the tools the engine's context has and the
 settings store, for the profile a run of the recipe would have from the caller (`names.run_profile`): from the window
-an agent's, from a command the command's. Its tools are those its preset lists: the OS tools for a recipe for the New
-Agent alone (step 9, WP-230); no document names a folder. A refusal names the field. Reading and checking are the
-Read class, so a command the agent started may make them; putting, deleting and importing write. Each change is told
-to every listener of `listen_changes` as `notifications/recipes/list_changed` with the recipe's id."""
+an agent's, from a command the command's. Its tools are any a recipe's run may name, those for files and commands
+making it a recipe that works in a folder (`agent.recipe.works_in_folder`); no document names a folder. A refusal
+names the field. Reading and checking are the Read class, so a command the agent started may make them; putting,
+deleting and importing write. Each change is told to every listener of `listen_changes` as
+`notifications/recipes/list_changed` with the recipe's id."""
 from gettext import gettext as _
 from typing import Any, Optional
 
@@ -81,7 +82,7 @@ class RecipeCalls(own.Part):
 
     def check_recipe(self, params: Any, caller=None) -> dict:
         """`recipes/check`: what the checks find in a document that is not kept, and, when they find nothing, what it
-        would change for a run (`tightens`: for a recipe for the New Agent, `worksInFolder` too, which every place
+        would change for a run (`tightens`: for a recipe that works in a folder, `worksInFolder` too, which every place
         that shows what a file would do says in `agent.recipe.folder_words`, and its `check` where it has one, said in
         `agent.recipe.check_words`); nothing is stored and nothing is run."""
         params = own.params('recipes/check', self._in(params))

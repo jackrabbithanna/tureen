@@ -9,14 +9,14 @@ change made anywhere, a server's start, failure or ending among them, comes back
 - **The editor** (`ServerEditor`, a subpage of the dialog): its name, how it is reached (a command, its arguments,
   working folder and environment; or an address and headers), the trust level, whether it is required, its time
   limits, whether an agent's model may answer its questions (decision 8, off) and whether it is told the folders of
-  a New Agent's run while one of its calls waits (step 9, WP-232, off, for a server of either transport; saved with
-  the form, it reaches the server at its next connection, since saving it ends the one open). A value marked secret
-  is sent once and kept in the keyring: once saved it is never shown again, only said to be kept. **Test** starts the
-  server as the form has it without saving it, as the engine's job (`servers/test`), shown as a task that can be
-  cancelled, as a model's download is, and lists the tools it found or says why it failed. **Saving after a test
-  accepts the tools it found** (`servers/accept` with the test's job, decision 3); a server saved untested has no tool
-  accepted, and the list and the editor say so. Changing the command, arguments or address asks first, since its
-  rules and accepted tools are then removed (S21).
+  an agent's run with a working folder while one of its calls waits (step 9, WP-232, off, for a server of either
+  transport; saved with the form, it reaches the server at its next connection, since saving it ends the one open).
+  A value marked secret is sent once and kept in the keyring: once saved it is never shown again, only said to be
+  kept. **Test** starts the server as the form has it without saving it, as the engine's job (`servers/test`), shown
+  as a task that can be cancelled, as a model's download is, and lists the tools it found or says why it failed.
+  **Saving after a test accepts the tools it found** (`servers/accept` with the test's job, decision 3); a server
+  saved untested has no tool accepted, and the list and the editor say so. Changing the command, arguments or
+  address asks first, since its rules and accepted tools are then removed (S21).
 - **Its tools** (a saved server's): a switch for each (`ToolSwitches`) and a trust level of its own; a new or changed
   tool is marked and off, a changed description shown beside the one accepted; turning one on accepts it, and
   "Accept All" accepts every one marked, each switch left as it is (one switched off stays off); a tool the registry
@@ -81,9 +81,9 @@ def network_words(on: bool) -> str:
 
 def roots_words() -> str:
     """What the switch for telling a server the agent's folders says (WP-232)."""
-    return _('While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is '
-             'told their real paths. A server reached over HTTP is told them too, and may be on another computer. A '
-             'change takes effect when the server is next connected.')
+    return _('While a call of an agent’s run with a working folder waits, the server may ask for the folders that run '
+             'works in, and is told their real paths. A server reached over HTTP is told them too, and may be on '
+             'another computer. A change takes effect when the server is next connected.')
 
 
 def state_words(server: dict) -> str:

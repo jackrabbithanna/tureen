@@ -50,16 +50,24 @@ class ThreeAgents(QuestionCase):
     it and plays the run to its end."""
 
     def waiting(self):
-        entered, go = threading.Event(), threading.Event()
+        entered, go, answered = threading.Event(), threading.Event(), threading.Event()
 
-        def asks(kwargs):  # once b is in its request
+        def asks(kwargs):  # once b and c are in their requests
             if not entered.wait(WAIT):
                 raise AssertionError('Child b never made its request')
+            if not answered.wait(WAIT):
+                raise AssertionError('Child c never made its request')
             yield from (piece(calls=[WRITE]), done())
+
+        def answers(kwargs):
+            # c, in its request, ends with this answer, which asks for nothing; a's question asked before c made it
+            # would rest c at its safe point with no turn, as on a slow machine (`subagents.Agents.gate`).
+            answered.set()
+            yield from (piece('C found it.'), done())
         self.child('Task A.', asks, answering(piece('A wrote the lantern note.'), done()))
         self.child('Task B.', gated(entered, go, piece(calls=[call('kit_read', key='b')]), done()),
                    answering(piece('B read.'), done()))
-        self.child('Task C.', answering(piece('C found it.'), done()))
+        self.child('Task C.', answers)
         task = self.start([piece('Starting.', calls=[spawn('Task A.', name='a'), spawn('Task B.', name='b'),
                                                      spawn('Task C.', name='c')]), done()],
                           [piece(calls=[wait(seconds=600)]), done()], [piece(calls=[wait(seconds=600)]), done()])
@@ -254,20 +262,26 @@ class WordsTests(unittest.TestCase):
                 return list(found)
             return check
         unfit = recipe.unfit_as_subagent
-        self.assertEqual(unfit({'format': 1, 'name': 'S', 'steps': []}, findings(), presets.CONDUCTOR, []),
+        self.assertEqual(unfit({'format': 1, 'name': 'S', 'steps': []}, findings(), False, []),
                          (recipe.UNFIT_STEPS, None))
         self.assertEqual(asked, [])  # a list of steps is not checked
-        self.assertEqual(unfit(prompt, findings([{'field': 'x', 'message': 'no'}]), presets.CONDUCTOR, []),
+        self.assertEqual(unfit(prompt, findings([{'field': 'x', 'message': 'no'}]), False, []),
                          (recipe.UNFIT_CHECKS, None))
+        # One that works in a folder, by its old preset or by a tool for files and commands it names, under a run
+        # with none; under a run with one, it is fit.
         folder = {**prompt, 'preset': presets.AGENT}
-        self.assertEqual(unfit(folder, findings(), presets.CONDUCTOR, ['shell']), (recipe.UNFIT_NEW_AGENT, None))
-        self.assertIsNone(unfit(folder, findings(), presets.AGENT, []))
-        self.assertEqual(unfit({**prompt, 'tools': ['read', 'generate_text']}, findings(), presets.CONDUCTOR, ['read']),
+        self.assertEqual(unfit(folder, findings(), False, ['shell']), (recipe.UNFIT_FOLDER, None))
+        self.assertIsNone(unfit(folder, findings(), True, []))
+        self.assertEqual(unfit({**prompt, 'tools': ['read']}, findings(), False, ['read']), (recipe.UNFIT_FOLDER, None))
+        self.assertIsNone(unfit({**prompt, 'tools': ['read']}, findings(), True, ['read']))
+        self.assertEqual(unfit({**prompt, 'tools': ['read', 'generate_text']}, findings(), True, ['read']),
                          (recipe.UNFIT_TOOL, 'generate_text'))
         checked = {**folder, 'check': {'command': 'make test'}}
-        self.assertEqual(unfit(checked, findings(), presets.AGENT, []), (recipe.UNFIT_TOOL, 'shell'))
-        self.assertIsNone(unfit(checked, findings(), presets.AGENT, ['shell']))
-        self.assertIsNone(unfit(prompt, findings(), presets.CONDUCTOR, []))
+        self.assertEqual(unfit(checked, findings(), True, []), (recipe.UNFIT_TOOL, 'shell'))
+        self.assertIsNone(unfit(checked, findings(), True, ['shell']))
+        self.assertIsNone(unfit(prompt, findings(), False, []))
+        self.assertEqual(recipe.unfit_words(recipe.UNFIT_FOLDER),
+                         'It works in a folder, and runs only where a working folder is chosen.')
         self.assertEqual(recipe.unfit_words(recipe.UNFIT_TOOL, 'shell'), 'It needs the tool shell, which is not on.')
 
     def test_the_state_and_the_failure_are_the_agent_s_last_item_s(self):
@@ -311,7 +325,7 @@ class WordsTests(unittest.TestCase):
                          {run_words.STOPPED, run_words.ENDED})
 
     def test_a_name_the_model_chose_is_one_plain_line_in_the_export_s_heading(self):
-        snapshot = {'title': 'Run', 'kind': 'agent', 'preset': 'conductor', 'tools': [], 'messages': [
+        snapshot = {'title': 'Run', 'kind': 'agent', 'tools': [], 'messages': [
             {'role': 'assistant', 'model': 'two', 'agent': '# a *bold*\n## [x](y) \u202e`z`', 'content': 'Hi.'}]}
         lines = export.export_markdown(snapshot).split('\n')
         self.assertIn('## Sub-agent a bold xy \ufffdz · two', lines)

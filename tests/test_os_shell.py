@@ -7,11 +7,11 @@ Contained, the bubblewrap form is faked (`contain.prepared` gives `/bin/sh -c` w
 covered as the test says) so that the policy's
 paths are proved where bubblewrap cannot start (inside `flatpak build`); `RealSandboxTests` runs the real form where it
 starts. Every command a test runs is harmless and short (`echo`, `ls` of the test's folder, `seq`, `sleep` of a few
-seconds, a script the test wrote that echoes), in the test's folder, and ends by itself; a New Agent's run lists it where
-commands can run, and no other list, run or chat does (WP-180); a command on the blocked list
-is only ever refused, the runner and the form patched to record any start, and found never started. A question about
-any other command is answered no. The keys are in memory (`host_kit.MemoryKeys`); no model is called, nothing is
-sent."""
+seconds, a script the test wrote that echoes), in the test's folder, and ends by itself; an agent's run with a working
+folder lists it where commands can run, and no other list, run or chat does (WP-180, WP-270); a command on the
+blocked list is only ever refused, the runner and the form patched to record any start, and found never started. A
+question about any other command is answered no. The keys are in memory (`host_kit.MemoryKeys`); no model is called,
+nothing is sent."""
 import os
 import shlex
 import shutil
@@ -523,7 +523,7 @@ class TimeTests(ShellCase):
 
 
 class WhereItIsTests(ShellCase):
-    def test_a_new_agent_has_it_where_commands_run_and_no_other_list_no_conductor_run_and_no_chat(self):
+    def test_a_run_in_a_folder_has_it_where_commands_run_and_no_other_list_no_run_without_one_and_no_chat(self):
         registry = self.runtime.context.tools
         self.assertEqual(registry.names(os_tools.SOURCE),
                          ['ls', 'find', 'grep', 'read', 'write', 'edit', 'shell', 'command', 'git'])
@@ -534,9 +534,9 @@ class WhereItIsTests(ShellCase):
         for check, offered in ((None, False), (NO_SHELL, False), (BY_RULE, True), (CONTAINED, True)):
             self.mode(check)
             listed = [tool['name'] for tool in self.engine.list_tools({'preset': presets.AGENT})['tools']]
-            self.assertEqual(('shell' in listed, 'shell' in agent.tool_set({'preset': presets.AGENT})), (offered,) * 2)
-        self.assertNotIn('shell', agent.tool_set({'preset': presets.CONDUCTOR}).every())
-        self.assertEqual(agent.refuse({'tools': ['shell']}, {}), 'There is no tool named shell.')
+            self.assertEqual(('shell' in listed, 'shell' in agent.tool_set({'folder': self.work})), (offered,) * 2)
+        self.assertNotIn('shell', agent.tool_set({'preset': presets.AGENT}).every())
+        self.assertEqual(agent.refuse({'tools': ['shell']}, {}), agent._unfoldered({}))
         self.assertEqual(ChatKind(self.runtime.context).refuse({'toolNames': ['shell']}, {}),
                          'There is no tool named shell.')
 
@@ -629,8 +629,8 @@ class FlatpakTests(ShellCase):
                 git_tool.Git().risk({'operation': operation}, None)
         self.assertFalse(presets.has_git())
         registry = self.runtime.context.tools
-        self.assertNotIn('git', presets.default_tools(presets.preset(presets.AGENT), registry))
-        self.assertNotIn('git', presets.listed(presets.preset(presets.AGENT), registry))
+        self.assertNotIn('git', presets.default_tools(presets.PRESETS[presets.AGENT], registry))
+        self.assertNotIn('git', presets.listed(registry))
 
 
 class McpTests(McpCase):

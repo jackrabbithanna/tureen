@@ -22,15 +22,15 @@ import store_reads
 
 NEW_TABS = {'new_tab': 'generate', 'new_chat_tab': 'chat', 'new_comparison': 'comparison',
             'new_model_conversation': 'conversation', 'new_decision': 'decision', 'new_image': 'image',
-            'new_conductor': 'agent', 'new_agent': 'agent'}
+            'new_agent': 'agent'}
 # The desktop file's actions, by the names it gives them (`main.DESKTOP_ACTIONS`).
-DESKTOP = {'new-chat': 'chat', 'new-decision': 'decision', 'new-image': 'image', 'new-conductor': 'agent',
-           'new-agent': 'agent'}
+DESKTOP = {'new-chat': 'chat', 'new-decision': 'decision', 'new-image': 'image', 'new-agent': 'agent'}
 # The desktop file's actions that open no tab: Quick Ask (WP-210), quick ask's own action.
 DESKTOP_OTHERS = ('quick-ask',)
 DESKTOP_FILE = Path(__file__).resolve().parents[1] / 'data' / 'io.github.jackrabbithanna.Tureen.desktop.in'
-# The agent tab's preset, by the action that opens it: New Conductor's, or New Agent's.
-PRESETS = {'new_conductor': 'conductor', 'new-conductor': 'conductor', 'new_agent': 'agent', 'new-agent': 'agent'}
+# The preset whose default an agent tab's tools are, by the action that opens it: one kind of agent, the New
+# Agent's (WP-268).
+PRESETS = {'new_agent': 'agent', 'new-agent': 'agent'}
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
@@ -137,13 +137,13 @@ class AppActionTests(unittest.TestCase):
                 self.assertEqual(len(window.tabs()), count + 1)
                 self.assertEqual(self.selected(window).mode, mode)
                 if name in PRESETS:
-                    self.assertEqual(self.selected(window).preset, PRESETS[name])
+                    self.assertEqual(self.selected(window)._kind, PRESETS[name])
 
     def test_the_desktop_s_new_agent_opens_the_agent_preset_and_starts_nothing(self):
         window = self.make_window()
         with patch.object(self.runtime.engine, 'send', wraps=self.runtime.engine.send) as send:
             self.app.activate_action('new-agent', None)
-            pump_until(lambda: self.selected(window).mode == 'agent' and self.selected(window).preset == 'agent')
+            pump_until(lambda: self.selected(window).mode == 'agent' and self.selected(window)._kind == 'agent')
             tab = self.selected(window)
             pump_until(lambda: self.context.services.idle)
             send.assert_not_called()
@@ -260,7 +260,7 @@ class AppActionTests(unittest.TestCase):
             tab = self.selected(window)
             pump_until(lambda: self.context.services.idle)
             send.assert_not_called()
-        self.assertEqual(tab.preset, 'agent')
+        self.assertEqual(tab._kind, 'agent')  # the New Agent's default (WP-268)
         self.assertEqual(sorted(t.mode for t in window.tabs()), ['agent', 'chat'])
         self.assertIsNone(tab.request)
         self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 100})['tasks'], [])

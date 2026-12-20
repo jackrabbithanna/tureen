@@ -2491,6 +2491,10 @@ msgstr "{on} kati ya {total} zimechaguliwa"
 msgid "Every tool of {0}"
 msgstr "Kila zana ya {0}"
 
+#: src/widgets/tool_switches.py
+msgid "Files and Commands"
+msgstr "Faili na Amri"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "A manual tool has the name of one of Tureen’s tools: {0}."
@@ -2512,8 +2516,8 @@ msgid "Edit Format"
 msgstr "Muundo wa uhariri"
 
 #: src/agent/blocks.py
-msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
-msgstr "Jinsi modeli hii inavyoeleza badiliko la faili katika uendeshaji wa Wakala Mpya: kwa kuita zana ya edit, au kwa kuandika vizuizi vya tafuta na ubadilishe katika jibu lake. Baadhi ya modeli ndogo hufanya vizuri zaidi kwa vizuizi."
+msgid "How this model states a change to a file in an agent’s run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "Jinsi modeli hii inavyoeleza badiliko la faili katika uendeshaji wa wakala: kwa kuita zana ya edit, au kwa kuandika vizuizi vya tafuta na ubadilishe katika jibu lake. Baadhi ya modeli ndogo hufanya vizuri zaidi kwa vizuizi."
 
 #: src/agent/blocks.py
 msgid "Edit tool"
@@ -2535,14 +2539,14 @@ msgstr "{0} imeshindwa kulinganisha vizuizi kadhaa vya tafuta na ubadilishe kati
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "Hakuna modeli iliyofungwa kwenye jukumu orchestrator. Funga moja, au taja seva pangishi na modeli."
 
-#: src/agent/loop.py
-msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
-msgstr "Uendeshaji wa Wakala Mpya hufanya kazi katika folda, na hakuna iliyochaguliwa. Chagua mojawapo ya folda zilizotolewa kuwa folda yake ya kazi."
+#: src/agent/loop.py src/cli/run.py
+msgid "A run with tools for files and commands works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "Uendeshaji wenye zana za faili na amri hufanya kazi katika folda, na hakuna iliyochaguliwa. Chagua mojawapo ya folda zilizotolewa kuwa folda yake ya kazi."
 
 #: src/agent/loop.py
 #, python-brace-format
-msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
-msgstr "{0} si folda iliyotolewa, kwa hivyo uendeshaji wa Wakala Mpya hauwezi kufanya kazi ndani yake."
+msgid "{0} is not a granted folder, so a run cannot work in it."
+msgstr "{0} si folda iliyotolewa, kwa hivyo uendeshaji hauwezi kufanya kazi ndani yake."
 
 #: src/agent/loop.py
 #, python-brace-format
@@ -3438,10 +3442,6 @@ msgstr "Acha tupu kwa thamani ya kuanzia ya nasibu."
 msgid "New Image"
 msgstr "Picha Mpya"
 
-#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
-msgid "New Conductor"
-msgstr "Kiongozi Mpya"
-
 #: src/widgets/agent_view.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
@@ -3452,12 +3452,20 @@ msgid "No folder chosen"
 msgstr "Hakuna folda iliyochaguliwa"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
-msgstr "Bado hakuna folda iliyotolewa kwa wakala, kwa hivyo uendeshaji wa Wakala Mpya hauwezi kuanza."
+msgid "No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run."
+msgstr "Bado hakuna folda iliyotolewa kwa wakala, kwa hivyo mapishi haya, yanayofanya kazi katika folda, hayawezi kuendeshwa."
 
 #: src/widgets/agent_view.py
-msgid "Choose a working folder: a New Agent run works in one of the granted folders."
-msgstr "Chagua folda ya kazi: uendeshaji wa Wakala Mpya hufanya kazi katika mojawapo ya folda zilizotolewa."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "Bado hakuna folda iliyotolewa kwa wakala. Toa moja kwa Chagua Folda… kwenye ukurasa wa Folda, au zima Faili na Amri kwenye ukurasa wa Zana."
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: this recipe works in one of the granted folders."
+msgstr "Chagua folda ya kazi: mapishi haya hufanya kazi katika mojawapo ya folda zilizotolewa."
+
+#: src/widgets/agent_view.py
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "Zana ya faili imewashwa, kwa hivyo uendeshaji unahitaji folda ya kazi. Chagua moja kwenye ukurasa wa Folda, au zima Faili na Amri kwenye ukurasa wa Zana."
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5419,8 +5427,27 @@ msgid "Task"
 msgstr "Kazi"
 
 #: src/widgets/agent_view.py
-msgid "Orchestrator"
-msgstr "Mratibu"
+msgid "Agent"
+msgstr "Wakala"
+
+#: src/widgets/agent_view.py
+msgid "More Actions"
+msgstr "Vitendo Zaidi"
+
+#: src/widgets/agent_view.py
+msgid "Toggle Bottom Panel"
+msgstr "Onyesha au ficha paneli ya chini"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] "zana {0}"
+msgstr[1] "zana {0}"
+
+#: src/widgets/agent_view.py
+msgid "Search tools"
+msgstr "Tafuta zana"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -7631,6 +7658,22 @@ msgstr[0] "--max-minutes inaweza tu kushusha kikomo cha muda, ambacho ni dakika 
 msgstr[1] "--max-minutes inaweza tu kushusha kikomo cha muda, ambacho ni dakika {0} kwa amri."
 
 #: src/cli/run.py
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
+msgstr "Wakala aliyehifadhiwa ambaye mipangilio yake ndiyo uendeshaji huanzia: muundo wake, ufikiri, maelekezo, zana, mapishi, majukumu, miundo inayoruhusiwa na mipangilio, chaguo zingine zikiwekwa juu yake"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for this agent."
+msgstr "--max-turns inaweza tu kushusha kikomo cha zamu, ambacho ni {0} kwa wakala huyu."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for this agent."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for this agent."
+msgstr[0] "--max-minutes inaweza tu kushusha kikomo cha muda, ambacho ni dakika {0} kwa wakala huyu."
+msgstr[1] "--max-minutes inaweza tu kushusha kikomo cha muda, ambacho ni dakika {0} kwa wakala huyu."
+
+#: src/cli/run.py
 #, python-brace-format
 msgid "The run cannot be asked: {0}"
 msgstr "Uendeshaji hauwezi kuombwa: {0}"
@@ -9056,8 +9099,8 @@ msgid "Tell This Server the Agent’s Folders"
 msgstr "Iambie seva hii folda za wakala"
 
 #: src/widgets/mcp_servers.py
-msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
-msgstr "Wakati mwito wa uendeshaji wa Wakala Mpya unasubiri, seva inaweza kuuliza folda ambazo uendeshaji huo unafanyia kazi, na inaambiwa njia zake halisi. Seva inayofikiwa kupitia HTTP inaambiwa pia, na inaweza kuwa kwenye kompyuta nyingine. Mabadiliko yanaanza kutumika seva itakapounganishwa tena."
+msgid "While a call of an agent’s run with a working folder waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "Wakati mwito wa uendeshaji wa wakala wenye folda ya kazi unasubiri, seva inaweza kuuliza folda ambazo uendeshaji huo unafanyia kazi, na inaambiwa njia zake halisi. Seva inayofikiwa kupitia HTTP inaambiwa pia, na inaweza kuwa kwenye kompyuta nyingine. Mabadiliko yanaanza kutumika seva itakapounganishwa tena."
 
 #: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
@@ -9445,6 +9488,16 @@ msgstr "{field}: maelekezo ya mfumo huenda na maelekezo, si na hatua."
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: mapishi hayana sehemu kama hiyo."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field}: wakala hana sehemu kama hiyo."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field}: {name} ni jina la wakala aliyejengwa ndani. Chagua jingine."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9475,6 +9528,11 @@ msgstr "{field}: kigeu hiki kimetangazwa na hakitumiki kamwe."
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field}: inaruhusu kile ambacho modeli zinazoruhusiwa haziruhusu, na mapishi yanaweza tu kuzipunguza."
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field}: inaruhusu kile ambacho modeli zinazoruhusiwa haziruhusu, na wakala aliyeletwa anaweza tu kuzipunguza."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9484,6 +9542,16 @@ msgstr "{field}: lazima kiwe null au kitu cha hostId na model."
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field}: inafunga jukumu kwa modeli ambayo mapishi haya hayawezi kutumia."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field}: inafunga jukumu kwa modeli ambayo wakala huyu hawezi kutumia."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field}: inataja modeli ambayo wakala huyu hawezi kutumia."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9513,12 +9581,22 @@ msgstr "{field}: hili halilingani na aina {type}."
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
-msgstr "{field}: ni KiB {size}, na mapishi yanaweza kuwa na KiB {most} zaidi."
+msgstr "{field}: ni KiB {size}, na mapishi hayawezi kuwa na zaidi ya KiB {most}."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field}: ni KiB {size}, na wakala hawezi kuwa na zaidi ya KiB {most}."
 
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field}: mapishi haya yalitengenezwa na toleo jipya zaidi la Tureen (muundo {format}). Sasisha Tureen ili kuyatumia."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: wakala huyu alitengenezwa na toleo jipya zaidi la Tureen (muundo {format}). Sasisha Tureen ili kumtumia."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9544,6 +9622,11 @@ msgstr "{field}: {tool} si mojawapo ya zana za mapishi."
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field}: hakuna zana inayoitwa {tool}."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field}: hakuna mapishi ya maelekezo yaliyohifadhiwa yanayoitwa {name}."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9584,6 +9667,11 @@ msgstr "{field}: kigeu {name} kinatumika hapa na hakijatangazwa."
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: mapishi mengine yanaitwa {name}."
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field}: wakala mwingine anaitwa {name}."
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -10025,6 +10113,10 @@ msgstr "Seva {name} ilielekeza upya kwenda {address} (HTTP {status}), na Tureen 
 msgid "There is no such recipe."
 msgstr "Hakuna mapishi kama hayo."
 
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "Hakuna wakala kama huyo."
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: is nested more than {most} levels deep."
@@ -10194,9 +10286,17 @@ msgstr "Leta"
 msgid "Import Recipe"
 msgstr "Leta mapishi"
 
+#: src/export.py src/widgets/agent_list.py
+msgid "Import Agent"
+msgstr "Leta wakala"
+
 #: src/widgets/recipe_list.py
 msgid "Import Recipe…"
 msgstr "Leta mapishi…"
+
+#: src/widgets/recipe_list.py
+msgid "Import Agent…"
+msgstr "Leta wakala…"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Label"
@@ -10232,13 +10332,64 @@ msgstr "Mapishi"
 msgid "Recipe actions"
 msgstr "Vitendo vya mapishi"
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr "Vitendo vya wakala"
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr "Nakili"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr "{name} (nakala)"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr "{name} (nakala) {number}"
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr "Badilisha jina la wakala"
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr "Weka jina jipya la wakala huyu."
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr "Futa wakala?"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr "Futa kabisa wakala “{0}”? Vipindi vilivyoundwa kutoka kwake vinabaki na mipangilio yake."
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr "Hifadhi kama wakala"
+
 #: src/export.py
 msgid "Recipe exported"
 msgstr "Mapishi yamehamishwa"
 
+#: src/export.py
+msgid "Export Agent"
+msgstr "Hamisha wakala"
+
+#: src/export.py
+msgid "Agent exported"
+msgstr "Wakala amehamishwa"
+
 #: src/widgets/recipe_list.py
 msgid "Recipe imported"
 msgstr "Mapishi yameletwa"
+
+#: src/widgets/agent_list.py
+msgid "Agent imported"
+msgstr "Wakala ameletwa"
 
 #: src/widgets/agent_view.py
 msgid "Recipe saved"
@@ -10263,6 +10414,59 @@ msgstr "Hifadhi uendeshaji kama mapishi…"
 #: src/widgets/agent_view.py
 msgid "Save Task as Recipe…"
 msgstr "Hifadhi kazi kama mapishi…"
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr "Hifadhi kama wakala…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr "Hifadhi mabadiliko kwenye “{name}”"
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr "Mipangilio ya kichupo hiki inatofautiana na ya wakala aliyehifadhiwa."
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr "Anza kutoka Chaguomsingi"
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr "Ikiachwa tupu, maelekezo chaguomsingi ya Tureen kwa wakala hutumika."
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr "Tumia mipangilio yake mipya"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr "Modeli ya wakala, {model}, haipo hapa, kwa hivyo modeli iliyochaguliwa inabaki."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr "Yameachwa, kwa kuwa hakuna mapishi ya maelekezo yaliyohifadhiwa yenye jina hilo: {names}."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr "“{name}” imefutwa. Kichupo hiki kinabaki na mipangilio kilichochukua kutoka kwake."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr "“{name}” imebadilika tangu kichupo hiki kichukue mipangilio yake."
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr "Wakala amehifadhiwa"
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr "Wakala huyu hayupo tena."
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -10372,6 +10576,15 @@ msgstr "Faili hili ni kubwa kuliko KiB {0}: haliwezi kuwa mapishi."
 msgid "This file is not a recipe."
 msgstr "Faili hili si mapishi."
 
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be an agent."
+msgstr "Faili hili ni kubwa kuliko KiB {0}: haliwezi kuwa wakala."
+
+#: src/export.py
+msgid "This file is not an agent."
+msgstr "Faili hili si wakala."
+
 #: src/widgets/agent_view.py
 msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
 msgstr "Mapishi haya yamebadilika tangu yalipoonyeshwa. Yanaonyeshwa tena kama yalivyo sasa: yakague kisha uyaendeshe tena."
@@ -10395,6 +10608,134 @@ msgstr "{field}: faili {0} halikuweza kusomwa: {1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: {0} ni kubwa kuliko {1}, kiwango cha juu cha faili inayotumwa kwa Tureen."
+
+#: src/cli/agents.py
+msgid "List, show, import, export and delete saved agents"
+msgstr "Orodhesha, onyesha, leta, peleka na futa mawakala waliohifadhiwa"
+
+#: src/cli/agents.py
+msgid "Tureen’s saved agents: each a name and the settings a new agent’s run starts from, its model, instructions, tools and limits. They are made and changed in Tureen’s window, moved as JSON files, and given to tureen run with --agent."
+msgstr "Mawakala waliohifadhiwa wa Tureen: kila mmoja ni jina na mipangilio ambayo uendeshaji wa wakala mpya huanzia, muundo wake, maelekezo, zana na vikomo. Huundwa na kubadilishwa kwenye dirisha la Tureen, huhamishwa kama faili za JSON, na hupewa tureen run kwa --agent."
+
+#: src/cli/agents.py
+msgid "List the saved agents"
+msgstr "Orodhesha mawakala waliohifadhiwa"
+
+#: src/cli/agents.py
+msgid "List the saved agents: each one’s name and description."
+msgstr "Orodhesha mawakala waliohifadhiwa: jina na maelezo ya kila mmoja."
+
+#: src/cli/agents.py
+msgid "Show a saved agent"
+msgstr "Onyesha wakala aliyehifadhiwa"
+
+#: src/cli/agents.py
+msgid "Show a saved agent in words: its model, Thinking, instructions, tools, the recipes its sub-agents may run, its roles, allowed models and settings."
+msgstr "Onyesha wakala aliyehifadhiwa kwa maneno: muundo wake, ufikiri, maelekezo, zana, mapishi ambayo mawakala wasaidizi wake wanaweza kuendesha, majukumu yake, miundo inayoruhusiwa na mipangilio."
+
+#: src/cli/agents.py
+msgid "The agent’s name, as tureen agents list gives it"
+msgstr "Jina la wakala, kama tureen agents list inavyolitoa"
+
+#: src/cli/agents.py
+msgid "Import an agent from a file"
+msgstr "Leta wakala kutoka faili"
+
+#: src/cli/agents.py
+msgid "Check a saved agent’s JSON file and keep it as a new agent. It may only narrow and tighten what a run may do: what the checks find is said, and nothing is kept."
+msgstr "Kagua faili ya JSON ya wakala aliyehifadhiwa na umhifadhi kama wakala mpya. Inaweza tu kupunguza na kubana kile ambacho uendeshaji unaweza kufanya: kile ambacho ukaguzi unapata husemwa, na hakuna kinachohifadhiwa."
+
+#: src/cli/agents.py
+msgid "The agent’s file"
+msgstr "Faili ya wakala"
+
+#: src/cli/agents.py
+msgid "Only check it: keep nothing"
+msgstr "Kagua tu: usihifadhi chochote"
+
+#: src/cli/agents.py
+msgid "Write a saved agent out as a JSON file"
+msgstr "Andika wakala aliyehifadhiwa kama faili ya JSON"
+
+#: src/cli/agents.py
+msgid "Write a saved agent’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "Andika hati ya wakala aliyehifadhiwa kama JSON, kama dirisha linavyoipeleka: kwenye towe la kawaida, au kwenye faili kwa -o."
+
+#: src/cli/agents.py
+msgid "A new file, or a folder to write it to under the agent’s name"
+msgstr "Faili mpya, au folda ya kuiandikia kwa jina la wakala"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent"
+msgstr "Futa wakala aliyehifadhiwa"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent; sessions made from it keep their settings. On a terminal its name is asked for again."
+msgstr "Futa wakala aliyehifadhiwa; vipindi vilivyoundwa kutoka kwake vinabaki na mipangilio yake. Kwenye terminali jina lake huulizwa tena."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "There is no agent named {0}. tureen agents list gives the agents."
+msgstr "Hakuna wakala anayeitwa {0}. tureen agents list hutoa mawakala."
+
+#: src/cli/agents.py src/widgets/agent_list.py
+#, python-brace-format
+msgid "The model bound to the role {0}"
+msgstr "Muundo uliofungwa kwa jukumu {0}"
+
+#: src/cli/agents.py
+msgid "No agent is saved. tureen agents import FILE adds one."
+msgstr "Hakuna wakala aliyehifadhiwa. tureen agents import FILE huongeza mmoja."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "The agent could not be written out: {0}"
+msgstr "Wakala hakuweza kuandikwa: {0}"
+
+#: src/cli/agents.py
+msgid "Stopped before the agent was written out."
+msgstr "Imesimamishwa kabla wakala hajaandikwa."
+
+#: src/cli/agents.py
+msgid "Deleting an agent is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "Kufuta wakala huulizwa kwenye terminali, na hapa hakuna: toa --yes-delete ili kumfuta bila kuuliza."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Delete the agent “{0}”? This cannot be undone."
+msgstr "Futa wakala “{0}”? Hili haliwezi kutenduliwa."
+
+#: src/cli/agents.py
+msgid "Sessions made from it keep their settings."
+msgstr "Vipindi vilivyoundwa kutoka kwake vinabaki na mipangilio yake."
+
+#: src/cli/agents.py
+msgid "Type its name, in capitals or not, to delete it, Enter to keep it: "
+msgstr "Andika jina lake, kwa herufi kubwa au la, ili kumfuta, Enter ili kumbakiza: "
+
+#: src/cli/agents.py
+msgid "The agent was already gone."
+msgstr "Wakala alikuwa ameshaondoka."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Deleted the agent “{0}”."
+msgstr "Wakala “{0}” amefutwa."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Without --folder, the agent’s tools for files and commands are left out: {0}"
+msgstr "Bila --folder, zana za wakala za faili na amri huachwa nje: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Left out, as there is no tool by its name here: {0}"
+msgstr "Zimeachwa, kwa kuwa hakuna zana yenye jina hilo hapa: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is not one of the agent’s tools: with --agent, --tools can only narrow them."
+msgstr "{0} si mojawapo ya zana za wakala: pamoja na --agent, --tools inaweza tu kuzipunguza."
 
 #: src/cli/recipe.py
 msgid "List, show, run, import and export recipes"
@@ -11196,12 +11537,12 @@ msgid "Further Folders"
 msgstr "Folda Zaidi"
 
 #: src/widgets/agent_folders.py
-msgid "Add Folder…"
-msgstr "Ongeza Folda…"
+msgid "No other folder is chosen."
+msgstr "Hakuna folda nyingine iliyochaguliwa."
 
 #: src/widgets/agent_folders.py
-msgid "No other folder is granted."
-msgstr "Hakuna folda nyingine iliyoruhusiwa."
+msgid "Add Folder…"
+msgstr "Ongeza Folda…"
 
 #: src/widgets/agent_folders.py
 msgid "{path} (not granted)"
@@ -11320,8 +11661,8 @@ msgid "Project Instructions"
 msgstr "Maagizo ya Mradi"
 
 #: src/widgets/agent_folders.py
-msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
-msgstr "Kama uendeshaji wa Wakala Mpya katika folda hii husoma faili yake AGENTS.md."
+msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
+msgstr "Kama uendeshaji wa wakala katika folda hii husoma faili yake AGENTS.md."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -11634,8 +11975,8 @@ msgid "Step: {0}"
 msgstr "Hatua: {0}"
 
 #: src/cli/run.py
-msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "Fanya kazi katika folda hii, kwa zana za faili na amri: uendeshaji ni wa Wakala Mpya. Folda isiyo ndani ya ruhusa yoyote inaulizwa kwenye terminal, kwa uendeshaji huu pekee"
+msgid "Work in this folder, with the tools for files and commands; without it the run has none of them. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Fanya kazi katika folda hii, kwa zana za faili na amri; bila hiyo uendeshaji hauna yoyote kati yake. Folda isiyo ndani ya ruhusa yoyote inaulizwa kwenye terminal, kwa uendeshaji huu pekee"
 
 #: src/cli/run.py
 msgid "A further folder the run may use; may be given more than once. Needs --folder"
@@ -12512,32 +12853,32 @@ msgstr "{field}: lazima iwe conductor au agent."
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
-msgstr "{field}: mapishi ya Wakala Mpya yana maelekezo, si hatua: hatua zisizobadilika za mapishi haziandiki faili yoyote wala haziendeshi amri yoyote."
+msgid "{field}: a recipe that works in a folder, with tools for files and commands, has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: mapishi yanayofanya kazi katika folda, kwa zana za faili na amri, yana maelekezo, si hatua: hatua zisizobadilika za mapishi haziandiki faili yoyote wala haziendeshi amri yoyote."
 
 #: src/agent/player.py
-msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
-msgstr "Mapishi haya ni ya Kiongozi na hayafanyi kazi katika folda yoyote, kwa hivyo uendeshaji wake haupewi folda. Mapishi ya Wakala Mpya pekee ndiyo hufanya kazi katika folda."
+msgid "This recipe works in no folder, so its run is given none. Only a recipe with tools for files and commands works in one."
+msgstr "Mapishi haya hayafanyi kazi katika folda yoyote, kwa hivyo uendeshaji wake haupewi folda. Mapishi yenye zana za faili na amri pekee ndiyo hufanya kazi katika folda."
 
 #: src/cli/recipe.py
-msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "Kwa mapishi ya Wakala Mpya: folda yanayofanyia kazi, pamoja na zana za faili na amri. Folda isiyo chini ya ruhusa yoyote huulizwa kwenye terminal, kwa uendeshaji huu pekee"
+msgid "For a recipe that works in a folder: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "Kwa mapishi yanayofanya kazi katika folda: folda yanayofanyia kazi, pamoja na zana za faili na amri. Folda isiyo chini ya ruhusa yoyote huulizwa kwenye terminal, kwa uendeshaji huu pekee"
 
 #: src/cli/recipe.py
-msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
-msgstr "Folda nyingine ambayo mapishi ya Wakala Mpya yanaweza kutumia; inaweza kutolewa zaidi ya mara moja. Inahitaji --folder"
+msgid "A further folder a recipe that works in a folder may use; may be given more than once. Needs --folder"
+msgstr "Folda nyingine ambayo mapishi yanayofanya kazi katika folda yanaweza kutumia; inaweza kutolewa zaidi ya mara moja. Inahitaji --folder"
 
 #: src/cli/recipe.py
-msgid "All of the New Agent’s tools"
-msgstr "Zana zote za Wakala Mpya"
+msgid "All of Tureen’s tools, and those for files and commands"
+msgstr "Zana zote za Tureen, na zile za faili na amri"
 
 #: src/cli/recipe.py
-msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
-msgstr "Mapishi haya ni ya Wakala Mpya na hufanya kazi katika folda, lakini hakuna iliyotolewa. Toa moja kwa --folder."
+msgid "This recipe works in a folder, and none was given. Give one with --folder."
+msgstr "Mapishi haya hufanya kazi katika folda, lakini hakuna iliyotolewa. Toa moja kwa --folder."
 
 #: src/cli/recipe.py
-msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
-msgstr "Mapishi haya ni ya Kiongozi na hayafanyi kazi katika folda yoyote: --folder na --allow-folder ni kwa mapishi ya Wakala Mpya."
+msgid "This recipe works in no folder: --folder and --allow-folder are for a recipe with tools for files and commands."
+msgstr "Mapishi haya hayafanyi kazi katika folda yoyote: --folder na --allow-folder ni kwa mapishi yenye zana za faili na amri."
 
 #: src/cli/recipe.py
 msgid "Working folder"
@@ -12548,13 +12889,8 @@ msgid "Further folder"
 msgstr "Folda nyingine"
 
 #: src/widgets/agent_view.py
-msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
-msgstr "Uendeshaji wa Wakala Mpya hauhifadhiwi kama hatua: hatua zisizobadilika za mapishi haziandiki faili yoyote wala haziendeshi amri yoyote. Hifadhi kazi kama mapishi huhifadhi kazi yake kama mapishi ya Wakala Mpya."
-
-#: src/agent/recipe.py
-#, python-brace-format
-msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
-msgstr "{field}: {tool} ni mojawapo ya zana za Wakala Mpya, ambazo mapishi yenye preset agent pekee yanaweza kuzitaja."
+msgid "A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task instead."
+msgstr "Uendeshaji uliofanya kazi katika folda hauhifadhiwi kama hatua: hatua zisizobadilika za mapishi haziandiki faili yoyote wala haziendeshi amri yoyote. Badala yake, Hifadhi kazi kama mapishi huhifadhi kazi yake."
 
 #: src/cli/recipe.py
 msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
@@ -12601,8 +12937,8 @@ msgstr[1] "Ukishindwa, modeli huambiwa na inaweza kurekebisha kazi hadi mara {tr
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
-msgstr "{field}: ni mapishi ya Wakala Mpya pekee yaliyo na ukaguzi: huendesha amri kwenye folda ambamo uendeshaji wake hufanya kazi."
+msgid "{field}: only a recipe that works in a folder has a check: it runs a command in the folder its run works in."
+msgstr "{field}: ni mapishi yanayofanya kazi katika folda pekee yaliyo na ukaguzi: huendesha amri kwenye folda ambamo uendeshaji wake hufanya kazi."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12775,8 +13111,8 @@ msgid "It no longer passes its checks."
 msgstr "Haipiti tena ukaguzi wake."
 
 #: src/agent/recipe.py
-msgid "It is for the New Agent, and runs only under a New Agent."
-msgstr "Ni kwa Wakala Mpya, na inaendeshwa chini ya Wakala Mpya pekee."
+msgid "It works in a folder, and runs only where a working folder is chosen."
+msgstr "Hufanya kazi katika folda, na huendeshwa tu pale folda ya kazi imechaguliwa."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12799,3 +13135,7 @@ msgstr "Hufanya kazi kwa zana za Tureen zenyewe: gumzo, picha na zaidi."
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
 msgstr "Pia hufanya kazi kwenye faili zako, katika folda unazoipa ruhusa, na inaweza kuanzisha mawakala wengine."
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
+msgstr "Mawakala waliohifadhiwa"

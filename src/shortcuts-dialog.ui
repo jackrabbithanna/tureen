@@ -47,8 +47,8 @@
         </child>
         <child>
           <object class="AdwShortcutsItem">
-            <property name="title" translatable="yes">New Conductor</property>
-            <property name="action-name">win.new_conductor</property>
+            <property name="title" translatable="yes">New Agent</property>
+            <property name="action-name">win.new_agent</property>
           </object>
         </child>
         <child>

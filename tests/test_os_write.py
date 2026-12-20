@@ -14,9 +14,9 @@ two reads run at once, commands in the order they came, a stop of either agent o
 stretch's end to wait frees a call waiting its turn with words; three failed edits stop the run and ask. Then what is kept: put back one change and all of a run's
 (the last first), a file changed since (not without `force`), a file made (removed), Tureen's own folder re-checked,
 and the kept content swept with its session; `changes/list` and `changes/revert` in both modes, and over the socket a
-command and a marked connection refused the revert. Where they are: a New Agent's run and its preset's list (WP-180),
-and no other list, Conductor run, chat or outside MCP client. Nothing here reaches beyond the test's own folders; no process is
-started."""
+command and a marked connection refused the revert. Where they are: an agent's run with a working folder and the one
+default's list (WP-180, WP-270), and no other list, run without a working folder, chat or outside MCP client.
+Nothing here reaches beyond the test's own folders; no process is started."""
 import os
 import shutil
 import stat
@@ -1250,16 +1250,17 @@ class McpRevertTests(McpCase):
 
 
 class WhereTheyAreTests(OsCase):
-    def test_a_new_agent_has_them_and_no_other_list_no_conductor_run_and_no_chat(self):
+    def test_a_run_in_a_folder_has_them_and_no_other_list_no_run_without_one_and_no_chat(self):
         for params in ({}, {'preset': presets.CONDUCTOR}):
             listed = [tool['name'] for tool in self.engine.list_tools(params)['tools']]
             self.assertFalse({'write', 'edit'} & set(listed), params)
         listed = [tool['name'] for tool in self.engine.list_tools({'preset': presets.AGENT})['tools']]
         self.assertLessEqual({'write', 'edit'}, set(listed))
         agent = AgentKind(self.runtime.context)
-        self.assertLessEqual({'write', 'edit'}, set(agent.tool_set({'preset': presets.AGENT}).names()))
-        self.assertFalse({'write', 'edit'} & set(agent.tool_set({'preset': presets.CONDUCTOR}).every()))
-        self.assertEqual(agent.refuse({'tools': ['edit']}, {}), 'There is no tool named edit.')
+        self.assertLessEqual({'write', 'edit'}, set(agent.tool_set({'folder': self.work, 'tools': ['write', 'edit']})
+                                                    .names()))
+        self.assertFalse({'write', 'edit'} & set(agent.tool_set({'preset': presets.AGENT}).every()))
+        self.assertEqual(agent.refuse({'tools': ['edit']}, {}), agent._unfoldered({}))
         self.assertEqual(ChatKind(self.runtime.context).refuse({'toolNames': ['write']}, {}),
                          'There is no tool named write.')
 

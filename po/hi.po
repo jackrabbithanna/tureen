@@ -2460,6 +2460,10 @@ msgstr "{total} में से {on} चुने गए"
 msgid "Every tool of {0}"
 msgstr "{0} के सभी टूल"
 
+#: src/widgets/tool_switches.py
+msgid "Files and Commands"
+msgstr "फ़ाइलें और कमांड"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "A manual tool has the name of one of Tureen’s tools: {0}."
@@ -2481,8 +2485,8 @@ msgid "Edit Format"
 msgstr "संपादन प्रारूप"
 
 #: src/agent/blocks.py
-msgid "How this model states a change to a file in a New Agent run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
-msgstr "नया एजेंट रन में यह मॉडल किसी फ़ाइल में बदलाव कैसे बताता है: edit टूल को कॉल करके, या अपने जवाब में खोजें/बदलें ब्लॉक लिखकर। कुछ छोटे मॉडल ब्लॉक के साथ बेहतर करते हैं।"
+msgid "How this model states a change to a file in an agent’s run: by calling the edit tool, or by writing search/replace blocks in its reply. Some small models do better with blocks."
+msgstr "एजेंट के रन में यह मॉडल किसी फ़ाइल में बदलाव कैसे बताता है: edit टूल को कॉल करके, या अपने जवाब में खोजें/बदलें ब्लॉक लिखकर। कुछ छोटे मॉडल ब्लॉक के साथ बेहतर करते हैं।"
 
 #: src/agent/blocks.py
 msgid "Edit tool"
@@ -2504,14 +2508,14 @@ msgstr "{0} इस रन में कई खोजें/बदलें ब�
 msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
 msgstr "orchestrator भूमिका से कोई मॉडल नहीं जुड़ा है। एक जोड़ें, या एक होस्ट और एक मॉडल बताएँ।"
 
-#: src/agent/loop.py
-msgid "A New Agent run works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
-msgstr "नए एजेंट का रन एक फ़ोल्डर में काम करता है, और कोई नहीं चुना गया। दिए गए फ़ोल्डरों में से एक को उसके कार्य फ़ोल्डर के रूप में चुनें।"
+#: src/agent/loop.py src/cli/run.py
+msgid "A run with tools for files and commands works in a folder, and none was chosen. Choose one of the granted folders as its working folder."
+msgstr "फ़ाइलों और कमांड के टूल वाला रन एक फ़ोल्डर में काम करता है, और कोई नहीं चुना गया। दिए गए फ़ोल्डरों में से एक को उसके कार्य फ़ोल्डर के रूप में चुनें।"
 
 #: src/agent/loop.py
 #, python-brace-format
-msgid "{0} is not a granted folder, so a New Agent run cannot work in it."
-msgstr "{0} दिया गया फ़ोल्डर नहीं है, इसलिए नए एजेंट का रन उसमें काम नहीं कर सकता।"
+msgid "{0} is not a granted folder, so a run cannot work in it."
+msgstr "{0} दिया गया फ़ोल्डर नहीं है, इसलिए कोई रन उसमें काम नहीं कर सकता।"
 
 #: src/agent/loop.py
 #, python-brace-format
@@ -3397,10 +3401,6 @@ msgstr "यादृच्छिक सीड के लिए खाली छ�
 msgid "New Image"
 msgstr "नई छवि"
 
-#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
-msgid "New Conductor"
-msgstr "नया संचालक"
-
 #: src/widgets/agent_view.py src/window.ui
 #: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Agent"
@@ -3411,12 +3411,20 @@ msgid "No folder chosen"
 msgstr "कोई फ़ोल्डर नहीं चुना गया"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet, so a New Agent run cannot start."
-msgstr "एजेंट को अभी तक कोई फ़ोल्डर नहीं दिया गया है, इसलिए नए एजेंट का रन शुरू नहीं हो सकता।"
+msgid "No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run."
+msgstr "एजेंट को अभी तक कोई फ़ोल्डर नहीं दिया गया है, इसलिए यह रेसिपी, जो एक फ़ोल्डर में काम करती है, नहीं चल सकती।"
 
 #: src/widgets/agent_view.py
-msgid "Choose a working folder: a New Agent run works in one of the granted folders."
-msgstr "एक कार्य फ़ोल्डर चुनें: नए एजेंट का रन दिए गए फ़ोल्डरों में से किसी एक में काम करता है।"
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "एजेंट को अभी तक कोई फ़ोल्डर नहीं दिया गया है। फ़ोल्डर पेज पर फ़ोल्डर चुनें… से एक दें, या टूल पेज पर फ़ाइलें और कमांड बंद करें।"
+
+#: src/widgets/agent_view.py
+msgid "Choose a working folder: this recipe works in one of the granted folders."
+msgstr "एक कार्य फ़ोल्डर चुनें: यह रेसिपी दिए गए फ़ोल्डरों में से किसी एक में काम करती है।"
+
+#: src/widgets/agent_view.py
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
+msgstr "एक फ़ाइल टूल चालू है, इसलिए रन को एक कार्य फ़ोल्डर चाहिए। फ़ोल्डर पेज पर एक चुनें, या टूल पेज पर फ़ाइलें और कमांड बंद करें।"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5366,8 +5374,27 @@ msgid "Task"
 msgstr "कार्य"
 
 #: src/widgets/agent_view.py
-msgid "Orchestrator"
-msgstr "ऑर्केस्ट्रेटर"
+msgid "Agent"
+msgstr "एजेंट"
+
+#: src/widgets/agent_view.py
+msgid "More Actions"
+msgstr "अधिक क्रियाएँ"
+
+#: src/widgets/agent_view.py
+msgid "Toggle Bottom Panel"
+msgstr "निचला पैनल दिखाएँ/छिपाएँ"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{0} tool"
+msgid_plural "{0} tools"
+msgstr[0] "{0} टूल"
+msgstr[1] "{0} टूल"
+
+#: src/widgets/agent_view.py
+msgid "Search tools"
+msgstr "टूल खोजें"
 
 #: src/widgets/agent_view.py
 #, python-brace-format
@@ -7573,6 +7600,22 @@ msgstr[0] "--max-minutes केवल समय सीमा घटा सकत
 msgstr[1] "--max-minutes केवल समय सीमा घटा सकता है, जो किसी कमांड के लिए {0} मिनट है।"
 
 #: src/cli/run.py
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
+msgstr "एक सहेजा गया एजेंट जिसकी सेटिंग्स से रन शुरू होता है: उसका मॉडल, विचार, निर्देश, टूल, रेसिपी, भूमिकाएँ, अनुमत मॉडल और सेटिंग्स, बाकी विकल्प उनके ऊपर रखे जाते हैं"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for this agent."
+msgstr "--max-turns केवल बारियों की सीमा घटा सकता है, जो इस एजेंट के लिए {0} है।"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for this agent."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for this agent."
+msgstr[0] "--max-minutes केवल समय सीमा घटा सकता है, जो इस एजेंट के लिए {0} मिनट है।"
+msgstr[1] "--max-minutes केवल समय सीमा घटा सकता है, जो इस एजेंट के लिए {0} मिनट है।"
+
+#: src/cli/run.py
 #, python-brace-format
 msgid "The run cannot be asked: {0}"
 msgstr "रन का अनुरोध नहीं किया जा सकता: {0}"
@@ -8998,8 +9041,8 @@ msgid "Tell This Server the Agent’s Folders"
 msgstr "इस सर्वर को एजेंट के फ़ोल्डर बताएँ"
 
 #: src/widgets/mcp_servers.py
-msgid "While a call of a New Agent’s run waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
-msgstr "जब नए एजेंट के किसी रन की कोई कॉल प्रतीक्षा कर रही हो, तब सर्वर उन फ़ोल्डरों के बारे में पूछ सकता है जिनमें वह रन काम करता है, और उसे उनके वास्तविक पथ बताए जाते हैं। HTTP से पहुँचे जाने वाले सर्वर को भी ये बताए जाते हैं, और वह किसी दूसरे कंप्यूटर पर हो सकता है। बदलाव तब लागू होता है जब सर्वर अगली बार कनेक्ट होता है।"
+msgid "While a call of an agent’s run with a working folder waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected."
+msgstr "जब कार्य फ़ोल्डर वाले किसी एजेंट रन की कोई कॉल प्रतीक्षा कर रही हो, तब सर्वर उन फ़ोल्डरों के बारे में पूछ सकता है जिनमें वह रन काम करता है, और उसे उनके वास्तविक पथ बताए जाते हैं। HTTP से पहुँचे जाने वाले सर्वर को भी ये बताए जाते हैं, और वह किसी दूसरे कंप्यूटर पर हो सकता है। बदलाव तब लागू होता है जब सर्वर अगली बार कनेक्ट होता है।"
 
 #: src/widgets/mcp_servers.py
 msgid "Time to Start (seconds; empty for the default)"
@@ -9387,6 +9430,16 @@ msgstr "{field}: सिस्टम प्रॉम्प्ट प्रॉम�
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: रेसिपी में ऐसा कोई फ़ील्ड नहीं है।"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an agent has no such field."
+msgstr "{field}: एजेंट में ऐसा कोई फ़ील्ड नहीं है।"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgstr "{field}: {name} अंतर्निहित एजेंट का नाम है। कोई दूसरा चुनें।"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: there is no such field here."
@@ -9417,6 +9470,11 @@ msgstr "{field}: यह वेरिएबल घोषित है और क�
 msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
 msgstr "{field}: वह अनुमति देता है जो अनुमत मॉडल नहीं देते, और रेसिपी उन्हें केवल सीमित कर सकती है।"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and an imported agent may only narrow them."
+msgstr "{field}: वह अनुमति देता है जो अनुमत मॉडल नहीं देते, और आयात किया गया एजेंट उन्हें केवल सीमित कर सकता है।"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: must be null or an object of hostId and model."
@@ -9426,6 +9484,16 @@ msgstr "{field}: null या hostId और model का ऑब्जेक्ट
 #, python-brace-format
 msgid "{field}: binds the role to a model this recipe may not use."
 msgstr "{field}: भूमिका को ऐसे मॉडल से बाँधता है जिसे यह रेसिपी उपयोग नहीं कर सकती।"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this agent may not use."
+msgstr "{field}: भूमिका को ऐसे मॉडल से बाँधता है जिसे यह एजेंट उपयोग नहीं कर सकता।"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: names a model this agent may not use."
+msgstr "{field}: ऐसे मॉडल का नाम देता है जिसे यह एजेंट उपयोग नहीं कर सकता।"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9457,10 +9525,20 @@ msgstr "{field}: यह प्रकार {type} से मेल नहीं 
 msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
 msgstr "{field}: यह {size} KiB है, और एक रेसिपी में अधिकतम {most} KiB हो सकते हैं।"
 
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and an agent may hold at most {most} KiB."
+msgstr "{field}: यह {size} KiB है, और एक एजेंट में अधिकतम {most} KiB हो सकते हैं।"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
 msgstr "{field}: यह रेसिपी Tureen के नए संस्करण से बनी थी (फ़ॉर्मेट {format})। इसे उपयोग करने के लिए Tureen अपडेट करें।"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: यह एजेंट Tureen के नए संस्करण से बना था (फ़ॉर्मेट {format})। इसे उपयोग करने के लिए Tureen अपडेट करें।"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9486,6 +9564,11 @@ msgstr "{field}: {tool} रेसिपी के टूल में नही�
 #, python-brace-format
 msgid "{field}: there is no tool named {tool}."
 msgstr "{field}: {tool} नाम का कोई टूल नहीं है।"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: there is no saved prompt recipe named {name}."
+msgstr "{field}: {name} नाम की कोई सहेजी गई प्रॉम्प्ट रेसिपी नहीं है।"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -9526,6 +9609,11 @@ msgstr "{field}: वेरिएबल {name} यहाँ उपयोग ह�
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: एक अन्य रेसिपी का नाम {name} है।"
+
+#: src/engine/agents.py
+#, python-brace-format
+msgid "{field}: another agent is named {name}."
+msgstr "{field}: एक अन्य एजेंट का नाम {name} है।"
 
 #: src/engine/servers.py
 msgid "This server was removed."
@@ -9967,6 +10055,10 @@ msgstr "सर्वर {name} ने {address} पर पुनर्निर�
 msgid "There is no such recipe."
 msgstr "ऐसी कोई रेसिपी नहीं है।"
 
+#: src/engine/agents.py
+msgid "There is no such agent."
+msgstr "ऐसा कोई एजेंट नहीं है।"
+
 #: src/agent/recipe.py
 #, python-brace-format
 msgid "{field}: is nested more than {most} levels deep."
@@ -10136,9 +10228,17 @@ msgstr "आयात करें"
 msgid "Import Recipe"
 msgstr "रेसिपी आयात करें"
 
+#: src/export.py src/widgets/agent_list.py
+msgid "Import Agent"
+msgstr "एजेंट आयात करें"
+
 #: src/widgets/recipe_list.py
 msgid "Import Recipe…"
 msgstr "रेसिपी आयात करें…"
+
+#: src/widgets/recipe_list.py
+msgid "Import Agent…"
+msgstr "एजेंट आयात करें…"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Label"
@@ -10174,13 +10274,64 @@ msgstr "रेसिपी"
 msgid "Recipe actions"
 msgstr "रेसिपी क्रियाएँ"
 
+#: src/widgets/agent_list.py
+msgid "Agent actions"
+msgstr "एजेंट क्रियाएँ"
+
+#: src/widgets/agent_list.py
+msgid "Duplicate"
+msgstr "प्रति बनाएँ"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy)"
+msgstr "{name} (प्रति)"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "{name} (Copy) {number}"
+msgstr "{name} (प्रति) {number}"
+
+#: src/widgets/agent_list.py
+msgid "Rename Agent"
+msgstr "एजेंट का नाम बदलें"
+
+#: src/widgets/agent_list.py
+msgid "Enter a new name for this agent."
+msgstr "इस एजेंट के लिए नया नाम दर्ज करें।"
+
+#: src/widgets/agent_list.py
+msgid "Delete Agent?"
+msgstr "एजेंट हटाएँ?"
+
+#: src/widgets/agent_list.py
+#, python-brace-format
+msgid "Permanently delete the agent “{0}”? Sessions made from it keep their settings."
+msgstr "एजेंट “{0}” को स्थायी रूप से हटाएँ? इससे बने सत्र अपनी सेटिंग्स रखते हैं।"
+
+#: src/widgets/agent_list.py
+msgid "Save as Agent"
+msgstr "एजेंट के रूप में सहेजें"
+
 #: src/export.py
 msgid "Recipe exported"
 msgstr "रेसिपी निर्यात की गई"
 
+#: src/export.py
+msgid "Export Agent"
+msgstr "एजेंट निर्यात करें"
+
+#: src/export.py
+msgid "Agent exported"
+msgstr "एजेंट निर्यात किया गया"
+
 #: src/widgets/recipe_list.py
 msgid "Recipe imported"
 msgstr "रेसिपी आयात की गई"
+
+#: src/widgets/agent_list.py
+msgid "Agent imported"
+msgstr "एजेंट आयात किया गया"
 
 #: src/widgets/agent_view.py
 msgid "Recipe saved"
@@ -10205,6 +10356,59 @@ msgstr "रन को रेसिपी के रूप में सहेज
 #: src/widgets/agent_view.py
 msgid "Save Task as Recipe…"
 msgstr "कार्य को रेसिपी के रूप में सहेजें…"
+
+#: src/widgets/agent_view.py
+msgid "Save as Agent…"
+msgstr "एजेंट के रूप में सहेजें…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Save Changes to “{name}”"
+msgstr "“{name}” में बदलाव सहेजें"
+
+#: src/widgets/agent_view.py
+msgid "This tab’s settings differ from the saved agent’s."
+msgstr "इस टैब की सेटिंग्स सहेजे गए एजेंट की सेटिंग्स से अलग हैं।"
+
+#: src/widgets/agent_view.py
+msgid "Start from the Default"
+msgstr "डिफ़ॉल्ट से शुरू करें"
+
+#: src/widgets/agent_view.py
+msgid "Left empty, Tureen’s default instructions for an agent are used."
+msgstr "खाली छोड़ने पर एजेंट के लिए Tureen के डिफ़ॉल्ट निर्देश उपयोग किए जाते हैं।"
+
+#: src/widgets/agent_view.py
+msgid "Use Its New Settings"
+msgstr "इसकी नई सेटिंग्स उपयोग करें"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The agent’s model, {model}, is not here, so the model chosen stays."
+msgstr "एजेंट का मॉडल, {model}, यहाँ नहीं है, इसलिए चुना गया मॉडल बना रहता है।"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Left out, as no saved prompt recipe has its name: {names}."
+msgstr "छोड़ दी गईं, क्योंकि इस नाम की कोई सहेजी गई प्रॉम्प्ट रेसिपी नहीं है: {names}।"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” was deleted. This tab keeps the settings it took from it."
+msgstr "“{name}” हटा दिया गया। यह टैब उससे ली गई सेटिंग्स रखता है।"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "“{name}” has changed since this tab took its settings."
+msgstr "इस टैब के उसकी सेटिंग्स लेने के बाद से “{name}” बदल गया है।"
+
+#: src/widgets/agent_view.py
+msgid "Agent saved"
+msgstr "एजेंट सहेजा गया"
+
+#: src/widgets/agent_view.py src/widgets/agent_list.py
+msgid "This agent no longer exists."
+msgstr "यह एजेंट अब मौजूद नहीं है।"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Save as Recipe"
@@ -10314,6 +10518,15 @@ msgstr "यह फ़ाइल {0} KiB से बड़ी है: यह रे
 msgid "This file is not a recipe."
 msgstr "यह फ़ाइल रेसिपी नहीं है।"
 
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be an agent."
+msgstr "यह फ़ाइल {0} KiB से बड़ी है: यह एजेंट नहीं हो सकती।"
+
+#: src/export.py
+msgid "This file is not an agent."
+msgstr "यह फ़ाइल एजेंट नहीं है।"
+
 #: src/widgets/agent_view.py
 msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
 msgstr "दिखाए जाने के बाद से यह रेसिपी बदल गई है। यह अब जैसी है वैसी फिर से दिखाई गई है: इसे जाँचें और फिर से चलाएँ।"
@@ -10337,6 +10550,134 @@ msgstr "{field}: फ़ाइल {0} पढ़ी नहीं जा सकी:
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: {0}, {1} से बड़ी है, जो Tureen को भेजी गई फ़ाइल की अधिकतम सीमा है।"
+
+#: src/cli/agents.py
+msgid "List, show, import, export and delete saved agents"
+msgstr "सहेजे गए एजेंट सूचीबद्ध करें, दिखाएँ, आयात, निर्यात करें और हटाएँ"
+
+#: src/cli/agents.py
+msgid "Tureen’s saved agents: each a name and the settings a new agent’s run starts from, its model, instructions, tools and limits. They are made and changed in Tureen’s window, moved as JSON files, and given to tureen run with --agent."
+msgstr "Tureen के सहेजे गए एजेंट: हर एक का एक नाम और वे सेटिंग्स जिनसे किसी नए एजेंट का रन शुरू होता है, उसका मॉडल, निर्देश, टूल और सीमाएँ। वे Tureen की विंडो में बनाए और बदले जाते हैं, JSON फ़ाइलों के रूप में ले जाए जाते हैं, और --agent के साथ tureen run को दिए जाते हैं।"
+
+#: src/cli/agents.py
+msgid "List the saved agents"
+msgstr "सहेजे गए एजेंट सूचीबद्ध करें"
+
+#: src/cli/agents.py
+msgid "List the saved agents: each one’s name and description."
+msgstr "सहेजे गए एजेंट सूचीबद्ध करें: हर एक का नाम और विवरण।"
+
+#: src/cli/agents.py
+msgid "Show a saved agent"
+msgstr "एक सहेजा गया एजेंट दिखाएँ"
+
+#: src/cli/agents.py
+msgid "Show a saved agent in words: its model, Thinking, instructions, tools, the recipes its sub-agents may run, its roles, allowed models and settings."
+msgstr "एक सहेजा गया एजेंट शब्दों में दिखाएँ: उसका मॉडल, विचार, निर्देश, टूल, वे रेसिपी जो उसके उप-एजेंट चला सकते हैं, उसकी भूमिकाएँ, अनुमत मॉडल और सेटिंग्स।"
+
+#: src/cli/agents.py
+msgid "The agent’s name, as tureen agents list gives it"
+msgstr "एजेंट का नाम, जैसा tureen agents list देता है"
+
+#: src/cli/agents.py
+msgid "Import an agent from a file"
+msgstr "किसी फ़ाइल से एजेंट आयात करें"
+
+#: src/cli/agents.py
+msgid "Check a saved agent’s JSON file and keep it as a new agent. It may only narrow and tighten what a run may do: what the checks find is said, and nothing is kept."
+msgstr "किसी सहेजे गए एजेंट की JSON फ़ाइल जाँचें और उसे नए एजेंट के रूप में रखें। यह केवल वह संकरा और कड़ा कर सकती है जो कोई रन कर सकता है: जाँचों में जो मिलता है वह बताया जाता है, और कुछ नहीं रखा जाता।"
+
+#: src/cli/agents.py
+msgid "The agent’s file"
+msgstr "एजेंट की फ़ाइल"
+
+#: src/cli/agents.py
+msgid "Only check it: keep nothing"
+msgstr "केवल इसे जाँचें: कुछ न रखें"
+
+#: src/cli/agents.py
+msgid "Write a saved agent out as a JSON file"
+msgstr "किसी सहेजे गए एजेंट को JSON फ़ाइल के रूप में लिखें"
+
+#: src/cli/agents.py
+msgid "Write a saved agent’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "किसी सहेजे गए एजेंट के दस्तावेज़ को JSON के रूप में लिखें, जैसे विंडो उसे निर्यात करती है: मानक आउटपुट पर, या -o के साथ किसी फ़ाइल में।"
+
+#: src/cli/agents.py
+msgid "A new file, or a folder to write it to under the agent’s name"
+msgstr "एक नई फ़ाइल, या एक फ़ोल्डर जिसमें इसे एजेंट के नाम से लिखा जाए"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent"
+msgstr "एक सहेजा गया एजेंट हटाएँ"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent; sessions made from it keep their settings. On a terminal its name is asked for again."
+msgstr "एक सहेजा गया एजेंट हटाएँ; इससे बने सत्र अपनी सेटिंग्स रखते हैं। टर्मिनल पर उसका नाम फिर से पूछा जाता है।"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "There is no agent named {0}. tureen agents list gives the agents."
+msgstr "{0} नाम का कोई एजेंट नहीं है। tureen agents list एजेंट देता है।"
+
+#: src/cli/agents.py src/widgets/agent_list.py
+#, python-brace-format
+msgid "The model bound to the role {0}"
+msgstr "भूमिका {0} से बंधा मॉडल"
+
+#: src/cli/agents.py
+msgid "No agent is saved. tureen agents import FILE adds one."
+msgstr "कोई एजेंट सहेजा नहीं गया है। tureen agents import FILE एक जोड़ता है।"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "The agent could not be written out: {0}"
+msgstr "एजेंट लिखा नहीं जा सका: {0}"
+
+#: src/cli/agents.py
+msgid "Stopped before the agent was written out."
+msgstr "एजेंट लिखे जाने से पहले रोका गया।"
+
+#: src/cli/agents.py
+msgid "Deleting an agent is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "एजेंट हटाने के बारे में टर्मिनल पर पूछा जाता है, और यहाँ कोई टर्मिनल नहीं है: बिना पूछे हटाने के लिए --yes-delete दें।"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Delete the agent “{0}”? This cannot be undone."
+msgstr "एजेंट “{0}” हटाएँ? इसे पूर्ववत नहीं किया जा सकता।"
+
+#: src/cli/agents.py
+msgid "Sessions made from it keep their settings."
+msgstr "इससे बने सत्र अपनी सेटिंग्स रखते हैं।"
+
+#: src/cli/agents.py
+msgid "Type its name, in capitals or not, to delete it, Enter to keep it: "
+msgstr "हटाने के लिए उसका नाम, बड़े या छोटे अक्षरों में, लिखें, रखने के लिए Enter: "
+
+#: src/cli/agents.py
+msgid "The agent was already gone."
+msgstr "एजेंट पहले ही हट चुका था।"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Deleted the agent “{0}”."
+msgstr "एजेंट “{0}” हटा दिया गया।"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Without --folder, the agent’s tools for files and commands are left out: {0}"
+msgstr "--folder के बिना, फ़ाइलों और कमांड के लिए एजेंट के टूल छोड़ दिए जाते हैं: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Left out, as there is no tool by its name here: {0}"
+msgstr "छोड़ दिए गए, क्योंकि यहाँ इस नाम का कोई टूल नहीं है: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is not one of the agent’s tools: with --agent, --tools can only narrow them."
+msgstr "{0} एजेंट के टूल में से नहीं है: --agent के साथ, --tools उन्हें केवल संकरा कर सकता है।"
 
 #: src/cli/recipe.py
 msgid "List, show, run, import and export recipes"
@@ -11138,12 +11479,12 @@ msgid "Further Folders"
 msgstr "और फ़ोल्डर"
 
 #: src/widgets/agent_folders.py
-msgid "Add Folder…"
-msgstr "फ़ोल्डर जोड़ें…"
+msgid "No other folder is chosen."
+msgstr "कोई अन्य फ़ोल्डर नहीं चुना गया है।"
 
 #: src/widgets/agent_folders.py
-msgid "No other folder is granted."
-msgstr "कोई अन्य फ़ोल्डर नहीं दिया गया है।"
+msgid "Add Folder…"
+msgstr "फ़ोल्डर जोड़ें…"
 
 #: src/widgets/agent_folders.py
 msgid "{path} (not granted)"
@@ -11262,8 +11603,8 @@ msgid "Project Instructions"
 msgstr "प्रोजेक्ट के निर्देश"
 
 #: src/widgets/agent_folders.py
-msgid "Whether a New Agent run in this folder reads its AGENTS.md file."
-msgstr "क्या इस फ़ोल्डर में नया एजेंट रन इसकी AGENTS.md फ़ाइल पढ़ता है।"
+msgid "Whether an agent’s run in this folder reads its AGENTS.md file."
+msgstr "क्या इस फ़ोल्डर में एजेंट का रन इसकी AGENTS.md फ़ाइल पढ़ता है।"
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -11576,8 +11917,8 @@ msgid "Step: {0}"
 msgstr "चरण: {0}"
 
 #: src/cli/run.py
-msgid "Work in this folder, with the tools for files and commands: the run is a New Agent’s. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "इस फ़ोल्डर में, फ़ाइलों और आदेशों के टूल के साथ काम करें: रन एक नए एजेंट का है। जिस फ़ोल्डर को कोई अनुमति नहीं रखती, उसके बारे में टर्मिनल पर पूछा जाता है, केवल इस रन के लिए"
+msgid "Work in this folder, with the tools for files and commands; without it the run has none of them. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "इस फ़ोल्डर में, फ़ाइलों और आदेशों के टूल के साथ काम करें; इसके बिना रन के पास इनमें से कोई टूल नहीं होता। जिस फ़ोल्डर को कोई अनुमति नहीं रखती, उसके बारे में टर्मिनल पर पूछा जाता है, केवल इस रन के लिए"
 
 #: src/cli/run.py
 msgid "A further folder the run may use; may be given more than once. Needs --folder"
@@ -12454,32 +12795,32 @@ msgstr "{field}: conductor या agent होना चाहिए।"
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: a recipe for the New Agent has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
-msgstr "{field}: नए एजेंट की रेसिपी में प्रॉम्प्ट होता है, चरण नहीं: रेसिपी के तय चरण न कोई फ़ाइल लिखते हैं, न कोई कमांड चलाते हैं।"
+msgid "{field}: a recipe that works in a folder, with tools for files and commands, has a prompt, not steps: a recipe’s fixed steps write no file and run no command."
+msgstr "{field}: फ़ाइलों और कमांड के टूल के साथ किसी फ़ोल्डर में काम करने वाली रेसिपी में प्रॉम्प्ट होता है, चरण नहीं: रेसिपी के तय चरण न कोई फ़ाइल लिखते हैं, न कोई कमांड चलाते हैं।"
 
 #: src/agent/player.py
-msgid "This recipe is a Conductor’s and works in no folder, so its run is given none. Only a recipe for the New Agent works in one."
-msgstr "यह रेसिपी संचालक की है और किसी फ़ोल्डर में काम नहीं करती, इसलिए इसके रन को कोई फ़ोल्डर नहीं दिया जाता। केवल नए एजेंट की रेसिपी किसी फ़ोल्डर में काम करती है।"
+msgid "This recipe works in no folder, so its run is given none. Only a recipe with tools for files and commands works in one."
+msgstr "यह रेसिपी किसी फ़ोल्डर में काम नहीं करती, इसलिए इसके रन को कोई फ़ोल्डर नहीं दिया जाता। केवल फ़ाइलों और कमांड के टूल वाली रेसिपी किसी फ़ोल्डर में काम करती है।"
 
 #: src/cli/recipe.py
-msgid "For a recipe for the New Agent: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
-msgstr "नए एजेंट की रेसिपी के लिए: वह फ़ोल्डर जिसमें वह काम करती है, फ़ाइलों और कमांड के टूल के साथ। जिस फ़ोल्डर पर कोई अनुमति लागू नहीं, उसके बारे में टर्मिनल पर पूछा जाता है, केवल इस रन के लिए"
+msgid "For a recipe that works in a folder: the folder it works in, with the tools for files and commands. A folder no grant holds is asked about on the terminal, for this run only"
+msgstr "किसी फ़ोल्डर में काम करने वाली रेसिपी के लिए: वह फ़ोल्डर जिसमें वह काम करती है, फ़ाइलों और कमांड के टूल के साथ। जिस फ़ोल्डर पर कोई अनुमति लागू नहीं, उसके बारे में टर्मिनल पर पूछा जाता है, केवल इस रन के लिए"
 
 #: src/cli/recipe.py
-msgid "A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder"
-msgstr "एक और फ़ोल्डर जिसे नए एजेंट की रेसिपी उपयोग कर सकती है; एक से अधिक बार दिया जा सकता है। --folder आवश्यक है"
+msgid "A further folder a recipe that works in a folder may use; may be given more than once. Needs --folder"
+msgstr "एक और फ़ोल्डर जिसे किसी फ़ोल्डर में काम करने वाली रेसिपी उपयोग कर सकती है; एक से अधिक बार दिया जा सकता है। --folder आवश्यक है"
 
 #: src/cli/recipe.py
-msgid "All of the New Agent’s tools"
-msgstr "नए एजेंट के सभी टूल"
+msgid "All of Tureen’s tools, and those for files and commands"
+msgstr "Tureen के सभी टूल, और फ़ाइलों और कमांड के टूल"
 
 #: src/cli/recipe.py
-msgid "This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder."
-msgstr "यह रेसिपी नए एजेंट के लिए है और एक फ़ोल्डर में काम करती है, पर कोई फ़ोल्डर नहीं दिया गया। --folder से एक दें।"
+msgid "This recipe works in a folder, and none was given. Give one with --folder."
+msgstr "यह रेसिपी एक फ़ोल्डर में काम करती है, पर कोई फ़ोल्डर नहीं दिया गया। --folder से एक दें।"
 
 #: src/cli/recipe.py
-msgid "This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for the New Agent."
-msgstr "यह रेसिपी संचालक की है और किसी फ़ोल्डर में काम नहीं करती: --folder और --allow-folder नए एजेंट की रेसिपी के लिए हैं।"
+msgid "This recipe works in no folder: --folder and --allow-folder are for a recipe with tools for files and commands."
+msgstr "यह रेसिपी किसी फ़ोल्डर में काम नहीं करती: --folder और --allow-folder फ़ाइलों और कमांड के टूल वाली रेसिपी के लिए हैं।"
 
 #: src/cli/recipe.py
 msgid "Working folder"
@@ -12490,13 +12831,8 @@ msgid "Further folder"
 msgstr "अतिरिक्त फ़ोल्डर"
 
 #: src/widgets/agent_view.py
-msgid "A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent."
-msgstr "नए एजेंट का रन चरणों के रूप में नहीं सहेजा जाता: रेसिपी के तय चरण न कोई फ़ाइल लिखते हैं, न कोई कमांड चलाते हैं। कार्य को रेसिपी के रूप में सहेजें उसके कार्य को नए एजेंट की रेसिपी के रूप में सहेजता है।"
-
-#: src/agent/recipe.py
-#, python-brace-format
-msgid "{field}: {tool} is one of the New Agent’s tools, which only a recipe whose preset is agent may name."
-msgstr "{field}: {tool} नए एजेंट के टूल में से एक है, जिसे केवल वही रेसिपी नाम दे सकती है जिसका preset agent है।"
+msgid "A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task instead."
+msgstr "किसी फ़ोल्डर में काम कर चुका रन चरणों के रूप में नहीं सहेजा जाता: रेसिपी के तय चरण न कोई फ़ाइल लिखते हैं, न कोई कमांड चलाते हैं। इसके बजाय कार्य को रेसिपी के रूप में सहेजें उसका कार्य सहेजता है।"
 
 #: src/cli/recipe.py
 msgid "Not a granted folder: a run asks on a terminal whether to grant it for this run only, and with no terminal it is not started."
@@ -12543,8 +12879,8 @@ msgstr[1] "विफल होने पर मॉडल को बताया 
 
 #: src/agent/recipe.py
 #, python-brace-format
-msgid "{field}: only a recipe for the New Agent has a check: it runs a command in the folder its run works in."
-msgstr "{field}: केवल नए एजेंट की रेसिपी में जाँच होती है: यह उस फ़ोल्डर में एक कमांड चलाती है जिसमें उसका रन काम करता है।"
+msgid "{field}: only a recipe that works in a folder has a check: it runs a command in the folder its run works in."
+msgstr "{field}: केवल किसी फ़ोल्डर में काम करने वाली रेसिपी में जाँच होती है: यह उस फ़ोल्डर में एक कमांड चलाती है जिसमें उसका रन काम करता है।"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12717,8 +13053,8 @@ msgid "It no longer passes its checks."
 msgstr "यह अब अपनी जाँचों में पास नहीं होती।"
 
 #: src/agent/recipe.py
-msgid "It is for the New Agent, and runs only under a New Agent."
-msgstr "यह नए एजेंट के लिए है, और केवल नए एजेंट के अंतर्गत चलती है।"
+msgid "It works in a folder, and runs only where a working folder is chosen."
+msgstr "यह एक फ़ोल्डर में काम करती है, और केवल वहीं चलती है जहाँ कोई कार्य फ़ोल्डर चुना गया हो।"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -12741,3 +13077,7 @@ msgstr "Tureen के अपने टूल्स के साथ काम �
 #: src/widgets/workspace_section.py
 msgid "Also works on your files, in folders you grant it, and can start other agents."
 msgstr "आपकी फ़ाइलों पर भी काम करता है, उन फ़ोल्डरों में जिनकी आप उसे अनुमति देते हैं, और दूसरे एजेंट शुरू कर सकता है।"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agents"
+msgstr "सहेजे गए एजेंट"

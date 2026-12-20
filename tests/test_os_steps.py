@@ -535,8 +535,8 @@ class UncommittedTests(FolderCase):
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
 class ActivityStepTests(AgentCase):
-    """A command's New Agent run, which edited a file and ran a command, drawn in the Activity window with the same
-    steps as the tab draws: the diff, Revert, Revert All, the command's result. The Activity window's helpers are
+    """A command's agent run in a folder, which edited a file and ran a command, drawn in the Activity window with the
+    same steps as the tab draws: the diff, Revert, Revert All, the command's result. The Activity window's helpers are
     `test_activity_window.ActivityTests`'."""
 
     def setUp(self):
@@ -592,8 +592,7 @@ class ActivityStepTests(AgentCase):
     def test_a_command_s_run_shows_the_same_steps(self):
         self.chat.side_effect = script(calls(made('edit', path='notes.txt', old_text='two', new_text='TWO')),
                                        calls(made('shell', command='echo done-here')), answer('Done.'))
-        session = self.command(agent_params('Tidy the notes.', rec.target(self.host['id'], 'test'), preset='agent',
-                                            folder=self.work))
+        session = self.command(agent_params('Tidy the notes.', rec.target(self.host['id'], 'test'), folder=self.work))
         window, _first = self.window()
         activity = self.activity(window)
         page = self.page(activity, session)

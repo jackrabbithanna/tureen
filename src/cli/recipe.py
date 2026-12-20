@@ -26,16 +26,16 @@ and what would run, the variables filled (handles shown as written), and sends n
 standard output (a prompt's last reply, the last step's text), its status by `run.recipe_ending`. `--no-log` is
 refused: a run is always kept.
 
-**A recipe for the New Agent** (its `preset` `agent`, step 9, WP-230) works in the folder `--folder` gives, with
-`--allow-folder` for further ones, under `tureen run --folder`'s rules, through its own code (`cli.folders`): a folder
-no grant holds is asked about on the terminal for this run alone, and with no terminal, or answered no, the run is not
-started and the status is 3; the home folder is asked about a second time (`run.follow_granted`). Without `--folder`
-such a recipe is bad arguments, said before anything is sent; a Conductor's recipe given `--folder` or
-`--allow-folder` is bad arguments too, since it works in no folder. Its tools are checked against the New Agent's,
-and what it changes says so (`recipe.folder_words`) in `show`, `import` and `--explain`, which also names the
-folder. Its check, where it has one (WP-231), is said there too, the command whole (`check_lines`); a failing check
-fails the run with the code `check`, which `run.recipe_ending` reads as any failure (status 1), its words on standard
-error."""
+**A recipe that works in a folder** (`recipe.works_in_folder`: it names a tool for files and commands, or its `preset`
+is `agent`) works in the folder `--folder` gives, with `--allow-folder` for further ones, under `tureen run --folder`'s
+rules, through its own code (`cli.folders`): a folder no grant holds is asked about on the terminal for this run alone,
+and with no terminal, or answered no, the run is not started and the status is 3; the home folder is asked about a
+second time (`run.follow_granted`). Without `--folder` such a recipe is bad arguments, said before anything is sent; a
+recipe that works in no folder given `--folder` or `--allow-folder` is bad arguments too. Its tools are checked against
+the default with the tools for files and commands, and what it changes says so (`recipe.folder_words`) in `show`,
+`import` and `--explain`, which also names the folder. Its check, where it has one (WP-231), is said there too, the
+command whole (`check_lines`); a failing check fails the run with the code `check`, which `run.recipe_ending` reads as
+any failure (status 1), its words on standard error."""
 import json
 import os
 from gettext import gettext as _
@@ -44,9 +44,9 @@ from typing import Optional
 from . import files, folders, options, statuses
 from .output import INDENT, cell_text
 
-# The request's kind (`agent.request.RECIPE`), the preset a new agent session has (`agent.presets.CONDUCTOR`), and
-# the profile a command's recipe run has (`names.run_profile`).
-KIND, PRESET, PROFILE = 'recipe', 'conductor', 'cli'
+# The request's kind (`agent.request.RECIPE`), the preset whose default `tools/list` gives, the one default
+# (`agent.presets.AGENT`), and the profile a command's recipe run has (`names.run_profile`).
+KIND, DEFAULT, PROFILE = 'recipe', 'agent', 'cli'
 # The text of a recipe run's message: the daemon writes its own (`agent.request.recipe_message`).
 MESSAGE = 'recipe'
 # How `--var` gives a yes or a no.
@@ -87,9 +87,10 @@ def add(commands):
                                 'a file. Once for each variable'))
     running.add_argument('--explain', action='store_true',
                          help=_('Print what would run, with the variables filled, and run nothing'))
-    folders.add(running, _('For a recipe for the New Agent: the folder it works in, with the tools for files and '
+    folders.add(running, _('For a recipe that works in a folder: the folder it works in, with the tools for files and '
                            'commands. A folder no grant holds is asked about on the terminal, for this run only'),
-                _('A further folder a recipe for the New Agent may use; may be given more than once. Needs --folder'))
+                _('A further folder a recipe that works in a folder may use; may be given more than once. Needs '
+                  '--folder'))
     options.add(running)
     running.set_defaults(run=run_recipe)
     importing = actions.add_parser('import', help=_('Import a recipe from a file'),
@@ -115,8 +116,8 @@ def no_log_words() -> str:
 
 
 def no_folder_words() -> str:
-    """Why a recipe for the New Agent is not run without `--folder`."""
-    return _('This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder.')
+    """Why a recipe that works in a folder is not run without `--folder`."""
+    return _('This recipe works in a folder, and none was given. Give one with --folder.')
 
 
 def not_granted_words() -> str:
@@ -125,10 +126,10 @@ def not_granted_words() -> str:
              'terminal it is not started.')
 
 
-def conductor_folder_words() -> str:
-    """Why `--folder` is refused for a Conductor's recipe."""
-    return _('This recipe is a Conductor’s and works in no folder: --folder and --allow-folder are for a recipe for '
-             'the New Agent.')
+def folderless_words() -> str:
+    """Why `--folder` is refused for a recipe that works in no folder."""
+    return _('This recipe works in no folder: --folder and --allow-folder are for a recipe with tools for files and '
+             'commands.')
 
 
 def unbound_words() -> str:
@@ -193,33 +194,35 @@ class Words:
     """What a recipe is shown with: the tools' titles, the hosts' names, the roles' bindings and the settings for a
     command, each read once when first wanted (Read calls)."""
 
-    def __init__(self, service, preset: str = PRESET):
+    def __init__(self, service, folder: bool = False):
         self.service = service
-        self.preset_name = preset  # the preset a run of the recipe has (`recipe.preset_of`)
+        self.folder = folder  # whether the recipe works in a folder (`recipe.works_in_folder`)
         self._titles: Optional[dict] = None
         self._hosts: Optional[dict] = None
         self._roles: Optional[dict] = None
-        self._preset: Optional[list] = None
+        self._default: Optional[list] = None
 
     def titles(self) -> dict:
-        """The tools' titles by name: Tureen's, and the OS tools' for a recipe for the New Agent, which only its
-        preset lists."""
+        """The tools' titles by name: Tureen's, and for a recipe that works in a folder the tools' for files and
+        commands, which only the default lists."""
         if self._titles is None:
             listed = self.service.call(lambda engine: engine.list_tools()).get('tools') or []
-            if self.preset_name != PRESET:
+            if self.folder:
                 listed = [*listed, *(self.service.call(lambda engine: engine.list_tools(
-                    {'preset': self.preset_name})).get('tools') or [])]
+                    {'preset': DEFAULT})).get('tools') or [])]
             self._titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in listed}
         return self._titles
 
-    def preset(self) -> list:
-        """The tools a new agent session of the recipe's preset has on: what a command's recipe run may use (the
-        New Agent's OS tools for a recipe for it)."""
-        if self._preset is None:
-            listed = self.service.call(lambda engine: engine.list_tools(
-                {'preset': self.preset_name})).get('tools') or []
-            self._preset = [tool.get('name') for tool in listed]
-        return self._preset
+    def default(self) -> list:
+        """The tools a command's run of the recipe may use: the default's (`tools/list` with the one default), but an
+        agent's loop's own, which no recipe's run has, and the tools for files and commands for a recipe that works in
+        no folder."""
+        if self._default is None:
+            from ..agent.presets import FILE_TOOLS, OWN_TOOLS
+            listed = self.service.call(lambda engine: engine.list_tools({'preset': DEFAULT})).get('tools') or []
+            self._default = [tool.get('name') for tool in listed if tool.get('name') not in OWN_TOOLS
+                             and (self.folder or tool.get('name') not in FILE_TOOLS)]
+        return self._default
 
     def tools(self, names) -> str:
         return ', '.join(cell_text(self.titles().get(name) or name) for name in names) or _('None')
@@ -266,8 +269,8 @@ class Words:
 
     def tightens_lines(self, tightens: Optional[dict]) -> list:
         """What a recipe tightens for a command and what it only changes (`recipes/check`'s `tightens`); a setting
-        the recipe sets to the value it replaces is neither. A recipe for the New Agent says so first among what it
-        changes, then what its check runs (`check_lines`)."""
+        the recipe sets to the value it replaces is neither. A recipe that works in a folder says so first among what
+        it changes, then what its check runs (`check_lines`)."""
         from ..agent.recipe import folder_words
         from ..import_words import value_words, was_words
         from ..settings_registry import default_registry
@@ -364,7 +367,7 @@ def show_recipe(arguments, service) -> int:
         output.json(found)
         return statuses.OK
     document = found['document']
-    words = Words(service, recipes.preset_of(document))
+    words = Words(service, recipes.works_in_folder(document))
     made = shown(document, words, checked(service, document))
     if recipes.form(document) == recipes.STEPS:
         made += ['', _('Steps'), *step_lines(document, words)]
@@ -391,7 +394,8 @@ def shown(document: dict, words: Words, check: dict) -> list:
     if roles:
         made += ['', _('Roles'), *roles]
     tools = recipes.run_tools(document)
-    every = _('All of the New Agent’s tools') if recipes.works_in_folder(document) else _('All of Tureen’s tools')
+    every = _('All of Tureen’s tools, and those for files and commands') if recipes.works_in_folder(document) else \
+        _('All of Tureen’s tools')
     made += ['', said(_('Tools'), words.tools(tools) if tools is not None else every)]
     made.append(_('With nobody to ask, a call that needs an answer fails the run.')
                 if recipes.when_unattended(document) == 'fail' else
@@ -424,7 +428,7 @@ def import_recipe(arguments, service) -> int:
         output.say(_('Nothing was imported.'))
         return statuses.USAGE
     name = (found.get('recipe') or {}).get('name') or document.get('name')
-    words = Words(service, recipes.preset_of(document))
+    words = Words(service, recipes.works_in_folder(document))
     if arguments.dry_run:
         made = [_('{0} can be imported. Nothing was kept.').format(cell_text(name)),
                 said(_('Form'), recipes.form_words(recipes.form(document))),
@@ -586,14 +590,14 @@ def run_recipe(arguments, service) -> int:
         return statuses.USAGE
     agent = recipes.works_in_folder(document)
     if not agent and where.working is not None:
-        output.say(conductor_folder_words())
+        output.say(folderless_words())
         return statuses.USAGE
     given = values_of(document, arguments.var, output)
     if given is None:
         return statuses.USAGE
     values, sent = given
-    words = Words(service, recipes.preset_of(document))
-    off = [name for name in recipes.run_tools(document) or () if name not in words.preset()]
+    words = Words(service, agent)
+    off = [name for name in recipes.run_tools(document) or () if name not in words.default()]
     unbound = (recipes.form(document) == recipes.PROMPT
                and words.binding(document, recipes.ORCHESTRATOR)[0] is None)
     unfoldered = agent and where.working is None
@@ -662,9 +666,9 @@ def setting_rows(service, document: dict, check: dict, chosen) -> list:
 def explain(service, document: dict, kept: Optional[dict], values: dict, sent: list, check: dict, words: Words,
             chosen, off: list, unbound: bool, where: Optional[folders.Chosen] = None) -> int:
     """`run --explain`: what a run would do, said and not run. The status: 0 when it could run, else bad arguments,
-    as `run` would end before sending. A recipe for the New Agent says so under Changes, with the folders `--folder`
-    and `--allow-folder` gave and, read with one Read call, each that no grant holds, which a run would ask about on
-    a terminal (nothing is asked or granted here); without a working folder it could not run."""
+    as `run` would end before sending. A recipe that works in a folder says so under Changes, with the folders
+    `--folder` and `--allow-folder` gave and, read with one Read call, each that no grant holds, which a run would ask
+    about on a terminal (nothing is asked or granted here); without a working folder it could not run."""
     from ..agent import recipe as recipes
     from ..import_words import value_words
     from ..settings_registry import default_registry
@@ -672,7 +676,7 @@ def explain(service, document: dict, kept: Optional[dict], values: dict, sent: l
     filling = shown_values(document, values, sent)
     form = recipes.form(document)
     tools = recipes.run_tools(document)
-    tools = tools if tools is not None else words.preset()
+    tools = tools if tools is not None else words.default()
     settings = setting_rows(service, document, check, chosen)
     roles = []
     for name in recipes.roles_used(document):
@@ -690,7 +694,7 @@ def explain(service, document: dict, kept: Optional[dict], values: dict, sent: l
         made: dict = {'recipe': {'id': kept['id'], 'name': kept['name']} if kept else {'name': document.get('name')},
                       'form': form, 'values': values}
         if agent:
-            made.update(preset=recipes.AGENT, folder=where.working, allowedFolders=list(where.allowed),
+            made.update(worksInFolder=True, folder=where.working, allowedFolders=list(where.allowed),
                         folderGranted=where.working is not None and where.working not in asked, notGranted=asked)
         if form == recipes.STEPS:
             made['steps'] = [{'tool': step.get('tool'), 'args': recipes.fill(step.get('args') or {}, filling)}

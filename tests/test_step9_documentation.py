@@ -50,10 +50,9 @@ QUOTED = {
     'recipes.md': ('Save Run as Recipe…', 'Save Task as Recipe…', 'New Agent', 'Working Folder', 'Further Folders',
                    'Run', 'Run Command', 'Contain commands', 'Hide the home folder from commands',
                    'Ask Before Writing', 'Changes', 'Finish Here',
-                   'A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. '
-                   'Save Task as Recipe saves its task as a recipe for the New Agent.',
-                   'Choose a working folder: a New Agent run works in one of the granted folders.',
-                   '… is one of the New Agent’s tools, which only a recipe whose preset is agent may name.',
+                   'A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and run '
+                   'no command. Save Task as Recipe saves its task instead.',
+                   'Choose a working folder: this recipe works in one of the granted folders.',
                    'Works in a folder you choose, with the agent’s file and command tools',
                    'The recipe’s check',
                    'The recipe’s check: Tureen runs it in the working folder once the model has answered, and the run '
@@ -64,9 +63,9 @@ QUOTED = {
                    'When the run ends, runs this command in the folder: …',
                    'If it fails, the model is told and may fix the work, up to 2 times, before the run fails.'),
     'mcp-client.md': ('Tell This Server the Agent’s Folders', 'Network', 'Run in a Sandbox',
-                      'While a call of a New Agent’s run waits, the server may ask for the folders that run works in, '
-                      'and is told their real paths. A server reached over HTTP is told them too, and may be on '
-                      'another computer. A change takes effect when the server is next connected.',
+                      'While a call of an agent’s run with a working folder waits, the server may ask for the folders '
+                      'that run works in, and is told their real paths. A server reached over HTTP is told them too, '
+                      'and may be on another computer. A change takes effect when the server is next connected.',
                       'On: the server can reach the network, and services on this computer.',
                       'Off: the server cannot reach the network, nor services on this computer.'),
     'hosts-and-providers.md': ('Leave blank to keep the existing key.',
@@ -385,12 +384,12 @@ class NumberTests(unittest.TestCase):
         self.assertIn(f'`tureen.db.pre-v{version}-<timestamp>.bak`', text)
         rows = table(section('data-and-upgrades.md', 'Schema history'))
         self.assertEqual(int(rows[-1][0]), version)
-        self.assertIn("each granted folder's choice of whether a New Agent run reads its AGENTS.md file", rows[-1][1])
-        self.assertIn('Ask for every folder kept before', rows[-1][1])
-        self.assertIn('the page count of each PDF attached to a chat', rows[-2][1])
-        self.assertIn('empty for every file kept before', rows[-2][1])
+        self.assertIn('Adds saved agents', rows[-1][1])
+        self.assertIn('Marks each agent session and unsent agent draft that named neither its tools nor its kind',
+                      rows[-2][1])
         self.assertEqual(int(rows[-2][0]), version - 1)
-        self.assertIn("each host's switch for letting another model answer a request its model declines", rows[-3][1])
+        self.assertIn("each granted folder's choice of whether an agent's run in it reads its AGENTS.md file", rows[-3][1])
+        self.assertIn('Ask for every folder kept before', rows[-3][1])
         self.assertEqual(int(rows[-3][0]), version - 2)
 
 
