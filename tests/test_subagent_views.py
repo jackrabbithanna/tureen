@@ -50,16 +50,24 @@ class ThreeAgents(QuestionCase):
     it and plays the run to its end."""
 
     def waiting(self):
-        entered, go = threading.Event(), threading.Event()
+        entered, go, answered = threading.Event(), threading.Event(), threading.Event()
 
-        def asks(kwargs):  # once b is in its request
+        def asks(kwargs):  # once b and c are in their requests
             if not entered.wait(WAIT):
                 raise AssertionError('Child b never made its request')
+            if not answered.wait(WAIT):
+                raise AssertionError('Child c never made its request')
             yield from (piece(calls=[WRITE]), done())
+
+        def answers(kwargs):
+            # c, in its request, ends with this answer, which asks for nothing; a's question asked before c made it
+            # would rest c at its safe point with no turn, as on a slow machine (`subagents.Agents.gate`).
+            answered.set()
+            yield from (piece('C found it.'), done())
         self.child('Task A.', asks, answering(piece('A wrote the lantern note.'), done()))
         self.child('Task B.', gated(entered, go, piece(calls=[call('kit_read', key='b')]), done()),
                    answering(piece('B read.'), done()))
-        self.child('Task C.', answering(piece('C found it.'), done()))
+        self.child('Task C.', answers)
         task = self.start([piece('Starting.', calls=[spawn('Task A.', name='a'), spawn('Task B.', name='b'),
                                                      spawn('Task C.', name='c')]), done()],
                           [piece(calls=[wait(seconds=600)]), done()], [piece(calls=[wait(seconds=600)]), done()])
