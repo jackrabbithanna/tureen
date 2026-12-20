@@ -387,7 +387,14 @@ class AgentPagesTests(AgentCase):
         self.assertIsNone(app.lookup_action('new_conductor'))
         self.assertIsNone(app.lookup_action('new-conductor'))
         self.assertEqual(app.get_accels_for_action('win.new_conductor'), [])
-        self.assertEqual(app.get_actions_for_accel('<Control><Shift>c'), [])
+        # Nothing has the Conductor's key: each of the window's and the application's actions, its keys parsed (the
+        # application's own lookups by key and of the actions with keys find nothing on an application made as this one
+        # is, so prove nothing). The window's Ctrl+Shift+A is found so (`test_agent_view`).
+        key = Gtk.accelerator_parse('<Control><Shift>c')
+        actions = [f'win.{name}' for name in window.list_actions()] + [f'app.{name}' for name in app.list_actions()]
+        self.assertTrue(actions)
+        self.assertEqual([name for name in actions
+                          if key in [Gtk.accelerator_parse(accel) for accel in app.get_accels_for_action(name)]], [])
         path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data',
                             'io.github.jackrabbithanna.Tureen.desktop.in')
         with open(path, encoding='utf-8') as file:

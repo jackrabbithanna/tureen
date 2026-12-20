@@ -697,7 +697,7 @@ class AgentViewTests(AgentCase):
                   for index in range(pages.get_n_items())}
         return selected[0] if len(selected) == 1 and pressed == [titles[selected[0]]] else (selected, pressed)
 
-    def test_new_agent_opens_a_tab_and_no_shortcut_opens_another_kind(self):
+    def test_new_agent_and_its_shortcut_open_a_tab_and_none_opens_another_kind(self):
         window, _first = self.window()
         self.assertIsNone(window.lookup_action('new_conductor'))
         self.assertEqual(self.switched(window), 'chats')
@@ -708,14 +708,26 @@ class AgentViewTests(AgentCase):
         self.assertEqual(window.section_stack.get_visible_child_name(), 'agents')
         # The header's switcher says so too: Agents is the section selected, and its button the one pressed.
         pump_until(lambda: self.switched(window) == 'agents', timeout=WAIT)
-        # The application's shortcuts, on an application of the test's own: none for an agent (WP-268).
+        # The application's shortcuts, on an application of the test's own: Ctrl+Shift+A for a New Agent, chosen by
+        # the user at step 11's first stop; none for the Conductor's (WP-268). Listed in the shortcuts' window.
         app = TureenApplication('0.0.0')
         app.set_application_id('io.github.jackrabbithanna.Tureen.Test' + uuid.uuid4().hex)
         app.set_flags(Gio.ApplicationFlags.NON_UNIQUE)
         app.register(None)
-        self.assertEqual(app.get_accels_for_action('win.new_agent'), [])
+        self.assertEqual([Gtk.accelerator_parse(accel) for accel in app.get_accels_for_action('win.new_agent')],
+                         [Gtk.accelerator_parse('<Control><Shift>a')])
+        # No other action has its key: each of the window's and the application's actions, its keys parsed (the
+        # application's own lookups by key and of the actions with keys find nothing on an application made as this one
+        # is, so prove nothing).
+        key = Gtk.accelerator_parse('<Control><Shift>a')
+        actions = [f'win.{name}' for name in window.list_actions()] + [f'app.{name}' for name in app.list_actions()]
+        self.assertEqual([name for name in actions
+                          if key in [Gtk.accelerator_parse(accel) for accel in app.get_accels_for_action(name)]],
+                         ['win.new_agent'])
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, 'src', 'shortcuts-dialog.ui'), encoding='utf-8') as listed:
+            self.assertIn('win.new_agent', listed.read())
         self.assertEqual(app.get_accels_for_action('win.new_conductor'), [])
-        self.assertEqual(app.get_actions_for_accel('<Control><Shift>c'), [])
         from src.main import NEW_TAB_ACTIONS
         self.assertIn('new_agent', NEW_TAB_ACTIONS)
         self.assertNotIn('new_conductor', NEW_TAB_ACTIONS)
