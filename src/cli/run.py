@@ -37,12 +37,20 @@ that names one is bad arguments, said in the engine's words (`file_tool_words`) 
 runs, a file's change, a command and a git operation are said on one line each, as `tureen history` says them
 (`runner.Steps`), and a command's output as it comes with `--trace`.
 
+**`--agent NAME`** (step 11, WP-273) starts the run from a saved agent's settings, the other options laid over them
+(`agents.laid`, `agents.agent_tools`): its model, Thinking, instructions, tools and the recipes its sub-agents may run
+are the request's; its roles, allowed models and settings the new session's own (`sessionSettings`), with what the run
+is sent as its part `request` (`agents.request_part`), as a tab's new session holds them. `--tools` only narrows its
+tools, and without `--folder` the tools for files and commands it names are left out and said, as are those Tureen
+does not list and, where its recipes are sent, those no saved prompt recipe names. `--max-turns` and `--max-minutes`
+may only lower the agent's own limit where it sets one. A run without `--agent` sends no `sessionSettings`.
+
 **`--no-log` is refused** (decision 11 of step 4): a run can always be looked at. `--save` keeps it in the history,
 where the window's Agents section lists it; without it, it is in the activity."""
 from gettext import gettext as _, ngettext
 from typing import Optional
 
-from . import chat, folders, model_options, options, statuses
+from . import agents, chat, folders, model_options, options, statuses
 
 # The request's kind (`agent.request.KIND`), the preset whose default `tools/list` gives with a working folder, the
 # one default (`agent.presets.AGENT`), and the tools for files and commands (`agent.presets.FILE_TOOLS`), which a run
@@ -72,6 +80,9 @@ def add(commands):
                                             'is a pipe left open): what it holds comes first, then a blank line, then '
                                             'PROMPT.'))
     run.add_argument('prompt', nargs='?', metavar=_('PROMPT'), help=_('The task'))
+    run.add_argument('--agent', metavar=_('NAME'),
+                     help=_('A saved agent whose settings the run starts from: its model, Thinking, instructions, '
+                            'tools, recipes, roles, allowed models and settings, the other options laid over them'))
     run.add_argument('--tools', metavar=_('NAMES'),
                      help=_('The tools the model may call, their names parted by commas, as tureen tools list gives '
                             'them; all for every tool, none for none. Without it, all of Tureen’s tools'))
@@ -145,7 +156,10 @@ def minutes_allowed(service) -> Optional[int]:
 
 def _allowed(service, key: str) -> Optional[int]:
     found = service.call(lambda engine: engine.get_settings({'keys': [key], 'profile': PROFILE}))
-    value = ((found.get('values') or {}).get(key) or {}).get('value')
+    return _whole(((found.get('values') or {}).get(key) or {}).get('value'))
+
+
+def _whole(value) -> Optional[int]:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
@@ -185,6 +199,14 @@ def run_agent(arguments, service) -> int:
     model = model_options.read(arguments, service, default=False)
     if model is None:
         return statuses.USAGE
+    found = None
+    if arguments.agent is not None:
+        if not arguments.agent.strip():
+            output.say(_('{0} cannot be empty.').format('--agent'))
+            return statuses.USAGE
+        found = agents.named(service, arguments.agent)
+        if found is None:
+            return statuses.USAGE
     read = chat.piped(output)
     if read is None:
         return statuses.USAGE
@@ -192,36 +214,61 @@ def run_agent(arguments, service) -> int:
     if not prompt:
         output.say(_('Give a prompt: as an argument, on standard input, or both.'))
         return statuses.USAGE
-    listing = {'preset': DEFAULT} if where.working is not None else None
-    listed = service.call(lambda engine: engine.list_tools(listing)).get('tools', [])
-    titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in listed if tool.get('name')}
-    ok, tools = tools_of(arguments.tools, list(titles), output, FILE_TOOLS if where.working is None else ())
+    lay = None
+    if found is None:
+        listing = {'preset': DEFAULT} if where.working is not None else None
+        listed = service.call(lambda engine: engine.list_tools(listing)).get('tools', [])
+        titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in listed if tool.get('name')}
+        ok, tools = tools_of(arguments.tools, list(titles), output, FILE_TOOLS if where.working is None else ())
+    else:
+        ok, tools, titles = agents.agent_tools(service, found['document'], arguments.tools, where.working is not None,
+                                               output)
+        lay = agents.laid(service, found) if ok else None
     if not ok:
         return statuses.USAGE
+    # The recipes its sub-agents may run are sent, and those no saved prompt recipe names said, while the tools of
+    # sub-agents are on, as a tab sends them.
+    sends_recipes = lay is not None and bool(lay.recipes or lay.missing) and agents.sub_agents_on(service, tools)
+    if sends_recipes and lay is not None and lay.missing:
+        output.say(agents.missing_words(lay.missing))
+    target = lay.target if lay is not None else None
     if model.role is None and model.model is None:
-        if not orchestrator_bound(service):
+        if target is None and (lay is None or lay.orchestrator is None) and not orchestrator_bound(service):
             output.say(_('No model is bound to the role orchestrator. Name one with --host and --model, or a role '
                          'with --role, or bind the role in Tureen’s window.'))
             return statuses.USAGE
-        target = None
     else:
-        target = model.target(service)
-        if tools != [] and chat.can_call_tools(service, target) is False:
-            output.say(_('{0} cannot call tools. Give --tools none to run it with none.').format(target['model']))
-            return statuses.USAGE
+        # A role the agent binds is its binding, as the session's own roles are the run's.
+        own = (lay.session.get('roles') or {}).get(model.role) if lay is not None and model.role is not None else None
+        target = dict(own) if own is not None else model.target(service)
+    if target is not None and tools != [] and chat.can_call_tools(service, target) is False:
+        output.say(_('{0} cannot call tools. Give --tools none to run it with none.').format(target['model']))
+        return statuses.USAGE
     layer: dict = {}
     if arguments.max_turns is not None:
-        allowed = turns_allowed(service)
+        if lay is not None and MAX_TURNS in lay.settings:
+            allowed = _whole(lay.settings[MAX_TURNS])
+            words = _('--max-turns can only lower the limit of turns, which is {0} for this agent.')
+        else:
+            allowed = turns_allowed(service)
+            words = _('--max-turns can only lower the limit of turns, which is {0} for a command.')
         if allowed is not None and arguments.max_turns > allowed:
-            output.say(_('--max-turns can only lower the limit of turns, which is {0} for a command.').format(allowed))
+            output.say(words.format(allowed))
             return statuses.USAGE
         layer[MAX_TURNS] = arguments.max_turns
     if arguments.max_minutes is not None:
-        allowed = minutes_allowed(service)
+        if lay is not None and MAX_MINUTES in lay.settings:
+            allowed = _whole(lay.settings[MAX_MINUTES])
+            words = ngettext('--max-minutes can only lower the time limit, which is {0} minute for this agent.',
+                             '--max-minutes can only lower the time limit, which is {0} minutes for this agent.',
+                             allowed or 0)
+        else:
+            allowed = minutes_allowed(service)
+            words = ngettext('--max-minutes can only lower the time limit, which is {0} minute for a command.',
+                             '--max-minutes can only lower the time limit, which is {0} minutes for a command.',
+                             allowed or 0)
         if allowed is not None and arguments.max_minutes > allowed:
-            output.say(ngettext('--max-minutes can only lower the time limit, which is {0} minute for a command.',
-                                '--max-minutes can only lower the time limit, which is {0} minutes for a command.',
-                                allowed).format(allowed))
+            output.say(words.format(allowed))
             return statuses.USAGE
         layer[MAX_MINUTES] = arguments.max_minutes
     grants: list = []
@@ -229,13 +276,22 @@ def run_agent(arguments, service) -> int:
         status, grants = folders.grant_for_run(service, where)
         if status is not None:
             return status
-    return start(service, chosen, prompt, target=target, system=arguments.system, tools=tools, overrides=layer or None,
-                 titles=titles, where=where, grants=grants)
+    system = arguments.system if arguments.system is not None or lay is None else lay.system
+    recipes = lay.recipes if lay is not None and sends_recipes else None
+    thinking = lay.thinking if lay is not None else None
+    session = None
+    if lay is not None:
+        part = agents.request_part(tools, system, thinking, recipes)
+        session = {**lay.session, **({'request': part} if part is not None else {})}
+    return start(service, chosen, prompt, target=target, system=system, tools=tools, overrides=layer or None,
+                 titles=titles, where=where, grants=grants, thinking=thinking, agent_recipes=recipes,
+                 session_settings=session)
 
 
 def start(service, chosen, prompt: str, target: Optional[dict] = None, system: Optional[str] = None,
           tools: Optional[list] = None, overrides: Optional[dict] = None, titles: Optional[dict] = None,
-          where: Optional[folders.Chosen] = None, grants: Optional[list] = None) -> int:
+          where: Optional[folders.Chosen] = None, grants: Optional[list] = None, thinking: Optional[bool] = None,
+          agent_recipes: Optional[list] = None, session_settings: Optional[dict] = None) -> int:
     """Run an agent on `prompt` and print it (`follow`); the exit status. `chosen` are the run options
     (`options.read`); `target` the orchestrator (`{hostId, model}`), or None for the role's; `system` the editable
     part of the system prompt, or None for the setting's; `tools` the names switched on, or None for the default;
@@ -243,7 +299,9 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
     `where`, the folders of `--folder` and `--allow-folder`: with a working folder the run works there with the tools
     for files and commands, `grants` the folders granted on the terminal for this run alone (the request's
     `runGrants`); a refusal of one as the home folder asks the second question (`folders.confirm_home`) and sends the
-    run again."""
+    run again. A saved agent's run (`--agent`) gives its Thinking (`thinking`, None for the run's default), the ids of
+    the recipes its sub-agents may run (`agent_recipes`), and the new session's own settings (`session_settings`, the
+    starting message's `sessionSettings`)."""
     from ..engine import records as rec
     working = where.working if where is not None else None
     try:
@@ -252,7 +310,7 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
                                     folder=working,
                                     allowed_folders=list(where.allowed) if where is not None and where.allowed
                                     else None,
-                                    run_grants=grants or None)
+                                    run_grants=grants or None, thinking=thinking, agent_recipes=agent_recipes)
     except rec.InvalidRecord as error:
         output = service.output
         output.say(_('The run cannot be asked: {0}').format(error))
@@ -262,23 +320,24 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
         service.output.say(_('The task is larger than {0}, the most one request can carry.').format(
             files.size_words(chat.send_limit())))
         return statuses.USAGE
-    return follow_granted(service, record, [rec.text_part(prompt)], chosen, titles, grants or [])
+    return follow_granted(service, record, [rec.text_part(prompt)], chosen, titles, grants or [],
+                          session_settings=session_settings)
 
 
 def follow_granted(service, record: dict, parts: list, chosen, titles: Optional[dict], grants: list,
-                   after=None) -> int:
+                   after=None, session_settings: Optional[dict] = None) -> int:
     """`follow` a run whose request grants `grants`, its folders granted on the terminal for this run alone (the
     request's `runGrants`, `folders.grant_for_run`): a refusal of one as the home folder asks the second question
     (`folders.confirm_home`) and sends the run again, confirmed. `tureen recipe run` sends a recipe that works in a
     folder with it too."""
     from .service import Failed
     if not grants:
-        return follow(service, record, parts, chosen, titles, after=after)
+        return follow(service, record, parts, chosen, titles, after=after, session_settings=session_settings)
     while True:
         asked = getattr(service, 'asks_about', None)
         service.asks_about = lambda error: folders.home_refused(error, grants) is not None
         try:
-            return follow(service, record, parts, chosen, titles, after=after)
+            return follow(service, record, parts, chosen, titles, after=after, session_settings=session_settings)
         except Failed as failed:
             refusal = failed.__cause__
             if folders.home_refused(refusal, grants) is None:
@@ -291,13 +350,16 @@ def follow_granted(service, record: dict, parts: list, chosen, titles: Optional[
         record = {**record, 'runGrants': grants}
 
 
-def follow(service, record: dict, parts: list, chosen, titles: Optional[dict] = None, after=None) -> int:
+def follow(service, record: dict, parts: list, chosen, titles: Optional[dict] = None, after=None,
+           session_settings: Optional[dict] = None) -> int:
     """Send a run of `record` with a message of `parts` and follow it as an agent's: its questions asked on the
     terminal (`approver.run`), its steps and calls on standard error with `titles`, the tools' titles by name, its
     answer (`ANSWER`) on standard output once it completed; the exit status, the closing's figures read (`after`,
-    `ending` unless given). `tureen recipe run` follows its runs with it too, and `recipe_ending`."""
+    `ending` unless given). `session_settings`, the settings the message gives the new session it makes. `tureen
+    recipe run` follows its runs with it too, and `recipe_ending`."""
     from . import approver
-    return approver.run(service, record, parts, chosen, after=after or ending, named=ANSWER, titles=titles or {})
+    return approver.run(service, record, parts, chosen, after=after or ending, named=ANSWER, titles=titles or {},
+                        session_settings=session_settings)
 
 
 def ending(made, status: int) -> int:

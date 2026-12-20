@@ -1,8 +1,8 @@
 # fish completion for tureen, Tureen's command line. Installed where fish looks for vendors' completions
 # (data/meson.build). The commands and their options are fixed text, kept in step with the command line's parsers
-# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings, recipes, a recipe's
-# variables and the roles the user added come from `tureen complete`, which asks a Tureen that is running and never
-# starts one: with none running, nothing is offered. fish escapes each name as one word as it inserts it.
+# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings, recipes, saved agents, a
+# recipe's variables and the roles the user added come from `tureen complete`, which asks a Tureen that is running and
+# never starts one: with none running, nothing is offered. fish escapes each name as one word as it inserts it.
 
 # Whether the command line is at the command PATH (the command, and the command of a group: "collections add"),
 # with COUNT arguments typed after it: a number, or +N for N or more; any number when COUNT is not given. --file
@@ -10,7 +10,7 @@
 function __tureen_at
     set -l words (commandline -opc)
     set -e words[1]
-    set -l groups collections history hosts recipe rules settings tools
+    set -l groups agents collections history hosts recipe rules settings tools
     set -l path
     set -l count 0
     set -l skip 0
@@ -24,7 +24,7 @@ function __tureen_at
         end
         switch $word
             case '--*=*'
-            case --allow-folder --args --budget --continue --count --document --file --folder --format --host --image --kind --limit --max-minutes --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes
+            case --agent --allow-folder --args --budget --continue --count --document --file --folder --format --host --image --kind --limit --max-minutes --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes
                 set skip 1
             case '-*'
             case '*'
@@ -96,6 +96,7 @@ complete -c tureen -f
 # tureen
 complete -c tureen -n '__tureen_at ""' -s h -l help -d 'Show the help and exit'
 complete -c tureen -n '__tureen_at ""' -l version -d 'Show the version and exit'
+complete -c tureen -n '__tureen_at ""' -a agents -d 'List, show, import, export and delete saved agents'
 complete -c tureen -n '__tureen_at ""' -a chat -d 'Ask a model, as a chat does'
 complete -c tureen -n '__tureen_at ""' -a collections -d 'List, create, fill, build and delete collections'
 complete -c tureen -n '__tureen_at ""' -a decide -d 'Ask a decision model questions about a text'
@@ -123,9 +124,26 @@ for command in chat decide image models 'recipe run' run search 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -l no-log -d 'Keep nothing of this'
 end
 # What every command and every command of a group takes.
-for command in chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history export' hosts 'hosts list' 'hosts test' image models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings export' 'settings import' tools 'tools list' 'tools call'
+for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history export' hosts 'hosts list' 'hosts test' image models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings export' 'settings import' tools 'tools list' 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -s h -l help -d 'Show the help and exit'
 end
+
+# tureen agents
+complete -c tureen -n '__tureen_at "agents"' -a list -d 'List the saved agents'
+complete -c tureen -n '__tureen_at "agents"' -a show -d 'Show a saved agent'
+complete -c tureen -n '__tureen_at "agents"' -a import -d 'Import an agent from a file'
+complete -c tureen -n '__tureen_at "agents"' -a export -d 'Write a saved agent out as a JSON file'
+complete -c tureen -n '__tureen_at "agents"' -a delete -d 'Delete a saved agent'
+complete -c tureen -n '__tureen_at "agents list"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "agents show"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "agents show" 0' -a '(__tureen_names agents)'
+complete -c tureen -n '__tureen_at "agents import"' -l dry-run -d 'Only check it, and keep nothing'
+complete -c tureen -n '__tureen_at "agents import"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "agents import" 0' -F
+complete -c tureen -n '__tureen_at "agents export"' -s o -l output -r -F -d 'A new file, or a folder'
+complete -c tureen -n '__tureen_at "agents export" 0' -a '(__tureen_names agents)'
+complete -c tureen -n '__tureen_at "agents delete" 0' -a '(__tureen_names agents)'
+complete -c tureen -n '__tureen_at "agents delete"' -l yes-delete -d 'Delete without asking'
 
 # tureen chat
 complete -c tureen -n '__tureen_at "chat"' -l system -x -d 'System prompt'
@@ -223,6 +241,7 @@ complete -c tureen -n '__tureen_at "rules"' -a list -d 'List the rules'
 complete -c tureen -n '__tureen_at "rules list"' -l json -d 'Print the result as JSON'
 
 # tureen run
+complete -c tureen -n '__tureen_at "run"' -l agent -x -a '(__tureen_names agents)' -d 'A saved agent whose settings the run starts from'
 complete -c tureen -n '__tureen_at "run"' -l tools -x -a '(__tureen_tool_set)' -d 'The tools the model may call, parted by commas'
 complete -c tureen -n '__tureen_at "run"' -l system -x -d 'What to tell the model besides Tureen’s rules'
 complete -c tureen -n '__tureen_at "run"' -l max-turns -x -d 'The most turns, no more than the setting'

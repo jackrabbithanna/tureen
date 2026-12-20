@@ -5,14 +5,28 @@ is there while there are saved agents; the section's other ways to a new tab wit
 the empty page's list) are given the same list (`WorkspaceSection.set_agents`).
 
 An agent's row opens a new Agents tab with it chosen (`win.new_agent_from`); its menu has Rename, Duplicate (the same
-document under a free name, "{name} (Copy)", then with a number) and Delete, which asks first and says that sessions
-made from it keep their settings. Save as Agent… (the tab's menu) names a new one in `SaveAgentDialog`."""
-from gettext import gettext as _
+document under a free name, "{name} (Copy)", then with a number), Export (a `.json` file, `export.choose_agent_export`,
+WP-273) and Delete, which asks first and says that sessions made from it keep their settings. Save as Agent… (the
+tab's menu) names a new one in `SaveAgentDialog`.
+
+**Importing** (WP-273, Import Agent… in the menu of the sidebar header's import button, `win.agent_import`): a file read
+as the window reads a recipe's (`export.choose_agent_import`), then what it holds checked with `agents/import`'s
+`dryRun` in `ImportAgentDialog` before anything is stored. What the checks find is shown by field; a clean agent is
+shown in short (its name, description, model, Thinking, how many tools and which, the recipes its sub-agents may run,
+its roles, allowed models and settings, and its instructions) with Import to store it. A file that cannot be an agent
+(not JSON, too large) is refused in words by its reader. Everything from the file is plain text (`timeline.plain`)."""
+from gettext import gettext as _, ngettext
 from typing import Callable, Optional
 
 from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
+from ..agent.presets import AGENT
+from ..agent.recipe import ORCHESTRATOR
 from ..engine.errors import EngineError
+from ..import_words import value_words
+from ..settings_registry import default_registry
+from .recipe_dialogs import RecipeDialog, short
+from .recipe_form import Listed, PresetTitles, models_words, plain_row, tools_words
 from .timeline import plain
 from .tool_switches import boxed
 
@@ -50,13 +64,17 @@ class AgentList:
         self.listed: list = []  # the agents as `agents/list` gave them
         self.closed = False
         self._asked = 0
+        self.dialog: Optional[Adw.Dialog] = None  # the import's dialog, while it is open
         self._heard = self.context.directory.connect('agents', lambda *_args: self.reload())
         for name, act in (('agent_rename', self.rename), ('agent_duplicate', self.duplicate),
-                          ('agent_delete', self.delete)):
+                          ('agent_export', self.export), ('agent_delete', self.delete)):
             action = Gio.SimpleAction.new(name, GLib.VariantType.new('s'))
             action.connect('activate', lambda _a, param, act=act: act(param.get_string())
                            if not window._shutting_down else None)
             window.add_action(action)
+        action = Gio.SimpleAction.new('agent_import', None)
+        action.connect('activate', lambda *_args: self.import_file() if not window._shutting_down else None)
+        window.add_action(action)
         self.reload()
 
     def close(self) -> None:
@@ -119,7 +137,7 @@ class AgentList:
         """An agent's actions, in a menu of their own or added to `menu` (the sidebar's, on a right click)."""
         menu = Gio.Menu() if menu is None else menu
         for label, action in ((_('Rename…'), 'agent_rename'), (_('Duplicate'), 'agent_duplicate'),
-                              (_('Delete…'), 'agent_delete')):
+                              (_('Export…'), 'agent_export'), (_('Delete…'), 'agent_delete')):
             entry = Gio.MenuItem.new(label, None)
             entry.set_action_and_target_value('win.' + action, GLib.Variant('s', agent_id))
             menu.append_item(entry)
@@ -205,6 +223,137 @@ class AgentList:
         dialog.present(self.window)
         return dialog
 
+    def export(self, agent_id: str) -> None:
+        from ..export import choose_agent_export
+        choose_agent_export(self.window, self.context.engine, self.context.services.control.submit, agent_id)
+
+    def import_file(self) -> None:
+        from ..export import choose_agent_import
+        choose_agent_import(self.window, self.context.services.control.submit, self.imported_file)
+
+    def imported_file(self, document, refusal: Optional[str]) -> None:
+        """A file read: what it holds shown, checked, before anything is stored."""
+        if self.window._shutting_down:
+            return
+        dialog = self.dialog = ImportAgentDialog(self.context.engine, self.context.directory, self._call,
+                                                 lambda agent: self.window.say(_('Agent imported')), document, refusal)
+        dialog.connect('closed', lambda closed: setattr(self, 'dialog', None) if self.dialog is closed else None)
+        dialog.present(self.window)
+
+
+def _setting_words(key: str, value) -> str:
+    """A setting an agent sets, by its label, with its value as the settings file's confirmation says it."""
+    registry = default_registry()
+    descriptor = registry.get(key) if key in registry else None
+    label = descriptor.label() if descriptor is not None else key
+    return _('{0}: {1}').format(plain(label), plain(value_words(descriptor, value)))
+
+
+def agent_rows(document: dict, directory, default: Optional[list]) -> list:
+    """A saved agent's document in short, a row each: its name, description, model (the role orchestrator's where it
+    names none), Thinking, how many tools and which (the default's, `default`, where it names none), the recipes its
+    sub-agents may run, its roles, allowed models and settings, and its instructions. Plain text."""
+    rows = [plain_row(_('Name'), document.get('name'))]
+    if document.get('description'):
+        rows.append(plain_row(_('Description'), short(document['description'], 600)))
+    target = document.get('target')
+    rows.append(plain_row(_('Model'), models_words([target], directory) if isinstance(target, dict)
+                          else _('The model bound to the role {0}').format(ORCHESTRATOR)))
+    rows.append(plain_row(_('Thinking'), _('On') if document.get('thinking') is True else _('Off')))
+    named = document.get('tools')
+    names = list(named) if isinstance(named, list) else [tool['name'] for tool in default or ()]
+    tools = _('{0}: {1}').format(ngettext('{0} tool', '{0} tools', len(names)).format(len(names)),
+                                 tools_words(names, directory)) if names else _('None')
+    rows.append(plain_row(_('Tools'), tools if isinstance(named, list) else _('{0} ({1})').format(tools, _('Default'))))
+    if document.get('agentRecipes'):
+        rows.append(plain_row(_('Recipes sub-agents may run'), ', '.join(plain(name)
+                                                                           for name in document['agentRecipes'])))
+    roles = document.get('roles') or {}
+    if roles:
+        rows.append(plain_row(_('Roles'), ', '.join(
+            _('{0}: {1}').format(plain(name), models_words([binding], directory) if isinstance(binding, dict)
+                                 else _('Not bound')) for name, binding in roles.items())))
+    if document.get('allowedModels') is not None:
+        rows.append(plain_row(_('Allowed Models'), models_words(document['allowedModels'], directory)))
+    settings = document.get('settings') or {}
+    if settings:
+        rows.append(plain_row(_('Settings'), ', '.join(_setting_words(key, value) for key, value in settings.items())))
+    rows.append(plain_row(_('Instructions'), short(document['system'], 600) if document.get('system')
+                          else _('Left empty, Tureen’s default instructions for an agent are used.')))
+    return rows
+
+
+class ImportAgentDialog(RecipeDialog):
+    """See the module. `document` is what the file held, or None with `refusal`, the words of why it cannot be an
+    agent; `call(work, then)` makes a call on a worker; `imported(agent)` once one is stored."""
+
+    def __init__(self, engine, directory, call: Callable, imported: Callable, document=None,
+                 refusal: Optional[str] = None) -> None:
+        super().__init__(_('Import Agent'), _('Import'), call)
+        self.engine, self.imported, self.document = engine, imported, document
+        # The one default's tools as `tools/list` gives them, read with the dry run: what an agent that names none
+        # has, and the titles of those only the default lists (the tools for files and commands).
+        self.preset_tools: Optional[list] = None
+        self.directory = PresetTitles(directory, lambda: self.preset_tools)
+        self.summary = Listed(_('Agent'))
+        for part in (self.findings, self.summary, self.notice):
+            self.body.append(part)
+        self.action_button.set_sensitive(False)
+        self.clean = False
+        if refusal is not None:
+            self.action_button.set_visible(False)
+            self.say(refusal)
+            return
+        self._check()
+
+    def _check(self) -> None:
+        engine, document = self.engine, self.document
+
+        def work():
+            return (engine.import_agent({'document': document, 'dryRun': True}),
+                    engine.list_tools({'preset': AGENT})['tools'])
+
+        def checked(result, error):
+            if self.closed:
+                return
+            if error is not None:
+                self.refused(error)
+                self.action_button.set_visible(False)
+                return
+            self.preset_tools = result[1]
+            self.show(result[0])
+        self._call(work, checked)
+
+    def show(self, result: dict) -> None:
+        """What the dry run found: the findings, or the agent in short."""
+        self.found(result.get('findings'))
+        self.clean = not result.get('findings')
+        self.action_button.set_visible(self.clean)
+        self.action_button.set_sensitive(self.clean)
+        self.summary.set_rows(agent_rows(self.document, self.directory, self.preset_tools) if self.clean else [])
+
+    def act(self) -> None:
+        if not self.clean or self.busy:
+            return
+        self.busy = True
+        self.action_button.set_sensitive(False)
+        engine, document = self.engine, self.document
+
+        def stored(result, error):
+            self.busy = False
+            if self.closed:
+                return
+            if error is not None:
+                self.refused(error)
+            elif result.get('agent') is None:
+                self.show(result)
+            else:
+                self.close()
+                self.imported(result['agent'])
+                return
+            self.action_button.set_sensitive(self.clean)
+        self._call(lambda: engine.import_agent({'document': document}), stored)
+
 
 class SaveAgentDialog(Adw.Dialog):
     """Save as Agent…: a name and a few words for a new saved agent made from a tab. `document(name, description)`
@@ -273,4 +422,4 @@ class SaveAgentDialog(Adw.Dialog):
         self._call(lambda: engine.put_agent({'document': made}), put)
 
 
-__all__ = ['AgentList', 'SaveAgentDialog', 'free_name']
+__all__ = ['AgentList', 'ImportAgentDialog', 'SaveAgentDialog', 'agent_rows', 'free_name']

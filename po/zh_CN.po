@@ -7441,6 +7441,21 @@ msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes 
 msgstr[0] "--max-minutes 只能降低时间上限，命令的时间上限为 {0} 分钟。"
 
 #: src/cli/run.py
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
+msgstr "运行以其设置为起点的已保存智能体：其模型、思考、指示、工具、配方、角色、允许的模型和设置，其他选项叠加在其上"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for this agent."
+msgstr "--max-turns 只能降低轮数上限，此智能体的上限为 {0}。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for this agent."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for this agent."
+msgstr[0] "--max-minutes 只能降低时间上限，此智能体的时间上限为 {0} 分钟。"
+
+#: src/cli/run.py
 #, python-brace-format
 msgid "The run cannot be asked: {0}"
 msgstr "无法请求该运行：{0}"
@@ -10048,9 +10063,17 @@ msgstr "导入"
 msgid "Import Recipe"
 msgstr "导入配方"
 
+#: src/export.py src/widgets/agent_list.py
+msgid "Import Agent"
+msgstr "导入智能体"
+
 #: src/widgets/recipe_list.py
 msgid "Import Recipe…"
 msgstr "导入配方…"
+
+#: src/widgets/recipe_list.py
+msgid "Import Agent…"
+msgstr "导入智能体…"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Label"
@@ -10129,9 +10152,21 @@ msgstr "保存为智能体"
 msgid "Recipe exported"
 msgstr "配方已导出"
 
+#: src/export.py
+msgid "Export Agent"
+msgstr "导出智能体"
+
+#: src/export.py
+msgid "Agent exported"
+msgstr "智能体已导出"
+
 #: src/widgets/recipe_list.py
 msgid "Recipe imported"
 msgstr "配方已导入"
+
+#: src/widgets/agent_list.py
+msgid "Agent imported"
+msgstr "智能体已导入"
 
 #: src/widgets/agent_view.py
 msgid "Recipe saved"
@@ -10318,6 +10353,15 @@ msgstr "此文件大于 {0} KiB：不可能是配方。"
 msgid "This file is not a recipe."
 msgstr "此文件不是配方。"
 
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be an agent."
+msgstr "此文件大于 {0} KiB：不可能是智能体。"
+
+#: src/export.py
+msgid "This file is not an agent."
+msgstr "此文件不是智能体。"
+
 #: src/widgets/agent_view.py
 msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
 msgstr "此配方在显示后已更改。现已按当前内容重新显示：请检查后再次运行。"
@@ -10341,6 +10385,134 @@ msgstr "{field}：无法读取文件 {0}：{1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}：{0} 大于 {1}，这是发送给 Tureen 的文件的上限。"
+
+#: src/cli/agents.py
+msgid "List, show, import, export and delete saved agents"
+msgstr "列出、显示、导入、导出和删除已保存的智能体"
+
+#: src/cli/agents.py
+msgid "Tureen’s saved agents: each a name and the settings a new agent’s run starts from, its model, instructions, tools and limits. They are made and changed in Tureen’s window, moved as JSON files, and given to tureen run with --agent."
+msgstr "Tureen 的已保存智能体：每个都是一个名称，以及新智能体运行的起始设置，即其模型、指示、工具和上限。它们在 Tureen 的窗口中创建和更改，以 JSON 文件移动，并通过 --agent 交给 tureen run。"
+
+#: src/cli/agents.py
+msgid "List the saved agents"
+msgstr "列出已保存的智能体"
+
+#: src/cli/agents.py
+msgid "List the saved agents: each one’s name and description."
+msgstr "列出已保存的智能体：每个的名称和描述。"
+
+#: src/cli/agents.py
+msgid "Show a saved agent"
+msgstr "显示已保存的智能体"
+
+#: src/cli/agents.py
+msgid "Show a saved agent in words: its model, Thinking, instructions, tools, the recipes its sub-agents may run, its roles, allowed models and settings."
+msgstr "用文字显示已保存的智能体：其模型、思考、指示、工具、其子代理可以运行的配方、其角色、允许的模型和设置。"
+
+#: src/cli/agents.py
+msgid "The agent’s name, as tureen agents list gives it"
+msgstr "智能体的名称，与 tureen agents list 给出的一致"
+
+#: src/cli/agents.py
+msgid "Import an agent from a file"
+msgstr "从文件导入智能体"
+
+#: src/cli/agents.py
+msgid "Check a saved agent’s JSON file and keep it as a new agent. It may only narrow and tighten what a run may do: what the checks find is said, and nothing is kept."
+msgstr "检查已保存智能体的 JSON 文件，并将其保存为新智能体。它只能缩小和收紧运行可以做的事：会说明检查发现的问题，并且不保存任何内容。"
+
+#: src/cli/agents.py
+msgid "The agent’s file"
+msgstr "智能体的文件"
+
+#: src/cli/agents.py
+msgid "Only check it: keep nothing"
+msgstr "只检查：不保存任何内容"
+
+#: src/cli/agents.py
+msgid "Write a saved agent out as a JSON file"
+msgstr "将已保存的智能体写出为 JSON 文件"
+
+#: src/cli/agents.py
+msgid "Write a saved agent’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "将已保存智能体的文档按窗口导出的方式写出为 JSON：写到标准输出，或用 -o 写到文件。"
+
+#: src/cli/agents.py
+msgid "A new file, or a folder to write it to under the agent’s name"
+msgstr "新文件，或以智能体名称写入的文件夹"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent"
+msgstr "删除已保存的智能体"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent; sessions made from it keep their settings. On a terminal its name is asked for again."
+msgstr "删除已保存的智能体；由其创建的会话会保留各自的设置。在终端上会再次询问其名称。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "There is no agent named {0}. tureen agents list gives the agents."
+msgstr "没有名为 {0} 的智能体。tureen agents list 会列出智能体。"
+
+#: src/cli/agents.py src/widgets/agent_list.py
+#, python-brace-format
+msgid "The model bound to the role {0}"
+msgstr "绑定到角色 {0} 的模型"
+
+#: src/cli/agents.py
+msgid "No agent is saved. tureen agents import FILE adds one."
+msgstr "没有保存任何智能体。tureen agents import FILE 可添加一个。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "The agent could not be written out: {0}"
+msgstr "无法写出智能体：{0}"
+
+#: src/cli/agents.py
+msgid "Stopped before the agent was written out."
+msgstr "在写出智能体之前已停止。"
+
+#: src/cli/agents.py
+msgid "Deleting an agent is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "删除智能体需要在终端上确认，而这里没有终端：请给出 --yes-delete 以不经询问直接删除。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Delete the agent “{0}”? This cannot be undone."
+msgstr "删除智能体“{0}”？此操作无法撤销。"
+
+#: src/cli/agents.py
+msgid "Sessions made from it keep their settings."
+msgstr "由其创建的会话会保留各自的设置。"
+
+#: src/cli/agents.py
+msgid "Type its name, in capitals or not, to delete it, Enter to keep it: "
+msgstr "输入其名称（不区分大小写）以删除，按 Enter 保留: "
+
+#: src/cli/agents.py
+msgid "The agent was already gone."
+msgstr "智能体已经不存在。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Deleted the agent “{0}”."
+msgstr "已删除智能体“{0}”。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Without --folder, the agent’s tools for files and commands are left out: {0}"
+msgstr "没有 --folder 时，智能体用于文件和命令的工具会被省略：{0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Left out, as there is no tool by its name here: {0}"
+msgstr "已省略，因为这里没有同名的工具：{0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is not one of the agent’s tools: with --agent, --tools can only narrow them."
+msgstr "{0} 不是该智能体的工具之一：使用 --agent 时，--tools 只能缩小其工具。"
 
 #: src/cli/recipe.py
 msgid "List, show, run, import and export recipes"

@@ -271,6 +271,7 @@ install_data(tureen_engine_sources, install_dir: moduledir / 'engine')
 
 tureen_cli_sources = [
   'cli/__init__.py',
+  'cli/agents.py',
   'cli/approver.py',
   'cli/bridge.py',
   'cli/chat.py',

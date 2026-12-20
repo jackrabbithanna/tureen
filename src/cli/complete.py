@@ -7,7 +7,8 @@ and name), `collections` (`collections/list`: each name), `tools` (`tools/list`:
 (`sessions/list` of the history, of the commands' activity and of the outside clients', the newest `SESSIONS` of
 each: each id), `settings`
 (`settings/get`: each key), `chat-roles`, `decision-roles` and `image-roles` (`roles/list`: each name of a role of
-that kind the user added; the scripts name the built-in ones) and `recipes` (`recipes/list`: each name). `variables
+that kind the user added; the scripts name the built-in ones), `recipes` (`recipes/list`: each name) and `agents`
+(`agents/list`: each saved agent's name, WP-273). `variables
 RECIPE [PREFIX]` gives the variables of the kept recipe named `RECIPE` (`recipes/get`), each as `NAME=`, what
 `tureen recipe run --var` takes. Each is a Read call the daemon answers from its own stores; none makes it ask a host.
 Models are not completed: `models/list` asks the host for its list whenever the daemon has none at hand.
@@ -85,6 +86,10 @@ def recipes(call: Call) -> list:
     return [recipe.get('name') for recipe in _listed(call('recipes/list', {}), 'recipes')]
 
 
+def agents(call: Call) -> list:
+    return [agent.get('name') for agent in _listed(call('agents/list', {}), 'agents')]
+
+
 def variables(call: Call, recipe: str) -> list:
     """The variables of the kept recipe named `recipe`, each as `NAME=`."""
     found = call('recipes/get', {'name': recipe})
@@ -95,7 +100,7 @@ def variables(call: Call, recipe: str) -> list:
 
 KINDS = {'hosts': hosts, 'collections': collections, 'tools': tools, 'sessions': sessions, 'settings': settings,
          'chat-roles': roles_of('chat'), 'decision-roles': roles_of('decision'), 'image-roles': roles_of('image'),
-         'recipes': recipes}
+         'recipes': recipes, 'agents': agents}
 # The kinds that take an argument before the prefix: the recipe whose variables are given.
 GIVEN = {'variables': variables}
 

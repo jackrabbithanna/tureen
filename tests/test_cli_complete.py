@@ -275,7 +275,7 @@ class KeptInStepTests(unittest.TestCase):
                 self.assertTrue(calls)
                 for call in calls:
                     self.assertIn('2>/dev/null', call)
-                for what in ('hosts', 'collections', 'tools', 'sessions', 'settings'):
+                for what in ('hosts', 'collections', 'tools', 'sessions', 'settings', 'recipes', 'agents'):
                     self.assertTrue(re.search(rf'names {what}\b', text), what)
                 for kind in ('chat', 'decision', 'image'):
                     self.assertTrue(re.search(rf'(names {kind}-roles|roles {kind}\b)', text), kind)
@@ -336,6 +336,7 @@ case $2 in
     settings) printf '%s\\n' 'activity.keep_days' ;;
     chat-roles) printf '%s\\n' 'poet' ;;
     recipes) printf '%s\\n' 'Weekly report' ;;
+    agents) printf '%s\\n' 'Code review' ;;
     variables) [ "$3" = 'Weekly report' ] && printf '%s\\n' 'topic=' 'tone=' ;;
 esac
 '''
@@ -446,6 +447,19 @@ class BashTests(unittest.TestCase):
                                  'complete variables Weekly report t', 'complete variables driver.sh ',
                                  'complete recipes W'])
 
+    def test_saved_agents_their_commands_and_run_s_agent(self):
+        replies, asked = self.complete(['tureen', 'agents', ''], ['tureen', 'agents', 'show', ''],
+                                       ['tureen', 'agents', 'export', 'C'], ['tureen', 'agents', 'delete', ''],
+                                       ['tureen', 'agents', 'import', 'dri'], ['tureen', 'agents', 'delete', '--'],
+                                       ['tureen', 'run', '--agent', ''], ['tureen', 'run', '--agent', '=', ''])
+        self.assertEqual(replies[0], ['list', 'show', 'import', 'export', 'delete'])
+        self.assertEqual(replies[1:4], [['Code\\ review']] * 3)
+        self.assertEqual(replies[4], ['driver.sh'])
+        self.assertEqual(replies[5], ['--help', '--yes-delete'])
+        self.assertEqual(replies[6:], [['Code\\ review']] * 2)
+        self.assertEqual(asked, ['complete agents ', 'complete agents C', 'complete agents ', 'complete agents ',
+                                 'complete agents '])
+
     def test_files_where_an_option_takes_a_file(self):
         replies, asked = self.complete(['tureen', 'chat', '--image', 'dri'],
                                        ['tureen', 'tools', 'call', 'x', '--args', '@dri'],
@@ -523,6 +537,14 @@ class HelperTests(Case):
         self.assertEqual(self.complete('variables', 'Weekly report', 'top'), ['topic='])
         self.assertEqual(self.complete('variables', 'Nothing'), [])
         self.assertEqual(self.complete('variables'), [])
+
+    def test_saved_agents(self):
+        client = self.client()
+        self.assertEqual(self.complete('agents'), [])
+        for name in ('Code review', 'Copy editor'):
+            client.put_agent({'document': {'format': 1, 'name': name}})
+        self.assertEqual(sorted(self.complete('agents')), ['Code review', 'Copy editor'])
+        self.assertEqual(self.complete('agents', 'Code'), ['Code review'])
 
     def test_a_prefix_keeps_the_names_that_begin_with_it(self):
         self.add_host('Lab Box', shortName='lab')

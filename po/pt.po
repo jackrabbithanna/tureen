@@ -7661,6 +7661,22 @@ msgstr[0] "--max-minutes só pode baixar o limite de tempo, que é {0} minuto pa
 msgstr[1] "--max-minutes só pode baixar o limite de tempo, que é {0} minutos para um comando."
 
 #: src/cli/run.py
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
+msgstr "Um agente guardado de cujas definições parte a execução: o seu modelo, o raciocínio, as instruções, as ferramentas, as receitas, as funções, os modelos permitidos e as definições, com as outras opções por cima"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for this agent."
+msgstr "--max-turns só pode baixar o limite de turnos, que é {0} para este agente."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for this agent."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for this agent."
+msgstr[0] "--max-minutes só pode baixar o limite de tempo, que é {0} minuto para este agente."
+msgstr[1] "--max-minutes só pode baixar o limite de tempo, que é {0} minutos para este agente."
+
+#: src/cli/run.py
 #, python-brace-format
 msgid "The run cannot be asked: {0}"
 msgstr "A execução não pode ser pedida: {0}"
@@ -10273,9 +10289,17 @@ msgstr "Importar"
 msgid "Import Recipe"
 msgstr "Importar receita"
 
+#: src/export.py src/widgets/agent_list.py
+msgid "Import Agent"
+msgstr "Importar agente"
+
 #: src/widgets/recipe_list.py
 msgid "Import Recipe…"
 msgstr "Importar receita…"
+
+#: src/widgets/recipe_list.py
+msgid "Import Agent…"
+msgstr "Importar agente…"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Label"
@@ -10354,9 +10378,21 @@ msgstr "Guardar como agente"
 msgid "Recipe exported"
 msgstr "Receita exportada"
 
+#: src/export.py
+msgid "Export Agent"
+msgstr "Exportar agente"
+
+#: src/export.py
+msgid "Agent exported"
+msgstr "Agente exportado"
+
 #: src/widgets/recipe_list.py
 msgid "Recipe imported"
 msgstr "Receita importada"
+
+#: src/widgets/agent_list.py
+msgid "Agent imported"
+msgstr "Agente importado"
 
 #: src/widgets/agent_view.py
 msgid "Recipe saved"
@@ -10543,6 +10579,15 @@ msgstr "Este ficheiro tem mais de {0} KiB: não pode ser uma receita."
 msgid "This file is not a recipe."
 msgstr "Este ficheiro não é uma receita."
 
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be an agent."
+msgstr "Este ficheiro tem mais de {0} KiB: não pode ser um agente."
+
+#: src/export.py
+msgid "This file is not an agent."
+msgstr "Este ficheiro não é um agente."
+
 #: src/widgets/agent_view.py
 msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
 msgstr "Esta receita mudou desde que foi mostrada. É mostrada de novo tal como está agora: verifique-a e execute-a de novo."
@@ -10566,6 +10611,134 @@ msgstr "{field}: não foi possível ler o ficheiro {0}: {1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: {0} tem mais de {1}, o máximo que um ficheiro enviado ao Tureen pode ter."
+
+#: src/cli/agents.py
+msgid "List, show, import, export and delete saved agents"
+msgstr "Listar, mostrar, importar, exportar e eliminar agentes guardados"
+
+#: src/cli/agents.py
+msgid "Tureen’s saved agents: each a name and the settings a new agent’s run starts from, its model, instructions, tools and limits. They are made and changed in Tureen’s window, moved as JSON files, and given to tureen run with --agent."
+msgstr "Os agentes guardados do Tureen: cada um, um nome e as definições de que parte a execução de um novo agente, o seu modelo, instruções, ferramentas e limites. São criados e alterados na janela do Tureen, movidos como ficheiros JSON e dados a tureen run com --agent."
+
+#: src/cli/agents.py
+msgid "List the saved agents"
+msgstr "Listar os agentes guardados"
+
+#: src/cli/agents.py
+msgid "List the saved agents: each one’s name and description."
+msgstr "Listar os agentes guardados: o nome e a descrição de cada um."
+
+#: src/cli/agents.py
+msgid "Show a saved agent"
+msgstr "Mostrar um agente guardado"
+
+#: src/cli/agents.py
+msgid "Show a saved agent in words: its model, Thinking, instructions, tools, the recipes its sub-agents may run, its roles, allowed models and settings."
+msgstr "Mostrar um agente guardado em palavras: o seu modelo, o raciocínio, as instruções, as ferramentas, as receitas que os seus subagentes podem executar, as funções, os modelos permitidos e as definições."
+
+#: src/cli/agents.py
+msgid "The agent’s name, as tureen agents list gives it"
+msgstr "O nome do agente, tal como tureen agents list o dá"
+
+#: src/cli/agents.py
+msgid "Import an agent from a file"
+msgstr "Importar um agente de um ficheiro"
+
+#: src/cli/agents.py
+msgid "Check a saved agent’s JSON file and keep it as a new agent. It may only narrow and tighten what a run may do: what the checks find is said, and nothing is kept."
+msgstr "Verificar o ficheiro JSON de um agente guardado e mantê-lo como novo agente. Só pode restringir e apertar o que uma execução pode fazer: o que as verificações encontram é dito, e nada é guardado."
+
+#: src/cli/agents.py
+msgid "The agent’s file"
+msgstr "O ficheiro do agente"
+
+#: src/cli/agents.py
+msgid "Only check it: keep nothing"
+msgstr "Apenas verificá-lo: não guardar nada"
+
+#: src/cli/agents.py
+msgid "Write a saved agent out as a JSON file"
+msgstr "Escrever um agente guardado como ficheiro JSON"
+
+#: src/cli/agents.py
+msgid "Write a saved agent’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "Escrever o documento de um agente guardado como JSON, tal como a janela o exporta: na saída padrão, ou num ficheiro com -o."
+
+#: src/cli/agents.py
+msgid "A new file, or a folder to write it to under the agent’s name"
+msgstr "Um novo ficheiro, ou uma pasta onde o escrever com o nome do agente"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent"
+msgstr "Eliminar um agente guardado"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent; sessions made from it keep their settings. On a terminal its name is asked for again."
+msgstr "Eliminar um agente guardado; as sessões criadas a partir dele mantêm as suas definições. Num terminal, o seu nome é pedido de novo."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "There is no agent named {0}. tureen agents list gives the agents."
+msgstr "Não há nenhum agente chamado {0}. tureen agents list dá os agentes."
+
+#: src/cli/agents.py src/widgets/agent_list.py
+#, python-brace-format
+msgid "The model bound to the role {0}"
+msgstr "O modelo associado à função {0}"
+
+#: src/cli/agents.py
+msgid "No agent is saved. tureen agents import FILE adds one."
+msgstr "Não há nenhum agente guardado. tureen agents import FILE adiciona um."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "The agent could not be written out: {0}"
+msgstr "Não foi possível escrever o agente: {0}"
+
+#: src/cli/agents.py
+msgid "Stopped before the agent was written out."
+msgstr "Parado antes de o agente ser escrito."
+
+#: src/cli/agents.py
+msgid "Deleting an agent is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "A eliminação de um agente é perguntada num terminal, e aqui não há nenhum: indique --yes-delete para o eliminar sem perguntar."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Delete the agent “{0}”? This cannot be undone."
+msgstr "Eliminar o agente “{0}”? Não é possível anular."
+
+#: src/cli/agents.py
+msgid "Sessions made from it keep their settings."
+msgstr "As sessões criadas a partir dele mantêm as suas definições."
+
+#: src/cli/agents.py
+msgid "Type its name, in capitals or not, to delete it, Enter to keep it: "
+msgstr "Digite o nome, em maiúsculas ou não, para o eliminar, Enter para o manter: "
+
+#: src/cli/agents.py
+msgid "The agent was already gone."
+msgstr "O agente já não existia."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Deleted the agent “{0}”."
+msgstr "O agente “{0}” foi eliminado."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Without --folder, the agent’s tools for files and commands are left out: {0}"
+msgstr "Sem --folder, as ferramentas do agente para ficheiros e comandos ficam de fora: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Left out, as there is no tool by its name here: {0}"
+msgstr "Omitidas, porque aqui não há nenhuma ferramenta com esse nome: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is not one of the agent’s tools: with --agent, --tools can only narrow them."
+msgstr "{0} não é uma das ferramentas do agente: com --agent, --tools só as pode restringir."
 
 #: src/cli/recipe.py
 msgid "List, show, run, import and export recipes"

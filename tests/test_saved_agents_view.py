@@ -1,7 +1,9 @@
 """Saved agents in the window (step 11, WP-272): the tab's drop-down, Save as Agent… and Save Changes, the mark, the
-line over the pages, the Instructions page, the sidebar's Agents section and the new-tab ways. A real window over a
-real engine, the host's chat scripted. Needs a display."""
-from gettext import gettext as _
+line over the pages, the Instructions page, the sidebar's Agents section and the new-tab ways; and (WP-273) an agent
+exported to a file and imported from one, with the sidebar header's Import… menu. A real window over a real engine,
+the host's chat scripted. Needs a display."""
+from gettext import gettext as _, ngettext
+import json
 import os
 import sys
 import tempfile
@@ -14,10 +16,12 @@ from gi.repository import Gdk, GLib, Gtk
 import store_reads
 from src.agent import presets
 from src.engine import records as rec
-from src.settings_registry import AGENT_PROMPT, DEFAULT_AGENT_PROMPT, MAX_OUTPUT
+from src.import_words import value_words
+from src.settings_registry import AGENT_PROMPT, DEFAULT_AGENT_PROMPT, MAX_OUTPUT, default_registry
 from src.widgets.agent_list import SaveAgentDialog
 from test_agent_view import WAIT, AgentCase, pick, strings
 from test_chat_view import answer
+from test_recipe_view import chosen_file, saved_to
 from provider_fixture import provider_patch
 from test_ui import pump_until
 
@@ -549,7 +553,7 @@ class SavedAgentsTests(AgentCase):
         window._setup_sidebar_menu(section.sidebar, item)
         labels = [window._sidebar_menu.get_item_attribute_value(index, 'label', None).get_string()
                   for index in range(window._sidebar_menu.get_n_items())]
-        self.assertEqual(labels, [_('Rename…'), _('Duplicate'), _('Delete…')])
+        self.assertEqual(labels, [_('Rename…'), _('Duplicate'), _('Export…'), _('Delete…')])
         # Duplicate: a free name, then one with a number.
         for _turn in range(2):
             window.activate_action('win.agent_duplicate', GLib.Variant('s', stored['id']))
@@ -588,6 +592,116 @@ class SavedAgentsTests(AgentCase):
                    and section.bar.get_end_action_widget() is section.new_button
                    and not section.agents_list.get_visible() and strings(tab.agent_choice) == [_('Agent')],
                    timeout=WAIT)
+
+
+    # WP-273: an agent in a file.
+
+    def import_agent(self, window, path):
+        """Import Agent… with the file dialog answered with `path`: the dialog it opens."""
+        saved = window.saved_agents
+        saved.dialog = None
+        opening, finishing = chosen_file(path)
+        with opening, finishing:
+            window.activate_action('win.agent_import', None)
+            pump_until(lambda: saved.dialog is not None, timeout=WAIT)
+        return saved.dialog
+
+    def written(self, name, content):
+        path = os.path.join(self.temp.name, name)
+        with open(path, 'wb') as stream:
+            stream.write(content if isinstance(content, bytes) else json.dumps(content).encode('utf-8'))
+        return path
+
+    @staticmethod
+    def titles(listed):
+        return [(row.get_title(), row.get_subtitle()) for row in listed.rows]
+
+    def test_an_agent_exported_and_imported_again_from_the_window_has_every_field(self):
+        window, _first = self.window()
+        saved = window.saved_agents
+        # The sidebar header's import button: Import…, a menu of the recipe's import and the agent's.
+        button = window.recipes.import_button
+        self.assertIsInstance(button, Gtk.MenuButton)
+        self.assertEqual(button.get_tooltip_text(), _('Import…'))
+        menu = button.get_menu_model()
+        self.assertEqual([(menu.get_item_attribute_value(index, 'label', None).get_string(),
+                           menu.get_item_attribute_value(index, 'action', None).get_string())
+                          for index in range(menu.get_n_items())],
+                         [(_('Import Recipe…'), 'win.recipe_import'), (_('Import Agent…'), 'win.agent_import')])
+        host = self.host['id']
+        document = {'format': 1, 'name': 'Reviewer', 'description': 'Reads a change.',
+                    'target': {'hostId': host, 'model': 'test'}, 'thinking': True, 'system': 'Be exact.',
+                    'tools': ['kit_decide'], 'agentRecipes': ['Sum'],
+                    'roles': {'writer': {'hostId': host, 'model': 'zeta'}},
+                    'allowedModels': [{'hostId': host, 'model': None}],
+                    'settings': {'limits.max_turns': 5, 'approval.read': 'always'}}
+        stored = self.put(document)
+        pump_until(lambda: stored['id'] in saved.items, timeout=WAIT)
+        path = os.path.join(self.temp.name, 'exported.json')
+        told = []
+        saving, finishing = saved_to(path)
+        with saving, finishing, patch.object(window, 'say', told.append):
+            window.activate_action('win.agent_export', GLib.Variant('s', stored['id']))
+            pump_until(lambda: told == [_('Agent exported')], timeout=WAIT)
+        with open(path, encoding='utf-8') as stream:
+            text = stream.read()
+        self.assertEqual(json.loads(text), document)
+        self.assertIn('\n  "format": 1', text)  # pretty-printed
+        self.runtime.engine.delete_agent({'id': stored['id']})
+        pump_until(lambda: not saved.items, timeout=WAIT)
+        dialog = self.import_agent(window, path)
+        pump_until(lambda: dialog.clean and dialog.action_button.get_visible() and dialog.summary.get_visible(),
+                   timeout=WAIT)
+        model = _('{0} on {1}')
+        title = self.context.directory.tool('kit_decide')['title']
+        registry = default_registry()
+        self.assertEqual(self.titles(dialog.summary), [
+            (_('Name'), 'Reviewer'), (_('Description'), 'Reads a change.'),
+            (_('Model'), model.format('test', self.host['name'])), (_('Thinking'), _('On')),
+            (_('Tools'), _('{0}: {1}').format(ngettext('{0} tool', '{0} tools', 1).format(1), title)),
+            (_('Recipes sub-agents may run'), 'Sum'),
+            (_('Roles'), _('{0}: {1}').format('writer', model.format('zeta', self.host['name']))),
+            (_('Allowed Models'), _('Every model of {0}').format(self.host['name'])),
+            (_('Settings'), ', '.join(_('{0}: {1}').format(registry.get(key).label(), value_words(registry.get(key), value))
+                                      for key, value in document['settings'].items())),
+            (_('Instructions'), 'Be exact.')])
+        told.clear()
+        with patch.object(window, 'say', told.append):
+            self.click(dialog.action_button)
+            pump_until(lambda: dialog.closed and saved.dialog is None and told == [_('Agent imported')]
+                       and len(saved.items) == 1, timeout=WAIT)
+        self.assertEqual(self.agent('Reviewer')['document'], document)
+
+    def test_import_agent_refuses_a_file_that_would_widen_by_field_and_one_that_is_no_agent_in_words(self):
+        window, _first = self.window()
+        settings = self.storage.db.settings
+        settings.set('approval.read', 'always', 'cli')
+        settings.set_allowed_models('agent', [(self.host['id'], None)])
+        host = self.host['id']
+        for field, document, strict in (
+                ('folder', {'format': 1, 'name': 'Here', 'folder': self.work}, None),
+                ('settings.approval.read', {'format': 1, 'name': 'Loose', 'settings': {'approval.read': 'never'}},
+                 None),
+                ('allowedModels[1]', {'format': 1, 'name': 'Wide', 'allowedModels': [{'hostId': None, 'model': None}]},
+                 None),
+                # Its model one a profile a run of it may have does not allow (a command's, here).
+                ('target', {'format': 1, 'name': 'Other', 'target': {'hostId': host, 'model': 'zeta'}},
+                 lambda: settings.set_allowed_models('cli', [(host, 'test')]))):
+            with self.subTest(field=field):
+                if strict is not None:
+                    strict()
+                dialog = self.import_agent(window, self.written(f'{field}.json', document))
+                pump_until(lambda: dialog.findings.get_visible() and not dialog.busy, timeout=WAIT)
+                self.assertEqual([title for title, _words in self.titles(dialog.findings)], [field])
+                self.assertFalse(dialog.action_button.get_visible())
+                self.assertFalse(dialog.summary.get_visible())
+                dialog.close()
+                pump_until(lambda: window.saved_agents.dialog is None, timeout=WAIT)
+        dialog = self.import_agent(window, self.written('broken.json', b'{not json'))
+        pump_until(lambda: dialog.notice.get_visible(), timeout=WAIT)
+        self.assertEqual(dialog.notice.get_text(), _('This file is not JSON: line {0}, column {1}.').format(1, 2))
+        self.assertFalse(dialog.action_button.get_visible())
+        self.assertEqual(self.runtime.engine.list_agents()['agents'], [])
 
 
 if __name__ == '__main__':

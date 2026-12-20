@@ -7619,6 +7619,22 @@ msgstr[0] "--max-minutes yalnızca süre sınırını düşürebilir; bir komut 
 msgstr[1] "--max-minutes yalnızca süre sınırını düşürebilir; bir komut için sınır {0} dakika."
 
 #: src/cli/run.py
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
+msgstr "Çalıştırmanın ayarlarından başladığı kaydedilmiş bir ajan: modeli, akıl yürütme, yönergeleri, araçları, tarifleri, rolleri, izin verilen modelleri ve ayarları; diğer seçenekler bunların üzerine konur"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for this agent."
+msgstr "--max-turns yalnızca tur sınırını düşürebilir; bu ajan için sınır {0}."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for this agent."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for this agent."
+msgstr[0] "--max-minutes yalnızca süre sınırını düşürebilir; bu ajan için sınır {0} dakika."
+msgstr[1] "--max-minutes yalnızca süre sınırını düşürebilir; bu ajan için sınır {0} dakika."
+
+#: src/cli/run.py
 #, python-brace-format
 msgid "The run cannot be asked: {0}"
 msgstr "Çalıştırma istenemiyor: {0}"
@@ -10231,9 +10247,17 @@ msgstr "İçe Aktar"
 msgid "Import Recipe"
 msgstr "Tarif İçe Aktar"
 
+#: src/export.py src/widgets/agent_list.py
+msgid "Import Agent"
+msgstr "Ajan İçe Aktar"
+
 #: src/widgets/recipe_list.py
 msgid "Import Recipe…"
 msgstr "Tarif İçe Aktar…"
+
+#: src/widgets/recipe_list.py
+msgid "Import Agent…"
+msgstr "Ajan İçe Aktar…"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Label"
@@ -10312,9 +10336,21 @@ msgstr "Ajan Olarak Kaydet"
 msgid "Recipe exported"
 msgstr "Tarif dışa aktarıldı"
 
+#: src/export.py
+msgid "Export Agent"
+msgstr "Ajanı Dışa Aktar"
+
+#: src/export.py
+msgid "Agent exported"
+msgstr "Ajan dışa aktarıldı"
+
 #: src/widgets/recipe_list.py
 msgid "Recipe imported"
 msgstr "Tarif içe aktarıldı"
+
+#: src/widgets/agent_list.py
+msgid "Agent imported"
+msgstr "Ajan içe aktarıldı"
 
 #: src/widgets/agent_view.py
 msgid "Recipe saved"
@@ -10501,6 +10537,15 @@ msgstr "Bu dosya {0} KiB’tan büyük: bir tarif olamaz."
 msgid "This file is not a recipe."
 msgstr "Bu dosya bir tarif değil."
 
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be an agent."
+msgstr "Bu dosya {0} KiB’tan büyük: bir ajan olamaz."
+
+#: src/export.py
+msgid "This file is not an agent."
+msgstr "Bu dosya bir ajan değil."
+
 #: src/widgets/agent_view.py
 msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
 msgstr "Bu tarif gösterildiğinden beri değişti. Şimdiki haliyle yeniden gösteriliyor: kontrol edip yeniden çalıştırın."
@@ -10524,6 +10569,134 @@ msgstr "{field}: {0} dosyası okunamadı: {1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: {0}, Tureen’e gönderilen bir dosyanın en fazla olabileceği {1} değerinden büyük."
+
+#: src/cli/agents.py
+msgid "List, show, import, export and delete saved agents"
+msgstr "Kaydedilmiş ajanları listele, göster, içe ve dışa aktar, sil"
+
+#: src/cli/agents.py
+msgid "Tureen’s saved agents: each a name and the settings a new agent’s run starts from, its model, instructions, tools and limits. They are made and changed in Tureen’s window, moved as JSON files, and given to tureen run with --agent."
+msgstr "Tureen’in kaydedilmiş ajanları: her biri bir ad ve yeni bir ajan çalıştırmasının başladığı ayarlar; modeli, yönergeleri, araçları ve sınırları. Tureen’in penceresinde oluşturulup değiştirilir, JSON dosyaları olarak taşınır ve --agent ile tureen run’a verilir."
+
+#: src/cli/agents.py
+msgid "List the saved agents"
+msgstr "Kaydedilmiş ajanları listele"
+
+#: src/cli/agents.py
+msgid "List the saved agents: each one’s name and description."
+msgstr "Kaydedilmiş ajanları listele: her birinin adı ve açıklaması."
+
+#: src/cli/agents.py
+msgid "Show a saved agent"
+msgstr "Kaydedilmiş bir ajanı göster"
+
+#: src/cli/agents.py
+msgid "Show a saved agent in words: its model, Thinking, instructions, tools, the recipes its sub-agents may run, its roles, allowed models and settings."
+msgstr "Kaydedilmiş bir ajanı sözcüklerle göster: modeli, akıl yürütme, yönergeleri, araçları, alt ajanlarının çalıştırabileceği tarifler, rolleri, izin verilen modelleri ve ayarları."
+
+#: src/cli/agents.py
+msgid "The agent’s name, as tureen agents list gives it"
+msgstr "Ajanın adı, tureen agents list’in verdiği gibi"
+
+#: src/cli/agents.py
+msgid "Import an agent from a file"
+msgstr "Bir dosyadan ajan içe aktar"
+
+#: src/cli/agents.py
+msgid "Check a saved agent’s JSON file and keep it as a new agent. It may only narrow and tighten what a run may do: what the checks find is said, and nothing is kept."
+msgstr "Kaydedilmiş bir ajanın JSON dosyasını denetle ve yeni bir ajan olarak sakla. Bir çalıştırmanın yapabileceklerini yalnızca daraltabilir ve sıkılaştırabilir: denetimlerin bulduğu söylenir ve hiçbir şey saklanmaz."
+
+#: src/cli/agents.py
+msgid "The agent’s file"
+msgstr "Ajanın dosyası"
+
+#: src/cli/agents.py
+msgid "Only check it: keep nothing"
+msgstr "Yalnızca denetle: hiçbir şey saklama"
+
+#: src/cli/agents.py
+msgid "Write a saved agent out as a JSON file"
+msgstr "Kaydedilmiş bir ajanı JSON dosyası olarak yaz"
+
+#: src/cli/agents.py
+msgid "Write a saved agent’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "Kaydedilmiş bir ajanın belgesini pencerenin dışa aktardığı gibi JSON olarak yaz: standart çıktıya ya da -o ile bir dosyaya."
+
+#: src/cli/agents.py
+msgid "A new file, or a folder to write it to under the agent’s name"
+msgstr "Yeni bir dosya ya da ajanın adıyla içine yazılacak bir klasör"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent"
+msgstr "Kaydedilmiş bir ajanı sil"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent; sessions made from it keep their settings. On a terminal its name is asked for again."
+msgstr "Kaydedilmiş bir ajanı sil; ondan oluşturulan oturumlar ayarlarını korur. Uçbirimde adı yeniden sorulur."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "There is no agent named {0}. tureen agents list gives the agents."
+msgstr "{0} adlı bir ajan yok. tureen agents list ajanları verir."
+
+#: src/cli/agents.py src/widgets/agent_list.py
+#, python-brace-format
+msgid "The model bound to the role {0}"
+msgstr "{0} rolüne bağlı model"
+
+#: src/cli/agents.py
+msgid "No agent is saved. tureen agents import FILE adds one."
+msgstr "Kaydedilmiş bir ajan yok. tureen agents import FILE bir tane ekler."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "The agent could not be written out: {0}"
+msgstr "Ajan yazılamadı: {0}"
+
+#: src/cli/agents.py
+msgid "Stopped before the agent was written out."
+msgstr "Ajan yazılmadan önce durduruldu."
+
+#: src/cli/agents.py
+msgid "Deleting an agent is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "Bir ajanın silinmesi uçbirimde sorulur ve burada uçbirim yok: sormadan silmek için --yes-delete verin."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Delete the agent “{0}”? This cannot be undone."
+msgstr "“{0}” ajanı silinsin mi? Bu geri alınamaz."
+
+#: src/cli/agents.py
+msgid "Sessions made from it keep their settings."
+msgstr "Ondan oluşturulan oturumlar ayarlarını korur."
+
+#: src/cli/agents.py
+msgid "Type its name, in capitals or not, to delete it, Enter to keep it: "
+msgstr "Silmek için adını, büyük ya da küçük harfle, yazın, tutmak için Enter: "
+
+#: src/cli/agents.py
+msgid "The agent was already gone."
+msgstr "Ajan zaten yoktu."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Deleted the agent “{0}”."
+msgstr "“{0}” ajanı silindi."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Without --folder, the agent’s tools for files and commands are left out: {0}"
+msgstr "--folder olmadan ajanın dosya ve komut araçları dışarıda bırakılır: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Left out, as there is no tool by its name here: {0}"
+msgstr "Burada bu adda bir araç olmadığından dışarıda bırakıldı: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is not one of the agent’s tools: with --agent, --tools can only narrow them."
+msgstr "{0} ajanın araçlarından biri değil: --agent ile --tools onları yalnızca daraltabilir."
 
 #: src/cli/recipe.py
 msgid "List, show, run, import and export recipes"

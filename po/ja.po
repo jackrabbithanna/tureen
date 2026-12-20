@@ -7455,6 +7455,21 @@ msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes 
 msgstr[0] "--max-minutes は時間制限を下げることしかできません。コマンドの時間制限は {0} 分です。"
 
 #: src/cli/run.py
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
+msgstr "実行の出発点となる設定を持つ保存されたエージェント: モデル、思考、指示、ツール、レシピ、ロール、許可されたモデル、設定。ほかのオプションはその上に重ねられます"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for this agent."
+msgstr "--max-turns はターン数の上限を下げることしかできません。このエージェントの上限は {0} です。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for this agent."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for this agent."
+msgstr[0] "--max-minutes は時間制限を下げることしかできません。このエージェントの時間制限は {0} 分です。"
+
+#: src/cli/run.py
 #, python-brace-format
 msgid "The run cannot be asked: {0}"
 msgstr "実行を依頼できません: {0}"
@@ -10062,9 +10077,17 @@ msgstr "インポート"
 msgid "Import Recipe"
 msgstr "レシピをインポート"
 
+#: src/export.py src/widgets/agent_list.py
+msgid "Import Agent"
+msgstr "エージェントをインポート"
+
 #: src/widgets/recipe_list.py
 msgid "Import Recipe…"
 msgstr "レシピをインポート…"
+
+#: src/widgets/recipe_list.py
+msgid "Import Agent…"
+msgstr "エージェントをインポート…"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Label"
@@ -10143,9 +10166,21 @@ msgstr "エージェントとして保存"
 msgid "Recipe exported"
 msgstr "レシピをエクスポートしました"
 
+#: src/export.py
+msgid "Export Agent"
+msgstr "エージェントをエクスポート"
+
+#: src/export.py
+msgid "Agent exported"
+msgstr "エージェントをエクスポートしました"
+
 #: src/widgets/recipe_list.py
 msgid "Recipe imported"
 msgstr "レシピをインポートしました"
+
+#: src/widgets/agent_list.py
+msgid "Agent imported"
+msgstr "エージェントをインポートしました"
 
 #: src/widgets/agent_view.py
 msgid "Recipe saved"
@@ -10332,6 +10367,15 @@ msgstr "このファイルは {0} KiB を超えています。レシピにはな
 msgid "This file is not a recipe."
 msgstr "このファイルはレシピではありません。"
 
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be an agent."
+msgstr "このファイルは {0} KiB を超えています。エージェントにはなりません。"
+
+#: src/export.py
+msgid "This file is not an agent."
+msgstr "このファイルはエージェントではありません。"
+
 #: src/widgets/agent_view.py
 msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
 msgstr "このレシピは表示された後に変更されました。現在の内容で表示し直しました。確認してからもう一度実行してください。"
@@ -10355,6 +10399,134 @@ msgstr "{field}: ファイル {0} を読み込めませんでした: {1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: {0} は {1} を超えています。これは Tureen に送るファイルの上限です。"
+
+#: src/cli/agents.py
+msgid "List, show, import, export and delete saved agents"
+msgstr "保存されたエージェントの一覧、表示、インポート、エクスポート、削除"
+
+#: src/cli/agents.py
+msgid "Tureen’s saved agents: each a name and the settings a new agent’s run starts from, its model, instructions, tools and limits. They are made and changed in Tureen’s window, moved as JSON files, and given to tureen run with --agent."
+msgstr "Tureen の保存されたエージェント: それぞれが名前と、新しいエージェントの実行の出発点となる設定 (モデル、指示、ツール、制限) です。Tureen のウィンドウで作成・変更し、JSON ファイルとして移し、--agent で tureen run に渡します。"
+
+#: src/cli/agents.py
+msgid "List the saved agents"
+msgstr "保存されたエージェントを一覧表示"
+
+#: src/cli/agents.py
+msgid "List the saved agents: each one’s name and description."
+msgstr "保存されたエージェントを一覧表示: それぞれの名前と説明。"
+
+#: src/cli/agents.py
+msgid "Show a saved agent"
+msgstr "保存されたエージェントを表示"
+
+#: src/cli/agents.py
+msgid "Show a saved agent in words: its model, Thinking, instructions, tools, the recipes its sub-agents may run, its roles, allowed models and settings."
+msgstr "保存されたエージェントを言葉で表示: モデル、思考、指示、ツール、サブエージェントが実行できるレシピ、ロール、許可されたモデル、設定。"
+
+#: src/cli/agents.py
+msgid "The agent’s name, as tureen agents list gives it"
+msgstr "tureen agents list が示すエージェントの名前"
+
+#: src/cli/agents.py
+msgid "Import an agent from a file"
+msgstr "ファイルからエージェントをインポート"
+
+#: src/cli/agents.py
+msgid "Check a saved agent’s JSON file and keep it as a new agent. It may only narrow and tighten what a run may do: what the checks find is said, and nothing is kept."
+msgstr "保存されたエージェントの JSON ファイルを確認し、新しいエージェントとして保存します。実行にできることを狭め、厳しくすることしかできません: 確認で見つかったことを伝え、何も保存しません。"
+
+#: src/cli/agents.py
+msgid "The agent’s file"
+msgstr "エージェントのファイル"
+
+#: src/cli/agents.py
+msgid "Only check it: keep nothing"
+msgstr "確認だけ: 何も保存しない"
+
+#: src/cli/agents.py
+msgid "Write a saved agent out as a JSON file"
+msgstr "保存されたエージェントを JSON ファイルとして書き出す"
+
+#: src/cli/agents.py
+msgid "Write a saved agent’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "保存されたエージェントのドキュメントを、ウィンドウがエクスポートするのと同じ JSON で書き出します: 標準出力へ、または -o でファイルへ。"
+
+#: src/cli/agents.py
+msgid "A new file, or a folder to write it to under the agent’s name"
+msgstr "新しいファイル、またはエージェントの名前で書き込むフォルダー"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent"
+msgstr "保存されたエージェントを削除"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent; sessions made from it keep their settings. On a terminal its name is asked for again."
+msgstr "保存されたエージェントを削除します。それから作られたセッションは設定を保持します。端末では名前をもう一度尋ねます。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "There is no agent named {0}. tureen agents list gives the agents."
+msgstr "{0} という名前のエージェントはありません。tureen agents list でエージェントがわかります。"
+
+#: src/cli/agents.py src/widgets/agent_list.py
+#, python-brace-format
+msgid "The model bound to the role {0}"
+msgstr "ロール {0} に割り当てられたモデル"
+
+#: src/cli/agents.py
+msgid "No agent is saved. tureen agents import FILE adds one."
+msgstr "保存されたエージェントはありません。tureen agents import FILE で追加できます。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "The agent could not be written out: {0}"
+msgstr "エージェントを書き出せませんでした: {0}"
+
+#: src/cli/agents.py
+msgid "Stopped before the agent was written out."
+msgstr "エージェントを書き出す前に停止しました。"
+
+#: src/cli/agents.py
+msgid "Deleting an agent is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "エージェントの削除は端末で確認しますが、ここには端末がありません。確認せずに削除するには --yes-delete を指定してください。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Delete the agent “{0}”? This cannot be undone."
+msgstr "エージェント「{0}」を削除しますか? この操作は元に戻せません。"
+
+#: src/cli/agents.py
+msgid "Sessions made from it keep their settings."
+msgstr "それから作られたセッションは設定を保持します。"
+
+#: src/cli/agents.py
+msgid "Type its name, in capitals or not, to delete it, Enter to keep it: "
+msgstr "削除するには名前 (大文字小文字は問いません) を入力、残すには Enter: "
+
+#: src/cli/agents.py
+msgid "The agent was already gone."
+msgstr "エージェントはすでにありませんでした。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Deleted the agent “{0}”."
+msgstr "エージェント「{0}」を削除しました。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Without --folder, the agent’s tools for files and commands are left out: {0}"
+msgstr "--folder がないため、ファイルとコマンドのためのエージェントのツールは除外されます: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Left out, as there is no tool by its name here: {0}"
+msgstr "この名前のツールがここにないため、除外しました: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is not one of the agent’s tools: with --agent, --tools can only narrow them."
+msgstr "{0} はエージェントのツールではありません: --agent では、--tools はツールを絞り込むことしかできません。"
 
 #: src/cli/recipe.py
 msgid "List, show, run, import and export recipes"

@@ -27,7 +27,7 @@ With a
 .IR COMMAND ,
 it does from a terminal or a script what the window does: it asks a model, makes a decision or an image, searches
 a collection, gives a model a task to work on with Tureen's tools, runs recipes, lists hosts, models, tools,
-sessions, settings and rules, and exports and imports the settings.
+sessions, settings, rules and saved agents, and exports and imports the settings and saved agents.
 .PP
 Every command is a client of Tureen's background service, the daemon that the window uses too.
 The command opens no database and reads no keyring: it asks the daemon.
@@ -61,6 +61,48 @@ start a run in the daemon and follow it to its end; the others, and
 .BR "models \-\-kind embedding" ,
 make plain calls.
 .SH COMMANDS
+.SS "tureen agents list"
+List the saved agents: each one's name and description.
+An agent is made in the window, with Save as Agent, or imported from a file; it is given to a run with
+.BR "tureen run \-\-agent" .
+.BR \-\-json .
+.SS "tureen agents show NAME"
+Show a saved agent in words: its description, its model (or the role
+.B orchestrator
+where it names none), Thinking, its tools by their titles (the default's where it names none), the recipes its
+sub-agents may run, its roles, allowed models and settings, and its instructions.
+A name is the same whatever its case.
+.B \-\-json
+prints the agent as it is kept, its document whole.
+.SS "tureen agents import FILE"
+Check a saved agent's JSON file and keep it as a new agent.
+An agent from a file may only narrow and tighten what a run may do, for a command's run and for the window's: a
+field that names a folder, a setting looser than it is, an allowed model wider than they are, or a model it binds
+that is not allowed is a finding.
+What the checks find is said, each naming the field, and nothing is kept, with status 2; so is a name another agent
+has, whatever its case, a file that is not JSON, not an object, or larger than an agent may be.
+.TP
+.B \-\-dry\-run
+Only check it: keep nothing.
+.PP
+.BR \-\-json .
+.SS "tureen agents export NAME"
+Write a saved agent's document out as JSON, as the window exports it: to standard output, or with
+.B \-o
+to a new file, or to a folder under the agent's name.
+.TP
+.BR \-o ", " \-\-output " \fIPATH\fR"
+A new file, or a folder.
+.SS "tureen agents delete NAME"
+Delete a saved agent; sessions made from it keep their settings.
+On a terminal, the agent's name must be typed again, in capitals or not; anything else deletes nothing, with
+status 1.
+.TP
+.B \-\-yes\-delete
+Delete without asking: needed where there is no terminal to ask on.
+.PP
+A command Tureen's agent started may list, show and export saved agents, and is refused importing and deleting them,
+with status 3.
 .SS "tureen chat [PROMPT]"
 Ask a model one turn of a chat and print its answer as it comes.
 Standard input is read whenever it is not a terminal: what it holds comes first, then a blank line, then
@@ -436,6 +478,27 @@ The prompt is taken as
 .B chat
 takes it: standard input whenever it is not a terminal, then a blank line, then
 .IR PROMPT .
+.TP
+.BI \-\-agent " NAME"
+Start from a saved agent's settings, as choosing it in an Agents tab does, the other options laid over them: its
+model, unless a model option names one (a role it binds is its binding); its Thinking; its instructions, unless
+.BR \-\-system ;
+its tools, which
+.B \-\-tools
+may only narrow: a name it does not have on is bad arguments,
+.B all
+is its own and
+.B none
+none; and the recipes its sub-agents may run, by name, those no saved prompt recipe has left out and said.
+Without
+.BR \-\-folder ,
+its tools for files and commands are left out, and said on standard error.
+Its roles, allowed models and settings are the new session's own;
+.B \-\-max\-turns
+and
+.B \-\-max\-minutes
+may only lower a limit it sets.
+A name no saved agent has, whatever its case, is bad arguments.
 .TP
 .BI \-\-tools " NAMES"
 The tools the model may call, their names parted by commas, as
@@ -865,7 +928,8 @@ in the Flatpak,
 .TQ
 .I /usr/share/fish/vendor_completions.d/tureen.fish
 Completion for bash, zsh and fish, under the install's prefix.
-They complete the names of hosts, collections, tools, sessions, settings and recipes, and a recipe's variables,
+They complete the names of hosts, collections, tools, sessions, settings, recipes and saved agents, and a recipe's
+variables,
 from a daemon that is running, and
 never start one.
 .SH ENVIRONMENT
@@ -892,6 +956,7 @@ tureen image "A lighthouse at dawn" \-o pictures/
 tureen run \-\-tools list_models,generate_text "Which of my models can see images? Ask one to describe itself."
 tureen recipe run weekly\-report \-\-var topic=sales \-\-var notes=@notes.txt
 tureen recipe run report.json \-\-explain
+tureen run \-\-agent reviewer \-\-folder ~/projects/site "Review the last change."
 tureen run \-\-folder ~/projects/site "Fix the broken links in the README."
 tureen tools call shell \-\-folder ~/projects/site \-\-args \(aq{"command": "make check"}\(aq
 tureen search handbook "When is the maintenance window?"

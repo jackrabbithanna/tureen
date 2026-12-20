@@ -3565,6 +3565,152 @@ msgstr ""
 msgid "Something went wrong that Tureen did not expect: {0}"
 msgstr ""
 
+#: src/cli/agents.py:44
+msgid "List, show, import, export and delete saved agents"
+msgstr ""
+
+#: src/cli/agents.py:45
+msgid ""
+"Tureen’s saved agents: each a name and the settings a new agent’s run starts "
+"from, its model, instructions, tools and limits. They are made and changed "
+"in Tureen’s window, moved as JSON files, and given to tureen run with --"
+"agent."
+msgstr ""
+
+#: src/cli/agents.py:51
+msgid "List the saved agents"
+msgstr ""
+
+#: src/cli/agents.py:52
+msgid "List the saved agents: each one’s name and description."
+msgstr ""
+
+#: src/cli/agents.py:55
+msgid "Show a saved agent"
+msgstr ""
+
+#: src/cli/agents.py:56
+msgid ""
+"Show a saved agent in words: its model, Thinking, instructions, tools, the "
+"recipes its sub-agents may run, its roles, allowed models and settings."
+msgstr ""
+
+#: src/cli/agents.py:59 src/cli/agents.py:73 src/cli/agents.py:79
+msgid "The agent’s name, as tureen agents list gives it"
+msgstr ""
+
+#: src/cli/agents.py:62
+msgid "Import an agent from a file"
+msgstr ""
+
+#: src/cli/agents.py:63
+msgid ""
+"Check a saved agent’s JSON file and keep it as a new agent. It may only "
+"narrow and tighten what a run may do: what the checks find is said, and "
+"nothing is kept."
+msgstr ""
+
+#: src/cli/agents.py:66
+msgid "The agent’s file"
+msgstr ""
+
+#: src/cli/agents.py:67
+msgid "Only check it: keep nothing"
+msgstr ""
+
+#: src/cli/agents.py:70
+msgid "Write a saved agent out as a JSON file"
+msgstr ""
+
+#: src/cli/agents.py:71
+msgid ""
+"Write a saved agent’s document out as JSON, as the window exports it: to "
+"standard output, or to a file with -o."
+msgstr ""
+
+#: src/cli/agents.py:74
+msgid "A new file, or a folder to write it to under the agent’s name"
+msgstr ""
+
+#: src/cli/agents.py:76
+msgid "Delete a saved agent"
+msgstr ""
+
+#: src/cli/agents.py:77
+msgid ""
+"Delete a saved agent; sessions made from it keep their settings. On a "
+"terminal its name is asked for again."
+msgstr ""
+
+#: src/cli/agents.py:95
+#, python-brace-format
+msgid "There is no agent named {0}. tureen agents list gives the agents."
+msgstr ""
+
+#: src/cli/agents.py:138 src/widgets/agent_list.py:261
+#, python-brace-format
+msgid "The model bound to the role {0}"
+msgstr ""
+
+#: src/cli/agents.py:180
+msgid "No agent is saved. tureen agents import FILE adds one."
+msgstr ""
+
+#: src/cli/agents.py:257
+#, python-brace-format
+msgid "The agent could not be written out: {0}"
+msgstr ""
+
+#: src/cli/agents.py:261
+msgid "Stopped before the agent was written out."
+msgstr ""
+
+#: src/cli/agents.py:277
+msgid ""
+"Deleting an agent is asked about on a terminal, and there is none here: give "
+"--yes-delete to delete it without asking."
+msgstr ""
+
+#: src/cli/agents.py:280
+#, python-brace-format
+msgid "Delete the agent “{0}”? This cannot be undone."
+msgstr ""
+
+#: src/cli/agents.py:281
+msgid "Sessions made from it keep their settings."
+msgstr ""
+
+#: src/cli/agents.py:284
+msgid "Type its name, in capitals or not, to delete it, Enter to keep it: "
+msgstr ""
+
+#: src/cli/agents.py:295
+msgid "The agent was already gone."
+msgstr ""
+
+#: src/cli/agents.py:297
+#, python-brace-format
+msgid "Deleted the agent “{0}”."
+msgstr ""
+
+#: src/cli/agents.py:366
+#, python-brace-format
+msgid ""
+"Without --folder, the agent’s tools for files and commands are left out: {0}"
+msgstr ""
+
+#: src/cli/agents.py:393
+#, python-brace-format
+msgid "Left out, as there is no tool by its name here: {0}"
+msgstr ""
+
+#: src/cli/agents.py:380
+#, python-brace-format
+msgid ""
+"{0} is not one of the agent’s tools: with --agent, --tools can only narrow "
+"them."
+msgstr ""
+
 #: src/cli/recipe.py:57
 msgid "List, show, run, import and export recipes"
 msgstr ""
@@ -4090,6 +4236,30 @@ msgid ""
 msgid_plural ""
 "--max-minutes can only lower the time limit, which is {0} minutes for a "
 "command."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/cli/run.py:82
+msgid ""
+"A saved agent whose settings the run starts from: its model, Thinking, "
+"instructions, tools, recipes, roles, allowed models and settings, the other "
+"options laid over them"
+msgstr ""
+
+#: src/cli/run.py:244
+#, python-brace-format
+msgid ""
+"--max-turns can only lower the limit of turns, which is {0} for this agent."
+msgstr ""
+
+#: src/cli/run.py:255
+#, python-brace-format
+msgid ""
+"--max-minutes can only lower the time limit, which is {0} minute for this "
+"agent."
+msgid_plural ""
+"--max-minutes can only lower the time limit, which is {0} minutes for this "
+"agent."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -5227,8 +5397,21 @@ msgstr ""
 msgid "This file is not a recipe."
 msgstr ""
 
+#: src/export.py:321
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be an agent."
+msgstr ""
+
+#: src/export.py:322
+msgid "This file is not an agent."
+msgstr ""
+
 #: src/export.py:274 src/widgets/recipe_dialogs.py:378
 msgid "Import Recipe"
+msgstr ""
+
+#: src/export.py:369 src/widgets/agent_list.py:292
+msgid "Import Agent"
 msgstr ""
 
 #: src/export.py:322 src/widgets/agent_view.py:1705
@@ -5242,6 +5425,14 @@ msgstr ""
 
 #: src/export.py:336
 msgid "Recipe exported"
+msgstr ""
+
+#: src/export.py:424
+msgid "Export Agent"
+msgstr ""
+
+#: src/export.py:425
+msgid "Agent exported"
 msgstr ""
 
 #: src/mcp/client.py:196
@@ -13905,6 +14096,10 @@ msgstr ""
 msgid "Import Recipe…"
 msgstr ""
 
+#: src/widgets/recipe_list.py:35
+msgid "Import Agent…"
+msgstr ""
+
 #: src/widgets/recipe_list.py:90
 msgid "Recipe actions"
 msgstr ""
@@ -13975,6 +14170,10 @@ msgstr ""
 
 #: src/widgets/recipe_list.py:223
 msgid "Recipe imported"
+msgstr ""
+
+#: src/widgets/agent_list.py:239
+msgid "Agent imported"
 msgstr ""
 
 #: src/widgets/history_sidebar.py:58

@@ -19,6 +19,7 @@ src/ai_bubble.ui
 src/attach_failure.py
 src/bubbles.py
 src/chat_run.py
+src/cli/agents.py
 src/cli/approver.py
 src/cli/bridge.py
 src/cli/chat.py

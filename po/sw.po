@@ -7658,6 +7658,22 @@ msgstr[0] "--max-minutes inaweza tu kushusha kikomo cha muda, ambacho ni dakika 
 msgstr[1] "--max-minutes inaweza tu kushusha kikomo cha muda, ambacho ni dakika {0} kwa amri."
 
 #: src/cli/run.py
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
+msgstr "Wakala aliyehifadhiwa ambaye mipangilio yake ndiyo uendeshaji huanzia: muundo wake, ufikiri, maelekezo, zana, mapishi, majukumu, miundo inayoruhusiwa na mipangilio, chaguo zingine zikiwekwa juu yake"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for this agent."
+msgstr "--max-turns inaweza tu kushusha kikomo cha zamu, ambacho ni {0} kwa wakala huyu."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for this agent."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for this agent."
+msgstr[0] "--max-minutes inaweza tu kushusha kikomo cha muda, ambacho ni dakika {0} kwa wakala huyu."
+msgstr[1] "--max-minutes inaweza tu kushusha kikomo cha muda, ambacho ni dakika {0} kwa wakala huyu."
+
+#: src/cli/run.py
 #, python-brace-format
 msgid "The run cannot be asked: {0}"
 msgstr "Uendeshaji hauwezi kuombwa: {0}"
@@ -10270,9 +10286,17 @@ msgstr "Leta"
 msgid "Import Recipe"
 msgstr "Leta mapishi"
 
+#: src/export.py src/widgets/agent_list.py
+msgid "Import Agent"
+msgstr "Leta wakala"
+
 #: src/widgets/recipe_list.py
 msgid "Import Recipe…"
 msgstr "Leta mapishi…"
+
+#: src/widgets/recipe_list.py
+msgid "Import Agent…"
+msgstr "Leta wakala…"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Label"
@@ -10351,9 +10375,21 @@ msgstr "Hifadhi kama wakala"
 msgid "Recipe exported"
 msgstr "Mapishi yamehamishwa"
 
+#: src/export.py
+msgid "Export Agent"
+msgstr "Hamisha wakala"
+
+#: src/export.py
+msgid "Agent exported"
+msgstr "Wakala amehamishwa"
+
 #: src/widgets/recipe_list.py
 msgid "Recipe imported"
 msgstr "Mapishi yameletwa"
+
+#: src/widgets/agent_list.py
+msgid "Agent imported"
+msgstr "Wakala ameletwa"
 
 #: src/widgets/agent_view.py
 msgid "Recipe saved"
@@ -10540,6 +10576,15 @@ msgstr "Faili hili ni kubwa kuliko KiB {0}: haliwezi kuwa mapishi."
 msgid "This file is not a recipe."
 msgstr "Faili hili si mapishi."
 
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be an agent."
+msgstr "Faili hili ni kubwa kuliko KiB {0}: haliwezi kuwa wakala."
+
+#: src/export.py
+msgid "This file is not an agent."
+msgstr "Faili hili si wakala."
+
 #: src/widgets/agent_view.py
 msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
 msgstr "Mapishi haya yamebadilika tangu yalipoonyeshwa. Yanaonyeshwa tena kama yalivyo sasa: yakague kisha uyaendeshe tena."
@@ -10563,6 +10608,134 @@ msgstr "{field}: faili {0} halikuweza kusomwa: {1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: {0} ni kubwa kuliko {1}, kiwango cha juu cha faili inayotumwa kwa Tureen."
+
+#: src/cli/agents.py
+msgid "List, show, import, export and delete saved agents"
+msgstr "Orodhesha, onyesha, leta, peleka na futa mawakala waliohifadhiwa"
+
+#: src/cli/agents.py
+msgid "Tureen’s saved agents: each a name and the settings a new agent’s run starts from, its model, instructions, tools and limits. They are made and changed in Tureen’s window, moved as JSON files, and given to tureen run with --agent."
+msgstr "Mawakala waliohifadhiwa wa Tureen: kila mmoja ni jina na mipangilio ambayo uendeshaji wa wakala mpya huanzia, muundo wake, maelekezo, zana na vikomo. Huundwa na kubadilishwa kwenye dirisha la Tureen, huhamishwa kama faili za JSON, na hupewa tureen run kwa --agent."
+
+#: src/cli/agents.py
+msgid "List the saved agents"
+msgstr "Orodhesha mawakala waliohifadhiwa"
+
+#: src/cli/agents.py
+msgid "List the saved agents: each one’s name and description."
+msgstr "Orodhesha mawakala waliohifadhiwa: jina na maelezo ya kila mmoja."
+
+#: src/cli/agents.py
+msgid "Show a saved agent"
+msgstr "Onyesha wakala aliyehifadhiwa"
+
+#: src/cli/agents.py
+msgid "Show a saved agent in words: its model, Thinking, instructions, tools, the recipes its sub-agents may run, its roles, allowed models and settings."
+msgstr "Onyesha wakala aliyehifadhiwa kwa maneno: muundo wake, ufikiri, maelekezo, zana, mapishi ambayo mawakala wasaidizi wake wanaweza kuendesha, majukumu yake, miundo inayoruhusiwa na mipangilio."
+
+#: src/cli/agents.py
+msgid "The agent’s name, as tureen agents list gives it"
+msgstr "Jina la wakala, kama tureen agents list inavyolitoa"
+
+#: src/cli/agents.py
+msgid "Import an agent from a file"
+msgstr "Leta wakala kutoka faili"
+
+#: src/cli/agents.py
+msgid "Check a saved agent’s JSON file and keep it as a new agent. It may only narrow and tighten what a run may do: what the checks find is said, and nothing is kept."
+msgstr "Kagua faili ya JSON ya wakala aliyehifadhiwa na umhifadhi kama wakala mpya. Inaweza tu kupunguza na kubana kile ambacho uendeshaji unaweza kufanya: kile ambacho ukaguzi unapata husemwa, na hakuna kinachohifadhiwa."
+
+#: src/cli/agents.py
+msgid "The agent’s file"
+msgstr "Faili ya wakala"
+
+#: src/cli/agents.py
+msgid "Only check it: keep nothing"
+msgstr "Kagua tu: usihifadhi chochote"
+
+#: src/cli/agents.py
+msgid "Write a saved agent out as a JSON file"
+msgstr "Andika wakala aliyehifadhiwa kama faili ya JSON"
+
+#: src/cli/agents.py
+msgid "Write a saved agent’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "Andika hati ya wakala aliyehifadhiwa kama JSON, kama dirisha linavyoipeleka: kwenye towe la kawaida, au kwenye faili kwa -o."
+
+#: src/cli/agents.py
+msgid "A new file, or a folder to write it to under the agent’s name"
+msgstr "Faili mpya, au folda ya kuiandikia kwa jina la wakala"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent"
+msgstr "Futa wakala aliyehifadhiwa"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent; sessions made from it keep their settings. On a terminal its name is asked for again."
+msgstr "Futa wakala aliyehifadhiwa; vipindi vilivyoundwa kutoka kwake vinabaki na mipangilio yake. Kwenye terminali jina lake huulizwa tena."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "There is no agent named {0}. tureen agents list gives the agents."
+msgstr "Hakuna wakala anayeitwa {0}. tureen agents list hutoa mawakala."
+
+#: src/cli/agents.py src/widgets/agent_list.py
+#, python-brace-format
+msgid "The model bound to the role {0}"
+msgstr "Muundo uliofungwa kwa jukumu {0}"
+
+#: src/cli/agents.py
+msgid "No agent is saved. tureen agents import FILE adds one."
+msgstr "Hakuna wakala aliyehifadhiwa. tureen agents import FILE huongeza mmoja."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "The agent could not be written out: {0}"
+msgstr "Wakala hakuweza kuandikwa: {0}"
+
+#: src/cli/agents.py
+msgid "Stopped before the agent was written out."
+msgstr "Imesimamishwa kabla wakala hajaandikwa."
+
+#: src/cli/agents.py
+msgid "Deleting an agent is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "Kufuta wakala huulizwa kwenye terminali, na hapa hakuna: toa --yes-delete ili kumfuta bila kuuliza."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Delete the agent “{0}”? This cannot be undone."
+msgstr "Futa wakala “{0}”? Hili haliwezi kutenduliwa."
+
+#: src/cli/agents.py
+msgid "Sessions made from it keep their settings."
+msgstr "Vipindi vilivyoundwa kutoka kwake vinabaki na mipangilio yake."
+
+#: src/cli/agents.py
+msgid "Type its name, in capitals or not, to delete it, Enter to keep it: "
+msgstr "Andika jina lake, kwa herufi kubwa au la, ili kumfuta, Enter ili kumbakiza: "
+
+#: src/cli/agents.py
+msgid "The agent was already gone."
+msgstr "Wakala alikuwa ameshaondoka."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Deleted the agent “{0}”."
+msgstr "Wakala “{0}” amefutwa."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Without --folder, the agent’s tools for files and commands are left out: {0}"
+msgstr "Bila --folder, zana za wakala za faili na amri huachwa nje: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Left out, as there is no tool by its name here: {0}"
+msgstr "Zimeachwa, kwa kuwa hakuna zana yenye jina hilo hapa: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is not one of the agent’s tools: with --agent, --tools can only narrow them."
+msgstr "{0} si mojawapo ya zana za wakala: pamoja na --agent, --tools inaweza tu kuzipunguza."
 
 #: src/cli/recipe.py
 msgid "List, show, run, import and export recipes"

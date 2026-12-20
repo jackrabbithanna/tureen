@@ -62,7 +62,8 @@ class WorkspaceSection:
         self.title, self.empty_title = title, empty
 
         self.sidebar = Adw.Sidebar(placeholder=Adw.StatusPage(title=empty, icon_name=kind.icon))
-        # The sidebar's header: New, and what a section adds of its own (the Agents section's Import Recipe).
+        # The sidebar's header: New, and what a section adds of its own (the Agents section's Import…, a menu of Import
+        # Recipe… and Import Agent…).
         self.header = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False,
                                     title_widget=Adw.WindowTitle(title=sidebar_title))
         self.header.pack_start(Gtk.Button(icon_name='list-add-symbolic', tooltip_text=new, action_name=kind.action))

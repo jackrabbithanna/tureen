@@ -3,8 +3,9 @@ recipe stored by its name, with its form and description, and following the dire
 recipe stored, renamed or deleted by another client shows at once. The section is there while there are recipes.
 
 A recipe's row runs it (an Agents tab in recipe mode, `agent_view.AgentTab(recipe=)`); its menu has Run, Rename,
-Export (a `.json` file, `export.choose_recipe_export`) and Delete, which asks first. Import (the sidebar header's
-button) reads a file and shows what it holds before it is stored (`recipe_dialogs.ImportDialog`)."""
+Export (a `.json` file, `export.choose_recipe_export`) and Delete, which asks first. The sidebar header's import button
+is a menu (WP-273), "Import…": Import Recipe… reads a file and shows what it holds before it is stored
+(`recipe_dialogs.ImportDialog`); Import Agent… is the saved agents' (`agent_list.AgentList`, `win.agent_import`)."""
 from gettext import gettext as _
 from typing import Optional
 
@@ -29,9 +30,12 @@ class RecipeList:
         self.closed = False
         self._asked = 0
         self.dialog: Optional[Adw.Dialog] = None  # the import's dialog, while it is open
-        self.import_button = Gtk.Button(icon_name='document-open-symbolic', tooltip_text=_('Import Recipe…'),
-                                        action_name='win.recipe_import')
-        self.import_button.update_property([Gtk.AccessibleProperty.LABEL], [_('Import Recipe…')])
+        self.import_menu = Gio.Menu()
+        self.import_menu.append(_('Import Recipe…'), 'win.recipe_import')
+        self.import_menu.append(_('Import Agent…'), 'win.agent_import')
+        self.import_button = Gtk.MenuButton(icon_name='document-open-symbolic', tooltip_text=_('Import…'),
+                                            menu_model=self.import_menu)
+        self.import_button.update_property([Gtk.AccessibleProperty.LABEL], [_('Import…')])
         section.header.pack_end(self.import_button)
         self._heard = self.context.directory.connect('recipes', lambda *_args: self.reload())
         for name, act in (('recipe_run', self.run), ('recipe_rename', self.rename), ('recipe_export', self.export),

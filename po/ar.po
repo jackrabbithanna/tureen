@@ -7618,6 +7618,26 @@ msgstr[4] "يمكن لـ --max-minutes فقط خفض الحد الزمني، و�
 msgstr[5] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو {0} دقيقة لأمر."
 
 #: src/cli/run.py
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
+msgstr "وكيل محفوظ يبدأ التشغيل من إعداداته: نموذجه والتفكير وتعليماته وأدواته ووصفاته وأدواره والنماذج المسموح بها وإعداداته، وتوضع الخيارات الأخرى فوقها"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for this agent."
+msgstr "يمكن لـ --max-turns فقط خفض حد الأدوار، وهو {0} لهذا الوكيل."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-minutes can only lower the time limit, which is {0} minute for this agent."
+msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes for this agent."
+msgstr[0] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو {0} دقيقة لهذا الوكيل."
+msgstr[1] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو دقيقة واحدة ({0}) لهذا الوكيل."
+msgstr[2] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو دقيقتان ({0}) لهذا الوكيل."
+msgstr[3] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو {0} دقائق لهذا الوكيل."
+msgstr[4] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو {0} دقيقة لهذا الوكيل."
+msgstr[5] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو {0} دقيقة لهذا الوكيل."
+
+#: src/cli/run.py
 #, python-brace-format
 msgid "The run cannot be asked: {0}"
 msgstr "لا يمكن طلب العملية: {0}"
@@ -10250,9 +10270,17 @@ msgstr "استيراد"
 msgid "Import Recipe"
 msgstr "استيراد وصفة"
 
+#: src/export.py src/widgets/agent_list.py
+msgid "Import Agent"
+msgstr "استيراد وكيل"
+
 #: src/widgets/recipe_list.py
 msgid "Import Recipe…"
 msgstr "استيراد وصفة…"
+
+#: src/widgets/recipe_list.py
+msgid "Import Agent…"
+msgstr "استيراد وكيل…"
 
 #: src/widgets/recipe_dialogs.py
 msgid "Label"
@@ -10331,9 +10359,21 @@ msgstr "حفظ كوكيل"
 msgid "Recipe exported"
 msgstr "صُدّرت الوصفة"
 
+#: src/export.py
+msgid "Export Agent"
+msgstr "تصدير الوكيل"
+
+#: src/export.py
+msgid "Agent exported"
+msgstr "صُدّر الوكيل"
+
 #: src/widgets/recipe_list.py
 msgid "Recipe imported"
 msgstr "استُوردت الوصفة"
+
+#: src/widgets/agent_list.py
+msgid "Agent imported"
+msgstr "استُورد الوكيل"
 
 #: src/widgets/agent_view.py
 msgid "Recipe saved"
@@ -10520,6 +10560,15 @@ msgstr "هذا الملف أكبر من {0} KiB: لا يمكن أن يكون و�
 msgid "This file is not a recipe."
 msgstr "هذا الملف ليس وصفة."
 
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be an agent."
+msgstr "هذا الملف أكبر من {0} KiB: لا يمكن أن يكون وكيلًا."
+
+#: src/export.py
+msgid "This file is not an agent."
+msgstr "هذا الملف ليس وكيلًا."
+
 #: src/widgets/agent_view.py
 msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
 msgstr "تغيّرت هذه الوصفة منذ عرضها. تُعرض الآن من جديد كما هي: راجعها ثم شغّلها مرة أخرى."
@@ -10543,6 +10592,134 @@ msgstr "{field}: تعذّرت قراءة الملف {0}: {1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: ‏{0} أكبر من {1}، وهو أقصى حجم لملف يُرسل إلى Tureen."
+
+#: src/cli/agents.py
+msgid "List, show, import, export and delete saved agents"
+msgstr "اعرض الوكلاء المحفوظين واستوردهم وصدّرهم واحذفهم"
+
+#: src/cli/agents.py
+msgid "Tureen’s saved agents: each a name and the settings a new agent’s run starts from, its model, instructions, tools and limits. They are made and changed in Tureen’s window, moved as JSON files, and given to tureen run with --agent."
+msgstr "وكلاء Tureen المحفوظون: لكل منهم اسم والإعدادات التي يبدأ منها تشغيل وكيل جديد، أي نموذجه وتعليماته وأدواته وحدوده. يُنشؤون ويُغيَّرون في نافذة Tureen، ويُنقلون كملفات JSON، ويُعطَون لـ tureen run مع --agent."
+
+#: src/cli/agents.py
+msgid "List the saved agents"
+msgstr "اعرض الوكلاء المحفوظين"
+
+#: src/cli/agents.py
+msgid "List the saved agents: each one’s name and description."
+msgstr "اعرض الوكلاء المحفوظين: اسم كل منهم ووصفه."
+
+#: src/cli/agents.py
+msgid "Show a saved agent"
+msgstr "اعرض وكيلًا محفوظًا"
+
+#: src/cli/agents.py
+msgid "Show a saved agent in words: its model, Thinking, instructions, tools, the recipes its sub-agents may run, its roles, allowed models and settings."
+msgstr "اعرض وكيلًا محفوظًا بالكلمات: نموذجه والتفكير وتعليماته وأدواته والوصفات التي يمكن لوكلائه الفرعيين تشغيلها وأدواره والنماذج المسموح بها وإعداداته."
+
+#: src/cli/agents.py
+msgid "The agent’s name, as tureen agents list gives it"
+msgstr "اسم الوكيل، كما يعطيه tureen agents list"
+
+#: src/cli/agents.py
+msgid "Import an agent from a file"
+msgstr "استورد وكيلًا من ملف"
+
+#: src/cli/agents.py
+msgid "Check a saved agent’s JSON file and keep it as a new agent. It may only narrow and tighten what a run may do: what the checks find is said, and nothing is kept."
+msgstr "افحص ملف JSON لوكيل محفوظ واحفظه كوكيل جديد. لا يمكنه إلا أن يضيّق ويشدّد ما يمكن للتشغيل فعله: يُقال ما تجده الفحوص، ولا يُحفظ شيء."
+
+#: src/cli/agents.py
+msgid "The agent’s file"
+msgstr "ملف الوكيل"
+
+#: src/cli/agents.py
+msgid "Only check it: keep nothing"
+msgstr "افحصه فقط: لا تحفظ شيئًا"
+
+#: src/cli/agents.py
+msgid "Write a saved agent out as a JSON file"
+msgstr "اكتب وكيلًا محفوظًا كملف JSON"
+
+#: src/cli/agents.py
+msgid "Write a saved agent’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "اكتب مستند وكيل محفوظ بصيغة JSON، كما تصدّره النافذة: إلى المخرج القياسي، أو إلى ملف مع -o."
+
+#: src/cli/agents.py
+msgid "A new file, or a folder to write it to under the agent’s name"
+msgstr "ملف جديد، أو مجلد يُكتب فيه باسم الوكيل"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent"
+msgstr "احذف وكيلًا محفوظًا"
+
+#: src/cli/agents.py
+msgid "Delete a saved agent; sessions made from it keep their settings. On a terminal its name is asked for again."
+msgstr "احذف وكيلًا محفوظًا؛ تحتفظ الجلسات المنشأة منه بإعداداتها. على الطرفية يُسأل عن اسمه مرة أخرى."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "There is no agent named {0}. tureen agents list gives the agents."
+msgstr "لا يوجد وكيل باسم {0}. يعطي tureen agents list الوكلاء."
+
+#: src/cli/agents.py src/widgets/agent_list.py
+#, python-brace-format
+msgid "The model bound to the role {0}"
+msgstr "النموذج المرتبط بالدور {0}"
+
+#: src/cli/agents.py
+msgid "No agent is saved. tureen agents import FILE adds one."
+msgstr "لا يوجد وكيل محفوظ. يضيف tureen agents import FILE وكيلًا."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "The agent could not be written out: {0}"
+msgstr "تعذّرت كتابة الوكيل: {0}"
+
+#: src/cli/agents.py
+msgid "Stopped before the agent was written out."
+msgstr "توقف قبل كتابة الوكيل."
+
+#: src/cli/agents.py
+msgid "Deleting an agent is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "يُسأل عن حذف الوكيل على طرفية، ولا توجد طرفية هنا: أعطِ --yes-delete لحذفه دون سؤال."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Delete the agent “{0}”? This cannot be undone."
+msgstr "أتريد حذف الوكيل «{0}»؟ لا يمكن التراجع عن ذلك."
+
+#: src/cli/agents.py
+msgid "Sessions made from it keep their settings."
+msgstr "تحتفظ الجلسات المنشأة منه بإعداداتها."
+
+#: src/cli/agents.py
+msgid "Type its name, in capitals or not, to delete it, Enter to keep it: "
+msgstr "اكتب اسمه، بأحرف كبيرة أو لا، لحذفه، أو Enter للإبقاء عليه: "
+
+#: src/cli/agents.py
+msgid "The agent was already gone."
+msgstr "كان الوكيل قد حُذف بالفعل."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Deleted the agent “{0}”."
+msgstr "حُذف الوكيل «{0}»."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Without --folder, the agent’s tools for files and commands are left out: {0}"
+msgstr "من دون --folder، تُترك أدوات الوكيل للملفات والأوامر: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "Left out, as there is no tool by its name here: {0}"
+msgstr "استُبعدت، إذ لا توجد أداة بهذا الاسم هنا: {0}"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is not one of the agent’s tools: with --agent, --tools can only narrow them."
+msgstr "{0} ليست من أدوات الوكيل: مع --agent لا يمكن لـ --tools إلا أن تضيّقها."
 
 #: src/cli/recipe.py
 msgid "List, show, run, import and export recipes"
