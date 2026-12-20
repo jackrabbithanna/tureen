@@ -40,7 +40,7 @@ A run cannot be saved as steps, and the dialog says why, when:
 - a step uses a handle that no saved step made (a call that failed, an earlier run's result, or a file sent with the run), unless the argument that names it is made a variable;
 - an argument holds `{{word}}` as the model wrote it, which a recipe would read as a variable, unless that argument is made a variable;
 - the run's calls were themselves filled in from a recipe's steps;
-- it is a New Agent's run: **Save Run as Recipe…** is off there, and says why: **A New Agent’s run is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task as a recipe for the New Agent.**
+- the run worked in a folder: **Save Run as Recipe…** is off there, and says why: **A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task instead.**
 
 A `role` argument of a Tureen tool is saved as a role the recipe uses, with no model bound. Choice variables cannot be made in this dialog: edit the exported JSON to make one.
 
@@ -72,7 +72,7 @@ A recipe's run has thinking off. Its tools are the session's, narrowed to the re
 A recipe whose `preset` is `agent` is run as a [New Agent](os-agent.md) run is: its model works in a folder of yours with the tools that list, search, read, write and edit files, run commands and use git, under the same approval, sandbox, folder trust levels and **Folders** settings as any New Agent run. It is a prompt recipe: a recipe of steps cannot be one, since fixed steps write no file and run no command.
 
 - **No field of the file names a folder.** The folder is chosen each time the recipe runs, so a file cannot grant itself one, and a path means nothing on another computer. A field such as `folder` or `path` is refused as one a recipe does not have.
-- **In the window,** the recipe's tab has the New Agent's **Working Folder** and **Further Folders** under its form, and **Run** waits until a working folder is chosen: **Choose a working folder: a New Agent run works in one of the granted folders.** The folder is sent with the run and kept nowhere.
+- **In the window,** the recipe's tab has **Working Folder** and **Further Folders** under its form, and **Run** waits until a working folder is chosen: **Choose a working folder: this recipe works in one of the granted folders.** The folder is sent with the run and kept nowhere.
 - **From a command,** `tureen recipe run NAME --folder PATH`, with `--allow-folder` for further folders, as `tureen run --folder` takes them: a folder no grant holds is asked about on the terminal for that run only (see [recipe](command-line.md#recipe)).
 - **Its tools** are the New Agent's for this installation, narrowed by the recipe's `tools`. The window names them by their titles, such as **Run Command**. A Conductor's recipe that names one of them is refused: **… is one of the New Agent’s tools, which only a recipe whose preset is agent may name.**
 - **Its model is told** Tureen's rules, the roles and models it may use and the folder's own rules, then the recipe's `system` in place of the New Agent's instructions.

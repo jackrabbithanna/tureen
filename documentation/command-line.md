@@ -231,7 +231,7 @@ tureen recipe run "Make the tests pass" --var module=parser --folder ~/projects/
 ```
 
 - `--folder PATH` is its working folder, and `--allow-folder PATH` a further folder, given more than once if need be and only with `--folder`. They are taken as `run` takes them (see [run](#run)): a folder no grant holds is asked about on the terminal for this run only, and your home folder a second time; with no terminal, or answered no, the run is not started and the status is 3. `--yes` grants no folder.
-- Without `--folder` it is not run, and the status is 2: **This recipe is for the New Agent and works in a folder, and none was given. Give one with --folder.** A Conductor's recipe given `--folder` is refused with status 2 too: it works in no folder.
+- Without `--folder` it is not run, and the status is 2: **This recipe works in a folder, and none was given. Give one with --folder.** A recipe that works in no folder given `--folder` is refused with status 2 too.
 - **Its check** (see [The check](recipes.md#the-check)) runs as a `shell` call of the run's, asked about on the terminal as the model's commands are, its step said on standard error as **The recipe’s check, run 1**. A check that failed past its tries, or did not run, fails the run with the code `check`: its words are said on standard error, and the model's answer is not printed. The status is 1, also when the check was not run because nobody could be asked.
 
 **Statuses.**
