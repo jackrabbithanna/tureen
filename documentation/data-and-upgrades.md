@@ -11,13 +11,13 @@ API keys are not in the database; they are in the desktop keyring (see [API keys
 
 Desktop search reads this database read-only and never writes to it (see [Desktop search](desktop.md#desktop-search)).
 
-A command the New Agent runs in a sandbox does not see this folder; a command that is not contained ([Ask by Rule](os-agent.md#ask-by-rule)) can read every file you can, this folder among them, and asks before it runs, by your rules. The agent's file tools neither change nor search it; a model's read of a file in it is asked about every time, as a read outside the agent's folders is. In the Flatpak, the one exception is the agent's workspace, `workspaces/default` inside it (see [In the Flatpak](os-agent.md#in-the-flatpak)).
+A command an agent's run starts in a sandbox does not see this folder; a command that is not contained ([Ask by Rule](os-agent.md#ask-by-rule)) can read every file you can, this folder among them, and asks before it runs, by your rules. The agent's file tools neither change nor search it; a model's read of a file in it is asked about every time, as a read outside the agent's folders is. In the Flatpak, the one exception is the agent's workspace, `workspaces/default` inside it (see [In the Flatpak](os-agent.md#in-the-flatpak)).
 
 Tureen does not read data from Gnollama, its former name. Gnollama's database and saved keys are left where they were.
 
 ## Moving to another computer
 
-[The settings file](settings-file.md) carries your settings, rules, allowed models, roles, hosts, outside MCP servers and granted folders to another computer, without any key or other secret: export it in Preferences, on the **General** page, or with `tureen settings export`, and import it there. Sessions, the knowledge library and keys are not in it. A [recipe](recipes.md#import-and-export) moves in a file of its own.
+[The settings file](settings-file.md) carries your settings, rules, allowed models, roles, hosts, outside MCP servers and granted folders to another computer, without any key or other secret: export it in Preferences, on the **General** page, or with `tureen settings export`, and import it there. Sessions, the knowledge library and keys are not in it. A [recipe](recipes.md#import-and-export) moves in a file of its own, and so does a [saved agent](agents.md#export-and-import).
 
 ## Database upgrades
 
@@ -53,18 +53,18 @@ Upgrades run automatically on startup, with progress and a recoverable error scr
 | 23 | Adds outside MCP servers and each one's tool list |
 | 24 | Keeps the name each outside tool is registered under |
 | 25 | Keeps the definition you accepted of each outside tool |
-| 26 | Keeps what the New Agent's file tools changed, with the run, so that it can be reverted |
+| 26 | Keeps what an agent's file tools changed, with the run, so that it can be reverted |
 | 27 | Keeps the repositories each granted folder held, for the git tool |
 | 28 | Adds a granted folder's switch that lets commands read files that may hold secrets |
 | 29 | Adds the sandbox switch and folders of an outside MCP server started over stdio |
 | 30 | Keeps the path a granted folder is opened at where it differs from its real one (a folder from the Flatpak's file dialog) |
 | 31 | Adds quick ask's sessions, which no list shows (see [Quick ask](desktop.md#quick-ask)), by making the sessions table again with every session kept |
 | 32 | Adds the network switch of an outside MCP server's sandbox, on for every server kept before |
-| 33 | Adds the switch for telling an outside MCP server the folders of a New Agent's run, off for every server kept before |
+| 33 | Adds the switch for telling an outside MCP server the folders of an agent's run, off for every server kept before |
 | 34 | Adds each host's switch for letting another model answer a request its model declines, on for every host kept before |
 | 35 | Adds the page count of each PDF attached to a chat, kept with its file; empty for every file kept before |
-| 36 | Adds each granted folder's choice of whether a New Agent run reads its AGENTS.md file, Ask for every folder kept before |
-| 37 | Marks each agent session and unsent agent draft that named neither its tools nor its kind as a Conductor's, so that it keeps the tools it had now that there is one kind of agent |
+| 36 | Adds each granted folder's choice of whether an agent's run in it reads its AGENTS.md file, Ask for every folder kept before |
+| 37 | Marks each agent session and unsent agent draft that named neither its tools nor its kind, so that it keeps the tools it had, Tureen's own and the plan, now that there is one kind of agent |
 | 38 | Adds saved agents, each kept under a name no other agent has |
 
 Versions 15 and 16 don't change existing chats or documents. In a benchmark with 50,000 vectors, the one-time version 7 migration and backup took about 68 seconds.

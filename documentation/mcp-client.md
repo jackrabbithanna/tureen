@@ -137,7 +137,7 @@ A tool can have a level of its own, which wins over its server's; **The Server's
 
 **No outside tool is chosen to begin with,** in any kind of session: a server with eighty tools would cost context in every request.
 
-- **Agents:** **Tools** in the tab lists Tureen's tools, then each server's in a group of its own, sorted by name. A group has a switch for all its tools and says how many are chosen, **2 of 9 chosen**; it opens to a switch for each tool.
+- **Agents:** the tab's **Tools** page lists Tureen's tools, then each server's under a heading of its own, sorted by name. A heading has a switch for all its tools and says how many are chosen, **2 of 9 chosen**, over a switch for each tool; nothing opens or closes. **Search tools** shows only the tools whose title holds the words typed.
 - **Chats:** the **Tools** list under **Options** groups them the same way. A chat runs only tools that read or reach the network, so a tool its server does not mark read-only is listed and cannot be turned on: **Only in an agent run: its server does not mark it read-only.**
 - **Commands:** `tureen run --tools` and `tureen chat --tool` name outside tools by their `server__tool` names; `tureen run --tools all` names every tool `tureen tools list` gives, outside ones included. Without `--tools`, `tureen run` has Tureen's own tools only. `tureen tools list` lists the tools you accepted and left on.
 - **Recipes:** a recipe's `tools` may name outside tools. One that names an outside tool that is off, not accepted or gone says which, and why.
@@ -228,11 +228,11 @@ A value marked **Secret**, an environment value or a header, is kept in your des
 
 ### In a sandbox
 
-**Run in a Sandbox**, on the settings of a server started over stdio, runs it in a sandbox made with bubblewrap, as the [New Agent's commands](os-agent.md#contained) are. It is off unless you switch it on, and turning it on asks nothing. In the sandbox:
+**Run in a Sandbox**, on the settings of a server started over stdio, runs it in a sandbox made with bubblewrap, as an [agent's commands](os-agent.md#contained) are. It is off unless you switch it on, and turning it on asks nothing. In the sandbox:
 
 - **Your home folder and Tureen's data are hidden from the server,** and so are `/tmp`, `/run` and `/var/snap`. The rest of the system is seen read-only.
 - **It can change only its working folder** and the folders you add under **Folders in the Sandbox** (**Add Folder…**), each **Read Only** or **Read and Write**, at most 16. With no working folder, it starts in the sandbox's own empty `/tmp`. The whole file system, your home folder, Tureen's own folders, a hidden or system folder and a `.git` folder cannot be added. Tureen suggests folders the server's command needs, such as where `npx` keeps its packages, each with **Add**; nothing is added until you add it.
-- **Network**, shown under the sandbox's switch while it is on, is on to begin with, and turning it either way asks nothing. **On: the server can reach the network, and services on this computer.** No port list and no other rule of the New Agent's narrows it. **Off: the server cannot reach the network, nor services on this computer.**
+- **Network**, shown under the sandbox's switch while it is on, is on to begin with, and turning it either way asks nothing. **On: the server can reach the network, and services on this computer.** No port list and no other rule of an agent's run narrows it. **Off: the server cannot reach the network, nor services on this computer.**
 - Files that may hold secrets are not covered, and `.git` is not made read-only.
 
 **It never runs outside the sandbox by itself.** Where the sandbox cannot start on this computer, the server is not started, and says why: **The server example is set to run in a sandbox, so it was not started.** A command that lies in a folder the sandbox hides, such as `~/.local/bin`, is not started either: the words name the folder to add, read-only. A server that starts in the sandbox and then fails says: **It was started in a sandbox, which hides your home folder and Tureen’s data from it: its log may say what it could not reach. Add that folder to the server’s sandbox, or run it without the sandbox.** **Run Without Sandbox**, beside it, switches the sandbox off, asked first: **Outside the sandbox the server can read and change every file you can, Tureen’s data among them.**

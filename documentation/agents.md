@@ -4,7 +4,7 @@ The **Agents** section gives a model a task to work on with Tureen's own tools, 
 
 A finished run can be saved as a [recipe](recipes.md) and run again with other values. The same runs can be started from a terminal or a script with [`tureen run`](command-line.md#run).
 
-A **New Agent** session also works on your files, in folders you grant it: it reads, writes and edits files, runs commands and uses git. It is described on its own page, [Files, commands and git](os-agent.md).
+There is one kind of agent. Given a working folder, its run also works on your files, in folders you grant it: it reads, writes and edits files, runs commands and uses git, as its own page, [Files, commands and git](os-agent.md), describes. Without one, it has Tureen's other tools. What a tab is set to, its model, instructions, tools and limits, can be kept under a name and chosen again: see [Saved agents](#saved-agents).
 
 ## Tools
 
@@ -21,13 +21,13 @@ An agent's run can use Tureen's own tools:
 | **Fetch Web Page** | `fetch_url` | Reads a web page |
 | **Web search by the host** | `web_search` | Lets the model's host search the web as the model answers, on Anthropic and Google Gemini hosts |
 
-It can also use the tools of outside MCP servers you added in Preferences, chosen for each session: see [Outside MCP servers](mcp-client.md). Their calls are asked about by each server's trust level. A New Agent run also has the tools that list, search, read, write and edit files, run commands and use git, in the folders you grant it: see [Files, commands and git](os-agent.md). What a tool makes, such as a text or an image, is kept under a handle like `text#1` or `image#2`, which later calls can use.
+It can also use the tools of outside MCP servers you added in Preferences, chosen for each session: see [Outside MCP servers](mcp-client.md). Their calls are asked about by each server's trust level. A run with a working folder also has the tools that list, search, read, write and edit files, run commands and use git, in the folders you grant it: see [Files, commands and git](os-agent.md). What a tool makes, such as a text or an image, is kept under a handle like `text#1` or `image#2`, which later calls can use.
 
-An agent's run also has tools of its own, which work on the run itself rather than on anything outside it: **Keep a Plan** (`update_plan`), with which the orchestrator keeps a list of its steps (see [The plan](#the-plan)), and five tools that start other agents of the run and work with them (see [Sub-agents](#sub-agents)). They are switches of their own in the session's **Tools**, and are never offered in a chat, to a recipe's run, or to a program that uses [Tureen's MCP server](mcp-server.md).
+An agent's run also has tools of its own, which work on the run itself rather than on anything outside it: **Keep a Plan** (`update_plan`), with which the orchestrator keeps a list of its steps (see [The plan](#the-plan)), and five tools that start other agents of the run and work with them (see [Sub-agents](#sub-agents)). They are switches of their own on the tab's **Sub-agents** page, and are never offered in a chat, to a recipe's run, or to a program that uses [Tureen's MCP server](mcp-server.md).
 
 ### Web search by the host
 
-**Web search by the host** is not run by Tureen: the orchestrator's host runs each search as the model answers, where the host is an Anthropic or Google Gemini one and the model can search. It is off in a new session; switch it on under **Tools**. A [recipe](recipes.md) may name it, `web_search`, like any tool, and it is used only where the session has it on.
+**Web search by the host** is not run by Tureen: the orchestrator's host runs each search as the model answers, where the host is an Anthropic or Google Gemini one and the model can search. It is off in a new session; its switch is on the tab's **Tools** page. A [recipe](recipes.md) may name it, `web_search`, like any tool, and it is used only where the session has it on.
 
 - **Asked once for the run,** before the first request that offers it, as **Network access** says, since no one search can be stopped to ask: **Allow … to search the web as the model answers, in this run? The host charges for each search beside the tokens.**
 - **Counted.** Each search the host made is written to the run after the reply, as a call with its query and what it found, and counts against **Maximum tool calls**. One request may make at most five searches, or as many as **Maximum tool calls** where it is lower; once the count is spent the search is not offered again, and a reply that made more searches than were left has them all counted.
@@ -37,24 +37,44 @@ An agent's run also has tools of its own, which work on the run itself rather th
 
 ## Starting a run
 
-**New Conductor** (Ctrl+Shift+C, or the main menu) opens an Agents tab. *Conductor* is one of the two kinds of agent session. **New Agent**, in the main menu or the **+** button in the section's sidebar or tab bar, opens the other, whose runs work in a folder: see [Files, commands and git](os-agent.md#a-new-agent-run). With no tab open, the section offers both, each with a line saying what it is.
+**New Agent** (Ctrl+Shift+A, the main menu, or the **+** button in the Agents section's sidebar or tab bar) opens an Agents tab. With no tab open, the section shows a **New Agent** button with two lines on what an agent does, and under it the [saved agents](#saved-agents), each of which opens a tab with that agent chosen.
 
-1. Describe the task in the entry at the bottom: **Describe the task for the orchestrator.**
-2. Choose the **Orchestrator**'s host and model. It must be a model that can call tools, unless every tool is switched off.
-3. Open **Tools** to switch tools off or on for this session. All of Tureen's tools are on in a new session but **Web search by the host**, and no outside server's tool is: each server's tools are in a group of their own (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)). Below them, **Plan** is on, and **Sub-agents** is on in a New Agent session and off in a Conductor session.
-4. Click **Run**, or press Enter in the task.
+The tab is split in two by a handle you can drag: the run above, and below it what the run is given, each with half of the height to begin with. The lower half holds, from the top:
 
-The tab is split in two by a handle you can drag: the run above and the task with its settings below, each with half of the height to begin with. The settings between the task and **Run** scroll, so the task and **Run** stay in view.
+1. **The agent's row:** the button that folds the lower half, **Toggle Bottom Panel** (see [Folding the lower half](#folding-the-lower-half)); the agent the tab took its settings from, **Agent** unless you chose a [saved agent](#saved-agents); the orchestrator's **Server** and **Model**, which must be a model that can call tools, unless every tool is switched off; **Thinking**, at their right, for a model whose thinking can be switched off, off unless you switch it on; the model's prices and context; and **More Actions**, a menu of **Save as Agent…**, **Discard Draft**, **Save Run as Recipe…**, **Save Task as Recipe…** and, while the newest run has changes of files to put back, **Revert All…**.
+2. **The task,** **Describe the task for the orchestrator.**, with **Run** at its right. Click **Run**, or press Enter in the task. While a run is sent or works, **Stop** is in its place. While **Run** is off, a line under the task says why and how to go on.
+3. **The pages** of what the run is given, under a switcher. Each fills what is left of the lower half and scrolls alone, and nothing on them opens or closes.
 
-The run's turns appear above the task as they happen. Each turn is a heading, **Turn 1**, **Turn 2** and so on, with the orchestrator's text and a card for each tool call: its title, the role, host and model it used, its arguments (collapsed), and its result drawn as the tool's own result, such as a decision's answers, an image, a list of passages or text. A turn that showed nothing says under its heading what happened instead: the reply held only reasoning and the model was asked again, the reply was empty and the model was nudged, the reply was cut off as the model reasoned and the model was told, or the request failed.
+| Page | What it holds |
+| --- | --- |
+| **Folders** | **Working Folder**, **No folder chosen** to begin with, with **Choose Folder…**; **Further Folders**, a line for each one chosen, with **Add Folder…**; and, where the working folder is the Flatpak's workspace, **Workspace Files**. See [Granting a folder](os-agent.md#granting-a-folder) |
+| **Tools** | **Search tools**, then a switch for each of Tureen's tools; **Files and Commands**, the tools that work on files, under one switch that turns them all on or off; and each outside server's tools under its name (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)). Once the tools are read, its title says how many are on, such as **Tools: 16/17** |
+| **Sub-agents** | **Plan** (see [The plan](#the-plan)); **Sub-agents** (see [Sub-agents](#sub-agents)); and while that is on, **Recipes sub-agents may run** |
+| **Models** | **Roles** and **Allowed Models**, for this session (see [Session settings](#session-settings)) |
+| **Asking** | When to ask for each class of call, and **Maximum reply length (tokens)**, for this session (see [Session settings](#session-settings)) |
+| **Instructions** | The orchestrator's instructions for this tab (see [The instructions](#the-instructions)) |
+
+**In a new tab** every tool is on but **Web search by the host** and the outside servers' tools, **Plan** and **Sub-agents** are on, and no folder is chosen. **A file tool needs a working folder:** while one of **Files and Commands** is on and no folder is chosen, **Run** is off, and the line under the task says **A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page.**, or, with no folder granted yet, **No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page.** A run with no file tool on needs no folder, and has none. A run with a working folder is described in [Files, commands and git](os-agent.md#a-run-in-a-folder).
+
+The run's turns appear above the lower half as they happen. Each turn is a heading, **Turn 1**, **Turn 2** and so on, with the orchestrator's text and a card for each tool call: its title, the role, host and model it used, its arguments (collapsed), and its result drawn as the tool's own result, such as a decision's answers, an image, a list of passages or text. A turn that showed nothing says under its heading what happened instead: the reply held only reasoning and the model was asked again, the reply was empty and the model was nudged, the reply was cut off as the model reasoned and the model was told, or the request failed.
 
 A call to **Generate Text**, **Decide** or **Generate Image** has a button to open what it asked in a tab of its own: **Open as Chat**, **Open as Decision** or **Open as Image**. The new tab holds a draft with the prompt (or the text and questions) and the model; nothing is sent.
 
-**Thinking** appears below the orchestrator for a model whose thinking can be switched off. It is off unless you switch it on.
-
 Clicking **Run** again in the same tab, once a run has ended, adds another run to the same session. The model is sent the earlier tasks, with their calls and results, as a chat's earlier turns are sent.
 
-The orchestrator is told a fixed set of rules about tools and handles, the roles and the models it may name, and then the text of the setting `agent.system_prompt`. That setting is not shown in Preferences. `tureen run --system` and a prompt recipe's system prompt replace it for one run.
+### Folding the lower half
+
+**Toggle Bottom Panel** folds the lower half to the agent's row, which then says what the tab will run: the agent, the model, the last part of the working folder's path or **No folder chosen**, and how many tools are on, with **Run** or **Stop** at its end. Clicked again, it opens to the height it had.
+
+- **Run folds it** once the run is sent. Nothing opens it again but you, not even the end of the run.
+- **The handle** folds it too, dragged to its lowest; a folded handle dragged up opens it.
+- **Each tab keeps its own** fold and height while it is open; nothing of them is kept when it closes, and a new tab begins opened, at half.
+
+In a recipe's tab, the button is in the row of **Run**, with the menu, and the recipe's form and its folders scroll above it.
+
+### The instructions
+
+The orchestrator is told a fixed set of rules about tools and handles, the roles and the models it may name, and then its instructions. The **Instructions** page holds this tab's own, kept with the draft and in the session as the other pages' choices are. Left empty, as it is in a new tab, the line under it says **Left empty, Tureen’s default instructions for an agent are used.**: the text of the setting `agent.system_prompt`, which is not shown in Preferences. While the page is empty, **Start from the Default** beside those words copies that text in, to be edited as this tab's own. `tureen run --system` and a prompt recipe's system prompt take the place of the instructions for one run.
 
 ## While it works
 
@@ -70,7 +90,7 @@ On an Anthropic host, a request the model declines ends the run at once, failed,
 
 ## Approvals
 
-A call the approval settings or rules do not allow by themselves waits for you on a large card in the timeline, **Approval needed**. The card shows the tool, the question (for example **Allow Fetch Web Page to reach example.com?**), the class of the call in words (such as *reaches the network* or *uses a paid host, which may cost money*), the address, model and host where the call has them, the arguments as JSON, which cannot be edited, and the time it must be answered by (**Answer by …**). A New Agent's cards for a file's change, a command and a git operation show no arguments: they show the file and its diff, or the command whole with its folder, its time limit and where it would run (see [Files, commands and git](os-agent.md#the-tools)).
+A call the approval settings or rules do not allow by themselves waits for you on a large card in the timeline, **Approval needed**. The card shows the tool, the question (for example **Allow Fetch Web Page to reach example.com?**), the class of the call in words (such as *reaches the network* or *uses a paid host, which may cost money*), the address, model and host where the call has them, the arguments as JSON, which cannot be edited, and the time it must be answered by (**Answer by …**). In a run with a working folder, the cards for a file's change, a command and a git operation show no arguments: they show the file and its diff, or the command whole with its folder, its time limit and where it would run (see [Files, commands and git](os-agent.md#the-tools)).
 
 | Button | What it does |
 | --- | --- |
@@ -191,7 +211,9 @@ A *sub-agent* is another agent of the same run, which the orchestrator starts it
 
 ### Switching them on
 
-The five tools are one switch, **Sub-agents** (**The agent may start other agents and give them work.**), in the session's **Tools**, below **Plan**. It is on in a New Agent session and off in a Conductor session, where you may switch it on. A session made before follows the same default, unless you chose its tools yourself. `tureen run --folder` without `--tools` has them, as a New Agent session does. While the switch is on, the recipes the session's sub-agents may run are listed under it (see [A recipe as a sub-agent](recipes.md#a-recipe-as-a-sub-agent)).
+The five tools are one switch, **Sub-agents** (**The agent may start other agents and give them work.**), on the tab's **Sub-agents** page, below **Plan**. It is on in a new session. `tureen run` without `--tools` has them, as a new session does. While the switch is on, the recipes the session's sub-agents may run are listed under it, under **Recipes sub-agents may run** (see [A recipe as a sub-agent](recipes.md#a-recipe-as-a-sub-agent)).
+
+**A session from an earlier version** keeps the tools it had. A session of the kind that was called Conductor, or an unsent draft of one, that named no tools of its own still has what it had then: Tureen's own tools and the plan, with no file tool and no sub-agents, until you switch them on. Tureen marked such sessions and drafts as it upgraded its database to version 37 (see [Schema history](data-and-upgrades.md#schema-history)). A session that named its tools keeps them, as any does.
 
 **Agents at once** (`limits.agents_at_once`, 3), on the **Tools** page of Preferences under **Limits**, is how many sub-agents of a run may work at the same time, from 1 to 8. One more is refused, in words that tell the orchestrator to wait for one to end.
 
@@ -219,7 +241,7 @@ Tureen sends each agent's requests as they come, side by side, and holds none ba
 
 ### In one folder
 
-The agents of a New Agent run share its folders: their changes of files and their commands wait their turn as one agent's do, and a `write` over a file another agent changed is refused. See [Agents in one folder](os-agent.md#agents-in-one-folder).
+The agents of a run with a working folder share its folders: their changes of files and their commands wait their turn as one agent's do, and a `write` over a file another agent changed is refused. See [Agents in one folder](os-agent.md#agents-in-one-folder).
 
 ## The plan
 
@@ -227,22 +249,85 @@ The orchestrator may keep a plan: a short list of the steps of its task, each pe
 
 - **Shown** in the timeline as one row, **Plan**, after your message, with how many steps are done (**2 of 5 done**), the explanation, and a line for each step with its mark (**Done**, **In progress** or **Pending** to a screen reader), drawn again in place as the plan changes. A [sub-agent](#sub-agents) keeps a plan of its own, shown inside its group after its task. `tureen run` prints the plan as it changes, and `tureen history show` and an export give each agent's plan as it last stood (see [Command line](command-line.md#run)).
 - **Never asked about, and not counted.** No setting makes it ask, it does not count toward **Maximum tool calls**, and it runs while a limit is asked about. A **Never Allow** rule and the switch still refuse it. The same plan written again and again is a loop for [Stuck runs](#stuck-runs) like any call.
-- **The switch** is **Plan** (**The agent keeps a list of steps and marks them as it works.**), in the session's **Tools**, above **Sub-agents**: on in a new session of either kind. A sub-agent has it whenever the run has it. A recipe's run never has it.
+- **The switch** is **Plan** (**The agent keeps a list of steps and marks them as it works.**), on the tab's **Sub-agents** page, above **Sub-agents**: on in a new session. A sub-agent has it whenever the run has it. A recipe's run never has it.
 - **Kept through a summary.** When earlier work is [summarised](#summarising), the agent's newest plan is kept word for word after the summary.
 
 ## Session settings
 
-Below **Tools**, three expanders set what this session's runs may do. Before the first run they are kept with the draft and sent with it.
+The **Models** and **Asking** pages set what this session's runs may do. Before the first run, what they hold is kept with the draft and sent with it.
 
-- **Roles**: a host and model for each role, for this session only. **Default** keeps the binding from Preferences, which the row names.
-- **Models**: **Only These Models** limits the session to the hosts and models you add with **Add Model** (**Every model of** a host, or one model). The list can only narrow the models Tureen allows; by default every model of every host is allowed.
-- **Asking**: when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**. A session may set these looser or stricter than Preferences. In a New Agent run, a change to a file in a granted folder is asked about by the folder's trust level instead of **Writing files** (see [Granting a folder](os-agent.md#granting-a-folder)).
+- **Roles**, on **Models**: a host and model for each role, for this session only. **Default** keeps the binding from Preferences, which the row names.
+- **Allowed Models**, on **Models**: **Only These Models** (**This session may use only the models chosen here.**) limits the session to the hosts and models you add with **Add Model** (**Every model** of a host, or one model). The list can only narrow the models Tureen allows; by default every model of every host is allowed.
+- **Asking**: when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**; and **Maximum reply length (tokens)** (see [Limits](#limits)). A session may set these looser or stricter than Preferences. In a run with a working folder, a change to a file in a granted folder is asked about by the folder's trust level instead of **Writing files** (see [Granting a folder](os-agent.md#granting-a-folder)).
 
 Refusals, **Never Allow** rules, the allowed models and the limits always hold.
 
+## Saved agents
+
+A *saved agent* is a name, a few words of description, and what a tab is set to, kept to be chosen again in a new tab. It holds:
+
+- the orchestrator's **Model**, or none, where the tab used the model bound to the role `orchestrator`;
+- **Thinking**, where it was switched;
+- the **Instructions**, where the tab has its own;
+- the tools on the **Tools** page, and **Plan** and **Sub-agents**, where they differ from a new tab's;
+- the recipes sub-agents may run, by their names;
+- the session's **Roles** and **Allowed Models**, and its own settings, those of the **Asking** page among them.
+
+**It holds no folder and no task.** The working folder and the further folders are chosen in the tab each time, and a task kept with its settings is a [recipe](recipes.md).
+
+### Saving one
+
+**Save as Agent…**, in a tab's **More Actions** menu, asks for a **Name** and a **Description**, and keeps the tab's settings as a new agent: **Agent saved**. A name another agent has, whatever its case, is refused, and so is **Agent**, the built-in's name, in English or in the language Tureen runs in. The tab then names the new agent.
+
+### Choosing one
+
+The drop-down at the start of the agent's row offers **Agent**, the built-in, first, then each saved agent by name. **Choosing one copies its settings into the tab** and asks nothing: its model, Thinking, instructions and tools, the recipes its sub-agents may run, and the session's roles, allowed models and settings. The folders and the task are never touched. An agent that names no model gives the tab the model bound to the role `orchestrator`, its own binding first. Choosing **Agent** puts back a new tab's settings, and the model chosen stays. What a choice could not copy is said in a line over the pages:
+
+- **The agent’s model, …, is not here, so the model chosen stays.**, where its host does not list that model;
+- **Left out, as no saved prompt recipe has its name: ….**, where a recipe it names was renamed or deleted since it was kept.
+
+The drop-down is off while a run is sent, while the tab loads, and while the session's settings or the tools are being read.
+
+**It is a copy.** The session keeps which agent it took its settings from, and when that agent was last changed, but a later change to the agent never reaches it by itself:
+
+- **A mark,** • after the drop-down (**This tab’s settings differ from the saved agent’s.**), shows while the tab's settings differ from the agent's as it is now. **More Actions** then offers **Save Changes to “…”**, which keeps the tab's settings in that agent; **Save as Agent…** keeps them as another. **Agent** has no mark.
+- **Changed since:** a line over the pages says **“…” has changed since this tab took its settings.**, with **Use Its New Settings**, which copies the agent in again as it is now. A rename, or new words of description alone, is taken quietly, with no line.
+- **Deleted:** the line says **“…” was deleted. This tab keeps the settings it took from it.**
+
+**Its settings become the session's own,** as those of the **Asking** page are, so they may be looser than Preferences, as a session's may. An agent saved in the window holds what you set; one imported is checked against Preferences as it is imported, and not again: a setting made stricter in Preferences later does not change the agent, and choosing it gives the session the agent's value.
+
+### In the sidebar
+
+While there are saved agents, the Agents sidebar has an **Agents** section above **Recipes**, listing them by name with their descriptions. Clicking one opens a new tab with it chosen. Its menu (**Agent actions**) has:
+
+- **Rename…** (**Rename Agent**), refused as a new agent's name is;
+- **Duplicate**, the same settings under a free name, **… (Copy)**, then with a number;
+- **Export…**, below;
+- **Delete…**, asked first: **Permanently delete the agent “…”? Sessions made from it keep their settings.**
+
+The tab bar's **+** becomes a split button while there are saved agents: its arrow (**Saved Agents**) lists them, each opening a new tab with it chosen. With no tab open, the section's page lists them under **New Agent** too.
+
+### Export and import
+
+**Export…** saves the agent's document as a `.json` file, offered under its name. **Import…**, at the top of the Agents sidebar, is a menu of **Import Recipe…** and **Import Agent…**. An agent's file is read as a recipe's is: one that is not text in UTF-8, not JSON, not a JSON object, or larger than 1024 KiB is refused in words. **Import Agent** shows what the file holds before anything is kept, its name, description, model, Thinking, tools, the recipes its sub-agents may run, roles, allowed models, settings and instructions, then **Import** keeps it: **Agent imported**. A file that fails the checks shows each finding by its field, and cannot be imported. The same file is read and checked the same way by [`tureen agents import`](command-line.md#agents), and `tureen agents export` writes the same bytes the window does.
+
+**An agent's file may only narrow and tighten.** Imported, its tools, models and roles must be ones a run may have, and its settings may only make asking more frequent and limits lower than Preferences gives an agent's run from the window and from a command, both. The checks refuse:
+
+- a format other than 1, or a format later than this version of Tureen reads, and a field an agent does not have, a folder, a task or a kind among them;
+- a name that is empty, longer than 100 characters, more than one line, begins or ends with a space, or is not in Unicode's composed form (NFC); one another agent has, whatever its case; and **Agent**, in English or in the language Tureen runs in: **name: Agent is the built-in agent’s name. Choose another.**;
+- a tool that does not exist here, a recipe for its sub-agents that is no saved prompt recipe here, a setting a session may not hold or one looser than Preferences, a model or an allowed model Tureen does not allow, a role that does not exist or is bound to a model the agent may not use, and a host that does not exist;
+- a document larger than 256 KiB, and the hidden characters and nesting a [recipe](recipes.md#import-and-export) may not hold.
+
+**Host ids are your Tureen's own,** made at random as each host is added, so an agent that names its model, binds a role or names allowed models is refused on another computer, **target: names a host that does not exist.**, unless that field is changed or removed first. A [recipe](recipes.md#the-file-format-1) has the same limit.
+
+### Known limits
+
+- **A session keeps the model an agent set only once a run has been made in it,** as with any model chosen in a tab. Reopened before another run, the tab shows the model of the session's newest run, and the mark.
+- **A recipe the agent names that the tab cannot run is kept as chosen,** such as one that works in a folder, in a tab with none, but the session keeps only those its run could run. Reopened after such a run, the tab shows the mark.
+
 ## History
 
-The Agents sidebar lists the section's sessions under **Saved Agent Runs**, with the search, pinning, renaming and deleting the other sections have, and exports them as Markdown or JSON. A run started with `tureen run --save` is listed there too. While recipes exist, the sidebar also has a **Recipes** section; see [Recipes](recipes.md).
+The Agents sidebar lists the section's sessions under **Saved Agent Runs**, with the search, pinning, renaming and deleting the other sections have, and exports them as Markdown or JSON. A run started with `tureen run --save` is listed there too. While there are saved agents, the sidebar also has an **Agents** section (see [Saved agents](#saved-agents)), and while recipes exist, a **Recipes** section (see [Recipes](recipes.md)).
 
 ## Notifications
 
@@ -282,7 +367,7 @@ The foot says how long the activity is kept, from the setting **Keep activity fo
 
 A link `tureen://session/ID` opens that session in Tureen, starting it if it is not running; a command's session opens in the Activity window. A link only shows a session: it never sends, runs, answers or changes anything. A notification's **Open** works the same way.
 
-Right-clicking Tureen's icon offers **New Chat**, **New Decision**, **New Image**, **New Conductor**, **New Agent** and **Quick Ask** (see [Quick ask](desktop.md#quick-ask)). Both are described with the command line, in [Session links and desktop actions](command-line.md#session-links-and-desktop-actions).
+Right-clicking Tureen's icon offers **New Chat**, **New Decision**, **New Image**, **New Agent** and **Quick Ask** (see [Quick ask](desktop.md#quick-ask)). Both are described with the command line, in [Session links and desktop actions](command-line.md#session-links-and-desktop-actions).
 
 ## Not built yet
 
@@ -293,5 +378,7 @@ Right-clicking Tureen's icon offers **New Chat**, **New Decision**, **New Image*
 - A plan you approve before the work begins.
 - Editing a call's arguments on its approval card.
 - An Approve button on a notification.
-- An editor in the window for the orchestrator's instructions (`agent.system_prompt`).
+- Editing the built-in agent's defaults, **Agent**'s, in the window: its instructions are the setting `agent.system_prompt`, which is not shown in Preferences.
+- A recipe that names a saved agent in place of its own settings, a saved agent offered to an outside MCP client, and a saved agent as a sub-agent's kind.
+- A session that follows its saved agent: a session keeps a copy, and takes a later change only with **Use Its New Settings**.
 - A context check for hosts that report no context size (Inference Manager and other OpenAI-compatible servers).

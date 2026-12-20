@@ -388,7 +388,7 @@ class NumberTests(unittest.TestCase):
         self.assertIn('Marks each agent session and unsent agent draft that named neither its tools nor its kind',
                       rows[-2][1])
         self.assertEqual(int(rows[-2][0]), version - 1)
-        self.assertIn("each granted folder's choice of whether a New Agent run reads its AGENTS.md file", rows[-3][1])
+        self.assertIn("each granted folder's choice of whether an agent's run in it reads its AGENTS.md file", rows[-3][1])
         self.assertIn('Ask for every folder kept before', rows[-3][1])
         self.assertEqual(int(rows[-3][0]), version - 2)
 

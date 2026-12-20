@@ -1,6 +1,6 @@
-# Files, commands and git: the New Agent
+# Files, commands and git
 
-A **New Agent** session gives a model a task to work on in folders of your computer that you grant it. Besides Tureen's own tools (see [Agent runs](agents.md)), it lists, searches, reads, writes and edits files there, runs commands in its working folder, and works with the folder's git repository through a tool of Tureen's. These are the *OS tools*. Only a New Agent's run and [a recipe for the New Agent](recipes.md#a-recipe-for-the-new-agent) have them: a Conductor run, a chat, any other recipe and a program that uses [Tureen's MCP server](mcp-server.md) never see them.
+An agent's run given a working folder works in folders of your computer that you grant it. Besides Tureen's own tools (see [Agent runs](agents.md)), it lists, searches, reads, writes and edits files there, runs commands in its working folder, and works with the folder's git repository through a tool of Tureen's. These are the *OS tools*, which an Agents tab's **Tools** page groups under **Files and Commands**. Only an agent's run with a working folder and [a recipe that works in a folder](recipes.md#a-recipe-that-works-in-a-folder) have them: a run with no working folder, a chat, any other recipe and a program that uses [Tureen's MCP server](mcp-server.md) never see them.
 
 Where a sandbox can be started, every command runs inside one, and only the agent's folders can be changed. Where it cannot, each command is asked about first. Tureen says which holds for your computer in Preferences, on the **Folders** page, at the head of **Commands**.
 
@@ -37,14 +37,14 @@ Neither is asked about: a call you type is not (see [A call you type](#a-call-yo
 tureen run --host lab --model small-model --folder ~/notes "Add a heading to ideas.md."
 ```
 
-makes the run a New Agent's, working in `~/notes`. The first change it makes there is asked about on the terminal, once in the run, as **Ask Before Writing** says.
+makes the run work in `~/notes`, with the file tools. The first change it makes there is asked about on the terminal, once in the run, as **Ask Before Writing** says.
 
 ## Granting a folder
 
 The agent works only in folders you grant it. A folder is given to it in three places:
 
 - **In Preferences, on the Folders page:** **Add Folder…** under **Granted Folders** chooses a folder and asks **Grant This Folder?**; **Grant Folder** grants it at **Ask Before Writing**. Choosing a granted folder opens its settings: **Trust Level**, **Network**, **Let Commands Read Secret Files**, **Project Instructions** (see [The project's instructions file](#the-projects-instructions-file)), **Variables**, **Bound Back for Tools**, **Repositories** and **Remove Folder**.
-- **In a New Agent tab:** **Working Folder** offers the granted folders, and **Choose Folder…** another, which is asked about the same way and granted at **Ask Before Writing**. **Further Folders** adds more folders to the run (**Add Folder…**). A folder inside a granted one is used under that grant, with no new grant: it is shown as **{path} (in {grant}, {trust})**.
+- **In an Agents tab, on its Folders page:** **Working Folder** offers the granted folders, and **Choose Folder…** another, which is asked about the same way and granted at **Ask Before Writing**. **Further Folders** adds more folders to the run (**Add Folder…**). A folder inside a granted one is used under that grant, with no new grant: it is shown as **{path} (in {grant}, {trust})**.
 - **From a command:** `tureen run --folder PATH` asks on the terminal about a folder no grant holds, for that run alone; it is not added to the list. No command grants a folder for good (see [Command line](command-line.md#run)).
 
 | Trust level | What the agent may do there |
@@ -59,9 +59,9 @@ In every folder the file tools list, search and read without asking, a file that
 
 **Remove Folder** ends the agent's work there; the folder's files stay as they are. A run working in it goes on, and what it then does there is asked about every time.
 
-## A New Agent run
+## A run in a folder
 
-**New Agent**, in the main menu after **New Conductor**, opens an Agents tab whose run works in a folder. Run is off until a working folder is chosen, and the tab says why: **No folder is granted to the agent yet, so a New Agent run cannot start.** or **Choose a working folder: a New Agent run works in one of the granted folders.** The rest of the tab, the timeline, the approvals, the limits and the history are an agent's run's (see [Agent runs](agents.md)). **Save Task as Recipe…** saves the task as a recipe for the New Agent, to be run again in a folder chosen each time (see [Recipes](recipes.md#a-recipe-for-the-new-agent)).
+An Agents tab's run works in a folder once a working folder is chosen on its **Folders** page; with none, it has none of the file tools. **Run** is off while one of them is on and no working folder is chosen, and the line under the task says why and how to go on (see [Starting a run](agents.md#starting-a-run)). A recipe's tab, for a recipe that works in a folder, says **No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run.** or **Choose a working folder: this recipe works in one of the granted folders.** The rest of the tab, the timeline, the approvals, the limits and the history are an agent's run's (see [Agent runs](agents.md)). **Save Task as Recipe…** saves the task as a recipe that works in a folder, to be run again in a folder chosen each time (see [Recipes](recipes.md#a-recipe-that-works-in-a-folder)).
 
 The model is told the folders, how to read before it edits, that its commands have no terminal and no network unless the folder turns it on, and that git goes through the git tool. When the working folder's repository has changes that are not committed, the run's first turn says so once: **The repository in … has uncommitted changes.**
 
@@ -69,7 +69,7 @@ The model is told the folders, how to read before it edits, that its commands ha
 
 ## The project's instructions file
 
-A project may hold instructions for agents in a file `AGENTS.md` at the top of its folder. A New Agent run whose working folder has one asks, before its first request, whether to read it into the run: **… has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?**, with **Read It** and **Do Not Read It**.
+A project may hold instructions for agents in a file `AGENTS.md` at the top of its folder. A run whose working folder has one asks, before its first request, whether to read it into the run: **… has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?**, with **Read It** and **Do Not Read It**.
 
 - **Asked once.** The answer is kept on the folder's grant, as **Project Instructions** on its settings in Preferences: **Ask**, **Read** or **Do Not Read**. At **Read**, later runs read the file unasked; at **Do Not Read**, never; change it there. Where the working folder lies inside a granted folder, the answer is kept for the granted folder and every folder in it, and the question says so: a yes there reads the file of a run in any of them, unasked. A folder granted for one run alone keeps nothing. No rule is written for the answer.
 - **What is read.** That name at the top of the working folder, and nothing else: no other name, and no file deeper in the folder. It is read as the `read` tool would read it unasked: a regular file inside the working folder. A link that leads out of the folder, a folder of that name, a name that may hold secrets (Tureen's list, or your **Files that hold secrets**) and an empty file are not read, and nothing is asked. At most 32 KiB is read, cut at a character, and the model is told the file is longer.
@@ -77,7 +77,7 @@ A project may hold instructions for agents in a file `AGENTS.md` at the top of i
 - **Where it goes.** After Tureen's own rules and the folder's, and before your own instructions, under words that tell the model it is the project's own text and changes nothing of what the run may do.
 - **Shown.** The head of the run says that it was read, with its size, **Read the project’s instructions, AGENTS.md (…).**, never its text; so do `tureen run` and `tureen history show`. It counts in the context's size.
 - **From a terminal,** `tureen run --folder` asks on the terminal, **y** to read it and **n** not (see [Command line](command-line.md#approval)). With nobody to ask, the file is not read.
-- A [recipe for the New Agent](recipes.md#a-recipe-for-the-new-agent) asks and reads the same; a Conductor's run never looks.
+- A [recipe that works in a folder](recipes.md#a-recipe-that-works-in-a-folder) asks and reads the same; a run with no working folder never looks.
 
 **A project's instructions are another's words.** Whoever wrote the file wrote text your model reads beside your task. It changes nothing of what the run may do: no tool, folder, trust level, limit or answer follows from it, and what is asked about or refused stays as it was, so a file that tells the model to use a tool you switched off meets the same refusal. But a file can still talk the model into something the rules allow: changes in a folder at **Write Without Asking**, or a command that runs unasked in the sandbox. In a folder you did not write, such as a repository you cloned, read its `AGENTS.md` before you answer **Read It**.
 
@@ -161,7 +161,7 @@ An installation is in **Ask by Rule** for one of these reasons, each said on the
 
 ## Commands that keep running
 
-In a run that has the tool `command` on, as a New Agent session has unless you switch it off, a command still running at its time limit is not ended. Its `shell` call returns with a handle of the run's own, `c1`, `c2` and on, never given twice in a run, its output so far, and words that say it runs on, how to wait for it and when it is ended. Its step in the timeline says **Still running when the call returned.** The folder's turn passes to the next command at once, and the folder's repositories are looked at then, and again when the command ends.
+In a run that has the tool `command` on, as a run with a working folder has unless you switch it off, a command still running at its time limit is not ended. Its `shell` call returns with a handle of the run's own, `c1`, `c2` and on, never given twice in a run, its output so far, and words that say it runs on, how to wait for it and when it is ended. Its step in the timeline says **Still running when the call returned.** The folder's turn passes to the next command at once, and the folder's repositories are looked at then, and again when the command ends.
 
 The model works with it through `command` (**Running Commands**), by its handle:
 
@@ -226,7 +226,7 @@ A model's calls in `tureen run --folder` are asked about on the terminal, as in 
 
 ## Agents in one folder
 
-The [sub-agents](agents.md#sub-agents) of a New Agent run share its folders, and their calls are put in order as one agent's calls are: a change of a file whose path meets another's, a command, and a git operation that changes the repository each wait their turn, whichever agent made them. A call still waiting its turn when the run stops to ask something does not run, and its agent is told to make it again.
+The [sub-agents](agents.md#sub-agents) of a run with a working folder share its folders, and their calls are put in order as one agent's calls are: a change of a file whose path meets another's, a command, and a git operation that changes the repository each wait their turn, whichever agent made them. A call still waiting its turn when the run stops to ask something does not run, and its agent is told to make it again.
 
 - **A `write` over a file another agent changed** since this agent last read or changed it is refused, in words that tell the model to read it again first. An `edit` needs nothing more: it matches its text against the file as it is now, and where that fails, its words say to read the file again.
 - **Not caught:** a file this agent never read nor changed is replaced by its `write` as before, and a change another agent made with a command is not known as a change.
@@ -259,11 +259,11 @@ With nothing granted, the agent works in a **workspace**, one folder inside Ture
 - **The network** in the Flatpak's sandbox is whole or not at all: turned on, a command can reach everything this computer can, the services running on it included.
 - **Files that may hold secrets cannot be hidden** from commands in the Flatpak's sandbox: a command there reads them without asking, and the page, each card and the model's rules say so.
 - **From a terminal**, `flatpak run io.github.jackrabbithanna.Tureen run --folder ~/.var/app/io.github.jackrabbithanna.Tureen/data/tureen/workspaces/default "…"` works there too, and so does `recipe run --folder` with that path. Where the window has not granted the workspace, it is made if it is not there yet, and the terminal asks whether to grant it for that run alone. Beside the workspace, `--folder` takes a folder granted in the window through the [file dialog](#a-folder-from-the-file-dialog), by its real path, with no permission, and a folder Tureen has a [`--filesystem` permission](#a-folder-by-filesystem-permission) for; commands run in the workspace and in a folder with that permission.
-- **Workspace Files**, in the New Agent tab, lists the workspace's files; **Export…** copies them to a folder you choose, never into Tureen's own folders, and replaces nothing unless you answer **Replace**. **Revert** works there.
+- **Workspace Files**, on an Agents tab's **Folders** page while the workspace is its working folder, lists the workspace's files; **Export…** copies them to a folder you choose, never into Tureen's own folders, and replaces nothing unless you answer **Replace**. **Revert** works there.
 
 ### A folder from the file dialog
 
-A folder chosen with **Add Folder…** in the Flatpak comes through the file dialog. Tureen shows and sends its real path, where the document portal gives it (version 5 or later); where it does not, the folder is shown as Tureen sees it, and the words say its real place is not known. The file tools work there; there is no shell, and the New Agent tab, with it as the working folder, says what would give one:
+A folder chosen with **Add Folder…** in the Flatpak comes through the file dialog. Tureen shows and sends its real path, where the document portal gives it (version 5 or later); where it does not, the folder is shown as Tureen sees it, and the words say its real place is not known. The file tools work there; there is no shell, and an Agents tab with it as the working folder says what would give one:
 
 > To run commands here, give Tureen a filesystem permission for it by typing this in a terminal, then start Tureen again: flatpak override --user --filesystem=FOLDER io.github.jackrabbithanna.Tureen. Or work in the workspace.
 
@@ -289,7 +289,7 @@ flatpak override --user --nofilesystem=FOLDER io.github.jackrabbithanna.Tureen
 flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.jackrabbithanna.Tureen
 ```
 
-lets the Flatpak start programs on this computer. Tureen then runs each command in this computer's own bubblewrap, with this computer's own programs, as a native install does, and the git tool uses this computer's `/usr/bin/git`, 2.36 or later, for local work alone: **fetch, pull and push are not offered in the Flatpak.** The home folder is always hidden from commands, and **Contain commands** changes nothing. A folder from the file dialog runs commands at its real place where this computer's document portal is version 5 or later and that place is known; the New Agent tab says when it cannot.
+lets the Flatpak start programs on this computer. Tureen then runs each command in this computer's own bubblewrap, with this computer's own programs, as a native install does, and the git tool uses this computer's `/usr/bin/git`, 2.36 or later, for local work alone: **fetch, pull and push are not offered in the Flatpak.** The home folder is always hidden from commands, and **Contain commands** changes nothing. A folder from the file dialog runs commands at its real place where this computer's document portal is version 5 or later and that place is known; the Agents tab says when it cannot.
 
 **What host access gives Tureen itself.** The Flatpak no longer confines Tureen: Tureen may then run any program on this computer, outside any sandbox, with your rights. Tureen starts every command through bubblewrap, by one function of its own code, but only that code holds it to that, not the Flatpak; if Tureen had a fault, or a model found a way past it, nothing else would stop it. With host access, Tureen is in effect a native app packaged as a Flatpak. A filesystem permission for one folder is the narrower trust: Tureen gets that folder and nothing more, and the poorer tools.
 
